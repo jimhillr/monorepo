@@ -12,6 +12,12 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 - **Standards are the source of truth.** Coding, testing, documentation, naming
   and workflow rules live in `standards/docs/`. If this file disagrees with
   them, the standards win; fix this file.
+- **Use words as the glossary defines them (Jim, 2026-11-28).** Terms
+  with a specific meaning here (risk, forge, gate, domain, tiers,
+  management app, financial ledger, `jimhillr` and more) are defined in
+  [standards/docs/glossary.md](standards/docs/glossary.md). Read it before
+  writing plans, decisions, PR descriptions, issues or user-facing text,
+  and add an entry, with its source, when Jim gives a word a new meaning.
 - **Work is tracked as one file per issue** in `issues/` folders (the root
   `issues/` for repo-wide work, `<project>/issues/` for a project's), not in
   GitHub issues and not in `ISSUES.md` files, which are retired so parallel
