@@ -1,0 +1,35 @@
+# forge roadmap
+
+Dates are targets, and phase gates are checkable (decision 0001).
+
+## Near term: phases from decision 0001
+
+| Phase | Target | Outcome | Gate to leave it |
+| --- | --- | --- | --- |
+| 0. Sandbox, no risk | Dec 2026 | Inventory. `chores forge render` prototype. Gate Worker running locally. Conformance suite. Diffinery vs Forgejo-on-Flux head to head. R2 locked-backup design. Decisions 0001 and 0002 accepted. | Conformance green on the sandbox. Head-to-head winner chosen. |
+| 1. CI defined once | Dec 2026 to Jan 2027 | All CI logic lives in `mise` and `chores`. Generated GitHub, GitLab and third-host YAML. Scanning runs as CI jobs (gitleaks, Semgrep, osv-scanner, Renovate). | Drift check green, and CI identical on two hosts |
+| 2. Gate deployed | Jan 2027 | `jimhillr/gate` Worker with D1: signed approvals, write budgets, merge trains, mirroring, and MR import from any host. Replaces auto-review, the jimhillr-reviewer account and the human-review label. A GitHub App (`jimhillr-automation`) handles non-Claude automation. | Jim approves the gate deploy as a credential change (decision 0010) |
+| 3. Three hosts live | Feb 2027 | Product on the third host (about 150 PRs a day), tech platform on GitLab, dev platform on GitHub (20 a day each). Weekly conformance. Pane light showing which hosts are eligible to be primary. R2 locked backups. | All hosts pass conformance 3 weeks in a row |
+| 4. Hardening | Spring 2027 | OIDC secret broker. Break-glass runbook. Restore and failover drills every quarter. | First quarterly drill passes |
+
+## Product-work unblock levels on GitLab, while GitHub is blocked
+
+| Level | Unlocks | Condition |
+| --- | --- | --- |
+| 0 | Sandbox and patches | None, which is where we are now |
+| 1 | Docs, plans and issue-file merges | Cases 1 and 2 pass. Jim is the only Maintainer. |
+| 2 | Product code, no deploys | Cases 1 to 7 and 11 pass 3 runs in a row over 24 hours or more. Scans required. Minutes fit. Jim signs off. |
+| 3 | Deploys | Level 2 plus case 10 passes. Jim adds Cloudflare tokens as protected variables. |
+
+## Ten-year hosting path (decision 0002)
+
+| Years | Hosting | Trigger to move on |
+| --- | --- | --- |
+| 0 to 1 | FluxCloud shared compute (approved vendor, 2026-11-28) for the third host, unless Diffinery on Cloudflare wins phase 0 | Monthly hosting spend over $100, or two products with revenue |
+| 1 to 3 | Our own FluxNodes (Cumulus or Nimbus) in a colo, with apps pinned to them by scoped deployment | Cloud and hosting spend over about $20k a month, or a 5-year buy-versus-rent case |
+| 3 to 10 | An Oxide rack in a colo, with FluxNodes running as VMs and Cloudflare at the edge | Re-check at year 3 whether Flux still adds value on owned hardware |
+
+## Watch list
+
+- Entire (agent-native forge from the former GitHub CEO, launched Oct 2026): a candidate fourth public host once its pricing and bot terms are clear.
+- Forgejo federation (ForgeFed), Radicle, Tangled: revisit yearly.
