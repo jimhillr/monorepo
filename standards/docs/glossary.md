@@ -22,6 +22,16 @@ source holds the full rule. Terms are in alphabetical order.
   anyone with infrastructure or dashboard rights.
 - **Source:** [decision 0018](decisions/0018-feature-flags.md).
 
+## App
+
+- **Means:** a UI: something a person opens and uses, such as the Blue Eel
+  web app in `sparkhill/webapp` or a project's management app. One project
+  can hold several apps.
+- **Not:** a running service (see **Service**), and not a project or a
+  product. A product usually has at least one app.
+- **Source:** Jim, 2026-11-28 ("let's use app to mean a UI, a service to
+  mean a running service").
+
 ## athenaeum
 
 - **Means:** the project that stores reference material (docs, blog posts,
@@ -44,6 +54,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [pull-requests.md](pull-requests.md) ("Pull request
   descriptions"). The `threat-risk-*` tags are being renamed
   `risk-changed` and `risk-unchanged` (see **Threat**).
+
+## Build, deploy, operate
+
+- **Means:** the three stages a change goes through, each its own domain:
+  **build** (from a branch to a merge: CI, merge checks and the merge
+  gate, on the forge), **deploy** (from the merge until the change is live
+  and verified) and **operate** (everything after that: logs, monitoring,
+  alerts, paging and incidents).
+- **Not:** the `build` and `deploy` tasks that `mise run` runs in a
+  project, which are steps inside these domains.
+- **Source:** Jim, 2026-11-28 ("so we have build, deploy, operate").
 
 ## `chores`
 
@@ -91,13 +112,14 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Deploy (domain)
 
-- **Means:** the dev-plane project that owns
-  everything after a merge: building, promoting, releasing and rolling back
-  what landed on `main`.
-- **Not:** `mise run deploy` (the per-project task CI runs), a product's
-  "deploy project" (its Pages project or Worker), or a DNS domain.
-- **Source:** proposed in the deploy project's decision 0001, staged
-  outside the repo until it lands.
+- **Means:** the dev-plane domain that owns everything from a merge until
+  the change is **live and verified**: building, promoting, releasing,
+  smoke checks and automatic rollback of what landed on `main`.
+- **Not:** the operate domain, which owns everything after that: logs,
+  monitoring and paging (Jim, 2026-11-28: "Deploy ends at live and
+  verified"). Also not `mise run deploy` (the per-project task CI runs) or
+  a product's "deploy project" (its Pages project or Worker).
+- **Source:** [deploy decision 0001](../../deploy/docs/decisions/0001-deploy-domain.md).
 
 ## Docs-only
 
@@ -110,16 +132,18 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Domain
 
-The word has several senses here. Say which one you mean.
-
-- **Means:** (1) a **review domain**, the area a reviewer role covers
-  (`change`, `requirements`, `cost`, `risk` (still named `threat` in
-  decision 0019), `quality`, `credential`,
-  `minting`, `docs`); (2) a **domain of concern**, an area a product must
-  pass a promotion gate in (mission, cost, security, support and so on);
-  (3) an area of the dev plane owned by one project, such as forge or deploy; (4) a DNS name such as `jimhillr.com`.
-- **Not:** interchangeable. "Risk" is one specific domain, below.
-- **Source:** [decision 0019](decisions/0019-review-roles.md),
+- **Means:** an area of responsibility: risk, cost, deploy, secrets,
+  forge, requirements, docs and so on. A domain has its owners, its
+  rules and (where it reviews changes) a `<domain>-reviewer` role, and its
+  docs live in its own folder. Review domains (decision 0019) and the
+  "domains of concern" a product passes a promotion gate in are this same
+  sense.
+- **Not:** a DNS name. Always write **DNS domain** (or hostname) for
+  something like `jimhillr.com`, as in "a promoted product gets its own
+  DNS domain". Not a plane or a kind either: the deploy domain is a
+  dev-plane service.
+- **Source:** Jim, 2026-11-28 (decision card: "Keep domain"),
+  [decision 0019](decisions/0019-review-roles.md),
   [product-lifecycle.md](product-lifecycle.md).
 
 ## Downsides
@@ -133,13 +157,17 @@ The word has several senses here. Say which one you mean.
 ## Evals, requirements and verdicts
 
 - **Means:** a project's requirements live in `docs/requirements.md`; its
-  evals (`evals.toml`) check them, and each requirement gets a verdict
-  (`met`, `at-risk`, `unknown`). Anything not green becomes a `FIX` or
-  `TODO` issue file. Evals are continuous, never a one-off project.
-- **Not:** unit tests (`mise run test`). The `at-risk` verdict is an old
-  name kept until a code PR renames it; it doesn't use "risk" in the
-  end-user sense.
-- **Source:** [evals.md](evals.md).
+  evals (`evals.toml`) check them, and each requirement gets a verdict:
+  `met`, `degraded`, `not met` or `unknown`. **Degraded** means it isn't
+  failing in production, but its evidence is weak: an eval errors, is
+  flaky, fails in `ci` or has gone stale. Anything not green becomes a
+  `FIX` or `TODO` issue file. Evals are continuous, never a one-off
+  project.
+- **Not:** unit tests (`mise run test`). `degraded` replaces `at-risk`
+  (Jim, 2026-11-28), which code still prints until it is renamed; never
+  write "at risk" for a verdict.
+- **Source:** [evals.md](evals.md),
+  [issue](../../issues/risk-term-code-names.md).
 
 ## Financial ledger
 
@@ -172,16 +200,17 @@ The word has several senses here. Say which one you mean.
 
 ## Gate
 
-The word has three senses here. Say which one you mean.
-
-- **Means:** (1) the **merge gate**, `jimhillr/gate`, the Cloudflare Worker
-  that takes webhooks from every forge, posts one commit status, enforces
-  the write budgets and merges an approved, green change; (2) a
-  **promotion gate**, a bar a product must clear in one domain of concern
-  before it gets its own domain; (3) `chores gate`, the command behind the
-  human review check (PR-004).
-- **Not:** a CI check in general, or a host's branch protection.
-- **Source:** [forge decision 0001](../../forge/docs/decisions/0001-provider-agnostic-processes.md),
+- **Means:** any check that blocks progress until it passes: a merge
+  gate, a promotion gate (one per domain of concern before a product gets
+  its own DNS domain), the human review check (`chores gate`, PR-004), a plan
+  guard. Name the gate you mean ("the promotion gates", "the human review
+  gate").
+- **Not:** one specific system. The merge gate service is called by its
+  name, `jimhillr/gate`: the dev-plane Worker that takes webhooks from every
+  forge, posts one commit status, enforces the write budgets and merges an
+  approved, green change. Don't write "the gate" alone for it.
+- **Source:** Jim, 2026-11-28 (decision card: "Gate = any blocking
+  check"), [forge decision 0001](../../forge/docs/decisions/0001-provider-agnostic-processes.md),
   [product-lifecycle.md](product-lifecycle.md),
   [pull-requests.md](pull-requests.md).
 
@@ -209,9 +238,9 @@ The word has three senses here. Say which one you mean.
 
 - **Means:** the two stages of a project. Every project starts
   `incubating` at `<name>.jimhillr.com`; a `product` project becomes
-  `promoted`, with its own domain, once it passes every promotion gate and
+  `promoted`, with its own DNS domain, once it passes every promotion gate and
   Jim approves its review deck.
-- **Not:** planes (below). Agents never approve a promotion or buy a domain.
+- **Not:** planes (below). Agents never approve a promotion or buy a DNS domain.
 - **Source:** [product-lifecycle.md](product-lifecycle.md),
   [decision 0029](decisions/0029-product-promotion-path.md).
 
@@ -244,7 +273,7 @@ The word has three senses here. Say which one you mean.
 ## Kind
 
 - **Means:** what a project (or a part of one) is, separate from its plane:
-  **service** (runs somewhere: a Worker, a Pages site, a scheduled job),
+  **service** (something running: a Worker API, a scheduled job),
   **library** (code others import) or **tooling** (run by hand or by CI,
   such as `chores`). Set as `kind` in `docs/project.toml`.
 - **Not:** "tool" (Jim: "change tool to tooling"), and not the plane.
@@ -268,6 +297,18 @@ The word has three senses here. Say which one you mean.
 - **Not:** `human-review` (a red tag or cost change waiting for a human's
   approval), and not the old `needs-jim`.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Labels").
+
+## Operate (domain)
+
+- **Means:** the domain that owns a change once deploy has it live and
+  verified: logs, monitoring, alerts, paging and incidents. It was called
+  observability.
+- **Not:** "observability" (renamed; Jim, 2026-11-28: "Maybe we change
+  observability to operate instead"), deploy's smoke checks and rollbacks,
+  or the evals that check requirements. Its reviewer role is
+  `operate-reviewer` (was `observability-reviewer`).
+- **Source:** Jim, 2026-11-28; the watchdog Worker and paging choice are
+  in decision 0023, not yet in this repo.
 
 ## Pane
 
@@ -307,9 +348,29 @@ The word has three senses here. Say which one you mean.
   or technical-platform. There should be no generic reference to either or
   both."), then the plane names; see **Plane**.
 
+## PR (pull request)
+
+- **Means:** the generic word in our docs for a proposed change on any
+  forge, including GitLab merge requests and Forgejo pull requests.
+- **Not:** GitHub-only. Say **MR** only in steps that are specific to
+  GitLab (its API, UI or settings); don't invent a forge-neutral word.
+- **Source:** Jim, 2026-11-28 (decision card: "PR, MR only in GitLab
+  steps").
+
+## Project
+
+- **Means:** a top-level folder of the repo with its own `docs/` (and
+  usually its own `mise.toml`). Every project is in exactly one plane and
+  has one kind.
+- **Not:** a product (a product is a product-plane project) or an app (a
+  UI a project may hold).
+- **Source:** Jim, 2026-11-28 (decision card: "Folder, plane,
+  deployable"), [planes.md](planes.md).
+
 ## Product
 
-- **Means:** a project an end user uses: a product-plane project.
+- **Means:** a project an end user uses: a product-plane project. It
+  usually holds one or more apps.
   Products are treated as separate companies: each runs its own endpoints,
   owns its data and answers its own users, and stays as independent as
   possible.
@@ -350,7 +411,8 @@ The word has three senses here. Say which one you mean.
 - **Not:** project, delivery, operational or engineering hazards. For those
   say downside, hazard, exposure, weak spot, failure mode, or the chance
   that something breaks. Plans use `## Downsides`, not `## Risks`. Code
-  names `at-risk`, `threat-risk-*` and `## Risk changes` stay until a code
+  names `at-risk` (to become `degraded`), `threat-risk-*` and `## Risk
+  changes` stay until a code
   PR renames them. A threat is one item inside this domain; see
   **Threat**.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Risk means risk to end
@@ -364,6 +426,15 @@ The word has three senses here. Say which one you mean.
   outlive their tasks.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
+
+## Service
+
+- **Means:** something running: a Worker API, a Durable Object, a
+  scheduled job. It is also a kind in `docs/project.toml`.
+- **Not:** an app (a UI) or a library. A shared-plane service needs a good
+  engineering reason, and nothing calls a dev-plane service (see
+  [planes.md](planes.md)).
+- **Source:** Jim, 2026-11-28 ("a service to mean a running service").
 
 ## Settings check
 
