@@ -1,0 +1,9 @@
+# Risk domain decisions
+
+Decisions owned by the risk domain (end users' privacy, data, accounts,
+identity and security), kept here rather than in `standards/` so the
+domain owns them. Repo-wide standards link to them.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-bug-bounty-program.md) | A self-run bug bounty: public policy, safe harbor, and 1% of revenue shared for 12 months by each fixed risk report (regular bugs unpaid) | Accepted |
