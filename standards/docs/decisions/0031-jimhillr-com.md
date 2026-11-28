@@ -60,7 +60,7 @@ Actions run.
 
 Option B can't serve the Workers (pane, telemetry): a Worker custom domain
 needs the domain's zone on Cloudflare. It also leaves DNS outside the
-repo, so nothing checks it. Option A has one risk: a record the import
+repo, so nothing checks it. Option A has one weak spot: a record the import
 misses breaks what used it (most likely email). The runbook compares the
 records before switching, and switching back is the same nameserver
 change.

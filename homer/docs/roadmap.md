@@ -116,10 +116,10 @@ With one shared key instead (decision 0001's option B), 100x is impossible
 on the free plan: the quota would run out in days and the only fix is a
 paid plan, which AGENTS.md forbids.
 
-## Risks
+## Downsides
 
 - **Zillow's terms.** The data comes from a third-party RapidAPI listing,
-  not Zillow, and Zillow forbids scraping and reuse. homer keeps the risk
+  not Zillow, and Zillow forbids scraping and reuse. homer keeps the exposure
   small (no stored data, no sharing between users, attribution and a link
   back, each user is the API subscriber) and keeps manual entry so the app
   still works if lookup has to go.

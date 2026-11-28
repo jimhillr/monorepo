@@ -51,7 +51,7 @@ Every tier needs a public IP and must pass a benchmark. Node operators earn FLUX
      - A nightly `forgejo dump` is age-encrypted and stored off Flux. That's the backups project's offline copy, with no R2 because R2 bills.
      - A weekly restore drill runs in the conformance suite.
      - A primary/standby failover can lose open PR branches and comments since the last sync. We accept that, because decisions live in files and agents can re-push branches.
-   - **Payment in fiat, in USD, not FLUX.** The ledger records actual USD spend. Holding or paying in FLUX would add crypto price risk and needs Jim's money decision first (decision 0016, the EIN and separate account).
+   - **Payment in fiat, in USD, not FLUX.** The ledger records actual USD spend. Holding or paying in FLUX would expose us to the crypto price and needs Jim's money decision first (decision 0016, the EIN and separate account).
    - FluxCloud is a new vendor, approved by Jim on 2026-11-28. It replaces the VPS option in forge 0001.
 2. **Years 1 to 3: our own FluxNodes.** Once there's revenue to cover it, run 1 to 3 Cumulus or Nimbus nodes in a colo, since Jim doesn't work locally. Pin Forgejo and later services to them with scoped deployment ($4 a month), and keep at least one replica on the wider network for geographic redundancy.
    - Trigger: monthly hosting spend above $100, or two products with revenue.
@@ -83,7 +83,7 @@ Our main concern is the Oxide stage. Once we own a rack, Flux's value (other peo
 | 5x projects | About $15 to $30 a month (bigger app, second runner) |
 | 100x projects | About $60 to $150 a month on FluxCloud. That's when own nodes are worth it at about $100+ a month, with hardware and collateral up front. |
 
-## Risks
+## Downsides
 
 - FluxCloud's state sync for a stateful app isn't documented. Phase 0 must prove it with a kill-the-primary drill before any real work lands there.
 - Wallet-based login: recovery depends on keeping the wallet's seed safe. That goes in the account-recovery-codes runbook (0030).
@@ -130,7 +130,7 @@ The layers, from fastest to slowest:
 4. **A nightly `forgejo dump`** (repos, database, LFS and attachments in one archive). It's age-encrypted to Jim's backup key (decision 0030) and uploaded to an R2 bucket with a bucket lock (see "Immutable backups in R2"). That keeps it off Flux, and no token can delete it during the lock period. Jim chose this over the GitLab package registry on 2026-11-28.
 5. ~~The 90-day offline copy that Jim downloads (decision 0030).~~ Dropped by Jim on 2026-11-28 at 16:17 UTC, because mirroring covers it.
 
-**Risk this leaves:** every remaining copy is online and written by automation. A compromised gate token, or a bad sync, could wipe or overwrite them all at once. Mitigations that replace the offline copy:
+**Weak spot this leaves:** every remaining copy is online and written by automation. A compromised gate token, or a bad sync, could wipe or overwrite them all at once. Mitigations that replace the offline copy:
 - Mirrors are append-only. The gate never force-pushes, and main on every host rejects force pushes and deletes. The conformance suite checks this.
 - Each mirror uses its own token, scoped to push only, with no admin or delete rights.
 - The backup upload uses a separate token that can only add packages, not delete them. Retention runs as a manual job for Jim.
@@ -156,7 +156,7 @@ Diffinery's persistence is Cloudflare-managed: Durable Objects (strongly consist
 
 Jim: the self-hosted forge could write static backups to an R2 bucket. S3 is out, because there's no AWS.
 
-**Proposal:** replace the nightly GitLab package-registry backup with an R2 bucket that has a **bucket lock** (Cloudflare R2 bucket locks, available since March 2025). Objects can't be deleted or overwritten during the lock period, even with a valid token. That closes the "compromised token or bad sync wipes every online copy" risk left by dropping the offline copy.
+**Proposal:** replace the nightly GitLab package-registry backup with an R2 bucket that has a **bucket lock** (Cloudflare R2 bucket locks, available since March 2025). Objects can't be deleted or overwritten during the lock period, even with a valid token. That closes the "compromised token or bad sync wipes every online copy" gap left by dropping the offline copy.
 
 - **Writer:** a nightly job on the Forgejo host runs `forgejo dump`. That's the self-hosted advantage, because it can dump the database, PRs and attachments, not just git. The dump is age-encrypted to Jim's backup key and uploaded with an R2 token scoped to put only, on this one bucket.
 - **Retention:** dailies are locked for 30 days and weeklies for 1 year. A lifecycle rule deletes objects after their lock expires (dailies at 35 days, weeklies at 400 days).

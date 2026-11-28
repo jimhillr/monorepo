@@ -95,7 +95,7 @@ What would count as evasion, and is banned here:
 
 **Cost of the third host.** Now: about $5 to $8 a month for the VPS, a new vendor. At 5x projects: about $15 to $30 a month for a bigger box or a second runner. At 100x: about $60 to $120 a month for a dedicated runner pool. GitHub and GitLab stay at $0.
 
-## Phase 0: progress with no risk while GitHub is blocked
+## Phase 0: progress that can't break anything while GitHub is blocked
 
 The rule for phase 0 is that nothing touches production. That means no merges to the monorepo, no production secrets, no deploys and no Cloudflare writes.
 
@@ -154,7 +154,7 @@ Changes to the gate, the CI definitions or the conformance suite always need Jim
 | 5x projects | $0 to $29 a month | GitLab minutes, only while GitLab is the primary. The gate fits the Workers free tier. |
 | 100x projects | about $5 to $60 a month | Workers Paid, plus a Forgejo server or runners. |
 
-## Risks
+## Downsides
 
 - The gate becomes our most important piece of software. Once deployed, it holds a write token for each host, so decision 0010's credential rules apply.
 - If the gate is down, nothing merges anywhere. That's safe, but it stops work, so a break-glass runbook for Jim is needed.

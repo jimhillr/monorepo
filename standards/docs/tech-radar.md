@@ -20,7 +20,7 @@ mean here:
 | **Adopt** | Safe default, "as close to a no brainer as possible". | Approved, and the default for its job. Use it without asking. |
 | **Trial** | Shown to work on real project work in certain circumstances. | Approved for limited use: an exception with conditions (RapidAPI on its free plan, inkwell for compilers), or chosen but not yet rolled out (PostHog, D1). Use it within its conditions. |
 | **Assess** | Worth exploring to see how it would affect you. | Under evaluation: an open decision record or PR, or named in the standards but never tried. Don't use it in a project until it moves in. |
-| **Hold** | Don't start anything new with it. | Rejected, replaced or risky. Existing use may stay; new use needs a decision record. |
+| **Hold** | Don't start anything new with it. | Rejected, replaced or unsafe to build on. Existing use may stay; new use needs a decision record. |
 
 Every Assess blip links the PR or decision that evaluates it. A vendor moves
 into Adopt or Trial only with Jim's sign-off, as the vendor rule in

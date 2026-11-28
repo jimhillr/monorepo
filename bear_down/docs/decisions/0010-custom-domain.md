@@ -33,7 +33,7 @@ because it depends on which domains he owns and on money:
 | --- | --- | --- | --- | --- |
 | A. Subdomain of a domain Jim already owns, by `CNAME` at Squarespace | $0 more (the domain's renewal is already paid) | Pages custom domains are free, far under the per-project limit | Name the domain and subdomain; add one `CNAME` record at Squarespace (about 5 minutes, runbook written with the change) | One small PR: add the domain to the Pages project, update URLs and evals |
 | B. Keep `jimhillr-bear-down.pages.dev` | $0 | No change | None | None beyond this record; the issue closes |
-| C. Move one Squarespace domain's DNS to a free Cloudflare zone | $0 (the free plan) | Uses one free zone | Change the domain's nameservers at Squarespace, after checking nothing else (email, a Squarespace site) breaks | One PR plus a zone in `infra`; more risk to whatever else uses the domain |
+| C. Move one Squarespace domain's DNS to a free Cloudflare zone | $0 (the free plan) | Uses one free zone | Change the domain's nameservers at Squarespace, after checking nothing else (email, a Squarespace site) breaks | One PR plus a zone in `infra`; more chance of breaking whatever else uses the domain |
 | D. Buy a new domain for Bear Down | About $10 to $20 a year | Outside the free-tier rule; needs a budget from Jim | Buy it (Squarespace, since Cloudflare Registrar needs a card) and set a budget | Same as A |
 
 ## Recommendation

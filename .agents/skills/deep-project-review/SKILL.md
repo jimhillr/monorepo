@@ -168,7 +168,7 @@ these sections, one or more slides each, in this order:
     whether the decision behind it still holds (and what changed, with
     sources), and the recommended radar change if any (move ring, add or
     drop a blip, add or drop this project as an exemplar).
-14. **Risks and technical debt**.
+14. **Downsides and technical debt** (risk to end users goes under Security, item 9).
 15. **Recommendations**: a prioritized table with impact, effort (S, M, L)
     and the area each one moves forward.
 16. **Questions for Jim**: decisions or facts only Jim can give.

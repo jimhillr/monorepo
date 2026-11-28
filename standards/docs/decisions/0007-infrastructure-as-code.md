@@ -125,13 +125,13 @@ Checked 2026-11-26 (sources at the end):
 ## Options
 
 Every option below is free in money. The differences are vendors, Rust,
-effort and risk. Claude build effort is a rough count of agent PRs, which
+effort and what could go wrong. Claude build effort is a rough count of agent PRs, which
 is what spends the $25 a month Claude Code budget.
 
 | | Option | Rust, CDK style | Synth then apply | Money | Free-tier impact | New vendor | Claude support | Build effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **A** | **Rust synth to `.tf.json`, OpenTofu plans and applies** | Yes: our constructs, typed structs | Yes: committed `.tf.json`, saved plan applied | $0 | Small (table below) | None | Strong: Terraform providers, OpenTofu MCP, Rust | About 4 PRs for phase 1, 10 in all |
-| A1 | **A, with `terrars`-generated typed bindings** (default) | Yes: generated types for every resource and attribute | Yes | $0 | Same | None | Same | Fewest structs to write; risk is a single-maintainer crate and build time on large providers |
+| A1 | **A, with `terrars`-generated typed bindings** (default) | Yes: generated types for every resource and attribute | Yes | $0 | Same | None | Same | Fewest structs to write; the downside is a single-maintainer crate and build time on large providers |
 | A2 | A, with hand-written typed structs | Yes, for the resources we write | Yes | $0 | Same | None | Same | About ten structs to start, more upkeep as resources grow |
 | B | OpenTofu with hand-written `.tf.json`, no Rust | No: verbose JSON, no constructs | Yes | $0 | Same | None | Strong | About 3 PRs, but every change is hand-edited JSON |
 | C | Terraform CLI, HCP Terraform for state | Only via A or B | Yes | $0 up to 500 resources | 500-resource cap | HashiCorp | Strong | Same as A plus an account |

@@ -1,4 +1,4 @@
-# Plan: tracking cost and overrun risk across everything
+# Plan: tracking cost and the chance of overruns across everything
 
 Jim, 2026-11-27: "In general we need an overall process for tracking costs
 and potential costs and potential for overruns."
@@ -26,7 +26,7 @@ the repo and its workflow runs, without opening a vendor dashboard:
    be "Claude Code, within $25, and nothing else".
 2. **Potential cost:** how close is each free allowance to running out, and
    which planned work would use more of it?
-3. **Overrun risk:** what could start billing us, and would we notice
+3. **Overrun exposure:** what could start billing us, and would we notice
    within a day?
 
 And every signal has an owner and a threshold, so a cost problem turns a
@@ -40,9 +40,9 @@ badge red and reaches Jim before it reaches a bill.
 | Free-tier headroom | Usage of a free allowance, which stops or throttles when used up | `[service.usage]` in `docs/cost.toml` (expected), `free-tiers.sh usage` (live) | All well inside budget (table below) |
 | Overrun switches | A setting that would turn a free allowance into a bill: a payment method, a paid plan, an overage toggle, the repo going private | Guards that stop automation from flipping them, billing checks and Jim's checks that detect them | All believed off; only partly checked automatically |
 
-Free-tier headroom running out is an **outage** risk, not a money risk, as
+Free-tier headroom running out is an **outage** hazard, not a money hazard, as
 long as every overrun switch stays off: past a limit, the free plans fail
-or throttle (free-tiers.md rule 5). So the money risk is concentrated in the
+or throttle (free-tiers.md rule 5). So the money exposure is concentrated in the
 switches, and that is where detection matters most.
 
 ## Inventory
@@ -65,7 +65,7 @@ usage run has not run yet (its first scheduled run is Monday 2026-11-30).
 | Resource | Free limit | Our budget | Expected | Live 2026-11-27 | Measured automatically by | Gap |
 | --- | --- | --- | --- | --- | --- | --- |
 | Cloudflare Pages projects | 100 | 25 | 7 | 10 (3 are the old names waiting for deletion, `issues/human/delete-old-pages-projects-after-jimhillr-rename.md`) | `free-tiers.sh usage` weekly; `pages-project` guard on every deploy | none |
-| Cloudflare Pages builds | 500 a month | 0 | 0 | not read | nothing; we deploy by direct upload | low risk, FT checks the config |
+| Cloudflare Pages builds | 500 a month | 0 | 0 | not read | nothing; we deploy by direct upload | unlikely, FT checks the config |
 | Cloudflare Workers | 100 | 25 | 2 | 1 (`jimhillr-tofu-state`; telemetry not deployed yet) | `free-tiers.sh usage`; `worker` guard on deploy | none |
 | Workers requests (incl. Pages Functions) | 100,000 a day | none | not estimated | not read | nothing | **phase 1: GraphQL analytics** |
 | Cron Triggers | 5 | 3 | 0 | not read | FT-004 counts them in the repo | live count in phase 1 |

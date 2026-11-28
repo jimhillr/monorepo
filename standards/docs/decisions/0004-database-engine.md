@@ -46,7 +46,7 @@ long as nobody upgrades, so cost does not separate them; limits and fit do.
 | Egress | 5 GB per project a month | Included in Workers | 3 GB of embedded syncs a month | 5 GB a month |
 | Point-in-time restore | 6 hours | 7 days (Time Travel) | 1 day | None (no backups on Free) |
 | Idle behaviour | Scales to zero; never paused | Always on | Always on | **Paused after a week of low activity** |
-| Past a limit | Compute suspended until next month, or writes that grow storage fail; "no overages on Free" | Queries error until 00:00 UTC; at the storage limit, writes fail | All databases blocked once any one metric is exceeded | Not documented for Free (treat as a risk) |
+| Past a limit | Compute suspended until next month, or writes that grow storage fail; "no overages on Free" | Queries error until 00:00 UTC; at the storage limit, writes fail | All databases blocked once any one metric is exceeded | Not documented for Free (treat as a hazard) |
 | Cheapest paid plan (not to be used) | Launch, pay as you go (about $15 a month for a small DB) | Workers Paid, $5 a month | Developer, $5.99 a month | Pro, $25 a month |
 
 ## Rust support
@@ -155,7 +155,7 @@ What we give up is Neon's per-PR branching, access from outside Workers and
 Postgres; none of those is needed today.
 
 Turso and Supabase are not recommended: Turso's whole-account block on any
-one limit and its pending acquisition make it a riskier free tier, and
+one limit and its pending acquisition make it a less dependable free tier, and
 Supabase's two projects, weekly pausing and paid-only branching fit worst.
 
 ## Consequences
