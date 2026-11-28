@@ -13,7 +13,7 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   and workflow rules live in `standards/docs/`. If this file disagrees with
   them, the standards win; fix this file.
 - **Use words as the glossary defines them (Jim, 2026-11-28).** Terms
-  with a specific meaning here (risk, forge, gate, domain, tiers,
+  with a specific meaning here (risk, forge, gate, domain, planes,
   management app, financial ledger, `jimhillr` and more) are defined in
   [standards/docs/glossary.md](standards/docs/glossary.md). Read it before
   writing plans, decisions, PR descriptions, issues or user-facing text,
@@ -257,6 +257,14 @@ repo, rather than in any one agent tool's settings.
   requests pass through. Shared database infrastructure is allowed only
   with tenant-scoped tables that one export can move out
   ([decision 0021](standards/docs/decisions/0021-tenant-scoped-product-data.md)).
+- **Planes and kinds (Jim, 2026-11-28).** Every project is in one plane
+  (dev, shared or product) and has one kind (service, library or tooling);
+  never say "tier" or "platform" for these. Keep shared-plane services to
+  a minimum, only for good engineering reasons such as cost, risk or
+  performance, and prefer shared-plane libraries; keep the product plane as
+  independent as possible; and "Dev-plane services should never ever be
+  called by shared-plane services or product-plane services." Details in
+  [standards/docs/planes.md](standards/docs/planes.md).
 - **Product promotion path (Jim, 2026-11-28).** "All projects will start
   out as a subdomain of jimhillr.com with a promotion path to a fully
   fledged product of its own with its own domain." Every project is served
