@@ -34,13 +34,46 @@ osv-scanner:
     - if [ "${rc:-0}" = 128 ]; then echo "no package manifests to scan"; exit 0; fi
     - exit ${rc:-0}
 
-# The merge gate (decision 0001 point 2). It fails closed: with no gate
-# approval for this exact commit, or no gate at all, the pipeline is red
-# and "Pipelines must succeed" blocks the merge. The URL is written here,
-# not read from a variable, so a pipeline variable can't redirect it.
+# The merge gate (decision 0001 point 2). It checks the approval itself, so
+# it never needs to reach the gate Worker: an open MR into main must have
+# this exact commit as its head, and one of GATE_APPROVERS must have tapped
+# Approve after that commit reached the MR (Jim, 2026-11-28: "Tap Approve in
+# GitLab"). Anything else, including a missing token or an API error, fails
+# closed and "Pipelines must succeed" blocks the merge.
+#
+# GATE_APPROVERS is every login in forge/reviewers.toml that holds every
+# role; `cargo test` in forge/gate fails if the two drift. A push can't
+# override it or the token, because pipeline variables need Maintainer.
+# GATE_READ_TOKEN is a masked project variable: a read_api token with the
+# Reporter role, so leaking it only shows what MR authors already see.
+# GIT_STRATEGY none: the job never checks out the change, so the change
+# can't run anything here.
 jimhillr-gate:
   image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+  variables:
+    GIT_STRATEGY: none
+    GATE_APPROVERS: "jim.hill.r"
   script:
-    - echo "asking the merge gate whether $CI_COMMIT_SHA is approved"
-    - wget -q -T 10 -O gate.json "https://gate.jimhillr.com/v1/approved/$CI_PROJECT_PATH/$CI_COMMIT_SHA" || { echo "no gate approval, failing closed"; exit 1; }
-    - grep -q '"approved":true' gate.json || { echo "the gate has not approved this commit"; exit 1; }
+    - apk add --no-cache -q curl jq
+    - |
+      set -eu
+      fail() { echo "jimhillr-gate: $1, failing closed"; exit 1; }
+      [ -n "${GATE_READ_TOKEN:-}" ] || fail "GATE_READ_TOKEN is not set"
+      api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
+      get() { curl -fsS --max-time 20 -H "PRIVATE-TOKEN: $GATE_READ_TOKEN" "$api/$1"; }
+      secs='sub("\\.[0-9]+"; "") | fromdateiso8601'
+      mrs=$(get "repository/commits/$CI_COMMIT_SHA/merge_requests") || fail "could not read merge requests"
+      iid=$(echo "$mrs" | jq -r --arg s "$CI_COMMIT_SHA" '[.[] | select(.state == "opened" and .target_branch == "main" and .sha == $s)][0].iid // empty')
+      [ -n "$iid" ] || fail "no open merge request into main has $CI_COMMIT_SHA as its head"
+      versions=$(get "merge_requests/$iid/versions") || fail "could not read !$iid's versions"
+      head_at=$(echo "$versions" | jq -r --arg s "$CI_COMMIT_SHA" "[.[] | select(.head_commit_sha == \$s) | .created_at | $secs] | max // empty")
+      [ -n "$head_at" ] || fail "!$iid never showed $CI_COMMIT_SHA as its head"
+      notes=$(get "merge_requests/$iid/notes?per_page=100&sort=desc&order_by=created_at") || fail "could not read !$iid's notes"
+      for who in $GATE_APPROVERS; do
+        last=$(echo "$notes" | jq -r --arg w "$who" "[.[] | select(.system and .author.username == \$w and (.body == \"approved this merge request\" or .body == \"unapproved this merge request\"))][0] | if . == null then \"\" else \"\\(.body)|\\(.created_at | $secs)\" end")
+        case "$last" in
+          "approved this merge request|"*)
+            if [ "${last#*|}" -gt "$head_at" ]; then echo "jimhillr-gate: !$iid approved by $who after its head commit"; exit 0; fi ;;
+        esac
+      done
+      fail "!$iid has no approval from $GATE_APPROVERS after its head commit $CI_COMMIT_SHA; tap Approve, then Retry this job"

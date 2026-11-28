@@ -13,3 +13,7 @@ It must:
 - record SSH-signed approvals;
 - merge trains of up to 10 PRs;
 - push main to the mirrors with no force pushes.
+
+## Status (2026-11-28)
+
+Built in `forge/gate` and run under `wrangler dev`: `reviewers.toml`, budgets, GitLab webhook and poll, the `jimhillr/gate` status, approval counting, and retries of the gate job. The CI job checks approvals itself, so it never has to reach the local Worker. Waiting on Jim for [forge-ci-gate-job.md](human/forge-ci-gate-job.md). Still to do: merge trains of up to 10, and mirror pushes. Both need a host that accepts merges, so they come in phase 2.

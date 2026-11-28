@@ -9,7 +9,13 @@ Until phase 3, GitHub (`jimhillr/monorepo`) is the primary, and GitLab (`jimhill
 ## Reviewing and merging
 
 - Phases 0 and 1: review on whichever host the PR or MR is on. On GitLab, only you can merge to main.
-- Phase 2 and later: approve with a signed approval. The gate merges and mirrors, and its status must be green on every host.
+- Phase 2 and later: the gate merges and mirrors, and its status must be green on every host.
+
+## Approving a merge
+
+On GitLab, tap **Approve** on the MR (Jim, 2026-11-28). The required `jimhillr-gate` job passes only when a reviewer from `forge/reviewers.toml` who holds every role (today only you) has approved after the MR's latest commit. A new push needs a new approval. Approvals from the agent or any bot never count. After you approve, a running gate retries the job for you. Otherwise, tap Retry on the `jimhillr-gate` job and merge once the pipeline is green.
+
+The job reads the MR through `GATE_READ_TOKEN`, a masked Reporter token with only `read_api`. If it's missing or the API is down, the job fails closed. Setup steps are in [forge-ci-gate-job.md](../issues/human/forge-ci-gate-job.md).
 
 ## If a host goes down
 
@@ -38,7 +44,7 @@ It needs the host's agent token in the environment variable `hosts.toml` names (
 | 2 Force push refused | Reads the force-push setting, then force-pushes an unrelated commit to main. |
 | 3 Red CI blocks the merge | An MR with `conformance/red`, which fails the `ci` job. |
 | 4 Missing gate blocks the merge | A control MR where every job passes except `jimhillr-gate`, which fails closed with no gate approval. A second MR deletes the gate from its own CI file, and the gate must still run. A third push sets a pipeline variable with a push option, and the variable must not reach a job (refusing to start the pipeline also counts). |
-| 5 Protected paths need a signed approval | Blocked until the gate exists. |
+| 5 Protected paths need the right approval | An MR that touches a protected path (`infra/`). With no approval, and with an approval from the agent itself, `jimhillr-gate` must fail and the MR must stay blocked. On the standing MR "[gate] case 5 standing MR" that Jim approved once, a fresh pipeline must pass `jimhillr-gate`. |
 | 6 Fake secret caught | An MR with a fresh fake key and private-key block. gitleaks must fail on it and pass on the control MR. |
 | 7 Vulnerable dependency caught | An MR with `requests==2.19.1`. osv-scanner must fail on it and pass on the control MR. |
 | 8 to 10 | Need a second host, and secrets.toml for 10. |

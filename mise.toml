@@ -50,6 +50,7 @@ config_roots = [
   "psy_ents",
   "royalty",
   "forge",
+  "forge/gate",
   "sparkhill",
   "sparkhill/cloudflare",
   "sparkhill/webapp",
