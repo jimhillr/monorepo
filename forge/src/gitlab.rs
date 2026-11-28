@@ -4,8 +4,8 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
 use crate::host::{
-    Blocker, Change, ChangeState, CiSource, Hint, Host, Job, Member, MergeRules, Protection, Role,
-    RunStatus,
+    Blocker, Change, ChangeState, CiSource, Hint, Host, Job, Member, MergePolicy, MergeRules,
+    Protection, Role, RunStatus,
 };
 use crate::hosts::HostConfig;
 use crate::http::{self, Budget};
@@ -122,6 +122,29 @@ pub fn ci_source(path: &str) -> CiSource {
             path: ".gitlab-ci.yml".into(),
         },
         _ => CiSource::Branch { path: path.into() },
+    }
+}
+
+/// The squash commit template that gives GitHub's format: the MR title,
+/// then ` (!123)`, and no body.
+pub const SQUASH_TEMPLATE: &str = "%{title} (%{local_reference})";
+
+/// The project's merge settings in neutral terms.
+pub fn merge_policy(project: &Value) -> MergePolicy {
+    let method = project["merge_method"].as_str().unwrap_or("merge");
+    let squash = project["squash_option"].as_str().unwrap_or("default_off");
+    let template = project["squash_commit_template"]
+        .as_str()
+        .map(str::to_string);
+    let squash_required = squash == "always";
+    MergePolicy {
+        squash_required,
+        merge_commits: method != "ff",
+        unsquashed_allowed: !squash_required,
+        commit_format_ok: template
+            .as_deref()
+            .is_some_and(|t| t.trim() == SQUASH_TEMPLATE),
+        commit_format: template,
     }
 }
 
@@ -283,6 +306,11 @@ impl Host for GitLab {
         })
     }
 
+    fn merge_policy(&mut self) -> Result<MergePolicy> {
+        let p = self.project()?;
+        Ok(merge_policy(&p))
+    }
+
     fn ci_on_main(&mut self, rules: &MergeRules) -> Result<Option<String>> {
         let url = match &rules.ci_source {
             CiSource::Branch { path } => self.project_url(&format!(
@@ -435,6 +463,9 @@ impl Host for GitLab {
             Hint::CentralCiConfig => format!(
                 "Create a public project `jim.hill.r/forge-ci` that only you can push to, commit `forge/conformance/gitlab-ci.yml` to it as `gitlab-ci.yml`, then set \"CI/CD configuration file\" to `gitlab-ci.yml@jim.hill.r/forge-ci` in {p}/-/settings/ci_cd (General pipelines). An MR can then no longer edit or delete its own required jobs."
             ),
+            Hint::SquashOnly => format!(
+                "In {p}/-/settings/merge_requests: Merge method = \"Fast-forward merge\", Squash commits when merging = \"Require\", and Squash commit message template = `{SQUASH_TEMPLATE}` (one line, nothing else). Every MR then lands as one commit titled like GitHub's `Title (#123)`, here `Title (!123)`, with linear history."
+            ),
             Hint::RestrictPipelineVariables => format!(
                 "Set \"Minimum role to use pipeline variables\" to Maintainer (or No one allowed) in {p}/-/settings/ci_cd (Variables), so a push can't set or override CI variables."
             ),
@@ -481,6 +512,21 @@ mod tests {
             access_list(&dev_and_user),
             (Some(Role::Write), vec!["user:7".to_string()])
         );
+    }
+
+    #[test]
+    fn squash_policy_needs_ff_always_and_the_template() {
+        let good = serde_json::json!({
+            "merge_method": "ff",
+            "squash_option": "always",
+            "squash_commit_template": SQUASH_TEMPLATE,
+        });
+        let p = merge_policy(&good);
+        assert!(p.squash_required && !p.merge_commits && !p.unsquashed_allowed);
+        assert!(p.commit_format_ok);
+        let default = serde_json::json!({"merge_method": "merge", "squash_option": "default_off"});
+        let p = merge_policy(&default);
+        assert!(!p.squash_required && p.merge_commits && !p.commit_format_ok);
     }
 
     #[test]

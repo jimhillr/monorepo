@@ -56,6 +56,24 @@ pub struct MergeRules {
     pub ci_source: CiSource,
 }
 
+/// How changes land on main (case 12, Jim 2026-11-28: every forge uses
+/// the same squash-merge workflow).
+#[derive(Debug, Clone, Serialize)]
+pub struct MergePolicy {
+    /// Every change is squashed to one commit; nobody can opt out.
+    pub squash_required: bool,
+    /// Merging can create a merge commit.
+    pub merge_commits: bool,
+    /// A change's commits can land one by one (rebase without squash).
+    pub unsquashed_allowed: bool,
+    /// The host's squash commit message setting, as the host writes it.
+    pub commit_format: Option<String>,
+    /// Whether it gives `<title> (<host's change reference>)` with an
+    /// empty body, the format GitHub uses (squash title PR_TITLE, message
+    /// BLANK in infra/src/stacks/github.rs).
+    pub commit_format_ok: bool,
+}
+
 /// Why a change can't merge right now, in neutral terms.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -122,6 +140,7 @@ pub enum Hint {
     PipelinesMustSucceed,
     CentralCiConfig,
     RestrictPipelineVariables,
+    SquashOnly,
 }
 
 pub trait Host {
@@ -135,6 +154,7 @@ pub trait Host {
     fn members(&mut self) -> Result<Vec<Member>>;
     fn agent_role(&mut self) -> Result<Role>;
     fn merge_rules(&mut self) -> Result<MergeRules>;
+    fn merge_policy(&mut self) -> Result<MergePolicy>;
     /// The CI file the host runs on main, if it has one.
     fn ci_on_main(&mut self, rules: &MergeRules) -> Result<Option<String>>;
     fn open_change(&mut self, branch: &str, title: &str, body: &str) -> Result<Change>;

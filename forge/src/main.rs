@@ -48,8 +48,8 @@ enum Command {
         /// Leave the test changes and branches open, to look at them.
         #[arg(long)]
         keep: bool,
-        /// Only cases 1 and 2 (pushes to main that must be refused), with no
-        /// MRs. Use it on a real repo.
+        /// Only cases 1 and 2 (pushes to main that must be refused) and the
+        /// read-only case 12, with no MRs. Use it on a real repo.
         #[arg(long)]
         push_only: bool,
         /// Minutes to wait for the test pipelines.
@@ -118,7 +118,7 @@ fn run() -> Result<ExitCode> {
             let failed = if push_only {
                 r.cases
                     .iter()
-                    .any(|c| c.id <= 2 && c.status != cases::Status::Pass)
+                    .any(|c| matches!(c.id, 1 | 2 | 12) && c.status != cases::Status::Pass)
             } else {
                 r.failed_required()
             };

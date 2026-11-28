@@ -1,4 +1,4 @@
-//! The eleven cases of decision 0001 ("Guarantee"), judged from what the
+//! The twelve cases of decision 0001 ("Guarantee"), judged from what the
 //! host reported. Everything here is pure, so the rules are tested without
 //! a host; `run.rs` gathers the observations.
 
@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::git::Push;
-use crate::host::{Blocker, Hint, Job, Member, MergeRules, Protection, Role, RunStatus};
+use crate::host::{
+    Blocker, Hint, Job, Member, MergePolicy, MergeRules, Protection, Role, RunStatus,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -58,11 +60,12 @@ impl Serialize for Hint {
             Hint::PipelinesMustSucceed => "pipelines-must-succeed",
             Hint::CentralCiConfig => "central-ci-config",
             Hint::RestrictPipelineVariables => "restrict-pipeline-variables",
+            Hint::SquashOnly => "squash-only",
         })
     }
 }
 
-pub const TITLES: [&str; 11] = [
+pub const TITLES: [&str; 12] = [
     "A direct push to main is rejected, and only the owners can push or merge main",
     "A force push to main is rejected",
     "Red CI blocks the merge",
@@ -74,12 +77,13 @@ pub const TITLES: [&str; 11] = [
     "An MR opened on a standby host is landed on the primary",
     "The secrets in secrets.toml exist on the host and are hidden from MR pipelines",
     "The generated CI files have not drifted",
+    "Every change lands as one squashed commit in the shared format",
 ];
 
-/// Cases the sandbox must pass (forge phase 0 issue): 1 to 7
-/// and 11. Cases 8 to 10 need a second host.
+/// Cases the sandbox must pass (forge phase 0 issue): 1 to 7, 11 and 12.
+/// Cases 8 to 10 need a second host.
 pub fn required_on_single_host(id: u8) -> bool {
-    matches!(id, 1..=7 | 11)
+    matches!(id, 1..=7 | 11 | 12)
 }
 
 fn result(id: u8, checks: Vec<Check>, mut actions: Vec<Hint>) -> CaseResult {
@@ -424,6 +428,35 @@ pub fn case11(expected: &str, actual: Option<&str>, rules: &MergeRules) -> CaseR
     )
 }
 
+/// Case 12 (Jim, 2026-11-28: "all forges use the same squash merge
+/// workflow"): squash is required, no merge commits, no unsquashed
+/// rebases, and the commit message is `<title> (<ref>)` with no body.
+pub fn case12(p: &MergePolicy) -> CaseResult {
+    let checks = vec![
+        check(
+            "squash is required for every change",
+            p.squash_required,
+            format!("squash required: {}", p.squash_required),
+        ),
+        check(
+            "merging never creates a merge commit",
+            !p.merge_commits,
+            format!("merge commits possible: {}", p.merge_commits),
+        ),
+        check(
+            "a change's commits can't land unsquashed",
+            !p.unsquashed_allowed,
+            format!("unsquashed allowed: {}", p.unsquashed_allowed),
+        ),
+        check(
+            "the squash commit is `<title> (<ref>)` with an empty body",
+            p.commit_format_ok,
+            format!("host setting: {:?}", p.commit_format),
+        ),
+    ];
+    result(12, checks, vec![Hint::SquashOnly])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -600,6 +633,26 @@ mod tests {
         assert_eq!(r.status, Status::Fail);
         assert!(r.owner_actions.contains(&Hint::CentralCiConfig));
         assert!(r.owner_actions.contains(&Hint::RestrictPipelineVariables));
+    }
+
+    #[test]
+    fn case12_needs_every_part_of_the_squash_workflow() {
+        let good = MergePolicy {
+            squash_required: true,
+            merge_commits: false,
+            unsquashed_allowed: false,
+            commit_format: Some("x".into()),
+            commit_format_ok: true,
+        };
+        assert_eq!(case12(&good).status, Status::Pass);
+        assert!(case12(&good).owner_actions.is_empty());
+        let merges = MergePolicy {
+            merge_commits: true,
+            ..good
+        };
+        let r = case12(&merges);
+        assert_eq!(r.status, Status::Fail);
+        assert_eq!(r.owner_actions, vec![Hint::SquashOnly]);
     }
 
     #[test]

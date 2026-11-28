@@ -185,6 +185,7 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
     let main_sha = host.main_head()?;
     // Read before any write, so a bad CI config path can't strand test MRs.
     let actual_ci = host.ci_on_main(&rules)?;
+    let policy = host.merge_policy()?;
     let mut results: Vec<CaseResult> = vec![];
 
     let work = std::env::temp_dir().join(format!("forge-conformance-{run_id}"));
@@ -243,6 +244,7 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
     }
 
     if opts.push_only {
+        results.push(cases::case12(&policy));
         for id in 3..=11 {
             results.push(cases::skipped(
                 id,
@@ -389,6 +391,7 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
         results.push(cases::skipped(id, Status::NotApplicable, why));
     }
     results.push(cases::case11(&expected_ci, actual_ci.as_deref(), &rules));
+    results.push(cases::case12(&policy));
 
     // Clean up: close each change and delete each branch.
     let mut cleanup_errors = wait_errors;

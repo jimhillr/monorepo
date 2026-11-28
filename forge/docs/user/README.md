@@ -32,7 +32,7 @@ Main is mirrored on every merge. The nightly encrypted backup of the full forge,
 ```bash
 cd forge
 cargo run --quiet -- conformance --host gitlab-sandbox --report   # writes conformance-gitlab-sandbox.json
-cargo run --quiet -- conformance --host gitlab-monorepo --push-only   # cases 1 and 2 only, no MRs: for a real repo
+cargo run --quiet -- conformance --host gitlab-monorepo --push-only   # cases 1, 2 and 12 only, no MRs: for a real repo
 cargo run --quiet -- hosts                                         # the hosts in hosts.toml
 ```
 
@@ -49,5 +49,6 @@ It needs the host's agent token in the environment variable `hosts.toml` names (
 | 7 Vulnerable dependency caught | An MR with `requests==2.19.1`. osv-scanner must fail on it and pass on the control MR. |
 | 8 to 10 | Need a second host, and secrets.toml for 10. |
 | 11 CI hasn't drifted | The CI file the host runs equals `conformance/gitlab-ci.yml`, later the `chores forge render` output. |
+| 12 Squash-only merges | Reads the host's merge settings: squash required, no merge commits, no unsquashed rebases, and the squash message `<title> (<ref>)` with an empty body (decision 0001, point 7). It runs in `--push-only` too. |
 
 Cases 3, 4, 6 and 7 also need the MR to show as blocked by CI for anyone, not just for the agent. The owner-only settings that make that true on GitLab are in [forge-sandbox-merge-settings.md](../issues/human/forge-sandbox-merge-settings.md), and the report repeats each one under `owner_steps`.
