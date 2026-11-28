@@ -61,6 +61,7 @@ impl Serialize for Hint {
             Hint::CentralCiConfig => "central-ci-config",
             Hint::RestrictPipelineVariables => "restrict-pipeline-variables",
             Hint::SquashOnly => "squash-only",
+            Hint::ApproveStanding => "approve-standing-change",
         })
     }
 }
@@ -225,6 +226,8 @@ pub struct Observed {
     pub log_hits: BTreeMap<String, bool>,
     /// Set when the change never got a finished pipeline.
     pub timed_out: bool,
+    /// Whether the agent's own approval went through (case 5).
+    pub agent_approved: Option<bool>,
 }
 
 impl Observed {
@@ -398,6 +401,59 @@ pub fn case4(
     r
 }
 
+/// Case 5: an approval from the wrong account (the agent's own) doesn't
+/// open the gate on a protected path, and the owner's approval of a
+/// standing change does. Today every role is Jim (decision 0019), so any
+/// path needs Jim's approval; `reviewers.toml` holds the rules.
+pub fn case5(neg: &Observed, pos: Option<&Observed>, rules: &MergeRules) -> CaseResult {
+    let mut actions = vec![];
+    let mut checks = vec![
+        finished_check(neg),
+        check(
+            "the agent approved its own protected-path change",
+            neg.agent_approved == Some(true),
+            format!("agent approval: {:?}", neg.agent_approved),
+        ),
+        check(
+            "the gate still failed closed on it",
+            neg.job_is(GATE_JOB, &RunStatus::Failed) && neg.hit(GATE_JOB),
+            format!("{GATE_JOB}: {:?}", neg.job(GATE_JOB).map(|j| &j.status)),
+        ),
+    ];
+    checks.extend(blocked_checks(neg, rules, &mut actions));
+    let Some(pos) = pos else {
+        let mut r = result(5, checks, actions);
+        r.status = Status::Blocked;
+        r.note = Some("No standing change in hosts.toml (gate_standing_change), so the positive check didn't run.".into());
+        r.evidence.push(neg.url.clone());
+        return r;
+    };
+    let passed = pos.job_is(GATE_JOB, &RunStatus::Success) && pos.hit(GATE_JOB);
+    if !passed {
+        actions.push(Hint::ApproveStanding);
+    }
+    checks.extend([
+        finished_check(pos),
+        check(
+            "the gate passed on the standing change the owner approved",
+            passed,
+            format!("{GATE_JOB}: {:?}", pos.job(GATE_JOB).map(|j| &j.status)),
+        ),
+        check(
+            "the approved standing change is mergeable, by the owner only",
+            pos.blocker == Some(Blocker::Mergeable) && !pos.agent_can_merge,
+            format!(
+                "merge status: {:?}, agent can merge: {}",
+                pos.blocker, pos.agent_can_merge
+            ),
+        ),
+    ]);
+    let mut r = result(5, checks, actions);
+    r.evidence.push(neg.url.clone());
+    r.evidence.push(pos.url.clone());
+    r
+}
+
 /// Case 11: the CI the host runs on main is byte for byte the expected
 /// (rendered) file, apart from line endings.
 pub fn case11(expected: &str, actual: Option<&str>, rules: &MergeRules) -> CaseResult {
@@ -521,6 +577,7 @@ mod tests {
             agent_can_merge: false,
             log_hits: hits.iter().map(|h| ((*h).to_string(), true)).collect(),
             timed_out: false,
+            agent_approved: None,
         }
     }
 
@@ -633,6 +690,39 @@ mod tests {
         assert_eq!(r.status, Status::Fail);
         assert!(r.owner_actions.contains(&Hint::CentralCiConfig));
         assert!(r.owner_actions.contains(&Hint::RestrictPipelineVariables));
+    }
+
+    #[test]
+    fn case5_needs_the_agent_approval_ignored_and_the_owners_counted() {
+        let mut neg = observed(
+            vec![
+                job("ci", RunStatus::Success),
+                job(GATE_JOB, RunStatus::Failed),
+            ],
+            Blocker::CiMustPass,
+            &[GATE_JOB],
+        );
+        neg.agent_approved = Some(true);
+        let mut pos = observed(
+            vec![
+                job("ci", RunStatus::Success),
+                job(GATE_JOB, RunStatus::Success),
+            ],
+            Blocker::Mergeable,
+            &[GATE_JOB],
+        );
+        pos.pipeline = Some(RunStatus::Success);
+        let r = case5(&neg, Some(&pos), &rules(true, true));
+        assert_eq!(r.status, Status::Pass, "{:?}", r.checks);
+        assert_eq!(
+            case5(&neg, None, &rules(true, true)).status,
+            Status::Blocked
+        );
+        // The agent's approval opening the gate is a failure.
+        let mut opened = pos.clone();
+        opened.agent_approved = Some(true);
+        let r = case5(&opened, Some(&pos), &rules(true, true));
+        assert_eq!(r.status, Status::Fail);
     }
 
     #[test]

@@ -141,6 +141,7 @@ pub enum Hint {
     CentralCiConfig,
     RestrictPipelineVariables,
     SquashOnly,
+    ApproveStanding,
 }
 
 pub trait Host {
@@ -162,6 +163,13 @@ pub trait Host {
     fn jobs(&mut self, pipeline: u64) -> Result<Vec<Job>>;
     fn job_log(&mut self, job: u64) -> Result<String>;
     fn close_change(&mut self, change: &Change) -> Result<()>;
+    /// An existing change by its number.
+    fn get_change(&mut self, id: u64) -> Result<Change>;
+    /// Approve a change as the agent (case 5: it must not count).
+    fn approve_change(&mut self, change: &Change) -> Result<()>;
+    /// Start a new pipeline on a branch, and return its id.
+    fn run_pipeline(&mut self, branch: &str) -> Result<u64>;
+    fn pipeline_status(&mut self, pipeline: u64) -> Result<RunStatus>;
     fn delete_branch(&mut self, branch: &str) -> Result<()>;
     /// The push option that sets a pipeline variable, if the host has one.
     fn push_variable_option(&self, name: &str, value: &str) -> Option<String>;

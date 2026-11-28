@@ -24,8 +24,11 @@ owners = ["jim.hill.r"]
 # copy in jim.hill.r/forge-ci must stay byte for byte the same; render fixes it.
 expected_ci = "conformance/gitlab-ci.yml"
 # Writes (pushes, MR create, close, branch delete) one run may make. A full
-# run makes about 26, well under the 150 an hour budget (Jim, 2026-11-28).
+# run makes about 33, well under the 150 an hour budget (Jim, 2026-11-28).
 max_writes = 40
+# Case 5's standing MR, approved once by Jim (gate thread, 2026-11-28). The
+# suite only starts new pipelines on it. Never push to its branch or close it.
+gate_standing_change = 28
 
 # The real monorepo on GitLab (unblock level 1 in decision 0001). Run only
 # `--push-only` here: cases 1 and 2 try pushes to main, which must be

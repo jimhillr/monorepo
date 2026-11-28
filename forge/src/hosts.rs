@@ -32,6 +32,11 @@ pub struct HostConfig {
     pub expected_ci: PathBuf,
     #[serde(default = "default_max_writes")]
     pub max_writes: u32,
+    /// A standing change the owner approved once, for case 5's positive
+    /// check. The suite only starts new pipelines on it: it never pushes to
+    /// its branch (that voids the approval) and never closes it.
+    #[serde(default)]
+    pub gate_standing_change: Option<u64>,
 }
 
 fn default_main() -> String {

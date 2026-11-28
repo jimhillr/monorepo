@@ -36,7 +36,7 @@ cargo run --quiet -- conformance --host gitlab-monorepo --push-only   # cases 1,
 cargo run --quiet -- hosts                                         # the hosts in hosts.toml
 ```
 
-It needs the host's agent token in the environment variable `hosts.toml` names (`GITLAB_FORGE_SANDBOX_TOKEN` for the sandbox). The token never goes in a URL, an argument or a file. A run makes about 26 writes, under the 150 an hour budget, and stops all writes on a rate-limit answer. It closes its test MRs and deletes their branches at the end (`--keep` leaves them open). Exit 0 means every required case passed, 1 means one didn't, 2 is an error.
+It needs the host's agent token in the environment variable `hosts.toml` names (`GITLAB_FORGE_SANDBOX_TOKEN` for the sandbox). The token never goes in a URL, an argument or a file. A run makes about 33 writes, under the 150 an hour budget, and stops all writes on a rate-limit answer. It closes its test MRs and deletes their branches at the end (`--keep` leaves them open). Exit 0 means every required case passed, 1 means one didn't, 2 is an error.
 
 | Case | How it's tested |
 | --- | --- |
@@ -44,7 +44,7 @@ It needs the host's agent token in the environment variable `hosts.toml` names (
 | 2 Force push refused | Reads the force-push setting, then force-pushes an unrelated commit to main. |
 | 3 Red CI blocks the merge | An MR with `conformance/red`, which fails the `ci` job. |
 | 4 Missing gate blocks the merge | A control MR where every job passes except `jimhillr-gate`, which fails closed with no gate approval. A second MR deletes the gate from its own CI file, and the gate must still run. A third push sets a pipeline variable with a push option, and the variable must not reach a job (refusing to start the pipeline also counts). |
-| 5 Protected paths need the right approval | An MR that touches a protected path (`infra/`). With no approval, and with an approval from the agent itself, `jimhillr-gate` must fail and the MR must stay blocked. On the standing MR "[gate] case 5 standing MR" that Jim approved once, a fresh pipeline must pass `jimhillr-gate`. |
+| 5 Protected paths need the right approval | An MR that touches a protected path (`infra/`), which the agent approves itself before a fresh pipeline runs: `jimhillr-gate` must still fail, and the MR must stay blocked. On the standing MR in `gate_standing_change` (hosts.toml) that Jim approved once, a fresh pipeline must pass `jimhillr-gate`, and the MR must show as mergeable, by Jim only. The suite never pushes to or closes the standing MR. |
 | 6 Fake secret caught | An MR with a fresh fake key and private-key block. gitleaks must fail on it and pass on the control MR. |
 | 7 Vulnerable dependency caught | An MR with `requests==2.19.1`. osv-scanner must fail on it and pass on the control MR. |
 | 8 to 10 | Need a second host, and secrets.toml for 10. |

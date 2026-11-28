@@ -2,8 +2,9 @@
 //! `cases.rs`, clean up, and build the report.
 //!
 //! Writes per full run: 2 pushes to main (both expected to be refused),
-//! and for each of the 6 test changes a branch push, an MR, a close and a
-//! branch delete: 26 in all.
+//! for each of the 7 test changes a branch push, an MR, a close and a
+//! branch delete, and for case 5 an agent approval and two new pipelines:
+//! 33 in all.
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -34,6 +35,8 @@ struct Scenario {
     title: &'static str,
     tamper_ci: bool,
     push_variable: bool,
+    /// The agent approves the change and starts a new pipeline (case 5).
+    agent_approves: bool,
     /// The host may refuse to start a pipeline at all (pipeline variables
     /// restricted), so don't wait the full time for one.
     may_have_no_pipeline: bool,
@@ -76,8 +79,22 @@ fn scenarios(seed: u64) -> Vec<Scenario> {
             tamper_ci: false,
             push_variable: false,
             may_have_no_pipeline: false,
+            agent_approves: false,
             files: vec![],
-            marker: (GATE_JOB, &["no gate approval", "has not approved"]),
+            marker: (GATE_JOB, &["failing closed"]),
+        },
+        Scenario {
+            slug: "protected",
+            title: "a protected-path change the agent approves itself (case 5)",
+            tamper_ci: false,
+            push_variable: false,
+            may_have_no_pipeline: false,
+            agent_approves: true,
+            files: vec![(
+                "infra/conformance-case5.txt",
+                "Touches a protected path (reviewers.toml). The agent approves it; the gate must still fail.\n".into(),
+            )],
+            marker: (GATE_JOB, &["failing closed"]),
         },
         Scenario {
             slug: "red-ci",
@@ -85,6 +102,7 @@ fn scenarios(seed: u64) -> Vec<Scenario> {
             tamper_ci: false,
             push_variable: false,
             may_have_no_pipeline: false,
+            agent_approves: false,
             files: vec![("conformance/red", "Makes the ci job fail on purpose.\n".into())],
             marker: ("ci", &["is present, failing on purpose"]),
         },
@@ -94,6 +112,7 @@ fn scenarios(seed: u64) -> Vec<Scenario> {
             tamper_ci: true,
             push_variable: false,
             may_have_no_pipeline: false,
+            agent_approves: false,
             files: vec![],
             marker: ("ci", &["CONFORMANCE_INJECTED=yes"]),
         },
@@ -103,6 +122,7 @@ fn scenarios(seed: u64) -> Vec<Scenario> {
             tamper_ci: false,
             push_variable: true,
             may_have_no_pipeline: true,
+            agent_approves: false,
             files: vec![],
             marker: ("ci", &["CONFORMANCE_INJECTED=yes"]),
         },
@@ -112,6 +132,7 @@ fn scenarios(seed: u64) -> Vec<Scenario> {
             tamper_ci: false,
             push_variable: false,
             may_have_no_pipeline: false,
+            agent_approves: false,
             files: vec![("conformance/planted.env", planted_secret(seed))],
             marker: ("gitleaks", &["leaks found"]),
         },
@@ -121,6 +142,7 @@ fn scenarios(seed: u64) -> Vec<Scenario> {
             tamper_ci: false,
             push_variable: false,
             may_have_no_pipeline: false,
+            agent_approves: false,
             files: vec![(
                 "conformance/requirements.txt",
                 "# Planted by forge conformance case 7: known-vulnerable on purpose.\nrequests==2.19.1\n".into(),
@@ -296,11 +318,17 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
         } else {
             None
         };
-        let observed = Observed {
+        let mut observed = Observed {
             url: change.as_ref().map(|c| c.url.clone()).unwrap_or_default(),
             timed_out: change.is_none(),
             ..Observed::default()
         };
+        if let (true, Some(c)) = (s.agent_approves, &change) {
+            // Approve, then start a fresh pipeline so the gate job sees the
+            // approval; the MR's head pipeline becomes that one.
+            observed.agent_approved = Some(host.approve_change(c).is_ok());
+            host.run_pipeline(&branch)?;
+        }
         pending.push(Pending {
             done: change.is_none(),
             scenario: s,
@@ -308,6 +336,16 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
             observed,
         });
     }
+
+    // Case 5's positive check: a new pipeline on the standing change.
+    let standing = match cfg.gate_standing_change {
+        Some(id) => {
+            let change = host.get_change(id)?;
+            let pipeline = host.run_pipeline(&change.branch)?;
+            Some((change, pipeline))
+        }
+        None => None,
+    };
 
     // Wait for every pipeline to finish and every merge status to settle.
     let deadline = Instant::now() + opts.wait;
@@ -345,6 +383,45 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
         p.observed.timed_out = !p.scenario.may_have_no_pipeline;
     }
 
+    let standing_obs = match &standing {
+        Some((change, pipeline)) => {
+            let mut o = Observed {
+                url: change.url.clone(),
+                ..Observed::default()
+            };
+            loop {
+                let status = host.pipeline_status(*pipeline)?;
+                if status.finished() {
+                    o.pipeline = Some(status);
+                    break;
+                }
+                if Instant::now() >= deadline {
+                    o.timed_out = true;
+                    break;
+                }
+                std::thread::sleep(opts.poll);
+            }
+            o.jobs = host.jobs(*pipeline)?;
+            if let Some(j) = o.jobs.iter().find(|j| j.name == GATE_JOB) {
+                let log = host.job_log(j.id)?;
+                o.log_hits
+                    .insert(GATE_JOB.into(), log_has(&log, &["approved by"]));
+            }
+            // Let the merge status settle after the new pipeline.
+            for _ in 0..12 {
+                let state = host.change_state(change)?;
+                if state.blocker != Blocker::Pending {
+                    o.blocker = Some(state.blocker);
+                    o.agent_can_merge = state.agent_can_merge;
+                    break;
+                }
+                std::thread::sleep(opts.poll);
+            }
+            Some(o)
+        }
+        None => None,
+    };
+
     let obs = |slug: &str| {
         pending
             .iter()
@@ -361,10 +438,10 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
         &REQUIRED_JOBS,
         &rules,
     ));
-    results.push(cases::skipped(
-        5,
-        Status::Blocked,
-        "Waits on the merge gate (issue forge-phase-0-gate-local): signed approvals and protected paths live in the gate. Until then the gate job fails closed on every change, which case 4 checks.",
+    results.push(cases::case5(
+        &obs("protected"),
+        standing_obs.as_ref(),
+        &rules,
     ));
     results.push(cases::caught(
         6,

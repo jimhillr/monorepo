@@ -426,6 +426,39 @@ impl Host for GitLab {
         Ok(())
     }
 
+    fn get_change(&mut self, id: u64) -> Result<Change> {
+        let url = self.project_url(&format!("/merge_requests/{id}"));
+        let mr = self.get(&url)?;
+        Ok(Change {
+            id,
+            url: mr["web_url"].as_str().unwrap_or("").into(),
+            branch: mr["source_branch"].as_str().unwrap_or("").into(),
+        })
+    }
+
+    fn approve_change(&mut self, change: &Change) -> Result<()> {
+        let url = self.project_url(&format!("/merge_requests/{}/approve", change.id));
+        self.write(
+            "POST",
+            &url,
+            None,
+            &format!("approve MR !{} as the agent", change.id),
+        )?;
+        Ok(())
+    }
+
+    fn run_pipeline(&mut self, branch: &str) -> Result<u64> {
+        let url = self.project_url(&format!("/pipeline?ref={}", enc(branch)));
+        let p = self.write("POST", &url, None, &format!("new pipeline on {branch}"))?;
+        p["id"].as_u64().context("new pipeline has no id")
+    }
+
+    fn pipeline_status(&mut self, pipeline: u64) -> Result<RunStatus> {
+        let url = self.project_url(&format!("/pipelines/{pipeline}"));
+        let p = self.get(&url)?;
+        Ok(run_status(p["status"].as_str().unwrap_or("")))
+    }
+
     fn delete_branch(&mut self, branch: &str) -> Result<()> {
         let url = self.project_url(&format!("/repository/branches/{}", enc(branch)));
         self.budget.spend(&format!("delete branch {branch}"))?;
@@ -465,6 +498,9 @@ impl Host for GitLab {
             ),
             Hint::SquashOnly => format!(
                 "In {p}/-/settings/merge_requests: Merge method = \"Fast-forward merge\", Squash commits when merging = \"Require\", and Squash commit message template = `{SQUASH_TEMPLATE}` (one line, nothing else). Every MR then lands as one commit titled like GitHub's `Title (#123)`, here `Title (!123)`, with linear history."
+            ),
+            Hint::ApproveStanding => format!(
+                "Tap Approve on the standing MR named by `gate_standing_change` in hosts.toml ({p}/-/merge_requests), once. Never push to its branch: a push voids the approval."
             ),
             Hint::RestrictPipelineVariables => format!(
                 "Set \"Minimum role to use pipeline variables\" to Maintainer (or No one allowed) in {p}/-/settings/ci_cd (Variables), so a push can't set or override CI variables."
