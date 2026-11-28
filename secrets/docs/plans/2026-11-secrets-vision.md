@@ -1,6 +1,6 @@
 # Secrets: long-term vision and the Flux path
 
-- Status: Proposed (decision [0001](../decisions/0001-secrets-domain.md))
+- Status: Accepted (decision [0001](../decisions/0001-secrets-domain.md))
 - Date: 2026-11-28
 - Asked by: Jim, 2026-11-28: "So using flux would require a refactor of our secret management design. Can we create a new secrets domain and just document our current stance there and consider what a long term product vision might look like?" Then: "we should redefine our secrets design with the concepts of domain, planes, and kind."
 - Current stance: [stance.md](../stance.md)
@@ -76,7 +76,7 @@ rotation = "auto"                # matches secret-rotation.md
 - a `library` project lists any secret, or a `tooling` project lists a stored one
 - a product-plane or shared-plane service lists the broker as a caller or a dependency
 - one product's secret names another product's resource
-- `shared-compute = true` on anything above `read`, except where Jim allows scoped `write` (section 5)
+- `shared-compute = true` on anything above `read` (Jim, 2026-11-28)
 - a `credential` or `minting` secret has callers other than the broker's passkey flow
 
 ## 3. What we need
@@ -232,8 +232,8 @@ The refactor Jim named. On Flux, the node operator controls the disk, memory and
 | Credential level | Example jobs | On Flux? |
 | --- | --- | --- |
 | `none` | Merge checks, builds, tests, lint, evals without vendor calls | **Yes, today** (forge decision 0002) |
-| `read`, 15 minutes | Dependency and CVE scans with an API token, infra drift read, billing reads | **Proposed: yes, after broker phase 2.** A copy reads our config for at most 15 minutes. |
-| `write`, one resource, 15 minutes | Preview deploys of one Pages project, uploading artifacts to one R2 prefix | Jim's call (section 8). A copy could replace one preview for 15 minutes. |
+| `read`, 15 minutes | Dependency and CVE scans with an API token, infra drift read, billing reads | **Yes, after broker phase 2** (Jim, 2026-11-28). A copy reads our config for at most 15 minutes. |
+| `write`, one resource, 15 minutes | Preview deploys of one Pages project, uploading artifacts to one R2 prefix | **No** (Jim, 2026-11-28). A copy could replace one preview for 15 minutes. |
 | `write`, production | Production deploys, `tofu apply`, DNS | **No.** Cloudflare compute now, our own nodes later. |
 | `credential`, `minting`, roots | Infra Mint, the broker itself, the state passphrase | **Never** on disks we don't control |
 
@@ -258,8 +258,8 @@ The broker is a dev-plane service, not a product. Jim asked what a long-term vis
 
 ## 8. Choices for Jim
 
-1. **Accept the secrets domain** (decision 0001) with the broker on Cloudflare Workers and Secrets Store. Recommended.
-2. **Which credential levels may run on Flux once the broker exists.** Recommended: `none` and 15-minute `read` only. Scoped `write` waits until `read` has run cleanly for a quarter.
+1. **Accept the secrets domain** (decision 0001) with the broker on Cloudflare Workers and Secrets Store. Jim accepted it, 2026-11-28 19:55 UTC.
+2. **Which credential levels may run on Flux once the broker exists.** Jim chose `none` and 15-minute `read` only (decision card, 2026-11-28 19:55 UTC). Scoped `write` stays off Flux, and would need a new decision.
 3. **Move state encryption into `tofu_state`** so tofu plans can run on shared compute. Recommended as a separate decision with infra and deploy, not part of this one.
 
 ## 9. Phases
