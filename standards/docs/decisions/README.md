@@ -35,4 +35,5 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0022](0022-project-metadata-and-product-docs.md) | Project metadata in one file per project, and a mission, vision and roadmaps in every product | Accepted |
 | [0025](0025-review-deck-demo-videos.md) | Narrated, captioned demo videos in the review decks, recorded from a script with Playwright, Kokoro and ffmpeg | Proposed |
 | [0028](0028-web-checks.md) | Check SEO, agent readiness and web performance with Lighthouse CI on the runner's Chrome, a Rust site check and real-user Core Web Vitals | Proposed |
+| [0029](0029-product-promotion-path.md) | Every project starts on a jimhillr.com subdomain; a product earns its own domain through promotion gates in every domain of concern and a review deck Jim approves | Accepted |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Proposed |
