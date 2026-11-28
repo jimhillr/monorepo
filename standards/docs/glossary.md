@@ -35,14 +35,15 @@ source holds the full rule. Terms are in alphabetical order.
 ## Attention tags
 
 - **Means:** the closed set of tags at the top of every PR description
-  (`## Attention`), one each for requirements, cost, threat/risk and docs,
+  (`## Attention`), one each for requirements, cost, risk and docs,
   written by `chores badges`. Red (`must-requirement-changed`) and
   `cost-changed` send the PR to human review.
 - **Not:** GitHub or GitLab labels (`needs-human`, `cost`, `human-review`),
   which are set by workflows, and not free-form tags: an unknown tag fails
   PR-001.
 - **Source:** [pull-requests.md](pull-requests.md) ("Pull request
-  descriptions").
+  descriptions"). The `threat-risk-*` tags are being renamed
+  `risk-changed` and `risk-unchanged` (see **Threat**).
 
 ## `chores`
 
@@ -62,6 +63,20 @@ source holds the full rule. Terms are in alphabetical order.
   month. The overage pause always wins over the credit window.
 - **Source:** [decision 0013](decisions/0013-credit-window-scheduler.md).
 
+## Credential level
+
+- **Means:** how much a token can do: **read** (plans, status, reports),
+  **write** (everyday applies, scoped so it can't change credentials) and
+  **credential** (can create or change credentials, held only in the
+  `infra-credentials` environment and applied after Jim's second
+  approval). Minting the credentials themselves sits above these, with its
+  own `minting-reviewer`.
+- **Not:** a "tier". Older text (decision 0010's "two tiers", the secrets
+  plan, the deploy `credential-tier` issue) says tier; read it as
+  credential level. A project's layer of the stack is its **plane**.
+- **Source:** [decision 0010](decisions/0010-credential-second-approval.md),
+  [decision 0011](decisions/0011-mint-secrets-by-workflow.md).
+
 ## Decision (record)
 
 - **Means:** a numbered Markdown file in a `decisions/` folder that records
@@ -76,7 +91,7 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Deploy (domain)
 
-- **Means:** the software-development-platform project that owns
+- **Means:** the dev-plane project that owns
   everything after a merge: building, promoting, releasing and rolling back
   what landed on `main`.
 - **Not:** `mise run deploy` (the per-project task CI runs), a product's
@@ -98,11 +113,11 @@ source holds the full rule. Terms are in alphabetical order.
 The word has several senses here. Say which one you mean.
 
 - **Means:** (1) a **review domain**, the area a reviewer role covers
-  (`change`, `requirements`, `cost`, `threat`, `quality`, `credential`,
+  (`change`, `requirements`, `cost`, `risk` (still named `threat` in
+  decision 0019), `quality`, `credential`,
   `minting`, `docs`); (2) a **domain of concern**, an area a product must
   pass a promotion gate in (mission, cost, security, support and so on);
-  (3) an area of the platform owned by one project, such as forge or
-  deploy; (4) a DNS name such as `jimhillr.com`.
+  (3) an area of the dev plane owned by one project, such as forge or deploy; (4) a DNS name such as `jimhillr.com`.
 - **Not:** interchangeable. "Risk" is one specific domain, below.
 - **Source:** [decision 0019](decisions/0019-review-roles.md),
   [product-lifecycle.md](product-lifecycle.md).
@@ -138,8 +153,8 @@ The word has several senses here. Say which one you mean.
 
 ## Forge
 
-- **Means:** provider-agnostic source control: the software-development-
-  platform project that owns how our code is hosted, reviewed, merged,
+- **Means:** provider-agnostic source control:
+  the dev-plane project that owns how our code is hosted, reviewed, merged,
   mirrored and backed up on any git host (GitLab, GitHub, self-hosted
   Forgejo).
 - **Not:** a synonym for GitHub or any one host. Write processes so they
@@ -196,7 +211,7 @@ The word has three senses here. Say which one you mean.
   `incubating` at `<name>.jimhillr.com`; a `product` project becomes
   `promoted`, with its own domain, once it passes every promotion gate and
   Jim approves its review deck.
-- **Not:** tiers (below). Agents never approve a promotion or buy a domain.
+- **Not:** planes (below). Agents never approve a promotion or buy a domain.
 - **Source:** [product-lifecycle.md](product-lifecycle.md),
   [decision 0029](decisions/0029-product-promotion-path.md).
 
@@ -226,11 +241,21 @@ The word has three senses here. Say which one you mean.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
   [naming.md](naming.md).
 
+## Kind
+
+- **Means:** what a project (or a part of one) is, separate from its plane:
+  **service** (runs somewhere: a Worker, a Pages site, a scheduled job),
+  **library** (code others import) or **tooling** (run by hand or by CI,
+  such as `chores`). Set as `kind` in `docs/project.toml`.
+- **Not:** "tool" (Jim: "change tool to tooling"), and not the plane.
+  `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling.
+- **Source:** [planes.md](planes.md).
+
 ## Management app
 
 - **Means:** each project's own web app where its app managers set modes
-  and see the change history. Pane is the management app for platform
-  work.
+  and see the change history. Pane is the management app for the
+  dev plane.
 - **Not:** "console" (never use that word), and not one shared app for
   every product.
 - **Source:** [decision 0018](decisions/0018-feature-flags.md).
@@ -248,27 +273,62 @@ The word has three senses here. Say which one you mean.
 
 - **Means:** the project that gives Jim one place to review the repo's
   work, acknowledge merged PRs, see human issues, cost and revenue. It is
-  also the platform's management app.
+  also the dev plane's management app.
 - **Not:** a product.
 - **Source:** [pane/README.md](../../pane/README.md).
 
+## Plane
+
+- **Means:** who a project serves and who depends on it. Every project is in
+  exactly one plane, set as `plane` in `docs/project.toml`:
+  **dev plane** (how we build, check, deploy and guard software: forge,
+  gate, deploy, pane, `chores`, standards; strict review), **shared plane**
+  (what many products reuse: libraries first, and a service only for a good
+  engineering reason) or **product plane** (each product, run as its own
+  company). Dev-plane services are never called by shared-plane or
+  product-plane services.
+- **Not:** "tier" (retired for this meaning), "platform" (retired), the
+  kind (service, library, tooling), stages, review domains or credential
+  levels. Old names: `software-development-platform` = dev plane,
+  `technical-platform` = shared plane, `product` = product plane.
+- **Source:** Jim, 2026-11-28, [planes.md](planes.md),
+  [decision 0019](decisions/0019-review-roles.md) (still says tier until
+  renamed).
+
+## Platform
+
+- **Means:** a retired word. Name the plane instead: **dev plane** (was
+  `software-development-platform`) or **shared plane** (was
+  `technical-platform`).
+- **Not:** a generic word for either plane or both. Don't write "platform
+  work", "the platform" or "platform services". Text that covers both names
+  both.
+- **Source:** Jim, 2026-11-28 ("We are either working on software-dev-platform
+  or technical-platform. There should be no generic reference to either or
+  both."), then the plane names; see **Plane**.
+
 ## Product
 
-- **Means:** a project an end user uses (the `product` tier). Products are
-  treated as separate companies: each runs its own endpoints, owns its data
-  and answers its own users.
-- **Not:** the platform. Products share only libraries, patterns and
-  infrastructure definitions, never a service their requests pass through.
-- **Source:** [decision 0019](decisions/0019-review-roles.md),
+- **Means:** a project an end user uses: a product-plane project.
+  Products are treated as separate companies: each runs its own endpoints,
+  owns its data and answers its own users, and stays as independent as
+  possible.
+- **Not:** dev-plane or shared-plane work. Products share libraries,
+  patterns and infrastructure definitions, and call a shared-plane service
+  only where one exists for a good engineering reason; they never call a
+  dev-plane service.
+- **Source:** [planes.md](planes.md),
   [decision 0021](decisions/0021-tenant-scoped-product-data.md).
 
 ## Reviewer roles
 
-- **Means:** one role per review domain: `change-reviewer` (named per tier
-  as `software-development-platform-reviewer`, `technical-platform-reviewer`
-  and `product-reviewer`), `requirements-`, `cost-`, `threat-`, `quality-`,
-  `credential-`, `minting-` and `docs-reviewer`. Jim holds them all today,
-  except that any human collaborator is a `product-reviewer`.
+- **Means:** one role per review domain: `change-reviewer` (named per plane;
+  decision 0019 still names them `software-development-platform-reviewer`,
+  `technical-platform-reviewer` and `product-reviewer`), `requirements-`,
+  `cost-`, `risk-` (still `threat-reviewer` in decision 0019 until it is
+  renamed), `quality-`, `credential-`, `minting-` and `docs-reviewer`. Jim
+  holds them all today, except that any human collaborator is a
+  `product-reviewer`.
 - **Not:** `critical-reviewer` or `standard-reviewer` (dropped as too
   generic), and not the `jimhillr-reviewer` account.
 - **Source:** [decision 0019](decisions/0019-review-roles.md).
@@ -291,7 +351,8 @@ The word has three senses here. Say which one you mean.
   say downside, hazard, exposure, weak spot, failure mode, or the chance
   that something breaks. Plans use `## Downsides`, not `## Risks`. Code
   names `at-risk`, `threat-risk-*` and `## Risk changes` stay until a code
-  PR renames them.
+  PR renames them. A threat is one item inside this domain; see
+  **Threat**.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Risk means risk to end
   users"), [issue](../../issues/risk-term-code-names.md).
 
@@ -330,16 +391,19 @@ The word has three senses here. Say which one you mean.
   sign-off in a decision record.
 - **Source:** [tech-radar.md](tech-radar.md).
 
-## Tiers
+## Threat
 
-- **Means:** every top-level folder is in exactly one tier:
-  `software-development-platform` (how we make, check, deploy and guard
-  software; strict review), `technical-platform` (reusable components
-  products are built from) or `product` (what an end user uses; fast
-  lane). "Platform work" means the first two.
-- **Not:** stages (incubating, promoted) or review domains.
-- **Source:** [decision 0019](decisions/0019-review-roles.md) (the
-  tier list moves to `standards/reviewers.toml` when that file lands).
+- **Means:** one item in a threat model: a specific way someone or
+  something could harm end users (a leaked secret, a vulnerable dependency,
+  an exposed endpoint). Threats are how the risk domain is checked, in each
+  project's `docs/threat.toml` and the `threat` check.
+- **Not:** a domain of its own. The domain is **risk**: the reviewer role
+  is `risk-reviewer` (today still named `threat-reviewer`) and the
+  attention tags are `risk-changed` and `risk-unchanged` (today still
+  `threat-risk-*`), until a code PR renames them.
+- **Source:** Jim, 2026-11-28 (decision card: "Threat is one item in
+  risk"), [security.md](security.md),
+  [issue](../../issues/risk-term-code-names.md).
 
 ## Write budgets
 
