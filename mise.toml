@@ -49,6 +49,7 @@ config_roots = [
   "profiles/jimhillr",
   "psy_ents",
   "royalty",
+  "forge",
   "sparkhill",
   "sparkhill/cloudflare",
   "sparkhill/webapp",
