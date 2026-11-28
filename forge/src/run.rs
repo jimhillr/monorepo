@@ -6,6 +6,7 @@
 //! branch delete, and for case 5 an agent approval and two new pipelines:
 //! 33 in all.
 
+use crate::host::RunStatus;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -169,6 +170,27 @@ struct Pending {
 
 /// Look at one test change. True once its pipeline finished and its merge
 /// status settled, with the observations filled in.
+/// The gate job is manual (forge CI design, 2026-11-28): Jim approves, then
+/// taps Run. A pipeline waiting on it shows as `manual`, so start it, the way
+/// Jim would. Starting it grants nothing: the job checks the approvals itself.
+/// Returns true when it started the job.
+fn play_manual_gate(host: &mut dyn Host, pipeline: u64, status: &RunStatus) -> Result<bool> {
+    if *status != RunStatus::Other("manual".into()) {
+        return Ok(false);
+    }
+    let jobs = host.jobs(pipeline)?;
+    match jobs
+        .iter()
+        .find(|j| j.name == GATE_JOB && j.status == RunStatus::Other("manual".into()))
+    {
+        Some(j) => {
+            host.play_job(j.id)?;
+            Ok(true)
+        }
+        None => Ok(false),
+    }
+}
+
 fn observe(
     host: &mut dyn Host,
     change: &Change,
@@ -179,6 +201,9 @@ fn observe(
     let Some((pipeline, status)) = state.pipeline else {
         return Ok(false);
     };
+    if play_manual_gate(host, pipeline, &status)? {
+        return Ok(false);
+    }
     if !status.finished() || state.blocker == Blocker::Pending {
         return Ok(false);
     }
@@ -391,6 +416,10 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
             };
             loop {
                 let status = host.pipeline_status(*pipeline)?;
+                if play_manual_gate(host, *pipeline, &status)? {
+                    std::thread::sleep(opts.poll);
+                    continue;
+                }
                 if status.finished() {
                     o.pipeline = Some(status);
                     break;

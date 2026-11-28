@@ -169,6 +169,8 @@ pub trait Host {
     fn approve_change(&mut self, change: &Change) -> Result<()>;
     /// Start a new pipeline on a branch, and return its id.
     fn run_pipeline(&mut self, branch: &str) -> Result<u64>;
+    /// Starts a manual job (the gate job is manual: forge CI design, 2026-11-28).
+    fn play_job(&mut self, job: u64) -> Result<()>;
     fn pipeline_status(&mut self, pipeline: u64) -> Result<RunStatus>;
     fn delete_branch(&mut self, branch: &str) -> Result<()>;
     /// The push option that sets a pipeline variable, if the host has one.

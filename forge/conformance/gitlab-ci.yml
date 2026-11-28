@@ -48,7 +48,14 @@ osv-scanner:
 # Reporter role, so leaking it only shows what MR authors already see.
 # GIT_STRATEGY none: the job never checks out the change, so the change
 # can't run anything here.
+# Manual (forge CI design, 2026-11-28): tap Run after approving. The job
+# checks everything itself and fails closed; allow_failure false keeps the
+# pipeline blocked until it passes.
 jimhillr-gate:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: false
   image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
   variables:
     GIT_STRATEGY: none

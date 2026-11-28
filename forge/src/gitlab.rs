@@ -453,6 +453,12 @@ impl Host for GitLab {
         p["id"].as_u64().context("new pipeline has no id")
     }
 
+    fn play_job(&mut self, job: u64) -> Result<()> {
+        let url = self.project_url(&format!("/jobs/{job}/play"));
+        self.write("POST", &url, None, &format!("play manual job {job}"))?;
+        Ok(())
+    }
+
     fn pipeline_status(&mut self, pipeline: u64) -> Result<RunStatus> {
         let url = self.project_url(&format!("/pipelines/{pipeline}"));
         let p = self.get(&url)?;

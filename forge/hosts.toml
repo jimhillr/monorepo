@@ -43,5 +43,5 @@ project = "jim.hill.r/monorepo"
 main = "main"
 token_env = "GITLAB_MONOREPO_TOKEN"
 owners = ["jim.hill.r"]
-expected_ci = "conformance/gitlab-ci.yml"
+expected_ci = "conformance/monorepo-gitlab-ci.yml"
 max_writes = 4
