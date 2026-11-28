@@ -109,7 +109,7 @@ issues.
 5. **Cost of promotion**: the domain, any new budget, the Claude Code
    effort of the move, and the product's ledger after the move.
 6. **Migration plan**: the steps in "Promoting" below, with who does each.
-7. **Risks**: what could go wrong on the new domain (SEO loss, broken
+7. **Downsides**: what could go wrong on the new domain (SEO loss, broken
    sign-in redirects, email), and the rollback.
 8. **Questions for Jim**.
 

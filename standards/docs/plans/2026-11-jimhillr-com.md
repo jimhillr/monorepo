@@ -167,7 +167,7 @@ give out next, near 200 sites. Before paying for Pro we would use one
 wildcard record and a routing Worker, and promoted products move to their
 own domains anyway (decision 0029), which frees their records.
 
-## Risks
+## Downsides
 
 - **A missed record breaks something on the domain** (email most likely).
   Phase 1 records every record first, phase 2 compares before switching,

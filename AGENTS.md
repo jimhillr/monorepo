@@ -330,6 +330,19 @@ repo, rather than in any one agent tool's settings.
   `jimhillr/monorepo` itself and mise's `monorepo_root` setting and
   `[monorepo]` table. The repo-tooling project that was `monorepo/` is now
   `jimhillr/`. Prose may still call the repository a monorepo.
+- **"Risk" means risk to end users (Jim, 2026-11-28).** "For this project
+  risk is specifically a domain focused on mitigating risk for end users.
+  Protecting their privacy and their data which typically includes
+  security, cve protection, bug bounties, identity theft and other similar
+  concerns." Use "risk" only for that domain: what our software could do to
+  the people who use it (privacy, their data, security, CVEs, bug bounties,
+  identity theft). Its rules live in `standards/docs/security.md` and the
+  threat models. For anything else, use a plainer word: downside, hazard,
+  exposure, weak spot, or the chance that something breaks. Plans and
+  decisions use a `## Downsides` section, not `## Risks`. Names that code
+  still checks (the `at-risk` eval verdict, the `threat-risk-*` attention
+  tags, `--risk` and `## Risk changes` in PR bodies) stay until a code PR
+  renames them ([issue](issues/risk-term-code-names.md)).
 - **Labels.** A PR that needs a person (Jim's sign-off, a manual step, an
   unsafe change) gets the `needs-human` label (Jim, 2026-11-26; it replaces
   `needs-jim`). PR CI's **Cost summary** job adds `cost` to any PR that
@@ -356,7 +369,7 @@ repo, rather than in any one agent tool's settings.
 - **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
   do approvals so we can be explicit about what is being auto-approved and
   establish a process for that approver." `jimhillr-reviewer` approves
-  only the green, unlabelled, low-risk agent PRs its written rules allow
+  only the green, unlabelled, low-impact agent PRs its written rules allow
   (the `All Auto Review` workflow, "The reviewer account" in
   `standards/docs/pull-requests.md`, decision 0014); Jim approves the
   rest, and reads every merged PR afterwards on pane's Acknowledge page.

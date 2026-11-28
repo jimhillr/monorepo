@@ -27,7 +27,7 @@ A web UI changes who sends those requests. Three things constrain it:
    Zillow's own. Zillow's Terms of Use forbid scraping and reusing its data,
    and its official data feeds (Bridge Interactive, the Zestimate API) are
    approval-only and require attribution and forbid storing or
-   redistributing the data. We can't make that risk go away, but we can
+   redistributing the data. We can't make that exposure go away, but we can
    keep it small: never store Zillow data on a server we run, never show
    one person's lookups to another, always attribute and link back to the
    listing on Zillow, and let each person be the RapidAPI subscriber who
@@ -90,7 +90,7 @@ Rules that come with it:
   AGENTS.md holds without change: Jim's key is never used by the site.
 - Each user has to sign up at RapidAPI for a free key before lookups work.
   The manual entry path and a short guide keep that from blocking anyone.
-- Until Zillow or RapidAPI change their terms, the legal risk sits with
+- Until Zillow or RapidAPI change their terms, the legal exposure sits with
   the third-party API; if either objects, lookup is removed and manual
   entry stays.
 - A switch to option B later means a Worker secret, a rotation row, a

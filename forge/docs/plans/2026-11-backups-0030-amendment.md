@@ -11,7 +11,7 @@ Changes:
   - nightly age-encrypted `forgejo dump` archives in an R2 bucket with a bucket lock: 30-day dailies and 1-year weeklies (forge decision 0002, chosen by Jim on 2026-11-28).
 - The recovery point for main is now 0 (it was up to 90 days). For other branches and PR discussion it's up to 24 hours.
 
-Remaining risk, and its mitigations: every copy is online. A compromised token or bad sync could hit them all at once. Mitigations:
+Remaining weak spot, and its mitigations: every copy is online. A compromised token or bad sync could hit them all at once. Mitigations:
 - append-only mirrors that reject force pushes and deletes on main, checked by conformance;
 - a push-only token per mirror;
 - a put-only R2 token, with bucket locks so nothing can be deleted during the lock period;

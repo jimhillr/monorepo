@@ -47,7 +47,7 @@
 | Diffinery (on our Cloudflare account) | Challenger in phase 0 |
 | Entire | Watch list |
 | Codeberg, SourceHut | Excluded. They ban mostly AI-written projects (July and September 2026). |
-| Bitbucket | Excluded. 50 CI minutes, and the same bulk-terms risk as any public host. |
+| Bitbucket | Excluded. 50 CI minutes, and the same exposure to bulk-use terms as any public host. |
 | Azure DevOps, AWS | Excluded by Jim |
 | Cursor Origin | Excluded. It isn't independent of GitHub. |
 | Cloudflare Artifacts | Storage only |
