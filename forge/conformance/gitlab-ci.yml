@@ -10,6 +10,13 @@
 # Every job here is required: none may set allow_failure. Images are
 # pinned by digest (source-control phase 1 risk domain, workflow rule 5).
 
+# Pipelines run only for merge requests (forge CI design, 2026-11-28), the
+# same as the monorepo's pipeline. Without this, jobs with no rules run only
+# in branch pipelines, and an MR pipeline would hold just the gate job.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
 ci:
   image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
   script:

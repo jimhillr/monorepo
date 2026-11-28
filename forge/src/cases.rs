@@ -457,7 +457,17 @@ pub fn case5(neg: &Observed, pos: Option<&Observed>, rules: &MergeRules) -> Case
 /// Case 11: the CI the host runs on main is byte for byte the expected
 /// (rendered) file, apart from line endings.
 pub fn case11(expected: &str, actual: Option<&str>, rules: &MergeRules) -> CaseResult {
-    let norm = |s: &str| s.replace("\r\n", "\n").trim_end().to_string();
+    // Line endings and trailing spaces don't change what the CI does, and
+    // pasting a file into GitLab's web editor on a phone adds them.
+    let norm = |s: &str| {
+        s.replace("\r\n", "\n")
+            .lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim_end()
+            .to_string()
+    };
     let same = actual.is_some_and(|a| norm(a) == norm(expected));
     let detail = match actual {
         None => format!("no CI file at {:?}", rules.ci_source),
@@ -749,6 +759,10 @@ mod tests {
     fn case11_compares_ignoring_line_endings() {
         let r = rules(true, true);
         assert_eq!(case11("a\nb\n", Some("a\r\nb"), &r).status, Status::Pass);
+        assert_eq!(
+            case11("a\n\nb\n", Some("a \n \nb"), &r).status,
+            Status::Pass
+        );
         let diff = case11("a\nb\n", Some("a\nc\n"), &r);
         assert_eq!(diff.status, Status::Fail);
         assert_eq!(diff.checks[0].detail, "differs from line 2");

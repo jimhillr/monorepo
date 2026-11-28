@@ -448,6 +448,24 @@ impl Host for GitLab {
     }
 
     fn run_pipeline(&mut self, branch: &str) -> Result<u64> {
+        // Prefer a merge request pipeline: with `workflow: rules` on
+        // merge_request_event (forge CI design, 2026-11-28) a branch pipeline
+        // has no jobs, and only an MR pipeline counts for "pipelines must
+        // succeed".
+        let list = self.project_url(&format!(
+            "/merge_requests?state=opened&source_branch={}",
+            enc(branch)
+        ));
+        if let Some(iid) = self
+            .get(&list)?
+            .as_array()
+            .and_then(|a| a.first())
+            .and_then(|m| m["iid"].as_u64())
+        {
+            let url = self.project_url(&format!("/merge_requests/{iid}/pipelines"));
+            let p = self.write("POST", &url, None, &format!("new MR pipeline on !{iid}"))?;
+            return p["id"].as_u64().context("new pipeline has no id");
+        }
         let url = self.project_url(&format!("/pipeline?ref={}", enc(branch)));
         let p = self.write("POST", &url, None, &format!("new pipeline on {branch}"))?;
         p["id"].as_u64().context("new pipeline has no id")
