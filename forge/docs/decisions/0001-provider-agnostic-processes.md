@@ -30,7 +30,11 @@ Treat each git host as a dumb pipe. Everything that makes a decision lives in th
 4. **Issues, plans and decisions** stay as files in the repo (decision 0006).
 5. **Secrets** are entered on each host by Jim. They are never put in git or tf state, even encrypted. `secrets.toml` lists names and scopes only. An OIDC-to-Cloudflare broker can come later.
 6. **Agents** use one machine account per host, under the write budgets Jim chose on 2026-11-28. Those budgets are 5 threads touching a host at once, 20 new PRs a day and 150 writes an hour, with a full stop on any rate-limit response. The gate enforces them.
-7. **Guarantee.** `chores forge conformance --host <name>` runs scripted cases against a test repo on each host, weekly and after every gate or CI change. A host that fails any case can't be the primary. The cases:
+7. **Merge workflow.** Jim, 2026-11-28: "Lets make sure all forges use the same squash merge workflow." Every host lands a change on main as exactly one squashed commit, with linear history: no merge commits and no unsquashed rebases. The commit is the change's title followed by the host's reference to it, with an empty body. That's GitHub's format today (squash title `PR_TITLE`, message `BLANK`, merge commits and rebase merges off, in `infra/src/stacks/github.rs`): `Title (#123)` on GitHub and Forgejo, and `Title (!123)` on GitLab. The gate's merge trains squash the same way. The settings per host:
+   - GitHub: squash merging only, as now.
+   - GitLab: under Settings > Merge requests, merge method "Fast-forward merge", squash commits "Require", and the squash commit message template `%{title} (%{local_reference})`.
+   - Forgejo: allow only the "Squash" merge style, with a squash message template that gives the same format. The exact template is checked in phase 3, when the host exists.
+8. **Guarantee.** `forge conformance --host <name>` (the forge admin CLI) runs scripted cases against a test repo on each host, weekly and after every gate or CI change. A host that fails any case can't be the primary. The cases:
    1. A direct push to main is rejected.
    2. A force push to main is rejected.
    3. Red CI blocks the merge.
@@ -42,6 +46,7 @@ Treat each git host as a dumb pipe. Everything that makes a decision lives in th
    9. An MR opened on a standby host is landed on the primary.
    10. The secrets in `secrets.toml` exist on the host and are hidden from MR pipelines.
    11. The generated CI files have not drifted.
+   12. Every change lands as one squashed commit in the shared format: squash is required, merge commits and unsquashed rebases are off, and the commit message setting matches.
 
 ## Three hosts, one stream of work each
 
