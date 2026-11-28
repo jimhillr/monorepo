@@ -1,0 +1,15 @@
+# Phase 0: merge gate Worker, local only
+
+- Epic: forge
+- Phase: 0
+- Priority: high
+
+Build `jimhillr/gate` (Cloudflare Worker with D1) and run it only under `wrangler dev` against the sandbox. Nothing is deployed in phase 0, and it touches no production secrets.
+
+It must:
+- read `reviewers.toml` and the write budgets;
+- take webhooks from GitLab, and later the other hosts;
+- post the `jimhillr/gate` status;
+- record SSH-signed approvals;
+- merge trains of up to 10 PRs;
+- push main to the mirrors with no force pushes.
