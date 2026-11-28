@@ -186,6 +186,9 @@ repo, rather than in any one agent tool's settings.
   (Jim, 2026-11-27): Infra Mint rotates what it makes every quarter, and
   a settings check reminds Jim of the rest. A PR that adds a long-lived
   secret adds its row there.
+  The [secrets domain](secrets/README.md) owns these rules; its
+  [stance](secrets/docs/stance.md) lists them all in one place, and it
+  decides where a job that needs a secret may run (Jim, 2026-11-28).
 - **Second approval for credentials (Jim, 2026-11-26).** A credential
   change (new or edited Auth0 apps and grants, token scopes, Access
   policies, GitHub secrets, environments or rulesets) applies only after
