@@ -1,8 +1,13 @@
-# Phase 1: CI defined once, scanning as CI jobs
+---
+added: 2026-11-28
+kind: todo
+priority: backlog
+tags: [agent-generated]
+epic: "forge / Phase 1"
+order: 10
+---
 
-- Epic: forge
-- Phase: 1
-- Priority: medium
+# Phase 1: CI defined once, scanning as CI jobs
 
 Move every workflow's logic into `mise` and `chores`, and generate each host's YAML. Replace native scanning with required jobs: gitleaks, Semgrep SAST, osv-scanner, cargo-audit, and Renovate on a weekly schedule within the budgets.
 
