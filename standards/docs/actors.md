@@ -1,7 +1,7 @@
 # Agent actors
 
 An agent actor is a standing role for an agent with one lens: a domain
-(risk, cost, requirements, quality, docs, web, operate, secrets,
+(risk, cost, requirements, quality, docs, web, performance, operate, secrets,
 decisions), a plane, a kind (libraries, services, tooling) or a product.
 Each actor keeps coming back to the projects in its scope, checks their
 state through its lens, and files what would improve them, so every
@@ -22,8 +22,8 @@ cap PR work below what the credits allow (decision
 The actors are listed in [`standards/actors.toml`](../actors.toml), each
 with its lens, scope, the audits it runs (from the
 [catalog](audits.md#catalog)), its charter and the standards it holds
-projects to. Today there are 20: seven product actors (one per active
-product, the smaller products sharing one), nine domain actors, one plane
+projects to. Today there are 21: seven product actors (one per active
+product, the smaller products sharing one), ten domain actors, one plane
 actor and three kind actors. Add, merge or retire an actor by MR to that
 file.
 

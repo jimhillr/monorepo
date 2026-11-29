@@ -122,6 +122,13 @@ audits = ["live-ux"]
 charter = "Keep every site found, readable by agents and fast."
 rules = ["standards/docs/web.md"]
 
+[actor.performance]
+lens = "domain"
+scope = "all"
+audits = ["perf-budget", "decision-drift"]
+charter = "Keep every service and site fast and inside its budgets: Worker CPU under the Free plan's 10 ms, latency and cold starts, bundle sizes, and no regressions."
+rules = ["performance/docs/rules.md", "standards/docs/web.md"]
+
 [actor.operate]
 lens = "domain"
 scope = "all"

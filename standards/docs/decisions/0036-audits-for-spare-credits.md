@@ -42,9 +42,9 @@ Option A, as written in [actors.md](../actors.md),
 and the [`run-an-actor`](../../../.agents/skills/run-an-actor/SKILL.md)
 skill:
 
-- Twenty agent actors, each with one lens: a product (seven), a domain
-  (risk, cost, requirements, quality, docs, web, operate, secrets,
-  decisions), the planes, or a kind (libraries, services, tooling). Each
+- Twenty-one agent actors, each with one lens: a product (seven), a
+  domain (risk, cost, requirements, quality, docs, web, performance,
+  operate, secrets, decisions), the planes, or a kind (libraries, services, tooling). Each
   run of an actor reads its charter and its last reports, picks the
   target in its scope it looked at least recently, and says how that
   target moved since. Its reports are its memory, so there is no
@@ -55,8 +55,9 @@ skill:
 - Once a day, after the MR budget resets at 00:00 UTC, a harvest applies
   every finished patch and opens one MR.
 - The catalog starts with four product audits (live UX, requirements
-  against reality, user docs, end-user risk) and five cross-cutting ones
-  (decision drift, pattern drift, docs truth, issue backlog, cost drift),
+  against reality, user docs, end-user risk) and six cross-cutting ones
+  (decision drift, pattern drift, docs truth, issue backlog, cost drift,
+  performance budgets),
   which cover Jim's "deep reviews of existing patterns" and
   "reconciliation of design flaws".
 - The coordinator starts actor runs for the threads decision 0013's
@@ -85,7 +86,7 @@ skill:
 
 | Scale | Money | MRs | Claude credits |
 | --- | --- | --- | --- |
-| Now (20 actors) | $0 | 1 a day | Only what the credit window leaves after PR work; a run is about 5 to 10% of a five-hour window |
+| Now (21 actors) | $0 | 1 a day | Only what the credit window leaves after PR work; a run is about 5 to 10% of a five-hour window |
 | 5x projects (about 60 actors) | $0 | 1 a day, larger | Same cap; each actor runs less often, so the rotation stretches from days to weeks |
 | 100x projects | $0 | 1 a day would be too large; split the harvest by plane | Same cap; actors would need to cover groups of projects, like `small_products` |
 
