@@ -6,6 +6,7 @@
 
 mod badges;
 mod conflict_markers;
+mod creds;
 mod forge;
 mod gate;
 mod issues;
@@ -74,6 +75,13 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+    },
+    /// Forge credentials for agent sessions (forge decision 0005): git's
+    /// credential helper, a token for API calls, and pushing a branch to
+    /// both forges. Tokens are never printed except by `token`, to stdout.
+    Creds {
+        #[command(subcommand)]
+        action: CredsAction,
     },
     /// Write a PR description (attribution lines, Attention, What changed,
     /// Why, Cost changes, Risk changes, Details, footer) and check it
@@ -307,6 +315,59 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum CredsAction {
+    /// git credential helper: answer a request on stdin.
+    Get,
+    /// git credential helper: nothing to store, tokens are minted.
+    Store,
+    /// git credential helper: drop the cached token for the host.
+    Erase,
+    /// Print a token for the host (github.com or gitlab.com) on stdout for
+    /// an API call. Exits 1 when there is none.
+    Token { host: String },
+    /// After a rate-limit answer: stop minting for the host for an hour.
+    Stop {
+        host: String,
+        #[arg(long, default_value = "rate limit")]
+        reason: String,
+    },
+    /// Make git use `chores creds` for both forges and add the github and
+    /// gitlab remotes.
+    Setup,
+    /// Push the current (or named) branch to both forges. Never main.
+    Push { branch: Option<String> },
+}
+
+fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
+    let root = || -> Result<PathBuf> {
+        match &root {
+            Some(r) => Ok(r.clone()),
+            None => find_root(&std::env::current_dir()?),
+        }
+    };
+    match action {
+        CredsAction::Get => creds::helper("get")?,
+        CredsAction::Store => creds::helper("store")?,
+        CredsAction::Erase => creds::helper("erase")?,
+        CredsAction::Token { host } => match creds::token(&host) {
+            Ok(t) => println!("{t}"),
+            Err(e) => {
+                eprintln!("chores: {e:#}");
+                return Ok(ExitCode::FAILURE);
+            }
+        },
+        CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
+        CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Push { branch } => {
+            if !creds::push(&root()?, branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn find_root(start: &Path) -> Result<PathBuf> {
     for dir in start.ancestors() {
         if dir.join("AGENTS.md").is_file() && dir.join("issues/README.md").is_file() {
@@ -331,11 +392,17 @@ fn main() -> ExitCode {
 
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    // Credentials run as git's helper, often before or outside a clone, so
+    // they don't need the repo root.
+    if let Command::Creds { action } = cli.command {
+        return run_creds(action, cli.root);
+    }
     let root = match cli.root {
         Some(r) => r,
         None => find_root(&std::env::current_dir()?)?,
     };
     match cli.command {
+        Command::Creds { action } => return run_creds(action, Some(root)),
         Command::NextTask {
             project,
             exclude,

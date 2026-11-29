@@ -324,6 +324,14 @@ why = "It reads repo settings for every infra plan; a key that never changes sta
 every = "365d"
 
 [[setting]]
+id = "rotate-gitlab-agt-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-agt > Manage access tokens, and the Claude cloud environment's GITLAB_MONOREPO_TOKEN"
+expect = "jimhillr-agt has exactly one active token, made within the last 30 days with scopes api and write_repository, and the cloud environment holds it (forge/docs/runbooks/gitlab-service-accounts.md). Retired once the secrets broker mints agent tokens."
+why = "Every agent session writes to GitLab with it, and a pasted long-lived token is the one that leaked on 2026-11-28."
+every = "30d"
+
+[[setting]]
 id = "rotate-auth0-infra-credentials"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > infra-credentials > Credentials"
@@ -345,4 +353,12 @@ vendor = "RapidAPI"
 where = "rapidapi.com > My Apps > the homer app > Authorization"
 expect = "The application key was regenerated within the last 365 days and RAPIDAPI_KEY where you run homer has the new one (standards/docs/runbooks/rapidapi-zillow.md)."
 why = "It lives outside GitHub, on your machine, so only a reminder rotates it."
+every = "365d"
+
+[[setting]]
+id = "rotate-forge-merge-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
+expect = "The project access token forge-gate-merge was made within the last 365 days with role Maintainer and scope api only, and the Worker secret MERGE_TOKEN holds it."
+why = "The forge merger merges approved MRs with it; when it expires, every MR waits for Jim to tap Merge."
 every = "365d"
