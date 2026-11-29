@@ -18,7 +18,7 @@ enabled = true
 GITLAB_API = "https://gitlab.com/api/v4"
 PROJECT_ID = "89598212"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
-DRY_RUN = "1"
+DRY_RUN = "0"
 
 # Secret MERGE_TOKEN, set by Jim only in the dashboard (Worker > Settings >
 # Variables and Secrets, type Secret): GitLab project access token

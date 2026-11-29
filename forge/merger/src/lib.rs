@@ -141,6 +141,9 @@ mod glue {
     #[derive(serde::Deserialize)]
     struct MrDetail {
         head_pipeline: Option<PipelineRef>,
+        detailed_merge_status: String,
+        #[serde(default)]
+        has_conflicts: bool,
     }
 
     #[derive(serde::Deserialize)]
@@ -154,11 +157,23 @@ mod glue {
     }
 
     async fn one(api: &mut Api, mr: &Mr) -> Result<()> {
+        let mut mr = mr.clone();
+        let mr = &mut mr;
         let mut seen: Option<(Vec<Note>, u64)> = None;
         let action = match triage(mr) {
             Some(a) => a,
-            None => {
+            None => 'look: {
                 let detail: MrDetail = api.get(&format!("merge_requests/{}", mr.iid)).await?;
+                // The single read has the real status; the list may say "unchecked".
+                mr.detailed_merge_status = detail.detailed_merge_status;
+                mr.has_conflicts = detail.has_conflicts;
+                if mr.detailed_merge_status == "unchecked" || mr.detailed_merge_status == "checking"
+                {
+                    break 'look Action::Wait("GitLab is still checking".into());
+                }
+                if let Some(a) = triage(mr) {
+                    break 'look a;
+                }
                 let Some(p) = detail.head_pipeline else {
                     console_log!("!{}: no head pipeline", mr.iid);
                     return Ok(());
@@ -261,8 +276,19 @@ mod glue {
         let mut mrs: Vec<Mr> = api
             .get("merge_requests?state=opened&target_branch=main&per_page=100&order_by=created_at&sort=asc")
             .await?;
-        // Ready-to-merge MRs first, so a busy queue never starves a merge.
+        // Ready-to-merge MRs first, so a busy queue never starves a merge. The
+        // list often says "unchecked", so also start at a different MR each run:
+        // the call budget then reaches every MR within a few runs.
         mrs.sort_by_key(|m| (m.detailed_merge_status != "mergeable", m.iid));
+        let ready = mrs
+            .iter()
+            .filter(|m| m.detailed_merge_status == "mergeable")
+            .count();
+        let rest = mrs.len() - ready;
+        if rest > 1 {
+            let turn = (worker::Date::now().as_millis() / 300_000) as usize % rest;
+            mrs[ready..].rotate_left(turn);
+        }
         for mr in &mrs {
             if let Err(e) = one(&mut api, mr).await {
                 console_log!("!{}: {e}", mr.iid);

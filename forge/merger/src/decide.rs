@@ -96,7 +96,9 @@ pub fn triage(mr: &Mr) -> Option<Action> {
     }
     match mr.detailed_merge_status.as_str() {
         "need_rebase" => Some(Action::Rebase),
-        "mergeable" | "ci_must_pass" | "ci_still_running" => None,
+        // The MR list reports "unchecked" until GitLab rechecks; the single-MR
+        // read in step two gets the real status.
+        "mergeable" | "ci_must_pass" | "ci_still_running" | "unchecked" | "checking" => None,
         other => Some(Action::Wait(format!("GitLab says {other}"))),
     }
 }
@@ -296,6 +298,7 @@ mod tests {
     fn triage_rebases_and_skips() {
         assert_eq!(triage(&mr("need_rebase")), Some(Action::Rebase));
         assert!(triage(&mr("mergeable")).is_none());
+        assert!(triage(&mr("unchecked")).is_none());
         let mut d = mr("mergeable");
         d.draft = true;
         assert!(matches!(triage(&d), Some(Action::Wait(_))));
