@@ -30,7 +30,7 @@ Treat each git host as a dumb pipe. Everything that makes a decision lives in th
 4. **Issues, plans and decisions** stay as files in the repo (decision 0006).
 5. **Secrets** are entered on each host by Jim. They are never put in git or tf state, even encrypted. `secrets.toml` lists names and scopes only. An OIDC-to-Cloudflare broker can come later.
 6. **Agents** use one machine account per host, under the write budgets Jim chose on 2026-11-28. Those budgets are 5 threads touching a host at once, 20 new PRs a day and 150 writes an hour, with a full stop on any rate-limit response. The gate enforces them.
-7. **Merge workflow.** Jim, 2026-11-28: "Lets make sure all forges use the same squash merge workflow." Every host lands a change on main as exactly one squashed commit, with linear history: no merge commits and no unsquashed rebases. The commit is the change's title followed by the host's reference to it, with an empty body. That's GitHub's format today (squash title `PR_TITLE`, message `BLANK`, merge commits and rebase merges off, in `infra/src/stacks/github.rs`): `Title (#123)` on GitHub and Forgejo, and `Title (!123)` on GitLab. The gate's merge trains squash the same way. The settings per host:
+7. **Merge workflow.** Jim, 2026-11-28: "Lets make sure all forges use the same squash merge workflow." Every host lands a change on main as exactly one squashed commit, with linear history: no merge commits and no unsquashed rebases. The commit is the change's title followed by the host's reference to it. Its body holds only git trailers with the audit record (Jim, 2026-11-29: who authored it, who approved it, kept forever in the history): `Merge-request:`, one `Approved-by:` per standing human approval with its time, `Gate:` (the gate's verdict, naming the roles each approval covered), `Gate-job:`, and the branch commits' `Co-authored-by:` lines. The gate (on GitLab today, `forge/merger`) writes it, and never merges without it. That's GitHub's format today (squash title `PR_TITLE`, message `BLANK`, merge commits and rebase merges off, in `infra/src/stacks/github.rs`): `Title (#123)` on GitHub and Forgejo, and `Title (!123)` on GitLab. The gate's merge trains squash the same way. The settings per host:
    - GitHub: squash merging only, as now.
    - GitLab: under Settings > Merge requests, merge method "Fast-forward merge", squash commits "Require", and the squash commit message template `%{title} (%{local_reference})`.
    - Forgejo: allow only the "Squash" merge style, with a squash message template that gives the same format. The exact template is checked in phase 3, when the host exists.
@@ -47,6 +47,7 @@ Treat each git host as a dumb pipe. Everything that makes a decision lives in th
    10. The secrets in `secrets.toml` exist on the host and are hidden from MR pipelines.
    11. The generated CI files have not drifted.
    12. Every change lands as one squashed commit in the shared format: squash is required, merge commits and unsquashed rebases are off, and the commit message setting matches.
+   13. Commits the gate lands for agent MRs name an agent as author and the gate's own account as committer, never Jim (Jim, 2026-11-29). Jim appears only in their `Approved-by:` trailers.
 
 ## Three hosts, one stream of work each
 

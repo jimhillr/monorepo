@@ -51,6 +51,7 @@ state").
 | `RAPIDAPI_KEY` (homer) | Jim's shell, not GitHub | Jim, [rapidapi-zillow.md](runbooks/rapidapi-zillow.md) | 365 days | settings check `rotate-rapidapi-key` |
 | `POSTHOG_PERSONAL_API_KEY` | repository, once made | Jim, [posthog-sign-up.md](runbooks/posthog-sign-up.md) | 180 days | settings check, added in the PR that first uses it |
 | `POSTHOG_BILLING_READ_KEY` | `infra`, once made | Jim, [posthog-sign-up.md](runbooks/posthog-sign-up.md) | 180 days | settings check `rotate-posthog-billing-read-key` |
+| `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
 
 These aren't secrets, or aren't ours to rotate:
 

@@ -346,3 +346,11 @@ where = "rapidapi.com > My Apps > the homer app > Authorization"
 expect = "The application key was regenerated within the last 365 days and RAPIDAPI_KEY where you run homer has the new one (standards/docs/runbooks/rapidapi-zillow.md)."
 why = "It lives outside GitHub, on your machine, so only a reminder rotates it."
 every = "365d"
+
+[[setting]]
+id = "rotate-forge-merge-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
+expect = "The project access token forge-gate-merge was made within the last 365 days with role Maintainer and scope api only, and the Worker secret MERGE_TOKEN holds it."
+why = "The forge merger merges approved MRs with it; when it expires, every MR waits for Jim to tap Merge."
+every = "365d"
