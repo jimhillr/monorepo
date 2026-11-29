@@ -138,29 +138,51 @@ fn outcome(status: &str) -> Checks {
     }
 }
 
+/// A job or bridge that still counts against the checks: everything that
+/// didn't pass, except allowed failures and manual jobs (the `jimhillr-gate`
+/// job waits for an approval, so it says nothing about CI).
+fn open_check(j: &Value) -> Option<Check> {
+    let status = j["status"].as_str().unwrap_or_default();
+    let allowed = status == "failed" && j["allow_failure"] == true;
+    if allowed || matches!(status, "success" | "skipped" | "manual") {
+        return None;
+    }
+    Some(Check {
+        name: j["name"].as_str().unwrap_or_default().to_string(),
+        status: status.to_string(),
+        url: j["web_url"].as_str().map(str::to_string),
+    })
+}
+
 fn pipeline_checks(c: &Client, pipeline: &Value) -> Result<(Checks, Vec<Check>)> {
     let Some(id) = pipeline["id"].as_u64() else {
         return Ok((Checks::None, Vec::new()));
     };
-    let verdict = combine(&[outcome(pipeline["status"].as_str().unwrap_or_default())]);
-    if verdict == Checks::Passed {
-        return Ok((verdict, Vec::new()));
+    let status = pipeline["status"].as_str().unwrap_or_default();
+    if status != "manual" {
+        let verdict = outcome(status);
+        if verdict == Checks::Passed {
+            return Ok((verdict, Vec::new()));
+        }
     }
-    let jobs = c.get(&format!(
-        "{}/pipelines/{id}/jobs?per_page=100&scope%5B%5D=failed&scope%5B%5D=running&scope%5B%5D=pending&scope%5B%5D=created",
-        project(c)
-    ))?;
-    let open = jobs
+    // Jobs and bridges (child pipelines, such as `checks`) of the pipeline.
+    let base = format!("{}/pipelines/{id}", project(c));
+    let jobs = c.get(&format!("{base}/jobs?per_page=100"))?;
+    let bridges = c.get(&format!("{base}/bridges?per_page=100"))?;
+    let open: Vec<Check> = jobs
         .as_array()
         .into_iter()
+        .chain(bridges.as_array())
         .flatten()
-        .filter(|j| !(j["status"] == "failed" && j["allow_failure"] == true))
-        .map(|j| Check {
-            name: j["name"].as_str().unwrap_or_default().to_string(),
-            status: j["status"].as_str().unwrap_or_default().to_string(),
-            url: j["web_url"].as_str().map(str::to_string),
-        })
+        .filter_map(open_check)
         .collect();
+    let outcomes: Vec<Checks> = open.iter().map(|c| outcome(&c.status)).collect();
+    let verdict = if status == "manual" {
+        // Only manual jobs left: CI itself passed unless a job above says otherwise.
+        combine(&outcomes).or_passed()
+    } else {
+        outcome(status)
+    };
     Ok((verdict, open))
 }
 

@@ -294,6 +294,7 @@ fn gitlab_status_reports_failed_jobs() {
             200,
             json!({"approved_by": [{"user": {"username": "jim.hill.r"}}]}),
         ),
+        (Get, "/pipelines/5/bridges", 200, json!([])),
         (
             Get,
             "/pipelines/5/jobs",
@@ -404,4 +405,47 @@ fn numbered_commands_need_one_repo() {
         )
         .unwrap_err();
     assert!(err.to_string().contains("exactly one"), "{err}");
+}
+
+#[test]
+fn gitlab_a_waiting_gate_job_does_not_hold_the_checks() {
+    let repo = Repo::new();
+    let fake = Fake::new(&[
+        (
+            Get,
+            "/merge_requests/58/approvals",
+            200,
+            json!({"approved_by": []}),
+        ),
+        (
+            Get,
+            "/pipelines/6/jobs",
+            200,
+            json!([
+                {"name": "jimhillr-gate", "status": "manual", "web_url": "g"}
+            ]),
+        ),
+        (
+            Get,
+            "/pipelines/6/bridges",
+            200,
+            json!([
+                {"name": "checks", "status": "success", "web_url": "c"}
+            ]),
+        ),
+        (
+            Get,
+            "/merge_requests/58",
+            200,
+            json!({
+                "iid": 58, "state": "opened", "draft": false, "title": "x", "web_url": "u",
+                "source_branch": "b", "target_branch": "main", "sha": "abc", "labels": [],
+                "head_pipeline": {"id": 6, "status": "manual"}
+            }),
+        ),
+    ]);
+    assert!(
+        repo.run(&fake, &["mr", "status", "58", "--repo", "gitlab"])
+            .unwrap()
+    );
 }

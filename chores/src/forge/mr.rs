@@ -98,6 +98,17 @@ pub struct Status {
     pub merge_state: Option<String>,
 }
 
+impl Checks {
+    /// `None` (nothing left open) reads as passed.
+    pub fn or_passed(self) -> Self {
+        if self == Checks::None {
+            Checks::Passed
+        } else {
+            self
+        }
+    }
+}
+
 /// Folds check results into one verdict: any failure fails, then anything
 /// unfinished is pending.
 pub fn combine(outcomes: &[Checks]) -> Checks {
@@ -156,7 +167,7 @@ pub fn render(s: &Status) -> String {
             "  - {} {}{}",
             c.status,
             c.name,
-            c.url.as_ref().map(|u| format!(" {u}")).unwrap_or_default()
+            c.url.as_ref().map_or_else(String::new, |u| format!(" {u}"))
         );
     }
     out
