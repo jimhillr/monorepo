@@ -249,6 +249,15 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// QUAL-408: fail on a tracked .py file not listed in
+    /// standards/python-files.toml, or a listed one that is gone. Everything
+    /// is Rust (Jim, 2026-11-29); the list only shrinks. Run by `mise run
+    /// //:audit`.
+    PythonFiles {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// Write an agent issue file, <folder>/issues/<slug>.md, tagged
     /// agent-generated and dated today.
     NewIssue {
@@ -557,15 +566,10 @@ fn run() -> Result<ExitCode> {
             run_wrapped(&root, &check);
         }
         Command::ShellScripts { json } => {
-            let report = shell_scripts::check(&root)?;
-            if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
-            } else {
-                print!("{}", shell_scripts::render(&report));
-            }
-            if !report.ok() {
-                return Ok(ExitCode::FAILURE);
-            }
+            return only_shrinks(&root, shell_scripts::SHELL, json);
+        }
+        Command::PythonFiles { json } => {
+            return only_shrinks(&root, shell_scripts::PYTHON, json);
         }
         Command::NewIssue {
             folder,
@@ -645,4 +649,19 @@ fn read_input(path: &Path) -> Result<String> {
     } else {
         Ok(std::fs::read_to_string(path)?)
     }
+}
+
+/// QUAL-404 and QUAL-408: a language whose tracked files only shrink.
+fn only_shrinks(root: &Path, kind: shell_scripts::Kind, json: bool) -> Result<ExitCode> {
+    let report = shell_scripts::check(root, kind)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print!("{}", shell_scripts::render(&report, kind));
+    }
+    Ok(if report.ok() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }
