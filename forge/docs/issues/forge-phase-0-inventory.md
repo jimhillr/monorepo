@@ -1,8 +1,14 @@
+---
+added: 2026-11-28
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "forge / Phase 0"
+order: 0
+---
+
 # Phase 0: inventory every GitHub process
 
-- Epic: forge
-- Phase: 0
-- Priority: high
 - Status: draft 2 done on 2026-11-28. One re-check is left.
 
 List every workflow in `.github/workflows`, the Default ruleset, environments, CODEOWNERS, Dependabot config and native scanners. Map each one to decision 0001's design and the GitLab parity table.
