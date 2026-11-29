@@ -66,6 +66,9 @@ variables:
   cache:
     key: mise-$CI_JOB_NAME_SLUG
     paths: [.cache/]
+    # Save the cache even when the job fails, so a slow first build (Dioxus
+    # e2e) isn't repeated cold on every rerun.
+    when: always
   before_script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null
     - curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
@@ -133,7 +136,7 @@ audit:
                             "GIT_DEPTH": "0", "MISE_DATA_DIR": "$CI_PROJECT_DIR/.cache/mise",
                             "CARGO_HOME": "$CI_PROJECT_DIR/.cache/cargo",
                             "MISE_TRUSTED_CONFIG_PATHS": "$CI_PROJECT_DIR"},
-              "cache": {"key": "project-" + p.replace("/", "-"), "paths": [".cache/", p + "/target/"]},
+              "cache": {"key": "project-" + p.replace("/", "-"), "paths": [".cache/", p + "/target/"], "when": "always"},
               "script": [
                   "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null",
                   "curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh",
@@ -151,6 +154,7 @@ audit:
   cache:
     key: mise-$CI_JOB_NAME_SLUG
     paths: [.cache/, "*/target/"]
+    when: always
   artifacts:
     paths: [projects-pipeline.yml]
     expire_in: 1 day
