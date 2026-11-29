@@ -41,7 +41,9 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 .map(|s| s.to_string())
                 .unwrap_or_default();
             let auth = req.headers().get("Authorization")?;
-            if !policy::bearer(auth.as_deref()).is_some_and(|k| policy::key_matches(k, &expected)) {
+            let key_header = req.headers().get(policy::KEY_HEADER)?;
+            let given = policy::presented_key(key_header.as_deref(), auth.as_deref());
+            if !given.is_some_and(|k| policy::key_matches(k, &expected)) {
                 return json_err(401, "agent key missing or wrong");
             }
             let body: serde_json::Value = req.json().await.unwrap_or_default();
