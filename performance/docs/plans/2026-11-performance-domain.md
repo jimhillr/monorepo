@@ -55,7 +55,7 @@ only real in production. How do we read them?
 | C. Synthetic timing only | `http` evals with `max_ms` from outside: what a user waits for | $0 | A few requests a day per endpoint | About half a session; no token |
 | D. A monitoring vendor (Sentry, Grafana Cloud and similar) | Traces and dashboards | Free tiers exist, but each is a new vendor | Not checked | Needs Jim's sign-off as a new vendor; not proposed |
 
-Recommendation: **A and C together.** A gives CPU, which nothing else
+Recommendation, and Jim's choice (decision card, 2026-11-29: "Cloudflare analytics + timed evals"): **A and C together.** A gives CPU, which nothing else
 can; C gives what users wait for, including the network and cold starts.
 B stays open for a Worker that needs per-route detail later, inside the
 Analytics Engine budget. Cloudflare Web Analytics keeps covering sites

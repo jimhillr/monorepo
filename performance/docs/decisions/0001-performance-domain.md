@@ -17,7 +17,7 @@ Page speed for sites has rules and checks (WEB-3xx in web.md, Lighthouse CI). No
 2. **It owns WEB-3xx.** The text stays in web.md until the domain-owned docs move (GitLab MR !24) lands, then moves to rules.md with the same IDs. Lighthouse CI stays one shared setup.
 3. **Budgets live with their project** in `docs/performance.toml`, beside `docs/cost.toml`, with defaults on rules.md that keep half of every Workers Free limit in reserve. They only get tighter unless an MR says why.
 4. **CI checks only what it can measure exactly** (sizes, startup as wrangler reports it, query plans, instruction counts) in `chores perf check`. Timings are measured in production by evals.
-5. **Production numbers come from Cloudflare's GraphQL analytics and synthetic `http` evals** (plan options A and C): a `workers-analytics` source for the eval engine's `metric` kind, and `max_ms` and `cold_max_ms` on `http` evals.
+5. **Production numbers come from Cloudflare's GraphQL analytics and synthetic `http` evals** (plan options A and C; Jim chose this on a decision card, 2026-11-29 14:57 UTC: "Cloudflare analytics + timed evals"): a `workers-analytics` source for the eval engine's `metric` kind, and `max_ms` and `cold_max_ms` on `http` evals.
 6. **A `performance-reviewer` role** over `performance/**` and `**/performance.toml`, held by Jim, in `standards/reviewers.toml`.
 7. **A performance actor** runs the `perf-budget` audit (decision 0036), and red performance evals become issue files like every other eval.
 8. **Clear edges.** Cost keeps per-day quotas, operate keeps paging, web keeps search and agent readiness.
