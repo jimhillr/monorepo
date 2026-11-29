@@ -64,7 +64,10 @@ skill:
   rule asks for that PR work can't take (the MR budget is spent, five
   threads touch a forge, or no issue is workable), product actors first
   while product work is under half. Product actors' runs count toward
-  the product share.
+  the product share. Runs start only with headroom in both the
+  five-hour and the seven-day window, at most 4 per hourly check (Jim,
+  2026-11-29: "don't overdo audits unless there is both hourly window
+  and weekly window headroom"; the test is in decision 0013).
 
 ## Consequences
 

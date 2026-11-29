@@ -194,3 +194,19 @@ workable), the coordinator starts the rest as agent actor runs
 (`run-an-actor`), which make no forge writes and land through one harvest MR a day
 ([decision 0036](0036-audits-for-spare-credits.md)). A product actor's
 run counts as product work for the product share.
+
+Actor runs need headroom in both windows (Jim, 2026-11-29: "We also
+need to balance hourly credit windows with weekly. So we want to
+maximize our weekly usage as well. So don't overdo audits unless there
+is both hourly window and weekly window headroom."):
+
+- **Five-hour headroom:** the rule is bursting (`p < 0.85`), not at the
+  floor, holding or stopping.
+- **Seven-day headroom:** `u7 < e`, the seven-day window is behind an
+  even pace (`e = 1 − d / 7`), so the week would otherwise end with
+  credits unused. Ahead of pace, the weekly guard already stops bursts.
+
+Without both, the slots PR work can't take stay empty, and floor threads
+are PR work only. With both, at most 4 actor runs start per check, so a
+burst never goes mostly to audits and the week keeps room for PR work
+when the MR budget resets.

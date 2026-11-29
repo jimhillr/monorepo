@@ -448,7 +448,10 @@ repo, rather than in any one agent tool's settings.
   the credit window asks for threads PR work can't take (the day's MR
   budget is spent, five threads touch a forge, or no issue is workable),
   the coordinating agent starts `run-an-actor` threads instead, product
-  actors first while product work is under half. A run makes no forge
+  actors first while product work is under half, but only with headroom
+  in both the five-hour and the seven-day window (Jim, 2026-11-29:
+  "don't overdo audits unless there is both hourly window and weekly
+  window headroom"), at most 4 per check. A run makes no forge
   writes: it leaves its issue
   files and report as a patch in `/mnt/project-files/audits/inbox/`, and
   one harvest MR a day lands them all. The catalog and rules (AUD IDs)
