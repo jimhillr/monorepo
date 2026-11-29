@@ -479,7 +479,7 @@ source holds the full rule. Terms are in alphabetical order.
 ## Write budgets
 
 - **Means:** the limits on agent writes to any forge: at most 5 threads
-  touching a host at once, 20 new PRs or MRs a day and 150 writes an hour
+  touching a host at once, 20 new PRs or MRs a day (30 on GitLab) and 150 writes an hour
   per account, with a full stop on any rate-limit response.
 - **Not:** the credit window or money budgets.
 - **Source:** [forge decision 0001](../../forge/docs/decisions/0001-provider-agnostic-processes.md)
