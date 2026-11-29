@@ -76,6 +76,14 @@ c retire-temporary --live live.json --json plan.json
 c user-docs
 c user-docs --json
 
+# Claude memory is short-term (Jim, 2026-11-29): sort the memory files
+# against main (harvest, pending, covered, kept), record which repo files
+# cover one, and delete the covered ones. The memory-harvest skill runs it.
+c memory check --dir <memory folder>            # --strict: exit 1 while one is overdue
+c memory mark --dir <memory folder> --repo AGENTS.md,forge/docs/x.md a.md b.md
+c memory mark --dir <memory folder> --keep "read every wake" c.md
+c memory prune --dir <memory folder> --apply    # without --apply, only list
+
 # Unresolved merge conflict markers in any tracked file (STD-005); run by
 # `mise run //:audit`. Exit 1 on any.
 c conflict-markers
