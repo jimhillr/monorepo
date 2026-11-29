@@ -18,8 +18,9 @@
 
 # Logins that never count, matched whole or as a prefix ending in `*`.
 # GitLab project and group access tokens are bot users named
-# project_<id>_bot_<hash> and group_<id>_bot_<hash>.
-never = ["jimhillr-agt", "jimhillr-reviewer", "project_*", "group_*"]
+# project_<id>_bot_<hash> and group_<id>_bot_<hash>. Every GitHub App acts as
+# NAME[bot] and never counts either (jimhillr-agt-app[bot], jimhillr-gate[bot]).
+never = ["jimhillr-agt", "jimhillr-agt-app", "jimhillr-reviewer", "jimhillr-gate", "project_*", "group_*"]
 
 # People and their login on each host. Grants name people, not logins.
 [people.jim]
@@ -44,9 +45,8 @@ gate_writes_per_hour = 20
 protection = "strict"
 root = true
 projects = ["athenaeum", "chores", "cost", "deploy", "docs", "evals", "forge",
-  "infra", "issues", "jimhillr", "pane", "reliability", "risk", "secrets",
-  "standards",
-  "threat", "tofu_state"]
+  "infra", "issues", "jimhillr", "operate", "pane", "reliability", "risk",
+  "secrets", "standards", "threat", "tofu_state"]
 
 [planes.shared]
 protection = "reviewed"

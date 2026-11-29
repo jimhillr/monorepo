@@ -6,14 +6,22 @@
 //! Every 5 minutes it walks the open MRs into main and, for each, does at
 //! most one thing (see `decide`): rebase it, start `jimhillr-gate` after a
 //! new approval, or merge it with `sha=<head>` once GitLab says it is
-//! mergeable and the gate passed on that commit. The gate in CI decides who
-//! may approve; this Worker never does.
+//! mergeable and the gate passed on that commit. Who may approve is the
+//! gate's rules (forge/ci/gate, standards/reviewers.toml from main), which
+//! it runs itself before it starts the CI gate job or merges.
 //!
 //! It holds the only Maintainer token (`MERGE_TOKEN`, a Wrangler secret Jim
 //! sets). Its code calls rebase, play, retry and merge, and nothing else that
 //! writes. `DRY_RUN = "1"` logs what it would do and writes nothing.
 
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+
+pub mod app;
 pub mod decide;
+pub mod hub;
+
+#[cfg(target_arch = "wasm32")]
+mod github_glue;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).
 /// `var` reads the `DEPLOY_*` vars that `mise run deploy` passes to
@@ -43,10 +51,12 @@ mod tests {
 #[cfg(target_arch = "wasm32")]
 mod glue {
     use crate::decide::{
-        Action, GATE, Job, Mr, Note, decide, gate_verdict, squash_message, standing_approvals,
-        triage,
+        Action, GATE, GateInputs, Job, Mr, Note, Verdict, decide, gate_rules, squash_message,
+        standing_approvals, triage,
     };
+    use ci_gate::policy::Policy;
     use serde::de::DeserializeOwned;
+    use serde_json::Value;
     use worker::{
         Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, ScheduleContext,
         ScheduledEvent, console_log, event,
@@ -60,6 +70,12 @@ mod glue {
     /// Calls kept back for the rebase step: an approvals read, a detail read
     /// and a flag note for a skipped MR or two.
     const REBASE_CALLS: u32 = 8;
+    /// GitHub subrequests one run may spend on interim GitHub CI reads (sign-in
+    /// 2, then 1 per commit). Workers Free allows 50 in all.
+    const GITHUB_CI_CALLS: u32 = 8;
+    /// The var holding the App that reads GitHub checks for the interim (the
+    /// gate App, read only here). Empty turns the interim off.
+    const GITHUB_CI_APP_ID: &str = "GITHUB_CI_APP_ID";
 
     struct Api {
         base: String,
@@ -67,6 +83,13 @@ mod glue {
         calls: u32,
         writes: u32,
         dry: bool,
+        /// standards/reviewers.toml from main, read once per run when needed.
+        policy: Option<std::result::Result<Policy, String>>,
+        /// The project's root namespace, a person who holds every role.
+        owner: Option<String>,
+        env: Option<Env>,
+        /// GitHub, signed in on first use: `Some(None)` if that failed.
+        hub: Option<Option<crate::github_glue::Hub>>,
     }
 
     impl Api {
@@ -159,6 +182,8 @@ mod glue {
     #[derive(serde::Deserialize)]
     struct PipelineRef {
         id: u64,
+        #[serde(default)]
+        sha: String,
     }
 
     #[derive(serde::Deserialize)]
@@ -178,7 +203,9 @@ mod glue {
         Behind,
     }
 
-    async fn notes(api: &mut Api, iid: u64) -> Result<Vec<Note>> {
+    /// The newest 100 notes. An approval older than that is missed, which
+    /// only ever fails closed.
+    async fn raw_notes(api: &mut Api, iid: u64) -> Result<Vec<Value>> {
         api.get(&format!(
             "merge_requests/{iid}/notes?per_page=100&sort=desc&order_by=created_at"
         ))
@@ -232,10 +259,112 @@ mod glue {
         Ok(())
     }
 
+    fn typed(raw: &[Value]) -> Result<Vec<Note>> {
+        Ok(serde_json::from_value(Value::Array(raw.to_vec()))?)
+    }
+
+    async fn notes(api: &mut Api, iid: u64) -> Result<Vec<Note>> {
+        typed(&raw_notes(api, iid).await?)
+    }
+
+    /// The gate rules on the MR's head: 3 reads, plus reviewers.toml once
+    /// per run. Any failed read fails closed.
+    async fn rules(api: &mut Api, detail: &Value, sha: &str, notes: &[Value]) -> Verdict {
+        let iid = detail.get("iid").and_then(Value::as_u64).unwrap_or(0);
+        if api.policy.is_none() {
+            let p = match api
+                .text("repository/files/standards%2Freviewers.toml/raw?ref=main")
+                .await
+            {
+                Ok(t) => Policy::parse(&t).map_err(|e| e.0),
+                Err(e) => Err(format!("could not read standards/reviewers.toml: {e}")),
+            };
+            api.policy = Some(p);
+        }
+        let read = async {
+            let versions: Vec<Value> = api.get(&format!("merge_requests/{iid}/versions")).await?;
+            let newest = ci_gate::gitlab::newest_version(&versions, sha)
+                .ok_or_else(|| format!("!{iid} never showed {sha} as its head"))?;
+            let version: Value = api
+                .get(&format!("merge_requests/{iid}/versions/{newest}"))
+                .await?;
+            let members: Vec<Value> = api.get("members/all?per_page=100").await?;
+            Ok::<_, worker::Error>((versions, version, members))
+        };
+        let (versions, version, members) = read.await.map_err(|e| e.to_string())?;
+        let policy = match &api.policy {
+            Some(Ok(p)) => p,
+            Some(Err(e)) => return Err(e.clone()),
+            None => return Err("no policy".into()),
+        };
+        gate_rules(
+            policy,
+            sha,
+            &GateInputs {
+                mr: detail,
+                versions: &versions,
+                version: &version,
+                notes,
+                members: &members,
+                owner: api.owner.as_deref(),
+            },
+        )
+    }
+
+    /// Interim (Jim, 2026-11-29): green GitHub check runs on the MR's head,
+    /// or on an earlier head with the same change, stand in for GitLab's
+    /// checks (`crate::decide::github_ci_heads`). Signs in to GitHub once
+    /// per run. Any failure means "not green", so it only ever fails closed.
+    async fn github_ci(api: &mut Api, iid: u64, sha: &str) -> bool {
+        let Some(env) = api.env.clone() else {
+            return false;
+        };
+        let on = env
+            .var(GITHUB_CI_APP_ID)
+            .map(|v| !v.to_string().trim().is_empty())
+            .unwrap_or(false);
+        if !on || api.calls + 4 > MAX_CALLS {
+            return false;
+        }
+        let versions: Vec<Value> = match api.get(&format!("merge_requests/{iid}/versions")).await {
+            Ok(v) => v,
+            Err(e) => {
+                console_log!("!{iid}: github ci: {e}");
+                return false;
+            }
+        };
+        if api.hub.is_none() {
+            let hub = crate::github_glue::Hub::sign_in(&env, api.dry, GITHUB_CI_APP_ID).await;
+            if let Err(e) = &hub {
+                console_log!("github ci: sign-in failed: {e}");
+            }
+            api.hub = Some(hub.ok());
+        }
+        let Some(Some(hub)) = api.hub.as_mut() else {
+            return false;
+        };
+        let mut why = String::from("no GitHub checks");
+        for head in crate::decide::github_ci_heads(&versions, sha, 2) {
+            if hub.calls() >= GITHUB_CI_CALLS {
+                break;
+            }
+            match hub.checks_on(&head).await {
+                Ok(Ok(())) => {
+                    console_log!("!{iid}: checks green on GitHub at {head}");
+                    return true;
+                }
+                Ok(Err(w)) => why = format!("{w} at {head}"),
+                Err(e) => why = format!("{e} at {head}"),
+            }
+        }
+        console_log!("!{iid}: github ci: {why}");
+        false
+    }
+
     async fn one(api: &mut Api, mr: &Mr) -> Result<Outcome> {
         let mut mr = mr.clone();
         let mr = &mut mr;
-        let mut seen: Option<(Vec<Note>, u64)> = None;
+        let mut seen: Option<(Vec<Note>, Option<u64>, Verdict)> = None;
         let mut flight = false;
         let first = triage(mr);
         if let Some(Action::Wait(why)) = &first {
@@ -255,7 +384,12 @@ mod glue {
         let action = match first {
             Some(a) => a,
             None => 'look: {
-                let detail: MrDetail = api.get(&format!("merge_requests/{}", mr.iid)).await?;
+                let raw: Value = api.get(&format!("merge_requests/{}", mr.iid)).await?;
+                let detail: MrDetail = serde_json::from_value(raw.clone())?;
+                // The single read is the head the rules check and the merge names.
+                if let Some(sha) = raw.get("sha").and_then(Value::as_str) {
+                    mr.sha = sha.to_string();
+                }
                 // The single read has the real status; the list may say "unchecked".
                 mr.detailed_merge_status = detail.detailed_merge_status;
                 mr.has_conflicts = detail.has_conflicts;
@@ -266,19 +400,28 @@ mod glue {
                 if let Some(a) = triage(mr) {
                     break 'look a;
                 }
-                let Some(p) = detail.head_pipeline else {
-                    console_log!("!{}: no head pipeline", mr.iid);
-                    return Ok(Outcome::Done);
-                };
-                let notes = notes(api, mr.iid).await?;
+                let raw_notes = raw_notes(api, mr.iid).await?;
+                let notes = typed(&raw_notes)?;
                 let approved = true;
-                let jobs: Vec<Job> = api
-                    .get(&format!("pipelines/{}/jobs?per_page=100", p.id))
-                    .await?;
-                let bridges: Vec<Bridge> = api.get(&format!("pipelines/{}/bridges", p.id)).await?;
-                let checks_ok = bridges
-                    .iter()
-                    .any(|b| b.name.starts_with("checks") && b.status == "success");
+                // No head pipeline: pushed with `-o ci.skip` (or rebased with
+                // skip_ci) because GitHub Actions runs its CI, so there is no
+                // CI gate job either and the rules are the gate.
+                let (jobs, gitlab_ok) = match &detail.head_pipeline {
+                    Some(p) => {
+                        let jobs: Vec<Job> = api
+                            .get(&format!("pipelines/{}/jobs?per_page=100", p.id))
+                            .await?;
+                        let bridges: Vec<Bridge> =
+                            api.get(&format!("pipelines/{}/bridges", p.id)).await?;
+                        let ok = p.sha == mr.sha
+                            && bridges
+                                .iter()
+                                .any(|b| b.name.starts_with("checks") && b.status == "success");
+                        (jobs, ok)
+                    }
+                    None => (Vec::new(), false),
+                };
+                let checks_ok = gitlab_ok || github_ci(api, mr.iid, &mr.sha).await;
                 let gate = jobs.iter().find(|j| j.name == GATE);
                 if !checks_ok && gate.is_some_and(|g| g.status != "success") {
                     console_log!("!{}: wait (checks not green yet)", mr.iid);
@@ -288,13 +431,20 @@ mod glue {
                         Outcome::Done
                     });
                 }
-                let action = decide(mr, gate, checks_ok, &notes);
+                // Only an approved MR with green checks costs the rules' reads.
+                let verdict: Verdict = if approved && checks_ok {
+                    rules(api, &raw, &mr.sha, &raw_notes).await
+                } else {
+                    Err("no standing human approval with green checks".into())
+                };
+                if let Err(why) = &verdict {
+                    console_log!("!{}: gate rules: {why}", mr.iid);
+                }
+                let action = decide(mr, gate, checks_ok, &notes, &verdict);
                 if approved {
                     flight = true;
                 }
-                if let Some(g) = gate {
-                    seen = Some((notes, g.id));
-                }
+                seen = Some((notes, gate.map(|g| g.id), verdict));
                 action
             }
         };
@@ -309,26 +459,27 @@ mod glue {
             Action::Merge { sha } => {
                 // The audit record goes into the commit (decision 0001 point 7):
                 // never merge without it.
-                let Some((notes, gate_job)) = seen else {
-                    return Err("merge without the gate's notes".into());
+                let Some((notes, gate_job, Ok(verdict))) = seen else {
+                    return Err("merge without the gate's notes and verdict".into());
                 };
                 let approvals = standing_approvals(&notes);
                 if approvals.is_empty() {
                     console_log!("!{}: wait (no standing human approval to record)", mr.iid);
                     return Ok(Outcome::Done);
                 }
-                let trace = api.text(&format!("jobs/{gate_job}/trace")).await?;
+                // With GitHub landing too, both mains must match first, or
+                // the hosts would diverge (crate::github_glue).
+                if let Some(env) = api.env.as_ref().filter(|e| crate::github_glue::lands(e)) {
+                    let mut hub = crate::github_glue::Hub::new(env, api.dry).await?;
+                    if !hub.mains_match().await? {
+                        return Ok(Outcome::InFlight);
+                    }
+                }
                 let commits: Vec<Commit> = api
                     .get(&format!("merge_requests/{}/commits?per_page=100", mr.iid))
                     .await?;
                 let messages: Vec<String> = commits.into_iter().map(|c| c.message).collect();
-                let message = squash_message(
-                    mr,
-                    &approvals,
-                    gate_job,
-                    gate_verdict(&trace).as_deref(),
-                    &messages,
-                );
+                let message = squash_message(mr, &approvals, gate_job, Some(&verdict), &messages);
                 let body = serde_json::json!({
                     "sha": sha,
                     "squash": true,
@@ -364,6 +515,10 @@ mod glue {
                 .var("DRY_RUN")
                 .map(|v| v.to_string() != "0")
                 .unwrap_or(true),
+            policy: None,
+            owner: env.var("PROJECT_OWNER").ok().map(|v| v.to_string()),
+            env: Some(env.clone()),
+            hub: None,
         };
         // Only MRs someone approves (the rebase step and the gate still check
         // it's a human), not drafts. `with_merge_status_recheck` asks GitLab
@@ -448,8 +603,19 @@ mod glue {
                     flag(&mut api, iid, &why).await?;
                     continue;
                 }
-                api.write(Method::Put, &format!("merge_requests/{iid}/rebase"), None)
-                    .await?;
+                // An MR with no GitLab pipeline gets its CI on GitHub (see
+                // `github_ci`), so its rebase starts no GitLab pipeline either.
+                let skip = if d.head_pipeline.is_none() {
+                    "?skip_ci=true"
+                } else {
+                    ""
+                };
+                api.write(
+                    Method::Put,
+                    &format!("merge_requests/{iid}/rebase{skip}"),
+                    None,
+                )
+                .await?;
                 break;
             }
         }
@@ -462,8 +628,29 @@ mod glue {
         Ok(())
     }
 
+    /// The GitHub side's cron (wrangler.toml), offset from GitLab's so each
+    /// run has its own 50 subrequests.
+    const GITHUB_CRON: &str = "2-57/5 * * * *";
+
     #[event(scheduled)]
-    async fn scheduled(_e: ScheduledEvent, env: Env, _c: ScheduleContext) {
+    async fn scheduled(e: ScheduledEvent, env: Env, _c: ScheduleContext) {
+        if e.cron() == GITHUB_CRON {
+            if !crate::github_glue::enabled(&env) {
+                return;
+            }
+            // Its own dry-run switch, so GitHub starts dry while GitLab is live.
+            let dry = ["DRY_RUN", "GITHUB_DRY_RUN"]
+                .iter()
+                .any(|k| env.var(k).map(|v| v.to_string() != "0").unwrap_or(true));
+            let result = match crate::github_glue::Hub::new(&env, dry).await {
+                Ok(mut hub) => hub.run().await,
+                Err(e) => Err(e),
+            };
+            if let Err(e) = result {
+                console_log!("merger GitHub run failed: {e}");
+            }
+            return;
+        }
         if let Err(e) = run(&env).await {
             console_log!("merger run failed: {e}");
         }
