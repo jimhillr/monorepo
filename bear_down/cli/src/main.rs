@@ -3,10 +3,12 @@
 //! is described in `docs/rooting-json.md`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
-//! [--week <n> [--season <year>]]`. `--week` rebuilds a past week's guide
-//! from the results before it, for the archive
+//! [--week <n> [--season <year>]] [--archive <dir>]`. `--week` rebuilds a
+//! past week's guide from the results before it, and `--archive` rebuilds
+//! every past week of the season into a folder, for the archive
 //! (`docs/plans/2026-11-archive.md`).
 
+use std::path::Path;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -14,6 +16,7 @@ use bear_down_core::{
     EloParams, Ratings, Schedule, SimConfig, Simulation, Standings, Team, TeamOdds, simulate,
 };
 
+mod archive;
 mod banner;
 mod rooting;
 mod why;
@@ -35,6 +38,8 @@ struct Args {
     week: Option<u8>,
     /// The season of `week`; `None` is the latest one.
     season: Option<u16>,
+    /// Also rebuild every past week into this folder, with `index.json`.
+    archive: Option<String>,
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
@@ -44,6 +49,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         simulations: None,
         week: None,
         season: None,
+        archive: None,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -77,6 +83,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                         .map_err(|_| format!("--season {text:?} is not a year"))?,
                 );
             }
+            "--archive" => parsed.archive = Some(value()?),
             "--help" | "-h" => return Err(usage()),
             other => return Err(format!("unknown argument {other:?}\n{}", usage())),
         }
@@ -84,11 +91,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
     if parsed.season.is_some() && parsed.week.is_none() {
         return Err("--season needs --week".to_string());
     }
+    if parsed.archive.is_some() && parsed.week.is_some() {
+        return Err("--archive rebuilds every past week, so it can't take --week".to_string());
+    }
     Ok(parsed)
 }
 
 fn usage() -> String {
-    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]]"
+    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--archive <dir>]"
         .to_string()
 }
 
@@ -111,9 +121,9 @@ fn run(args: &Args) -> Result<(), String> {
         None => schedule,
     };
     let generated_at = rfc3339(SystemTime::now());
-    let guide = build(&schedule, args.simulations, generated_at)?;
-    let json = serde_json::to_string_pretty(&guide).map_err(|error| error.to_string())?;
-    std::fs::write(&args.out, json + "\n")
+    let guide = build(&schedule, args.simulations, generated_at.clone())?;
+    let json = to_json(&guide)?;
+    std::fs::write(&args.out, json)
         .map_err(|error| format!("couldn't write {}: {error}", args.out))?;
     eprintln!(
         "bear_down: wrote {} (season {}, week {}, {} games, {} simulations)",
@@ -125,7 +135,20 @@ fn run(args: &Args) -> Result<(), String> {
         guide.games.len(),
         guide.simulations
     );
+    if let Some(dir) = &args.archive {
+        let weeks = archive::write(Path::new(dir), &schedule, |before| {
+            to_json(&build(before, args.simulations, generated_at.clone())?)
+        })?;
+        eprintln!("bear_down: wrote {} past weeks to {dir}", weeks.len());
+    }
     Ok(())
+}
+
+/// A guide as `rooting.json` text.
+fn to_json(guide: &rooting::Guide) -> Result<String, String> {
+    serde_json::to_string_pretty(guide)
+        .map(|json| json + "\n")
+        .map_err(|error| error.to_string())
 }
 
 fn read_games(source: &str) -> Result<String, String> {
@@ -255,6 +278,7 @@ mod tests {
                 simulations: None,
                 week: None,
                 season: None,
+                archive: None,
             })
         );
     }
@@ -276,11 +300,16 @@ mod tests {
                 simulations: Some(500),
                 week: None,
                 season: None,
+                archive: None,
             })
         );
         assert_eq!(
             args(&["--week", "12", "--season", "2024"]).map(|a| (a.week, a.season)),
             Ok((Some(12), Some(2024)))
+        );
+        assert_eq!(
+            args(&["--archive", "web/public/archive"]).map(|a| a.archive),
+            Ok(Some("web/public/archive".to_string()))
         );
     }
 
@@ -294,6 +323,8 @@ mod tests {
         assert!(args(&["--week", "twelve"]).is_err());
         assert!(args(&["--season", "2024"]).is_err());
         assert!(args(&["--week", "3", "--season", "last"]).is_err());
+        assert!(args(&["--archive"]).is_err());
+        assert!(args(&["--archive", "a", "--week", "3"]).is_err());
     }
 
     #[test]

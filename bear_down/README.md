@@ -36,7 +36,10 @@ the nflverse schedule, runs the simulation and writes `rooting.json`
 In a playoff week it measures that round's games instead, on the Bears'
 Super Bowl odds and, in the wild card round, the NFC North goal.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from
-the results before it, for the [archive](docs/plans/2026-11-archive.md).
+the results before it, and `--archive <dir>` rebuilds every past week of the
+season into `<dir>` with its `index.json`, for the
+[archive](docs/plans/2026-11-archive.md). The deploy builds it into
+`web/public/archive/`.
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).
 
