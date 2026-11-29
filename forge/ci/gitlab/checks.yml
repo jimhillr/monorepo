@@ -53,6 +53,8 @@ variables:
   MISE_YES: "1"
   MISE_TRUSTED_CONFIG_PATHS: $CI_PROJECT_DIR
   GIT_DEPTH: "0"
+  # Ubuntu 24.04 (glibc 2.39) matches GitHub's ubuntu-24.04 runner; Dioxus dx needs glibc 2.39.
+  DEBIAN_FRONTEND: noninteractive
   CARGO_HOME: $CI_PROJECT_DIR/.cache/cargo
   MISE_DATA_DIR: $CI_PROJECT_DIR/.cache/mise
   # GitLab's SAST template runs in MR pipelines only with this set.
@@ -60,12 +62,12 @@ variables:
 
 .mise:
   extends: .always
-  image: debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+  image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
   cache:
     key: mise-$CI_JOB_NAME_SLUG
     paths: [.cache/]
   before_script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev >/dev/null
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null
     - curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
     - export PATH="$MISE_DATA_DIR/shims:$PATH"
     - |
@@ -98,7 +100,16 @@ audit:
       export RUSTUP_HOME="$CI_PROJECT_DIR/.cache/rustup"
       command -v cargo >/dev/null || [ -x "$CARGO_HOME/bin/cargo" ] || curl --proto '=https' -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain stable --no-modify-path
       export PATH="$CARGO_HOME/bin:$PATH"
-      mise run //:audit
+      # Scoped to the MR's projects (Jim, 2026-11-29): errors in projects the
+      # MR doesn't touch are listed but don't fail it (forge/ci/audit_scope.py).
+      rc=0; mise run //:audit > /tmp/audit.log 2>&1 || rc=$?
+      cat /tmp/audit.log
+      if [ -n "$BASE_REF" ]; then
+        git diff --name-only "$BASE_REF...HEAD" > /tmp/changed.txt
+        python3 -I forge/ci/audit_scope.py "$rc" /tmp/audit.log /tmp/changed.txt
+      else
+        exit "$rc"
+      fi
       if [ -n "$BASE_REF" ]; then
         echo "--- Security summary (was a PR label job on GitHub)"
         cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- summary --base "$BASE_REF" --labels /tmp/security-labels
@@ -112,7 +123,7 @@ audit:
       python3 - "$projects" > projects-pipeline.yml <<'PY'
       import json, sys
       projects = json.loads(sys.argv[1])
-      img = "debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
+      img = "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b"
       jobs = {}
       for p in projects:
           jobs["ci " + p] = {
@@ -124,7 +135,7 @@ audit:
                             "MISE_TRUSTED_CONFIG_PATHS": "$CI_PROJECT_DIR"},
               "cache": {"key": "project-" + p.replace("/", "-"), "paths": [".cache/", p + "/target/"]},
               "script": [
-                  "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev >/dev/null",
+                  "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null",
                   "curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh",
                   'export PATH="$MISE_DATA_DIR/shims:$PATH"',
                   'cd "$PROJECT"',
@@ -189,7 +200,7 @@ osv-scanner:
   extends: .always
   stage: test
   needs: []
-  image: debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+  image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
   variables:
     OSV_VERSION: v2.2.4
     OSV_SHA256: 7702cd1e5d9f5059dd9570f4ad967f27d3c5f5391b371ec937b384c238177f55
