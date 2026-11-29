@@ -1,0 +1,3 @@
+[project]
+name = "risk"
+description = "The risk domain: protects end users' privacy, data, accounts and identity, including CVEs and the bug bounty."
