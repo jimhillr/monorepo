@@ -1,0 +1,4 @@
+# forge: docs project. Standard tasks: ci, fix, build, test, dev, release, forge.
+
+[task_config]
+includes = ["../standards/tasks/docs.toml"]

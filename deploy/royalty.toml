@@ -1,0 +1,3 @@
+[project]
+name = "deploy"
+description = "Centralized deploys: puts every jimhillr service live in order and rolls back when a deploy breaks."
