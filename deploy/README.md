@@ -1,0 +1,12 @@
+# deploy
+
+A software-development-platform project. It owns everything that happens after a change lands on main: putting the right version of every jimhillr service live, one change at a time, in order, and undoing it when it breaks. It runs on its own Cloudflare compute, not on forge runners.
+
+- Mission: [docs/mission.md](docs/mission.md)
+- Roadmap: [docs/roadmap.md](docs/roadmap.md)
+- Decisions: [0001 A deploy domain that owns everything after merge](docs/decisions/0001-deploy-domain.md)
+- Plans: [multi-forge deploys](docs/plans/2026-11-multi-forge-deploys.md)
+- Issues: [docs/issues](docs/issues)
+- Runbooks: [break-glass deploy](docs/runbooks/break-glass-deploy.md)
+- User docs: [docs/user/README.md](docs/user/README.md)
+- Works with: [forge](../forge/README.md) (the gate sends the `merged` and `mr-updated` events), [infra](../infra/README.md) (the OpenTofu stacks), [tofu_state](../tofu_state/README.md) (state and its lock)

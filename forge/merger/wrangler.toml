@@ -1,0 +1,45 @@
+# forge merger (README.md). Free plan only: no usage_model, no [limits]
+# (standards/docs/free-tiers.md, FT-005).
+
+name = "jimhillr-forge-merger"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+[triggers]
+# GitLab every 5 minutes, GitHub 2 minutes later: each run gets its own
+# 50 subrequests. The GitHub one does nothing until GITHUB_GATE_APP_ID is set.
+crons = ["*/5 * * * *", "2-57/5 * * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+GITLAB_API = "https://gitlab.com/api/v4"
+PROJECT_ID = "89598212"
+# The project's root namespace, a person: holds every review role (reviewers.toml).
+PROJECT_OWNER = "jim.hill.r"
+# GitHub side (src/github_glue.rs): off while GITHUB_GATE_APP_ID is empty.
+# Its key is the secret GITHUB_GATE_APP_KEY, set by Jim in the dashboard.
+GITHUB_API = "https://api.github.com"
+GITHUB_REPO = "jimhillr/monorepo"
+# The jimhillr-gate App is 5981137 (Jim made it 2026-11-29). Empty until Jim
+# picks how the two forges relate (fully independent, or one gate across
+# both): with it empty the GitHub cron does nothing and GitLab never waits.
+GITHUB_GATE_APP_ID = ""
+# Interim (Jim, 2026-11-29: "get GitHub working via any solution"): the same
+# App, used only to read GitHub check runs, so green GitHub Actions on an MR's
+# commit count as its GitLab checks. Empty turns that off.
+GITHUB_CI_APP_ID = "5981137"
+# "1": the GitHub side logs what it would post and merge, and writes nothing.
+# Set to "0" after a clean dry run on GitHub.
+GITHUB_DRY_RUN = "1"
+# "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
+DRY_RUN = "0"
+
+# Secret MERGE_TOKEN, set by Jim only in the dashboard (Worker > Settings >
+# Variables and Secrets, type Secret): GitLab project access token
+# forge-gate-merge, role Maintainer, scope api. Deploys keep it.
+# Runbook: forge/docs/runbooks/forge-merger-token.md.
