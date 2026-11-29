@@ -427,6 +427,15 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
 
+## Runtime
+
+- **Means:** one value of the **technology** facet: what runs a project's code
+  and where, such as `worker`, `pages`, `dioxus-web`, `d1`, `rust-cli`,
+  `rust-lib` or `actions`. A tech radar blip marked `"runtime": true`.
+- **Not:** any radar blip (anyhow and Tokio are not runtimes), a language
+  alone, or a "stack" (the glossary uses that for planes).
+- **Source:** [decision 0037](decisions/0037-technology-facet.md).
+
 ## Service
 
 - **Means:** something running: a Worker API, a Durable Object, a
@@ -461,6 +470,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** the approved vendor list alone; a vendor outside it needs Jim's
   sign-off in a decision record.
 - **Source:** [tech-radar.md](tech-radar.md).
+
+## Technology
+
+- **Means:** the fourth facet, beside plane, kind and domain: what a project
+  (or a part of one) is built on and where it runs. Set as a list of
+  **runtimes** in `technology` in `docs/project.toml`. Domain rules say
+  which runtimes they apply to, which makes a domain by runtime matrix.
+- **Not:** a domain (a Worker's security is still the risk domain's call),
+  a reviewer role, a "tier" or a "platform".
+- **Source:** Jim, 2026-11-29; [decision 0037](decisions/0037-technology-facet.md).
 
 ## Threat
 
