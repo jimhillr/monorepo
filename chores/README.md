@@ -26,6 +26,15 @@ c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
 c next-task --json
 
+# Forge credentials for agent sessions (forge decision 0005). Once per
+# session: git uses chores creds for github.com and gitlab.com, and the
+# github and gitlab remotes exist. Then push a branch to both forges.
+c creds setup
+c creds push                  # current branch to github and gitlab (ci.skip there), never main
+c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI
+c creds token github.com      # a token on stdout, for API calls only
+c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
+
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an
 # attention tag is unknown, or a summary is over its word limit).
@@ -110,6 +119,7 @@ c sweep --live live.json --claims claims.tsv --json report.json
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
+| `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 
 ## Adding a command

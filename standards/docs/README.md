@@ -4,6 +4,7 @@ This directory contains development standards and guidelines for the monorepo.
 
 ## Quick Links
 
+- [Code quality](./code-quality.md) - The QUAL rules for design, code, APIs and each language, and the ratchet that keeps them green
 - [Configuration](./configuration.md) - Configuration file standards
 - [Decisions](./decisions/README.md) - Repo-wide decision records
 - [Documentation](./documentation.md) - Documentation standards
@@ -11,12 +12,15 @@ This directory contains development standards and guidelines for the monorepo.
 - [Evals](./evals.md) - Product requirements (`docs/requirements.md`) and the evals that check them (`evals.toml`)
 - [Money](./money.md) - The financial ledger's monthly statements and the runway, written by `cost money`
 - [Free Tiers](./free-tiers.md) - Free tier limits of every service we use, and the guards that keep us inside them
+- [Glossary](./glossary.md) - Terms with a specific meaning in this repo (risk, forge, gate, domain, planes and more), for agents to read before writing
 - [Git hooks](./git-hooks.md) - lefthook hooks that run the CI checks before every commit and push
 - [Infrastructure as code](./infra.md) - Dashboard settings as code in `infra`: adding a resource, the plan guards, state, drift, and why IaC never destroys
 - [Issue Management](./issue-management.md) - Issue tracking and TODO conventions
 - [Runbooks](./runbooks/README.md) - Step-by-step runbooks for every task only a person can do
 - [Naming](./naming.md) - Naming conventions
+- [Planes and kinds](./planes.md) - Dev, shared and product planes, the service, library and tooling kinds, and the rules on what may call what
 - [Plans](./plans/) - Repo-wide plans, such as [feedback on every change](./plans/2026-11-deploy-feedback.md), the [eval engine](./plans/2026-11-eval-engine.md), the [cost check](./plans/2026-11-cost-check.md), [cost tracking](./plans/2026-11-cost-tracking.md), the [threat check](./plans/2026-11-threat-check.md), the [design system](./plans/2026-11-design-system.md), [resource cleanup](./plans/2026-11-resource-cleanup.md), [code quality](./plans/2026-11-code-quality.md), [baked skills](./plans/2026-11-baked-skills.md) and [revenue](./plans/2026-11-revenue-402.md)
+- [Product lifecycle](./product-lifecycle.md) - Every project starts on a jimhillr.com subdomain; the promotion gates and review deck a product needs for its own domain
 - [Pull Requests](./pull-requests.md) - How every PR is driven to merge or close
 - [Repo health](./repo-health.md) - The README's health badges, and how PR triage checks them and fixes what is red
 - [Scheduled tasks](./scheduled-tasks/) - The exact prompts of the Claude scheduled tasks, such as [PR triage](./scheduled-tasks/pr-triage.md) and the hourly [credit window check](./scheduled-tasks/credit-window.md)

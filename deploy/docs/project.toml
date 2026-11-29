@@ -1,0 +1,7 @@
+# Project metadata (decision 0022). Check field names against another project's
+# docs/project.toml before merging, because this was written without repo access.
+name = "deploy"
+tier = "software-development-platform"
+mission = "Put exactly the right version of every jimhillr service live, one change at a time, and make every change easy to undo."
+owner = "jimhillr"
+status = "phase-0"
