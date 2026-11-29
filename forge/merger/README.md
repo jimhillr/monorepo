@@ -44,6 +44,33 @@ rebases use `skip_ci`. It signs in with the App in `GITHUB_CI_APP_ID` (the
 gate App, read only here); empty turns it off. Remove this once GitHub lands
 its own PRs.
 
+## GitHub pull requests through GitLab (interim)
+
+Jim, 2026-11-29: "Lets use gitlab MRs only until our minutes run out then
+move over to GitHub from there." GitLab stays the only writer of main and
+mirrors it to GitHub, so both forges keep the same SHAs. To land a change
+with no GitLab pipeline:
+
+1. Push the branch to GitLab with `-o ci.skip` and to GitHub, at the same
+   commit, and open only the GitHub pull request. GitHub Actions runs CI.
+2. Jim approves on GitHub.
+3. Every five minutes (the minute cron at :02, :07 and so on,
+   `src/bridge.rs`), the merger reads 3 open pull requests in turn. For
+   one with a human approval on its head, green checks including
+   `CI result`, and passing gate rules (`standards/reviewers.toml`), it
+   takes one step: open a draft GitLab MR for the branch, labelled
+   `github-pr` (a draft starts no pipeline); take it out of draft; rebase
+   it with `skip_ci` when main moved; squash-merge it, with the GitHub
+   approval in `Approved-by:` and both links in `Merge-request:`; then
+   comment on the pull request with the landed commit and close it.
+
+It waits, and logs why, when the branch is missing on GitLab or at another
+commit, when someone else's GitLab MR is open for the branch, or on a
+conflict. The GitLab merge queue ignores these MRs, because nobody approves
+them on GitLab. The GitHub token it asks for adds `pull_requests` write
+(the App already has it), only to comment on and close the pull request. Phase 3
+(`chores land`) replaces the GitLab steps with a coordinator lease.
+
 ## The gate coordinator (dry run)
 
 Phase 2 of [two forges, no primary](../docs/plans/2026-11-two-forges-no-primary.md):

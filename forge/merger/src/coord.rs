@@ -83,6 +83,31 @@ pub struct Seen {
     pub co_authors: Vec<String>,
 }
 
+impl Default for Seen {
+    fn default() -> Self {
+        Self {
+            forge: String::new(),
+            reference: String::new(),
+            url: String::new(),
+            title: String::new(),
+            head_sha: String::new(),
+            author_name: String::new(),
+            author_email: String::new(),
+            approvals: vec![],
+            checks_ok: false,
+            verdict: Err(String::new()),
+            co_authors: vec![],
+        }
+    }
+}
+
+impl Seen {
+    /// Approved by a human on its head, green, and the gate rules pass.
+    pub fn ready(&self) -> bool {
+        !self.approvals.is_empty() && self.checks_ok && self.verdict.is_ok()
+    }
+}
+
 /// What one read of one forge found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
@@ -96,7 +121,7 @@ pub struct Snapshot {
     pub open: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
     pub head_sha: String,
     /// Per forge.
@@ -366,7 +391,14 @@ impl State {
                     first.map(|s| s.author_name.clone()).unwrap_or_default(),
                     first.map(|s| s.author_email.clone()).unwrap_or_default(),
                     at,
-                    landing_message(c, self.next_lease + 1),
+                    landing_message(
+                        c,
+                        &format!(
+                            "forge coordinator lease {} on {}",
+                            self.next_lease + 1,
+                            c.head_sha
+                        ),
+                    ),
                 )
             }
             None => (
@@ -462,7 +494,7 @@ fn one_line(s: &str) -> String {
 
 /// The landing commit's message: the title with every forge's reference,
 /// then the audit record as trailers (forge decision 0001 point 7).
-pub fn landing_message(c: &Change, lease_id: u64) -> String {
+pub fn landing_message(c: &Change, gate_run: &str) -> String {
     let seen: Vec<&Seen> = c.seen.values().collect();
     let title = seen.first().map(|s| s.title.as_str()).unwrap_or("");
     let refs: Vec<&str> = seen.iter().map(|s| s.reference.as_str()).collect();
@@ -485,10 +517,7 @@ pub fn landing_message(c: &Change, lease_id: u64) -> String {
     if let Some(v) = seen.iter().find_map(|s| s.verdict.as_ref().ok()) {
         t.push(format!("Gate: {}", one_line(v)));
     }
-    t.push(format!(
-        "Gate-run: forge coordinator lease {lease_id} on {}",
-        c.head_sha
-    ));
+    t.push(format!("Gate-run: {}", one_line(gate_run)));
     let mut co: Vec<String> = vec![];
     for who in seen.iter().flat_map(|s| s.co_authors.iter()) {
         let line = format!("Co-authored-by: {}", one_line(who));

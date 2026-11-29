@@ -95,11 +95,19 @@ impl Hub {
     /// Signs in: the App JWT, the installation and a read-only token for
     /// this repo (2 subrequests).
     pub async fn sign_in(env: &Env) -> Result<Self> {
-        let var = |k: &str, d: &str| {
-            env.var(k)
-                .map(|v| v.to_string())
-                .unwrap_or_else(|_| d.into())
-        };
+        Self::sign_in_with(
+            env,
+            json!({"contents": "read", "pull_requests": "read",
+                "checks": "read", "metadata": "read"}),
+        )
+        .await
+    }
+
+    /// Signs in with these token permissions (2 subrequests). The bridge
+    /// asks for `pull_requests` write, only to comment on and
+    /// close a pull request that landed.
+    pub async fn sign_in_with(env: &Env, permissions: Value) -> Result<Self> {
+        let var = |k: &str, d: &str| env.var(k).map_or_else(|_| d.into(), |v| v.to_string());
         let mut hub = Self {
             api: var("GITHUB_API", "https://api.github.com"),
             repo: var("GITHUB_REPO", "jimhillr/monorepo"),
@@ -124,8 +132,7 @@ impl Hub {
         let name = hub.repo.split('/').nth(1).unwrap_or("").to_string();
         let body = json!({
             "repositories": [name],
-            "permissions": {"contents": "read", "pull_requests": "read",
-                "checks": "read", "metadata": "read"},
+            "permissions": permissions,
         });
         let url = format!("{}/app/installations/{id}/access_tokens", hub.api);
         let (status, tok) = hub.send(Method::Post, &url, &jwt, Some(&body)).await?;
@@ -181,6 +188,17 @@ impl Hub {
         let (status, v) = self.send(Method::Get, &url, &token, None).await?;
         if status != 200 {
             return Err(err(format!("GET {path}: HTTP {status}")));
+        }
+        Ok(v)
+    }
+
+    /// A write to `repos/<repo>/<path>`; `Err` on any status but 2xx.
+    pub async fn write(&mut self, method: Method, path: &str, body: &Value) -> Result<Value> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        let (status, v) = self.send(method, &url, &token, Some(body)).await?;
+        if !(200..300).contains(&status) {
+            return Err(err(format!("{path}: HTTP {status}")));
         }
         Ok(v)
     }

@@ -17,10 +17,13 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod app;
+pub mod bridge;
 pub mod coord;
 pub mod decide;
 pub mod hub;
 
+#[cfg(target_arch = "wasm32")]
+mod bridge_glue;
 #[cfg(target_arch = "wasm32")]
 mod coord_glue;
 #[cfg(target_arch = "wasm32")]
@@ -679,6 +682,13 @@ mod glue {
     #[event(scheduled)]
     async fn scheduled(e: ScheduledEvent, env: Env, _c: ScheduleContext) {
         if e.cron() == COORD_CRON {
+            let minute = worker::Date::now().as_millis() / 60_000;
+            if crate::bridge::due(minute) {
+                if let Err(e) = crate::bridge_glue::run(&env, minute).await {
+                    console_log!("bridge run failed: {e}");
+                }
+                return;
+            }
             if let Err(e) = crate::coord_glue::tick(&env).await {
                 console_log!("coordinator run failed: {e}");
             }

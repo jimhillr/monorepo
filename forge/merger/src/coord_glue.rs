@@ -158,7 +158,7 @@ pub async fn tick(env: &Env) -> Result<()> {
 }
 
 /// The `n` items to read this run, starting at a different one each minute.
-fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
+pub(crate) fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
     if items.is_empty() {
         return vec![];
     }
@@ -172,14 +172,61 @@ fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
         .collect()
 }
 
-struct GitLab {
+pub(crate) struct GitLab {
     base: String,
     token: String,
     calls: u32,
 }
 
 impl GitLab {
-    async fn get_text(&mut self, path: &str) -> Result<String> {
+    pub(crate) fn new(env: &Env) -> Result<Self> {
+        Ok(Self {
+            base: format!(
+                "{}/projects/{}",
+                env.var("GITLAB_API")?,
+                env.var("PROJECT_ID")?
+            ),
+            token: env.secret("MERGE_TOKEN")?.to_string(),
+            calls: 0,
+        })
+    }
+
+    /// A write (POST or PUT) with an optional JSON body; `Err` on any
+    /// status but 2xx.
+    pub(crate) async fn write(
+        &mut self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Value> {
+        if self.calls >= GITLAB_MAX_CALLS {
+            return Err(err("subrequest budget used"));
+        }
+        self.calls += 1;
+        let h = Headers::new();
+        h.set("PRIVATE-TOKEN", &self.token)?;
+        let mut init = RequestInit::new();
+        init.with_method(method);
+        if let Some(b) = body {
+            h.set("Content-Type", "application/json")?;
+            init.with_body(Some(wasm_bindgen::JsValue::from_str(&b.to_string())));
+        }
+        init.with_headers(h);
+        let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
+        let mut r = Fetch::Request(req).send().await?;
+        let code = r.status_code();
+        let text = r.text().await.unwrap_or_default();
+        if !(200..300).contains(&code) {
+            return Err(err(format!(
+                "write {}: {code} {}",
+                path.split('?').next().unwrap_or(path),
+                text.chars().take(200).collect::<String>()
+            )));
+        }
+        Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
+    pub(crate) async fn get_text(&mut self, path: &str) -> Result<String> {
         if self.calls >= GITLAB_MAX_CALLS {
             return Err(err("subrequest budget used"));
         }
@@ -200,11 +247,11 @@ impl GitLab {
         r.text().await
     }
 
-    async fn get(&mut self, path: &str) -> Result<Value> {
+    pub(crate) async fn get(&mut self, path: &str) -> Result<Value> {
         serde_json::from_str(&self.get_text(path).await?).map_err(err)
     }
 
-    async fn list(&mut self, path: &str) -> Result<Vec<Value>> {
+    pub(crate) async fn list(&mut self, path: &str) -> Result<Vec<Value>> {
         Ok(self
             .get(path)
             .await?
@@ -215,15 +262,7 @@ impl GitLab {
 }
 
 async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
-    let mut gl = GitLab {
-        base: format!(
-            "{}/projects/{}",
-            env.var("GITLAB_API")?,
-            env.var("PROJECT_ID")?
-        ),
-        token: env.secret("MERGE_TOKEN")?.to_string(),
-        calls: 0,
-    };
+    let mut gl = GitLab::new(env)?;
     let owner = env.var("PROJECT_OWNER").ok().map(|v| v.to_string());
     let main = gl.get("repository/branches/main").await?;
     let main_sha = main
@@ -362,7 +401,7 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
     })
 }
 
-async fn github_change(
+pub(crate) async fn github_change(
     hub: &mut Hub,
     policy: &mut Option<Policy>,
     collaborators: &mut Option<Vec<String>>,
