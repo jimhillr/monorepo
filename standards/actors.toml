@@ -1,0 +1,176 @@
+# The agent actors (decision 0036, standards/docs/actors.md).
+#
+# Jim, 2026-11-29: "can we setup a set of agent actors that are focused on
+# specific things. Like agents who are hyper focused on each of the
+# domains, kinds, etc.. so they are constantly checking the state of our
+# projects and ensuring they are continuously improving."
+#
+# Each actor is one lens. A run of an actor is one thread running the
+# run-an-actor skill: it picks the target in its scope that has gone
+# longest without its look, runs one or more audits from the catalog in
+# standards/docs/audits.md, and leaves its findings in the audit inbox.
+#
+# Fields:
+#   lens    - "domain", "plane", "kind" or "product"
+#   product - true when its runs count as product work (decision 0013)
+#   scope   - "products", "all", a plane, a kind, or a list of projects
+#   audits  - catalog ids it runs, in the order it prefers
+#   charter - what it keeps improving, in one or two sentences
+#   rules   - the standards it holds projects to
+
+# Product actors: one per product, so at least half of the runs are
+# product work (Jim, 2026-11-28). On-hold products (luggage, starcraft,
+# profiles) have none until they come off hold.
+
+[actor.cookbook]
+lens = "product"
+product = true
+scope = ["cookbook"]
+audits = ["live-ux", "requirements-reality", "user-docs", "risk"]
+charter = "Make the cookbook a site Jim and his wife enjoy curating and readers enjoy using, on its way to a book and a promotion."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/web.md", "standards/docs/evals.md"]
+
+[actor.blueeel]
+lens = "product"
+product = true
+scope = ["blueeel", "sparkhill"]
+audits = ["live-ux", "requirements-reality", "user-docs", "risk"]
+charter = "Keep Blue Eel, the top-priority product, working for children and parents on every device, analytics-free."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/web.md", "standards/docs/evals.md"]
+
+[actor.bear_down]
+lens = "product"
+product = true
+scope = ["bear_down"]
+audits = ["live-ux", "requirements-reality", "user-docs", "risk"]
+charter = "Make Bear Down useful to a fan of any team, every week of the season."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/web.md", "standards/docs/evals.md"]
+
+[actor.cahokia]
+lens = "product"
+product = true
+scope = ["cahokia"]
+audits = ["risk", "live-ux", "requirements-reality", "user-docs"]
+charter = "Keep family data in Cahokia private and the tree easy to explore."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/security.md", "standards/docs/web.md"]
+
+[actor.controlled_chaos]
+lens = "product"
+product = true
+scope = ["controlled_chaos"]
+audits = ["live-ux", "requirements-reality", "user-docs"]
+charter = "Make Controlled Chaos fun and playable on phones and desktops."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/web.md"]
+
+[actor.homer]
+lens = "product"
+product = true
+scope = ["homer"]
+audits = ["requirements-reality", "cost-drift", "user-docs"]
+charter = "Make homer's house search accurate while it stays on RapidAPI's free plan."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/free-tiers.md"]
+
+[actor.small_products]
+lens = "product"
+product = true
+scope = ["bogan", "my_lang", "psy_ents"]
+audits = ["requirements-reality", "user-docs", "live-ux"]
+charter = "Move the younger products toward their first requirements, evals and users."
+rules = ["standards/docs/product-lifecycle.md", "standards/docs/evals.md"]
+
+# Domain actors.
+
+[actor.risk]
+lens = "domain"
+scope = "products"
+audits = ["risk", "decision-drift"]
+charter = "Protect end users: their privacy and data, security, CVEs and identity theft (the risk domain)."
+rules = ["standards/docs/security.md", "risk/README.md"]
+
+[actor.cost]
+lens = "domain"
+scope = "all"
+audits = ["cost-drift", "decision-drift"]
+charter = "Keep every service on its free tier and every cent attributed, with the financial ledger true to actual spend."
+rules = ["standards/docs/cost.md", "standards/docs/free-tiers.md", "standards/docs/money.md"]
+
+[actor.requirements]
+lens = "domain"
+scope = "all"
+audits = ["requirements-reality"]
+charter = "Keep every requirement green and its eval checking real content, so eval coverage only goes up."
+rules = ["standards/docs/evals.md"]
+
+[actor.quality]
+lens = "domain"
+scope = "all"
+audits = ["pattern-drift", "docs-truth"]
+charter = "Keep the code base maintainable: the quality ratchet only goes down, and one pattern per concern."
+rules = ["standards/docs/code-quality.md", "standards/docs/rust.md", "standards/docs/testing.md"]
+
+[actor.docs]
+lens = "domain"
+scope = "all"
+audits = ["docs-truth", "user-docs"]
+charter = "Make every README, AGENTS.md, standard and user guide true to the code and useful to its reader."
+rules = ["standards/docs/documentation.md", "standards/docs/glossary.md"]
+
+[actor.web]
+lens = "domain"
+scope = "products"
+audits = ["live-ux"]
+charter = "Keep every site found, readable by agents and fast."
+rules = ["standards/docs/web.md"]
+
+[actor.operate]
+lens = "domain"
+scope = "all"
+audits = ["decision-drift", "docs-truth"]
+charter = "Keep deploys, rollbacks, monitoring, backups and incidents working the way their decisions say."
+rules = ["deploy/README.md", "standards/docs/repo-health.md"]
+
+[actor.secrets]
+lens = "domain"
+scope = "all"
+audits = ["decision-drift", "docs-truth"]
+charter = "Keep secrets out of git and state, every credential minted and rotated on schedule."
+rules = ["secrets/docs/stance.md", "standards/docs/secret-rotation.md"]
+
+[actor.decisions]
+lens = "domain"
+scope = "all"
+audits = ["decision-drift", "issue-backlog"]
+charter = "Reconcile design flaws: decisions that were never built, built differently, or contradict each other, and a backlog that is true."
+rules = ["standards/docs/decisions/README.md", "standards/docs/issue-management.md"]
+
+# Plane actors.
+
+[actor.planes]
+lens = "plane"
+scope = "all"
+audits = ["decision-drift", "pattern-drift"]
+charter = "Keep products independent companies, shared-plane services rare, and dev-plane services never called by the others."
+rules = ["standards/docs/planes.md", "standards/docs/decisions/0021-tenant-scoped-product-data.md"]
+
+# Kind actors.
+
+[actor.libraries]
+lens = "kind"
+scope = "library"
+audits = ["pattern-drift", "docs-truth"]
+charter = "Make shared libraries deep, documented and easy to adopt, so products reuse them instead of copying."
+rules = ["standards/docs/code-quality.md", "standards/docs/rust.md"]
+
+[actor.services]
+lens = "kind"
+scope = "service"
+audits = ["pattern-drift", "decision-drift"]
+charter = "Make every running service observable, versioned (/version.json), capped and safe to roll back."
+rules = ["standards/docs/free-tiers.md", "standards/docs/web.md"]
+
+[actor.tooling]
+lens = "kind"
+scope = "tooling"
+audits = ["pattern-drift", "docs-truth"]
+charter = "Keep routine work in fast, tested Rust admin CLIs and the skills short."
+rules = ["standards/docs/rust.md", "standards/docs/code-quality.md"]

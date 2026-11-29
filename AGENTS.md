@@ -435,6 +435,25 @@ repo, rather than in any one agent tool's settings.
   rule is [decision 0013](standards/docs/decisions/0013-credit-window-scheduler.md),
   the prompt is in
   [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md).
+- **Agent actors use spare credits (Jim, 2026-11-29).** "If our PR
+  budget is too slow to use all the credits, we should establish
+  processes that need credits but don't result in significant PR traffic
+  (things such as audits, deep reviews of existing patterns,
+  reconciliation of design flaws, etc...)", and "a set of agent actors
+  that are focused on specific things ... hyper focused on each of the
+  domains, kinds, etc.. so they are constantly checking the state of our
+  projects and ensuring they are continuously improving." The actors
+  (one lens each: a product, a domain, the planes or a kind) are in
+  `standards/actors.toml` ([actors.md](standards/docs/actors.md)). When
+  the credit window asks for threads PR work can't take (the day's MR
+  budget is spent, five threads touch a forge, or no issue is workable),
+  the coordinating agent starts `run-an-actor` threads instead, product
+  actors first while product work is under half. A run makes no forge
+  writes: it leaves its issue
+  files and report as a patch in `/mnt/project-files/audits/inbox/`, and
+  one harvest MR a day lands them all. The catalog and rules (AUD IDs)
+  are in [standards/docs/audits.md](standards/docs/audits.md)
+  ([decision 0036](standards/docs/decisions/0036-audits-for-spare-credits.md)).
 - **Product share (Jim, 2026-11-28).** "I'd like to ensure that at least
   50% of all of my claude credits are being used on product work, not to
   let the platform work overwhelm it." A soft heuristic: when new threads
@@ -504,6 +523,7 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 | `write-issue` | Write an issue file or a human task with its runbook through the `chores` command. |
 | `eval-triage` | On demand, for the eval calls the daily triage workflow can't make: rollback advice for a deploy that failed its evals, and an eval Jim disputes. |
 | `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. Run weekly by the "Weekly deep project review" scheduled task. |
+| `run-an-actor` | Run one agent actor's read-only audit (no MR of its own) into the audit inbox, or harvest the inbox into the day's one audits MR. |
 
 New skills go in `.agents/skills/<name>/SKILL.md` and must follow the
 [Agent Skills specification](https://agentskills.io/specification). The

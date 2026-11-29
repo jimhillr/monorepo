@@ -185,3 +185,12 @@ A project's tier is read from its own `docs/project.toml` (`tier`), which
 those files exist, `chores` falls back to 0019's table, and phase 1 of the
 product strategy epic deletes that copy (Jim, 2026-11-28: "we want every
 project to be very independent. No centralized directories").
+
+## Audits as overflow (2026-11-29)
+
+When the rule asks for more threads than PR work can take (the day's new
+MR budget is spent, five threads already touch a forge, or no issue is
+workable), the coordinator starts the rest as agent actor runs
+(`run-an-actor`), which make no forge writes and land through one harvest MR a day
+([decision 0036](0036-audits-for-spare-credits.md)). A product actor's
+run counts as product work for the product share.
