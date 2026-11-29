@@ -324,6 +324,14 @@ why = "It reads repo settings for every infra plan; a key that never changes sta
 every = "365d"
 
 [[setting]]
+id = "rotate-gitlab-agt-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-agt > Manage access tokens, and the Claude cloud environment's GITLAB_MONOREPO_TOKEN"
+expect = "jimhillr-agt has exactly one active token, made within the last 30 days with scopes api and write_repository, and the cloud environment holds it (forge/docs/runbooks/gitlab-service-accounts.md). Retired once the secrets broker mints agent tokens."
+why = "Every agent session writes to GitLab with it, and a pasted long-lived token is the one that leaked on 2026-11-28."
+every = "30d"
+
+[[setting]]
 id = "rotate-auth0-infra-credentials"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > infra-credentials > Credentials"
@@ -353,4 +361,12 @@ vendor = "GitLab"
 where = "gitlab.com/jim.hill.r/forge-sandbox > Settings > Access tokens, and Settings > CI/CD > Variables"
 expect = "forge-gate-read is a Reporter token with only read_api, it expires within 365 days, and GATE_READ_TOKEN is its masked value (forge/docs/issues/human/forge-ci-gate-job.md)."
 why = "The jimhillr-gate job reads approvals with it. A wider scope or role would let any CI job write to the project."
+every = "365d"
+
+[[setting]]
+id = "rotate-forge-merge-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
+expect = "The project access token forge-gate-merge was made within the last 365 days with role Maintainer and scope api only, and the Worker secret MERGE_TOKEN holds it."
+why = "The forge merger merges approved MRs with it; when it expires, every MR waits for Jim to tap Merge."
 every = "365d"
