@@ -46,6 +46,7 @@ state").
 | `AUTH0_INFRA_APPLY_CLIENT_SECRET` | `infra` | Infra Mint (auto, Auth0 rotate-secret) | 90 days | scheduled Infra Mint run |
 | `GH_INFRA_CREDENTIALS_APP_KEY` (GitHub App private key) | `infra-credentials` | Jim, [github-app-infra.md](runbooks/github-app-infra.md) | 180 days | settings check `rotate-github-app-infra-key` |
 | `GH_INFRA_READ_APP_KEY` (read-only GitHub App private key) | repository | Jim, [github-app-infra-read.md](runbooks/github-app-infra-read.md) | 365 days | settings check `rotate-github-app-infra-read-key` |
+| `AGENT_KEY` (broker) and `JIMHILLR_AGENT_KEY` (the same value, in the Claude cloud environment) | Worker `jimhillr-secrets`, cloud environment | Jim, [github-apps.md](../../forge/docs/runbooks/github-apps.md); it opens nothing at a vendor by itself, so it is rotated on a leak or yearly | 365 days | settings check, added with the first key |
 | `AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET` (bootstrap) | `infra-credentials` | Jim, [infra-credentials-environment.md](runbooks/infra-credentials-environment.md) | 180 days | settings check `rotate-auth0-infra-credentials` |
 | `CLOUDFLARE_INFRA_CREDENTIALS_TOKEN` (bootstrap) | `infra-credentials` | Jim, the same runbook; set a 200-day expiry on it when you make it | 180 days | settings check `rotate-cloudflare-infra-credentials` |
 | `TOFU_STATE_PASSPHRASE` | repository | not rotated yet: changing it needs state re-encrypted first (`issues/iac-rotate-state-passphrase.md`) | on a leak only, until that issue lands | none |

@@ -54,6 +54,7 @@ config_roots = [
   "risk",
   "royalty",
   "secrets",
+  "secrets/broker",
   "sparkhill",
   "sparkhill/cloudflare",
   "sparkhill/webapp",
