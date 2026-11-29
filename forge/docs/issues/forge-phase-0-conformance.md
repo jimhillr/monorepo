@@ -1,9 +1,15 @@
+---
+added: 2026-11-28
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "forge / Phase 0"
+order: 0
+---
+
 # Phase 0: conformance suite
 
-- Epic: forge
-- Phase: 0
-- Priority: high
-- Status: done 2026-11-28 18:27 UTC. Run r1795890299 on forge-sandbox passed cases 1 to 7, 11 and 12, so the sandbox is eligible as primary. Cases 8 to 10 need a second host. Report: `git-provider-agnostic/conformance-gitlab-sandbox.json` in project files.
+Status: done 2026-11-28 18:27 UTC. Run r1795890299 on forge-sandbox passed cases 1 to 7, 11 and 12, so the sandbox is eligible as primary. Cases 8 to 10 need a second host. Report: `git-provider-agnostic/conformance-gitlab-sandbox.json` in project files.
 
 Build the conformance command with the cases in decision 0001 (12 since the squash rule). It writes `conformance-<host>.json`. Cases 1 to 7 and 11 must go green on the sandbox. Cases 8 to 10 need a second host.
 

@@ -1,8 +1,13 @@
-# Phase 1: one `chores forge` client for host API calls
+---
+added: 2026-11-28
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "forge / Phase 1"
+order: 10
+---
 
-- Epic: forge
-- Phase: 1
-- Priority: high
+# Phase 1: one `chores forge` client for host API calls
 
 The inventory found 13 scripts and 6 crates that call the GitHub API or read `GITHUB_*` directly. Move them all behind one client with an adapter per host (GitHub, GitLab, Forgejo):
 - `chores forge label`, `prs`, `branches`, `caches prune`, `release` and `usage`;
