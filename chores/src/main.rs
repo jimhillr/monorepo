@@ -23,7 +23,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -436,6 +436,18 @@ enum CredsAction {
     Setup,
     /// Push the current (or named) branch to both forges. Never main.
     Push { branch: Option<String> },
+    /// Open a draft GitHub pull request for the current (or named) branch
+    /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
+    /// With one already open, prints that one.
+    Pr {
+        #[arg(long)]
+        branch: Option<String>,
+        #[arg(long)]
+        title: String,
+        /// The description, from a file (`chores pr-body --out`).
+        #[arg(long)]
+        body_file: PathBuf,
+    },
 }
 
 fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
@@ -462,6 +474,19 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             if !creds::push(&root()?, branch)? {
                 return Ok(ExitCode::FAILURE);
             }
+        }
+        CredsAction::Pr {
+            branch,
+            title,
+            body_file,
+        } => {
+            let branch = match branch {
+                Some(b) => b,
+                None => creds::current_branch(&root()?)?,
+            };
+            let body = std::fs::read_to_string(&body_file)
+                .with_context(|| format!("reading {}", body_file.display()))?;
+            println!("{}", creds::pr(&branch, &title, &body)?);
         }
     }
     Ok(ExitCode::SUCCESS)

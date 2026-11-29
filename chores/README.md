@@ -30,7 +30,8 @@ c next-task --json
 # session: git uses chores creds for github.com and gitlab.com, and the
 # github and gitlab remotes exist. Then push a branch to both forges.
 c creds setup
-c creds push                  # current branch to github and gitlab, never main
+c creds push                  # current branch to github and gitlab (ci.skip there), never main
+c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI
 c creds token github.com      # a token on stdout, for API calls only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 
