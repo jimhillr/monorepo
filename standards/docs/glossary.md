@@ -234,6 +234,19 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md),
   [issue-management.md](issue-management.md) ("Human issues").
 
+## Incident
+
+- **Means:** any unplanned event that stops or degrades something jimhillr
+  runs or depends on, for end users or for us: a product outage, an
+  exposure of end users' data, or a platform we build with failing (a
+  forge account suspended, CI minutes gone, deploys stopped). Each one has
+  a severity (SEV1 to SEV3), one commander, a record file in
+  `operate/docs/incidents/`, a postmortem and follow-up issue files.
+- **Not:** an alert (one failing check, which may open an incident), or
+  0023's `incident` forge issue, which is only the page.
+- **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
+  Github was suspended"); operate decision 0001.
+
 ## Incubating and promoted
 
 - **Means:** the two stages of a project. Every project starts
