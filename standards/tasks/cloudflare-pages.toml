@@ -54,10 +54,19 @@ run = "echo 'release: override in mise.toml to build the web app this project de
 [deploy]
 description = "Deploy the built site to Cloudflare Pages, creating the Pages project within the free tier budget"
 depends = ["release"]
-run = [
-  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" pages-project",
-  "wrangler pages deploy",
-]
+run = '''
+bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" pages-project
+# version.json: what is live, for agents debugging it (deploy/AGENTS.md).
+root=$(git rev-parse --show-toplevel)
+project=$(realpath --relative-to="$root" .)
+commit=$(git rev-parse HEAD)
+deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
+dir=$(sed -n 's/^pages_build_output_dir *= *"\(.*\)"/\1/p' wrangler.toml)
+[ -d "$dir" ] || { echo "deploy: pages_build_output_dir $dir from wrangler.toml is not a folder"; exit 1; }
+printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
+wrangler pages deploy
+'''
 
 [smoke]
 description = "Run the web app's @smoke Playwright tests against DEPLOY_URL (stage cd evals read the report)"
