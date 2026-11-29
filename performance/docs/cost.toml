@@ -1,3 +1,3 @@
 # performance: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-11-29"
-summary = "Docs and, from phase 1, an offline check in the repo audit; production numbers come from the eval engine's existing runs. No service, no vendor. $0 a month now, at 5x and at 100x (plan section 5)."
+summary = "Rules, an offline check in the repo audit, lab load evals on forge CI runners (about 160 minutes a month now) and production reads through the eval engine. No service, no vendor. $0 a month now, at 5x and at 100x (plan section 5)."

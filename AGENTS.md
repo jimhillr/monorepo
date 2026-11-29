@@ -334,12 +334,21 @@ repo, rather than in any one agent tool's settings.
   ([decision 0028](standards/docs/decisions/0028-web-checks.md)). A PR
   that adds or changes a site's pages keeps it within its rules and its
   baseline in `standards/web.toml`.
-- **Performance has its own domain (Jim, 2026-11-29).** The
-  [performance domain](performance/README.md) owns speed budgets for every
-  service and site (Worker CPU, startup, bundle size, latency, cold
-  starts, queries, and WEB-3xx). A change that deploys a Worker or site
-  keeps it within its budgets (`docs/performance.toml` from phase 1), and loosening a budget
-  needs the `performance-reviewer` ([rules](performance/docs/rules.md)).
+- **Performance is its own domain, and production is never loaded (Jim,
+  2026-11-28 and 2026-11-29).** "How are we handling performance testing?
+  We need to add a tech solution for that?", then "Do we have a
+  performance domain?" and "Yes". The [performance domain](performance/README.md)
+  owns speed budgets for every service and site, as evals that must stay
+  green ([rules](performance/docs/rules.md), performance decisions
+  [0001](performance/docs/decisions/0001-performance-domain.md) and
+  [0002](performance/docs/decisions/0002-performance-testing.md)):
+  Workers get `load` evals run with oha against a local `wrangler dev` and
+  D1 on the runner; timed flows get `@perf` Playwright tests; production
+  is only probed and watched through Cloudflare analytics; Worker size,
+  startup and query plans are checked offline. Never point load at
+  anything Cloudflare runs for us, previews included (PERF-201). A PR that
+  adds a Worker route adds its load eval, and loosening a budget needs the
+  `performance-reviewer`.
 - **Cloudflare Pages names (Jim, 2026-11-26).** Every Pages project is
   named `jimhillr-<project>` (served at `jimhillr-<project>.pages.dev`), so
   it never collides with another account's `*.pages.dev` name. The audit

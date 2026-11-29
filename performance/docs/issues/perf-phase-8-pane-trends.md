@@ -2,8 +2,8 @@
 kind: todo
 priority: backlog
 tags: [agent-generated]
-epic: "performance / Phase 3: benchmarks and trends"
-order: 10
+epic: "performance / Phase 8: trends in pane"
+order: 80
 added: 2026-11-29
 ---
 

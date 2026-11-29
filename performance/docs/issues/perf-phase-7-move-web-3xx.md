@@ -2,8 +2,8 @@
 kind: todo
 priority: backlog
 tags: [agent-generated]
-epic: "performance / Phase 1: budgets and the offline check"
-order: 20
+epic: "performance / Phase 7: WEB-3xx moves in"
+order: 70
 added: 2026-11-29
 ---
 

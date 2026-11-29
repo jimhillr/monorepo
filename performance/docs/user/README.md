@@ -6,29 +6,29 @@ Jim, any human collaborator, and agents changing a service or site.
 
 ## Getting started
 
-Read [rules.md](../rules.md): the summary table lists every budget and what checks it. The [README](../../README.md) links the mission, roadmap and decision.
+Read [rules.md](../rules.md): the summary table lists every rule and what checks it. The [README](../../README.md) links the mission, roadmap and decisions.
 
 ## How to
 
-### Find a project's budgets
+### Find a Worker's budgets
 
-Open its `docs/performance.toml` (from roadmap phase 1). A value not listed there is the default on [rules.md](../rules.md), which keeps half of each Workers Free limit in reserve.
+They are evals in the project's `evals.toml`: `load` evals for lab latency and D1 rows, `metric` evals for production CPU and latency, `http` evals with `max_ms` for probes. Each names the requirement it checks. Exceptions to the Worker size and query defaults (PERF-7xx) are in `standards/perf.toml`.
 
 ### Change a budget
 
-Tighten it freely. To loosen one, change `docs/performance.toml` and say why in the MR's `## Details`; the MR then needs the `performance-reviewer` (Jim) to approve it (PERF-002).
+Tighten it freely. To loosen one, say why in the MR's `## Details` (PERF-602). A change to `standards/perf.toml` needs the `performance-reviewer` (Jim).
 
-### When the perf check fails your MR
+### When a check fails your MR
 
-It names the rule and the value, such as "PERF-102: cookbook Worker bundle 1.2 MB, budget 1 MB". Make the change smaller or faster. Only if the new value is right, update the baseline in `docs/performance.toml` and explain it in the MR.
+It names the rule and the value, such as "PERF-701: cookbook Worker bundle 1.2 MB, budget 1 MB". Make the change smaller or faster. Only if the new value is right, update the budget and explain it in the MR.
 
 ### When a performance eval turns red
 
-It becomes a `FIX` issue file in the project's issues folder (PERF-401), and agents work it like any other. Look at the eval's history on pane to see when it started.
+It becomes a `FIX` issue file in the project's issues folder (PERF-604), and agents work it like any other. Look at the eval's history on pane to see when it started.
 
-### Measure a Worker yourself
+### Load test a Worker
 
-`wrangler deploy --dry-run --outdir dist` shows the bundle size. In production, Cloudflare's dashboard shows each Worker's CPU time under Metrics.
+Only on your own machine or a runner, never against anything Cloudflare runs, previews included (PERF-201). `mise run perf` in the project starts it under `wrangler dev --local` and runs its load evals (from roadmap phase 1).
 
 ## Getting help
 

@@ -78,7 +78,7 @@ paths = ["**/quality.toml"]
 
 # Performance decision 0001: budgets only loosen with a human.
 [domains.performance]
-paths = ["performance/**", "**/performance.toml"]
+paths = ["performance/**", "standards/perf.toml"]
 
 [domains.credential]
 paths = ["infra/**", "tofu_state/**", "**/secrets.toml"]

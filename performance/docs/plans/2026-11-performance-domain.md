@@ -27,19 +27,26 @@
 
 ## 2. What the domain does
 
-1. Owns the [rules](../rules.md): budgets per Worker and site (PERF-0xx),
-   Worker limits (PERF-1xx), latency (PERF-2xx), regressions (PERF-3xx)
-   and the loop into issue files (PERF-4xx).
-2. Owns WEB-3xx, whose text stays in web.md until the domain-owned docs
+1. Owns the [rules](../rules.md). They are the performance testing
+   standard written on 2026-11-28 for Jim's question "How are we handling
+   performance testing?" (GitHub PR 1001, parked by the suspension), moved
+   here with its PERF IDs: lab load on a local Worker (PERF-1xx),
+   production watched and never loaded (PERF-2xx), timed flows (PERF-3xx),
+   speed under faults (PERF-4xx), games and hot code (PERF-5xx) and
+   process (PERF-6xx). Its tools are [decision 0002](../decisions/0002-performance-testing.md)
+   (was repo decision 0032).
+2. Adds PERF-7xx for what load evals can't see: bundle size, startup,
+   size-optimized builds, query plans and edge caching, in an offline
+   `chores perf check`.
+3. Owns WEB-3xx, whose text stays in web.md until the domain-owned docs
    move lands, then moves here with the same IDs. Lighthouse CI stays one
    setup that web and performance both read, so nothing runs twice.
-3. Adds no service of its own. Its compute is the audit (an offline Rust
-   check, seconds per MR) and the eval engine's existing `observe` runs,
-   so it needs no Worker, no Cron Trigger (we have 5 for the account) and
-   no new vendor.
-4. Has a `performance-reviewer` role (Jim for now) over `performance/**`
-   and every `**/performance.toml`, so loosening a budget needs a human.
-5. Has a performance actor (decision 0036's roster) running a new
+4. Adds no service of its own. Its compute is the audit, the eval
+   engine's runs and forge CI runners for lab load, so it needs no Worker,
+   no Cron Trigger (we have 5 for the account) and no new vendor.
+5. Has a `performance-reviewer` role (Jim for now) over `performance/**`
+   and `standards/perf.toml`.
+6. Has a performance actor (decision 0036's roster) running a new
    `perf-budget` audit, so budgets get checked against reality without
    MRs.
 
@@ -64,26 +71,28 @@ budgets.
 
 ## 4. Phases
 
-See the [roadmap](../roadmap.md). Each phase is one or two MRs, with
-issue files in [issues](../issues/).
+Eight issue files, listed under "Rollout" in [rules.md](../rules.md#rollout)
+and in the [roadmap](../roadmap.md).
 
 ## 5. Cost at scale
 
-Money first, then what it uses.
+Money first, then what it uses. Lab load numbers are from decision 0002.
 
 | | Now (12 Workers, about 10 sites) | 5x | 100x |
 | --- | --- | --- | --- |
 | Money | $0 | $0 | $0 |
-| GraphQL analytics queries a day | 12 | 60 | 1,200 |
-| `http` performance evals a day (2 per endpoint) | about 60 | about 300 | about 6,000, of 100,000 Workers requests a day if every endpoint is a Worker. At that scale evals run per changed project and the daily cold run samples |
-| Perf check in MR CI | Seconds, inside the audit that already runs | Same | Runs only for the projects an MR changes (CI scope rule) |
-| Lighthouse CI minutes | Unchanged: web.md's existing runs | Unchanged | Unchanged |
+| GraphQL analytics queries a day | 12 | 60 | 1,200, under the API's 300 per 5 minutes |
+| Production probe requests a day | about 15 | about 75 | 500, the hard cap (0.5% of the free 100,000) |
+| Lab load runner minutes a month | about 160 | about 780 | about 15,600 |
+| Perf check in MR CI | Seconds, inside the audit | Same | Only for the projects an MR changes |
 | Actor runs | Claude credits only, no forge writes | Same | Same |
-| Claude Code build effort | About 5 sessions over phases 1 to 3, inside the $25 a month budget | Budgets per new project, minutes each | Same per project |
+| Claude Code build effort | About 7 sessions over the rollout, inside the $25 a month budget | Budgets per new Worker, minutes each | Same per Worker |
 
-The tightest limit this domain touches is the account's 100,000 Workers
-requests a day at 100x, which is the cost domain's to manage; option A
-adds no requests at all.
+The tightest limit is forge CI minutes. GitLab's included minutes are
+capped, so lab load runs only for the Workers an MR changes, and the weekly
+full run waits until forge CI has room. At 100x it needs runners the
+forge CI design provides, or it drops to changed Workers only. Production
+reads add no Workers requests.
 
 ## 6. Downsides
 
@@ -94,9 +103,12 @@ adds no requests at all.
 - **A credential change.** The analytics read needs a token scope Jim
   approves under decision 0010. Cost tracking phase 1 needs the same scope,
   so it is one change, not two.
-- **Budgets can be wrong at first.** Phase 1 seeds them from today's
-  measured values, so the first ones describe where we are, not where we
-  should be. The performance actor's audits tighten them.
+- **Budgets can be wrong at first.** Existing endpoints start from a
+  measured baseline (PERF-602), so the first budgets describe where we
+  are, not where we should be. New ones warn for a week (PERF-603), and the
+  performance actor's audits tighten them.
+- **Lab load spends forge CI minutes.** See section 5; the load evals
+  scope to changed Workers so the cost follows the work.
 - **Another reviewer role.** Jim holds it, so it adds no taps today; it
   makes loosening a budget visible.
 - **WEB-3xx lives in two folders for a while.** Its text stays in web.md
