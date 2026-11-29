@@ -54,6 +54,14 @@ why = "Without it anyone, agents included, can push straight to main."
 every = "90d"
 
 [[setting]]
+id = "github-gate-bypass"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default, CI and Gate > Bypass list"
+expect = "The jimhillr-gate App is the only bypass actor on each of the three rulesets, and the Default ruleset asks for 0 approvals (forge/docs/runbooks/github-gate-ruleset.md)."
+why = "Any other bypass actor could push to main without the gate's approval check (forge decision 0005)."
+every = "90d"
+
+[[setting]]
 id = "github-merge-settings"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > General > Pull Requests"
@@ -361,4 +369,12 @@ vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
 expect = "The project access token forge-gate-merge was made within the last 365 days with role Maintainer and scope api only, and the Worker secret MERGE_TOKEN holds it."
 why = "The forge merger merges approved MRs with it; when it expires, every MR waits for Jim to tap Merge."
+every = "365d"
+
+[[setting]]
+id = "rotate-github-gate-app-key"
+vendor = "GitHub"
+where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gate > Private keys, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
+expect = "The jimhillr-gate App has exactly one private key, made within the last 365 days, the Worker secret GITHUB_GATE_APP_KEY holds it, and the App has only Contents write, Pull requests write, Commit statuses write, Checks read and Metadata read."
+why = "The forge merger lands GitHub pull requests with it; a leaked key could post jimhillr/gate and merge to main."
 every = "365d"
