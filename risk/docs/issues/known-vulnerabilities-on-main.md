@@ -1,0 +1,16 @@
+---
+kind: fix
+priority: priority
+added: 2026-11-29
+tags: [agent-generated]
+---
+
+# Fix the known vulnerabilities osv-scanner finds on main
+
+GitLab's first full osv-scanner run (2026-11-29, job 18457614195 on MR !31) found advisories in lockfiles already on main. The MR pipeline now fails only on vulnerabilities an MR adds, so these no longer block MRs, but they still put end users at risk until fixed.
+
+- `starcraft/Cargo.lock`: about 25 advisories, mostly `zstd-safe` (fixed in 7.4.0), `quick-xml` 0.31.0 (CVSS 7.5, fixed in 0.41.0), `ruzstd` 0.7.2 (7.5, fixed in 0.9.1), `crossbeam-epoch`, `event-listener`, `memmap2`, `tracing-subscriber`, and unmaintained `paste`, `rustybuzz` and `ttf-parser`. starcraft is on hold, so check whether it ships before spending on it.
+- `telemetry/Cargo.lock`: GHSA-hpcx-3pw8-g3j2 (CVSS 9.8) against a crates.io crate named `telemetry` 0.1.0. Our own crate has the same name and version, so this is probably a false match: confirm, then rename the package or add an osv-scanner ignore with the reason.
+- `telemetry`, `threat` and `tofu_state` lockfiles: RUSTSEC-2026-0543 in `chrono` 0.4.45, no fixed version yet.
+
+Done when `osv-scanner scan source --recursive .` on main reports only advisories with a written ignore and reason.
