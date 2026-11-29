@@ -22,6 +22,20 @@ pub struct Mr {
     pub title: String,
     #[serde(default)]
     pub web_url: String,
+    /// GitLab's last rebase or merge failure, e.g. "Rebase failed: ...".
+    #[serde(default)]
+    pub merge_error: Option<String>,
+    #[serde(default)]
+    pub labels: Vec<String>,
+}
+
+/// Label that moves an MR to the front of the rebase queue, e.g. when other
+/// work waits on it. Without it the queue is oldest first.
+pub const MERGE_NEXT: &str = "merge-next";
+
+/// The order the rebase step tries MRs that are behind main.
+pub fn rebase_key(mr: &Mr) -> (bool, u64) {
+    (!mr.labels.iter().any(|l| l == MERGE_NEXT), mr.iid)
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -79,6 +93,27 @@ pub fn is_machine(login: &str) -> bool {
         || login == "jimhillr-reviewer"
         || login.starts_with("project_")
         || login.starts_with("group_")
+}
+
+/// The order one run reads MRs in. MRs that can merge or are on their way
+/// come first, then MRs that are behind main (they cost no calls until the
+/// rebase step), then MRs whose status GitLab is still checking. Those last
+/// start at a different MR each run (`turn`), so a long list still gets read
+/// within a few runs.
+pub fn order(mut mrs: Vec<Mr>, turn: usize) -> Vec<Mr> {
+    let rank = |m: &Mr| match m.detailed_merge_status.as_str() {
+        "mergeable" => 0,
+        "ci_must_pass" | "ci_still_running" => 1,
+        "unchecked" | "checking" => 3,
+        _ => 2,
+    };
+    mrs.sort_by_key(|m| (rank(m), m.iid));
+    let start = mrs.iter().position(|m| rank(m) == 3).unwrap_or(mrs.len());
+    let rest = mrs.len() - start;
+    if rest > 1 {
+        mrs[start..].rotate_left(turn % rest);
+    }
+    mrs
 }
 
 /// First line of the note the merger leaves on an MR it cannot rebase.
@@ -276,6 +311,48 @@ mod tests {
     use super::*;
 
     #[test]
+    fn order_reads_ready_mrs_first_and_rotates_unchecked() {
+        let m = |iid, s: &str| Mr { iid, ..mr(s) };
+        let got: Vec<u64> = order(
+            vec![
+                m(1, "unchecked"),
+                m(2, "need_rebase"),
+                m(3, "unchecked"),
+                m(4, "mergeable"),
+                m(5, "ci_still_running"),
+                m(6, "checking"),
+            ],
+            1,
+        )
+        .iter()
+        .map(|m| m.iid)
+        .collect();
+        assert_eq!(got, vec![4, 5, 2, 3, 6, 1]);
+    }
+
+    #[test]
+    fn merge_next_label_jumps_the_rebase_queue() {
+        let mut v = [
+            Mr {
+                iid: 14,
+                ..mr("need_rebase")
+            },
+            Mr {
+                iid: 72,
+                labels: vec![MERGE_NEXT.into()],
+                ..mr("need_rebase")
+            },
+            Mr {
+                iid: 24,
+                ..mr("need_rebase")
+            },
+        ];
+        v.sort_by_key(rebase_key);
+        let got: Vec<u64> = v.iter().map(|m| m.iid).collect();
+        assert_eq!(got, vec![72, 14, 24]);
+    }
+
+    #[test]
     fn failed_rebase_is_skipped() {
         assert_eq!(rebase_blocked(false, None), None);
         assert_eq!(rebase_blocked(false, Some("Merge failed: x")), None);
@@ -307,6 +384,8 @@ mod tests {
             has_conflicts: false,
             title: "Fix it".into(),
             web_url: "https://gitlab.com/x/-/merge_requests/7".into(),
+            merge_error: None,
+            labels: Vec::new(),
         }
     }
 

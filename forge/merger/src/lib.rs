@@ -57,6 +57,9 @@ mod glue {
     /// The gate's share of the hourly write budget is 20 (reviewers.toml),
     /// so at most 1 write per 5-minute run, plus room for a rebase.
     const MAX_WRITES: u32 = 2;
+    /// Calls kept back for the rebase step: an approvals read, a detail read
+    /// and a flag note for a skipped MR or two.
+    const REBASE_CALLS: u32 = 8;
 
     struct Api {
         base: String,
@@ -147,8 +150,10 @@ mod glue {
         /// GitLab's last rebase or merge failure, e.g. "Rebase failed: ...".
         #[serde(default)]
         merge_error: Option<String>,
+        /// Only sent with `include_rebase_in_progress=true`, and then it can
+        /// still be null, so never a plain bool.
         #[serde(default)]
-        rebase_in_progress: bool,
+        rebase_in_progress: Option<bool>,
     }
 
     #[derive(serde::Deserialize)]
@@ -236,6 +241,11 @@ mod glue {
         if let Some(Action::Wait(why)) = &first {
             console_log!("!{}: wait ({why})", mr.iid);
             return Ok(Outcome::Done);
+        }
+        // Behind main costs no calls here: the rebase step checks approval
+        // only for the MR it is about to rebase.
+        if let Some(Action::Rebase) = first {
+            return Ok(Outcome::Behind);
         }
         // One cheap call first: an MR nobody approves needs nothing else.
         if !approved(api, mr.iid).await? {
@@ -355,32 +365,35 @@ mod glue {
                 .map(|v| v.to_string() != "0")
                 .unwrap_or(true),
         };
-        let mut mrs: Vec<Mr> = api
-            .get("merge_requests?state=opened&target_branch=main&per_page=100&order_by=created_at&sort=asc")
+        // Only MRs someone approves (the rebase step and the gate still check
+        // it's a human), not drafts. `with_merge_status_recheck` asks GitLab
+        // to recompute "unchecked" statuses, so the next run sees real ones.
+        let mrs: Vec<Mr> = api
+            .get("merge_requests?state=opened&target_branch=main&wip=no&approved_by_ids=Any&with_merge_status_recheck=true&per_page=100&order_by=created_at&sort=asc")
             .await?;
-        // Ready-to-merge MRs first, so a busy queue never starves a merge. The
-        // list often says "unchecked", so also start at a different MR each run:
-        // the call budget then reaches every MR within a few runs.
-        mrs.sort_by_key(|m| (m.detailed_merge_status != "mergeable", m.iid));
-        let ready = mrs
-            .iter()
-            .filter(|m| m.detailed_merge_status == "mergeable")
-            .count();
-        let rest = mrs.len() - ready;
-        if rest > 1 {
-            let turn = (worker::Date::now().as_millis() / 300_000) as usize % rest;
-            mrs[ready..].rotate_left(turn);
-        }
+        let turn = (worker::Date::now().as_millis() / 300_000) as usize;
+        let mrs = crate::decide::order(mrs, turn);
         let mut in_flight = false;
-        let mut behind: Vec<u64> = Vec::new();
+        let mut cut_short = false;
+        let mut behind: Vec<Mr> = Vec::new();
         for mr in &mrs {
+            // Keep calls for the rebase step, or a busy queue never rebases.
+            if api.calls >= MAX_CALLS - REBASE_CALLS {
+                console_log!(
+                    "!{}: next run (call budget kept for the rebase step)",
+                    mr.iid
+                );
+                cut_short = true;
+                break;
+            }
             match one(&mut api, mr).await {
                 Ok(Outcome::InFlight) => in_flight = true,
-                Ok(Outcome::Behind) => behind.push(mr.iid),
+                Ok(Outcome::Behind) => behind.push(mr.clone()),
                 Ok(Outcome::Done) => {}
                 Err(e) => {
                     console_log!("!{}: {e}", mr.iid);
                     if api.calls >= MAX_CALLS || e.to_string().contains("rate limited") {
+                        cut_short = true;
                         break;
                     }
                 }
@@ -388,17 +401,41 @@ mod glue {
         }
         // Fast-forward only: rebase just the next approved MR, and only when no
         // other approved MR is already on its way, so each rebase's pipeline is
-        // for an MR that merges next.
-        behind.sort_unstable();
+        // for an MR that merges next. MRs labelled `merge-next` go first, then
+        // oldest first. If some MRs went unread this run, one of
+        // them may be on its way, so wait for the next run.
+        behind.sort_by_key(crate::decide::rebase_key);
         if in_flight {
             console_log!("rebase waits: an approved MR is in flight");
+        } else if cut_short {
+            console_log!("rebase waits: some MRs were not read this run");
         } else {
-            // Only approved MRs reach this list (see `one`). An MR that GitLab
-            // cannot rebase is skipped and flagged, so it never holds up the
-            // MRs behind it.
-            for iid in &behind {
-                let d: MrDetail = api.get(&format!("merge_requests/{iid}")).await?;
-                if d.rebase_in_progress {
+            // An MR that GitLab cannot rebase is skipped and flagged, so it
+            // never holds up the MRs behind it.
+            for mr in &behind {
+                let iid = mr.iid;
+                if api.calls + 3 > MAX_CALLS {
+                    console_log!("rebase waits: call budget used");
+                    break;
+                }
+                if let Some(why) =
+                    crate::decide::rebase_blocked(mr.has_conflicts, mr.merge_error.as_deref())
+                {
+                    console_log!(
+                        "!{iid}: skip rebase ({why}); its owner must rebase or merge main in"
+                    );
+                    flag(&mut api, iid, &why).await?;
+                    continue;
+                }
+                if !approved(&mut api, iid).await? {
+                    continue;
+                }
+                let d: MrDetail = api
+                    .get(&format!(
+                        "merge_requests/{iid}?include_rebase_in_progress=true"
+                    ))
+                    .await?;
+                if d.rebase_in_progress == Some(true) {
                     console_log!("!{iid}: rebase already in progress");
                     break;
                 }
@@ -408,7 +445,7 @@ mod glue {
                     console_log!(
                         "!{iid}: skip rebase ({why}); its owner must rebase or merge main in"
                     );
-                    flag(&mut api, *iid, &why).await?;
+                    flag(&mut api, iid, &why).await?;
                     continue;
                 }
                 api.write(Method::Put, &format!("merge_requests/{iid}/rebase"), None)
