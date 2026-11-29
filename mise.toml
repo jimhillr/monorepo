@@ -36,6 +36,7 @@ config_roots = [
   "design_system/preview",
   "evals",
   "forge",
+  "forge/ci/gate",
   "forge/merger",
   "homer",
   "infra",
