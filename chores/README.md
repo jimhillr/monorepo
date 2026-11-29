@@ -39,7 +39,7 @@ c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 # same SHA, then fast-forward each forge's main to it. Runs only as the
 # gate, in the gate environment; prints the report as JSON.
 c land --lease lease.json --dry-run     # make the commit, push nothing
-c land --lease lease.json               # push to github and gitlab main
+c land --lease lease.json               # push to the lease's forges (github, gitlab)
 
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an

@@ -24,14 +24,22 @@ use serde::{Deserialize, Serialize};
 /// What the coordinator hands the job.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Lease {
-    pub lease_id: String,
-    /// The change's head commit, the same on every forge.
+    pub lease_id: u64,
+    /// `Land` squashes `head_sha` onto `main_sha`; `CatchUp` only pushes
+    /// `main_sha` to the forges that are behind.
+    pub kind: Kind,
+    /// The forges (git remote names) to push to, in order.
+    pub forges: Vec<String>,
+    /// The change's head commit, the same on every forge. Empty for
+    /// `CatchUp`.
+    #[serde(default)]
     pub head_sha: String,
     /// The canonical main the change lands on, from the coordinator's ledger.
     pub main_sha: String,
     pub author_name: String,
     pub author_email: String,
-    /// A git date, such as `1764443640 +0000`.
+    /// When the change became ready, RFC 3339 in whole seconds (the same
+    /// for both dates), which git reads as is.
     pub author_date: String,
     pub committer_name: String,
     pub committer_email: String,
@@ -55,15 +63,24 @@ pub enum Outcome {
     Down,
 }
 
-/// What the job reports to the coordinator.
+/// What the coordinator asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+pub enum Kind {
+    Land,
+    CatchUp,
+}
+
+/// What the job reports to the coordinator (forge/merger/README.md, "The
+/// gate job's lease and report"): `forges` lists those whose main is now
+/// `new_sha`, and `outcomes` says what happened on each.
 #[derive(Debug, Clone, Serialize)]
 pub struct Report {
-    pub lease_id: String,
-    /// The new main, or empty when the change didn't merge cleanly.
-    pub new_sha: String,
-    /// Set when the head doesn't merge cleanly onto main.
-    pub conflict: bool,
-    pub forges: Vec<(String, Outcome)>,
+    pub lease_id: u64,
+    pub new_sha: Option<String>,
+    pub forges: Vec<String>,
+    /// `conflict`, or `diverged: <forges>`; none when nothing went wrong.
+    pub error: Option<String>,
+    pub outcomes: Vec<(String, Outcome)>,
 }
 
 /// What to do with one forge, given where its main is.
@@ -184,6 +201,9 @@ pub fn squash(repo: &Path, lease: &Lease) -> Result<Option<String>> {
 /// Fetch what the lease needs from whichever remote has it.
 fn fetch(repo: &Path, remotes: &[String], lease: &Lease) -> Result<()> {
     for sha in [&lease.main_sha, &lease.head_sha] {
+        if sha.is_empty() {
+            continue;
+        }
         let have = git(repo, &["cat-file", "-e", &format!("{sha}^{{commit}}")])?;
         if have.status.success() {
             continue;
@@ -227,18 +247,27 @@ fn land_on(repo: &Path, remote: &str, new: &str) -> Outcome {
     }
 }
 
-/// Run the gate job: squash and push to every remote.
-pub fn land(repo: &Path, remotes: &[String], lease: &Lease, dry_run: bool) -> Result<Report> {
-    fetch(repo, remotes, lease)?;
-    let Some(new) = squash(repo, lease)? else {
-        return Ok(Report {
-            lease_id: lease.lease_id.clone(),
-            new_sha: String::new(),
-            conflict: true,
-            forges: Vec::new(),
-        });
+/// Run the gate job: make the commit (or take main, to catch up) and push
+/// it to the lease's forges.
+pub fn land(repo: &Path, lease: &Lease, dry_run: bool) -> Result<Report> {
+    fetch(repo, &lease.forges, lease)?;
+    let new = match lease.kind {
+        Kind::CatchUp => lease.main_sha.clone(),
+        Kind::Land => match squash(repo, lease)? {
+            Some(sha) => sha,
+            None => {
+                return Ok(Report {
+                    lease_id: lease.lease_id,
+                    new_sha: None,
+                    forges: Vec::new(),
+                    error: Some("conflict".into()),
+                    outcomes: Vec::new(),
+                });
+            }
+        },
     };
-    let forges = remotes
+    let outcomes: Vec<(String, Outcome)> = lease
+        .forges
         .iter()
         .map(|r| {
             let outcome = if dry_run {
@@ -249,11 +278,22 @@ pub fn land(repo: &Path, remotes: &[String], lease: &Lease, dry_run: bool) -> Re
             (r.clone(), outcome)
         })
         .collect();
+    let has = |o: &Outcome| matches!(o, Outcome::Pushed | Outcome::HadIt);
+    let diverged: Vec<&str> = outcomes
+        .iter()
+        .filter(|(_, o)| *o == Outcome::Diverged)
+        .map(|(r, _)| r.as_str())
+        .collect();
     Ok(Report {
-        lease_id: lease.lease_id.clone(),
-        new_sha: new,
-        conflict: false,
-        forges,
+        lease_id: lease.lease_id,
+        new_sha: Some(new),
+        forges: outcomes
+            .iter()
+            .filter(|(_, o)| has(o))
+            .map(|(r, _)| r.clone())
+            .collect(),
+        error: (!diverged.is_empty()).then(|| format!("diverged: {}", diverged.join(", "))),
+        outcomes,
     })
 }
 
@@ -296,15 +336,17 @@ mod tests {
 
     fn lease(main: &str, head: &str) -> Lease {
         Lease {
-            lease_id: "l1".into(),
+            lease_id: 1,
+            kind: Kind::Land,
+            forges: vec!["up".into(), "div".into()],
             head_sha: head.into(),
             main_sha: main.into(),
             author_name: "jimhillr-agt".into(),
             author_email: "agt@example.com".into(),
-            author_date: "1764443640 +0000".into(),
+            author_date: "2026-11-29T19:14:00Z".into(),
             committer_name: "jimhillr-gate".into(),
             committer_email: "gate@example.com".into(),
-            committer_date: "1764443700 +0000".into(),
+            committer_date: "2026-11-29T19:15:00Z".into(),
             message: "work (!1)\n\nApproved-by: Jim\n".into(),
         }
     }
@@ -357,7 +399,7 @@ mod tests {
         assert_eq!(run(&a, &["rev-parse", &format!("{sa}^")]), main);
         assert_eq!(
             run(&a, &["log", "-1", "--format=%cn %ct", &sa]),
-            "jimhillr-gate 1764443700"
+            "jimhillr-gate 1795979700"
         );
         let _ = std::fs::remove_dir_all(a);
         let _ = std::fs::remove_dir_all(b);
@@ -424,27 +466,56 @@ mod tests {
                 diverged.to_str().unwrap_or_default(),
             ],
         );
-        let remotes = vec!["up".to_string(), "div".to_string()];
         let l = lease(&main, &head);
-        let r = land(&src, &remotes, &l, false).unwrap_or_else(|e| panic!("{e:#}"));
-        assert!(!r.conflict);
+        let r = land(&src, &l, false).unwrap_or_else(|e| panic!("{e:#}"));
+        assert_eq!(r.forges, vec!["up".to_string()]);
+        assert_eq!(r.error.as_deref(), Some("diverged: div"));
         assert_eq!(
-            r.forges,
+            r.outcomes,
             vec![
                 ("up".into(), Outcome::Pushed),
                 ("div".into(), Outcome::Diverged)
             ]
         );
-        assert_eq!(run(&up, &["rev-parse", "main"]), r.new_sha);
+        let new = r.new_sha.clone().unwrap_or_default();
+        assert_eq!(run(&up, &["rev-parse", "main"]), new);
         // A second run of the same lease is a no-op.
-        let again = land(&src, &remotes, &l, false).unwrap_or_else(|e| panic!("{e:#}"));
+        let again = land(&src, &l, false).unwrap_or_else(|e| panic!("{e:#}"));
         assert_eq!(again.new_sha, r.new_sha);
-        assert_eq!(again.forges[0].1, Outcome::HadIt);
+        assert_eq!(again.outcomes[0].1, Outcome::HadIt);
+        // A forge that was down catches up with a CatchUp lease.
+        let late = mk("late");
+        run(
+            &src,
+            &["remote", "add", "late", late.to_str().unwrap_or_default()],
+        );
+        let mut c = lease(&new, "");
+        c.kind = Kind::CatchUp;
+        c.forges = vec!["late".into()];
+        let caught = land(&src, &c, false).unwrap_or_else(|e| panic!("{e:#}"));
+        assert_eq!(caught.forges, vec!["late".to_string()]);
+        assert_eq!(run(&late, &["rev-parse", "main"]), new);
+        let _ = std::fs::remove_dir_all(late);
         for d in [src, up, diverged, w] {
             let _ = std::fs::remove_dir_all(d);
         }
     }
 
+    #[test]
+    fn reads_the_coordinators_lease() {
+        let json = r#"{"lease_id": 1, "kind": "Land", "runner": "github",
+ "head_sha": "0123456789012345678901234567890123456789", "main_sha": "0123456789012345678901234567890123456789",
+ "author_name": "a", "author_email": "a@b", "author_date": "2026-11-29T19:14:38Z",
+ "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
+ "committer_date": "2026-11-29T19:14:38Z", "message": "T (!7)\n\nApproved-by: x\n",
+ "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}"#;
+        let l: Lease = serde_json::from_str(json).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(l.kind, Kind::Land);
+        assert_eq!(l.forges, ["github", "gitlab"]);
+        let c: Lease = serde_json::from_str(&json.replace("\"Land\"", "\"CatchUp\""))
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(c.kind, Kind::CatchUp);
+    }
     #[test]
     fn steps() {
         assert_eq!(step("a", "a", true), Step::Nothing);

@@ -149,9 +149,6 @@ enum Command {
         /// The lease from the coordinator, as a JSON file.
         #[arg(long)]
         lease: PathBuf,
-        /// The forges' remotes, in order.
-        #[arg(long, default_value = "github,gitlab", value_delimiter = ',')]
-        remotes: Vec<String>,
         /// Make the commit but push nothing.
         #[arg(long)]
         dry_run: bool,
@@ -518,22 +515,13 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
-        Command::Land {
-            lease,
-            remotes,
-            dry_run,
-        } => {
+        Command::Land { lease, dry_run } => {
             let text = std::fs::read_to_string(&lease)
                 .with_context(|| format!("reading {}", lease.display()))?;
             let lease: land::Lease = serde_json::from_str(&text).context("reading the lease")?;
-            let report = land::land(&root, &remotes, &lease, dry_run)?;
+            let report = land::land(&root, &lease, dry_run)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
-            if report.conflict
-                || report
-                    .forges
-                    .iter()
-                    .any(|(_, o)| *o == land::Outcome::Diverged)
-            {
+            if report.error.is_some() {
                 return Ok(ExitCode::FAILURE);
             }
         }
