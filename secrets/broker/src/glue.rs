@@ -174,7 +174,7 @@ async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
         .var("GITLAB_API")
         .map(|v| v.to_string())
         .unwrap_or_else(|_| GITLAB_API.to_string());
-    let (status, v) = gitlab_get(&api, "/personal_access_tokens/self", &token).await?;
+    let (status, v, why_token) = gitlab_get(&api, "/personal_access_tokens/self", &token).await?;
     if status == 200 {
         if v["active"] != serde_json::Value::Bool(true) {
             return Err("GITLAB_AGT_TOKEN is not active".to_string());
@@ -186,7 +186,7 @@ async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
     // read /personal_access_tokens/self and get 403 there. Then the token is
     // live if it can read the monorepo project itself.
     let path = format!("/projects/{}", github::GITLAB_PROJECT);
-    let (project, _) = gitlab_get(&api, &path, &token).await?;
+    let (project, _, why_project) = gitlab_get(&api, &path, &token).await?;
     if project == 200 {
         return Ok(Minted {
             token,
@@ -194,7 +194,7 @@ async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
         });
     }
     Err(format!(
-        "GITLAB_AGT_TOKEN is not usable (GitLab answered {status} for the token, {project} for the project)"
+        "GITLAB_AGT_TOKEN is not usable (token record: {why_token}; project: {why_project})"
     ))
 }
 
@@ -203,7 +203,7 @@ async fn gitlab_get(
     api: &str,
     path: &str,
     token: &str,
-) -> std::result::Result<(u16, serde_json::Value), String> {
+) -> std::result::Result<(u16, serde_json::Value, String), String> {
     let run = async {
         let h = Headers::new();
         h.set("PRIVATE-TOKEN", token)?;
@@ -213,8 +213,11 @@ async fn gitlab_get(
         let req = Request::new_with_init(&format!("{api}{path}"), &init)?;
         let mut r = Fetch::Request(req).send().await?;
         let status = r.status_code();
-        let v: serde_json::Value = r.json().await.unwrap_or_default();
-        Ok::<_, worker::Error>((status, v))
+        let server = r.headers().get("server")?.unwrap_or_default();
+        let text = r.text().await.unwrap_or_default();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        let why = crate::policy::gitlab_why(status, &server, &text);
+        Ok::<_, worker::Error>((status, v, why))
     };
     run.await.map_err(|e| format!("gitlab: {e}"))
 }
