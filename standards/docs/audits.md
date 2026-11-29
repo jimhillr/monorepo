@@ -73,7 +73,7 @@ the product share (decision 0013).
 | `docs-truth` | one project or `standards` | READMEs, AGENTS.md files and standards against the code: commands that don't exist, stale paths, rules no check enforces, rules a check enforces differently. |
 | `issue-backlog` | one project's issue files | Issues that are done, duplicated, stale or not workable as written. The patch deletes or rewrites them; it doesn't count toward the 10. |
 | `cost-drift` | one project | `docs/cost.toml` and the tech radar's budgets against what the project really uses. |
-| `perf-budget` | one deployed service or site | Its budgets in `docs/performance.toml` (performance PERF-001) against reality: warm and cold latency from outside, Worker CPU per request under `wrangler dev` and in Workers analytics where readable, bundle and wasm sizes, a Lighthouse mobile run on its live pages (WEB-3xx), and any hot path with no budget. |
+| `perf-budget` | one deployed service or site | Its budgets (evals in `evals.toml`, PERF-601, and `standards/perf.toml`) against reality: warm and cold latency from outside, Worker CPU per request under `wrangler dev` and in Workers analytics where readable, bundle and wasm sizes, a Lighthouse mobile run on its live pages (WEB-3xx), and any hot path with no budget. |
 
 The weekly [deep project review](../../.agents/skills/deep-project-review/SKILL.md)
 and the [code review](../../.agents/skills/code-review/SKILL.md) are
