@@ -318,6 +318,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a product.
 - **Source:** [pane/README.md](../../pane/README.md).
 
+## Performance (domain)
+
+- **Means:** the dev-plane domain that owns how fast every service and
+  site is: Worker CPU, startup, bundle size, latency, cold starts, storage
+  queries and page speed (WEB-3xx), their budgets in each project's
+  `docs/performance.toml`, how each is measured, and regressions. Its
+  reviewer role is `performance-reviewer` (Jim).
+- **Not:** per-day or per-month quotas such as requests a day (the cost
+  domain), or paging when a service is down (operate).
+- **Source:** Jim, 2026-11-29 ("Do we have a performance domain?", then
+  "Yes"), [performance decision 0001](../../performance/docs/decisions/0001-performance-domain.md).
+
 ## Plane
 
 - **Means:** who a project serves and who depends on it. Every project is in

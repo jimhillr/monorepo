@@ -334,6 +334,12 @@ repo, rather than in any one agent tool's settings.
   ([decision 0028](standards/docs/decisions/0028-web-checks.md)). A PR
   that adds or changes a site's pages keeps it within its rules and its
   baseline in `standards/web.toml`.
+- **Performance has its own domain (Jim, 2026-11-29).** The
+  [performance domain](performance/README.md) owns speed budgets for every
+  service and site (Worker CPU, startup, bundle size, latency, cold
+  starts, queries, and WEB-3xx). A change that deploys a Worker or site
+  keeps it within its budgets (`docs/performance.toml` from phase 1), and loosening a budget
+  needs the `performance-reviewer` ([rules](performance/docs/rules.md)).
 - **Cloudflare Pages names (Jim, 2026-11-26).** Every Pages project is
   named `jimhillr-<project>` (served at `jimhillr-<project>.pages.dev`), so
   it never collides with another account's `*.pages.dev` name. The audit

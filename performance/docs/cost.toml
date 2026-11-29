@@ -1,0 +1,3 @@
+# performance: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-11-29"
+summary = "Docs and, from phase 1, an offline check in the repo audit; production numbers come from the eval engine's existing runs. No service, no vendor. $0 a month now, at 5x and at 100x (plan section 5)."

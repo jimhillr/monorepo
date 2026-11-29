@@ -191,6 +191,11 @@ work. Sources: [llmstxt.org](https://llmstxt.org/), Lighthouse's
 
 ## WEB-3xx: performance
 
+The [performance domain](../../performance/README.md) owns these rules
+(performance decision 0001) and sets the budgets for Workers and latency
+beside them in [its rules](../../performance/docs/rules.md). Their text
+stays here, with the same IDs, until it moves there.
+
 Targets are Google's "good" thresholds for
 [Core Web Vitals](https://web.dev/articles/vitals), at the 75th percentile
 of page loads.

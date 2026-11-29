@@ -44,8 +44,8 @@ gate_writes_per_hour = 20
 protection = "strict"
 root = true
 projects = ["athenaeum", "chores", "cost", "deploy", "docs", "evals", "forge",
-  "infra", "issues", "jimhillr", "pane", "risk", "secrets", "standards",
-  "threat", "tofu_state"]
+  "infra", "issues", "jimhillr", "pane", "performance", "risk", "secrets",
+  "standards", "threat", "tofu_state"]
 
 [planes.shared]
 protection = "reviewed"
@@ -75,6 +75,10 @@ paths = ["risk/**", "threat/**", "**/threat.toml", "auth_sdk/**", "SECURITY.md"]
 
 [domains.quality]
 paths = ["**/quality.toml"]
+
+# Performance decision 0001: budgets only loosen with a human.
+[domains.performance]
+paths = ["performance/**", "**/performance.toml"]
 
 [domains.credential]
 paths = ["infra/**", "tofu_state/**", "**/secrets.toml"]
@@ -119,6 +123,11 @@ scope = "repo"
 
 [[grants]]
 role = "quality-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "performance-reviewer"
 members = ["jim"]
 scope = "repo"
 
