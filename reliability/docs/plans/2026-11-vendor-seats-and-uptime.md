@@ -48,7 +48,7 @@ The order follows two things: what would hurt most (failure domains 4 and 6 in [
 | Phase | What | Why now | Build effort | Money |
 | --- | --- | --- | --- | --- |
 | 0 | The domain, the standard, the register and the uptime rules (this change) | Jim asked | 1 thread day | $0 |
-| 1 | `chores vendors check`, and a reliability class in every project's `project.toml`. Jim confirms the class targets | The register must not drift, and effort follows class | 1 | $0 |
+| 1 | `chores vendors check`, and a reliability class in every project's `project.toml`. Jim set the class targets on 2026-11-29 | The register must not drift, and effort follows class | 1 | $0 |
 | 2 | Probes from each forge's CI schedule, and uptime against targets in pane (with operate) | We can't manage what we don't measure, and today the watcher shares a vendor with what it watches | 2 | $0 |
 | 3 | DNS research, then a second seat for static sites to `ready` | Class A, the cheapest second seat, and it uses vendors we have | 2 to 3 | $0 |
 | 4 | Pane's Vendors page: read-only, then switches for the first dependency with two `ready` seats | The switch Jim asked for | 2 to 3 | $0 |
@@ -60,7 +60,7 @@ Each phase is its own change, and the first issues are in [docs/issues](../issue
 
 ## What each phase needs from Jim
 
-- Phase 1: one card to confirm the class A and B targets.
+- Phase 1: nothing. He set the class A and B targets on 2026-11-29.
 - Phase 3: sign-off only if the second seat turns out to need a vendor we don't already use.
 - Phase 4: the admin endpoints are credential changes, so they need his second approval (decision 0010).
 - Phase 5: sign-off on a second sign-in provider, if one is chosen.

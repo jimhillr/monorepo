@@ -2,7 +2,7 @@
 
 Jim, 2026-11-29: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc?"
 
-These are the reliability domain's rules for that (REL-2xx). The vendor rules are in [vendor-redundancy.md](vendor-redundancy.md) (REL-1xx). The numbers below are proposed starting points; Jim sets them, and a change to one is a change to a requirement.
+These are the reliability domain's rules for that (REL-2xx). The vendor rules are in [vendor-redundancy.md](vendor-redundancy.md) (REL-1xx). Jim set the class A and B uptime targets on 2026-11-29 (decision card: "A 99.9%, B 99.5%"); only he changes them, and a change to one is a change to a requirement.
 
 ## Who does what
 
