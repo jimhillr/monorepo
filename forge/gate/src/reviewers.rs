@@ -174,7 +174,7 @@ mod tests {
         assert!(infra.contains("credential-reviewer"));
         assert!(infra.contains("product-reviewer"));
         let ci = r.required_roles(&[".github/workflows/x.yml"]);
-        assert!(ci.contains("critical-reviewer"));
+        assert!(ci.contains("change-reviewer"));
     }
 
     #[test]

@@ -30,7 +30,7 @@ gate_writes_per_hour = 20
 name = "Jim"
 roles = [
   "credential-reviewer",
-  "critical-reviewer",
+  "change-reviewer",
   "cost-reviewer",
   "threat-reviewer",
   "technical-platform-reviewer",
@@ -55,7 +55,7 @@ paths = [
 ]
 
 [[rule]]
-role = "critical-reviewer"
+role = "change-reviewer"
 paths = [
   ".github/**",
   ".agents/**",
