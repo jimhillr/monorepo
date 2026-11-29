@@ -41,13 +41,13 @@ table differs from the file, so edit the TOML, never the tables.
 | Eval coverage | Each push to `main` and nightly | not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other |
 | Eval triage | Daily | triage couldn't file the issues for requirements that aren't green |
 
-### Threats
+### Risk
 
 | Area | Runs | Red means |
 | --- | --- | --- |
-| Threats: CodeQL | Push to `main`, weekly | the scan itself failed; alerts show in the Security tab, not on the badge |
-| Threats: advisories | Daily | the audit itself failed. Advisories are warnings for now, so read the log even when it is green |
-| Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
+| Risk: CodeQL | Push to `main`, weekly | the scan itself failed; alerts show in the Security tab, not on the badge |
+| Risk: advisories | Daily | the audit itself failed. Advisories are warnings for now, so read the log even when it is green |
+| Risk: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Secrets and free tiers | Weekly | gitleaks found a secret in history, a service reached its free-tier budget, or the live threat check found a deployment that doesn't match its threat model |
 
 ### Review

@@ -19,7 +19,7 @@ pub struct RepoHealth {
     pub domain: Vec<Domain>,
 }
 
-/// A group of checks, such as "Build and deploy" or "Threats".
+/// A group of checks, such as "Build and deploy" or "Risk".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Domain {
@@ -63,7 +63,7 @@ impl RepoHealth {
 }
 
 /// The page anchor for a domain or row name: lower case, with each run of
-/// other characters as one `-` (`Threats: CodeQL` is `threats-codeql`).
+/// other characters as one `-` (`Risk: CodeQL` is `risk-codeql`).
 pub fn anchor(name: &str) -> String {
     let mut out = String::new();
     for c in name.chars() {
@@ -82,7 +82,7 @@ mod tests {
 
     #[test]
     fn anchors_are_slugs() {
-        assert_eq!(anchor("Threats: CodeQL"), "threats-codeql");
+        assert_eq!(anchor("Risk: CodeQL"), "risk-codeql");
         assert_eq!(anchor("Main CI/CD"), "main-ci-cd");
         assert_eq!(anchor("tofu_state"), "tofu-state");
         assert_eq!(anchor("Build and deploy"), "build-and-deploy");

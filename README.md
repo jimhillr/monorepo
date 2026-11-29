@@ -40,15 +40,15 @@ How much of the code is tested and how many requirements are met in production.
 | Eval coverage | [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badge.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json) | Each push to `main` and nightly | Share of every project's requirements met on production evidence, mean over all projects (a project with no requirements counts as 0%), with `must` requirements shown separately. Under 80% of musts met is a warning ([evals.md](standards/docs/evals.md#eval-coverage)) |
 | Eval triage | [![Evals triage](https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml) | Daily | Files a `FIX` or `TODO` issue for each requirement that is not green and has no open issue, on the `evals-triage` branch for PR triage to open ([evals.md](standards/docs/evals.md#triage)) |
 
-### Threats
+### Risk
 
 Code scanning, dependency advisories, leaked secrets and free-tier limits.
 
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
-| Threats: CodeQL | [![CodeQL](https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml/badge.svg?branch=main)](https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml?query=branch%3Amain) | Push to `main`, weekly | CodeQL for JavaScript/TypeScript and Actions, plus the weekly Rust scan (decision 0008) |
-| Threats: advisories | [![Dependency audit](https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml) | Daily | cargo-deny and `npm audit` over every lockfile (SEC-003, SEC-004). Warnings only for now, so read the log for advisories |
-| Threats: Dependabot | [![Dependabot](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates) | Dependabot's schedule | Dependabot's update runs (a red run means a manifest it can't update) |
+| Risk: CodeQL | [![CodeQL](https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml/badge.svg?branch=main)](https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml?query=branch%3Amain) | Push to `main`, weekly | CodeQL for JavaScript/TypeScript and Actions, plus the weekly Rust scan (decision 0008) |
+| Risk: advisories | [![Dependency audit](https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml) | Daily | cargo-deny and `npm audit` over every lockfile (SEC-003, SEC-004). Warnings only for now, so read the log for advisories |
+| Risk: Dependabot | [![Dependabot](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates) | Dependabot's schedule | Dependabot's update runs (a red run means a manifest it can't update) |
 | Secrets and free tiers | [![Free tier usage](https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml) | Weekly | gitleaks over the full git history (SEC-001), usage against every free-tier limit, and the live threat check |
 
 ### Review

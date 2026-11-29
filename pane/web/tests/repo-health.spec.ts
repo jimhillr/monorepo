@@ -32,7 +32,7 @@ const REPO_HEALTH = {
       ],
     },
     {
-      name: 'Threats',
+      name: 'Risk',
       summary: 'Scans and secrets.',
       row: [
         {
@@ -65,7 +65,7 @@ test('Today opens with the README badges by domain @req:PANE-014', async ({ page
   await expect(summary.getByRole('heading', { name: /Repo health/ })).toContainText('3 checks');
   const domains = summary.getByTestId('health-domain');
   await expect(domains).toHaveCount(2);
-  await expect(domains.nth(1)).toContainText('Threats');
+  await expect(domains.nth(1)).toContainText('Risk');
   await expect(domains.nth(1).getByRole('img')).toHaveCount(2);
   await expect(domains.nth(0).getByRole('link', { name: 'Main CI/CD' })).toHaveAttribute(
     'href',

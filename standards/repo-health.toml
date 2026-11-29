@@ -119,11 +119,11 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml
 link = "https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml"
 
 [[domain]]
-name = "Threats"
+name = "Risk"
 summary = "Code scanning, dependency advisories, leaked secrets and free-tier limits."
 
 [[domain.row]]
-area = "Threats: CodeQL"
+area = "Risk: CodeQL"
 runs = "Push to `main`, weekly"
 checks = "CodeQL for JavaScript/TypeScript and Actions, plus the weekly Rust scan (decision 0008)"
 red = "the scan itself failed; alerts show in the Security tab, not on the badge"
@@ -133,7 +133,7 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml/b
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-codeql.yml?query=branch%3Amain"
 
 [[domain.row]]
-area = "Threats: advisories"
+area = "Risk: advisories"
 runs = "Daily"
 checks = "cargo-deny and `npm audit` over every lockfile (SEC-003, SEC-004). Warnings only for now, so read the log for advisories"
 red = "the audit itself failed. Advisories are warnings for now, so read the log even when it is green"
@@ -143,7 +143,7 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-a
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-dependency-audit.yml"
 
 [[domain.row]]
-area = "Threats: Dependabot"
+area = "Risk: Dependabot"
 runs = "Dependabot's schedule"
 checks = "Dependabot's update runs (a red run means a manifest it can't update)"
 red = "Dependabot couldn't update a manifest"
