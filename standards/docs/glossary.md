@@ -464,8 +464,8 @@ source holds the full rule. Terms are in alphabetical order.
 - **Means:** a place for one vendor behind a port. Every vendor
   dependency (one job an outside vendor does for us) is designed with
   three: **SaaS A**, **SaaS B** and **self-hosted**. A seat is `named`,
-  `designed`, `ready` or `on`, and is turned on or off by a switch in a
-  management app.
+  `designed`, `ready` or `on`, and is turned on or off by a switch in pane,
+  for every plane and product.
 - **Not:** an approval: a vendor named in a seat still needs Jim's
   sign-off. Not a "primary" or a "standby" either: seats that are on run
   in parallel.

@@ -20,7 +20,7 @@ In the plan or decision that adds it, fill in a register row: the owning domain,
 
 ### Turn a seat on or off
 
-Not built yet. It will be a switch on pane's Vendors page for the dev and shared planes, and in a product's management app for that product, with `chores vendors set` as the way in when pane is down. Until then a seat changes through a normal change in the owning project.
+Not built yet. It will be a switch on pane's Vendors page, for every plane and product, with `chores vendors set` as the way in when pane is down. Until then a seat changes through a normal change in the owning project.
 
 ### Find out how long something may be down
 

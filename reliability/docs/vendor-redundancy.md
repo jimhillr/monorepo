@@ -15,7 +15,7 @@ It is aspirational. Every dependency is **designed** for three seats; how far ea
 | **Adapter** | The code and IaC that connect one vendor to the port. |
 | **Seat** | A place for one vendor behind a port. Every dependency has three: **SaaS A**, **SaaS B** and **self-hosted**. |
 | **Seat state** | How far a seat is built: `named`, `designed`, `ready` or `on` (see REL-104). |
-| **Switch** | The setting, changed in a management app and never in git, that turns a `ready` seat on or an `on` seat off. |
+| **Switch** | The setting, changed in pane and never in git, that turns a `ready` seat on or an `on` seat off. |
 | **Shape** | How the seats of one dependency run in parallel (see REL-105). |
 
 ## Rules
@@ -68,11 +68,11 @@ Each row in the register also says:
 
 "In parallel" does not mean two writers. A system of record has one writer at a time, and the second shape is how it still runs on every seat.
 
-### REL-106 Seats are switched in the management app
+### REL-106 Seats are switched in pane
 
-- **Where.** Pane is the management app for the dev plane, and it holds the switches for dev-plane and shared-plane dependencies on a Vendors page. A product's own dependencies are switched in that product's management app (decision 0018, and products are separate companies). Pane may show a product's seats read-only.
+- **Where.** Pane holds every switch, on one Vendors page: the dev plane's, the shared plane's and each product's (Jim, 2026-11-29, decision card: "Accept, all switches in pane"). Vendors are an engineering choice, so they are Jim's to switch as developer, not an app manager's. When a product moves to its own company, its switches move to its own management app with it.
 - **No git change.** Turning a seat on or off is a setting, like a mode in decision 0018. The page keeps a history of who changed what and when.
-- **Each service holds its own switch state.** The owning service stores which seats are on and exposes an authenticated admin endpoint. Pane only calls it. There is no shared switch service, which would be a new shared-plane service and a single thing everything depends on. A product service never calls pane at runtime ([planes rule 4](../../standards/docs/planes.md)).
+- **Each service holds its own switch state.** The owning service, a product's included, stores which seats are on and exposes an authenticated admin endpoint. Pane only calls it, which is the dev plane calling into another plane and is allowed. There is no shared switch service, which would be a new shared-plane service and a single thing everything depends on. A product service never calls pane at runtime, so a product keeps running on its last switch state when pane is down ([planes rule 4](../../standards/docs/planes.md)).
 - **Guards.** The switch refuses to turn on a seat that isn't `ready`, and refuses to turn off the last seat that is on. Turning on a seat that costs money shows its monthly price and cap and needs Jim.
 - **Health is separate from the switch.** The switch says a seat may be used. Health says it is being used now. A seat that fails its checks is skipped on its own and used again when it recovers, the way the gate coordinator treats a forge as down after 3 failures in 5 minutes.
 - **A way in when pane is down.** `chores vendors set` calls the same admin endpoints, so a Cloudflare outage that takes pane with it doesn't remove the switch.

@@ -1,11 +1,11 @@
 # 0002. Two SaaS seats and one self-hosted seat for every vendor dependency
 
-- Status: Proposed. Jim asked for the standard (2026-11-29 19:18 UTC, quoted below); this record is the first written form of it and waits for his review.
+- Status: Accepted (Jim, 2026-11-29 19:34 UTC, chose "Accept, all switches in pane" on the decision card "Accept the two SaaS plus one self-hosted vendor standard (reliability decision 0002)?")
 - Date: 2026-11-29
 - Deciders: Jim
 - Number: project-local
 - Standard: [vendor-redundancy.md](../vendor-redundancy.md). Register: [vendors.md](../vendors.md). Plan: [vendor seats and uptime](../plans/2026-11-vendor-seats-and-uptime.md)
-- Builds on: the forge's [two forges, no primary](../../../forge/docs/plans/2026-11-two-forges-no-primary.md), [forge decision 0002](../../../forge/docs/decisions/0002-hosting-direction-flux-oxide.md) (Flux now, Oxide later), [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md) (settings changed in a management app, not git)
+- Builds on: the forge's [two forges, no primary](../../../forge/docs/plans/2026-11-two-forges-no-primary.md), [forge decision 0002](../../../forge/docs/decisions/0002-hosting-direction-flux-oxide.md) (Flux now, Oxide later), [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md) (settings changed in an app, not git)
 
 ## Context
 
@@ -17,7 +17,7 @@ The exercise was the forge. One account suspension on 2026-11-28 stopped all wor
 
 1. **Every vendor dependency is designed for three seats:** SaaS A, SaaS B at a different company, and a self-hosted option, behind one port. The rules are REL-101 to REL-113.
 2. **Seats run in parallel in one of three shapes** taken from the forge design: all serve, one decides and all carry, or accept any. A system of record still has one writer.
-3. **Seats are switched on and off in a management app, without a git change.** Pane holds the switches for the dev and shared planes. A product's management app holds its own. Each owning service keeps its own switch state, and pane only calls it, so there is no new shared service and no product calls pane.
+3. **Seats are switched on and off in pane, without a git change.** Pane holds every switch, for the dev plane, the shared plane and each product (Jim chose this over a switch in each product's management app). Each owning service keeps its own switch state and pane only calls it, so there is no new shared service, no product calls pane at runtime, and a product keeps its last state when pane is down.
 4. **Cost decides what is on.** A second SaaS seat is on when it is free or buys headroom. The self-hosted seat is designed, priced and off, with written triggers for turning it on.
 5. **How far each seat is built follows the reliability class** (REL-111). Class C dependencies only name their seats.
 6. **No secret and no end-user data on hardware we don't control**, so some self-hosted seats wait for our own nodes (REL-110).
@@ -50,4 +50,5 @@ Designing seats costs build effort only. What turning them on costs is in the ta
 - The lowest common feature set. Using only what every seat can do means giving up some vendor features, or accepting their loss on a switch.
 - It adds vendors, against "fewest vendors". The standard limits that to two SaaS per job and prefers vendors we already use.
 - Seats don't protect us from our own mistakes, which reach every seat. Seat-by-seat rollout (REL-206) is the answer, and it is deploy's to build.
+- Every product's vendor switches are in pane, the dev plane's management app. That is simplest while Jim runs everything, and it is one more thing to move when a product becomes its own company.
 - Some single points stay: the DNS name's registration, the gate coordinator's one serializer, and Jim.
