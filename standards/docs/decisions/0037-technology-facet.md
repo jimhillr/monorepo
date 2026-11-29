@@ -52,127 +52,123 @@ What is one technology value?
    Rust, and a Rust Worker and a Rust CLI have little in common for
    performance or risk.
 2. **A host** (Cloudflare Workers, Pages, GitHub Actions). Close, but a
-   library has no host, and the rules for a Dioxus wasm app differ from
-   those for a plain static page on the same host.
-3. **Any radar blip** (Rust, Tokio, anyhow, Clap, Dioxus...). Too fine: 78
-   values, most of which change no domain rule (anyhow has no security or
-   performance profile of its own).
-4. **A runtime: a radar blip marked as a technology the domains write
-   rules for** (recommended). A small, closed set, about a dozen, each the
-   answer to "what runs this code, and where": a Cloudflare Worker, a
-   Cloudflare Pages static site, a Dioxus wasm app in the browser, a Rust
-   command-line binary, a Rust library crate, a GitHub Actions workflow,
-   OpenTofu, D1, R2, a native or game binary (Bevy). A project lists
-   every one it uses, since a project is often a Worker plus a Dioxus app
-   plus D1.
+   library has no host.
+3. **A runtime**: a hand-picked dozen blips (Worker, Pages, Dioxus web,
+   D1, Rust CLI...). Small, but someone has to keep the list and decide
+   what belongs on it.
+4. **Every radar blip** (chosen). All 78 today: languages, frameworks,
+   crates, tools, hosts and vendors. The most precise, and the radar
+   already exists, so there is no second list to keep.
+
+Jim, 2026-11-29: "Lets use all the tech radar stuff. It's a lot but that's
+okay."
 
 ## Decision
 
 Option 4. **Technology** is the fourth facet: what a project (or a part of
-one) is built on and where it runs. Its values are **runtimes**, which are
-radar blips with `"runtime": true`.
+one) is built on and where it runs. Its values are the **tech radar
+blips**, all of them. The size is handled by never maintaining anything
+by hand: a project's technologies are detected from its files, and the
+table of rules by technology is generated.
 
-### 1. The values live in the radar
+### 1. The values are the radar
 
-`radar.json` gets a `runtime` field (default false) and a short `id` on
-each runtime blip, so the id never changes when the display name does.
-The starting set (ids are what projects write):
+Each blip in `radar.json` gets a short, stable `id` (`rust`, `dioxus`,
+`tokio`, `clap`, `cloudflare-workers`, `cloudflare-d1`, `github-actions`,
+`opentofu`, `posthog`...), so the id never changes when the display name
+does. Blips for techniques and policies (decision records, one file per
+issue, free tiers only) are values too; they apply to every project and
+are rarely detected, which is fine.
 
-| Id | Blip | Domains that write rules for it |
-| --- | --- | --- |
-| `worker` | Cloudflare Workers | risk, performance, cost, secrets, operate |
-| `pages` | Cloudflare Pages (static files) | web, risk, performance, cost |
-| `dioxus-web` | Dioxus compiled to wasm, in the browser | web, performance, quality |
-| `d1` | Cloudflare D1 | risk, cost, performance, data |
-| `r2` | Cloudflare R2 | risk, cost |
-| `rust-cli` | Rust command-line binary (Clap) | quality, performance, risk |
-| `rust-lib` | Rust library crate | quality, risk (dependencies) |
-| `actions` | GitHub Actions workflow | risk, secrets, cost, forge |
-| `gitlab-ci` | GitLab CI job | risk, secrets, cost, forge (needs its radar blip first) |
-| `opentofu` | OpenTofu with terrars | secrets, risk, cost |
-| `native` | Native or game binary (Bevy, desktop, mobile) | performance, quality |
-| `typescript` | TypeScript and Node.js (exceptions only) | quality, risk |
+Adding, renaming or dropping a technology is a radar change and follows
+the radar's existing rule: the same PR updates `radar.json`. A project
+using an Assess or Hold blip is a finding (TECH-002).
 
-Adding, renaming or dropping a runtime is a radar change, so it follows
-the radar's existing rule: the same PR updates `radar.json`. Only Adopt
-and Trial blips can be runtimes a project uses; using an Assess or Hold
-runtime is a finding.
+### 2. Detected, not declared
 
-### 2. Projects declare it in `docs/project.toml`
+Nobody types a list of 78 possible values into each project. Instead the
+radar's detectors find them:
 
-Next to `plane` and `kind`:
+- **Crates and npm packages.** Every blip that is a crate or package gets a
+  `crates = ["tokio"]` or `npm = ["typescript"]` key. A new
+  `chores technology` command reads each project's `Cargo.toml` and
+  `package.json` dependencies and maps them to blips. Most technology blips
+  are crates, so this covers most of the radar with one generic rule
+  instead of one detector each.
+- **Hosts, vendors and tools.** These reuse `detectors.toml`, which already
+  maps files (a `wrangler.toml`, a D1 binding, a workflow, a vendor host) to
+  vendor blips for the cost check. Each detector gets the blip `id` it
+  implies, and the few tools with no detector yet (mise, lefthook, Marp,
+  Playwright) get one by file name (`mise.toml`, `lefthook.yml`, a Marp
+  front matter line, a Playwright config).
+- **The result is generated.** `chores technology` writes each project's
+  list to `docs/technology.json` (generated, like the radar tables; never
+  edited by hand) and the audit fails if it is stale, the same way the
+  radar tables are checked today. Generating it in CI rather than
+  committing it is also possible; committing it makes a project's
+  technologies readable without running anything and shows a change in
+  the diff, so a PR that adds a technology says so.
+- **A part says its own.** The list is per project and per part (a
+  `web/` or `worker/` folder with its own `Cargo.toml`), since detection
+  already works per manifest.
+- **Overrides only for what files can't show.** `docs/project.toml` may
+  carry `technology.extra = [...]` and `technology.not = [...]`, each with a
+  one-line reason, for the rare miss. That is the only hand-kept part.
 
-```toml
-plane = "product"
-kind = "service"
-technology = ["worker", "dioxus-web", "d1"]
-```
+The radar's `exemplars` then come from the same scan: `chores technology`
+can list every project using each blip, so exemplars stop drifting and the
+radar page can show "used by" counts.
 
-It is a list, unlike plane and kind, because a project usually has
-several. A part of a project that differs (a `web/` folder, a `worker/`
-folder) can say its own in its own `project.toml`, the same way parts say
-their own kind.
-
-The declaration is checked against what the project's files show:
-`detectors.toml` gets a `runtime` key on each detector (a `wrangler.toml`
-with `main` means `worker`, `pages_build_output_dir` means `pages`,
-`[[d1_databases]]` means `d1`, a `[[bin]]` with Clap means `rust-cli`, a
-`.github/workflows/<project>*.yml` means `actions`, and so on). A new
-`chores technology` command (Rust, in the existing `chores` admin CLI)
-fails a project whose files show a runtime its `project.toml` doesn't
-list, or that lists one nothing in its files shows (TECH-001), or that
-lists a runtime that isn't Adopt or Trial (TECH-002). Declared and
-checked, rather than only detected, so a person reading `project.toml`
-sees the answer, and the check stops it from going stale.
-
-### 3. Domain rules say which runtimes they apply to
+### 3. Domain rules say which technologies they apply to
 
 A domain keeps owning its rules in its own folder (the domain-owned docs
-rule). What changes is that a rule that only holds for some runtimes says
-so, instead of burying "for Workers" in prose:
+rule). A rule that only holds for some technologies says so, instead of
+burying "for Workers" in prose:
 
-- In Markdown standards, a rule heading or table row gets an `Applies to:`
-  line with runtime ids, for example `PERF-101 Worker CPU p99 <= 5 ms.
-  Applies to: worker.`
+- In Markdown standards, a rule gets an `Applies to:` line with blip ids,
+  for example `PERF-101 Worker CPU p99 <= 5 ms. Applies to:
+  cloudflare-workers.`
 - In TOML budgets and checks (`docs/performance.toml`,
   `docs/threat.toml`, `limits.toml`), a table or key may carry
-  `runtime = "worker"`.
-- A rule with no `Applies to:` holds for every runtime.
+  `technology = "cloudflare-workers"`.
+- A rule with no `Applies to:` holds for every project.
 
-This gives a **domain by runtime matrix**: every cell is the set of rules
-a domain holds a runtime to. `chores technology matrix` prints it from
-those markers, and `tech-radar.md` gets a generated "Rules by runtime"
-section that links each runtime to its rules in every domain. An empty
-cell that should not be empty (a `worker` with no risk rules) is a
-finding for that domain, and becomes an issue file in the domain's
-`issues/`, the same continuous loop as evals and quality.
+This gives a **domain by technology matrix**, generated by
+`chores technology matrix` from those markers and shown as a "Rules by
+technology" section in `tech-radar.md`. With 78 blips and a dozen domains
+most cells are empty, and that is expected: anyhow has no performance
+rules of its own. An empty cell is a finding only where the blip is a
+host, runtime or data store (its radar quadrant is Platforms, or it is a
+vendor) and the domain is risk, performance, cost or secrets. Those
+findings become issue files in the domain's `issues/`, the same
+continuous loop as evals and quality.
 
-So "what must this project meet?" is answered mechanically: the rules of
-every domain that apply to any runtime in its `technology` list, filtered
-by its plane and kind where a rule says so.
+So "what must this project meet?" is answered mechanically: every rule
+whose `Applies to:` names a technology in the project's generated list,
+plus every rule with none, filtered by plane and kind where a rule says
+so.
 
 ### 4. Agent actors
 
-No actor per runtime. Twelve more lenses would split the credits thin and
+No actor per technology: 78 lenses would split the credits thin and
 duplicate the domain actors. Instead:
 
 - **Domain actors use it.** When a domain actor (risk, performance, cost,
   web, secrets, operate) picks a target, it reads the target's
-  `technology` list and runs only that runtime's cell of its rules. That
-  makes each run shorter and the findings sharper, and it can pick
-  "longest unchecked (project, runtime)" rather than only "longest
-  unchecked project".
+  `docs/technology.json` and checks only the rules that apply, and it can
+  pick "longest unchecked (project, technology)" rather than only
+  "longest unchecked project".
 - **One `technology` actor**, `lens = "technology"`, scope `all`, owns the
-  facet itself: projects whose declarations drift from their files, use
-  of Assess or Hold runtimes, empty matrix cells, versions behind the
-  radar (Dioxus 0.6 against 0.7, for example), and exemplars that no
-  longer use their blip. It runs a new `tech-drift` audit from the audit
-  catalog. It counts as dev-plane work, not product work, under the
-  product share rule.
+  facet: Assess or Hold blips in use, empty cells that should not be
+  empty, versions behind the radar (Dioxus 0.6 against 0.7, for example),
+  dependencies no blip covers (a candidate new blip, proposed as a radar
+  change), and overrides whose reasons no longer hold. It runs a new
+  `tech-drift` audit from the audit catalog. It counts as dev-plane work,
+  not product work, under the product share rule.
 
-`actors.toml` gains `"technology"` as a lens and a `runtime` scope value
-(for example `scope = { runtime = "worker" }`), so a later actor can be
-pointed at one runtime if a cell needs a focused push.
+`actors.toml` gains `"technology"` as a lens and a `technology` scope
+value (for example `scope = { technology = "cloudflare-workers" }`), so a
+later actor can be pointed at one blip if a cell needs a focused push.
 
 ### 5. Reviewer roles
 
@@ -180,31 +176,29 @@ No new reviewer roles. Decision 0019 says every role belongs to exactly
 one domain, and a technology is not a domain: a Worker's security is
 still the risk domain's call. Technology becomes a **scope**, beside the
 repo, a plane and a project, so a grant can read "Dana is
-`performance-reviewer` for `worker`" or "Sam is `risk-reviewer` for
-`actions`". A PR touches a runtime when it changes files in a project (or
-part) that lists it. Today every role is Jim and every grant is over the
-whole repo, so nothing changes for him; the scope is there for the day a
-second person knows Workers better than Rust CLIs.
+`performance-reviewer` for `cloudflare-workers`". A PR touches a
+technology when it changes files in a project (or part) whose generated
+list has it, or when it adds the technology. Today every role is Jim and
+every grant is over the whole repo, so nothing changes for him.
 
 ### 6. The glossary
 
-`glossary.md` gets **Technology** and **Runtime** entries (added in this
-PR). "Stack" is not used for this, since the glossary already uses
-"layer of the stack" for planes, and neither is "tier" or "platform".
+`glossary.md` gets a **Technology** entry (added in this PR). "Stack" is
+not used for this, since the glossary already uses "layer of the stack"
+for planes, and neither is "tier" or "platform".
 
 ## Consequences
 
-- Domain rules that already exist stay where they are; they gain
+- Upkeep stays near zero: adding a crate to a project adds its
+  technology without anyone writing it down, and adding a blip with a
+  `crates` key finds every project that uses it.
+- Domain rules that already exist stay where they are and gain
   `Applies to:` markers as their domains touch them. No big-bang rewrite.
-- `project.toml` gets one more field in every project. Projects that
-  don't have it yet go in their own `[pending]` table, as other fields do,
-  and the baseline only shrinks.
-- The radar becomes the one list of what we build on, and each entry
-  links to what every domain asks of it, which also makes it the place a
-  new project looks first.
-- Adding a runtime (say, Durable Objects) now means asking each domain
-  what it requires, which is a little more work up front and the point of
-  the facet.
+- The radar becomes the one list of what we build on, with who uses each
+  entry and what every domain asks of it.
+- A dependency that no blip covers is visible for the first time, which
+  will surface a backlog of small radar additions. That is the
+  `technology` actor's work, at its own pace.
 
 ## Cost
 
@@ -214,35 +208,35 @@ CI of the projects a change touches. No vendor, no service, $0.
 | | Now (about 25 projects) | 5x (about 125) | 100x (about 2,500) |
 | --- | --- | --- | --- |
 | Money | $0 | $0 | $0 |
-| CI time | `chores technology` reads each changed project's `project.toml` and tracked files: well under a second per project, inside existing CI jobs, so no new runner minutes | the same per change; only changed projects run | the same per change; the weekly whole-repo audit grows to tens of seconds, still inside GitHub's and GitLab's included minutes |
+| CI time | `chores technology` parses each changed project's manifests and scans its tracked files, as the cost check already does: about a second per project, inside existing jobs | the same per change; only changed projects run | the same per change; the weekly whole-repo audit grows to about a minute, still inside GitHub's and GitLab's included minutes |
 | Free-tier limits | none touched | none touched | none touched |
-| Claude Code credits (of $25 a month) | building it: about 3 small MRs (radar fields and detectors, `chores technology`, `Applies to:` markers for the first two domains), roughly one session each; then one `technology` actor run a week | the same build; more actor runs over more targets, which shortens domain runs that would otherwise re-derive the runtime | the matrix needs a person or agent per domain to keep cells full; the per-run saving grows with project count, so it should pay for itself in actor credits |
+| Claude Code credits (of $25 a month) | building it: about 3 small MRs (blip ids and `crates` keys, `chores technology` with the generated lists, `Applies to:` markers for performance and risk), roughly one session each; then one `technology` actor run a week | the same build; the generated lists make domain actor runs shorter | upkeep is still detection, not people; the matrix grows only as domains write rules, so cost tracks rule writing, not project count |
 
 ## Downsides
 
-- **The runtime list could grow into the blip list.** Guard: a blip becomes
-  a runtime only when at least one domain writes a rule that applies to
-  it and nothing else on the list.
-- **Detectors miss things,** so TECH-001 could fail a correct
-  declaration. Guard: a project can list a runtime with a one-line reason
-  under `[technology.reasons]`, which the check accepts.
-- **Rules split by runtime can drift apart** (a risk rule for `worker`
-  that should also hold for `pages`). The `technology` actor's
-  matrix review is where that gets caught.
+- **78 values is a lot to read.** Guard: the generated list is ordered by
+  quadrant, and the matrix hides blips with no rules in any domain.
+- **Detectors miss things or over-count** (a crate in `dev-dependencies`
+  only). Guard: dev-only dependencies are tagged as such in the list, and
+  `technology.extra` and `technology.not` with reasons cover the rest.
+- **Rules split by technology can drift apart** (a risk rule for
+  `cloudflare-workers` that should also hold for `cloudflare-pages`). The
+  `technology` actor's matrix review is where that gets caught.
 
 ## Rollout
 
-1. Radar: `runtime` and `id` fields on the runtime blips, a GitLab CI
-   blip, and `runtime` keys on detectors (standards).
-2. `chores technology` (check, matrix), TECH-001 and TECH-002 in the
-   audit, `technology` in every project's `project.toml` or its
-   `[pending]` table.
+1. Radar: an `id` on every blip, `crates` and `npm` keys on the blips that
+   are packages, and blip ids on detectors (standards).
+2. `chores technology` (scan, matrix), the generated
+   `docs/technology.json` in every project, TECH-001 (stale list) and
+   TECH-002 (Assess or Hold in use) in the audit, and exemplars generated
+   from the scan.
 3. `Applies to:` markers in the performance and risk standards first,
    since those are the two Jim named, then the generated "Rules by
-   runtime" section in `tech-radar.md`.
-4. The `technology` actor, the `tech-drift` audit and the runtime scope in
-   `actors.toml`; the technology scope in `standards/reviewers.toml` when
-   review roles phase 2 builds it.
+   technology" section in `tech-radar.md`.
+4. The `technology` actor, the `tech-drift` audit and the technology
+   scope in `actors.toml`; the technology scope in
+   `standards/reviewers.toml` when review roles phase 2 builds it.
 
 Each step becomes an issue file in `standards/issues/` when this record is
 accepted.
