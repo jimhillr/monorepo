@@ -9,7 +9,8 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 - **Home page**: "Blue Eel" title, "Writing made simple!" subtitle, Begin button
 - **Practice menu**: the ☰ button at the top left opens Letter Practice,
   Word Practice and Capital Practice, as the live app's left menu does
-  (it has no capitals)
+  (it has no capitals). Its foot shows the app's version (`Cargo.toml`'s)
+  and "© 2020", as the live app's does
 - **Settings panel**: the ⋮ button at the top right opens Student (the
   learner's name), Sequence (the letters or words to practise) and
   Technique, as on the live app (`src/settings.rs`,
@@ -21,6 +22,10 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 - **Progress tracking**: Letter sequences matching the original app, with retry and stabilize logic
 - **Levels**: a level ends once every batch is open and every expression in it is stable (traced right first time `STABILIZE_COUNT` times). A level finished with Tracing starts again with Pattern, then with Freeform (`Technique::next`, as on the live app, whose step from Pattern to Freeform never runs because of a bug); only after Freeform does "Go" open the next level, back with Tracing: the word level after letters, the capital letter level after words, and the congratulations page after capitals
 - **Congratulations page**: Shown when all expressions are mastered
+- **Wrong page**: any other address, such as a mistyped or old link, shows
+  the live app's "Sorry, you appear to have turned to the wrong page...
+  (404)" with a sad face and Go back, which goes home
+  (`src/pages/not_found.rs`), instead of a blank page
 - **Each learner's progress**: the learner's name is typed as Student in the
   settings panel ("Standard" when blank, as in the live app), and `src/progress.rs` saves
   each level's progress under it in the browser's `localStorage` after every

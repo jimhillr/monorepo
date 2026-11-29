@@ -27,7 +27,7 @@
 ## Decisions Jim made on 2026-11-28
 
 - He sent the appeal at about 15:30 UTC.
-- Hard write budgets per host and agent account: at most 5 threads touching a host at once, 20 new PRs a day and 150 writes an hour, with a full stop on any rate-limit response. The hourly credit-window task is disabled.
+- Hard write budgets per host and agent account: at most 5 threads touching a host at once, 20 new PRs a day (30 on GitLab since 2026-11-29) and 150 writes an hour, with a full stop on any rate-limit response. The hourly credit-window task is disabled.
 - Auto-approval moves to a GitHub App. No second machine account, because GitHub allows only one free machine account per person.
 - GitLab.com becomes the warm standby mirror.
 - No Azure and no AWS.

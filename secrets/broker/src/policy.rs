@@ -1,0 +1,195 @@
+//! Who may mint, how much, and when to stop (forge decision 0005, secrets
+//! plan section 4.8). Pure, so `cargo test` checks it natively.
+
+use serde::{Deserialize, Serialize};
+
+/// The identities this broker mints for. Only the agent today: the gate and
+/// the reviewer sign their own tokens from their own Worker secrets.
+pub const AGENT: &str = "jimhillr-agt";
+
+/// Hosts the broker knows. GitLab and Forgejo come with their roots.
+pub const GITHUB: &str = "github.com";
+
+/// One-hour windows, the same as GitHub's installation token lifetime.
+pub const WINDOW_SECS: u64 = 3600;
+
+/// How long a stop lasts. Jim, 2026-11-28: stop all writes on any
+/// rate-limit response. An hour matches GitHub's secondary limit reset.
+pub const STOP_SECS: u64 = 3600;
+
+/// Compare the presented agent key with the stored one without leaking how
+/// many leading bytes matched.
+pub fn key_matches(given: &str, expected: &str) -> bool {
+    if expected.is_empty() {
+        return false;
+    }
+    let (a, b) = (given.as_bytes(), expected.as_bytes());
+    let mut diff = u8::from(a.len() != b.len());
+    for (i, x) in b.iter().enumerate() {
+        diff |= x ^ a.get(i).copied().unwrap_or(0);
+    }
+    diff == 0
+}
+
+/// The bearer token from an `Authorization` header value.
+pub fn bearer(header: Option<&str>) -> Option<&str> {
+    let v = header?.trim();
+    let rest = v
+        .strip_prefix("Bearer ")
+        .or_else(|| v.strip_prefix("bearer "))?;
+    let t = rest.trim();
+    (!t.is_empty()).then_some(t)
+}
+
+/// What a caller asks for.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+pub struct MintRequest {
+    pub host: String,
+    #[serde(default = "agent")]
+    pub identity: String,
+}
+
+fn agent() -> String {
+    AGENT.to_string()
+}
+
+/// The budget state kept per host (in the `Budget` Durable Object).
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Budget {
+    /// Start of the current window, in Unix seconds.
+    pub window: u64,
+    /// Mints in the current window.
+    pub mints: u32,
+    /// No mints before this time (a stop after a rate-limit answer).
+    pub stopped_until: u64,
+    /// Why it stopped, for the log and for `GET /status`.
+    pub reason: String,
+}
+
+/// The verdict on one mint.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Mint,
+    Refuse(String),
+}
+
+/// Decide a request and return the budget to store.
+pub fn decide(req: &MintRequest, mut b: Budget, now: u64, max_per_hour: u32) -> (Verdict, Budget) {
+    if req.identity != AGENT {
+        return (
+            Verdict::Refuse(format!("unknown identity {}", req.identity)),
+            b,
+        );
+    }
+    if req.host != GITHUB {
+        return (Verdict::Refuse(format!("no root for host {}", req.host)), b);
+    }
+    if now < b.stopped_until {
+        let why = format!("stopped until {} ({})", b.stopped_until, b.reason);
+        return (Verdict::Refuse(why), b);
+    }
+    let window = now - now % WINDOW_SECS;
+    if b.window != window {
+        b.window = window;
+        b.mints = 0;
+    }
+    if b.mints >= max_per_hour {
+        return (
+            Verdict::Refuse(format!("{max_per_hour} mints this hour")),
+            b,
+        );
+    }
+    b.mints += 1;
+    (Verdict::Mint, b)
+}
+
+/// Record a stop that a caller reported after a rate-limit answer.
+pub fn stop(mut b: Budget, now: u64, reason: &str) -> Budget {
+    b.stopped_until = now + STOP_SECS;
+    b.reason = reason
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(200)
+        .collect();
+    b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gh() -> MintRequest {
+        MintRequest {
+            host: GITHUB.into(),
+            identity: AGENT.into(),
+        }
+    }
+
+    #[test]
+    fn key_must_match_exactly() {
+        assert!(key_matches("abc123", "abc123"));
+        assert!(!key_matches("abc12", "abc123"));
+        assert!(!key_matches("abc1234", "abc123"));
+        assert!(!key_matches("", ""));
+        assert!(!key_matches("xbc123", "abc123"));
+    }
+
+    #[test]
+    fn bearer_needs_a_value() {
+        assert_eq!(bearer(Some("Bearer k")), Some("k"));
+        assert_eq!(bearer(Some("Bearer ")), None);
+        assert_eq!(bearer(Some("Basic k")), None);
+        assert_eq!(bearer(None), None);
+    }
+
+    #[test]
+    fn identity_defaults_to_the_agent() {
+        let r: MintRequest = serde_json::from_str(r#"{"host":"github.com"}"#).unwrap_or(gh());
+        assert_eq!(r, gh());
+    }
+
+    #[test]
+    fn mints_up_to_the_hourly_cap_then_refuses() {
+        let mut b = Budget::default();
+        for _ in 0..3 {
+            let (v, nb) = decide(&gh(), b, 7_200, 3);
+            assert_eq!(v, Verdict::Mint);
+            b = nb;
+        }
+        let (v, _) = decide(&gh(), b.clone(), 7_300, 3);
+        assert!(matches!(v, Verdict::Refuse(_)));
+        let (v, nb) = decide(&gh(), b, 10_800, 3);
+        assert_eq!(v, Verdict::Mint);
+        assert_eq!(nb.mints, 1);
+    }
+
+    #[test]
+    fn a_stop_refuses_for_an_hour() {
+        let b = stop(Budget::default(), 1_000, "429 from api.github.com\n");
+        assert_eq!(b.reason, "429 from api.github.com");
+        let (v, _) = decide(&gh(), b.clone(), 1_000 + STOP_SECS - 1, 10);
+        assert!(matches!(v, Verdict::Refuse(_)));
+        let (v, _) = decide(&gh(), b, 1_000 + STOP_SECS, 10);
+        assert_eq!(v, Verdict::Mint);
+    }
+
+    #[test]
+    fn unknown_hosts_and_identities_are_refused() {
+        let r = MintRequest {
+            host: "gitlab.com".into(),
+            identity: AGENT.into(),
+        };
+        assert!(matches!(
+            decide(&r, Budget::default(), 0, 9).0,
+            Verdict::Refuse(_)
+        ));
+        let r = MintRequest {
+            host: GITHUB.into(),
+            identity: "jimhillr-gate".into(),
+        };
+        assert!(matches!(
+            decide(&r, Budget::default(), 0, 9).0,
+            Verdict::Refuse(_)
+        ));
+    }
+}

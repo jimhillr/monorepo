@@ -126,6 +126,14 @@ repo, rather than in any one agent tool's settings.
   its free plan (Claude Code is the one paid service). Read
   [cost/AGENTS.md](cost/AGENTS.md) before adding a vendor, a service, a
   deploy or a cost.
+- **Agent commits are clearly an agent's (Jim, 2026-11-29).** On every
+  forge, the author and committer of every commit an agent makes is an
+  agent identity (the host's agent account, a project bot or the gate's
+  token, with `Claude <noreply@anthropic.com>` for local commits), never
+  Jim. Jim appears on agent work only in `Approved-by:` trailers, which
+  the gate writes into the squash commit (forge decision 0001 point 7).
+  Never set `user.name` or `user.email` to Jim's, and never commit or
+  merge with his token.
 - **No secrets in git or state, and a second approval for credentials
   (Jim, 2026-11-26).** No secret value is ever committed or put in
   OpenTofu state, not even encrypted, and agents never approve a
