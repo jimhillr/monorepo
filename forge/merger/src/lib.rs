@@ -17,9 +17,12 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod app;
+pub mod coord;
 pub mod decide;
 pub mod hub;
 
+#[cfg(target_arch = "wasm32")]
+mod coord_glue;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
 
@@ -334,7 +337,7 @@ mod glue {
             }
         };
         if api.hub.is_none() {
-            let hub = crate::github_glue::Hub::sign_in(&env, api.dry, GITHUB_CI_APP_ID).await;
+            let hub = crate::github_glue::Hub::sign_in(&env).await;
             if let Err(e) = &hub {
                 console_log!("github ci: sign-in failed: {e}");
             }
@@ -466,14 +469,6 @@ mod glue {
                 if approvals.is_empty() {
                     console_log!("!{}: wait (no standing human approval to record)", mr.iid);
                     return Ok(Outcome::Done);
-                }
-                // With GitHub landing too, both mains must match first, or
-                // the hosts would diverge (crate::github_glue).
-                if let Some(env) = api.env.as_ref().filter(|e| crate::github_glue::lands(e)) {
-                    let mut hub = crate::github_glue::Hub::new(env, api.dry).await?;
-                    if !hub.mains_match().await? {
-                        return Ok(Outcome::InFlight);
-                    }
                 }
                 let commits: Vec<Commit> = api
                     .get(&format!("merge_requests/{}/commits?per_page=100", mr.iid))
@@ -628,26 +623,15 @@ mod glue {
         Ok(())
     }
 
-    /// The GitHub side's cron (wrangler.toml), offset from GitLab's so each
-    /// run has its own 50 subrequests.
-    const GITHUB_CRON: &str = "2-57/5 * * * *";
+    /// The coordinator's cron (wrangler.toml): it reads one forge a minute,
+    /// in dry run beside the merger (`crate::coord_glue`).
+    const COORD_CRON: &str = "* * * * *";
 
     #[event(scheduled)]
     async fn scheduled(e: ScheduledEvent, env: Env, _c: ScheduleContext) {
-        if e.cron() == GITHUB_CRON {
-            if !crate::github_glue::enabled(&env) {
-                return;
-            }
-            // Its own dry-run switch, so GitHub starts dry while GitLab is live.
-            let dry = ["DRY_RUN", "GITHUB_DRY_RUN"]
-                .iter()
-                .any(|k| env.var(k).map(|v| v.to_string() != "0").unwrap_or(true));
-            let result = match crate::github_glue::Hub::new(&env, dry).await {
-                Ok(mut hub) => hub.run().await,
-                Err(e) => Err(e),
-            };
-            if let Err(e) = result {
-                console_log!("merger GitHub run failed: {e}");
+        if e.cron() == COORD_CRON {
+            if let Err(e) = crate::coord_glue::tick(&env).await {
+                console_log!("coordinator run failed: {e}");
             }
             return;
         }
@@ -668,6 +652,9 @@ mod glue {
             headers.set("Content-Type", "application/json")?;
             headers.set("Cache-Control", "no-store")?;
             return Ok(Response::ok(body)?.with_headers(headers));
+        }
+        if r.path() == "/v1/coordinator" {
+            return crate::coord_glue::state(&env).await;
         }
         Response::error("not found: the merger runs on its 5-minute cron", 404)
     }
