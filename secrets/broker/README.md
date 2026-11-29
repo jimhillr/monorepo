@@ -30,8 +30,8 @@ Sessions call it through `chores creds`, never by hand.
 ## Secrets
 
 Set by Jim in the dashboard only (Worker > Settings > Variables and Secrets,
-type Secret): `AGENT_KEY`, `GITHUB_APP_KEY` (the App's `.pem`) and
-`GITHUB_APP_ID` (not secret, but set beside the key so no MR is needed). Runbook:
+type Secret): `AGENT_KEY` and `GITHUB_APP_KEY` (the App's `.pem`). The App ID
+isn't secret, so it is a var in `wrangler.toml`. Runbook:
 [github-apps.md](../../forge/docs/runbooks/github-apps.md).
 
 ## Code
