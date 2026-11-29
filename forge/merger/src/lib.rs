@@ -156,10 +156,30 @@ mod glue {
         message: String,
     }
 
-    async fn one(api: &mut Api, mr: &Mr) -> Result<()> {
+    /// What one MR means for the rest of the run.
+    enum Outcome {
+        Done,
+        /// Approved and on its way (checks, gate or merge): don't rebase
+        /// another MR yet, or the fast-forward queue rebases twice.
+        InFlight,
+        /// Behind main; rebased only when nothing is in flight and it has a
+        /// standing human approval, one per run, so CI minutes go only to the
+        /// next MR that can merge.
+        Behind,
+    }
+
+    async fn notes(api: &mut Api, iid: u64) -> Result<Vec<Note>> {
+        api.get(&format!(
+            "merge_requests/{iid}/notes?per_page=100&sort=desc&order_by=created_at"
+        ))
+        .await
+    }
+
+    async fn one(api: &mut Api, mr: &Mr) -> Result<Outcome> {
         let mut mr = mr.clone();
         let mr = &mut mr;
         let mut seen: Option<(Vec<Note>, u64)> = None;
+        let mut flight = false;
         let action = match triage(mr) {
             Some(a) => a,
             None => 'look: {
@@ -176,8 +196,10 @@ mod glue {
                 }
                 let Some(p) = detail.head_pipeline else {
                     console_log!("!{}: no head pipeline", mr.iid);
-                    return Ok(());
+                    return Ok(Outcome::Done);
                 };
+                let notes = notes(api, mr.iid).await?;
+                let approved = !standing_approvals(&notes).is_empty();
                 let jobs: Vec<Job> = api
                     .get(&format!("pipelines/{}/jobs?per_page=100", p.id))
                     .await?;
@@ -188,15 +210,16 @@ mod glue {
                 let gate = jobs.iter().find(|j| j.name == GATE);
                 if !checks_ok && gate.is_some_and(|g| g.status != "success") {
                     console_log!("!{}: wait (checks not green yet)", mr.iid);
-                    return Ok(());
+                    return Ok(if approved {
+                        Outcome::InFlight
+                    } else {
+                        Outcome::Done
+                    });
                 }
-                let notes: Vec<Note> = api
-                    .get(&format!(
-                        "merge_requests/{}/notes?per_page=100&sort=desc&order_by=created_at",
-                        mr.iid
-                    ))
-                    .await?;
                 let action = decide(mr, gate, checks_ok, &notes);
+                if approved {
+                    flight = true;
+                }
                 if let Some(g) = gate {
                     seen = Some((notes, g.id));
                 }
@@ -205,14 +228,7 @@ mod glue {
         };
         match action {
             Action::Wait(why) => console_log!("!{}: wait ({why})", mr.iid),
-            Action::Rebase => {
-                api.write(
-                    Method::Put,
-                    &format!("merge_requests/{}/rebase", mr.iid),
-                    None,
-                )
-                .await?;
-            }
+            Action::Rebase => return Ok(Outcome::Behind),
             Action::RunGate { job, retry } => {
                 let verb = if retry { "retry" } else { "play" };
                 api.write(Method::Post, &format!("jobs/{job}/{verb}"), None)
@@ -227,7 +243,7 @@ mod glue {
                 let approvals = standing_approvals(&notes);
                 if approvals.is_empty() {
                     console_log!("!{}: wait (no standing human approval to record)", mr.iid);
-                    return Ok(());
+                    return Ok(Outcome::Done);
                 }
                 let trace = api.text(&format!("jobs/{gate_job}/trace")).await?;
                 let commits: Vec<Commit> = api
@@ -255,7 +271,11 @@ mod glue {
                 .await?;
             }
         }
-        Ok(())
+        Ok(if flight {
+            Outcome::InFlight
+        } else {
+            Outcome::Done
+        })
     }
 
     async fn run(env: &Env) -> Result<()> {
@@ -289,12 +309,40 @@ mod glue {
             let turn = (worker::Date::now().as_millis() / 300_000) as usize % rest;
             mrs[ready..].rotate_left(turn);
         }
+        let mut in_flight = false;
+        let mut behind: Vec<u64> = Vec::new();
         for mr in &mrs {
-            if let Err(e) = one(&mut api, mr).await {
-                console_log!("!{}: {e}", mr.iid);
-                if api.calls >= MAX_CALLS || e.to_string().contains("rate limited") {
+            match one(&mut api, mr).await {
+                Ok(Outcome::InFlight) => in_flight = true,
+                Ok(Outcome::Behind) => behind.push(mr.iid),
+                Ok(Outcome::Done) => {}
+                Err(e) => {
+                    console_log!("!{}: {e}", mr.iid);
+                    if api.calls >= MAX_CALLS || e.to_string().contains("rate limited") {
+                        break;
+                    }
+                }
+            }
+        }
+        // Fast-forward only: rebase just the next approved MR, and only when no
+        // other approved MR is already on its way, so each rebase's pipeline is
+        // for an MR that merges next.
+        behind.sort_unstable();
+        if in_flight {
+            console_log!("rebase waits: an approved MR is in flight");
+        } else {
+            for iid in behind {
+                if api.calls >= MAX_CALLS {
                     break;
                 }
+                let n = notes(&mut api, iid).await?;
+                if standing_approvals(&n).is_empty() {
+                    console_log!("!{iid}: behind main, waits for an approval before a rebase");
+                    continue;
+                }
+                api.write(Method::Put, &format!("merge_requests/{iid}/rebase"), None)
+                    .await?;
+                break;
             }
         }
         console_log!(
