@@ -1,8 +1,14 @@
+---
+added: 2026-11-28
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "forge / Phase 1"
+order: 10
+---
+
 # Phase 1: land the provider-agnostic security rules in the risk domain
 
-- Epic: forge
-- Phase: 1
-- Priority: high
 - Needs: GitHub back, or GitLab at unblock level 1 (docs-only changes). Code parts need level 2.
 
 The security rules belong to the risk (threat) domain: `standards/docs/security.md`, `standards/docs/threat.toml`, each project's `docs/threat.toml`, and the `threat` CLI (THR rules), with `threat-reviewer` as the owner. Source-control only says why. Move these into that domain:
