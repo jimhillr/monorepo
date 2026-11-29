@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T18:37:05.668552252Z",
+  "generated_at": "2026-11-29T18:57:13.885603821Z",
   "coverage": {
     "projects": 31,
     "projects_with_requirements": 12,
@@ -277,7 +277,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "live-game-wasm failed 2 of its last 7 cd runs",
             "no-panics-in-production has no observe results yet"
           ]
         },
@@ -778,7 +777,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-11-29 18:31:06.627747315 UTC"
+            "snapshot-reviews-live failed in cd at 2026-11-29 18:56:20.419213166 UTC"
           ]
         },
         {
