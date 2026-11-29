@@ -15,6 +15,8 @@ use worker::{
 /// Overridable by the `GITHUB_API` var, for a local test against a fake.
 const API: &str = "https://api.github.com";
 const UA: &str = "jimhillr-secrets";
+/// Overridable by the `GITLAB_API` var, like `GITHUB_API`.
+const GITLAB_API: &str = "https://gitlab.com/api/v4";
 
 fn now_secs() -> u64 {
     Date::now().as_millis() / 1000
@@ -60,14 +62,22 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
 /// Ask the host's `Budget` object, then mint.
 async fn mint(body: serde_json::Value, env: &Env) -> Result<Response> {
     let Ok(want) = serde_json::from_value::<MintRequest>(body.clone()) else {
-        return json_err(400, "body must be {\"host\": \"github.com\"}");
+        return json_err(
+            400,
+            "body must be {\"host\": \"github.com\" or \"gitlab.com\"}",
+        );
     };
     let verdict = budget_call(env, &want.host, "decide", body).await?;
     if let Some(why) = verdict.get("refuse").and_then(|v| v.as_str()) {
         console_log!("refused {} for {}: {why}", want.identity, want.host);
         return json_err(429, why);
     }
-    match mint_github(env).await {
+    let minted = if want.host == policy::GITLAB {
+        gitlab_token(env).await
+    } else {
+        mint_github(env).await
+    };
+    match minted {
         Ok(m) => {
             console_log!(
                 "minted {} for {}, expires {}",
@@ -148,6 +158,42 @@ async fn mint_github(env: &Env) -> std::result::Result<Minted, String> {
     let body = github::agent_token_request();
     let m: serde_json::Value = call(&api, Method::Post, &path, &jwt, Some(&body)).await?;
     serde_json::from_value(m).map_err(|_| "unexpected token response".to_string())
+}
+
+/// The jimhillr-agt GitLab service account token, held as the Worker secret
+/// `GITLAB_AGT_TOKEN`. GitLab can't mint short-lived tokens for it, so the
+/// broker hands out the one token and checks with GitLab that it is still
+/// active, returning its expiry. A session then holds it only in its token
+/// cache, never in an environment variable.
+async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
+    let token = env
+        .secret("GITLAB_AGT_TOKEN")
+        .map(|s| s.to_string())
+        .map_err(|_| "GITLAB_AGT_TOKEN not set".to_string())?;
+    let api = env
+        .var("GITLAB_API")
+        .map(|v| v.to_string())
+        .unwrap_or_else(|_| GITLAB_API.to_string());
+    let run = async {
+        let h = Headers::new();
+        h.set("PRIVATE-TOKEN", &token)?;
+        h.set("User-Agent", UA)?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Get).with_headers(h);
+        let req = Request::new_with_init(&format!("{api}/personal_access_tokens/self"), &init)?;
+        let mut r = Fetch::Request(req).send().await?;
+        let status = r.status_code();
+        let v: serde_json::Value = r.json().await.unwrap_or_default();
+        Ok::<_, worker::Error>((status, v))
+    };
+    let (status, v) = run.await.map_err(|e| format!("gitlab: {e}"))?;
+    if status != 200 || v["active"] != serde_json::Value::Bool(true) {
+        return Err(format!(
+            "GITLAB_AGT_TOKEN is not active (GitLab answered {status})"
+        ));
+    }
+    let expires_at = v["expires_at"].as_str().unwrap_or_default().to_string();
+    Ok(Minted { token, expires_at })
 }
 
 /// RS256 with the runtime's WebCrypto (`crypto.subtle`): import the PKCS#8
