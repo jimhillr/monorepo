@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 46736,
-    "covered": 33405,
-    "percent": 71.48
+    "count": 60888,
+    "covered": 45647,
+    "percent": 74.97
   },
   "projects": [
     {
@@ -11,11 +11,11 @@
     },
     {
       "project": "auth_sdk",
-      "percent": 100
+      "percent": 92.25
     },
     {
       "project": "bear_down",
-      "percent": 90.52
+      "percent": 90.43
     },
     {
       "project": "blueeel",
@@ -26,16 +26,20 @@
       "percent": 92.72
     },
     {
+      "project": "chores",
+      "percent": 85.84
+    },
+    {
       "project": "controlled_chaos",
-      "percent": 94.01
+      "percent": 94.19
     },
     {
       "project": "cookbook",
-      "percent": 91.25
+      "percent": 95.06
     },
     {
       "project": "cost",
-      "percent": 92.18
+      "percent": 92.32
     },
     {
       "project": "design_system",
@@ -43,19 +47,31 @@
     },
     {
       "project": "evals",
-      "percent": 92.26
+      "percent": 91.63
+    },
+    {
+      "project": "forge/ci/gate",
+      "percent": 84.77
+    },
+    {
+      "project": "forge/merger",
+      "percent": 98.27
     },
     {
       "project": "homer",
-      "percent": 96.94
+      "percent": 97.45
     },
     {
       "project": "infra",
-      "percent": 19.13
+      "percent": 20.85
+    },
+    {
+      "project": "jimhillr",
+      "percent": 92
     },
     {
       "project": "luggage",
-      "percent": 83.24
+      "percent": 82.38
     },
     {
       "project": "monorepo",
@@ -63,11 +79,11 @@
     },
     {
       "project": "my_lang",
-      "percent": 93.3
+      "percent": 93.68
     },
     {
       "project": "pane",
-      "percent": 56.55
+      "percent": 46.5
     },
     {
       "project": "profiles/content_provider",
@@ -78,12 +94,20 @@
       "percent": 0
     },
     {
+      "project": "royalty",
+      "percent": 91.59
+    },
+    {
+      "project": "secrets/broker",
+      "percent": 100
+    },
+    {
       "project": "sparkhill/cloudflare",
       "percent": 0
     },
     {
       "project": "sparkhill/webapp",
-      "percent": 82.58
+      "percent": 83.22
     },
     {
       "project": "sparkhill/webapp_cloudflare",
@@ -91,7 +115,7 @@
     },
     {
       "project": "sparkhill/website",
-      "percent": 89.86
+      "percent": 92.71
     },
     {
       "project": "starcraft",
@@ -103,7 +127,7 @@
     },
     {
       "project": "threat",
-      "percent": 91.93
+      "percent": 93.54
     },
     {
       "project": "tofu_state",
