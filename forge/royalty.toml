@@ -1,0 +1,3 @@
+[project]
+name = "forge"
+description = "Forge-neutral source control: the conformance suite for git hosts, the merge gate and the forge CI design."
