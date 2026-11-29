@@ -7,8 +7,11 @@ use serde::{Deserialize, Serialize};
 /// the reviewer sign their own tokens from their own Worker secrets.
 pub const AGENT: &str = "jimhillr-agt";
 
-/// Hosts the broker knows. GitLab and Forgejo come with their roots.
+/// Hosts the broker knows. GitHub tokens are minted from the App key;
+/// GitLab's is the jimhillr-agt service account token, held only here, so
+/// sessions never hold it in an environment variable. Forgejo comes later.
 pub const GITHUB: &str = "github.com";
+pub const GITLAB: &str = "gitlab.com";
 
 /// One-hour windows, the same as GitHub's installation token lifetime.
 pub const WINDOW_SECS: u64 = 3600;
@@ -39,6 +42,19 @@ pub fn bearer(header: Option<&str>) -> Option<&str> {
         .or_else(|| v.strip_prefix("bearer "))?;
     let t = rest.trim();
     (!t.is_empty()).then_some(t)
+}
+
+/// The header a Claude cloud environment's network secret adds to every
+/// request to the broker, so a session never holds the key itself.
+pub const KEY_HEADER: &str = "X-Jimhillr-Agent-Key";
+
+/// The key a caller presented: the network-secret header if present,
+/// otherwise an `Authorization: Bearer` value.
+pub fn presented_key<'a>(key_header: Option<&'a str>, auth: Option<&'a str>) -> Option<&'a str> {
+    key_header
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
+        .or_else(|| bearer(auth))
 }
 
 /// What a caller asks for.
@@ -81,7 +97,7 @@ pub fn decide(req: &MintRequest, mut b: Budget, now: u64, max_per_hour: u32) -> 
             b,
         );
     }
-    if req.host != GITHUB {
+    if req.host != GITHUB && req.host != GITLAB {
         return (Verdict::Refuse(format!("no root for host {}", req.host)), b);
     }
     if now < b.stopped_until {
@@ -143,6 +159,14 @@ mod tests {
     }
 
     #[test]
+    fn the_network_secret_header_wins_over_bearer() {
+        assert_eq!(presented_key(Some(" k1 "), Some("Bearer k2")), Some("k1"));
+        assert_eq!(presented_key(Some(""), Some("Bearer k2")), Some("k2"));
+        assert_eq!(presented_key(None, Some("Bearer k2")), Some("k2"));
+        assert_eq!(presented_key(None, None), None);
+    }
+
+    #[test]
     fn identity_defaults_to_the_agent() {
         let r: MintRequest = serde_json::from_str(r#"{"host":"github.com"}"#).unwrap_or(gh());
         assert_eq!(r, gh());
@@ -174,9 +198,18 @@ mod tests {
     }
 
     #[test]
+    fn gitlab_is_minted_too() {
+        let r = MintRequest {
+            host: GITLAB.into(),
+            identity: AGENT.into(),
+        };
+        assert_eq!(decide(&r, Budget::default(), 0, 9).0, Verdict::Mint);
+    }
+
+    #[test]
     fn unknown_hosts_and_identities_are_refused() {
         let r = MintRequest {
-            host: "gitlab.com".into(),
+            host: "codeberg.org".into(),
             identity: AGENT.into(),
         };
         assert!(matches!(
