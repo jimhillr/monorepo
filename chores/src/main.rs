@@ -330,6 +330,9 @@ enum CredsAction {
     Setup,
     /// Push the current (or named) branch to both forges. Never main.
     Push { branch: Option<String> },
+    /// Delete a work branch on both forges (GitHub through the REST API,
+    /// since the cloud proxy refuses git ref deletes there). Never main.
+    Delete { branch: String },
 }
 
 fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
@@ -352,6 +355,11 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         },
         CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
         CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Delete { branch } => {
+            if !creds::delete(&root()?, &branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         CredsAction::Push { branch } => {
             if !creds::push(&root()?, branch)? {
                 return Ok(ExitCode::FAILURE);

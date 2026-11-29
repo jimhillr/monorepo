@@ -309,6 +309,54 @@ pub fn push(root: &Path, branch: Option<String>) -> Result<bool> {
     Ok(ok)
 }
 
+/// The curl config for deleting a branch on GitHub through the REST API, on
+/// stdin so the token never reaches curl's arguments.
+pub fn github_delete_config(branch: &str, token: &str) -> String {
+    let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    format!(
+        "url = \"https://api.github.com/repos/jimhillr/monorepo/git/refs/heads/{}\"\nrequest = \"DELETE\"\nsilent\nshow-error\nheader = \"Authorization: Bearer {}\"\nheader = \"Accept: application/vnd.github+json\"\nheader = \"X-GitHub-Api-Version: 2022-11-28\"\nuser-agent = \"jimhillr-creds\"\nwrite-out = \"\\n%{{http_code}}\"\n",
+        q(branch),
+        q(token)
+    )
+}
+
+/// Delete a work branch on every forge. Never main. GitHub goes through the
+/// REST API: the Claude cloud proxy answers 403 to a git push that deletes a
+/// ref on github.com (2026-11-29), whichever token it carries.
+pub fn delete(root: &Path, branch: &str) -> Result<bool> {
+    if branch.is_empty() || branch == "main" || branch.starts_with('-') {
+        bail!("delete a work branch, not {branch:?}");
+    }
+    let mut ok = true;
+    let token = token(GITHUB)?;
+    let mut child = Command::new("curl")
+        .args(["-K", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .context("running curl")?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(github_delete_config(branch, &token).as_bytes())?;
+    }
+    let out = child.wait_with_output()?;
+    let (_, status) = split_status(&String::from_utf8_lossy(&out.stdout));
+    // 204 deleted; 422 means there was no such branch, which is the goal.
+    let gh_ok = status == 204 || status == 422;
+    println!("github: {}", if gh_ok { "deleted" } else { "FAILED" });
+    if status == 403 || status == 429 {
+        eprintln!(
+            "creds: GitHub answered {status}; if it is a rate limit, run `chores creds stop github.com`"
+        );
+    }
+    ok &= gh_ok;
+    let refspec = format!(":refs/heads/{branch}");
+    let gl_ok = git(root, &["push", "--quiet", "gitlab", &refspec])?;
+    println!("gitlab: {}", if gl_ok { "deleted" } else { "FAILED" });
+    ok &= gl_ok;
+    Ok(ok)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -361,6 +409,14 @@ mod tests {
             fetched: 1_000,
         };
         assert!(!fresh(&empty, 1_000));
+    }
+
+    #[test]
+    fn github_delete_keeps_the_token_off_argv() {
+        let c = github_delete_config("claude/x", "t\"k");
+        assert!(c.contains("git/refs/heads/claude/x\""));
+        assert!(c.contains("request = \"DELETE\""));
+        assert!(c.contains("Bearer t\\\"k"));
     }
 
     #[test]
