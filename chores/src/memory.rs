@@ -9,7 +9,8 @@
 //!
 //! - `repo: a.md, b/docs/c.md#section`: the repo files that hold what the
 //!   memory says. Once every one exists on `--rev` (normally `origin/main`),
-//!   the memory is covered and `prune` deletes it.
+//!   the memory is covered and `prune` shrinks it to a pointer line (a
+//!   delete made in a session comes back on the next memory sync).
 //! - `keep: <reason>`: the memory stays, such as a pointer the coordinator
 //!   reads every wake. It is never pruned.
 //!
@@ -367,13 +368,45 @@ pub fn render(report: &Report) -> String {
     out
 }
 
-/// Delete the covered memories (with `apply`), returning their file names.
-pub fn prune(dir: &Path, report: &Report, apply: bool) -> Result<Vec<String>> {
-    let files: Vec<String> = report.covered().map(|e| e.memory.file.clone()).collect();
-    if apply {
-        for f in &files {
-            fs::remove_file(dir.join(f)).with_context(|| format!("deleting {f}"))?;
+/// The body a pruned memory keeps: deleting a memory file from a session
+/// doesn't reach the memory store (the sync brings it back), but an edit
+/// does, so a covered memory shrinks to its front matter and this line.
+pub const STUB: &str = "Moved into the repo (\"Claude memory is short-term\" in AGENTS.md): read the files in metadata.repo.";
+
+/// Whether a memory's body is already the pruned stub.
+pub fn is_stub(text: &str) -> bool {
+    body(text).trim() == STUB
+}
+
+/// The text after the front matter (all of it when there is none).
+fn body(text: &str) -> &str {
+    let Some(rest) = text.strip_prefix("---\n") else {
+        return text;
+    };
+    rest.find("\n---\n").map_or("", |i| &rest[i + 5..])
+}
+
+/// Prune the covered memories (with `apply`), returning the file names
+/// changed: each shrinks to its front matter and [`STUB`], or with `delete`
+/// the file goes. Memories already stubbed are left alone.
+pub fn prune(dir: &Path, report: &Report, apply: bool, delete: bool) -> Result<Vec<String>> {
+    let mut files = Vec::new();
+    for e in report.covered() {
+        let f = &e.memory.file;
+        let path = dir.join(f);
+        let text = fs::read_to_string(&path).with_context(|| format!("reading {f}"))?;
+        if !delete && is_stub(&text) {
+            continue;
         }
+        if apply {
+            if delete {
+                fs::remove_file(&path).with_context(|| format!("deleting {f}"))?;
+            } else {
+                let head = &text[..text.len() - body(&text).len()];
+                fs::write(&path, format!("{head}\n{STUB}\n"))?;
+            }
+        }
+        files.push(f.clone());
     }
     Ok(files)
 }
@@ -551,9 +584,19 @@ mod tests {
             rev: "main".into(),
             entries: classify(memories, &paths, "2026-11-29"),
         };
-        assert_eq!(prune(dir.path(), &report, false).unwrap(), vec!["a.md"]);
-        assert!(dir.path().join("a.md").exists());
-        prune(dir.path(), &report, true).unwrap();
+        assert_eq!(
+            prune(dir.path(), &report, false, false).unwrap(),
+            vec!["a.md"]
+        );
+        assert!(!is_stub(
+            &fs::read_to_string(dir.path().join("a.md")).unwrap()
+        ));
+        prune(dir.path(), &report, true, false).unwrap();
+        let stubbed = fs::read_to_string(dir.path().join("a.md")).unwrap();
+        assert!(is_stub(&stubbed));
+        assert!(stubbed.contains("  repo: AGENTS.md\n---\n\n"));
+        assert!(prune(dir.path(), &report, true, false).unwrap().is_empty());
+        prune(dir.path(), &report, true, true).unwrap();
         assert!(!dir.path().join("a.md").exists());
         assert!(dir.path().join(INDEX).exists());
     }

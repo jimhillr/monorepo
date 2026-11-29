@@ -358,16 +358,22 @@ enum MemoryAction {
         #[arg(required = true)]
         files: Vec<String>,
     },
-    /// Delete the covered memories. A dry run unless --apply.
+    /// Shrink each covered memory to its front matter and a pointer line
+    /// (or delete it with --delete). A dry run unless --apply.
     Prune {
         /// The memory folder.
         #[arg(long)]
         dir: PathBuf,
         #[arg(long, default_value = "origin/main")]
         rev: String,
-        /// Delete them; without it, only list them.
+        /// Change them; without it, only list them.
         #[arg(long)]
         apply: bool,
+        /// Delete the files instead. A delete made in a cloud session comes
+        /// back on the next memory sync, so use it only where deletes reach
+        /// the memory store.
+        #[arg(long)]
+        delete: bool,
     },
 }
 
@@ -401,14 +407,24 @@ fn run_memory(root: &Path, action: MemoryAction) -> Result<ExitCode> {
             memory::mark(&dir, &files, repo.as_deref(), keep.as_deref(), clear)?;
             println!("marked {} memory file(s)", files.len());
         }
-        MemoryAction::Prune { dir, rev, apply } => {
+        MemoryAction::Prune {
+            dir,
+            rev,
+            apply,
+            delete,
+        } => {
             let report = memory::check(root, &dir, &rev, &new_issue::today())?;
-            let files = memory::prune(&dir, &report, apply)?;
-            let verb = if apply { "deleted" } else { "would delete" };
+            let files = memory::prune(&dir, &report, apply, delete)?;
+            let verb = match (apply, delete) {
+                (true, true) => "deleted",
+                (false, true) => "would delete",
+                (true, false) => "shrank to a pointer",
+                (false, false) => "would shrink to a pointer",
+            };
             for f in &files {
-                println!("{verb} {f}");
+                println!("{verb}: {f}");
             }
-            println!("memory prune: {verb} {} covered file(s)", files.len());
+            println!("memory prune: {verb}: {} covered file(s)", files.len());
         }
     }
     Ok(ExitCode::SUCCESS)

@@ -73,11 +73,15 @@ goes to its own issue file instead (`write-issue` skill).
 
 ```bash
 c memory prune --dir "$M"          # what would go
-c memory prune --dir "$M" --apply  # delete the covered memories
+c memory prune --dir "$M" --apply  # shrink each covered memory to a pointer
 ```
 
-Only covered memories go, and only once their files are on `main`, so
-this is safe to run every day. Then rewrite the index (`MEMORY.md` in the
+Only covered memories change, and only once their files are on `main`, so
+this is safe to run every day. Each keeps its front matter (with
+`metadata.repo`) and one pointer line instead of its text. It isn't
+deleted, because a file deleted in a cloud session comes back on the
+next memory sync (seen twice on 2026-11-29) while an edit stays; use
+`--delete` only where deletes reach the memory store. Then rewrite the index (`MEMORY.md` in the
 same folder) so it holds only short lines for the kept and pending
 memories and pointers to the repo docs, never a copy of what the repo
 says.
