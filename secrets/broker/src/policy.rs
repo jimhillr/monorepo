@@ -7,8 +7,11 @@ use serde::{Deserialize, Serialize};
 /// the reviewer sign their own tokens from their own Worker secrets.
 pub const AGENT: &str = "jimhillr-agt";
 
-/// Hosts the broker knows. GitLab and Forgejo come with their roots.
+/// Hosts the broker knows. GitHub tokens are minted from the App key;
+/// GitLab's is the jimhillr-agt service account token, held only here, so
+/// sessions never hold it in an environment variable. Forgejo comes later.
 pub const GITHUB: &str = "github.com";
+pub const GITLAB: &str = "gitlab.com";
 
 /// One-hour windows, the same as GitHub's installation token lifetime.
 pub const WINDOW_SECS: u64 = 3600;
@@ -94,7 +97,7 @@ pub fn decide(req: &MintRequest, mut b: Budget, now: u64, max_per_hour: u32) -> 
             b,
         );
     }
-    if req.host != GITHUB {
+    if req.host != GITHUB && req.host != GITLAB {
         return (Verdict::Refuse(format!("no root for host {}", req.host)), b);
     }
     if now < b.stopped_until {
@@ -195,9 +198,18 @@ mod tests {
     }
 
     #[test]
+    fn gitlab_is_minted_too() {
+        let r = MintRequest {
+            host: GITLAB.into(),
+            identity: AGENT.into(),
+        };
+        assert_eq!(decide(&r, Budget::default(), 0, 9).0, Verdict::Mint);
+    }
+
+    #[test]
     fn unknown_hosts_and_identities_are_refused() {
         let r = MintRequest {
-            host: "gitlab.com".into(),
+            host: "codeberg.org".into(),
             identity: AGENT.into(),
         };
         assert!(matches!(

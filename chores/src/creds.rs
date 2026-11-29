@@ -171,14 +171,13 @@ fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
 /// A token for `host`, or an error saying why there is none.
 pub fn token(host: &str) -> Result<String> {
     match host {
-        GITLAB => {
-            let t = std::env::var("GITLAB_MONOREPO_TOKEN").unwrap_or_default();
-            if t.is_empty() {
-                bail!("GITLAB_MONOREPO_TOKEN is not set");
-            }
-            Ok(t)
+        // Until every session runs in the jimhillr environment, an old
+        // GITLAB_MONOREPO_TOKEN variable still wins; then the broker
+        // hands out the jimhillr-agt token (forge decision 0005).
+        GITLAB if std::env::var("GITLAB_MONOREPO_TOKEN").is_ok_and(|t| !t.is_empty()) => {
+            Ok(std::env::var("GITLAB_MONOREPO_TOKEN").unwrap_or_default())
         }
-        GITHUB => {
+        GITHUB | GITLAB => {
             if let Some(c) = read_cache(host).filter(|c| fresh(c, now())) {
                 return Ok(c.token);
             }
@@ -215,7 +214,7 @@ pub fn token(host: &str) -> Result<String> {
 /// rate-limit answer (Jim, 2026-11-28: stop all writes on one).
 pub fn stop(host: &str, reason: &str) -> Result<()> {
     erase_cache(host);
-    if host != GITHUB {
+    if host != GITHUB && host != GITLAB {
         eprintln!("creds: {host} tokens come from the environment; stop writing to it by hand");
         return Ok(());
     }
