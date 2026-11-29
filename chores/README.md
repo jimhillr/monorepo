@@ -90,6 +90,31 @@ c threat-check --projects cookbook,pane
 c sweep --live live.json --claims claims.tsv --json report.json
 ```
 
+```bash
+# Merge requests on any forge (GitHub pull requests too), under the write
+# budgets in standards/reviewers.toml ([budgets]: writes an hour and new MRs
+# a day per account), with a full stop on any rate-limit answer. --repo is
+# `gitlab`, `github`, <host>/<owner>/<name> or a clone URL; repeat it to act
+# on both forges. Without --repo it uses the `origin` remote.
+c forge mr create --repo gitlab --repo github --title "forge: ..." \
+  --body-file body.md            # draft, Jim assigned; --ready, --label, --reviewer
+c forge mr update 60 --repo gitlab --ready      # or --draft, --title, --body-file,
+                                                # --add-label, --remove-label, --close
+c forge mr comment 60 --repo gitlab --body-file note.md
+c forge mr status --repo gitlab  # the current branch's MR; exit 1 unless checks passed
+c forge budget --repo gitlab     # writes left this hour, MRs left today
+```
+
+`create` opens nothing when the branch already has an open MR; it prints
+that one. Tokens come from `chores creds token <host>` when it exists, else
+`GITLAB_MONOREPO_TOKEN` (gitlab.com) or `GH_TOKEN`/`GITHUB_TOKEN`
+(github.com). The token goes to `curl` in a config on stdin, never in argv,
+a file or a URL. The budget ledger is `~/.local/state/jimhillr/forge-budget.json`
+(`JIMHILLR_FORGE_STATE` overrides it); a rate-limit answer stops writes to
+that host until it resets (an hour if it doesn't say) and runs
+`chores creds stop <host>` so the broker stops every session too. There is no
+merge command: the gate is main's only writer (forge decision 0001).
+
 `new-human-task` starts the runbook from
 `standards/docs/runbooks/TEMPLATE.md` (title and status filled in) unless
 `--runbook` names one that exists; the agent still writes its sections.
@@ -105,6 +130,7 @@ c sweep --live live.json --claims claims.tsv --json report.json
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
+| `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
 
 ## Adding a command
 
