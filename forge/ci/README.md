@@ -6,14 +6,15 @@ Forge decision 0004. Nobody copies CI files by hand any more.
 |---|---|---|
 | `gitlab/bootstrap.yml` | The frozen file in `jim.hill.r/forge-ci` (`monorepo-gitlab-ci.yml`). Runs the checks from main as a child pipeline and the gate from main. | Jim pastes it by hand, almost never |
 | `gitlab/checks.yml` | Every check an MR runs (audit, per-project ci and evals, gitleaks, SAST, osv-scanner). | change-reviewer for the dev plane |
-| `gate.py` | The `jimhillr-gate` logic: which (domain, project) cells an MR touches, and whether each has an approval from someone holding that domain's role. | change-reviewer for the dev plane |
+| `gate/` | The `jimhillr-gate` logic, in Rust: which (domain, project) cells an MR touches, and whether each has an approval from someone holding that domain's role. `jimhillr-gate --github OWNER/REPO SHA` applies the same rule to a GitHub pull request, read only. | change-reviewer for the dev plane |
+| `gate.py` | The Python gate the frozen bootstrap still runs. Deleted once the merger Worker runs the Rust gate (QUAL-408). | change-reviewer for the dev plane |
 | `../../standards/reviewers.toml` | Decision 0019's matrix: planes, domains by path, and grants. | change-reviewer for the dev plane, plus minting-reviewer |
 
 ## How a CI change lands
 
-1. Edit `gitlab/checks.yml` (or `gate.py`) on a branch and push it.
+1. Edit `gitlab/checks.yml` (or `gate/`) on a branch and push it.
 2. Lint it with GitLab's CI lint API, because the MR's own pipeline can't run the new version. POST to `projects/jim.hill.r%2Fmonorepo/ci/lint` with `{"content": ..., "include_jobs": true}` twice: once with `gitlab/bootstrap.yml` after replacing `ref: main` with your branch, and once with `gitlab/checks.yml` on its own. Both must say `"valid": true`. `chores forge ci-lint` will do this (issue `forge-phase-1-chores-ci-lint.md`).
-3. Run `python3 -m unittest discover -s forge/ci` if you touched `gate.py` or `standards/reviewers.toml`.
+3. Run `mise run ci` in `forge/ci/gate` if you touched the gate or `standards/reviewers.toml`.
 4. Open the MR as usual. Its own pipeline still runs main's checks and main's gate, which asks for the dev plane's change-reviewer because `forge` is a dev-plane project.
 5. Once it merges, every later pipeline uses the new version.
 
