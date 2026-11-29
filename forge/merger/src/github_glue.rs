@@ -1,0 +1,228 @@
+//! The merger's GitHub reads, as the `jimhillr-gate` App, read only: the
+//! interim GitHub checks for GitLab MRs (`lib.rs`) and the coordinator's
+//! GitHub snapshot (`coord_glue.rs`). It never writes to GitHub: under the
+//! two-forge plan a gate job pushes the same commit to both forges, and a
+//! GitHub API squash would make a GitHub-only SHA.
+//!
+//! - `GITHUB_CI_APP_ID` (var): the App's ID. Empty turns GitHub reads off.
+//! - `GITHUB_REPO` (var) and `GITHUB_API` (var).
+//! - `GITHUB_GATE_APP_KEY` (secret): the App's PEM key, which only this
+//!   Worker holds. Each installation token is limited to read permissions
+//!   and lives only in memory for one run.
+
+use serde_json::{Value, json};
+use worker::js_sys::{self, Array, Object, Promise, Reflect, Uint8Array};
+use worker::wasm_bindgen::{JsCast, JsValue};
+use worker::wasm_bindgen_futures::JsFuture;
+use worker::{Env, Fetch, Headers, Method, Request, RequestInit, Result};
+
+use crate::app;
+use crate::hub::checks_green;
+
+/// Workers Free allows 50 subrequests a run; the GitHub cron has its own.
+const MAX_CALLS: u32 = 45;
+
+fn err(e: impl std::fmt::Display) -> worker::Error {
+    worker::Error::RustError(e.to_string())
+}
+
+fn js(e: JsValue) -> worker::Error {
+    err(format!("{e:?}"))
+}
+
+/// Calls `crypto.subtle.<name>(...args)` and awaits it.
+async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
+    let crypto = Reflect::get(&js_sys::global(), &"crypto".into()).map_err(js)?;
+    let subtle = Reflect::get(&crypto, &"subtle".into()).map_err(js)?;
+    let f: js_sys::Function = Reflect::get(&subtle, &name.into())
+        .map_err(js)?
+        .dyn_into()
+        .map_err(js)?;
+    let p: Promise = f
+        .apply(&subtle, &args.iter().collect::<Array>())
+        .map_err(js)?
+        .dyn_into()
+        .map_err(js)?;
+    JsFuture::from(p).await.map_err(js)
+}
+
+/// The App's JWT, signed RS256 with WebCrypto, so no RSA crate is needed.
+async fn app_jwt(app_id: u64, pem: &str) -> Result<String> {
+    let der = app::pkcs8_der(pem).map_err(err)?;
+    let alg = Object::new();
+    Reflect::set(&alg, &"name".into(), &"RSASSA-PKCS1-v1_5".into()).map_err(js)?;
+    Reflect::set(&alg, &"hash".into(), &"SHA-256".into()).map_err(js)?;
+    let key = subtle(
+        "importKey",
+        &[
+            "pkcs8".into(),
+            Uint8Array::from(der.as_slice()).into(),
+            alg.clone().into(),
+            false.into(),
+            Array::of1(&"sign".into()).into(),
+        ],
+    )
+    .await?;
+    let now_s = (worker::Date::now().as_millis() / 1000) as i64;
+    let input = app::jwt_signing_input(app_id, now_s);
+    let sig = subtle(
+        "sign",
+        &[alg.into(), key, Uint8Array::from(input.as_bytes()).into()],
+    )
+    .await?;
+    Ok(format!(
+        "{input}.{}",
+        app::b64url(&Uint8Array::new(&sig).to_vec())
+    ))
+}
+
+/// One run's GitHub reads, counted against the subrequest budget.
+pub struct Hub {
+    api: String,
+    repo: String,
+    token: String,
+    calls: u32,
+}
+
+/// Whether GitHub reads are on (`GITHUB_CI_APP_ID` set).
+pub fn enabled(env: &Env) -> bool {
+    env.var("GITHUB_CI_APP_ID")
+        .map(|v| !v.to_string().trim().is_empty())
+        .unwrap_or(false)
+}
+
+impl Hub {
+    /// Signs in: the App JWT, the installation and a read-only token for
+    /// this repo (2 subrequests).
+    pub async fn sign_in(env: &Env) -> Result<Self> {
+        let var = |k: &str, d: &str| {
+            env.var(k)
+                .map(|v| v.to_string())
+                .unwrap_or_else(|_| d.into())
+        };
+        let mut hub = Self {
+            api: var("GITHUB_API", "https://api.github.com"),
+            repo: var("GITHUB_REPO", "jimhillr/monorepo"),
+            token: String::new(),
+            calls: 0,
+        };
+        let app_id: u64 = env
+            .var("GITHUB_CI_APP_ID")?
+            .to_string()
+            .trim()
+            .parse()
+            .map_err(|_| err("GITHUB_CI_APP_ID is not a number"))?;
+        let jwt = app_jwt(app_id, &env.secret("GITHUB_GATE_APP_KEY")?.to_string()).await?;
+        let url = format!("{}/repos/{}/installation", hub.api, hub.repo);
+        let (status, inst) = hub.send(Method::Get, &url, &jwt, None).await?;
+        let Some(id) = inst.get("id").and_then(Value::as_u64) else {
+            return Err(err(format!(
+                "the gate App is not installed on {}: HTTP {status}",
+                hub.repo
+            )));
+        };
+        let name = hub.repo.split('/').nth(1).unwrap_or("").to_string();
+        let body = json!({
+            "repositories": [name],
+            "permissions": {"contents": "read", "pull_requests": "read",
+                "checks": "read", "metadata": "read"},
+        });
+        let url = format!("{}/app/installations/{id}/access_tokens", hub.api);
+        let (status, tok) = hub.send(Method::Post, &url, &jwt, Some(&body)).await?;
+        let Some(t) = tok.get("token").and_then(Value::as_str) else {
+            return Err(err(format!("no installation token: HTTP {status}")));
+        };
+        hub.token = t.to_string();
+        Ok(hub)
+    }
+
+    async fn send(
+        &mut self,
+        method: Method,
+        url: &str,
+        auth: &str,
+        body: Option<&Value>,
+    ) -> Result<(u16, Value)> {
+        if self.calls >= MAX_CALLS {
+            return Err(err("subrequest budget used"));
+        }
+        self.calls += 1;
+        let headers = Headers::new();
+        headers.set("Authorization", &format!("Bearer {auth}"))?;
+        headers.set("Accept", "application/vnd.github+json")?;
+        headers.set("X-GitHub-Api-Version", "2022-11-28")?;
+        headers.set("User-Agent", "jimhillr-gate")?;
+        let mut init = RequestInit::new();
+        init.with_method(method);
+        if let Some(b) = body {
+            headers.set("Content-Type", "application/json")?;
+            init.with_body(Some(JsValue::from_str(&b.to_string())));
+        }
+        init.with_headers(headers);
+        let mut resp = Fetch::Request(Request::new_with_init(url, &init)?)
+            .send()
+            .await?;
+        let status = resp.status_code();
+        let remaining = resp.headers().get("x-ratelimit-remaining")?;
+        let text = resp.text().await.unwrap_or_default();
+        if status == 429 || (status == 403 && remaining.as_deref() == Some("0")) {
+            return Err(err(format!("rate limited on {url}: stopping this run")));
+        }
+        Ok((
+            status,
+            serde_json::from_str(&text).unwrap_or(Value::String(text)),
+        ))
+    }
+
+    /// GET `repos/<repo>/<path>`.
+    pub async fn get(&mut self, path: &str) -> Result<Value> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        let (status, v) = self.send(Method::Get, &url, &token, None).await?;
+        if status != 200 {
+            return Err(err(format!("GET {path}: HTTP {status}")));
+        }
+        Ok(v)
+    }
+
+    /// Every page of a list, up to `max` pages of 100.
+    pub async fn pages(&mut self, path: &str, max: u32) -> Result<Vec<Value>> {
+        let sep = if path.contains('?') { '&' } else { '?' };
+        let mut out = vec![];
+        for page in 1..=max {
+            let batch = self
+                .get(&format!("{path}{sep}per_page=100&page={page}"))
+                .await?;
+            let batch = batch.as_array().cloned().unwrap_or_default();
+            let n = batch.len();
+            out.extend(batch);
+            if n < 100 {
+                return Ok(out);
+            }
+        }
+        Err(err(format!("{path} has more than {} entries", max * 100)))
+    }
+
+    /// Whether every GitHub check run on `sha` passed (1 subrequest).
+    /// `Err` is a reason to wait.
+    pub async fn checks_on(&mut self, sha: &str) -> Result<std::result::Result<(), String>> {
+        let runs = self
+            .get(&format!("commits/{sha}/check-runs?per_page=100"))
+            .await?;
+        Ok(checks_green(&runs))
+    }
+
+    /// GitHub's main (1 subrequest).
+    pub async fn main_sha(&mut self) -> Result<String> {
+        let r = self.get("git/ref/heads/main").await?;
+        r.pointer("/object/sha")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| err("GitHub's main has no SHA"))
+    }
+
+    /// Subrequests this client has made, for the run's shared budget.
+    pub fn calls(&self) -> u32 {
+        self.calls
+    }
+}

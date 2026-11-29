@@ -135,7 +135,7 @@ private would change that; it needs a decision record first.
 
 The Workers Free plan has no billing at all: past a limit, requests fail
 (error 1027) or data stops being ingested until the daily reset at 00:00 UTC.
-The risk is an outage, not a bill, unless someone moves the account to
+The danger is an outage, not a bill, unless someone moves the account to
 Workers Paid, which rule 1 forbids. Static asset requests are unlimited, and
 Web Analytics is free.
 

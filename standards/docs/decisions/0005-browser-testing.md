@@ -119,7 +119,7 @@ Choose **B**: keep Playwright and stop depending on its Chromium download.
 - CI downloads two browsers instead of three.
 - Chromium tests run on whatever Chrome the machine has, so a Chrome update
   can change results without a commit. Playwright supports the stable Chrome
-  channel, and CI still pins the Playwright version, so this risk is small.
+  channel, and CI still pins the Playwright version, so the chance of this is small.
 - The `ubuntu-24.04` pin stays until Playwright ships Firefox and WebKit
   builds for 26.04.
 - Node is not removed. Jim's dislike of it is noted, and the revisit trigger

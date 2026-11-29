@@ -1,0 +1,131 @@
+# forge/merger
+
+The merge step of the forge gate on GitLab (phase 2 of
+[gate merges on approval](../docs/plans/2026-11-gate-merges-on-approval.md)).
+Jim only taps **Approve**. This Worker, `jimhillr-forge-merger`, does the rest
+every 5 minutes:
+
+1. Rebases the next approved MR that is behind main (GitLab is fast-forward only): MRs labelled `merge-next` first, then oldest first. An MR GitLab cannot rebase (conflicts, or "Rebase failed") is skipped, flagged once with a note, and the queue moves on. Each run reads only approved, non-draft MRs, asks GitLab to recheck "unchecked" statuses, and keeps part of its call budget for the rebase.
+2. Plays (or retries) the MR's `jimhillr-gate` job once a human has approved
+   since the gate last ran, the checks are green and the gate's rules
+   already pass (below), so the job runs only when it will pass.
+3. Merges with `sha=<head>` and `squash=true` once GitLab says the MR is
+   mergeable and the gate passed on that exact commit. The squash commit's
+   body carries the audit record as trailers (forge decision 0001 point 7):
+   the MR link, each standing human approval with its time, the gate's
+   verdict with the roles it counted, the gate job, and the branch commits'
+   `Co-authored-by:` lines. With no human approval to record, it doesn't merge.
+
+Who may approve is the gate's rules, [`forge/ci/gate`](../ci/gate/README.md)
+(a path dependency, built without its CLI) with `standards/reviewers.toml`
+read from main once per run. The Worker checks them itself for every
+approved MR with green checks, at 3 reads an MR: the MR's versions, the
+head version's diff and the project's members. Machine accounts, every
+`NAME[bot]` included, never count. The `Gate:` trailer is that verdict.
+
+While the frozen bootstrap still has the `jimhillr-gate` CI job, the job
+must pass too. Once a bootstrap paste removes it
+([issue](../docs/issues/forge-merger-runs-rust-gate.md)), the rules are the
+gate and the trailer reads `Gate-run: forge merger on <sha>`; the code
+already handles a pipeline with no gate job.
+
+A change to `forge/ci/gate` changes the merger, so it ships only when the
+merger deploys again.
+
+## GitHub Actions as GitLab's CI (interim)
+
+While GitLab CI minutes are short (Jim, 2026-11-29), agents push each branch
+to both forges at the same commit, with `-o ci.skip` on GitLab, and open a
+draft GitHub PR (`chores creds push`, `chores creds pr`). The merger then
+counts green GitHub check runs on the MR's head, or on an earlier head with
+the same patch id, as the MR's checks. An MR with no GitLab pipeline has no
+CI gate job, so the gate's rules in this Worker are the gate, and its
+rebases use `skip_ci`. It signs in with the App in `GITHUB_CI_APP_ID` (the
+gate App, read only here); empty turns it off. Remove this once GitHub lands
+its own PRs.
+
+## The gate coordinator (dry run)
+
+Phase 2 of [two forges, no primary](../docs/plans/2026-11-two-forges-no-primary.md):
+the one serializer for merges on both forges. [`src/coord.rs`](src/coord.rs)
+is the state, pure and tested; [`src/coord_glue.rs`](src/coord_glue.rs) keeps
+it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
+
+- **Main ledger:** canonical main, the mains it replaced, and each forge's
+  main when last read. A forge whose main is an older canonical main is
+  behind and gets a catch-up lease. A main the ledger never landed stops
+  all merges until a person looks, except in follow mode (below).
+- **Lease:** one gate job at a time, 15 minutes at most.
+- **Queue:** changes keyed by head SHA, so a commit's GitHub PR and GitLab
+  MR are one change. It is ready when one forge's gate rules pass on that
+  forge's approvals and one forge's checks passed on that commit. Ready
+  changes land in the order they became ready.
+- **Forge health:** down after 3 failed reads in 5 minutes, up after one
+  success. Gate jobs go to GitHub Actions first, then GitLab CI.
+
+A cron every minute reads one forge, GitLab on even minutes and GitHub on
+odd ones (read only, as the gate App in `GITHUB_CI_APP_ID`), and looks
+closely at 5 changes a run, in turn. **Dry run:** today's merger still lands
+GitLab MRs and the mirror copies them, so the coordinator follows that main
+instead of stopping, never hands out a lease and writes to neither forge.
+It logs what it would dispatch. `GET /v1/coordinator` shows its state.
+
+### The gate job's lease and report
+
+`chores land --lease lease.json` (phase 3, chores) takes the lease as JSON
+and writes the report as JSON. The runner's workflow does the HTTP calls, authenticated with its
+OIDC token (GitHub Actions `id-token`, GitLab CI `id_tokens`), checked
+against the forge's keys and pinned to this repo, `main` and the gate
+workflow, so no shared secret exists. Those endpoints come with phase 3.
+
+```json
+{"lease_id": 1, "kind": "Land", "runner": "github",
+ "head_sha": "<40 hex>", "main_sha": "<40 hex>",
+ "author_name": "...", "author_email": "...", "author_date": "2026-11-29T19:14:38Z",
+ "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
+ "committer_date": "2026-11-29T19:14:38Z",
+ "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-run: ...\n",
+ "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
+```
+
+`kind` is `Land` (squash `head_sha` onto `main_sha`, push to `forges`) or
+`CatchUp` (push `main_sha` to `forges`). Both dates are when the change
+became ready, so every runner builds the same commit. The report:
+
+```json
+{"lease_id": 1, "new_sha": "<40 hex>", "forges": ["github", "gitlab"], "error": null}
+```
+
+with `new_sha` null and `error` `"conflict"` when the change can't be
+squashed onto main (the change waits for a new head), or `error`
+`"diverged: <forges>"` when a forge's main isn't a fast-forward from the
+ledger (all merges stop until a person looks). A forge that was down is
+left out of `forges` and caught up later. Unknown fields, such as the
+per-forge `outcomes`, are ignored.
+
+The merger never writes to GitHub: a squash through GitHub's API would make
+a commit only GitHub has.
+
+## Safety
+
+- Commits it lands name the MR's author (an agent account for agent work) as
+  author, and the `forge-gate-merge` token's bot as committer. Jim appears
+  only in `Approved-by:` trailers (AGENTS.md, conformance case 13).
+
+- Holds the only Maintainer token, `MERGE_TOKEN`, as a Worker secret that Jim
+  sets in the dashboard. It's never in git, CI variables or an agent session.
+- Fails closed: with no token, every run logs an error and does nothing.
+- `DRY_RUN = "1"` (the default) logs what it would do and writes nothing.
+  Switching it to `"0"` is a one-line MR.
+- At most 40 API calls and 2 writes per run, under the free plan's 50
+  subrequests. It stops on any rate-limit answer.
+- The fetch handler only answers `GET /health` and `GET /version.json` (the deployed commit, deploy/AGENTS.md). Nothing a request sends can
+  make it write.
+
+## Code
+
+[`src/decide.rs`](src/decide.rs) is the pure decision (`cargo test`).
+[`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
+
+Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.
+Token setup: [forge-merger-token.md](../docs/runbooks/forge-merger-token.md).

@@ -1,6 +1,6 @@
 ---
 added: 2026-11-27
-unblocks: "jimhillr-reviewer approving low-risk agent PRs (decision 0014)"
+unblocks: "jimhillr-reviewer approving low-impact agent PRs (decision 0014)"
 runbook: standards/docs/runbooks/jimhillr-reviewer-account.md
 ---
 
