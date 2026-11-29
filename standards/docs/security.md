@@ -6,7 +6,8 @@ Each project's own security design is its threat model,
 rule exists, and the later phases (drift detection, the PR security summary,
 the weekly live check), are in the
 [threat check plan](./plans/2026-11-threat-check.md). How to report a
-vulnerability is in the root [SECURITY.md](../../SECURITY.md).
+vulnerability is in the root [SECURITY.md](../../SECURITY.md). The bug bounty
+is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001-bug-bounty-program.md).
 
 ## Rules
 

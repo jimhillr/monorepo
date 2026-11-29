@@ -126,7 +126,10 @@ later carries on where that learner left off.
   plain address.
 - **The page won't zoom.** That's on purpose, so a finger draws instead of
   zooming.
+- **"Sorry, you appear to have turned to the wrong page".** The address
+  has a typo or is an old link. Press **Go back** to get to the start.
 
 To ask a question or report a problem, use **Contact Us** on the
-[Spark Hill website](website.md#getting-help). Blue Eel itself sends
-nothing anywhere, so it has no feedback button.
+[Spark Hill website](website.md#getting-help) and say which version you
+have: it is at the bottom of the **☰** menu, such as `v0.1.0`. Blue Eel
+itself sends nothing anywhere, so it has no feedback button.

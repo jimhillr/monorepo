@@ -24,7 +24,7 @@ their own way:
 
 | Rule | Who may approve | Where it is written |
 | --- | --- | --- |
-| A green, low-risk agent PR | `jimhillr-reviewer` | Lists in `standards/scripts/auto-review.sh` |
+| A green, low-impact agent PR | `jimhillr-reviewer` | Lists in `standards/scripts/auto-review.sh` |
 | A red attention tag or a cost change | Any human collaborator | `is_human` and `is_collaborator` in `chores/src/gate.rs` |
 | A `credential-change` PR | Jim | Prose in AGENTS.md and the triage prompt |
 | A credential apply and Infra Mint | Jim | The `infra-credentials` environment's reviewer list, set by hand |
@@ -328,7 +328,7 @@ Each phase is one PR, and each leaves behavior the same or stricter.
 4. **When a second person joins.** Add a grant with their login and a
    scope. No code.
 
-## Risks
+## Downsides
 
 - **A wrong file locks PRs or opens them.** The fixed rules, REV-001, the
   base-branch read and the owner fallback bound both failures.
