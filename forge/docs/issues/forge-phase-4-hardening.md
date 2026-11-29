@@ -1,8 +1,13 @@
-# Phase 4: hardening
+---
+added: 2026-11-28
+kind: todo
+priority: backlog
+tags: [agent-generated]
+epic: "forge / Phase 4"
+order: 40
+---
 
-- Epic: forge
-- Phase: 4
-- Priority: low
+# Phase 4: hardening
 
 Quarterly failover and restore drills, and a yearly review of the watch list (Entire, ForgeFed, Radicle, Tangled).
 
