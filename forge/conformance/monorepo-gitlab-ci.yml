@@ -49,6 +49,8 @@ variables:
   GIT_DEPTH: "0"
   CARGO_HOME: $CI_PROJECT_DIR/.cache/cargo
   MISE_DATA_DIR: $CI_PROJECT_DIR/.cache/mise
+  # GitLab's SAST template runs in MR pipelines only with this set.
+  AST_ENABLE_MR_PIPELINES: "true"
 
 .mise:
   image: debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
@@ -83,6 +85,11 @@ audit:
         projects=$(mise run --quiet //:projects)
       fi
       echo "Projects: $projects"
+      # The audit's user docs, threat, cost, royalty and evals checks are Rust
+      # tools; without cargo they are skipped, so install a minimal toolchain.
+      export RUSTUP_HOME="$CI_PROJECT_DIR/.cache/rustup"
+      command -v cargo >/dev/null || [ -x "$CARGO_HOME/bin/cargo" ] || curl --proto '=https' -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain stable --no-modify-path
+      export PATH="$CARGO_HOME/bin:$PATH"
       mise run //:audit
       if [ -n "$BASE_REF" ]; then
         echo "--- Security summary (was a PR label job on GitHub)"
@@ -121,6 +128,9 @@ audit:
       print(json.dumps(jobs, indent=2))
       PY
       cat projects-pipeline.yml
+  cache:
+    key: mise-$CI_JOB_NAME_SLUG
+    paths: [.cache/, "*/target/"]
   artifacts:
     paths: [projects-pipeline.yml]
     expire_in: 1 day
@@ -161,16 +171,39 @@ deps-and-workflow-audit:
     - git diff --name-only "$BASE_REF...HEAD" | bash standards/scripts/deps-check.sh --files || echo "WARNING deps-check found issues (warning only)"
     - git diff --name-only "$BASE_REF...HEAD" | bash standards/scripts/workflows-check.sh --files || echo "WARNING workflows-check found issues (warning only)"
 
+# SEC-002, like GitHub's osv-scanner PR action: scan only the lockfiles the
+# MR changes, and fail only on vulnerabilities the MR adds (found at the head
+# but not at the base). Known ones on main are tracked as issues instead of
+# blocking every MR. The binary is the release asset, pinned by sha256.
 osv-scanner:
   stage: test
   needs: []
-  image:
-    name: ghcr.io/google/osv-scanner:v2.2.4@sha256:f7ba4be68bac8086b1f88fd598fdca1ca67239c79ad2c2b5c78e03a82e5187c4
-    entrypoint: [""]
+  image: debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+  variables:
+    OSV_VERSION: v2.2.4
+    OSV_SHA256: 7702cd1e5d9f5059dd9570f4ad967f27d3c5f5391b371ec937b384c238177f55
   script:
-    - /osv-scanner scan source --recursive . || rc=$?
-    - if [ "${rc:-0}" = 128 ]; then echo "no package manifests to scan"; exit 0; fi
-    - exit ${rc:-0}
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq >/dev/null
+    - curl -fsSL -o /usr/local/bin/osv-scanner "https://github.com/google/osv-scanner/releases/download/$OSV_VERSION/osv-scanner_linux_amd64"
+    - echo "$OSV_SHA256  /usr/local/bin/osv-scanner" | sha256sum -c - && chmod +x /usr/local/bin/osv-scanner
+    - |
+      set -eu
+      git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      base="origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      locks=$(git diff --name-only --diff-filter=d "$base...HEAD" | grep -E '(^|/)(Cargo\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|requirements[^/]*\.txt|poetry\.lock|uv\.lock|Pipfile\.lock|go\.mod|Gemfile\.lock|composer\.lock)$' || true)
+      [ -n "$locks" ] || { echo "osv-scanner: the MR changes no lockfiles"; exit 0; }
+      scan() { rc=0; osv-scanner scan source --format json -L "$1" > "$2" 2>/dev/null || rc=$?; case $rc in 0|1|128) ;; *) echo "osv-scanner: error $rc on $1"; exit 2;; esac; }
+      keys() { jq -r '[.results[]?.packages[]? | .package.name as $n | .vulnerabilities[]? | "\($n) \(.id)"] | unique[]' "$1" 2>/dev/null || true; }
+      new=""
+      for f in $locks; do
+        echo "--- $f"
+        scan "$f" /tmp/head.json
+        mkdir -p "/tmp/base/$(dirname "$f")"
+        if git show "$base:$f" > "/tmp/base/$f" 2>/dev/null; then scan "/tmp/base/$f" /tmp/base.json; else echo '{}' > /tmp/base.json; fi
+        added=$(comm -13 <(keys /tmp/base.json | sort) <(keys /tmp/head.json | sort))
+        if [ -n "$added" ]; then echo "$added" | sed "s|^|NEW in $f: |"; new=1; else echo "no new vulnerabilities"; fi
+      done
+      [ -z "$new" ] || { echo "osv-scanner: the MR adds known vulnerabilities (above); bump or replace them"; exit 1; }
 
 # GitLab's own SAST (Semgrep analyzer), free on every tier.
 include:
