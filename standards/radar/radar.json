@@ -473,7 +473,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Proposed in performance decision 0002: a Rust HTTP load generator (MIT), pinned through mise, that the evals CLI's load eval kind runs against a Worker on the runner (wrangler dev --local with a seeded local D1), never against Cloudflare. Budgets live in evals.toml (performance/docs/rules.md). k6, Goose, Artillery, Locust and hosted load services were compared.",
+    "description": "Chosen by Jim (2026-11-29) in performance decision 0002: a Rust HTTP load generator (MIT), pinned through mise, that the evals CLI's load eval kind runs against a Worker on the runner (wrangler dev --local with a seeded local D1), never against Cloudflare. Budgets live in evals.toml (performance/docs/rules.md). k6, Goose, Artillery, Locust and hosted load services were compared.",
     "exemplars": [],
     "sources": [
       "performance/docs/decisions/0002-performance-testing.md",

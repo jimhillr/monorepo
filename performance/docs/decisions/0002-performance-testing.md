@@ -84,7 +84,7 @@ For where load runs:
 Performance testing is four layers, and only one of them is new tooling:
 
 1. **Page loads: Lighthouse CI**, as decision 0028 decided. Nothing changes.
-2. **Backend load, in the lab: option A.** A new `load` eval kind in the
+2. **Backend load, in the lab: option A** (Jim chose oha on 2026-11-29, after asking how oha and Goose compare: "Yes" to oha for now, with Goose as the later option for products that need multi-step user-journey load tests). A new `load` eval kind in the
    `evals` CLI reads budgets from the project's `evals.toml`, starts nothing
    itself, and runs a pinned **oha** against `BASE_URL`. A shared mise task,
    `mise run perf`, starts `wrangler dev --local` with a local D1 seeded from
@@ -123,7 +123,7 @@ Rejected: B brings JavaScript tests and a second threshold system; C costs
 build time for no gain on single-request endpoints; D adds runtimes; E and
 preview deploys spend the quota every product shares. k6 stays on the radar
 in Hold, as the fallback if a Worker ever needs a scripted multi-step flow
-oha can't express.
+oha can't express. Goose (option C) is the first choice for that fallback, since its scenarios are Rust; it gets its own decision when a product needs it.
 
 ## Consequences
 
