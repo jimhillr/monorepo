@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-29T02:38:01.137126797Z",
+  "generated_at": "2026-11-29T02:50:01.438410769Z",
   "coverage": {
     "projects": 31,
     "projects_with_requirements": 12,
-    "percent": 12.2,
+    "percent": 12.1,
     "musts_percent": 37.5,
     "judged_percent": 14.7,
     "warn_below": 80.0,
@@ -41,9 +41,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 10,
+        "requirements": 11,
         "met": 6,
-        "percent": 60.0,
+        "percent": 54.5,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -119,6 +119,15 @@
           "verdict": "at-risk",
           "reasons": [
             "fans-are-voting has no observe results yet"
+          ]
+        },
+        {
+          "requirement": "BEAR-011",
+          "title": "Playoff weeks get a guide",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
@@ -760,7 +769,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-11-29 02:36:58.311839577 UTC"
+            "snapshot-reviews-live failed in cd at 2026-11-29 02:49:04.846404681 UTC"
           ]
         },
         {
