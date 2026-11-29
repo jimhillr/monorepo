@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T19:44:59.097006734Z",
+  "generated_at": "2026-11-29T20:28:20.250077759Z",
   "coverage": {
     "projects": 31,
     "projects_with_requirements": 12,
@@ -777,7 +777,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-11-29 19:44:06.118121862 UTC"
+            "snapshot-reviews-live failed in cd at 2026-11-29 20:27:21.183255745 UTC"
           ]
         },
         {
