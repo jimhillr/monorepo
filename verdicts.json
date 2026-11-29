@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-28T18:28:50.895590035Z",
+  "generated_at": "2026-11-29T02:28:46.011583968Z",
   "coverage": {
-    "projects": 27,
+    "projects": 31,
     "projects_with_requirements": 12,
-    "percent": 14.1,
+    "percent": 12.2,
     "musts_percent": 37.5,
-    "judged_percent": 16.9,
+    "judged_percent": 14.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -268,7 +268,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "live-game-wasm failed 5 of its last 7 cd runs",
+            "live-game-wasm failed 4 of its last 7 cd runs",
             "no-panics-in-production has no observe results yet"
           ]
         },
@@ -435,6 +435,19 @@
       "requirements": []
     },
     {
+      "project": "deploy",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
       "project": "design_system",
       "musts": 2,
       "musts_in_production": 1,
@@ -487,6 +500,19 @@
     },
     {
       "project": "evals",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "forge",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
@@ -734,7 +760,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-11-28 18:26:48.677396993 UTC"
+            "snapshot-reviews-live failed in cd at 2026-11-29 02:22:55.628083838 UTC"
           ]
         },
         {
@@ -790,6 +816,19 @@
     },
     {
       "project": "psy_ents",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "risk",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
@@ -896,6 +935,19 @@
           ]
         }
       ]
+    },
+    {
+      "project": "secrets",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
     },
     {
       "project": "sparkhill",
