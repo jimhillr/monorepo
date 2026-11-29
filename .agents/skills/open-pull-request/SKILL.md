@@ -68,6 +68,15 @@ Pass the attribution and footer exactly as your platform's instructions
 give them, and leave out the flags it doesn't ask for. Your judgment is
 only the words. Send the printed body as the PR description.
 
+Push the branch to both forges with `chores creds push`, then open the
+GitHub draft with `chores creds pr --title "<title>" --body-file
+/tmp/pr-body.md` (Dev commands in `AGENTS.md`). The free GitHub Actions
+checks run on it, and the merger accepts a green GitHub `Pull Request CI`
+on the same head commit in place of a GitLab pipeline, so GitLab CI
+minutes aren't spent (Jim, 2026-11-29: "get GitHub working"). Until the
+gate merges on GitHub too, open the GitLab merge request with the same
+body as well: that is where Jim approves.
+
 The **Attention** section comes from `chores badges --base origin/main`
 (commit first so the diff is complete): 🔴 `must-requirement-changed`,
 🟡 `requirement-changed` or 🟢 `requirements-unchanged`; 🟠
