@@ -81,6 +81,22 @@ pub fn is_machine(login: &str) -> bool {
         || login.starts_with("group_")
 }
 
+/// First line of the note the merger leaves on an MR it cannot rebase.
+pub const REBASE_FLAG: &str = "jimhillr-merger: cannot rebase this MR";
+
+/// Why GitLab cannot rebase an MR for us, if it cannot: conflicts, or its
+/// last rebase failed. Such an MR is skipped so it never blocks the queue;
+/// it leaves the list once its owner rebases or merges main in.
+pub fn rebase_blocked(has_conflicts: bool, merge_error: Option<&str>) -> Option<String> {
+    if has_conflicts {
+        return Some("conflicts with main".into());
+    }
+    match merge_error {
+        Some(e) if e.contains("Rebase failed") => Some(e.trim().to_string()),
+        _ => None,
+    }
+}
+
 /// Step one, from the MR list alone: is there anything to look at?
 pub fn triage(mr: &Mr) -> Option<Action> {
     if mr.target_branch != "main" {
@@ -258,6 +274,28 @@ pub fn gate_verdict(trace: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_rebase_is_skipped() {
+        assert_eq!(rebase_blocked(false, None), None);
+        assert_eq!(rebase_blocked(false, Some("Merge failed: x")), None);
+        assert_eq!(
+            rebase_blocked(true, None),
+            Some("conflicts with main".into())
+        );
+        assert_eq!(
+            rebase_blocked(
+                false,
+                Some(
+                    "Rebase failed: Rebase locally, resolve all conflicts, then push the branch. "
+                )
+            ),
+            Some(
+                "Rebase failed: Rebase locally, resolve all conflicts, then push the branch."
+                    .into()
+            )
+        );
+    }
 
     fn mr(status: &str) -> Mr {
         Mr {
