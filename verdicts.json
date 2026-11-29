@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-29T15:02:02.644779972Z",
+  "generated_at": "2026-11-29T15:58:14.939425766Z",
   "coverage": {
     "projects": 31,
     "projects_with_requirements": 12,
-    "percent": 12.1,
+    "percent": 11.9,
     "musts_percent": 37.5,
     "judged_percent": 14.7,
     "warn_below": 80.0,
@@ -351,9 +351,9 @@
       "musts": 3,
       "musts_in_production": 3,
       "coverage": {
-        "requirements": 9,
+        "requirements": 10,
         "met": 4,
-        "percent": 44.4,
+        "percent": 40.0,
         "musts_met": 3,
         "musts_percent": 100.0,
         "warning": false
@@ -426,6 +426,15 @@
           "verdict": "unknown",
           "reasons": [
             "no evals"
+          ]
+        },
+        {
+          "requirement": "COOK-010",
+          "title": "Every recipe says how close it is to the book",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
@@ -769,7 +778,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-11-29 15:01:13.574942279 UTC"
+            "snapshot-reviews-live failed in cd at 2026-11-29 15:46:49.528547685 UTC"
           ]
         },
         {
