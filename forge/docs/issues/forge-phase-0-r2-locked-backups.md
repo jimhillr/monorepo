@@ -1,8 +1,13 @@
-# Phase 0: design locked R2 backups
+---
+added: 2026-11-28
+kind: todo
+priority: backlog
+tags: [agent-generated]
+epic: "forge / Phase 0"
+order: 0
+---
 
-- Epic: forge
-- Phase: 0
-- Priority: medium
+# Phase 0: design locked R2 backups
 
 Design the nightly age-encrypted forge dump into an R2 bucket with a bucket lock:
 - 30-day locked dailies and 1-year locked weeklies, with a lifecycle rule to delete them afterwards;

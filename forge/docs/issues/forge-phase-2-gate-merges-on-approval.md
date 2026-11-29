@@ -1,8 +1,13 @@
+---
+added: 2026-11-28
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "forge / Phase 2 (local work can start in phase 0)"
+---
+
 # Phase 2: the gate merges once Jim approves
 
-- Epic: forge
-- Phase: 2 (local work can start in phase 0)
-- Priority: high
 - Needs: Jim's approval of the `forge-gate-merge` token and the gate deploy (credential change, decision 0010)
 
 Jim, 2026-11-28: humans approve, and our process verifies the checks and merges. Build it as described in [the plan](../plans/2026-11-gate-merges-on-approval.md):
