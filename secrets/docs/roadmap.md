@@ -14,7 +14,7 @@ Dates are targets. Each phase has a checkable gate. The plan is [2026-11-secrets
 ## Broker hardening
 
 Alongside the phases, the live broker's front door gets stronger in layers
-([decision 0002](decisions/0002-broker-hardening.md), proposed; Jim,
+([decision 0002](decisions/0002-broker-hardening.md), accepted; Jim,
 2026-11-29). Guessing the agent key isn't the weak spot; a leaked key is.
 The risk domain tracks the same work on its
 [technical roadmap](../../risk/docs/roadmap.md#technical-roadmap), because a

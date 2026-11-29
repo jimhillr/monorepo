@@ -1,6 +1,6 @@
 # 0002. Harden the broker's front door in layers, with mTLS later
 
-- Status: Proposed
+- Status: Accepted (Jim, decision card, 2026-11-29 19:54 UTC: "Accept the layered order")
 - Date: 2026-11-29
 - Deciders: Jim
 - Asked by: Jim, 2026-11-29: "So you asked me to make a 40+ character agent key. That still seems pretty brute force-able for our super important secret broker. Is there a better solution for this such as mTLS?" Then: "It is not a critical need but something we should include in the risk domain's technical roadmap."
