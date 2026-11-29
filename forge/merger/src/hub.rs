@@ -1,20 +1,10 @@
-//! What the merger does with one GitHub pull request (forge plan
-//! 2026-11-github-parallel-forge.md, phase 2). Pure, so `cargo test` checks
-//! it natively; the glue in `github_glue.rs` only reads and writes.
-//!
-//! A pull request into main lands when it has a human approval on its exact
-//! head commit, every check run on that commit has passed, GitHub can merge
-//! it, and the gate's rules (forge/ci/gate's `github::decide`, the same
-//! reviewers.toml as GitLab) pass. The merger then posts `jimhillr/gate`
-//! as the `jimhillr-gate` App and squash-merges with the audit trailers.
+//! What the merger reads from a GitHub pull request: human approvals on
+//! its exact head commit, and whether Pull Request CI passed there. Pure,
+//! so `cargo test` checks it natively; `github_glue.rs` does the reads.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::decide::{audit_message, is_machine};
-
-/// The status context main's `Gate` ruleset requires from the gate App
-/// (infra `GATE_CHECK`).
-pub const GATE_CONTEXT: &str = "jimhillr/gate";
+use crate::decide::is_machine;
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
@@ -89,64 +79,10 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// GitHub can merge it: not a draft, no conflict. `blocked` is expected,
-/// because the ruleset waits for the status the merger is about to post.
-pub fn mergeable(pr: &Value) -> Result<(), String> {
-    if pr.get("draft").and_then(Value::as_bool) == Some(true) {
-        return Err("draft".into());
-    }
-    match pr.get("mergeable").and_then(Value::as_bool) {
-        Some(true) => {}
-        Some(false) => return Err("conflicts: the owning agent resolves them".into()),
-        None => return Err("GitHub is still checking mergeability".into()),
-    }
-    match s(pr, "mergeable_state") {
-        Some("clean" | "blocked" | "unstable" | "has_hooks") => Ok(()),
-        other => Err(format!("GitHub says {}", other.unwrap_or("unknown"))),
-    }
-}
-
-/// The `jimhillr/gate` success status for `verdict`, within GitHub's 140
-/// characters.
-pub fn status_body(verdict: &str) -> Value {
-    let mut d: String = verdict.chars().take(140).collect();
-    if d.len() < verdict.len() {
-        d = d.chars().take(139).collect::<String>() + "…";
-    }
-    json!({"state": "success", "context": GATE_CONTEXT, "description": d})
-}
-
-/// The squash merge: pinned to `sha`, with the audit record as trailers.
-pub fn merge_body(
-    pr: &Value,
-    sha: &str,
-    approvals: &[(String, String, String)],
-    verdict: &str,
-    commit_messages: &[String],
-) -> Value {
-    let number = pr.get("number").and_then(Value::as_u64).unwrap_or(0);
-    let message = audit_message(
-        s(pr, "title").unwrap_or(""),
-        &format!("#{number}"),
-        s(pr, "html_url").unwrap_or(""),
-        "github",
-        approvals,
-        Some(verdict),
-        &format!("Gate-run: forge merger on {sha}"),
-        commit_messages,
-    );
-    let (title, body) = message.split_once("\n\n").unwrap_or((&message, ""));
-    json!({
-        "sha": sha,
-        "merge_method": "squash",
-        "commit_title": title,
-        "commit_message": body,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -202,55 +138,5 @@ mod tests {
         assert!(checks_green(&page(vec![ci(), run("x", "in_progress", None)])).is_err());
         assert!(checks_green(&page(vec![ci(), run("x", "completed", Some("failure"))])).is_err());
         assert!(checks_green(&json!({"total_count": 101, "check_runs": [ci()]})).is_err());
-    }
-
-    #[test]
-    fn mergeable_allows_only_the_gate_block() {
-        let pr = |m: Option<bool>, st: &str| json!({"draft": false, "mergeable": m, "mergeable_state": st});
-        assert!(mergeable(&pr(Some(true), "blocked")).is_ok());
-        assert!(mergeable(&pr(Some(true), "clean")).is_ok());
-        assert!(mergeable(&pr(None, "unknown")).is_err());
-        assert!(mergeable(&pr(Some(false), "dirty")).is_err());
-        assert!(mergeable(&pr(Some(true), "behind")).is_err());
-        assert!(
-            mergeable(&json!({"draft": true, "mergeable": true, "mergeable_state": "clean"}))
-                .is_err()
-        );
-    }
-
-    #[test]
-    fn the_status_fits_and_the_merge_carries_the_audit_record() {
-        let long = "x".repeat(200);
-        let d = status_body(&long)["description"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
-        assert_eq!(d.chars().count(), 140);
-        let pr = json!({"number": 12, "title": "Fix it", "html_url": "https://github.com/jimhillr/monorepo/pull/12"});
-        let a = vec![(
-            "jimhillr".to_string(),
-            "jimhillr".to_string(),
-            "2026-11-29T02:00:00Z".to_string(),
-        )];
-        let b = merge_body(
-            &pr,
-            SHA,
-            &a,
-            "#12 approved after its head commit: jimhillr (change-reviewer for forge)",
-            &["one\n\nCo-Authored-By: Claude <noreply@anthropic.com>".to_string()],
-        );
-        assert_eq!(b["sha"], SHA);
-        assert_eq!(b["merge_method"], "squash");
-        assert_eq!(b["commit_title"], "Fix it (#12)");
-        assert_eq!(
-            b["commit_message"],
-            format!(
-                "Merge-request: https://github.com/jimhillr/monorepo/pull/12\n\
-                 Approved-by: jimhillr <github:jimhillr> at 2026-11-29T02:00:00Z\n\
-                 Gate: #12 approved after its head commit: jimhillr (change-reviewer for forge)\n\
-                 Gate-run: forge merger on {SHA}\n\
-                 Co-authored-by: Claude <noreply@anthropic.com>\n"
-            )
-        );
     }
 }
