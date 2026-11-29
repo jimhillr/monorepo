@@ -41,6 +41,19 @@ pub fn bearer(header: Option<&str>) -> Option<&str> {
     (!t.is_empty()).then_some(t)
 }
 
+/// The header a Claude cloud environment's network secret adds to every
+/// request to the broker, so a session never holds the key itself.
+pub const KEY_HEADER: &str = "X-Jimhillr-Agent-Key";
+
+/// The key a caller presented: the network-secret header if present,
+/// otherwise an `Authorization: Bearer` value.
+pub fn presented_key<'a>(key_header: Option<&'a str>, auth: Option<&'a str>) -> Option<&'a str> {
+    key_header
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
+        .or_else(|| bearer(auth))
+}
+
 /// What a caller asks for.
 #[derive(Debug, Deserialize, PartialEq, Eq)]
 pub struct MintRequest {
@@ -140,6 +153,14 @@ mod tests {
         assert_eq!(bearer(Some("Bearer ")), None);
         assert_eq!(bearer(Some("Basic k")), None);
         assert_eq!(bearer(None), None);
+    }
+
+    #[test]
+    fn the_network_secret_header_wins_over_bearer() {
+        assert_eq!(presented_key(Some(" k1 "), Some("Bearer k2")), Some("k1"));
+        assert_eq!(presented_key(Some(""), Some("Bearer k2")), Some("k2"));
+        assert_eq!(presented_key(None, Some("Bearer k2")), Some("k2"));
+        assert_eq!(presented_key(None, None), None);
     }
 
     #[test]
