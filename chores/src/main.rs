@@ -6,6 +6,7 @@
 
 mod badges;
 mod conflict_markers;
+mod creds;
 mod gate;
 mod issues;
 mod new_issue;
@@ -13,6 +14,7 @@ mod next_task;
 mod pr_body;
 mod retire;
 mod shell_scripts;
+mod sweep;
 mod tiers;
 mod user_docs;
 mod wrapped_checks;
@@ -20,7 +22,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -72,6 +74,13 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+    },
+    /// Forge credentials for agent sessions (forge decision 0005): git's
+    /// credential helper, a token for API calls, and pushing a branch to
+    /// both forges. Tokens are never printed except by `token`, to stdout.
+    Creds {
+        #[command(subcommand)]
+        action: CredsAction,
     },
     /// Write a PR description (attribution lines, Attention, What changed,
     /// Why, Cost changes, Risk changes, Details, footer) and check it
@@ -190,6 +199,26 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// The weekly resource sweep: sort what `resources.sh sweep` listed as
+    /// live into claimed, kept, retired, temporary or orphan against the
+    /// claims and standards/resources.toml, and print the report. Exits 1
+    /// on an orphan, a keep past its review date or a retired resource
+    /// still live after delete_after (standards/docs/resources.md).
+    Sweep {
+        /// The live resources as JSON, from `resources.sh sweep`.
+        #[arg(long)]
+        live: PathBuf,
+        /// The claims, `kind<TAB>name` per line, from `resources.sh claims`.
+        #[arg(long)]
+        claims: PathBuf,
+        /// The date to judge review and delete_after dates by, YYYY-MM-DD.
+        /// Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<String>,
+        /// Also write the report as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+    },
     /// Check that no tracked file holds an unresolved merge conflict marker
     /// (STD-005). Exits 1 on any. Run by `mise run //:audit`.
     ConflictMarkers {
@@ -279,6 +308,84 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum CredsAction {
+    /// git credential helper: answer a request on stdin.
+    Get,
+    /// git credential helper: nothing to store, tokens are minted.
+    Store,
+    /// git credential helper: drop the cached token for the host.
+    Erase,
+    /// Print a token for the host (github.com or gitlab.com) on stdout for
+    /// an API call. Exits 1 when there is none.
+    Token { host: String },
+    /// After a rate-limit answer: stop minting for the host for an hour.
+    Stop {
+        host: String,
+        #[arg(long, default_value = "rate limit")]
+        reason: String,
+    },
+    /// Make git use `chores creds` for both forges and add the github and
+    /// gitlab remotes.
+    Setup,
+    /// Push the current (or named) branch to both forges. Never main.
+    Push { branch: Option<String> },
+    /// Open a draft GitHub pull request for the current (or named) branch
+    /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
+    /// With one already open, prints that one.
+    Pr {
+        #[arg(long)]
+        branch: Option<String>,
+        #[arg(long)]
+        title: String,
+        /// The description, from a file (`chores pr-body --out`).
+        #[arg(long)]
+        body_file: PathBuf,
+    },
+}
+
+fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
+    let root = || -> Result<PathBuf> {
+        match &root {
+            Some(r) => Ok(r.clone()),
+            None => find_root(&std::env::current_dir()?),
+        }
+    };
+    match action {
+        CredsAction::Get => creds::helper("get")?,
+        CredsAction::Store => creds::helper("store")?,
+        CredsAction::Erase => creds::helper("erase")?,
+        CredsAction::Token { host } => match creds::token(&host) {
+            Ok(t) => println!("{t}"),
+            Err(e) => {
+                eprintln!("chores: {e:#}");
+                return Ok(ExitCode::FAILURE);
+            }
+        },
+        CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
+        CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Push { branch } => {
+            if !creds::push(&root()?, branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        CredsAction::Pr {
+            branch,
+            title,
+            body_file,
+        } => {
+            let branch = match branch {
+                Some(b) => b,
+                None => creds::current_branch(&root()?)?,
+            };
+            let body = std::fs::read_to_string(&body_file)
+                .with_context(|| format!("reading {}", body_file.display()))?;
+            println!("{}", creds::pr(&branch, &title, &body)?);
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn find_root(start: &Path) -> Result<PathBuf> {
     for dir in start.ancestors() {
         if dir.join("AGENTS.md").is_file() && dir.join("issues/README.md").is_file() {
@@ -303,11 +410,17 @@ fn main() -> ExitCode {
 
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    // Credentials run as git's helper, often before or outside a clone, so
+    // they don't need the repo root.
+    if let Command::Creds { action } = cli.command {
+        return run_creds(action, cli.root);
+    }
     let root = match cli.root {
         Some(r) => r,
         None => find_root(&std::env::current_dir()?)?,
     };
     match cli.command {
+        Command::Creds { action } => return run_creds(action, Some(root)),
         Command::NextTask {
             project,
             exclude,
@@ -426,6 +539,23 @@ fn run() -> Result<ExitCode> {
                 print!("{}", user_docs::render(&report));
             }
             if !report.errors.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Sweep {
+            live,
+            claims,
+            today,
+            json,
+        } => {
+            let live: sweep::Live = serde_json::from_str(&read_input(&live)?)?;
+            let claims = sweep::load_claims(&root, &read_input(&claims)?)?;
+            let report = sweep::sweep(&live, &claims, &today.unwrap_or_else(new_issue::today));
+            if let Some(path) = json {
+                std::fs::write(&path, serde_json::to_string_pretty(&report)?)?;
+            }
+            print!("{}", sweep::render(&report));
+            if report.failures().next().is_some() {
                 return Ok(ExitCode::FAILURE);
             }
         }

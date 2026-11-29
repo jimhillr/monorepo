@@ -1,0 +1,3 @@
+[project]
+name = "merger"
+description = "forge's merge step on GitLab: rebases MRs, starts jimhillr-gate after a human approval, and merges when GitLab and the gate say so."
