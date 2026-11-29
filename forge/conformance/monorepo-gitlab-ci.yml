@@ -109,6 +109,9 @@ audit:
       for p in projects:
           jobs["ci " + p] = {
               "image": img,
+              # Without rules a job defaults to `only: [branches, tags]`, which an
+              # MR pipeline's child never matches, so the child would be empty.
+              "rules": [{"when": "on_success"}],
               "variables": {"PROJECT": p, "MISE_VERSION": "v2026.11.14", "MISE_YES": "1",
                             "GIT_DEPTH": "0", "MISE_DATA_DIR": "$CI_PROJECT_DIR/.cache/mise",
                             "CARGO_HOME": "$CI_PROJECT_DIR/.cache/cargo",
@@ -124,7 +127,7 @@ audit:
               ],
           }
       if not jobs:
-          jobs["no affected projects"] = {"image": img, "script": ["echo nothing to build"]}
+          jobs["no affected projects"] = {"image": img, "rules": [{"when": "on_success"}], "script": ["echo nothing to build"]}
       print(json.dumps(jobs, indent=2))
       PY
       cat projects-pipeline.yml
