@@ -307,6 +307,18 @@ pub fn current_branch(root: &Path) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+/// The `git push` arguments for one forge. GitLab gets `-o ci.skip`: its
+/// pipeline would spend CI minutes on checks GitHub Actions runs for free
+/// on the same commit, which the merger accepts (Jim, 2026-11-29).
+pub fn push_args<'a>(remote: &'a str, refspec: &'a str) -> Vec<&'a str> {
+    let mut args = vec!["push", "--quiet"];
+    if remote == "gitlab" {
+        args.extend(["-o", "ci.skip"]);
+    }
+    args.extend([remote, refspec]);
+    args
+}
+
 /// Push a branch to every forge. Never main: the gate is main's only writer.
 pub fn push(root: &Path, branch: Option<String>) -> Result<bool> {
     let branch = match branch {
@@ -322,7 +334,7 @@ pub fn push(root: &Path, branch: Option<String>) -> Result<bool> {
     let mut ok = true;
     for (name, _) in REMOTES {
         let refspec = format!("HEAD:refs/heads/{branch}");
-        let pushed = git(root, &["push", "--quiet", name, &refspec])?;
+        let pushed = git(root, &push_args(name, &refspec))?;
         println!("{name}: {}", if pushed { "pushed" } else { "FAILED" });
         ok &= pushed;
     }
@@ -481,6 +493,24 @@ mod tests {
         assert_eq!(v["head"], "claude/x");
     }
 
+    #[test]
+    fn gitlab_pushes_skip_ci_and_github_pushes_dont() {
+        assert_eq!(
+            push_args("gitlab", "HEAD:refs/heads/x"),
+            [
+                "push",
+                "--quiet",
+                "-o",
+                "ci.skip",
+                "gitlab",
+                "HEAD:refs/heads/x"
+            ]
+        );
+        assert_eq!(
+            push_args("github", "HEAD:refs/heads/x"),
+            ["push", "--quiet", "github", "HEAD:refs/heads/x"]
+        );
+    }
     #[test]
     fn never_a_pull_request_from_main() {
         assert!(pr("main", "t", "b").is_err());

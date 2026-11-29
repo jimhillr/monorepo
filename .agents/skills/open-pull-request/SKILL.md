@@ -73,7 +73,7 @@ GitHub draft with `chores creds pr --title "<title>" --body-file
 /tmp/pr-body.md` (Dev commands in `AGENTS.md`). The free GitHub Actions
 checks run on it, and the merger accepts a green GitHub `Pull Request CI`
 on the same head commit in place of a GitLab pipeline, so GitLab CI
-minutes aren't spent (Jim, 2026-11-29: "get GitHub working"). Until the
+minutes aren't spent (`creds push` sends GitLab `-o ci.skip`) (Jim, 2026-11-29: "get GitHub working"). Until the
 gate merges on GitHub too, open the GitLab merge request with the same
 body as well: that is where Jim approves.
 
