@@ -83,7 +83,7 @@ test('the Health page drills into each check @req:PANE-014', async ({ page }) =>
 
   const sections = page.getByTestId('health-section');
   await expect(sections).toHaveCount(2);
-  await expect(page.locator('#threats')).toContainText('Scans and secrets.');
+  await expect(page.locator('#risk')).toContainText('Scans and secrets.');
 
   const main = page.locator('#main-ci-cd');
   await expect(main).toContainText('Runs: Every push to main');
