@@ -4,7 +4,7 @@ A software-development-platform project. It owns everything that happens after a
 
 - Mission: [docs/mission.md](docs/mission.md)
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
-- Decisions: [0001 A deploy domain that owns everything after merge](docs/decisions/0001-deploy-domain.md), [0002 Status endpoints: /livez, /readyz, /startupz, /healthz](docs/decisions/0002-status-endpoints.md) (proposed)
+- Decisions: [0001 A deploy domain that owns everything after merge](docs/decisions/0001-deploy-domain.md), [0002 Status endpoints: /livez, /readyz, /startupz, /healthz, /infoz](docs/decisions/0002-status-endpoints.md) (proposed)
 - Plans: [multi-forge deploys](docs/plans/2026-11-multi-forge-deploys.md)
 - Issues: [docs/issues](docs/issues)
 - Runbooks: [break-glass deploy](docs/runbooks/break-glass-deploy.md)
