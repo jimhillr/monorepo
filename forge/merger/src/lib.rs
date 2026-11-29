@@ -57,6 +57,9 @@ mod glue {
     /// The gate's share of the hourly write budget is 20 (reviewers.toml),
     /// so at most 1 write per 5-minute run, plus room for a rebase.
     const MAX_WRITES: u32 = 2;
+    /// Calls kept back for the rebase step: an approvals read, a detail read
+    /// and a flag note for a skipped MR or two.
+    const REBASE_CALLS: u32 = 8;
 
     struct Api {
         base: String,
@@ -144,6 +147,13 @@ mod glue {
         detailed_merge_status: String,
         #[serde(default)]
         has_conflicts: bool,
+        /// GitLab's last rebase or merge failure, e.g. "Rebase failed: ...".
+        #[serde(default)]
+        merge_error: Option<String>,
+        /// Only sent with `include_rebase_in_progress=true`, and then it can
+        /// still be null, so never a plain bool.
+        #[serde(default)]
+        rebase_in_progress: Option<bool>,
     }
 
     #[derive(serde::Deserialize)]
@@ -175,12 +185,74 @@ mod glue {
         .await
     }
 
+    #[derive(serde::Deserialize)]
+    struct Approvals {
+        approved_by: Vec<ApprovedBy>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ApprovedBy {
+        user: crate::decide::Author,
+    }
+
+    /// GitLab's own list of who approves the MR now. Unlike the notes, it
+    /// drops approvals that were reset, so it decides whether an MR is worth
+    /// any more calls, a rebase or a gate run.
+    async fn approved(api: &mut Api, iid: u64) -> Result<bool> {
+        let a: Approvals = api.get(&format!("merge_requests/{iid}/approvals")).await?;
+        Ok(a.approved_by
+            .iter()
+            .any(|x| !crate::decide::is_machine(&x.user.username)))
+    }
+
+    /// Tell the MR's owner, once, that the merger skips it. Best effort: a
+    /// spent write budget or a failed note never stops the queue.
+    async fn flag(api: &mut Api, iid: u64, why: &str) -> Result<()> {
+        let notes = notes(api, iid).await?;
+        if notes
+            .iter()
+            .any(|n| n.body.starts_with(crate::decide::REBASE_FLAG))
+        {
+            return Ok(());
+        }
+        let body = serde_json::json!({ "body": format!(
+            "{}\n\n{why}\n\nThe merger skips this MR and moves on. Rebase it onto main or merge main in, and it rejoins the queue.",
+            crate::decide::REBASE_FLAG
+        ) });
+        if let Err(e) = api
+            .write(
+                Method::Post,
+                &format!("merge_requests/{iid}/notes"),
+                Some(&body),
+            )
+            .await
+        {
+            console_log!("!{iid}: flag note failed: {e}");
+        }
+        Ok(())
+    }
+
     async fn one(api: &mut Api, mr: &Mr) -> Result<Outcome> {
         let mut mr = mr.clone();
         let mr = &mut mr;
         let mut seen: Option<(Vec<Note>, u64)> = None;
         let mut flight = false;
-        let action = match triage(mr) {
+        let first = triage(mr);
+        if let Some(Action::Wait(why)) = &first {
+            console_log!("!{}: wait ({why})", mr.iid);
+            return Ok(Outcome::Done);
+        }
+        // Behind main costs no calls here: the rebase step checks approval
+        // only for the MR it is about to rebase.
+        if let Some(Action::Rebase) = first {
+            return Ok(Outcome::Behind);
+        }
+        // One cheap call first: an MR nobody approves needs nothing else.
+        if !approved(api, mr.iid).await? {
+            console_log!("!{}: wait (no human approval)", mr.iid);
+            return Ok(Outcome::Done);
+        }
+        let action = match first {
             Some(a) => a,
             None => 'look: {
                 let detail: MrDetail = api.get(&format!("merge_requests/{}", mr.iid)).await?;
@@ -199,7 +271,7 @@ mod glue {
                     return Ok(Outcome::Done);
                 };
                 let notes = notes(api, mr.iid).await?;
-                let approved = !standing_approvals(&notes).is_empty();
+                let approved = true;
                 let jobs: Vec<Job> = api
                     .get(&format!("pipelines/{}/jobs?per_page=100", p.id))
                     .await?;
@@ -293,32 +365,35 @@ mod glue {
                 .map(|v| v.to_string() != "0")
                 .unwrap_or(true),
         };
-        let mut mrs: Vec<Mr> = api
-            .get("merge_requests?state=opened&target_branch=main&per_page=100&order_by=created_at&sort=asc")
+        // Only MRs someone approves (the rebase step and the gate still check
+        // it's a human), not drafts. `with_merge_status_recheck` asks GitLab
+        // to recompute "unchecked" statuses, so the next run sees real ones.
+        let mrs: Vec<Mr> = api
+            .get("merge_requests?state=opened&target_branch=main&wip=no&approved_by_ids=Any&with_merge_status_recheck=true&per_page=100&order_by=created_at&sort=asc")
             .await?;
-        // Ready-to-merge MRs first, so a busy queue never starves a merge. The
-        // list often says "unchecked", so also start at a different MR each run:
-        // the call budget then reaches every MR within a few runs.
-        mrs.sort_by_key(|m| (m.detailed_merge_status != "mergeable", m.iid));
-        let ready = mrs
-            .iter()
-            .filter(|m| m.detailed_merge_status == "mergeable")
-            .count();
-        let rest = mrs.len() - ready;
-        if rest > 1 {
-            let turn = (worker::Date::now().as_millis() / 300_000) as usize % rest;
-            mrs[ready..].rotate_left(turn);
-        }
+        let turn = (worker::Date::now().as_millis() / 300_000) as usize;
+        let mrs = crate::decide::order(mrs, turn);
         let mut in_flight = false;
-        let mut behind: Vec<u64> = Vec::new();
+        let mut cut_short = false;
+        let mut behind: Vec<Mr> = Vec::new();
         for mr in &mrs {
+            // Keep calls for the rebase step, or a busy queue never rebases.
+            if api.calls >= MAX_CALLS - REBASE_CALLS {
+                console_log!(
+                    "!{}: next run (call budget kept for the rebase step)",
+                    mr.iid
+                );
+                cut_short = true;
+                break;
+            }
             match one(&mut api, mr).await {
                 Ok(Outcome::InFlight) => in_flight = true,
-                Ok(Outcome::Behind) => behind.push(mr.iid),
+                Ok(Outcome::Behind) => behind.push(mr.clone()),
                 Ok(Outcome::Done) => {}
                 Err(e) => {
                     console_log!("!{}: {e}", mr.iid);
                     if api.calls >= MAX_CALLS || e.to_string().contains("rate limited") {
+                        cut_short = true;
                         break;
                     }
                 }
@@ -326,18 +401,51 @@ mod glue {
         }
         // Fast-forward only: rebase just the next approved MR, and only when no
         // other approved MR is already on its way, so each rebase's pipeline is
-        // for an MR that merges next.
-        behind.sort_unstable();
+        // for an MR that merges next. MRs labelled `merge-next` go first, then
+        // oldest first. If some MRs went unread this run, one of
+        // them may be on its way, so wait for the next run.
+        behind.sort_by_key(crate::decide::rebase_key);
         if in_flight {
             console_log!("rebase waits: an approved MR is in flight");
+        } else if cut_short {
+            console_log!("rebase waits: some MRs were not read this run");
         } else {
-            for iid in behind {
-                if api.calls >= MAX_CALLS {
+            // An MR that GitLab cannot rebase is skipped and flagged, so it
+            // never holds up the MRs behind it.
+            for mr in &behind {
+                let iid = mr.iid;
+                if api.calls + 3 > MAX_CALLS {
+                    console_log!("rebase waits: call budget used");
                     break;
                 }
-                let n = notes(&mut api, iid).await?;
-                if standing_approvals(&n).is_empty() {
-                    console_log!("!{iid}: behind main, waits for an approval before a rebase");
+                if let Some(why) =
+                    crate::decide::rebase_blocked(mr.has_conflicts, mr.merge_error.as_deref())
+                {
+                    console_log!(
+                        "!{iid}: skip rebase ({why}); its owner must rebase or merge main in"
+                    );
+                    flag(&mut api, iid, &why).await?;
+                    continue;
+                }
+                if !approved(&mut api, iid).await? {
+                    continue;
+                }
+                let d: MrDetail = api
+                    .get(&format!(
+                        "merge_requests/{iid}?include_rebase_in_progress=true"
+                    ))
+                    .await?;
+                if d.rebase_in_progress == Some(true) {
+                    console_log!("!{iid}: rebase already in progress");
+                    break;
+                }
+                if let Some(why) =
+                    crate::decide::rebase_blocked(d.has_conflicts, d.merge_error.as_deref())
+                {
+                    console_log!(
+                        "!{iid}: skip rebase ({why}); its owner must rebase or merge main in"
+                    );
+                    flag(&mut api, iid, &why).await?;
                     continue;
                 }
                 api.write(Method::Put, &format!("merge_requests/{iid}/rebase"), None)
