@@ -24,15 +24,20 @@ Sessions call it through `chores creds`, never by hand.
   nothing mints.
 - Logs say who minted for which host and when it expires, never a token or
   a key.
-- GitLab and Forgejo come later, with their roots. Until then GitLab tokens
-  come from `GITLAB_MONOREPO_TOKEN`.
+- GitLab can't mint short-lived tokens for a service account, so for
+  `gitlab.com` the broker hands out the `jimhillr-agt` token it holds as
+  `GITLAB_AGT_TOKEN`, after checking with GitLab that it is still active.
+  Sessions then hold no GitLab token in an environment variable. Forgejo
+  comes later.
 
 ## Secrets
 
 Set by Jim in the dashboard only (Worker > Settings > Variables and Secrets,
-type Secret): `AGENT_KEY` and `GITHUB_APP_KEY` (the App's `.pem`). The App ID
-isn't secret, so it is a var in `wrangler.toml`. Runbook:
-[github-apps.md](../../forge/docs/runbooks/github-apps.md).
+type Secret): `AGENT_KEY`, `GITHUB_APP_KEY` (the App's `.pem`) and
+`GITLAB_AGT_TOKEN` (the `jimhillr-agt` service account token). The App ID
+isn't secret, so it is a var in `wrangler.toml`. Runbooks:
+[github-apps.md](../../forge/docs/runbooks/github-apps.md) and
+[gitlab-service-accounts.md](../../forge/docs/runbooks/gitlab-service-accounts.md).
 
 ## Code
 
