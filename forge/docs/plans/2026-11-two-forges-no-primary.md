@@ -69,7 +69,7 @@ This grows out of today's merger (`forge/merger`). The Durable Object is the one
 
 Every minute the cron reads the open PRs and MRs on each forge that is up. It records approvals and check results by **head SHA**, and dispatches the next gate job to a runner on a healthy forge: GitHub Actions `workflow_dispatch` first (free), and GitLab's pipeline trigger API when GitHub is down. The runner order is a setting, not code. A third runner (Jim's computer, then Forgejo on Flux) is just another entry.
 
-### 2. The gate job (`chores gate land`, runs on any runner)
+### 2. The gate job (`chores land`, runs on any runner)
 
 It is the same Rust CLI command on every runner, prebuilt once and not rebuilt per run. The steps:
 
@@ -135,7 +135,7 @@ Build effort is about 4 to 6 thread days in phases, each its own MR.
 | --- | --- | --- |
 | 1 | Interim (in flight): GitLab merges and mirrors, Actions does CI, agents open draft GitHub PRs (MR !83, the merge queue thread's GitHub-check change) | Jim fixes the network secret's host |
 | 2 | The coordinator Durable Object: ledger, lease, queue, health. It runs in dry run beside today's merger and logs what it would do | Nothing from Jim |
-| 3 | `chores gate land`: the deterministic squash and push to both forges. A test checks that two runners give the same SHA | Phase 2 |
+| 3 | `chores land`: the deterministic squash and push to both forges. A test checks that two runners give the same SHA | Phase 2 |
 | 4 | Switch over: turn off GitLab's push mirror, protect main on both forges for the gate identity only (GitHub `Gate` ruleset, GitLab protected branch, both in `infra`), put the gate credentials in the protected environments | Jim: the infra run approval, and one card for the GitLab gate token |
 | 5 | Deploy leases by SHA | Phase 4 |
 | 6 | Schedules move to the coordinator, and the forges' own crons go | Phase 4 |

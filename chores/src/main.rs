@@ -9,6 +9,7 @@ mod conflict_markers;
 mod creds;
 mod gate;
 mod issues;
+mod land;
 mod new_issue;
 mod next_task;
 mod pr_body;
@@ -22,7 +23,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -139,6 +140,21 @@ enum Command {
         /// Print JSON instead of the Markdown line.
         #[arg(long)]
         json: bool,
+    },
+    /// The gate job of the two-forge plan: squash a change onto main with
+    /// exactly the fields of the coordinator's lease, so every runner makes
+    /// the same SHA, and fast-forward each forge's main to it. Prints the
+    /// report as JSON; exits 1 on a conflict or a diverged forge.
+    Land {
+        /// The lease from the coordinator, as a JSON file.
+        #[arg(long)]
+        lease: PathBuf,
+        /// The forges' remotes, in order.
+        #[arg(long, default_value = "github,gitlab", value_delimiter = ',')]
+        remotes: Vec<String>,
+        /// Make the commit but push nothing.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// The `human-review` label (PR-004): a PR with a red attention tag or a
     /// cost change, from its diff, its description or the `cost` label,
@@ -499,6 +515,25 @@ fn run() -> Result<ExitCode> {
                 json,
             };
             if !gate::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Land {
+            lease,
+            remotes,
+            dry_run,
+        } => {
+            let text = std::fs::read_to_string(&lease)
+                .with_context(|| format!("reading {}", lease.display()))?;
+            let lease: land::Lease = serde_json::from_str(&text).context("reading the lease")?;
+            let report = land::land(&root, &remotes, &lease, dry_run)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if report.conflict
+                || report
+                    .forges
+                    .iter()
+                    .any(|(_, o)| *o == land::Outcome::Diverged)
+            {
                 return Ok(ExitCode::FAILURE);
             }
         }

@@ -34,6 +34,13 @@ c creds push                  # current branch to github and gitlab, never main
 c creds token github.com      # a token on stdout, for API calls only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 
+# The gate job (two-forge plan, phase 3): squash a change onto main with
+# exactly the fields of the coordinator's lease, so every runner makes the
+# same SHA, then fast-forward each forge's main to it. Runs only as the
+# gate, in the gate environment; prints the report as JSON.
+c land --lease lease.json --dry-run     # make the commit, push nothing
+c land --lease lease.json               # push to github and gitlab main
+
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an
 # attention tag is unknown, or a summary is over its word limit).
