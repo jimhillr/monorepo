@@ -34,8 +34,8 @@ Sessions call it through `chores creds`, never by hand.
 
 Set by Jim in the dashboard only (Worker > Settings > Variables and Secrets,
 type Secret): `AGENT_KEY`, `GITHUB_APP_KEY` (the App's `.pem`) and
-`GITLAB_AGT_TOKEN` (the `jimhillr-agt` service account token). `GITHUB_APP_ID`
-isn't secret. Runbooks:
+`GITLAB_AGT_TOKEN` (the `jimhillr-agt` service account token). The App ID
+isn't secret, so it is a var in `wrangler.toml`. Runbooks:
 [github-apps.md](../../forge/docs/runbooks/github-apps.md) and
 [gitlab-service-accounts.md](../../forge/docs/runbooks/gitlab-service-accounts.md).
 
