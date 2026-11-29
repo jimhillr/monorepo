@@ -14,7 +14,8 @@ open the live app in Playwright to compare. Doing so found two more gaps:
 the Pattern and Freeform techniques (phase 5) and the practice menu and
 settings panel (phase 6). The techniques (#901), the menu and settings
 panel, and moving a learner from Tracing to Pattern to Freeform after
-each level are done. The
+each level are done, as are the live app's wrong-page (404) screen and
+the version at the foot of the menu, found by reading its source. The
 live app's source is the public repo jimhillr/BlueSteel (Quasar/Vue, in
 `frontend/src/client`). The live app has no capitals level, and its
 Upload Practice switch sends tracings to S3, which SPRK-006 rules out, so
