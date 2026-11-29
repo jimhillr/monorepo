@@ -37,7 +37,7 @@ If any condition fails, the gate doesn't merge. It sets the `jimhillr/gate` stat
 - A new GitLab project access token, `forge-gate-merge`, with the **Maintainer** role and the `api` scope. Only the deployed gate Worker holds it, as a Wrangler secret. It's never a CI variable, never on an agent's machine, and never in git or tf state (secrets rule).
 - GitLab Free can't limit a Maintainer token to merges only, so the Worker's code is the limit: it calls merge and rebase, and nothing else that writes to `main`. Conformance case 13 (below) proves it.
 - Creating it is a credential change, so Jim approves it under decision 0010, along with the gate deploy itself. It goes in `standards/docs/secret-rotation.md` with a 365-day expiry.
-- On GitHub the same role goes to the `jimhillr-automation` GitHub App with merge permission, which replaces auto-merge plus the jimhillr-reviewer approvals. On Forgejo it's a bot user with merge rights on `main`.
+- On GitHub the same role goes to the `jimhillr-gate` GitHub App, and on GitLab the token moves to the `jimhillr-gate` service account. On Forgejo it's the `jimhillr-gate` bot user ([decision 0005](../decisions/0005-machine-identities.md)).
 
 ## Conformance case 13: the gate merges only what it should
 

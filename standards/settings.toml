@@ -324,6 +324,14 @@ why = "It reads repo settings for every infra plan; a key that never changes sta
 every = "365d"
 
 [[setting]]
+id = "rotate-gitlab-agt-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-agt > Manage access tokens, and the Claude cloud environment's GITLAB_MONOREPO_TOKEN"
+expect = "jimhillr-agt has exactly one active token, made within the last 30 days with scopes api and write_repository, and the cloud environment holds it (forge/docs/runbooks/gitlab-service-accounts.md). Retired once the secrets broker mints agent tokens."
+why = "Every agent session writes to GitLab with it, and a pasted long-lived token is the one that leaked on 2026-11-28."
+every = "30d"
+
+[[setting]]
 id = "rotate-auth0-infra-credentials"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > infra-credentials > Credentials"
