@@ -147,9 +147,11 @@ fn broker_url() -> String {
 fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
     // Prefer the network secret: with no variable, send no key and let the
     // cloud environment's proxy add it.
-    let key = std::env::var("JIMHILLR_AGENT_KEY")
-        .ok()
-        .filter(|k| !k.is_empty());
+    // `AGENT_KEY` is the name Jim used in the cloud environment on
+    // 2026-11-29; `JIMHILLR_AGENT_KEY` is the planned one.
+    let key = ["JIMHILLR_AGENT_KEY", "AGENT_KEY"]
+        .iter()
+        .find_map(|n| std::env::var(n).ok().filter(|k| !k.is_empty()));
     let mut child = Command::new("curl")
         .args(["-K", "-"])
         .stdin(Stdio::piped())
