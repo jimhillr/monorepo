@@ -51,6 +51,7 @@ config_roots = [
   "profiles/content_provider",
   "profiles/jimhillr",
   "psy_ents",
+  "reliability",
   "risk",
   "royalty",
   "secrets",
