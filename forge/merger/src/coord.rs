@@ -23,6 +23,9 @@ use serde::{Deserialize, Serialize};
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
 pub const RUNNERS: [&str; 2] = ["github", "gitlab"];
+/// The runner name for leases the coordinator lands itself (forge decision
+/// 0007).
+pub const SELF_RUNNER: &str = "coordinator";
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
@@ -171,6 +174,10 @@ pub struct Lease {
     pub message: String,
     /// Forges to push to.
     pub forges: Vec<String>,
+    /// Each of `forges`' main when last read: a catch-up push names it as
+    /// the old value (a landing names `main_sha`).
+    #[serde(default)]
+    pub forge_main: BTreeMap<String, String>,
     pub taken_at: i64,
     pub expires_at: i64,
 }
@@ -211,6 +218,11 @@ pub struct State {
     /// Phase 2's dry run: adopt a main someone else landed.
     #[serde(default)]
     pub follow: bool,
+    /// Forge decision 0007: the coordinator lands leases itself
+    /// (`crate::land`) instead of handing them to a gate job on a forge's
+    /// CI. Set from `COORD_PUSH` on every request.
+    #[serde(default)]
+    pub push_self: bool,
     /// Heads the gate landed, with the main commit each became (newest
     /// last, at most `HISTORY`). Their PRs and MRs stay open on the forges
     /// until closed, and must never queue again.
@@ -370,8 +382,15 @@ impl State {
         let Some(main) = self.main.clone() else {
             return Next::Wait("no ledger yet".into());
         };
-        let Some(runner) = RUNNERS.iter().find(|r| self.up(r, now)) else {
+        let Some(forge_runner) = RUNNERS.iter().find(|r| self.up(r, now)) else {
             return Next::Wait("no forge is up to run a gate job".into());
+        };
+        // Landing itself, the coordinator still needs a forge up to read
+        // the head from.
+        let runner = if self.push_self {
+            SELF_RUNNER
+        } else {
+            forge_runner
         };
         let up: Vec<String> = RUNNERS
             .iter()
@@ -461,6 +480,10 @@ impl State {
             committer_email: COMMITTER_EMAIL.into(),
             committer_date: date,
             message,
+            forge_main: forges
+                .iter()
+                .filter_map(|f| Some((f.clone(), self.forge_main.get(f)?.clone())))
+                .collect(),
             forges,
             taken_at: now,
             expires_at: now + LEASE_MS,
@@ -818,6 +841,25 @@ mod tests {
         assert_eq!(l.kind, LeaseKind::CatchUp);
         assert_eq!(l.forges, ["github"]);
         assert_eq!(l.main_sha, "m1");
+        // A catch-up push names the behind forge's main as the old value.
+        assert_eq!(l.forge_main.get("github").map(String::as_str), Some("m0"));
+    }
+
+    #[test]
+    fn pushing_itself_the_coordinator_is_the_runner() {
+        let mut s = State {
+            push_self: true,
+            ..State::default()
+        };
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0,
+        );
+        s.observe(snap("github", "m0", vec![]), T0);
+        assert!(s.hand_out("github", T0).is_err());
+        let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
+        assert_eq!((l.kind, l.head_sha.as_str()), (LeaseKind::Land, "h1"));
+        assert_eq!(l.forges, ["github", "gitlab"]);
     }
 
     #[test]

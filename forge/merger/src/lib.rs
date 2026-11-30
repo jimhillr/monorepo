@@ -22,6 +22,7 @@ pub mod coord;
 pub mod decide;
 pub mod fetch;
 pub mod hub;
+pub mod land;
 pub mod oidc;
 pub mod wire;
 
@@ -31,6 +32,8 @@ mod bridge_glue;
 mod coord_glue;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
+#[cfg(target_arch = "wasm32")]
+mod land_glue;
 #[cfg(target_arch = "wasm32")]
 mod oidc_glue;
 
@@ -698,6 +701,17 @@ mod glue {
                 };
                 if let Err(e) = r {
                     console_log!("bridge run failed: {e}");
+                }
+                return;
+            }
+            // Forge decision 0007: the coordinator lands a lease itself,
+            // in a minute of its own so it has its own 50 subrequests.
+            if crate::land_glue::land_due(minute)
+                && crate::coord_glue::live(&env)
+                && crate::coord_glue::push_self(&env)
+            {
+                if let Err(e) = crate::land_glue::run(&env).await {
+                    console_log!("landing run failed: {e}");
                 }
                 return;
             }

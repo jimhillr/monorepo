@@ -36,6 +36,10 @@ GITLAB_PROJECT_PATH = "jim.hill.r/monorepo"
 # GitLab merges, rebases and GitHub bridge, and closes landed PRs and MRs.
 # Anything else is the dry run. Flip it only in the cutover MR.
 COORD_LIVE = "0"
+# Forge decision 0007: "1" (with COORD_LIVE) makes the coordinator land each
+# lease itself, pushing the commit to both forges over git's HTTP protocol
+# (src/land_glue.rs), instead of handing it to a gate job on CI.
+COORD_PUSH = "0"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
 

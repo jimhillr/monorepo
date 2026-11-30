@@ -148,6 +148,41 @@ ledger (all merges stop until a person looks). A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
 per-forge `outcomes`, are ignored.
 
+### The coordinator lands it itself (forge decision 0007)
+
+With `COORD_LIVE` and `COORD_PUSH` both `"1"`, no gate job is needed: the
+coordinator takes each lease itself (runner `coordinator`) on the minute
+cron every fifth minute (`minute % 5 == 4`), with its own 50 subrequests.
+For a landing it:
+
+1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
+   forge that has them, and checks the lease's main is the head or an
+   ancestor. The squash's tree is then the head's own tree. If main moved
+   since the branch's base, the lease fails with a note to update the
+   branch, until tree swapping is built (the next step of 0007).
+2. Builds the commit from the lease with `forge_commit`, the same bytes
+   `chores land` makes.
+3. Pushes a one-object pack to main on each forge in the lease, naming the
+   old main, so a forge whose main moved refuses it. A forge missing the
+   head's objects gets them fetched from the other forge (want the head,
+   have main) in the same push.
+4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
+   moved, or nothing if it reached no forge, so the lease runs out and a
+   later run tries again.
+
+A catch-up lease fetches canonical main from a forge that has it (have the
+behind forge's main) and pushes it to the one behind.
+
+GitHub gets a one-hour contents-write token from the jimhillr-gate App,
+which main's ruleset lets push. GitLab gets `MERGE_TOKEN`. A run is about 7
+subrequests, up to 11 when a forge is missing objects.
+
+Known gap: a run that pushes but never reports (the Worker stopped
+mid-run) leaves a forge at a commit the ledger doesn't know. The retried
+lease has a new lease number in its `Gate-run` trailer, so its commit
+differs, the push is refused as diverged, and landings stop for a person
+to look. Fail closed, but noisy.
+
 The merger never merges through GitHub's API: a squash there would make
 a commit only GitHub has.
 
@@ -174,10 +209,10 @@ a commit only GitHub has.
 pack and the `git-receive-pack` request and report, so the coordinator can
 land one commit on both forges with no git binary or CI runner (forge
 decision 0007). [`src/fetch.rs`](src/fetch.rs) reads objects by ID with a protocol
-v2 fetch (with deltas) from either forge. Not wired in yet. Its tests check IDs and packs against real
-git, and the request bytes against the 2026-11-30 test push that both forges
-accepted with the same SHA. Object IDs move to `forge_commit` (!114) once it
-lands.
+v2 fetch (with deltas) from either forge. Their tests check IDs and packs
+against real git, and the request bytes against the 2026-11-30 test push
+that both forges accepted with the same SHA. [`src/land.rs`](src/land.rs) is
+the landing's rules and [`src/land_glue.rs`](src/land_glue.rs) runs them.
 [`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
 
 Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.

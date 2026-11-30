@@ -24,14 +24,26 @@ pub const DELIM: &[u8] = b"0001";
 /// landing's few trees, and well under what a Worker can hold.
 const MAX_OBJECTS: usize = 100_000;
 
-/// The body of a protocol v2 fetch for `wants`, one commit deep, with a
-/// partial-clone `filter` such as `tree:0` (only the named objects) or
-/// `blob:none` (trees without file contents).
+/// What one fetch asks for.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Ask<'a> {
+    /// Objects to send, by ID: commits, trees or blobs.
+    pub wants: &'a [Id],
+    /// Commits we have: the forge leaves out everything they reach.
+    pub haves: &'a [Id],
+    /// A partial-clone filter, such as `tree:0` (only the named objects) or
+    /// `blob:none` (trees without file contents).
+    pub filter: Option<&'a str>,
+    /// How many commits of history to send (`deepen`).
+    pub depth: Option<u32>,
+}
+
+/// The body of a protocol v2 fetch for `ask`.
 ///
 /// # Errors
 ///
 /// `WireError::TooLong` if the agent or filter is too long for a pkt-line.
-pub fn fetch_request(wants: &[Id], filter: &str, agent: &str) -> Result<Vec<u8>, WireError> {
+pub fn fetch_request(ask: &Ask<'_>, agent: &str) -> Result<Vec<u8>, WireError> {
     let mut out = Vec::new();
     for line in [
         "command=fetch\n".to_string(),
@@ -41,13 +53,15 @@ pub fn fetch_request(wants: &[Id], filter: &str, agent: &str) -> Result<Vec<u8>,
         out.extend(pkt_line(line.as_bytes())?);
     }
     out.extend_from_slice(DELIM);
-    let mut args = vec![
-        "no-progress\n".to_string(),
-        "ofs-delta\n".to_string(),
-        "deepen 1\n".to_string(),
-        format!("filter {filter}\n"),
-    ];
-    args.extend(wants.iter().map(|w| format!("want {}\n", hex(w))));
+    let mut args = vec!["no-progress\n".to_string(), "ofs-delta\n".to_string()];
+    if let Some(d) = ask.depth {
+        args.push(format!("deepen {d}\n"));
+    }
+    if let Some(f) = ask.filter {
+        args.push(format!("filter {f}\n"));
+    }
+    args.extend(ask.wants.iter().map(|w| format!("want {}\n", hex(w))));
+    args.extend(ask.haves.iter().map(|h| format!("have {}\n", hex(h))));
     args.push("done\n".to_string());
     for line in args {
         out.extend(pkt_line(line.as_bytes())?);
@@ -343,11 +357,38 @@ mod tests {
         // What git 2.x sent for `fetch --depth=1 --filter=tree:0 <tree>` in
         // the 2026-11-30 test, less thin-pack and with our agent.
         let id = parse_id("c0e8ae1d1050e68080871ee2f38582e9f6bd9957").unwrap();
-        let body = fetch_request(&[id], "tree:0", "jimhillr-gate").unwrap();
+        let ask = Ask {
+            wants: &[id],
+            filter: Some("tree:0"),
+            depth: Some(1),
+            ..Ask::default()
+        };
+        let body = fetch_request(&ask, "jimhillr-gate").unwrap();
         let want = "0012command=fetch\n0018agent=jimhillr-gate\n0017object-format=sha1\n0001\
             0010no-progress\n000eofs-delta\n000ddeepen 1\n0012filter tree:0\n\
             0032want c0e8ae1d1050e68080871ee2f38582e9f6bd9957\n0009done\n0000";
         assert_eq!(String::from_utf8(body).unwrap(), want);
+    }
+
+    #[test]
+    fn haves_follow_wants() {
+        let id = parse_id("c0e8ae1d1050e68080871ee2f38582e9f6bd9957").unwrap();
+        let main = parse_id("08cff7a870997b9741f9e536e050ad6a26a7977f").unwrap();
+        let ask = Ask {
+            wants: &[id],
+            haves: &[main],
+            ..Ask::default()
+        };
+        let body = String::from_utf8(fetch_request(&ask, "a").unwrap()).unwrap();
+        assert!(
+            body.contains("0010no-progress\n000eofs-delta\n0032want c0e8"),
+            "{body}"
+        );
+        assert!(
+            body.ends_with("0032have 08cff7a870997b9741f9e536e050ad6a26a7977f\n0009done\n0000"),
+            "{body}"
+        );
+        assert!(!body.contains("deepen") && !body.contains("filter"));
     }
 
     fn answer(pack: &[u8], extra: &[&[u8]]) -> Vec<u8> {

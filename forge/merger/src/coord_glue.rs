@@ -66,6 +66,7 @@ impl DurableObject for Coordinator {
         // COORD_LIVE=1 is phase 3: leases go out and the merger stops its
         // own merges. Anything else is the dry run, following main.
         st.follow = !live(&self.env);
+        st.push_self = live(&self.env) && push_self(&self.env);
         let now = now_ms();
         let path = req.path();
         let mut notes: Vec<String> = vec![];
@@ -135,7 +136,12 @@ impl DurableObject for Coordinator {
     }
 }
 
-async fn call_do(env: &Env, method: Method, path: &str, body: Option<&Value>) -> Result<Response> {
+pub(crate) async fn call_do(
+    env: &Env,
+    method: Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Response> {
     let stub = env
         .durable_object("COORDINATOR")?
         .id_from_name("main")?
@@ -536,6 +542,14 @@ pub(crate) async fn github_change(
         .map_err(|e| e.0);
     }
     Ok(seen)
+}
+
+/// Forge decision 0007 is on: `COORD_PUSH` is `1`, so the coordinator
+/// lands leases itself (`crate::land_glue`) rather than a gate job on CI.
+/// It counts only when `COORD_LIVE` is on too.
+pub fn push_self(env: &Env) -> bool {
+    env.var("COORD_PUSH")
+        .is_ok_and(|v| v.to_string().trim() == "1")
 }
 
 /// Phase 3 is on: `COORD_LIVE` is `1`.
