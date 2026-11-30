@@ -17,14 +17,26 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod app;
+pub mod bridge;
 pub mod coord;
 pub mod decide;
+pub mod fetch;
 pub mod hub;
+pub mod land;
+pub mod oidc;
+pub mod trees;
+pub mod wire;
 
+#[cfg(target_arch = "wasm32")]
+mod bridge_glue;
 #[cfg(target_arch = "wasm32")]
 mod coord_glue;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
+#[cfg(target_arch = "wasm32")]
+mod land_glue;
+#[cfg(target_arch = "wasm32")]
+mod oidc_glue;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).
 /// `var` reads the `DEPLOY_*` vars that `mise run deploy` passes to
@@ -679,9 +691,39 @@ mod glue {
     #[event(scheduled)]
     async fn scheduled(e: ScheduledEvent, env: Env, _c: ScheduleContext) {
         if e.cron() == COORD_CRON {
+            let minute = worker::Date::now().as_millis() / 60_000;
+            if crate::bridge::due(minute) {
+                // Live, the gate lands GitHub pull requests itself, so this
+                // minute closes the landed ones instead of bridging.
+                let r = if crate::coord_glue::live(&env) {
+                    crate::coord_glue::close_landed(&env).await
+                } else {
+                    crate::bridge_glue::run(&env, minute).await
+                };
+                if let Err(e) = r {
+                    console_log!("bridge run failed: {e}");
+                }
+                return;
+            }
+            // Forge decision 0007: the coordinator lands a lease itself,
+            // in a minute of its own so it has its own 50 subrequests.
+            if crate::land_glue::land_due(minute)
+                && crate::coord_glue::live(&env)
+                && crate::coord_glue::push_self(&env)
+            {
+                if let Err(e) = crate::land_glue::run(&env).await {
+                    console_log!("landing run failed: {e}");
+                }
+                return;
+            }
             if let Err(e) = crate::coord_glue::tick(&env).await {
                 console_log!("coordinator run failed: {e}");
             }
+            return;
+        }
+        // Live, only the gate job writes main: no merges and no rebases here.
+        if crate::coord_glue::live(&env) {
+            console_log!("merger: COORD_LIVE=1, the gate coordinator lands changes");
             return;
         }
         if let Err(e) = run(&env).await {
@@ -689,7 +731,9 @@ mod glue {
         }
     }
 
-    /// Health only: the fetch handler never acts, so nobody can trigger writes.
+    /// Health and the coordinator's state, plus the gate job's lease and
+    /// report, which only a verified OIDC token of the pinned gate job may
+    /// call (`crate::oidc`). Nothing else here writes.
     #[event(fetch)]
     async fn fetch(r: Request, env: Env, _c: worker::Context) -> Result<Response> {
         if r.path() == "/health" {
@@ -704,6 +748,12 @@ mod glue {
         }
         if r.path() == "/v1/coordinator" {
             return crate::coord_glue::state(&env).await;
+        }
+        if r.method() == Method::Post && r.path() == "/v1/lease" {
+            return crate::coord_glue::lease(&env, r).await;
+        }
+        if r.method() == Method::Post && r.path() == "/v1/report" {
+            return crate::coord_glue::report(&env, r).await;
         }
         Response::error("not found: the merger runs on its 5-minute cron", 404)
     }

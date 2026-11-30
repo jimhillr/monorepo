@@ -44,6 +44,33 @@ rebases use `skip_ci`. It signs in with the App in `GITHUB_CI_APP_ID` (the
 gate App, read only here); empty turns it off. Remove this once GitHub lands
 its own PRs.
 
+## GitHub pull requests through GitLab (interim)
+
+Jim, 2026-11-29: "Lets use gitlab MRs only until our minutes run out then
+move over to GitHub from there." GitLab stays the only writer of main and
+mirrors it to GitHub, so both forges keep the same SHAs. To land a change
+with no GitLab pipeline:
+
+1. Push the branch to GitLab with `-o ci.skip` and to GitHub, at the same
+   commit, and open only the GitHub pull request. GitHub Actions runs CI.
+2. Jim approves on GitHub.
+3. Every five minutes (the minute cron at :02, :07 and so on,
+   `src/bridge.rs`), the merger reads 3 open pull requests in turn. For
+   one with a human approval on its head, green checks including
+   `CI result`, and passing gate rules (`standards/reviewers.toml`), it
+   takes one step: open a draft GitLab MR for the branch, labelled
+   `github-pr` (a draft starts no pipeline); take it out of draft; rebase
+   it with `skip_ci` when main moved; squash-merge it, with the GitHub
+   approval in `Approved-by:` and both links in `Merge-request:`; then
+   comment on the pull request with the landed commit and close it.
+
+It waits, and logs why, when the branch is missing on GitLab or at another
+commit, when someone else's GitLab MR is open for the branch, or on a
+conflict. The GitLab merge queue ignores these MRs, because nobody approves
+them on GitLab. The GitHub token it asks for adds `pull_requests` write
+(the App already has it), only to comment on and close the pull request. Phase 3
+(`chores land`) replaces the GitLab steps with a coordinator lease.
+
 ## The gate coordinator (dry run)
 
 Phase 2 of [two forges, no primary](../docs/plans/2026-11-two-forges-no-primary.md):
@@ -73,10 +100,28 @@ It logs what it would dispatch. `GET /v1/coordinator` shows its state.
 ### The gate job's lease and report
 
 `chores land --lease lease.json` (phase 3, chores) takes the lease as JSON
-and writes the report as JSON. The runner's workflow does the HTTP calls, authenticated with its
-OIDC token (GitHub Actions `id-token`, GitLab CI `id_tokens`), checked
-against the forge's keys and pinned to this repo, `main` and the gate
-workflow, so no shared secret exists. Those endpoints come with phase 3.
+and writes the report as JSON. The gate workflow does the HTTP calls:
+
+- `POST /v1/lease`: 200 with `{"lease": {...}, "github_token": "..."}`, or
+  204 when there is nothing for this runner (or `COORD_LIVE` isn't `1`).
+  `github_token` is a one-hour jimhillr-gate installation token with
+  contents write on this repo, minted per lease, so no GitHub secret sits
+  in CI. The GitLab push token is the `gate` environment's
+  `GITLAB_GATE_PUSH_TOKEN`.
+- `POST /v1/report`: the report below; 409 when it isn't the current
+  lease's.
+
+Both need `Authorization: Bearer <OIDC token>` with audience
+`jimhillr-gate`, checked against the issuer's keys with WebCrypto
+(`src/oidc.rs`), so no shared secret exists. GitHub: repository
+`jimhillr/monorepo`, ref `refs/heads/main`, environment `gate`, and
+`job_workflow_ref` `.github/workflows/gate-land.yml@refs/heads/main`.
+GitLab: project `jim.hill.r/monorepo`, ref `main`, protected. Anything else
+gets 401.
+
+When live, the coordinator remembers every head it landed, never queues one
+again, and on the bridge's minute closes its still-open PR or MR with a
+note naming the main commit (at most 3 a run).
 
 ```json
 {"lease_id": 1, "kind": "Land", "runner": "github",
@@ -103,7 +148,61 @@ ledger (all merges stop until a person looks). A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
 per-forge `outcomes`, are ignored.
 
-The merger never writes to GitHub: a squash through GitHub's API would make
+### The coordinator lands it itself (forge decision 0007)
+
+With `COORD_LIVE` and `COORD_PUSH` both `"1"`, no gate job is needed: the
+coordinator takes each lease itself (runner `coordinator`) on the minute
+cron every fifth minute (`minute % 5 == 4`), with its own 50 subrequests.
+For a landing it:
+
+1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
+   forge that has them, and checks the lease's main is the head or an
+   ancestor. The squash's tree is then the head's own tree. If main moved
+   since the branch's base, it also fetches main's commits, finds the merge
+   base, and merges the base, head and main trees path by path
+   ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
+   paths (one round per directory level, at most 8). The new trees go in
+   the push. If both sides changed the same file, or one made a file what
+   the other made a directory, the lease fails with a note to update the
+   branch (the file-overlap check of epic `Land safety`).
+2. Builds the commit from the lease with `forge_commit`, the same bytes
+   `chores land` makes.
+3. Pushes a pack of the commit (and any merged trees) to main on each
+   forge in the lease, naming the old main, so a forge whose main moved refuses it. A forge missing the
+   head's objects gets them fetched from the other forge (want the head,
+   have main) in the same push.
+4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
+   moved, or nothing if it reached no forge, so the lease runs out and a
+   later run tries again.
+
+A catch-up lease fetches canonical main from a forge that has it (have the
+behind forge's main) and pushes it to the one behind.
+
+Before each push it reads that forge's main from its ref advertisement: at
+the new commit already counts as landed (the GitLab push mirror or an
+earlier run got there), and anywhere but the old main is diverged, without
+pushing.
+
+GitHub main's Default ruleset requires pull requests and signed commits,
+and only Jim edits its bypass list (IAC-005). Until he adds the jimhillr-gate
+App there, GitHub refuses the gate's push: the coordinator lands on GitLab
+alone, the GitLab push mirror carries main to GitHub, and the next catch-up
+lease sees GitHub already there. So the mirror stays on until the bypass is
+in place.
+
+GitHub gets a one-hour contents-write token from the jimhillr-gate App,
+once the ruleset bypass above is in place. GitLab gets `MERGE_TOKEN`. A run is about 9
+subrequests, up to 13 when a forge is missing objects, plus up to 9 for a
+tree swap (main's history and one fetch per directory level): at most
+about 22 of the 50.
+
+Known gap: a run that pushes but never reports (the Worker stopped
+mid-run) leaves a forge at a commit the ledger doesn't know. The retried
+lease has a new lease number in its `Gate-run` trailer, so its commit
+differs, the push is refused as diverged, and landings stop for a person
+to look. Fail closed, but noisy.
+
+The merger never merges through GitHub's API: a squash there would make
 a commit only GitHub has.
 
 ## Safety
@@ -125,6 +224,14 @@ a commit only GitHub has.
 ## Code
 
 [`src/decide.rs`](src/decide.rs) is the pure decision (`cargo test`).
+[`src/wire.rs`](src/wire.rs) is git's smart-HTTP push by hand: object IDs, a
+pack and the `git-receive-pack` request and report, so the coordinator can
+land one commit on both forges with no git binary or CI runner (forge
+decision 0007). [`src/fetch.rs`](src/fetch.rs) reads objects by ID with a protocol
+v2 fetch (with deltas) from either forge. Their tests check IDs and packs
+against real git, and the request bytes against the 2026-11-30 test push
+that both forges accepted with the same SHA. [`src/land.rs`](src/land.rs) is
+the landing's rules and [`src/land_glue.rs`](src/land_glue.rs) runs them.
 [`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
 
 Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.
