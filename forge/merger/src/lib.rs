@@ -20,8 +20,10 @@ pub mod app;
 pub mod bridge;
 pub mod coord;
 pub mod decide;
+pub mod fetch;
 pub mod hub;
 pub mod oidc;
+pub mod wire;
 
 #[cfg(target_arch = "wasm32")]
 mod bridge_glue;

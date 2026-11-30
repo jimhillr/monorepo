@@ -170,6 +170,14 @@ a commit only GitHub has.
 ## Code
 
 [`src/decide.rs`](src/decide.rs) is the pure decision (`cargo test`).
+[`src/wire.rs`](src/wire.rs) is git's smart-HTTP push by hand: object IDs, a
+pack and the `git-receive-pack` request and report, so the coordinator can
+land one commit on both forges with no git binary or CI runner (forge
+decision 0007). [`src/fetch.rs`](src/fetch.rs) reads objects by ID with a protocol
+v2 fetch (with deltas) from either forge. Not wired in yet. Its tests check IDs and packs against real
+git, and the request bytes against the 2026-11-30 test push that both forges
+accepted with the same SHA. Object IDs move to `forge_commit` (!114) once it
+lands.
 [`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
 
 Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.
