@@ -3,7 +3,7 @@
 The merge step of the forge gate on GitLab (phase 2 of
 [gate merges on approval](../docs/plans/2026-11-gate-merges-on-approval.md)).
 Jim only taps **Approve**. This Worker, `jimhillr-forge-merger`, does the rest
-every 5 minutes:
+every 2 minutes:
 
 1. Rebases the next approved MR that is behind main (GitLab is fast-forward only): MRs labelled `merge-next` first, then oldest first. An MR GitLab cannot rebase (conflicts, or "Rebase failed") is skipped, flagged once with a note, and the queue moves on. Each run reads only approved, non-draft MRs, asks GitLab to recheck "unchecked" statuses, and keeps part of its call budget for the rebase.
 2. Plays (or retries) the MR's `jimhillr-gate` job once a human has approved
@@ -44,30 +44,67 @@ rebases use `skip_ci`. It signs in with the App in `GITHUB_CI_APP_ID` (the
 gate App, read only here); empty turns it off. Remove this once GitHub lands
 its own PRs.
 
-## GitHub
+## The gate coordinator (dry run)
 
-The same Worker lands GitHub pull requests too
-([plan](../docs/plans/2026-11-github-parallel-forge.md), phase 2), on its own
-cron two minutes after GitLab's, so each run has its own 50 subrequests. It
-is off while `GITHUB_GATE_APP_ID` is empty, and only logs while `GITHUB_DRY_RUN` is not `"0"`. Each run
-([`src/github_glue.rs`](src/github_glue.rs), decisions in
-[`src/hub.rs`](src/hub.rs)):
+Phase 2 of [two forges, no primary](../docs/plans/2026-11-two-forges-no-primary.md):
+the one serializer for merges on both forges. [`src/coord.rs`](src/coord.rs)
+is the state, pure and tested; [`src/coord_glue.rs`](src/coord_glue.rs) keeps
+it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
 
-1. Signs in as the `jimhillr-gate` App with the secret `GITHUB_GATE_APP_KEY`
-   (an RS256 JWT signed with WebCrypto, then a one-hour installation token
-   limited to this repo and the permissions below, kept only in memory).
-2. Stops unless GitHub's and GitLab's main are the same commit.
-3. Finds the next open, non-draft pull request into main whose head has a
-   human approval (each reviewer's latest decision, on that exact commit),
-   that GitHub can merge, whose check runs all passed, and that passes the
-   gate's rules (`ci_gate::github::decide`, reviewers.toml from main).
-4. Posts the `jimhillr/gate` success status the `Gate` ruleset requires, then
-   squash-merges with `sha=<head>` and the same audit trailers as GitLab
-   (`Approved-by: ... <github:login>`). One landing per run.
+- **Main ledger:** canonical main, the mains it replaced, and each forge's
+  main when last read. A forge whose main is an older canonical main is
+  behind and gets a catch-up lease. A main the ledger never landed stops
+  all merges until a person looks, except in follow mode (below).
+- **Lease:** one gate job at a time, 15 minutes at most.
+- **Queue:** changes keyed by head SHA, so a commit's GitHub PR and GitLab
+  MR are one change. It is ready when one forge's gate rules pass on that
+  forge's approvals and one forge's checks passed on that commit. Ready
+  changes land in the order they became ready.
+- **Forge health:** down after 3 failed reads in 5 minutes, up after one
+  success. Gate jobs go to GitHub Actions first, then GitLab CI.
 
-A GitLab merge also waits until both mains match, so the hosts never
-diverge. The App needs Contents write, Pull requests write, Commit statuses
-write, Checks read and Metadata read, and no webhook.
+A cron every minute reads one forge, GitLab on even minutes and GitHub on
+odd ones (read only, as the gate App in `GITHUB_CI_APP_ID`), and looks
+closely at 5 changes a run, in turn. **Dry run:** today's merger still lands
+GitLab MRs and the mirror copies them, so the coordinator follows that main
+instead of stopping, never hands out a lease and writes to neither forge.
+It logs what it would dispatch. `GET /v1/coordinator` shows its state.
+
+### The gate job's lease and report
+
+`chores land --lease lease.json` (phase 3, chores) takes the lease as JSON
+and writes the report as JSON. The runner's workflow does the HTTP calls, authenticated with its
+OIDC token (GitHub Actions `id-token`, GitLab CI `id_tokens`), checked
+against the forge's keys and pinned to this repo, `main` and the gate
+workflow, so no shared secret exists. Those endpoints come with phase 3.
+
+```json
+{"lease_id": 1, "kind": "Land", "runner": "github",
+ "head_sha": "<40 hex>", "main_sha": "<40 hex>",
+ "author_name": "...", "author_email": "...", "author_date": "2026-11-29T19:14:38Z",
+ "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
+ "committer_date": "2026-11-29T19:14:38Z",
+ "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-run: ...\n",
+ "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
+```
+
+`kind` is `Land` (squash `head_sha` onto `main_sha`, push to `forges`) or
+`CatchUp` (push `main_sha` to `forges`). Both dates are when the change
+became ready, so every runner builds the same commit. The report:
+
+```json
+{"lease_id": 1, "new_sha": "<40 hex>", "forges": ["github", "gitlab"], "error": null}
+```
+
+with `new_sha` null and `error` `"conflict"` when the change can't be
+squashed onto main (the change waits for a new head), or `error`
+`"diverged: <forges>"` when a forge's main isn't a fast-forward from the
+ledger (all merges stop until a person looks). A forge that was down is
+left out of `forges` and caught up later. Unknown fields, such as the
+per-forge `outcomes`, are ignored.
+
+The merger never writes to GitHub: a squash through GitHub's API would make
+a commit only GitHub has.
 
 ## Safety
 

@@ -1,0 +1,810 @@
+//! The gate coordinator's state (forge plan 2026-11-two-forges-no-primary.md,
+//! phase 2): the one serializer for merges on every forge. Pure, so
+//! `cargo test` checks it natively; the Durable Object in `coord_glue.rs`
+//! only stores it and feeds it what the forges say.
+//!
+//! It holds:
+//! - the **main ledger**: canonical `main`, the commits it replaced, and what
+//!   each forge's `main` was when last read;
+//! - the **merge lease**: one gate job at a time, with a timeout;
+//! - the **queue**: changes keyed by head SHA, so the same commit's PR and
+//!   MR are one change, ready once a forge's gate rules and checks pass;
+//! - **forge health**: down after 3 failed reads in 5 minutes, up again
+//!   after one success.
+//!
+//! In follow mode (phase 2's dry run) today's merger still writes GitLab's
+//! main and mirrors it, so the ledger adopts a main it didn't land instead
+//! of stopping, and says so.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
+/// GitHub is down. A setting in spirit; one place to change it.
+pub const RUNNERS: [&str; 2] = ["github", "gitlab"];
+/// How long a gate job may hold the lease.
+pub const LEASE_MS: i64 = 15 * 60 * 1000;
+const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
+const DOWN_FAILURES: usize = 3;
+/// Replaced mains kept, so a forge that is behind can be told apart from
+/// one that diverged.
+const HISTORY: usize = 200;
+
+/// The gate identity that commits every landing (forge decision 0005).
+pub const COMMITTER_NAME: &str = "jimhillr-gate";
+pub const COMMITTER_EMAIL: &str = "jimhillr-gate@users.noreply.jimhillr.com";
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Health {
+    pub last_ok: Option<i64>,
+    /// Failed reads since the last success, newest last.
+    #[serde(default)]
+    pub failures: Vec<i64>,
+}
+
+impl Health {
+    pub fn up(&self, now: i64) -> bool {
+        self.failures
+            .iter()
+            .filter(|t| now - **t <= DOWN_WINDOW_MS)
+            .count()
+            < DOWN_FAILURES
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Approval {
+    pub forge: String,
+    pub login: String,
+    pub name: String,
+    /// RFC 3339, as the forge reported it.
+    pub at: String,
+}
+
+/// One PR or MR of a change, as one forge shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Seen {
+    pub forge: String,
+    /// `#12` or `!7`.
+    pub reference: String,
+    pub url: String,
+    pub title: String,
+    pub head_sha: String,
+    pub author_name: String,
+    pub author_email: String,
+    pub approvals: Vec<Approval>,
+    /// Checks passed on the head, on this forge.
+    pub checks_ok: bool,
+    /// The gate rules' verdict on this forge's approvals: the pass message,
+    /// or why not.
+    pub verdict: Result<String, String>,
+    #[serde(default)]
+    pub co_authors: Vec<String>,
+}
+
+/// What one read of one forge found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Snapshot {
+    pub forge: String,
+    pub main_sha: String,
+    /// The changes this read looked at closely. A run reads only some of
+    /// them, within its subrequest budget.
+    pub changes: Vec<Seen>,
+    /// The head SHA of every open change into main: one not in it is gone
+    /// from this forge (closed, landed or pushed again).
+    pub open: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Change {
+    pub head_sha: String,
+    /// Per forge.
+    pub seen: BTreeMap<String, Seen>,
+    /// When it first became ready (approved, green, rules pass): its place
+    /// in the queue, and the landing commit's dates.
+    pub ready_since: Option<i64>,
+    /// Why a gate job could not land it (a conflict); cleared when the head
+    /// changes, because then it is a new change.
+    pub blocked: Option<String>,
+}
+
+impl Change {
+    pub fn ready(&self) -> bool {
+        self.blocked.is_none()
+            && self.seen.values().any(|s| s.verdict.is_ok())
+            && self.seen.values().any(|s| s.checks_ok)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LeaseKind {
+    /// Squash `head_sha` onto `main_sha` and push to every forge that is up.
+    Land,
+    /// Push canonical main to forges that are behind.
+    CatchUp,
+}
+
+/// What the coordinator hands the gate job (`chores land --lease lease.json`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lease {
+    pub lease_id: u64,
+    pub kind: LeaseKind,
+    pub runner: String,
+    pub head_sha: String,
+    pub main_sha: String,
+    pub author_name: String,
+    pub author_email: String,
+    pub author_date: String,
+    pub committer_name: String,
+    pub committer_email: String,
+    pub committer_date: String,
+    pub message: String,
+    /// Forges to push to.
+    pub forges: Vec<String>,
+    pub taken_at: i64,
+    pub expires_at: i64,
+}
+
+/// What the gate job reports back (`chores land` posts it).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Report {
+    pub lease_id: u64,
+    /// The landed (or caught-up) main; `None` when it failed.
+    pub new_sha: Option<String>,
+    /// Forges whose main is now `new_sha`.
+    #[serde(default)]
+    pub forges: Vec<String>,
+    /// Why it failed, e.g. "conflict".
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct State {
+    /// Canonical main.
+    pub main: Option<String>,
+    /// Earlier canonical mains, newest last.
+    #[serde(default)]
+    pub history: Vec<String>,
+    /// Each forge's main when last read.
+    #[serde(default)]
+    pub forge_main: BTreeMap<String, String>,
+    #[serde(default)]
+    pub health: BTreeMap<String, Health>,
+    #[serde(default)]
+    pub queue: Vec<Change>,
+    pub lease: Option<Lease>,
+    #[serde(default)]
+    pub next_lease: u64,
+    /// Why merges stopped. Only a person clears it.
+    pub stopped: Option<String>,
+    /// Phase 2's dry run: adopt a main someone else landed.
+    #[serde(default)]
+    pub follow: bool,
+}
+
+/// What the coordinator would do next.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Next {
+    Wait(String),
+    Stopped(String),
+    Dispatch(Box<Lease>),
+}
+
+impl State {
+    pub fn read_failed(&mut self, forge: &str, now: i64) {
+        let h = self.health.entry(forge.to_string()).or_default();
+        h.failures.push(now);
+        h.failures.retain(|t| now - *t <= DOWN_WINDOW_MS);
+    }
+
+    pub fn up(&self, forge: &str, now: i64) -> bool {
+        self.health.get(forge).is_none_or(|h| h.up(now))
+    }
+
+    /// Takes in one forge's read. Returns notes for the log.
+    pub fn observe(&mut self, snap: Snapshot, now: i64) -> Vec<String> {
+        let mut notes = vec![];
+        let f = snap.forge.clone();
+        let h = self.health.entry(f.clone()).or_default();
+        h.last_ok = Some(now);
+        h.failures.clear();
+        self.forge_main.insert(f.clone(), snap.main_sha.clone());
+        notes.extend(self.check_main(&f, &snap.main_sha));
+        // This forge's view of each change replaces its last one.
+        for c in &mut self.queue {
+            if !snap.open.contains(&c.head_sha)
+                || snap.changes.iter().any(|s| s.head_sha == c.head_sha)
+            {
+                c.seen.remove(&f);
+            }
+        }
+        for s in snap.changes {
+            match self.queue.iter_mut().find(|c| c.head_sha == s.head_sha) {
+                Some(c) => {
+                    c.seen.insert(f.clone(), s);
+                }
+                None => self.queue.push(Change {
+                    head_sha: s.head_sha.clone(),
+                    seen: [(f.clone(), s)].into(),
+                    ready_since: None,
+                    blocked: None,
+                }),
+            }
+        }
+        let leased = self.lease.as_ref().map(|l| l.head_sha.clone());
+        self.queue
+            .retain(|c| !c.seen.is_empty() || leased.as_deref() == Some(&c.head_sha));
+        for c in &mut self.queue {
+            match (c.ready(), c.ready_since) {
+                (true, None) => {
+                    c.ready_since = Some(now);
+                    notes.push(format!("{} is ready to land", c.head_sha));
+                }
+                (false, Some(_)) => c.ready_since = None,
+                _ => {}
+            }
+        }
+        notes
+    }
+
+    /// Where a forge's main stands against the ledger.
+    fn check_main(&mut self, forge: &str, sha: &str) -> Vec<String> {
+        let Some(main) = self.main.clone() else {
+            self.main = Some(sha.to_string());
+            return vec![format!("ledger starts at {forge}'s main {sha}")];
+        };
+        if sha == main {
+            return vec![];
+        }
+        if self.history.iter().any(|h| h == sha) {
+            return vec![format!("{forge} is behind: main {sha}, ledger {main}")];
+        }
+        if self.lease.is_some() {
+            // The job may have pushed and not reported yet.
+            return vec![format!(
+                "{forge}'s main {sha} is new while a lease is out; waiting for the report"
+            )];
+        }
+        if self.follow {
+            self.advance(sha);
+            return vec![format!(
+                "follow mode: adopted {forge}'s main {sha} (landed outside the coordinator)"
+            )];
+        }
+        let why = format!(
+            "{forge}'s main is {sha}, which the ledger never landed (ledger {main}): someone wrote main by hand or bypassed the gate"
+        );
+        self.stopped = Some(why.clone());
+        vec![why]
+    }
+
+    fn advance(&mut self, sha: &str) {
+        if let Some(old) = self.main.replace(sha.to_string())
+            && old != sha
+        {
+            self.history.push(old);
+        }
+        if self.history.len() > HISTORY {
+            let cut = self.history.len() - HISTORY;
+            self.history.drain(..cut);
+        }
+    }
+
+    /// What to do next. Expires a stale lease first.
+    pub fn next(&mut self, now: i64) -> Next {
+        if let Some(why) = &self.stopped {
+            return Next::Stopped(why.clone());
+        }
+        if self.lease.as_ref().is_some_and(|l| now > l.expires_at) {
+            self.lease = None;
+        }
+        if let Some(l) = &self.lease {
+            return Next::Wait(format!("lease {} is out to {}", l.lease_id, l.runner));
+        }
+        let Some(main) = self.main.clone() else {
+            return Next::Wait("no ledger yet".into());
+        };
+        let Some(runner) = RUNNERS.iter().find(|r| self.up(r, now)) else {
+            return Next::Wait("no forge is up to run a gate job".into());
+        };
+        let up: Vec<String> = RUNNERS
+            .iter()
+            .filter(|r| self.up(r, now))
+            .map(|r| (*r).to_string())
+            .collect();
+        let behind: Vec<String> = up
+            .iter()
+            .filter(|f| self.forge_main.get(*f).is_some_and(|m| *m != main))
+            .cloned()
+            .collect();
+        if !behind.is_empty() {
+            return Next::Dispatch(Box::new(self.lease_for(
+                LeaseKind::CatchUp,
+                runner,
+                &main,
+                None,
+                behind,
+                now,
+            )));
+        }
+        let pick = self
+            .queue
+            .iter()
+            .filter(|c| c.ready())
+            .min_by_key(|c| (c.ready_since, c.head_sha.clone()))
+            .cloned();
+        match pick {
+            Some(c) => Next::Dispatch(Box::new(self.lease_for(
+                LeaseKind::Land,
+                runner,
+                &main,
+                Some(&c),
+                up,
+                now,
+            ))),
+            None => Next::Wait("nothing is ready".into()),
+        }
+    }
+
+    fn lease_for(
+        &self,
+        kind: LeaseKind,
+        runner: &str,
+        main: &str,
+        c: Option<&Change>,
+        forges: Vec<String>,
+        now: i64,
+    ) -> Lease {
+        let (head, author_name, author_email, date, message) = match c {
+            Some(c) => {
+                let at = rfc3339(c.ready_since.unwrap_or(now));
+                let first = c.seen.values().next();
+                (
+                    c.head_sha.clone(),
+                    first.map(|s| s.author_name.clone()).unwrap_or_default(),
+                    first.map(|s| s.author_email.clone()).unwrap_or_default(),
+                    at,
+                    landing_message(c, self.next_lease + 1),
+                )
+            }
+            None => (
+                main.to_string(),
+                String::new(),
+                String::new(),
+                String::new(),
+                String::new(),
+            ),
+        };
+        Lease {
+            lease_id: self.next_lease + 1,
+            kind,
+            runner: runner.to_string(),
+            head_sha: head,
+            main_sha: main.to_string(),
+            author_name,
+            author_email,
+            author_date: date.clone(),
+            committer_name: COMMITTER_NAME.into(),
+            committer_email: COMMITTER_EMAIL.into(),
+            committer_date: date,
+            message,
+            forges,
+            taken_at: now,
+            expires_at: now + LEASE_MS,
+        }
+    }
+
+    /// Hands out the lease `next` proposed. Refuses if one is already out.
+    pub fn take(&mut self, lease: Lease) -> Result<Lease, String> {
+        if self.lease.is_some() {
+            return Err("a lease is already out".into());
+        }
+        self.next_lease = lease.lease_id;
+        self.lease = Some(lease.clone());
+        Ok(lease)
+    }
+
+    /// The gate job's report. Only the current lease's report counts.
+    pub fn report(&mut self, r: Report) -> Result<Vec<String>, String> {
+        let Some(lease) = self.lease.clone() else {
+            return Err("no lease is out".into());
+        };
+        if lease.lease_id != r.lease_id {
+            return Err(format!(
+                "lease {} is not the current lease {}",
+                r.lease_id, lease.lease_id
+            ));
+        }
+        self.lease = None;
+        if let Some(why) = r.error.as_deref().filter(|e| e.starts_with("diverged")) {
+            // A forge's main isn't a fast-forward from the ledger: never push
+            // over it, stop and ask.
+            let why = format!("gate job for lease {}: {why}", lease.lease_id);
+            self.stopped = Some(why.clone());
+            if let Some(sha) = &r.new_sha {
+                self.advance(sha);
+                for f in &r.forges {
+                    self.forge_main.insert(f.clone(), sha.clone());
+                }
+            }
+            return Ok(vec![why]);
+        }
+        let Some(sha) = r.new_sha else {
+            let why = r.error.unwrap_or_else(|| "failed".into());
+            if lease.kind == LeaseKind::Land
+                && let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == lease.head_sha)
+            {
+                c.blocked = Some(why.clone());
+                c.ready_since = None;
+            }
+            return Ok(vec![format!("lease {} failed: {why}", lease.lease_id)]);
+        };
+        if lease.kind == LeaseKind::Land {
+            self.advance(&sha);
+            self.queue.retain(|c| c.head_sha != lease.head_sha);
+        }
+        for f in &r.forges {
+            self.forge_main.insert(f.clone(), sha.clone());
+        }
+        Ok(vec![format!(
+            "lease {}: main is {sha} on {}",
+            lease.lease_id,
+            r.forges.join(", ")
+        )])
+    }
+}
+
+fn one_line(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The landing commit's message: the title with every forge's reference,
+/// then the audit record as trailers (forge decision 0001 point 7).
+pub fn landing_message(c: &Change, lease_id: u64) -> String {
+    let seen: Vec<&Seen> = c.seen.values().collect();
+    let title = seen.first().map(|s| s.title.as_str()).unwrap_or("");
+    let refs: Vec<&str> = seen.iter().map(|s| s.reference.as_str()).collect();
+    let mut t: Vec<String> = seen
+        .iter()
+        .map(|s| format!("Merge-request: {}", one_line(&s.url)))
+        .collect();
+    let mut approvals: Vec<&Approval> = seen.iter().flat_map(|s| s.approvals.iter()).collect();
+    approvals.sort_by(|a, b| a.at.cmp(&b.at));
+    for a in approvals {
+        let name = if a.name.is_empty() { &a.login } else { &a.name };
+        t.push(format!(
+            "Approved-by: {} <{}:{}> at {}",
+            one_line(name),
+            a.forge,
+            one_line(&a.login),
+            one_line(&a.at)
+        ));
+    }
+    if let Some(v) = seen.iter().find_map(|s| s.verdict.as_ref().ok()) {
+        t.push(format!("Gate: {}", one_line(v)));
+    }
+    t.push(format!(
+        "Gate-run: forge coordinator lease {lease_id} on {}",
+        c.head_sha
+    ));
+    let mut co: Vec<String> = vec![];
+    for who in seen.iter().flat_map(|s| s.co_authors.iter()) {
+        let line = format!("Co-authored-by: {}", one_line(who));
+        if !co.contains(&line) {
+            co.push(line);
+        }
+    }
+    t.extend(co);
+    format!(
+        "{} ({})\n\n{}\n",
+        one_line(title),
+        refs.join(", "),
+        t.join("\n")
+    )
+}
+
+/// The `Co-authored-by:` people in a commit message, once each.
+pub fn co_authors(message: &str) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    for l in message.lines().map(str::trim) {
+        if l.len() > 15 && l.is_char_boundary(15) && l[..15].eq_ignore_ascii_case("co-authored-by:")
+        {
+            let who = one_line(&l[15..]);
+            if !out.contains(&who) {
+                out.push(who);
+            }
+        }
+    }
+    out
+}
+
+/// Unix milliseconds as `2026-11-29T19:14:38Z` (whole seconds, as git
+/// stores them).
+pub fn rfc3339(ms: i64) -> String {
+    let secs = ms.div_euclid(1000);
+    let days = secs.div_euclid(86_400);
+    let rem = secs.rem_euclid(86_400);
+    // Civil from days (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const T0: i64 = 1_795_978_000_000;
+
+    fn seen(forge: &str, head: &str, ok: bool, checks: bool) -> Seen {
+        Seen {
+            forge: forge.into(),
+            reference: if forge == "github" {
+                "#12".into()
+            } else {
+                "!7".into()
+            },
+            url: format!("https://{forge}/x"),
+            title: "Fix it".into(),
+            head_sha: head.into(),
+            author_name: "jimhillr-agt".into(),
+            author_email: "agt@example.com".into(),
+            approvals: vec![Approval {
+                forge: forge.into(),
+                login: if forge == "github" {
+                    "jimhillr".into()
+                } else {
+                    "jim.hill.r".into()
+                },
+                name: "Jim Hill".into(),
+                at: "2026-11-29T19:00:00Z".into(),
+            }],
+            checks_ok: checks,
+            verdict: if ok {
+                Ok("approved".into())
+            } else {
+                Err("needs Jim".into())
+            },
+            co_authors: vec!["Claude <noreply@anthropic.com>".into()],
+        }
+    }
+
+    fn snap(forge: &str, main: &str, changes: Vec<Seen>) -> Snapshot {
+        let open = changes.iter().map(|c| c.head_sha.clone()).collect();
+        Snapshot {
+            forge: forge.into(),
+            main_sha: main.into(),
+            changes,
+            open,
+        }
+    }
+
+    #[test]
+    fn co_authors_come_from_trailers_once() {
+        let m = "x\n\nCo-Authored-By: Claude <a@b>\nco-authored-by:  Claude  <a@b>\nCo-authored-by: Pat <p@q>";
+        assert_eq!(co_authors(m), ["Claude <a@b>", "Pat <p@q>"]);
+    }
+
+    #[test]
+    fn rfc3339_formats_unix_ms() {
+        assert_eq!(rfc3339(0), "1970-01-01T00:00:00Z");
+        assert_eq!(rfc3339(951_782_400_000), "2000-02-29T00:00:00Z");
+        assert_eq!(
+            ci_gate::policy::parse_time(&rfc3339(T0)),
+            Some(T0 / 1000 * 1000)
+        );
+    }
+
+    #[test]
+    fn one_change_on_two_forges_is_one_queue_entry() {
+        let mut s = State::default();
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", false, false)]),
+            T0,
+        );
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, false)]),
+            T0,
+        );
+        assert_eq!(s.queue.len(), 1);
+        // Rules pass on GitHub, checks on GitLab: the change is ready.
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", false, true)]),
+            T0 + 1,
+        );
+        assert!(s.queue[0].ready());
+        assert_eq!(s.queue[0].ready_since, Some(T0 + 1));
+        // Gone from both forges: gone from the queue.
+        s.observe(snap("gitlab", "m0", vec![]), T0 + 2);
+        s.observe(snap("github", "m0", vec![]), T0 + 2);
+        assert!(s.queue.is_empty());
+    }
+
+    #[test]
+    fn an_open_change_left_unread_keeps_its_place() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        let mut later = snap("github", "m0", vec![]);
+        later.open = vec!["h1".into()];
+        s.observe(later, T0 + 1);
+        assert_eq!(s.queue[0].ready_since, Some(T0));
+    }
+
+    #[test]
+    fn lands_the_oldest_ready_change_with_fixed_metadata() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h2", true, true)]),
+            T0 + 5,
+        );
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 9,
+        );
+        let Next::Dispatch(l) = s.next(T0 + 10) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.kind, LeaseKind::Land);
+        assert_eq!(l.head_sha, "h2");
+        assert_eq!(l.runner, "github");
+        assert_eq!(l.main_sha, "m0");
+        assert_eq!(l.author_date, rfc3339(T0 + 5));
+        assert_eq!(l.committer_date, l.author_date);
+        assert_eq!(l.committer_name, COMMITTER_NAME);
+        assert_eq!(l.forges, ["github", "gitlab"]);
+        assert!(l.message.starts_with("Fix it (#12)\n\n"), "{}", l.message);
+        assert!(
+            l.message
+                .contains("Approved-by: Jim Hill <github:jimhillr> at 2026-11-29T19:00:00Z")
+        );
+        assert!(
+            l.message
+                .contains("Co-authored-by: Claude <noreply@anthropic.com>")
+        );
+        // The same state always proposes the same lease.
+        assert_eq!(s.clone().next(T0 + 10), Next::Dispatch(l.clone()));
+        let l = s.take(*l).expect("taken");
+        assert!(matches!(s.next(T0 + 11), Next::Wait(_)));
+        assert!(s.take(l.clone()).is_err());
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into(), "gitlab".into()],
+            error: None,
+        })
+        .expect("reported");
+        assert_eq!(s.main.as_deref(), Some("m1"));
+        assert_eq!(s.history, ["m0"]);
+        assert_eq!(s.queue.len(), 1);
+        assert!(
+            s.report(Report {
+                lease_id: l.lease_id,
+                new_sha: Some("x".into()),
+                forges: vec![],
+                error: None
+            })
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn a_forge_behind_gets_caught_up_first() {
+        let mut s = State::default();
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.advance("m1");
+        s.observe(snap("gitlab", "m1", vec![]), T0);
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        assert!(s.stopped.is_none());
+        let Next::Dispatch(l) = s.next(T0) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.kind, LeaseKind::CatchUp);
+        assert_eq!(l.forges, ["github"]);
+        assert_eq!(l.main_sha, "m1");
+    }
+
+    #[test]
+    fn an_unknown_main_stops_merges_unless_following() {
+        let mut s = State::default();
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.observe(snap("github", "rogue", vec![]), T0);
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+        let mut f = State {
+            follow: true,
+            ..State::default()
+        };
+        f.observe(snap("gitlab", "m0", vec![]), T0);
+        f.observe(snap("gitlab", "m1", vec![]), T0);
+        assert_eq!(f.main.as_deref(), Some("m1"));
+        assert!(f.stopped.is_none());
+    }
+
+    #[test]
+    fn health_and_lease_timeouts() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        for i in 0..3 {
+            s.read_failed("github", T0 + i);
+        }
+        assert!(!s.up("github", T0 + 3));
+        let Next::Dispatch(l) = s.next(T0 + 3) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.runner, "gitlab");
+        assert_eq!(l.forges, ["gitlab"]);
+        s.take(*l).expect("taken");
+        assert!(matches!(s.next(T0 + LEASE_MS), Next::Wait(_)));
+        // Past its timeout the lease is gone, and the change is offered again.
+        assert!(matches!(s.next(T0 + 4 + LEASE_MS), Next::Dispatch(_)));
+        assert!(s.up("github", T0 + 3 + DOWN_WINDOW_MS + 1));
+    }
+
+    #[test]
+    fn a_diverged_forge_stops_merges_and_extra_report_fields_are_ignored() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        let Next::Dispatch(l) = s.next(T0) else {
+            panic!("dispatch")
+        };
+        let id = s.take(*l).expect("taken").lease_id;
+        let r: Report = serde_json::from_str(&format!(
+            r#"{{"lease_id": {id}, "new_sha": "m1", "forges": ["github"], "error": "diverged: gitlab", "outcomes": [{{"forge": "gitlab", "outcome": "diverged"}}]}}"#
+        ))
+        .expect("parses");
+        s.report(r).expect("reported");
+        assert_eq!(s.main.as_deref(), Some("m1"));
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+    }
+
+    #[test]
+    fn a_conflict_blocks_the_change_until_its_head_moves() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        let Next::Dispatch(l) = s.next(T0) else {
+            panic!("dispatch")
+        };
+        let id = s.take(*l).expect("taken").lease_id;
+        s.report(Report {
+            lease_id: id,
+            new_sha: None,
+            forges: vec![],
+            error: Some("conflict".into()),
+        })
+        .expect("reported");
+        assert!(matches!(s.next(T0), Next::Wait(_)));
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h2", true, true)]),
+            T0 + 1,
+        );
+        assert!(matches!(s.next(T0 + 1), Next::Dispatch(l) if l.head_sha == "h2"));
+    }
+}

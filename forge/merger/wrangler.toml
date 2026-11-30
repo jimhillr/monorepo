@@ -9,9 +9,10 @@ compatibility_date = "2026-11-01"
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
 
 [triggers]
-# GitLab every 5 minutes, GitHub 2 minutes later: each run gets its own
-# 50 subrequests. The GitHub one does nothing until GITHUB_GATE_APP_ID is set.
-crons = ["*/5 * * * *", "2-57/5 * * * *"]
+# The merger every 2 minutes; the gate coordinator (dry run) every minute,
+# reading GitLab on even minutes and GitHub on odd ones. Each run gets its
+# own 50 subrequests.
+crons = ["*/2 * * * *", "* * * * *"]
 
 [observability]
 enabled = true
@@ -21,21 +22,14 @@ GITLAB_API = "https://gitlab.com/api/v4"
 PROJECT_ID = "89598212"
 # The project's root namespace, a person: holds every review role (reviewers.toml).
 PROJECT_OWNER = "jim.hill.r"
-# GitHub side (src/github_glue.rs): off while GITHUB_GATE_APP_ID is empty.
-# Its key is the secret GITHUB_GATE_APP_KEY, set by Jim in the dashboard.
+# GitHub reads (src/github_glue.rs), read only, as the jimhillr-gate App
+# with the secret GITHUB_GATE_APP_KEY. The merger never writes to GitHub.
 GITHUB_API = "https://api.github.com"
 GITHUB_REPO = "jimhillr/monorepo"
-# The jimhillr-gate App is 5981137 (Jim made it 2026-11-29). Empty until Jim
-# picks how the two forges relate (fully independent, or one gate across
-# both): with it empty the GitHub cron does nothing and GitLab never waits.
-GITHUB_GATE_APP_ID = ""
-# Interim (Jim, 2026-11-29: "get GitHub working via any solution"): the same
-# App, used only to read GitHub check runs, so green GitHub Actions on an MR's
-# commit count as its GitLab checks. Empty turns that off.
+# The jimhillr-gate App, used only to read: green GitHub Actions on an MR's
+# commit count as its GitLab checks (interim), and the coordinator reads PRs.
+# Empty turns GitHub reads off.
 GITHUB_CI_APP_ID = "5981137"
-# "1": the GitHub side logs what it would post and merge, and writes nothing.
-# Set to "0" after a clean dry run on GitHub.
-GITHUB_DRY_RUN = "1"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
 
@@ -43,3 +37,13 @@ DRY_RUN = "0"
 # Variables and Secrets, type Secret): GitLab project access token
 # forge-gate-merge, role Maintainer, scope api. Deploys keep it.
 # Runbook: forge/docs/runbooks/forge-merger-token.md.
+
+# The gate coordinator (src/coord.rs): one SQLite-backed Durable Object,
+# free on Workers Free.
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "Coordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coordinator"]
