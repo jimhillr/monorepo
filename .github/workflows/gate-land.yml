@@ -1,0 +1,109 @@
+# The gate job of the two-forge plan
+# (forge/docs/plans/2026-11-two-forges-no-primary.md, phase 4): every 5
+# minutes, ask the gate coordinator (the merger Worker) for a lease, land it
+# with `chores land` on both forges, and post the report back.
+#
+# - The coordinator checks this job's OIDC token (repo, refs/heads/main, this
+#   workflow, environment `gate`), so no shared secret exists. With no lease
+#   to hand out (or before COORD_LIVE is on) it answers 204 and the job ends.
+# - The lease carries a 1-hour jimhillr-gate installation token for GitHub.
+#   GitLab's push token is the `gate` environment secret
+#   GITLAB_GATE_PUSH_TOKEN (forge/docs/runbooks/gate-land.md).
+# - `chores land` pushes main on both forges: the one push to a main that
+#   SEC-007 allows, as the gate (standards/docs/security.md). Fast-forward
+#   only, never forced.
+# - `chores` is downloaded prebuilt (tools-chores.yml), never built here.
+name: Gate Land
+
+'on':
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: gate-land
+  cancel-in-progress: false
+
+env:
+  COORDINATOR: https://jimhillr-forge-merger.jim-hill-r.workers.dev
+
+jobs:
+  land:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: gate
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take a lease
+        id: lease
+        run: |
+          set -euo pipefail
+          oidc=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jimhillr-gate" | jq -r .value)
+          echo "::add-mask::$oidc"
+          status=$(curl -sS -o lease-response.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $oidc" "$COORDINATOR/v1/lease")
+          if [ "$status" = 204 ]; then
+            echo "No lease to land."
+            exit 0
+          fi
+          if [ "$status" != 200 ]; then
+            echo "::error::the coordinator answered $status"
+            exit 1
+          fi
+          token=$(jq -r .github_token lease-response.json)
+          echo "::add-mask::$token"
+          jq .lease lease-response.json > lease.json
+          echo "$token" > "$RUNNER_TEMP/github-token"
+          rm lease-response.json
+          echo "have=1" >> "$GITHUB_OUTPUT"
+          jq '{lease_id, kind, head_sha, main_sha, forges}' lease.json
+      - name: Get chores, prebuilt
+        if: steps.lease.outputs.have == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="chores-$(git rev-parse HEAD:chores)"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores"
+          (cd "$RUNNER_TEMP/chores" && sha256sum -c chores-x86_64-linux.sha256)
+          chmod +x "$RUNNER_TEMP/chores/chores-x86_64-linux"
+      - name: Land
+        if: steps.lease.outputs.have == '1'
+        env:
+          GITLAB_GATE_PUSH_TOKEN: ${{ secrets.GITLAB_GATE_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Tokens reach git through credential helpers that read a file or
+          # the environment, never a remote URL or an argument.
+          git config --global credential.https://github.com.helper \
+            "!f() { echo username=x-access-token; echo \"password=\$(cat '$RUNNER_TEMP/github-token')\"; }; f"
+          git config --global credential.https://gitlab.com.helper \
+            '!f() { echo username=oauth2; echo "password=$GITLAB_GATE_PUSH_TOKEN"; }; f'
+          git config --global user.name jimhillr-gate
+          git remote add github https://github.com/jimhillr/monorepo.git
+          git remote add gitlab https://gitlab.com/jim.hill.r/monorepo.git
+          "$RUNNER_TEMP/chores/chores-x86_64-linux" land --lease lease.json > report.json || true
+          cat report.json
+      - name: Report
+        if: always() && steps.lease.outputs.have == '1'
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/github-token"
+          if [ ! -s report.json ]; then
+            jq '{lease_id, new_sha: null, forges: [], error: "the gate job failed before landing"}' lease.json > report.json
+          fi
+          oidc=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jimhillr-gate" | jq -r .value)
+          echo "::add-mask::$oidc"
+          curl -sSf -X POST -H "Authorization: Bearer $oidc" -H "Content-Type: application/json" \
+            --data @report.json "$COORDINATOR/v1/report"
+          jq -e '.error == null' report.json > /dev/null

@@ -31,6 +31,8 @@ GitHub for free and add no workflow runs, so they cost $0. See
 | Infra mint | [![Infra mint](https://github.com/jimhillr/monorepo/actions/workflows/infra-mint.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/infra-mint.yml) | Quarterly, after Jim approves | Rotates the minted infra passwords and tokens ([rotation plan](standards/docs/secret-rotation.md)) |
 | tofu_state | [![tofu_state deploy](https://github.com/jimhillr/monorepo/actions/workflows/tofu-state-deploy.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/tofu-state-deploy.yml) | Push to `main` | Deploy of the OpenTofu state Worker (decision 0009) |
 | Pane redeploy | [![Pane redeploy](https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.yml) | After each eval run on `main` | Redeploys pane so its Requirements section shows the eval results just stored |
+| Gate land | [![Gate land](https://github.com/jimhillr/monorepo/actions/workflows/gate-land.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/gate-land.yml) | Every 5 minutes | Takes a lease from the gate coordinator and lands it on both forges with `chores land` ([runbook](forge/docs/runbooks/gate-land.md)) |
+| Tools chores | [![Tools chores](https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml) | Push to `main` that changes `chores/` | Builds `chores` once per version and publishes it as a release, so jobs download it instead of building it |
 
 # Getting Started
 
