@@ -7,6 +7,9 @@ window.eelCanvas = (function() {
   const MEAN_RATIO   = 30 / 85;
   const BASE_RATIO   = 55 / 85;
   const BEARD_RATIO  = 80 / 85;
+  // Room left at each side of a word too wide for the canvas, as a
+  // fraction of the canvas width.
+  const SIDE_MARGIN  = 0.06;
 
   let canvas = null;
   let ctx    = null;
@@ -26,7 +29,7 @@ window.eelCanvas = (function() {
   let lastTechnique = '';
 
   function computeBoundary() {
-    return {
+    const full = {
       top:      0,
       capLine:   canvas.height * CAP_RATIO,
       meanLine:  canvas.height * MEAN_RATIO,
@@ -34,6 +37,23 @@ window.eelCanvas = (function() {
       beardLine: canvas.height * BEARD_RATIO,
       bottom:    canvas.height
     };
+    return lastCombined ? shrinkToFit(full, lastCombined) : full;
+  }
+
+  // The guide lines for `combined`: the full-height ones when it fits the
+  // canvas width at that height, else drawn closer together about the base
+  // line until it does. Shrinking the lines, not only the word, keeps the
+  // word the right size on them, which the tracing check measures
+  // (src/tracing_check.rs normalizes by the cap and base lines).
+  function shrinkToFit(b, combined) {
+    const srcH = combined.boundary.baseLine - combined.boundary.capLine;
+    const width = getBounds(combined.path).w * (b.baseLine - b.capLine) / srcH;
+    const room = canvas.width * (1 - 2 * SIDE_MARGIN);
+    if (!(width > room)) return b;
+    const k = room / width;
+    const fromBase = y => b.baseLine + (y - b.baseLine) * k;
+    return { top: b.top, capLine: fromBase(b.capLine), meanLine: fromBase(b.meanLine),
+      baseLine: b.baseLine, beardLine: fromBase(b.beardLine), bottom: b.bottom };
   }
 
   function setStyle(type) {
@@ -129,7 +149,10 @@ window.eelCanvas = (function() {
     const s    = dstH / srcH;
     const scaled = scalePath(combined.path, s);
     const bounds = getBounds(scaled);
-    return translatePath(scaled, {x: canvas.width/2 - bounds.c.x, y: 0});
+    // Down so the pattern's cap line is on the canvas's, which a word too
+    // wide for the canvas has moved (shrinkToFit).
+    const dy = boundary.capLine - combined.boundary.capLine * s;
+    return translatePath(scaled, {x: canvas.width/2 - bounds.c.x, y: dy});
   }
 
   // --- Animation ---
@@ -162,8 +185,12 @@ window.eelCanvas = (function() {
   // --- Public API ---
   return {
     init(canvasId, animComplete) {
-      canvas = document.getElementById(canvasId);
-      if (!canvas) return false;
+      const el = document.getElementById(canvasId);
+      if (!el) return false;
+      // A new page's canvas starts with full-height lines, not the ones
+      // the last page's word needed.
+      if (el !== canvas) lastCombined = null;
+      canvas = el;
       ctx = canvas.getContext('2d');
       onAnimationComplete = animComplete;
       clearCanvas();
