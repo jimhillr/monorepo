@@ -3,7 +3,7 @@
 The merge step of the forge gate on GitLab (phase 2 of
 [gate merges on approval](../docs/plans/2026-11-gate-merges-on-approval.md)).
 Jim only taps **Approve**. This Worker, `jimhillr-forge-merger`, does the rest
-every 5 minutes:
+every 2 minutes:
 
 1. Rebases the next approved MR that is behind main (GitLab is fast-forward only): MRs labelled `merge-next` first, then oldest first. An MR GitLab cannot rebase (conflicts, or "Rebase failed") is skipped, flagged once with a note, and the queue moves on. Each run reads only approved, non-draft MRs, asks GitLab to recheck "unchecked" statuses, and keeps part of its call budget for the rebase.
 2. Plays (or retries) the MR's `jimhillr-gate` job once a human has approved
