@@ -9,10 +9,10 @@ compatibility_date = "2026-11-01"
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
 
 [triggers]
-# The merger every 5 minutes; the gate coordinator (dry run) every minute,
+# The merger every 2 minutes; the gate coordinator (dry run) every minute,
 # reading GitLab on even minutes and GitHub on odd ones. Each run gets its
 # own 50 subrequests.
-crons = ["*/5 * * * *", "* * * * *"]
+crons = ["*/2 * * * *", "* * * * *"]
 
 [observability]
 enabled = true

@@ -187,6 +187,26 @@ mod glue {
         id: u64,
         #[serde(default)]
         sha: String,
+        #[serde(default)]
+        status: String,
+    }
+
+    impl PipelineRef {
+        /// A push with `-o ci.skip` still leaves a "skipped" pipeline: it
+        /// runs nothing, so it counts as no pipeline.
+        fn ran(&self) -> bool {
+            self.status != "skipped"
+        }
+    }
+
+    /// What GitHub Actions says about an MR's commit (see `github_ci`).
+    #[derive(PartialEq)]
+    enum GithubCi {
+        Green,
+        /// Check runs are still going: the MR is on its way.
+        Running,
+        /// Off, not on GitHub, or finished without passing: nothing is coming.
+        Not,
     }
 
     #[derive(serde::Deserialize)]
@@ -318,22 +338,22 @@ mod glue {
     /// or on an earlier head with the same change, stand in for GitLab's
     /// checks (`crate::decide::github_ci_heads`). Signs in to GitHub once
     /// per run. Any failure means "not green", so it only ever fails closed.
-    async fn github_ci(api: &mut Api, iid: u64, sha: &str) -> bool {
+    async fn github_ci(api: &mut Api, iid: u64, sha: &str) -> GithubCi {
         let Some(env) = api.env.clone() else {
-            return false;
+            return GithubCi::Not;
         };
         let on = env
             .var(GITHUB_CI_APP_ID)
             .map(|v| !v.to_string().trim().is_empty())
             .unwrap_or(false);
         if !on || api.calls + 4 > MAX_CALLS {
-            return false;
+            return GithubCi::Not;
         }
         let versions: Vec<Value> = match api.get(&format!("merge_requests/{iid}/versions")).await {
             Ok(v) => v,
             Err(e) => {
                 console_log!("!{iid}: github ci: {e}");
-                return false;
+                return GithubCi::Not;
             }
         };
         if api.hub.is_none() {
@@ -344,9 +364,10 @@ mod glue {
             api.hub = Some(hub.ok());
         }
         let Some(Some(hub)) = api.hub.as_mut() else {
-            return false;
+            return GithubCi::Not;
         };
         let mut why = String::from("no GitHub checks");
+        let mut state = GithubCi::Not;
         for head in crate::decide::github_ci_heads(&versions, sha, 2) {
             if hub.calls() >= GITHUB_CI_CALLS {
                 break;
@@ -354,14 +375,19 @@ mod glue {
             match hub.checks_on(&head).await {
                 Ok(Ok(())) => {
                     console_log!("!{iid}: checks green on GitHub at {head}");
-                    return true;
+                    return GithubCi::Green;
                 }
-                Ok(Err(w)) => why = format!("{w} at {head}"),
+                Ok(Err((w, running))) => {
+                    if running && head == sha {
+                        state = GithubCi::Running;
+                    }
+                    why = format!("{w} at {head}");
+                }
                 Err(e) => why = format!("{e} at {head}"),
             }
         }
         console_log!("!{iid}: github ci: {why}");
-        false
+        state
     }
 
     async fn one(api: &mut Api, mr: &Mr) -> Result<Outcome> {
@@ -409,7 +435,8 @@ mod glue {
                 // No head pipeline: pushed with `-o ci.skip` (or rebased with
                 // skip_ci) because GitHub Actions runs its CI, so there is no
                 // CI gate job either and the rules are the gate.
-                let (jobs, gitlab_ok) = match &detail.head_pipeline {
+                let pipeline = detail.head_pipeline.as_ref().filter(|p| p.ran());
+                let (jobs, gitlab_ok) = match pipeline {
                     Some(p) => {
                         let jobs: Vec<Job> = api
                             .get(&format!("pipelines/{}/jobs?per_page=100", p.id))
@@ -424,7 +451,26 @@ mod glue {
                     }
                     None => (Vec::new(), false),
                 };
-                let checks_ok = gitlab_ok || github_ci(api, mr.iid, &mr.sha).await;
+                let github = if gitlab_ok {
+                    GithubCi::Not
+                } else {
+                    github_ci(api, mr.iid, &mr.sha).await
+                };
+                let checks_ok = gitlab_ok || github == GithubCi::Green;
+                // With no GitLab pipeline, the MR is on its way only while its
+                // GitHub checks run. Otherwise nothing is coming, and it must
+                // not hold up the rebase of the next MR.
+                if !checks_ok && pipeline.is_none() {
+                    if github == GithubCi::Running {
+                        console_log!("!{}: wait (GitHub checks running)", mr.iid);
+                        return Ok(Outcome::InFlight);
+                    }
+                    console_log!(
+                        "!{}: wait (no CI on its way: push it to GitHub with a draft PR, or to GitLab without ci.skip)",
+                        mr.iid
+                    );
+                    return Ok(Outcome::Done);
+                }
                 let gate = jobs.iter().find(|j| j.name == GATE);
                 if !checks_ok && gate.is_some_and(|g| g.status != "success") {
                     console_log!("!{}: wait (checks not green yet)", mr.iid);
@@ -444,7 +490,10 @@ mod glue {
                     console_log!("!{}: gate rules: {why}", mr.iid);
                 }
                 let action = decide(mr, gate, checks_ok, &notes, &verdict);
-                if approved {
+                // Green checks but the rules say no (an approval older than
+                // the head, say): only a person can move it, so it must not
+                // hold up the next MR's rebase (!76 blocked !74, 2026-11-29).
+                if approved && (verdict.is_ok() || !checks_ok) {
                     flight = true;
                 }
                 seen = Some((notes, gate.map(|g| g.id), verdict));
@@ -600,7 +649,7 @@ mod glue {
                 }
                 // An MR with no GitLab pipeline gets its CI on GitHub (see
                 // `github_ci`), so its rebase starts no GitLab pipeline either.
-                let skip = if d.head_pipeline.is_none() {
+                let skip = if d.head_pipeline.as_ref().is_none_or(|p| !p.ran()) {
                     "?skip_ci=true"
                 } else {
                     ""

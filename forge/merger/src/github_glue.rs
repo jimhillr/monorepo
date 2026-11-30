@@ -205,11 +205,15 @@ impl Hub {
 
     /// Whether every GitHub check run on `sha` passed (1 subrequest).
     /// `Err` is a reason to wait.
-    pub async fn checks_on(&mut self, sha: &str) -> Result<std::result::Result<(), String>> {
+    /// The `bool` says whether a check run is still going.
+    pub async fn checks_on(
+        &mut self,
+        sha: &str,
+    ) -> Result<std::result::Result<(), (String, bool)>> {
         let runs = self
             .get(&format!("commits/{sha}/check-runs?per_page=100"))
             .await?;
-        Ok(checks_green(&runs))
+        Ok(checks_green(&runs).map_err(|w| (w, crate::hub::checks_running(&runs))))
     }
 
     /// GitHub's main (1 subrequest).
