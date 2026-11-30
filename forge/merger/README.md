@@ -100,10 +100,28 @@ It logs what it would dispatch. `GET /v1/coordinator` shows its state.
 ### The gate job's lease and report
 
 `chores land --lease lease.json` (phase 3, chores) takes the lease as JSON
-and writes the report as JSON. The runner's workflow does the HTTP calls, authenticated with its
-OIDC token (GitHub Actions `id-token`, GitLab CI `id_tokens`), checked
-against the forge's keys and pinned to this repo, `main` and the gate
-workflow, so no shared secret exists. Those endpoints come with phase 3.
+and writes the report as JSON. The gate workflow does the HTTP calls:
+
+- `POST /v1/lease`: 200 with `{"lease": {...}, "github_token": "..."}`, or
+  204 when there is nothing for this runner (or `COORD_LIVE` isn't `1`).
+  `github_token` is a one-hour jimhillr-gate installation token with
+  contents write on this repo, minted per lease, so no GitHub secret sits
+  in CI. The GitLab push token is the `gate` environment's
+  `GITLAB_GATE_PUSH_TOKEN`.
+- `POST /v1/report`: the report below; 409 when it isn't the current
+  lease's.
+
+Both need `Authorization: Bearer <OIDC token>` with audience
+`jimhillr-gate`, checked against the issuer's keys with WebCrypto
+(`src/oidc.rs`), so no shared secret exists. GitHub: repository
+`jimhillr/monorepo`, ref `refs/heads/main`, environment `gate`, and
+`job_workflow_ref` `.github/workflows/gate-land.yml@refs/heads/main`.
+GitLab: project `jim.hill.r/monorepo`, ref `main`, protected. Anything else
+gets 401.
+
+When live, the coordinator remembers every head it landed, never queues one
+again, and on the bridge's minute closes its still-open PR or MR with a
+note naming the main commit (at most 3 a run).
 
 ```json
 {"lease_id": 1, "kind": "Land", "runner": "github",
@@ -130,7 +148,7 @@ ledger (all merges stop until a person looks). A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
 per-forge `outcomes`, are ignored.
 
-The merger never writes to GitHub: a squash through GitHub's API would make
+The merger never merges through GitHub's API: a squash there would make
 a commit only GitHub has.
 
 ## Safety

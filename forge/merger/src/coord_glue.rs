@@ -4,8 +4,10 @@
 //! reads one forge (GitLab on even minutes, GitHub on odd ones, so each run
 //! has its own 50 subrequests) and hands it the snapshot.
 //!
-//! Dry run: it follows the main today's merger lands, never takes a lease
-//! and writes nothing to either forge. It logs what it would dispatch, and
+//! Dry run (`COORD_LIVE` not `1`): it follows the main today's merger
+//! lands, hands out no lease and writes to neither forge. Live, a gate job
+//! proven by its OIDC token takes leases with `POST /v1/lease` and reports
+//! with `POST /v1/report`, and landed PRs and MRs are closed with a note.
 //! `GET /v1/coordinator` shows its state.
 
 use serde_json::{Value, json};
@@ -42,11 +44,12 @@ fn now_ms() -> i64 {
 #[durable_object(fetch)]
 pub struct Coordinator {
     state: State,
+    env: Env,
 }
 
 impl DurableObject for Coordinator {
-    fn new(state: State, _env: Env) -> Self {
-        Self { state }
+    fn new(state: State, env: Env) -> Self {
+        Self { state, env }
     }
 
     /// Internal only: reached through the `COORDINATOR` binding, never the
@@ -60,9 +63,13 @@ impl DurableObject for Coordinator {
                 ..coord::State::default()
             },
         };
+        // COORD_LIVE=1 is phase 3: leases go out and the merger stops its
+        // own merges. Anything else is the dry run, following main.
+        st.follow = !live(&self.env);
         let now = now_ms();
         let path = req.path();
         let mut notes: Vec<String> = vec![];
+        let mut out = json!({});
         match (req.method(), path.as_str()) {
             (Method::Get, "/state") => return Response::from_json(&st),
             (Method::Post, "/observe") => {
@@ -73,15 +80,42 @@ impl DurableObject for Coordinator {
                 let v: Value = req.json().await?;
                 st.read_failed(s(&v, "forge"), now);
             }
+            (Method::Post, "/lease") => {
+                let v: Value = req.json().await?;
+                match st.hand_out(s(&v, "runner"), now) {
+                    Ok(l) => {
+                        notes.push(format!(
+                            "lease {} ({:?} {} onto {}) to {}",
+                            l.lease_id, l.kind, l.head_sha, l.main_sha, l.runner
+                        ));
+                        out["lease"] = serde_json::to_value(&l).map_err(err)?;
+                    }
+                    Err(why) => out["why"] = why.into(),
+                }
+            }
+            (Method::Post, "/report") => {
+                let r: coord::Report = req.json().await?;
+                match st.report(r) {
+                    Ok(n) => notes.extend(n),
+                    Err(why) => out["refused"] = why.into(),
+                }
+            }
+            (Method::Get, "/closing") => {
+                out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
+            }
+            (Method::Post, "/closed") => {
+                let v: Value = req.json().await?;
+                st.closed(s(&v, "forge"), s(&v, "reference"));
+            }
             _ => return Response::error("not found", 404),
         }
         match st.next(now) {
             Next::Wait(why) => notes.push(format!("wait: {why}")),
             Next::Stopped(why) => notes.push(format!("stopped: {why}")),
-            // Dry run: phase 3's gate job doesn't exist yet, so nothing
-            // takes the lease.
+            // A gate job takes it with POST /v1/lease (only when live).
             Next::Dispatch(l) => notes.push(format!(
-                "dry run: would dispatch lease {} ({:?} {} onto {}) to {} for {}",
+                "{}lease {} is ready ({:?} {} onto {}) for {} to push to {}",
+                if st.follow { "dry run: " } else { "" },
                 l.lease_id,
                 l.kind,
                 l.head_sha,
@@ -96,7 +130,8 @@ impl DurableObject for Coordinator {
         for n in &notes {
             console_log!("coordinator: {n}");
         }
-        Response::from_json(&json!({ "notes": notes }))
+        out["notes"] = notes.into();
+        Response::from_json(&out)
     }
 }
 
@@ -297,6 +332,10 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         main_sha,
         changes,
         open: open_heads,
+        refs: open
+            .iter()
+            .map(|m| (s(m, "sha").to_string(), format!("!{}", m["iid"])))
+            .collect(),
     })
 }
 
@@ -383,6 +422,13 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         .filter_map(|p| p.pointer("/head/sha").and_then(Value::as_str))
         .map(str::to_string)
         .collect();
+    let refs = pulls
+        .iter()
+        .filter_map(|p| {
+            let h = p.pointer("/head/sha").and_then(Value::as_str)?;
+            Some((h.to_string(), format!("#{}", p.get("number")?)))
+        })
+        .collect();
     let mut changes = vec![];
     let mut policy: Option<Policy> = None;
     let mut collaborators: Option<Vec<String>> = None;
@@ -398,6 +444,7 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         main_sha,
         changes,
         open,
+        refs,
     })
 }
 
@@ -489,4 +536,136 @@ pub(crate) async fn github_change(
         .map_err(|e| e.0);
     }
     Ok(seen)
+}
+
+/// Phase 3 is on: `COORD_LIVE` is `1`.
+pub fn live(env: &Env) -> bool {
+    env.var("COORD_LIVE")
+        .is_ok_and(|v| v.to_string().trim() == "1")
+}
+
+fn json_response(status: u16, body: &Value) -> Result<Response> {
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    h.set("Cache-Control", "no-store")?;
+    Ok(Response::ok(body.to_string())?
+        .with_status(status)
+        .with_headers(h))
+}
+
+/// The gate job's OIDC token names its forge, or the request is refused.
+async fn gate_job(env: &Env, req: &Request) -> Result<std::result::Result<&'static str, Response>> {
+    match crate::oidc_glue::verify(env, req).await? {
+        Ok(forge) => Ok(Ok(forge)),
+        Err(why) => {
+            console_log!("coordinator: refused a gate job request: {why}");
+            Ok(Err(json_response(401, &json!({ "error": why }))?))
+        }
+    }
+}
+
+/// `POST /v1/lease`: a gate job asks for work. 200 with the lease and a
+/// one-hour push token for GitHub, or 204 when there is nothing for it.
+pub async fn lease(env: &Env, req: Request) -> Result<Response> {
+    let forge = match gate_job(env, &req).await? {
+        Ok(f) => f,
+        Err(r) => return Ok(r),
+    };
+    if !live(env) {
+        return Ok(Response::empty()?.with_status(204));
+    }
+    // Minted before the lease is taken, so a failed mint never strands one.
+    let hub = Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await?;
+    let mut r = call_do(
+        env,
+        Method::Post,
+        "/lease",
+        Some(&json!({ "runner": forge })),
+    )
+    .await?;
+    let mut v: Value = r.json().await?;
+    if v.get("lease").is_none_or(Value::is_null) {
+        return Ok(Response::empty()?.with_status(204));
+    }
+    v["github_token"] = hub.token().into();
+    if let Some(o) = v.as_object_mut() {
+        o.remove("notes");
+    }
+    json_response(200, &v)
+}
+
+/// `POST /v1/report`: the gate job's report on its lease.
+pub async fn report(env: &Env, mut req: Request) -> Result<Response> {
+    if let Err(r) = gate_job(env, &req).await? {
+        return Ok(r);
+    }
+    let body: Value = req.json().await?;
+    let mut r = call_do(env, Method::Post, "/report", Some(&body)).await?;
+    let v: Value = r.json().await?;
+    let status = if v.get("refused").is_some() { 409 } else { 200 };
+    json_response(status, &v)
+}
+
+/// Closes landed changes that are still open (live only, on the bridge's
+/// minute): at most 3 a run, each a note and a close.
+pub async fn close_landed(env: &Env) -> Result<()> {
+    let mut r = call_do(env, Method::Get, "/closing", None).await?;
+    let v: Value = r.json().await?;
+    let items: Vec<(String, String, String)> =
+        serde_json::from_value(v["closing"].clone()).unwrap_or_default();
+    if items.is_empty() {
+        return Ok(());
+    }
+    let mut gl = GitLab::new(env)?;
+    let mut hub: Option<Hub> = None;
+    for (forge, reference, sha) in items.into_iter().take(3) {
+        let note = format!(
+            "Landed on main as {sha} by the gate, the same commit on GitHub and GitLab.\n\n---\n_Generated by the jimhillr-gate coordinator_"
+        );
+        if forge == "gitlab" {
+            let iid = reference.trim_start_matches('!');
+            gl.write(
+                Method::Post,
+                &format!("merge_requests/{iid}/notes"),
+                Some(&json!({ "body": note })),
+            )
+            .await?;
+            gl.write(
+                Method::Put,
+                &format!("merge_requests/{iid}"),
+                Some(&json!({ "state_event": "close" })),
+            )
+            .await?;
+        } else {
+            if hub.is_none() {
+                hub = Some(
+                    Hub::sign_in_with(env, json!({"pull_requests": "write", "metadata": "read"}))
+                        .await?,
+                );
+            }
+            let Some(h) = hub.as_mut() else { break };
+            let n = reference.trim_start_matches('#');
+            h.write(
+                Method::Post,
+                &format!("issues/{n}/comments"),
+                &json!({ "body": note }),
+            )
+            .await?;
+            h.write(
+                Method::Patch,
+                &format!("pulls/{n}"),
+                &json!({ "state": "closed" }),
+            )
+            .await?;
+        }
+        call_do(
+            env,
+            Method::Post,
+            "/closed",
+            Some(&json!({ "forge": forge, "reference": reference })),
+        )
+        .await?;
+        console_log!("coordinator: closed {forge} {reference}, landed as {sha}");
+    }
+    Ok(())
 }

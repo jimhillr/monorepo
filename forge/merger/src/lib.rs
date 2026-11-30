@@ -21,6 +21,7 @@ pub mod bridge;
 pub mod coord;
 pub mod decide;
 pub mod hub;
+pub mod oidc;
 
 #[cfg(target_arch = "wasm32")]
 mod bridge_glue;
@@ -28,6 +29,8 @@ mod bridge_glue;
 mod coord_glue;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
+#[cfg(target_arch = "wasm32")]
+mod oidc_glue;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).
 /// `var` reads the `DEPLOY_*` vars that `mise run deploy` passes to
@@ -684,7 +687,14 @@ mod glue {
         if e.cron() == COORD_CRON {
             let minute = worker::Date::now().as_millis() / 60_000;
             if crate::bridge::due(minute) {
-                if let Err(e) = crate::bridge_glue::run(&env, minute).await {
+                // Live, the gate lands GitHub pull requests itself, so this
+                // minute closes the landed ones instead of bridging.
+                let r = if crate::coord_glue::live(&env) {
+                    crate::coord_glue::close_landed(&env).await
+                } else {
+                    crate::bridge_glue::run(&env, minute).await
+                };
+                if let Err(e) = r {
                     console_log!("bridge run failed: {e}");
                 }
                 return;
@@ -694,12 +704,19 @@ mod glue {
             }
             return;
         }
+        // Live, only the gate job writes main: no merges and no rebases here.
+        if crate::coord_glue::live(&env) {
+            console_log!("merger: COORD_LIVE=1, the gate coordinator lands changes");
+            return;
+        }
         if let Err(e) = run(&env).await {
             console_log!("merger run failed: {e}");
         }
     }
 
-    /// Health only: the fetch handler never acts, so nobody can trigger writes.
+    /// Health and the coordinator's state, plus the gate job's lease and
+    /// report, which only a verified OIDC token of the pinned gate job may
+    /// call (`crate::oidc`). Nothing else here writes.
     #[event(fetch)]
     async fn fetch(r: Request, env: Env, _c: worker::Context) -> Result<Response> {
         if r.path() == "/health" {
@@ -714,6 +731,12 @@ mod glue {
         }
         if r.path() == "/v1/coordinator" {
             return crate::coord_glue::state(&env).await;
+        }
+        if r.method() == Method::Post && r.path() == "/v1/lease" {
+            return crate::coord_glue::lease(&env, r).await;
+        }
+        if r.method() == Method::Post && r.path() == "/v1/report" {
+            return crate::coord_glue::report(&env, r).await;
         }
         Response::error("not found: the merger runs on its 5-minute cron", 404)
     }

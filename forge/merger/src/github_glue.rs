@@ -1,14 +1,16 @@
-//! The merger's GitHub reads, as the `jimhillr-gate` App, read only: the
-//! interim GitHub checks for GitLab MRs (`lib.rs`) and the coordinator's
-//! GitHub snapshot (`coord_glue.rs`). It never writes to GitHub: under the
-//! two-forge plan a gate job pushes the same commit to both forges, and a
-//! GitHub API squash would make a GitHub-only SHA.
+//! The merger's GitHub client, as the `jimhillr-gate` App: the interim
+//! GitHub checks for GitLab MRs (`lib.rs`), the coordinator's GitHub
+//! snapshot (`coord_glue.rs`), comments on and closes of pull requests that
+//! landed, and the gate job's one-hour push token. It never merges or
+//! squashes through GitHub's API: under the two-forge plan a gate job pushes
+//! the same commit to both forges, and an API squash would make a
+//! GitHub-only SHA.
 //!
 //! - `GITHUB_CI_APP_ID` (var): the App's ID. Empty turns GitHub reads off.
 //! - `GITHUB_REPO` (var) and `GITHUB_API` (var).
 //! - `GITHUB_GATE_APP_KEY` (secret): the App's PEM key, which only this
-//!   Worker holds. Each installation token is limited to read permissions
-//!   and lives only in memory for one run.
+//!   Worker holds. Each installation token asks only for what its use
+//!   needs and lives an hour at most.
 
 use serde_json::{Value, json};
 use worker::js_sys::{self, Array, Object, Promise, Reflect, Uint8Array};
@@ -26,12 +28,12 @@ fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
 }
 
-fn js(e: JsValue) -> worker::Error {
+pub(crate) fn js(e: JsValue) -> worker::Error {
     err(format!("{e:?}"))
 }
 
 /// Calls `crypto.subtle.<name>(...args)` and awaits it.
-async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
+pub(crate) async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
     let crypto = Reflect::get(&js_sys::global(), &"crypto".into()).map_err(js)?;
     let subtle = Reflect::get(&crypto, &"subtle".into()).map_err(js)?;
     let f: js_sys::Function = Reflect::get(&subtle, &name.into())
@@ -241,6 +243,12 @@ impl Hub {
             .and_then(Value::as_str)
             .map(str::to_string)
             .ok_or_else(|| err("GitHub's main has no SHA"))
+    }
+
+    /// The installation token, for a gate job to push with. It lives an
+    /// hour and has only the permissions `sign_in_with` asked for.
+    pub fn token(&self) -> &str {
+        &self.token
     }
 
     /// Subrequests this client has made, for the run's shared budget.
