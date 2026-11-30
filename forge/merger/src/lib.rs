@@ -20,6 +20,7 @@ pub mod app;
 pub mod coord;
 pub mod decide;
 pub mod hub;
+pub mod wire;
 
 #[cfg(target_arch = "wasm32")]
 mod coord_glue;
