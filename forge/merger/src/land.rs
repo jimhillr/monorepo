@@ -9,8 +9,9 @@
 //!    is the head or one of its ancestors ([`base`]). Then the squash's
 //!    tree is the head's tree, which both forges already have because
 //!    agents push branches to both. If main moved since the branch's base,
-//!    the change is held for its author to update it, until tree swapping
-//!    (the next step of 0007) builds the tree here.
+//!    the glue fetches main's history too, finds the [`merge_base`], and
+//!    merges the three trees path by path (`crate::trees`), holding the
+//!    change when both sides changed the same file.
 //! 2. Build the commit with [`landing_commit`]: tree, parent main, the
 //!    lease's author, committer, dates and message, through `forge_commit`
 //!    so `chores land` makes the same bytes.
@@ -108,6 +109,53 @@ pub fn base(commits: &[Object], head: &str, main: &str) -> Base {
         }
     }
     if cut { Base::TooDeep } else { Base::Moved }
+}
+
+/// The newest commit in the head's history that is also in main's, from
+/// two depth-limited fetches: the base a tree swap merges from. `None`
+/// when neither history reaches the other within the fetched depth.
+#[must_use]
+pub fn merge_base(
+    head_commits: &[Object],
+    main_commits: &[Object],
+    head: &str,
+    main: &str,
+) -> Option<String> {
+    let graph: HashMap<String, Header> = head_commits
+        .iter()
+        .chain(main_commits)
+        .filter(|o| o.kind == Kind::Commit)
+        .filter_map(|o| Some((hex(&o.id()), header(&o.data)?)))
+        .collect();
+    let ancestors = |start: &str| -> Vec<String> {
+        // Breadth first, so nearer commits come first.
+        let mut order = vec![];
+        let mut seen = HashSet::new();
+        let mut queue = std::collections::VecDeque::from([start.to_string()]);
+        while let Some(id) = queue.pop_front() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            if let Some(h) = graph.get(&id) {
+                queue.extend(h.parents.iter().cloned());
+            }
+            order.push(id);
+        }
+        order
+    };
+    let of_main: HashSet<String> = ancestors(main).into_iter().collect();
+    ancestors(head)
+        .into_iter()
+        .find(|id| of_main.contains(id) && graph.contains_key(id))
+}
+
+/// A commit's tree, from the fetched commits.
+#[must_use]
+pub fn tree_of(commits: &[Object], id: &str) -> Option<String> {
+    commits
+        .iter()
+        .filter(|o| o.kind == Kind::Commit && hex(&o.id()) == id)
+        .find_map(|o| header(&o.data).map(|h| h.tree))
 }
 
 /// The landing commit for `lease` with `tree`: parent the lease's main.
@@ -363,6 +411,26 @@ mod tests {
             Base::TooDeep
         );
         assert_eq!(base(&[a], &id(&b), &id(&main)), Base::NoHead);
+    }
+
+    #[test]
+    fn finds_the_merge_base_when_main_moved() {
+        let root = commit(TREE, &[], 1);
+        let base = commit(TREE, &[&id(&root)], 2);
+        let b1 = commit(TREE, &[&id(&base)], 3);
+        let b2 = commit(MAIN_SHA, &[&id(&b1)], 4);
+        let m1 = commit(TREE, &[&id(&base)], 5);
+        let m2 = commit(TREE, &[&id(&m1)], 6);
+        let heads = [b2.clone(), b1, base.clone(), root.clone()];
+        let mains = [m2.clone(), m1, base.clone(), root];
+        assert_eq!(base_of(&heads, &mains, &b2, &m2), Some(id(&base)));
+        assert_eq!(tree_of(&heads, &id(&b2)).as_deref(), Some(MAIN_SHA));
+        // Histories that never meet within what was fetched.
+        assert_eq!(base_of(&heads[..2], &mains[..2], &b2, &m2), None);
+    }
+
+    fn base_of(h: &[Object], m: &[Object], head: &Object, main: &Object) -> Option<String> {
+        merge_base(h, m, &id(head), &id(main))
     }
 
     #[test]

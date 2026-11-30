@@ -16,10 +16,16 @@ use crate::coord_glue::call_do;
 use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
 use crate::github_glue::Hub;
 use crate::land::{
-    AGENT, Base, Outcome, WALK_DEPTH, base, basic_auth, landing_commit, objects, outcome, summary,
-    update,
+    AGENT, Base, Outcome, WALK_DEPTH, base, basic_auth, landing_commit, merge_base, objects,
+    outcome, summary, tree_of, update,
 };
-use crate::wire::{Object, Update, hex, parse_id, parse_report, push_request};
+use crate::trees::{Entry, Merged, merge, parse_tree};
+use std::collections::HashMap;
+
+/// Fetch rounds a tree swap may take: one per directory level of the
+/// deepest changed path.
+const SWAP_ROUNDS: usize = 8;
+use crate::wire::{Kind, Object, Update, hex, parse_id, parse_report, push_request};
 
 fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
@@ -174,52 +180,48 @@ async fn land(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
         .iter()
         .filter(|r| lease.forges.contains(&r.forge))
         .collect();
-    // The head's history from the first forge that answers.
+    // The head's history from the first forge that has it.
     let mut found = None;
     for r in &in_lease {
-        let ask = Ask {
-            wants: &[head],
-            filter: Some("tree:0"),
-            depth: Some(WALK_DEPTH),
-            ..Ask::default()
-        };
-        match r.fetch(&ask).await {
+        match r.fetch(&history(&[head])).await {
             Ok(commits) => match base(&commits, &lease.head_sha, &lease.main_sha) {
                 Base::NoHead => console_log!("land: {} has no {}", r.forge, lease.head_sha),
                 b => {
-                    found = Some(b);
+                    found = Some((*r, commits, b));
                     break;
                 }
             },
             Err(e) => console_log!("land: fetch from {} failed: {e}", r.forge),
         }
     }
-    let tree = match found {
-        Some(Base::OnMain { tree }) => tree,
-        Some(Base::Moved) => {
-            return Ok(Some(failed(
-                lease,
-                "main moved since this branch's base: update the branch onto main (the gate can't swap trees yet)".into(),
-            )));
-        }
-        Some(Base::TooDeep) => {
+    let Some((source, commits, b)) = found else {
+        return Ok(None);
+    };
+    let (tree, new_trees) = match b {
+        Base::OnMain { tree } => (tree, vec![]),
+        Base::Moved => match swap(lease, source, &commits).await? {
+            Ok(t) => t,
+            Err(why) => return Ok(Some(failed(lease, why))),
+        },
+        Base::TooDeep => {
             return Ok(Some(failed(
                 lease,
                 format!("the branch is more than {WALK_DEPTH} commits from main"),
             )));
         }
-        Some(Base::NoHead) | None => return Ok(None),
+        Base::NoHead => return Ok(None),
     };
     let commit = landing_commit(lease, &tree).map_err(err)?;
     let new = hex(&commit.id());
     let u = update(&lease.main_sha, &new).map_err(err)?;
+    let ours = objects(commit, new_trees);
     let mut landed = vec![];
     let mut diverged = vec![];
     for r in &in_lease {
-        let mut out = r.push(&u, std::slice::from_ref(&commit)).await;
+        let mut out = r.push(&u, &ours).await;
         if let Ok(Outcome::Missing(why)) = &out {
             console_log!("land: {} is missing objects ({why}); sending them", r.forge);
-            out = send_missing(r, &in_lease, &u, &commit, head, main).await;
+            out = send_missing(r, &in_lease, &u, &ours, head, main).await;
         }
         match out {
             Ok(Outcome::Landed) => landed.push(r.forge.clone()),
@@ -233,13 +235,80 @@ async fn land(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
     Ok(summary(lease, new, landed, &diverged))
 }
 
+/// Commits only, [`WALK_DEPTH`] deep.
+fn history(wants: &[[u8; 20]]) -> Ask<'_> {
+    Ask {
+        wants,
+        filter: Some("tree:0"),
+        depth: Some(WALK_DEPTH),
+        ..Ask::default()
+    }
+}
+
+/// Main moved since the branch's base: merge the trees (`crate::trees`),
+/// fetching only the trees along changed paths. `Ok(Err(why))` holds the
+/// change: both sides changed a file, or the histories don't meet.
+async fn swap(
+    lease: &Lease,
+    source: &Remote,
+    head_commits: &[Object],
+) -> Result<std::result::Result<(String, Vec<Object>), String>> {
+    let main = parse_id(&lease.main_sha).map_err(err)?;
+    let main_commits = source.fetch(&history(&[main])).await?;
+    let Some(mb) = merge_base(
+        head_commits,
+        &main_commits,
+        &lease.head_sha,
+        &lease.main_sha,
+    ) else {
+        return Ok(Err(format!(
+            "this branch and main don't meet within {WALK_DEPTH} commits: update the branch onto main"
+        )));
+    };
+    let all: Vec<Object> = head_commits.iter().chain(&main_commits).cloned().collect();
+    let tree = |c: &str| -> Result<[u8; 20]> {
+        let t = tree_of(&all, c).ok_or_else(|| err(format!("no tree for {c}")))?;
+        parse_id(&t).map_err(err)
+    };
+    let (tb, th, tm) = (tree(&mb)?, tree(&lease.head_sha)?, tree(&lease.main_sha)?);
+    let mut have: HashMap<[u8; 20], Vec<Entry>> = HashMap::new();
+    for _ in 0..SWAP_ROUNDS {
+        match merge(tb, th, tm, &have) {
+            Merged::Done { root, new } => return Ok(Ok((hex(&root), new))),
+            Merged::Conflict(path) => {
+                return Ok(Err(format!(
+                    "this branch and main both changed {path} since {}: update the branch onto main",
+                    &mb[..8]
+                )));
+            }
+            Merged::Need(ids) => {
+                let ask = Ask {
+                    wants: &ids,
+                    filter: Some("tree:0"),
+                    ..Ask::default()
+                };
+                for o in source.fetch(&ask).await? {
+                    if o.kind == Kind::Tree
+                        && let Some(entries) = parse_tree(&o.data)
+                    {
+                        have.insert(o.id(), entries);
+                    }
+                }
+            }
+        }
+    }
+    Ok(Err(format!(
+        "the changed paths are more than {SWAP_ROUNDS} directories deep: update the branch onto main"
+    )))
+}
+
 /// Fetches what a forge lacks (everything the head reaches that main
 /// doesn't) from another forge, and pushes it with the commit.
 async fn send_missing(
     to: &Remote,
     all: &[&Remote],
     u: &Update,
-    commit: &Object,
+    ours: &[Object],
     head: [u8; 20],
     main: [u8; 20],
 ) -> Result<Outcome> {
@@ -250,7 +319,12 @@ async fn send_missing(
             ..Ask::default()
         };
         match from.fetch(&ask).await {
-            Ok(extra) => return to.push(u, &objects(commit.clone(), extra)).await,
+            Ok(extra) => {
+                let mut all = ours.to_vec();
+                all.extend(extra);
+                let first = all.remove(0);
+                return to.push(u, &objects(first, all)).await;
+            }
             Err(e) => console_log!("land: fetch from {} failed: {e}", from.forge),
         }
     }

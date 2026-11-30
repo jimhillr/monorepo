@@ -158,12 +158,17 @@ For a landing it:
 1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
    forge that has them, and checks the lease's main is the head or an
    ancestor. The squash's tree is then the head's own tree. If main moved
-   since the branch's base, the lease fails with a note to update the
-   branch, until tree swapping is built (the next step of 0007).
+   since the branch's base, it also fetches main's commits, finds the merge
+   base, and merges the base, head and main trees path by path
+   ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
+   paths (one round per directory level, at most 8). The new trees go in
+   the push. If both sides changed the same file, or one made a file what
+   the other made a directory, the lease fails with a note to update the
+   branch (the file-overlap check of epic `Land safety`).
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
-3. Pushes a one-object pack to main on each forge in the lease, naming the
-   old main, so a forge whose main moved refuses it. A forge missing the
+3. Pushes a pack of the commit (and any merged trees) to main on each
+   forge in the lease, naming the old main, so a forge whose main moved refuses it. A forge missing the
    head's objects gets them fetched from the other forge (want the head,
    have main) in the same push.
 4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
@@ -175,7 +180,9 @@ behind forge's main) and pushes it to the one behind.
 
 GitHub gets a one-hour contents-write token from the jimhillr-gate App,
 which main's ruleset lets push. GitLab gets `MERGE_TOKEN`. A run is about 7
-subrequests, up to 11 when a forge is missing objects.
+subrequests, up to 11 when a forge is missing objects, plus up to 9 for a
+tree swap (main's history and one fetch per directory level): at most
+about 20 of the 50.
 
 Known gap: a run that pushes but never reports (the Worker stopped
 mid-run) leaves a forge at a commit the ledger doesn't know. The retried

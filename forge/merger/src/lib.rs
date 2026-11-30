@@ -24,6 +24,7 @@ pub mod fetch;
 pub mod hub;
 pub mod land;
 pub mod oidc;
+pub mod trees;
 pub mod wire;
 
 #[cfg(target_arch = "wasm32")]
