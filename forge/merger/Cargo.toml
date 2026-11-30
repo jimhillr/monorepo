@@ -25,6 +25,8 @@ serde_json = "1.0.154"
 ci_gate = { path = "../ci/gate", default-features = false }
 # SHA-1 for git object IDs and pack trailers (src/wire.rs).
 sha1 = { version = "0.10.7", default-features = false }
+# Inflates the packs a fetch returns (src/fetch.rs).
+miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 
 # The Worker glue only builds for wasm, so `cargo test` checks the logic
 # natively without it.

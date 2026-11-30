@@ -19,6 +19,7 @@
 pub mod app;
 pub mod coord;
 pub mod decide;
+pub mod fetch;
 pub mod hub;
 pub mod wire;
 

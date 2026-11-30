@@ -117,6 +117,9 @@ pub enum WireError {
     NoUpdates,
     /// The forge's answer isn't a receive-pack report.
     BadReport(String),
+    /// The forge's fetch answer isn't a pack we can read, or the forge said why
+    /// not.
+    BadFetch(String),
 }
 
 impl fmt::Display for WireError {
@@ -127,6 +130,7 @@ impl fmt::Display for WireError {
             WireError::BadRef(s) => write!(f, "bad ref name: {s:?}"),
             WireError::NoUpdates => write!(f, "a push needs at least one ref update"),
             WireError::BadReport(s) => write!(f, "not a receive-pack report: {s}"),
+            WireError::BadFetch(s) => write!(f, "fetch failed: {s}"),
         }
     }
 }
