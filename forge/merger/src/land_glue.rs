@@ -234,16 +234,13 @@ async fn land(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
     };
     let (tree, new_trees) = match b {
         Base::OnMain { tree } => (tree, vec![]),
-        Base::Moved => match swap(lease, source, &commits).await? {
+        // A depth-limited walk that misses main almost always ends at the
+        // fetch's cut (TooDeep), since main's history is longer than the
+        // walk: both mean main moved, and the swap finds the merge base.
+        Base::Moved | Base::TooDeep => match swap(lease, source, &commits).await? {
             Ok(t) => t,
             Err(why) => return Ok(Some(failed(lease, why))),
         },
-        Base::TooDeep => {
-            return Ok(Some(failed(
-                lease,
-                format!("the branch is more than {WALK_DEPTH} commits from main"),
-            )));
-        }
         Base::NoHead => return Ok(None),
     };
     let commit = landing_commit(lease, &tree).map_err(err)?;

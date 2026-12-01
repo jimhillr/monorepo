@@ -26,6 +26,8 @@ pub const RUNNERS: [&str; 2] = ["github", "gitlab"];
 /// The runner name for leases the coordinator lands itself (forge decision
 /// 0007).
 pub const SELF_RUNNER: &str = "coordinator";
+/// How the first live build refused a branch behind main (see `observe`).
+const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
@@ -264,6 +266,18 @@ impl State {
                     item.0, item.1, item.2
                 ));
                 self.closing.push(item);
+            }
+        }
+        // Retry changes blocked by the first live build, which refused every
+        // branch behind main as "more than 100 commits from main" instead of
+        // merging trees (2026-12-01). Remove once no state carries it.
+        for c in &mut self.queue {
+            if c.blocked
+                .as_deref()
+                .is_some_and(|b| b.starts_with(OLD_TOO_DEEP))
+            {
+                c.blocked = None;
+                notes.push(format!("{} unblocked: retrying the tree merge", c.head_sha));
             }
         }
         let f = snap.forge.clone();
@@ -860,6 +874,31 @@ mod tests {
         let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
         assert_eq!((l.kind, l.head_sha.as_str()), (LeaseKind::Land, "h1"));
         assert_eq!(l.forges, ["github", "gitlab"]);
+    }
+
+    #[test]
+    fn a_change_the_first_build_refused_as_too_deep_is_retried() {
+        let mut s = State::default();
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0,
+        );
+        s.queue[0].blocked = Some(OLD_TOO_DEEP.to_string());
+        s.queue[0].ready_since = None;
+        let notes = s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 60,
+        );
+        assert!(s.queue[0].blocked.is_none());
+        assert!(s.queue[0].ready());
+        assert!(notes.iter().any(|n| n.contains("unblocked")));
+        // Other refusals stay until the head changes.
+        s.queue[0].blocked = Some("conflict".into());
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 120,
+        );
+        assert_eq!(s.queue[0].blocked.as_deref(), Some("conflict"));
     }
 
     #[test]
