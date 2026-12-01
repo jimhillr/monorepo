@@ -366,26 +366,51 @@ async fn swap(
     };
     let (tb, th, tm) = (tree(&mb)?, tree(&lease.head_sha)?, tree(&lease.main_sha)?);
     let mut have: HashMap<[u8; 20], Vec<Entry>> = HashMap::new();
+    let mut blobs: HashMap<[u8; 20], Vec<u8>> = HashMap::new();
     for _ in 0..SWAP_ROUNDS {
-        match merge(tb, th, tm, &have) {
+        match merge(tb, th, tm, &have, &blobs) {
             Merged::Done { root, new } => return Ok(Ok((hex(&root), new))),
             Merged::Conflict(path) => {
                 return Ok(Err(format!(
-                    "this branch and main both changed {path} since {}: update the branch onto main",
+                    "this branch and main both changed {path} since {} (the same lines, or a file that can't be merged by lines): update the branch onto main",
                     &mb[..8]
                 )));
             }
-            Merged::Need(ids) => {
-                let ask = Ask {
-                    wants: &ids,
-                    filter: Some("tree:0"),
-                    ..Ask::default()
-                };
-                for o in source.fetch(&ask).await? {
-                    if o.kind == Kind::Tree
-                        && let Some(entries) = parse_tree(&o.data)
-                    {
-                        have.insert(o.id(), entries);
+            Merged::Need { trees, blobs: want } => {
+                if !trees.is_empty() {
+                    let ask = Ask {
+                        wants: &trees,
+                        filter: Some("tree:0"),
+                        ..Ask::default()
+                    };
+                    for o in source.fetch(&ask).await? {
+                        if o.kind == Kind::Tree
+                            && let Some(entries) = parse_tree(&o.data)
+                        {
+                            have.insert(o.id(), entries);
+                        }
+                    }
+                }
+                // Files both sides changed: a blob has nothing below it,
+                // so no filter.
+                if !want.is_empty() {
+                    let ask = Ask {
+                        wants: &want,
+                        ..Ask::default()
+                    };
+                    for o in source.fetch(&ask).await? {
+                        if o.kind == Kind::Blob {
+                            blobs.insert(o.id(), o.data);
+                        }
+                    }
+                    for id in &want {
+                        if !blobs.contains_key(id) {
+                            return Ok(Err(format!(
+                                "{} didn't send file {}: update the branch onto main",
+                                source.forge,
+                                &hex(id)[..8]
+                            )));
+                        }
                     }
                 }
             }

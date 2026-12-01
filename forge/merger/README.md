@@ -169,10 +169,14 @@ still fits. For a landing it:
    since the branch's base, it also fetches main's commits, finds the merge
    base, and merges the base, head and main trees path by path
    ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
-   paths (one round per directory level, at most 8). The new trees go in
-   the push. If both sides changed the same file, or one made a file what
-   the other made a directory, the lease fails with a note to update the
-   branch (the file-overlap check of epic `Land safety`).
+   paths (one round per directory level, at most 8). A regular file both
+   sides changed is merged by lines like `git merge-file`
+   ([`src/lines.rs`](src/lines.rs), histogram diffs): its three versions are
+   fetched, and the merged file goes in the push with the new trees. If both
+   sides changed the same or neighbouring lines differently, a file is
+   binary or over 512 KiB, a symlink or submodule changed on both sides, or
+   one made a file what the other made a directory, the lease fails with a
+   note to update the branch.
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
 3. Pushes a pack of the commit (and any merged trees) to main on each
