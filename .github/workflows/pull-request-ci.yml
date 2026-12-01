@@ -11,7 +11,16 @@ name: Pull Request CI
 'on':
   pull_request:
     types: [opened, synchronize, reopened]
-  workflow_dispatch: # Runs every project on the chosen branch
+  # Runs on the chosen branch: every project, or with a base (such as
+  # origin/main) only those the branch changes. The gate reads its checks
+  # by commit for a GitLab MR that has no GitLab pipeline (forge decision
+  # 0007), so a change opened on GitLab needs no GitHub pull request.
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Compare with this ref and run only changed projects (empty runs all)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -24,7 +33,7 @@ jobs:
   ci:
     uses: ./.github/workflows/mise-projects.yml
     with:
-      base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+      base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || inputs.base }}
       changed_only: true
 
   # SEC-001: gitleaks over the PR's commits (the whole history when run by

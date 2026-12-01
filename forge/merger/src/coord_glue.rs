@@ -326,8 +326,19 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         )
         .map_err(|e| err(e.0))?;
         let members = gl.list("members/all?per_page=100").await?;
+        let mut hub = None;
         for m in rotate(&approved, minute, READ_PER_RUN) {
-            match gitlab_change(&mut gl, &policy, &members, owner.as_deref(), &m).await {
+            match gitlab_change(
+                env,
+                &mut gl,
+                &mut hub,
+                &policy,
+                &members,
+                owner.as_deref(),
+                &m,
+            )
+            .await
+            {
                 Ok(c) => changes.push(c),
                 Err(e) => console_log!("coordinator: gitlab !{}: {e}", m["iid"]),
             }
@@ -346,7 +357,9 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
 }
 
 async fn gitlab_change(
+    env: &Env,
     gl: &mut GitLab,
+    hub: &mut Option<Hub>,
     policy: &Policy,
     members: &[Value],
     owner: Option<&str>,
@@ -382,7 +395,7 @@ async fn gitlab_change(
         }
         None => Err(format!("!{iid} never showed {sha} as its head")),
     };
-    let checks_ok = match detail.get("head_pipeline") {
+    let pipeline_ok = match detail.get("head_pipeline") {
         Some(p) if s(p, "sha") == sha => {
             let id = p.get("id").and_then(Value::as_u64).unwrap_or(0);
             gl.list(&format!("pipelines/{id}/bridges"))
@@ -392,6 +405,11 @@ async fn gitlab_change(
         }
         _ => false,
     };
+    // An approved MR with no passing GitLab pipeline can take its checks
+    // from GitHub Actions run on the same commit (Pull Request CI by
+    // workflow_dispatch), with no GitHub pull request: a change opens on
+    // one forge only, and GitLab minutes stay unspent.
+    let checks_ok = pipeline_ok || (verdict.is_ok() && github_checks_ok(env, hub, &sha).await);
     let commit = gl.get(&format!("repository/commits/{sha}")).await?;
     Ok(Seen {
         forge: "gitlab".into(),
@@ -414,6 +432,34 @@ async fn gitlab_change(
         verdict,
         co_authors: coord::co_authors(s(&commit, "message")),
     })
+}
+
+/// Whether GitHub Actions' checks on `sha` are green, signing in to GitHub
+/// once a read (about 2 subrequests) and only when needed. False when
+/// GitHub reads are off or GitHub can't be reached.
+async fn github_checks_ok(env: &Env, hub: &mut Option<Hub>, sha: &str) -> bool {
+    if hub.is_none() {
+        if !crate::github_glue::enabled(env) {
+            return false;
+        }
+        match Hub::sign_in(env).await {
+            Ok(h) => *hub = Some(h),
+            Err(e) => {
+                console_log!("coordinator: GitHub sign-in for checks failed: {e}");
+                return false;
+            }
+        }
+    }
+    let Some(h) = hub.as_mut() else {
+        return false;
+    };
+    match h.checks_on(sha).await {
+        Ok(r) => r.is_ok(),
+        Err(e) => {
+            console_log!("coordinator: GitHub checks on {sha}: {e}");
+            false
+        }
+    }
 }
 
 async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {

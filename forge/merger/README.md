@@ -86,7 +86,11 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
 - **Queue:** changes keyed by head SHA, so a commit's GitHub PR and GitLab
   MR are one change. It is ready when one forge's gate rules pass on that
   forge's approvals and one forge's checks passed on that commit. Ready
-  changes land in the order they became ready.
+  changes land in the order they became ready. A change opens on one forge
+  only (Jim, 2026-12-01): an approved GitLab MR with no passing GitLab
+  pipeline takes its checks from GitHub Actions on the same commit, run by
+  Pull Request CI's `workflow_dispatch` (with `base: origin/main`) on the
+  branch pushed to GitHub, with no GitHub pull request.
 - **Forge health:** down after 3 failed reads in 5 minutes, up after one
   success. Gate jobs go to GitHub Actions first, then GitLab CI.
 
