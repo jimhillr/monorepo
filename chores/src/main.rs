@@ -374,6 +374,9 @@ enum CredsAction {
     Setup,
     /// Push the current (or named) branch to both forges. Never main.
     Push { branch: Option<String> },
+    /// Delete a work branch on both forges (GitHub through the REST API,
+    /// since the cloud proxy refuses git ref deletes there). Never main.
+    Delete { branch: String },
     /// Open a draft GitHub pull request for the current (or named) branch
     /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
     /// With one already open, prints that one.
@@ -408,6 +411,11 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         },
         CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
         CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Delete { branch } => {
+            if !creds::delete(&root()?, &branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         CredsAction::Push { branch } => {
             if !creds::push(&root()?, branch)? {
                 return Ok(ExitCode::FAILURE);

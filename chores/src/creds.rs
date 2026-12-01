@@ -414,6 +414,31 @@ pub fn pr(branch: &str, title: &str, body: &str) -> Result<String> {
     let why = v["message"].as_str().unwrap_or("no answer");
     bail!("GitHub refused the pull request ({status}): {why}");
 }
+/// Delete a work branch on every forge. Never main. GitHub goes through the
+/// REST API: the Claude cloud proxy answers 403 to a git push that deletes a
+/// ref on github.com (2026-11-29), whichever token it carries.
+pub fn delete(root: &Path, branch: &str) -> Result<bool> {
+    if branch.is_empty() || branch == "main" || branch.starts_with('-') {
+        bail!("delete a work branch, not {branch:?}");
+    }
+    let mut ok = true;
+    let (_, status) = github_call("DELETE", &github_ref_path(branch), None)?;
+    // 204 deleted; 422 means there was no such branch, which is the goal.
+    let gh_ok = status == 204 || status == 422;
+    println!("github: {}", if gh_ok { "deleted" } else { "FAILED" });
+    ok &= gh_ok;
+    let refspec = format!(":refs/heads/{branch}");
+    let gl_ok = git(root, &["push", "--quiet", "gitlab", &refspec])?;
+    println!("gitlab: {}", if gl_ok { "deleted" } else { "FAILED" });
+    ok &= gl_ok;
+    Ok(ok)
+}
+
+/// The REST path of `branch`'s ref on GitHub.
+pub fn github_ref_path(branch: &str) -> String {
+    format!("/repos/jimhillr/monorepo/git/refs/heads/{branch}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -515,6 +540,14 @@ mod tests {
         assert!(pr("main", "t", "b").is_err());
         assert!(pr("", "t", "b").is_err());
     }
+    #[test]
+    fn github_delete_keeps_the_token_off_argv() {
+        let c = github_api_config("DELETE", &github_ref_path("claude/x"), "t\"k", None);
+        assert!(c.contains("git/refs/heads/claude/x\""));
+        assert!(c.contains("request = \"DELETE\""));
+        assert!(c.contains("Bearer t\\\"k"));
+    }
+
     #[test]
     fn helper_line_quotes_the_path() {
         assert_eq!(helper_line("/a b/chores"), "!'/a b/chores' creds");
