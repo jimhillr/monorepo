@@ -29,6 +29,8 @@ sha1 = { version = "0.10.7", default-features = false }
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 # The landing commit's bytes, shared with `chores land` (forge decision 0007).
 forge_commit = { path = "../commit" }
+# Line diffs for the three-way file merge (src/lines.rs).
+similar = { version = "3.2.1", default-features = false }
 
 # The Worker glue only builds for wasm, so `cargo test` checks the logic
 # natively without it.
