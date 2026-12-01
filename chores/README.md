@@ -35,6 +35,13 @@ c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so
 c creds token github.com      # a token on stdout, for API calls only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 
+# The gate job (two-forge plan, phase 3): squash a change onto main with
+# exactly the fields of the coordinator's lease, so every runner makes the
+# same SHA, then fast-forward each forge's main to it. Runs only as the
+# gate, in the gate environment; prints the report as JSON.
+c land --lease lease.json --dry-run     # make the commit, push nothing
+c land --lease lease.json               # push to the lease's forges (github, gitlab)
+
 # Before opening a GitLab MR: today's (UTC) agent MRs against the budget in
 # standards/reviewers.toml. Exit 1 at the limit; --lift takes a link to
 # Jim's message lifting it.

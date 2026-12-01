@@ -11,7 +11,9 @@ use auth::{AUTH0_DOMAIN, CLIENT_ID};
 #[cfg(target_arch = "wasm32")]
 use auth_sdk::provider::ProviderConfig;
 #[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_current_location_from_browser};
+use auth_sdk::redirect::redirect_url_for_origin;
+#[cfg(target_arch = "wasm32")]
+use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
 
 const HEADER_CSS: Asset = asset!("/assets/styling/header.css");
 const SIDEBAR_CSS: Asset = asset!("/assets/styling/sidebar.css");
@@ -50,7 +52,11 @@ fn App() -> Element {
     #[cfg(target_arch = "wasm32")]
     {
         let auth = use_resource(|| async move {
-            let redirect_url = fetch_current_location_from_browser().unwrap_or_default();
+            // Always the site root, so it matches Auth0's Allowed Callback
+            // URLs from any page; the header sends the user back after.
+            let redirect_url = fetch_origin_from_browser()
+                .map(|origin| redirect_url_for_origin(&origin))
+                .unwrap_or_default();
             match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
                 Ok(config) => WebAuthProvider::new(config).await,
                 Err(error) => Err(error),
@@ -138,8 +144,53 @@ mod route {
 }
 use route::Route;
 
+/// The route to send the user back to after a sign-in redirect, from the
+/// same-origin path they clicked Login on. `None` for the home page, where
+/// the redirect already lands.
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
+fn return_route(path: &str) -> Option<Route> {
+    // No route takes a query or hash, so match on the path alone.
+    let path = path.split(['?', '#']).next().unwrap_or("/");
+    path.parse::<Route>()
+        .ok()
+        .filter(|route| *route != Route::Home {})
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn test_redirect_url_is_site_root() {
+        // Auth0's Allowed Callback URLs (infra's WebApp::callback_urls) are
+        // the origins with a trailing slash; the app must send exactly that.
+        assert_eq!(
+            auth_sdk::redirect::redirect_url_for_origin("https://jimhillr-cookbook.pages.dev"),
+            "https://jimhillr-cookbook.pages.dev/"
+        );
+        assert_eq!(
+            auth_sdk::redirect::redirect_url_for_origin("http://localhost:8080"),
+            "http://localhost:8080/"
+        );
+    }
+
+    #[test]
+    fn test_return_route_goes_back_to_the_page() {
+        assert_eq!(
+            super::return_route("/recipe/100"),
+            Some(super::Route::Recipe { day: 100 })
+        );
+        assert_eq!(
+            super::return_route("/plan/12?x=1#top"),
+            Some(super::Route::Plan { week: 12 })
+        );
+    }
+
+    #[test]
+    fn test_return_route_stays_put_on_home() {
+        // The redirect already lands on `/`, so there is nowhere to go.
+        assert_eq!(super::return_route("/"), None);
+        assert_eq!(super::return_route("/?code=abc"), None);
+    }
+
     use super::*;
 
     /// The Pages `_headers` file, served as real HTTP headers by Cloudflare.
