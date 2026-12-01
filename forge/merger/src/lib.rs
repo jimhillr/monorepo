@@ -745,6 +745,9 @@ mod glue {
         if r.path() == "/v1/coordinator" {
             return crate::coord_glue::state(&env).await;
         }
+        if r.path() == "/v1/parity" {
+            return crate::coord_glue::parity(&env).await;
+        }
         if r.method() == Method::Post && r.path() == "/v1/lease" {
             return crate::coord_glue::lease(&env, r).await;
         }
