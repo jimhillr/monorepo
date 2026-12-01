@@ -1,0 +1,3 @@
+[project]
+name = "commit"
+description = "forge's deterministic commit library: the bytes and SHA of the gate's squash commit, the same in chores land and the merger Worker."

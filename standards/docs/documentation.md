@@ -4,6 +4,13 @@
     - A `Getting Started` section which describes how to install the project's toolchain, how to build, and how to test.
 - `mise run //:audit` checks both for every project (a directory with a `mise.toml`): DOC-001 (no README.md), DOC-002 (no heading with the project's package name, directory name or path, such as `bear_down/cloudflare`, or the name with spaces for `_` and `-`, optionally after `The`, such as `The Psy Ents`), DOC-003 (no CONTRIBUTING.md) and DOC-004 (no `Getting Started` heading). They are errors, so they fail the audit (`standards/scripts/project-check.sh`). Projects in the `# On Hold Projects` list in `issues/README.md` are exempt until they come off hold, and must pass before they do.
 
+## Diagrams
+
+Draw diagrams as Mermaid code blocks in the Markdown they explain, with a
+sentence before each that says what it shows. The rules (DIA-1xx to
+DIA-3xx), the exceptions and why Mermaid won are in
+[diagrams.md](diagrams.md).
+
 ## User docs
 
 Every top-level project has a user guide for the people who use what it
