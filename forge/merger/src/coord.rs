@@ -23,6 +23,11 @@ use serde::{Deserialize, Serialize};
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
 pub const RUNNERS: [&str; 2] = ["github", "gitlab"];
+/// The runner name for leases the coordinator lands itself (forge decision
+/// 0007).
+pub const SELF_RUNNER: &str = "coordinator";
+/// How the first live build refused a branch behind main (see `observe`).
+const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
@@ -83,6 +88,31 @@ pub struct Seen {
     pub co_authors: Vec<String>,
 }
 
+impl Default for Seen {
+    fn default() -> Self {
+        Self {
+            forge: String::new(),
+            reference: String::new(),
+            url: String::new(),
+            title: String::new(),
+            head_sha: String::new(),
+            author_name: String::new(),
+            author_email: String::new(),
+            approvals: vec![],
+            checks_ok: false,
+            verdict: Err(String::new()),
+            co_authors: vec![],
+        }
+    }
+}
+
+impl Seen {
+    /// Approved by a human on its head, green, and the gate rules pass.
+    pub fn ready(&self) -> bool {
+        !self.approvals.is_empty() && self.checks_ok && self.verdict.is_ok()
+    }
+}
+
 /// What one read of one forge found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
@@ -94,9 +124,13 @@ pub struct Snapshot {
     /// The head SHA of every open change into main: one not in it is gone
     /// from this forge (closed, landed or pushed again).
     pub open: Vec<String>,
+    /// Each open change's reference (`!12` or `#7`) by head SHA, so a
+    /// landed one can be closed.
+    #[serde(default)]
+    pub refs: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
     pub head_sha: String,
     /// Per forge.
@@ -142,6 +176,10 @@ pub struct Lease {
     pub message: String,
     /// Forges to push to.
     pub forges: Vec<String>,
+    /// Each of `forges`' main when last read: a catch-up push names it as
+    /// the old value (a landing names `main_sha`).
+    #[serde(default)]
+    pub forge_main: BTreeMap<String, String>,
     pub taken_at: i64,
     pub expires_at: i64,
 }
@@ -182,6 +220,20 @@ pub struct State {
     /// Phase 2's dry run: adopt a main someone else landed.
     #[serde(default)]
     pub follow: bool,
+    /// Forge decision 0007: the coordinator lands leases itself
+    /// (`crate::land`) instead of handing them to a gate job on a forge's
+    /// CI. Set from `COORD_PUSH` on every request.
+    #[serde(default)]
+    pub push_self: bool,
+    /// Heads the gate landed, with the main commit each became (newest
+    /// last, at most `HISTORY`). Their PRs and MRs stay open on the forges
+    /// until closed, and must never queue again.
+    #[serde(default)]
+    pub landed: Vec<(String, String)>,
+    /// Landed changes still open on a forge, to close with a note:
+    /// (forge, reference, main commit).
+    #[serde(default)]
+    pub closing: Vec<(String, String, String)>,
 }
 
 /// What the coordinator would do next.
@@ -206,6 +258,28 @@ impl State {
     /// Takes in one forge's read. Returns notes for the log.
     pub fn observe(&mut self, snap: Snapshot, now: i64) -> Vec<String> {
         let mut notes = vec![];
+        for (r, sha) in self.to_close(&snap) {
+            let item = (snap.forge.clone(), r, sha);
+            if !self.closing.contains(&item) {
+                notes.push(format!(
+                    "{} {} landed as {}: closing it",
+                    item.0, item.1, item.2
+                ));
+                self.closing.push(item);
+            }
+        }
+        // Retry changes blocked by the first live build, which refused every
+        // branch behind main as "more than 100 commits from main" instead of
+        // merging trees (2026-12-01). Remove once no state carries it.
+        for c in &mut self.queue {
+            if c.blocked
+                .as_deref()
+                .is_some_and(|b| b.starts_with(OLD_TOO_DEEP))
+            {
+                c.blocked = None;
+                notes.push(format!("{} unblocked: retrying the tree merge", c.head_sha));
+            }
+        }
         let f = snap.forge.clone();
         let h = self.health.entry(f.clone()).or_default();
         h.last_ok = Some(now);
@@ -220,7 +294,12 @@ impl State {
                 c.seen.remove(&f);
             }
         }
-        for s in snap.changes {
+        let landed: Vec<String> = self.landed.iter().map(|(h, _)| h.clone()).collect();
+        for s in snap
+            .changes
+            .into_iter()
+            .filter(|s| !landed.contains(&s.head_sha))
+        {
             match self.queue.iter_mut().find(|c| c.head_sha == s.head_sha) {
                 Some(c) => {
                     c.seen.insert(f.clone(), s);
@@ -247,6 +326,17 @@ impl State {
             }
         }
         notes
+    }
+
+    /// Open changes on this forge that the gate already landed: (reference,
+    /// main commit) to close with a note.
+    #[must_use]
+    pub fn to_close(&self, snap: &Snapshot) -> Vec<(String, String)> {
+        self.landed
+            .iter()
+            .filter(|(h, _)| snap.open.contains(h))
+            .filter_map(|(h, sha)| snap.refs.get(h).map(|r| (r.clone(), sha.clone())))
+            .collect()
     }
 
     /// Where a forge's main stands against the ledger.
@@ -306,8 +396,15 @@ impl State {
         let Some(main) = self.main.clone() else {
             return Next::Wait("no ledger yet".into());
         };
-        let Some(runner) = RUNNERS.iter().find(|r| self.up(r, now)) else {
+        let Some(forge_runner) = RUNNERS.iter().find(|r| self.up(r, now)) else {
             return Next::Wait("no forge is up to run a gate job".into());
+        };
+        // Landing itself, the coordinator still needs a forge up to read
+        // the head from.
+        let runner = if self.push_self {
+            SELF_RUNNER
+        } else {
+            forge_runner
         };
         let up: Vec<String> = RUNNERS
             .iter()
@@ -360,13 +457,26 @@ impl State {
         let (head, author_name, author_email, date, message) = match c {
             Some(c) => {
                 let at = rfc3339(c.ready_since.unwrap_or(now));
-                let first = c.seen.values().next();
+                // A forge that read the change without its commit (GitHub,
+                // when the approval is on GitLab) leaves the author empty.
+                let first = c
+                    .seen
+                    .values()
+                    .find(|s| !s.author_name.is_empty())
+                    .or_else(|| c.seen.values().next());
                 (
                     c.head_sha.clone(),
                     first.map(|s| s.author_name.clone()).unwrap_or_default(),
                     first.map(|s| s.author_email.clone()).unwrap_or_default(),
                     at,
-                    landing_message(c, self.next_lease + 1),
+                    landing_message(
+                        c,
+                        &format!(
+                            "forge coordinator lease {} on {}",
+                            self.next_lease + 1,
+                            c.head_sha
+                        ),
+                    ),
                 )
             }
             None => (
@@ -390,10 +500,33 @@ impl State {
             committer_email: COMMITTER_EMAIL.into(),
             committer_date: date,
             message,
+            forge_main: forges
+                .iter()
+                .filter_map(|f| Some((f.clone(), self.forge_main.get(f)?.clone())))
+                .collect(),
             forges,
             taken_at: now,
             expires_at: now + LEASE_MS,
         }
+    }
+
+    /// A gate job on `runner` asks for work: the lease `next` proposes, if
+    /// it is for that runner. `Err` says why there is none.
+    pub fn hand_out(&mut self, runner: &str, now: i64) -> Result<Lease, String> {
+        if self.follow {
+            return Err("dry run: the coordinator follows main and hands out no leases".into());
+        }
+        match self.next(now) {
+            Next::Dispatch(l) if l.runner == runner => self.take(*l),
+            Next::Dispatch(l) => Err(format!("lease {} goes to {}", l.lease_id, l.runner)),
+            Next::Wait(why) | Next::Stopped(why) => Err(why),
+        }
+    }
+
+    /// A landed change was closed on its forge.
+    pub fn closed(&mut self, forge: &str, reference: &str) {
+        self.closing
+            .retain(|(f, r, _)| !(f == forge && r == reference));
     }
 
     /// Hands out the lease `next` proposed. Refuses if one is already out.
@@ -444,6 +577,11 @@ impl State {
         if lease.kind == LeaseKind::Land {
             self.advance(&sha);
             self.queue.retain(|c| c.head_sha != lease.head_sha);
+            self.landed.push((lease.head_sha.clone(), sha.clone()));
+            if self.landed.len() > HISTORY {
+                let cut = self.landed.len() - HISTORY;
+                self.landed.drain(..cut);
+            }
         }
         for f in &r.forges {
             self.forge_main.insert(f.clone(), sha.clone());
@@ -462,7 +600,7 @@ fn one_line(s: &str) -> String {
 
 /// The landing commit's message: the title with every forge's reference,
 /// then the audit record as trailers (forge decision 0001 point 7).
-pub fn landing_message(c: &Change, lease_id: u64) -> String {
+pub fn landing_message(c: &Change, gate_run: &str) -> String {
     let seen: Vec<&Seen> = c.seen.values().collect();
     let title = seen.first().map(|s| s.title.as_str()).unwrap_or("");
     let refs: Vec<&str> = seen.iter().map(|s| s.reference.as_str()).collect();
@@ -485,10 +623,7 @@ pub fn landing_message(c: &Change, lease_id: u64) -> String {
     if let Some(v) = seen.iter().find_map(|s| s.verdict.as_ref().ok()) {
         t.push(format!("Gate: {}", one_line(v)));
     }
-    t.push(format!(
-        "Gate-run: forge coordinator lease {lease_id} on {}",
-        c.head_sha
-    ));
+    t.push(format!("Gate-run: {}", one_line(gate_run)));
     let mut co: Vec<String> = vec![];
     for who in seen.iter().flat_map(|s| s.co_authors.iter()) {
         let line = format!("Co-authored-by: {}", one_line(who));
@@ -585,11 +720,16 @@ mod tests {
 
     fn snap(forge: &str, main: &str, changes: Vec<Seen>) -> Snapshot {
         let open = changes.iter().map(|c| c.head_sha.clone()).collect();
+        let refs = changes
+            .iter()
+            .map(|c| (c.head_sha.clone(), c.reference.clone()))
+            .collect();
         Snapshot {
             forge: forge.into(),
             main_sha: main.into(),
             changes,
             open,
+            refs,
         }
     }
 
@@ -721,6 +861,69 @@ mod tests {
         assert_eq!(l.kind, LeaseKind::CatchUp);
         assert_eq!(l.forges, ["github"]);
         assert_eq!(l.main_sha, "m1");
+        // A catch-up push names the behind forge's main as the old value.
+        assert_eq!(l.forge_main.get("github").map(String::as_str), Some("m0"));
+    }
+
+    #[test]
+    fn pushing_itself_the_coordinator_is_the_runner() {
+        let mut s = State {
+            push_self: true,
+            ..State::default()
+        };
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0,
+        );
+        s.observe(snap("github", "m0", vec![]), T0);
+        assert!(s.hand_out("github", T0).is_err());
+        let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
+        assert_eq!((l.kind, l.head_sha.as_str()), (LeaseKind::Land, "h1"));
+        assert_eq!(l.forges, ["github", "gitlab"]);
+    }
+
+    #[test]
+    fn a_change_the_first_build_refused_as_too_deep_is_retried() {
+        let mut s = State::default();
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0,
+        );
+        s.queue[0].blocked = Some(OLD_TOO_DEEP.to_string());
+        s.queue[0].ready_since = None;
+        let notes = s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 60,
+        );
+        assert!(s.queue[0].blocked.is_none());
+        assert!(s.queue[0].ready());
+        assert!(notes.iter().any(|n| n.contains("unblocked")));
+        // Other refusals stay until the head changes.
+        s.queue[0].blocked = Some("conflict".into());
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 120,
+        );
+        assert_eq!(s.queue[0].blocked.as_deref(), Some("conflict"));
+    }
+
+    #[test]
+    fn the_author_comes_from_the_forge_that_read_the_commit() {
+        let mut s = State {
+            push_self: true,
+            ..State::default()
+        };
+        let mut hub = seen("github", "h1", false, true);
+        hub.author_name = String::new();
+        hub.author_email = String::new();
+        s.observe(snap("github", "m0", vec![hub]), T0);
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, false)]),
+            T0,
+        );
+        let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
+        assert_eq!(l.author_name, "jimhillr-agt");
+        assert_eq!(l.author_email, "agt@example.com");
     }
 
     #[test]
@@ -780,6 +983,57 @@ mod tests {
         s.report(r).expect("reported");
         assert_eq!(s.main.as_deref(), Some("m1"));
         assert!(matches!(s.next(T0), Next::Stopped(_)));
+    }
+
+    #[test]
+    fn hands_out_only_when_live_and_never_queues_a_landed_head_again() {
+        let mut s = State {
+            follow: true,
+            ..State::default()
+        };
+        let both = |s: &mut State, main: &str, t: i64| {
+            s.observe(
+                snap("gitlab", main, vec![seen("gitlab", "h1", true, true)]),
+                t,
+            );
+            s.observe(
+                snap("github", main, vec![seen("github", "h1", true, true)]),
+                t,
+            );
+        };
+        both(&mut s, "m0", T0);
+        assert!(s.hand_out("github", T0).unwrap_err().contains("dry run"));
+        s.follow = false;
+        assert!(
+            s.hand_out("gitlab", T0)
+                .unwrap_err()
+                .contains("goes to github")
+        );
+        let l = s.hand_out("github", T0).expect("lease");
+        assert_eq!(l.kind, LeaseKind::Land);
+        assert!(s.hand_out("github", T0).is_err(), "one lease at a time");
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into(), "gitlab".into()],
+            error: None,
+        })
+        .expect("reported");
+        // Both forges still show h1 open: it is closed, never landed twice.
+        both(&mut s, "m1", T0 + 1);
+        assert!(s.queue.is_empty());
+        let open = snap("gitlab", "m1", vec![seen("gitlab", "h1", true, true)]);
+        let refs: Vec<String> = s.to_close(&open).into_iter().map(|(r, _)| r).collect();
+        assert_eq!(refs.len(), 1);
+        assert_eq!(s.to_close(&open)[0].1, "m1");
+        assert_eq!(s.closing.len(), 2, "one per forge");
+        s.closed("gitlab", &s.closing[0].1.clone());
+        assert_eq!(s.closing.len(), 1);
+        assert!(
+            s.hand_out("github", T0 + 1)
+                .unwrap_err()
+                .contains("nothing is ready")
+        );
     }
 
     #[test]

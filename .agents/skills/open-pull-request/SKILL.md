@@ -26,6 +26,11 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    to `standards/resources.toml` in the same PR, and list in `## Details`
    the inbound references outside the repo (Auth0 URLs, DNS records,
    PostHog hosts, shared links) that must go before it is deleted.
+6. Run `chores mr-budget` before opening a new GitLab MR. It counts today's
+   (UTC) agent MRs against `[budgets] gitlab_prs_per_day` and exits 1 at
+   the limit: then don't open one. Wait for 00:00 UTC or add the work to an
+   open MR. Pass `--lift <link>` only with a link to Jim's own message
+   lifting the limit.
 
 ## Open it as a draft
 

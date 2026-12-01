@@ -37,6 +37,7 @@ config_roots = [
   "evals",
   "forge",
   "forge/ci/gate",
+  "forge/commit",
   "forge/merger",
   "homer",
   "infra",
