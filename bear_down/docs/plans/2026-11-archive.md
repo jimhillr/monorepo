@@ -1,6 +1,6 @@
 # Plan: an archive of past weeks' guides
 
-- Status: proposed (2026-11-27), phases 1 and 2 done, phase 3 next
+- Status: proposed (2026-11-27), phases 1 to 3 done (2026-11-29)
 - Issue: the backlog's "Archive of past weeks' guides"
   ([0008](../decisions/0008-v1-scope.md) left it out of v1)
 - Builds on: [0001](../decisions/0001-static-site-rebuilt-weekly.md) and
@@ -42,9 +42,13 @@ archive to match the published guides exactly.
 
 ## Cost
 
-$0. A release build rebuilds a week in about 20 seconds (100,000
-simulations, one core). Late in the season that adds about 6 minutes to
-the nightly deploy, on free GitHub Actions minutes for a public repo.
+$0. A release build rebuilds a week in about 85 seconds on one core
+(100,000 simulations, up to four times that for close games, and a second
+run for the banner's "odds up from" line; measured 2026-11-29, the plan
+first guessed 20). The deploy rebuilds the weeks on every core at once:
+the 11 past weeks of 2026 took 4 minutes 40 seconds on 4 cores, so late in
+the season it adds about 7 minutes to the nightly deploy, on free GitHub
+Actions minutes for a public repo.
 Pages gains one JSON file of about 50 KB per week, far inside the free
 plan's 20,000 files per site. Nothing new to sign up for.
 
@@ -64,8 +68,8 @@ Each is one PR.
    shows no picker while there is no index (`docs/rooting-json.md`).
 3. **Build the archive on deploy.** The `cloudflare` release task builds
    every past week of the current season into `web/public/archive/`, plus
-   the index. Waits for the deploy path fix in PR #774, which changes the
-   same task.
+   the index, with `bear_down --archive web/public/archive` in the same run
+   as `rooting.json`, so games.csv is downloaded once. Done 2026-11-29.
 
 Voting stays on this week's guide only. Votes on old weeks would mix into
 the A/B test's results.

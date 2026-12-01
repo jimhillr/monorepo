@@ -3,10 +3,11 @@
 //! is described in `docs/rooting-json.md`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
-//! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]`.
-//! `--week` rebuilds a past week's guide from the results before it, for the
-//! archive (`docs/plans/2026-11-archive.md`). `--team` writes the guide for
-//! another team than the Bears, and `--teams-dir` also writes every other
+//! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
+//! [--archive <dir>]`. `--week` rebuilds a past week's guide from the results
+//! before it, and `--archive` rebuilds every past week of the season into a
+//! folder, for the archive (`docs/plans/2026-11-archive.md`). `--team` writes
+//! the guide for another team than the Bears, and `--teams-dir` also writes every other
 //! team's guide to `<dir>/<team>.json`, for the team picker
 //! (`docs/decisions/0011-any-team.md`).
 
@@ -19,6 +20,7 @@ use bear_down_core::{
     EloParams, Ratings, Schedule, SimConfig, Simulation, Standings, Team, TeamOdds, simulate,
 };
 
+mod archive;
 mod banner;
 mod rooting;
 mod why;
@@ -45,6 +47,8 @@ struct Args {
     /// Where to write every other team's guide, as `<team>.json`; `None`
     /// writes only `out`.
     teams_dir: Option<String>,
+    /// Also rebuild every past week into this folder, with `index.json`.
+    archive: Option<String>,
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
@@ -56,6 +60,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         season: None,
         team: Team::BEARS,
         teams_dir: None,
+        archive: None,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -95,6 +100,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                     .ok_or_else(|| format!("--team {text:?} is not an nflverse team"))?;
             }
             "--teams-dir" => parsed.teams_dir = Some(value()?),
+            "--archive" => parsed.archive = Some(value()?),
             "--help" | "-h" => return Err(usage()),
             other => return Err(format!("unknown argument {other:?}\n{}", usage())),
         }
@@ -102,11 +108,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
     if parsed.season.is_some() && parsed.week.is_none() {
         return Err("--season needs --week".to_string());
     }
+    if parsed.archive.is_some() && parsed.week.is_some() {
+        return Err("--archive rebuilds every past week, so it can't take --week".to_string());
+    }
     Ok(parsed)
 }
 
 fn usage() -> String {
-    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]"
+    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>] [--archive <dir>]"
         .to_string()
 }
 
@@ -150,7 +159,25 @@ fn run(args: &Args) -> Result<(), String> {
             )
         })?;
     }
+    if let Some(dir) = &args.archive {
+        let weeks = archive::write(Path::new(dir), &schedule, |before| {
+            to_json(&build(
+                before,
+                args.simulations,
+                generated_at.clone(),
+                args.team,
+            )?)
+        })?;
+        eprintln!("bear_down: wrote {} past weeks to {dir}", weeks.len());
+    }
     Ok(())
+}
+
+/// A guide as `rooting.json` text.
+fn to_json(guide: &rooting::Guide) -> Result<String, String> {
+    serde_json::to_string_pretty(guide)
+        .map(|json| json + "\n")
+        .map_err(|error| error.to_string())
 }
 
 /// Builds `team`'s guide from `schedule` and writes it to `out`.
@@ -162,8 +189,8 @@ fn write_guide(
     out: &str,
 ) -> Result<(), String> {
     let guide = build(schedule, simulations, generated_at.to_string(), team)?;
-    let json = serde_json::to_string_pretty(&guide).map_err(|error| error.to_string())?;
-    std::fs::write(out, json + "\n").map_err(|error| format!("couldn't write {out}: {error}"))?;
+    let json = to_json(&guide)?;
+    std::fs::write(out, json).map_err(|error| format!("couldn't write {out}: {error}"))?;
     eprintln!(
         "bear_down: wrote {out} ({team}, season {}, week {}, {} games, {} simulations)",
         guide.season,
@@ -346,6 +373,7 @@ mod tests {
                 season: None,
                 team: Team::BEARS,
                 teams_dir: None,
+                archive: None,
             })
         );
     }
@@ -369,11 +397,16 @@ mod tests {
                 season: None,
                 team: Team::BEARS,
                 teams_dir: None,
+                archive: None,
             })
         );
         assert_eq!(
             args(&["--week", "12", "--season", "2024"]).map(|a| (a.week, a.season)),
             Ok((Some(12), Some(2024)))
+        );
+        assert_eq!(
+            args(&["--archive", "web/public/archive"]).map(|a| a.archive),
+            Ok(Some("web/public/archive".to_string()))
         );
     }
 
@@ -387,6 +420,8 @@ mod tests {
         assert!(args(&["--week", "twelve"]).is_err());
         assert!(args(&["--season", "2024"]).is_err());
         assert!(args(&["--week", "3", "--season", "last"]).is_err());
+        assert!(args(&["--archive"]).is_err());
+        assert!(args(&["--archive", "a", "--week", "3"]).is_err());
     }
 
     #[test]
