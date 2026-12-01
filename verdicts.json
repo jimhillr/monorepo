@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T02:46:45.093119641Z",
+  "generated_at": "2026-12-01T02:59:02.002614851Z",
   "coverage": {
     "projects": 32,
     "projects_with_requirements": 12,
@@ -799,7 +799,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-12-01 02:45:33.273317180 UTC"
+            "snapshot-reviews-live failed in cd at 2026-12-01 02:50:14.590244579 UTC"
           ]
         },
         {
@@ -1007,7 +1007,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "home-page-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
@@ -1016,7 +1016,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "app-loads-live failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "app-loads-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
@@ -1025,7 +1025,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "tracing-page-live failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "tracing-page-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
@@ -1034,7 +1034,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "capital-level-live failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "capital-level-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
@@ -1043,7 +1043,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live-for-progress failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "home-page-live-for-progress failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
@@ -1052,7 +1052,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "connects-only-to-itself-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
@@ -1061,9 +1061,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed in cd at 2026-12-01 00:40:50.590861777 UTC",
-            "manifest-live failed in cd at 2026-12-01 00:40:50.590861777 UTC",
-            "no-zoom-live failed in cd at 2026-12-01 00:40:50.590861777 UTC"
+            "home-screen-icon-live failed in cd at 2026-12-01 02:49:35.707146871 UTC",
+            "manifest-live failed in cd at 2026-12-01 02:49:35.707146871 UTC",
+            "no-zoom-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
           ]
         },
         {
