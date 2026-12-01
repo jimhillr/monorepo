@@ -440,6 +440,16 @@ repo, rather than in any one agent tool's settings.
   current step. This overrides "keep threads working". The tracking
   process is in
   [standards/docs/plans/2026-11-cost-tracking.md](standards/docs/plans/2026-11-cost-tracking.md).
+- **Incidents (Jim, 2026-11-29).** "We should have a procedure for an
+  incident including open, identify root cause remediation, postmortem,
+  and follow-up actions." Anything that stops or degrades what we run or
+  depend on, a forge refusing us included, is an incident: stop writing to
+  the broken system and follow the
+  [incident response runbook](operate/docs/runbooks/incident-response.md)
+  ([operate decision 0001](operate/docs/decisions/0001-incident-process.md)).
+  One commander thread is the only one that asks Jim for anything about
+  it, from one tested playbook, one step at a time. Rules in
+  [operate/AGENTS.md](operate/AGENTS.md).
 - **Never idle without saying why (Jim, 2026-11-26).** Before an agent's
   thread goes quiet, it posts a short message saying what it is waiting on
   (a hook or CI run, a review, an answer) and roughly when it expects to

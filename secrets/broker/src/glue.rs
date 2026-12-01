@@ -174,26 +174,52 @@ async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
         .var("GITLAB_API")
         .map(|v| v.to_string())
         .unwrap_or_else(|_| GITLAB_API.to_string());
+    let (status, v, why_token) = gitlab_get(&api, "/personal_access_tokens/self", &token).await?;
+    if status == 200 {
+        if v["active"] != serde_json::Value::Bool(true) {
+            return Err("GITLAB_AGT_TOKEN is not active".to_string());
+        }
+        let expires_at = v["expires_at"].as_str().unwrap_or_default().to_string();
+        return Ok(Minted { token, expires_at });
+    }
+    // Some token types (a service account's, a project access token) may not
+    // read /personal_access_tokens/self and get 403 there. Then the token is
+    // live if it can read the monorepo project itself.
+    let path = format!("/projects/{}", github::GITLAB_PROJECT);
+    let (project, _, why_project) = gitlab_get(&api, &path, &token).await?;
+    if project == 200 {
+        return Ok(Minted {
+            token,
+            expires_at: String::new(),
+        });
+    }
+    Err(format!(
+        "GITLAB_AGT_TOKEN is not usable (token record: {why_token}; project: {why_project})"
+    ))
+}
+
+/// GET from the GitLab API with `PRIVATE-TOKEN`. Errors carry no token.
+async fn gitlab_get(
+    api: &str,
+    path: &str,
+    token: &str,
+) -> std::result::Result<(u16, serde_json::Value, String), String> {
     let run = async {
         let h = Headers::new();
-        h.set("PRIVATE-TOKEN", &token)?;
+        h.set("PRIVATE-TOKEN", token)?;
         h.set("User-Agent", UA)?;
         let mut init = RequestInit::new();
         init.with_method(Method::Get).with_headers(h);
-        let req = Request::new_with_init(&format!("{api}/personal_access_tokens/self"), &init)?;
+        let req = Request::new_with_init(&format!("{api}{path}"), &init)?;
         let mut r = Fetch::Request(req).send().await?;
         let status = r.status_code();
-        let v: serde_json::Value = r.json().await.unwrap_or_default();
-        Ok::<_, worker::Error>((status, v))
+        let server = r.headers().get("server")?.unwrap_or_default();
+        let text = r.text().await.unwrap_or_default();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        let why = crate::policy::gitlab_why(status, &server, &text);
+        Ok::<_, worker::Error>((status, v, why))
     };
-    let (status, v) = run.await.map_err(|e| format!("gitlab: {e}"))?;
-    if status != 200 || v["active"] != serde_json::Value::Bool(true) {
-        return Err(format!(
-            "GITLAB_AGT_TOKEN is not active (GitLab answered {status})"
-        ));
-    }
-    let expires_at = v["expires_at"].as_str().unwrap_or_default().to_string();
-    Ok(Minted { token, expires_at })
+    run.await.map_err(|e| format!("gitlab: {e}"))
 }
 
 /// RS256 with the runtime's WebCrypto (`crypto.subtle`): import the PKCS#8

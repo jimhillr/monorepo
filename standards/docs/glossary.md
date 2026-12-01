@@ -14,23 +14,25 @@ Add a term when Jim gives a word a specific meaning, or when two docs use a
 word in different senses. Keep entries short and link the source; the
 source holds the full rule. Terms are in alphabetical order.
 
-## App manager
-
-- **Means:** a non-engineer, signed in with Auth0, who sets an app's modes
-  (feature flags) for its users in that project's management app.
-- **Not:** a developer (Jim and the agents, who add modes in code), and not
-  anyone with infrastructure or dashboard rights.
-- **Source:** [decision 0018](decisions/0018-feature-flags.md).
-
 ## App
 
 - **Means:** a UI: something a person opens and uses, such as the Blue Eel
   web app in `sparkhill/webapp` or a project's management app. One project
   can hold several apps.
 - **Not:** a running service (see **Service**), and not a project or a
-  product. A product usually has at least one app.
+  product. It is also a kind in `docs/project.toml` (Jim, 2026-11-28:
+  "Yes, app is a kind"). A product usually has at least one app.
 - **Source:** Jim, 2026-11-28 ("let's use app to mean a UI, a service to
   mean a running service").
+
+## App manager
+
+- **Means:** a non-engineer, signed in with Auth0, who chooses which
+  features an app has turned on for its users, in that project's
+  management app.
+- **Not:** a developer (Jim and the agents, who add features in code), and not
+  anyone with infrastructure or dashboard rights.
+- **Source:** [decision 0018](decisions/0018-feature-flags.md).
 
 ## athenaeum
 
@@ -179,6 +181,20 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
   (REL-204).
 
+## Feature
+
+- **Means:** something an app can do that an app manager can turn on or
+  off (or set to one of a fixed set of choices) for one user or for
+  everyone. This is the word app managers, users and docs about them use.
+- **Not:** "mode" (retired) or "feature flag". A flag is the technical
+  detail of how a feature is switched (the `flags` crate and the
+  `jimhillr-flags` Worker); say "flag" only in engineering text about that
+  mechanism.
+- **Source:** Jim, 2026-11-28 ("an app manager cares about what features
+  are enabled. the flag is a technical detail on how that happens. So use
+  features"), [decision 0018](decisions/0018-feature-flags.md) (still says
+  mode).
+
 ## Financial ledger
 
 - **Means:** the repo's public double-entry record of actual money
@@ -244,6 +260,19 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md),
   [issue-management.md](issue-management.md) ("Human issues").
 
+## Incident
+
+- **Means:** any unplanned event that stops or degrades something jimhillr
+  runs or depends on, for end users or for us: a product outage, an
+  exposure of end users' data, or a platform we build with failing (a
+  forge account suspended, CI minutes gone, deploys stopped). Each one has
+  a severity (SEV1 to SEV3), one commander, a record file in
+  `operate/docs/incidents/`, a postmortem and follow-up issue files.
+- **Not:** an alert (one failing check, which may open an incident), or
+  0023's `incident` forge issue, which is only the page.
+- **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
+  Github was suspended"); operate decision 0001.
+
 ## Incubating and promoted
 
 - **Means:** the two stages of a project. Every project starts
@@ -283,17 +312,19 @@ source holds the full rule. Terms are in alphabetical order.
 ## Kind
 
 - **Means:** what a project (or a part of one) is, separate from its plane:
+  **app** (a UI a person opens, such as a web or mobile app),
   **service** (something running: a Worker API, a scheduled job),
   **library** (code others import) or **tooling** (run by hand or by CI,
   such as `chores`). Set as `kind` in `docs/project.toml`.
 - **Not:** "tool" (Jim: "change tool to tooling"), and not the plane.
-  `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling.
+  `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling;
+  the cookbook web UI is a product-plane app.
 - **Source:** [planes.md](planes.md).
 
 ## Management app
 
-- **Means:** each project's own web app where its app managers set modes
-  and see the change history. Pane is the management app for the
+- **Means:** each project's own web app where its app managers turn
+  features on and off and see the change history. Pane is the management app for the
   dev plane.
 - **Not:** "console" (never use that word), and not one shared app for
   every product.
