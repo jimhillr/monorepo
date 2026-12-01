@@ -496,6 +496,17 @@ source holds the full rule. Terms are in alphabetical order.
   sign-off in a decision record.
 - **Source:** [tech-radar.md](tech-radar.md).
 
+## Technology
+
+- **Means:** the fourth facet, beside plane, kind and domain: what a project
+  (or a part of one) is built on and where it runs. Its values are the
+  tech radar blips, all of them, detected from the project's files into a
+  generated `docs/technology.json`. Domain rules say which technologies
+  they apply to, which makes a domain by technology matrix.
+- **Not:** a domain (a Worker's security is still the risk domain's call),
+  a reviewer role, a "tier" or a "platform".
+- **Source:** Jim, 2026-11-29; [decision 0037](decisions/0037-technology-facet.md).
+
 ## Threat
 
 - **Means:** one item in a threat model: a specific way someone or
