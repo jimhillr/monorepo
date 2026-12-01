@@ -64,6 +64,7 @@ What a change needs approval for; each has a `<id>-reviewer` role.
 | `credential` | `credential-reviewer` | `secrets` | Infra code that creates a credential (the `credential-change` label). |
 | `minting` | `minting-reviewer` | `secrets` | Something that can mint other credentials, or who approves what. |
 | `docs` | `docs-reviewer` | `docs` | Every changed file is docs, plans included (the `docs-only` tag). |
+| `performance` | `performance-reviewer` | `performance` | A speed budget is loosened (performance rules). |
 
 ## Open sets
 
