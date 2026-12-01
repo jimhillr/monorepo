@@ -141,6 +141,18 @@ impl Coordinator {
                     }
                 }
             }
+            (Method::Get, "/parity") => {
+                let problems = st.parity(now);
+                out["parity"] = if problems.is_empty() {
+                    "ok"
+                } else {
+                    "diverged"
+                }
+                .into();
+                out["problems"] = problems.into();
+                out["ledger"] = st.main.clone().into();
+                out["forge_main"] = serde_json::to_value(&st.forge_main).map_err(err)?;
+            }
             (Method::Get, "/wanted") => {
                 out["wanted"] = st.wanted().into();
             }
@@ -221,6 +233,19 @@ pub async fn state(env: &Env) -> Result<Response> {
     h.set("Content-Type", "application/json")?;
     h.set("Cache-Control", "no-store")?;
     Ok(Response::ok(body)?.with_headers(h))
+}
+
+/// `GET /v1/parity`: 200 when both forges' mains match the ledger (or
+/// trail it only briefly), 503 with the problems otherwise, for an uptime
+/// or eval check to alert on. Reads only the coordinator's state.
+pub async fn parity(env: &Env) -> Result<Response> {
+    let mut r = call_do(env, Method::Get, "/parity", None).await?;
+    let v: Value = r.json().await?;
+    let status = if s(&v, "parity") == "ok" { 200 } else { 503 };
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    h.set("Cache-Control", "no-store")?;
+    Ok(Response::from_json(&v)?.with_status(status).with_headers(h))
 }
 
 /// One cron run: read one forge and hand the snapshot to the coordinator.

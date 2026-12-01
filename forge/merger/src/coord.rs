@@ -46,6 +46,10 @@ const DOWN_FAILURES: usize = 3;
 /// Replaced mains kept, so a forge that is behind can be told apart from
 /// one that diverged.
 const HISTORY: usize = 200;
+/// How long a forge's main may trail the ledger, or go unread, before
+/// [`State::parity`] calls it a problem: long enough for a landing and its
+/// catch-up, short enough to page the same day.
+pub const PARITY_GRACE_MS: i64 = 15 * 60 * 1000;
 
 /// The gate identity that commits every landing (forge decision 0005).
 pub const COMMITTER_NAME: &str = "jimhillr-gate";
@@ -245,6 +249,10 @@ pub struct State {
     /// (forge, reference, main commit).
     #[serde(default)]
     pub closing: Vec<(String, String, String)>,
+    /// When each forge's main last stopped matching the ledger's, while
+    /// it still differs. See [`State::parity`].
+    #[serde(default)]
+    pub differs_since: BTreeMap<String, i64>,
 }
 
 /// What the coordinator would do next.
@@ -266,6 +274,40 @@ impl State {
         let h = self.health.entry(forge.to_string()).or_default();
         h.failures.push(now);
         h.failures.retain(|t| now - *t <= DOWN_WINDOW_MS);
+    }
+
+    /// Whether the forges agree: empty when every forge's main was read in
+    /// the last [`PARITY_GRACE_MS`] and is the ledger's main, or has
+    /// trailed it for less than that. The same main commit on both forges
+    /// means the same history and tree, since a commit's id covers both.
+    #[must_use]
+    pub fn parity(&self, now: i64) -> Vec<String> {
+        let mut out = vec![];
+        if let Some(why) = &self.stopped {
+            out.push(format!("merges stopped: {why}"));
+        }
+        let ledger = self.main.as_deref().unwrap_or("none");
+        for forge in RUNNERS {
+            let read = self.health.get(forge).and_then(|h| h.last_ok);
+            match read {
+                Some(t) if now - t <= PARITY_GRACE_MS => {}
+                Some(t) => out.push(format!(
+                    "{forge} not read for {} minutes",
+                    (now - t) / 60_000
+                )),
+                None => out.push(format!("{forge} never read")),
+            }
+            if let Some(since) = self.differs_since.get(forge)
+                && now - since > PARITY_GRACE_MS
+            {
+                let sha = self.forge_main.get(forge).map_or("?", String::as_str);
+                out.push(format!(
+                    "{forge}'s main {sha} has differed from the ledger's {ledger} for {} minutes",
+                    (now - since) / 60_000
+                ));
+            }
+        }
+        out
     }
 
     pub fn up(&self, forge: &str, now: i64) -> bool {
@@ -321,6 +363,11 @@ impl State {
         h.failures.clear();
         self.forge_main.insert(f.clone(), snap.main_sha.clone());
         notes.extend(self.check_main(&f, &snap.main_sha));
+        if self.main.as_deref() == Some(snap.main_sha.as_str()) {
+            self.differs_since.remove(&f);
+        } else {
+            self.differs_since.entry(f.clone()).or_insert(now);
+        }
         // This forge's view of each change replaces its last one.
         for c in &mut self.queue {
             if !snap.open.contains(&c.head_sha)
@@ -785,6 +832,30 @@ mod tests {
             open,
             refs,
         }
+    }
+
+    #[test]
+    fn parity_flags_a_forge_left_behind_or_unread() {
+        const MIN: i64 = 60_000;
+        let mut s = State::default();
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.observe(snap("github", "m0", vec![]), T0);
+        assert!(s.parity(T0).is_empty());
+        // GitLab moves on (a landing); GitHub trails until caught up.
+        s.advance("m1");
+        s.observe(snap("gitlab", "m1", vec![]), T0 + MIN);
+        s.observe(snap("github", "m0", vec![]), T0 + MIN);
+        assert!(s.parity(T0 + 10 * MIN).is_empty(), "within the grace");
+        s.observe(snap("gitlab", "m1", vec![]), T0 + 20 * MIN);
+        s.observe(snap("github", "m0", vec![]), T0 + 20 * MIN);
+        let p = s.parity(T0 + 20 * MIN);
+        assert_eq!(p.len(), 1, "{p:?}");
+        assert!(p[0].starts_with("github's main m0 has differed"), "{p:?}");
+        // Caught up: clean again. Then GitLab goes unread.
+        s.observe(snap("github", "m1", vec![]), T0 + 21 * MIN);
+        assert!(s.parity(T0 + 21 * MIN).is_empty());
+        let p = s.parity(T0 + 40 * MIN);
+        assert!(p.iter().any(|m| m.starts_with("gitlab not read")), "{p:?}");
     }
 
     #[test]
