@@ -6,8 +6,10 @@
 
 mod badges;
 mod conflict_markers;
+mod creds;
 mod gate;
 mod issues;
+mod mr_budget;
 mod new_issue;
 mod next_task;
 mod pr_body;
@@ -21,7 +23,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -73,6 +75,13 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+    },
+    /// Forge credentials for agent sessions (forge decision 0005): git's
+    /// credential helper, a token for API calls, and pushing a branch to
+    /// both forges. Tokens are never printed except by `token`, to stdout.
+    Creds {
+        #[command(subcommand)]
+        action: CredsAction,
     },
     /// Write a PR description (attribution lines, Attention, What changed,
     /// Why, Cost changes, Risk changes, Details, footer) and check it
@@ -223,6 +232,15 @@ enum Command {
     /// or evals.toml. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     EvalsCheck,
+    /// Check the day's new-MR budget before opening a GitLab merge request:
+    /// counts today's (UTC) agent MRs on GitLab against `[budgets]
+    /// gitlab_prs_per_day` in standards/reviewers.toml. Exits 1 at the limit.
+    MrBudget {
+        /// Jim lifted the limit: a link to his message. Lets one more
+        /// through and prints the link.
+        #[arg(long)]
+        lift: Option<String>,
+    },
     /// The threat check (THR-*, standards/docs/security.md): run the threat
     /// project's `threat check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
@@ -300,6 +318,84 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum CredsAction {
+    /// git credential helper: answer a request on stdin.
+    Get,
+    /// git credential helper: nothing to store, tokens are minted.
+    Store,
+    /// git credential helper: drop the cached token for the host.
+    Erase,
+    /// Print a token for the host (github.com or gitlab.com) on stdout for
+    /// an API call. Exits 1 when there is none.
+    Token { host: String },
+    /// After a rate-limit answer: stop minting for the host for an hour.
+    Stop {
+        host: String,
+        #[arg(long, default_value = "rate limit")]
+        reason: String,
+    },
+    /// Make git use `chores creds` for both forges and add the github and
+    /// gitlab remotes.
+    Setup,
+    /// Push the current (or named) branch to both forges. Never main.
+    Push { branch: Option<String> },
+    /// Open a draft GitHub pull request for the current (or named) branch
+    /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
+    /// With one already open, prints that one.
+    Pr {
+        #[arg(long)]
+        branch: Option<String>,
+        #[arg(long)]
+        title: String,
+        /// The description, from a file (`chores pr-body --out`).
+        #[arg(long)]
+        body_file: PathBuf,
+    },
+}
+
+fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
+    let root = || -> Result<PathBuf> {
+        match &root {
+            Some(r) => Ok(r.clone()),
+            None => find_root(&std::env::current_dir()?),
+        }
+    };
+    match action {
+        CredsAction::Get => creds::helper("get")?,
+        CredsAction::Store => creds::helper("store")?,
+        CredsAction::Erase => creds::helper("erase")?,
+        CredsAction::Token { host } => match creds::token(&host) {
+            Ok(t) => println!("{t}"),
+            Err(e) => {
+                eprintln!("chores: {e:#}");
+                return Ok(ExitCode::FAILURE);
+            }
+        },
+        CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
+        CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Push { branch } => {
+            if !creds::push(&root()?, branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        CredsAction::Pr {
+            branch,
+            title,
+            body_file,
+        } => {
+            let branch = match branch {
+                Some(b) => b,
+                None => creds::current_branch(&root()?)?,
+            };
+            let body = std::fs::read_to_string(&body_file)
+                .with_context(|| format!("reading {}", body_file.display()))?;
+            println!("{}", creds::pr(&branch, &title, &body)?);
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn find_root(start: &Path) -> Result<PathBuf> {
     for dir in start.ancestors() {
         if dir.join("AGENTS.md").is_file() && dir.join("issues/README.md").is_file() {
@@ -324,11 +420,17 @@ fn main() -> ExitCode {
 
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    // Credentials run as git's helper, often before or outside a clone, so
+    // they don't need the repo root.
+    if let Command::Creds { action } = cli.command {
+        return run_creds(action, cli.root);
+    }
     let root = match cli.root {
         Some(r) => r,
         None => find_root(&std::env::current_dir()?)?,
     };
     match cli.command {
+        Command::Creds { action } => return run_creds(action, Some(root)),
         Command::NextTask {
             project,
             exclude,
@@ -475,6 +577,11 @@ fn run() -> Result<ExitCode> {
                 print!("{}", conflict_markers::render(&findings));
             }
             if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::MrBudget { lift } => {
+            if !mr_budget::run(&root, lift.as_deref())? {
                 return Ok(ExitCode::FAILURE);
             }
         }

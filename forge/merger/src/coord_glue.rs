@@ -1,0 +1,685 @@
+//! The gate coordinator on Workers (forge plan
+//! 2026-11-two-forges-no-primary.md, phase 2): one Durable Object,
+//! `Coordinator`, holds the state in `coord.rs`, and a cron every minute
+//! reads one forge (GitLab on even minutes, GitHub on odd ones, so each run
+//! has its own 50 subrequests) and hands it the snapshot.
+//!
+//! Dry run (`COORD_LIVE` not `1`): it follows the main today's merger
+//! lands, hands out no lease and writes to neither forge. Live, a gate job
+//! proven by its OIDC token takes leases with `POST /v1/lease` and reports
+//! with `POST /v1/report`, and landed PRs and MRs are closed with a note.
+//! `GET /v1/coordinator` shows its state.
+
+use serde_json::{Value, json};
+use worker::{
+    DurableObject, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, State,
+    console_log, durable_object,
+};
+
+use ci_gate::policy::Policy;
+
+use crate::coord::{self, Approval, Next, Seen, Snapshot};
+use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
+use crate::github_glue::Hub;
+use crate::hub::human_approvals;
+
+/// Changes read closely per run on each forge; the rest wait for a later
+/// run (rotated by the minute).
+const READ_PER_RUN: usize = 5;
+const GITLAB_MAX_CALLS: u32 = 42;
+const KEY: &str = "state";
+
+fn err(e: impl std::fmt::Display) -> worker::Error {
+    worker::Error::RustError(e.to_string())
+}
+
+fn s<'a>(v: &'a Value, k: &str) -> &'a str {
+    v.get(k).and_then(Value::as_str).unwrap_or("")
+}
+
+fn now_ms() -> i64 {
+    worker::Date::now().as_millis() as i64
+}
+
+#[durable_object(fetch)]
+pub struct Coordinator {
+    state: State,
+    env: Env,
+}
+
+impl DurableObject for Coordinator {
+    fn new(state: State, env: Env) -> Self {
+        Self { state, env }
+    }
+
+    /// Internal only: reached through the `COORDINATOR` binding, never the
+    /// public Worker route.
+    async fn fetch(&self, mut req: Request) -> Result<Response> {
+        let storage = self.state.storage();
+        let mut st: coord::State = match storage.get::<String>(KEY).await? {
+            Some(t) => serde_json::from_str(&t).map_err(err)?,
+            None => coord::State {
+                follow: true,
+                ..coord::State::default()
+            },
+        };
+        // COORD_LIVE=1 is phase 3: leases go out and the merger stops its
+        // own merges. Anything else is the dry run, following main.
+        st.follow = !live(&self.env);
+        st.push_self = live(&self.env) && push_self(&self.env);
+        let now = now_ms();
+        let path = req.path();
+        let mut notes: Vec<String> = vec![];
+        let mut out = json!({});
+        match (req.method(), path.as_str()) {
+            (Method::Get, "/state") => return Response::from_json(&st),
+            (Method::Post, "/observe") => {
+                let snap: Snapshot = req.json().await?;
+                notes.extend(st.observe(snap, now));
+            }
+            (Method::Post, "/failed") => {
+                let v: Value = req.json().await?;
+                st.read_failed(s(&v, "forge"), now);
+            }
+            (Method::Post, "/lease") => {
+                let v: Value = req.json().await?;
+                match st.hand_out(s(&v, "runner"), now) {
+                    Ok(l) => {
+                        notes.push(format!(
+                            "lease {} ({:?} {} onto {}) to {}",
+                            l.lease_id, l.kind, l.head_sha, l.main_sha, l.runner
+                        ));
+                        out["lease"] = serde_json::to_value(&l).map_err(err)?;
+                    }
+                    Err(why) => out["why"] = why.into(),
+                }
+            }
+            (Method::Post, "/report") => {
+                let r: coord::Report = req.json().await?;
+                match st.report(r) {
+                    Ok(n) => notes.extend(n),
+                    Err(why) => out["refused"] = why.into(),
+                }
+            }
+            (Method::Get, "/closing") => {
+                out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
+            }
+            (Method::Post, "/closed") => {
+                let v: Value = req.json().await?;
+                st.closed(s(&v, "forge"), s(&v, "reference"));
+            }
+            _ => return Response::error("not found", 404),
+        }
+        match st.next(now) {
+            Next::Wait(why) => notes.push(format!("wait: {why}")),
+            Next::Stopped(why) => notes.push(format!("stopped: {why}")),
+            // A gate job takes it with POST /v1/lease (only when live).
+            Next::Dispatch(l) => notes.push(format!(
+                "{}lease {} is ready ({:?} {} onto {}) for {} to push to {}",
+                if st.follow { "dry run: " } else { "" },
+                l.lease_id,
+                l.kind,
+                l.head_sha,
+                l.main_sha,
+                l.runner,
+                l.forges.join(", ")
+            )),
+        }
+        storage
+            .put(KEY, serde_json::to_string(&st).map_err(err)?)
+            .await?;
+        for n in &notes {
+            console_log!("coordinator: {n}");
+        }
+        out["notes"] = notes.into();
+        Response::from_json(&out)
+    }
+}
+
+pub(crate) async fn call_do(
+    env: &Env,
+    method: Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Response> {
+    let stub = env
+        .durable_object("COORDINATOR")?
+        .id_from_name("main")?
+        .get_stub()?;
+    let mut init = RequestInit::new();
+    init.with_method(method);
+    if let Some(b) = body {
+        let h = Headers::new();
+        h.set("Content-Type", "application/json")?;
+        init.with_headers(h);
+        init.with_body(Some(b.to_string().into()));
+    }
+    stub.fetch_with_request(Request::new_with_init(
+        &format!("https://coordinator{path}"),
+        &init,
+    )?)
+    .await
+}
+
+/// `GET /v1/coordinator`: the ledger, lease, queue and health, read only.
+pub async fn state(env: &Env) -> Result<Response> {
+    let mut r = call_do(env, Method::Get, "/state", None).await?;
+    let body = r.text().await?;
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    h.set("Cache-Control", "no-store")?;
+    Ok(Response::ok(body)?.with_headers(h))
+}
+
+/// One cron run: read one forge and hand the snapshot to the coordinator.
+pub async fn tick(env: &Env) -> Result<()> {
+    let minute = (now_ms() / 60_000) as usize;
+    let forge = if minute.is_multiple_of(2) {
+        "gitlab"
+    } else {
+        "github"
+    };
+    if forge == "github" && !crate::github_glue::enabled(env) {
+        return Ok(());
+    }
+    let snap = if forge == "gitlab" {
+        gitlab_snapshot(env, minute).await
+    } else {
+        github_snapshot(env, minute).await
+    };
+    let (path, body) = match snap {
+        Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
+        Err(e) => {
+            console_log!("coordinator: reading {forge} failed: {e}");
+            ("/failed", json!({ "forge": forge }))
+        }
+    };
+    call_do(env, Method::Post, path, Some(&body)).await?;
+    Ok(())
+}
+
+/// The `n` items to read this run, starting at a different one each minute.
+pub(crate) fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
+    if items.is_empty() {
+        return vec![];
+    }
+    let start = (minute / 2) % items.len();
+    items
+        .iter()
+        .cycle()
+        .skip(start)
+        .take(n.min(items.len()))
+        .cloned()
+        .collect()
+}
+
+pub(crate) struct GitLab {
+    base: String,
+    token: String,
+    calls: u32,
+}
+
+impl GitLab {
+    pub(crate) fn new(env: &Env) -> Result<Self> {
+        Ok(Self {
+            base: format!(
+                "{}/projects/{}",
+                env.var("GITLAB_API")?,
+                env.var("PROJECT_ID")?
+            ),
+            token: env.secret("MERGE_TOKEN")?.to_string(),
+            calls: 0,
+        })
+    }
+
+    /// A write (POST or PUT) with an optional JSON body; `Err` on any
+    /// status but 2xx.
+    pub(crate) async fn write(
+        &mut self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Value> {
+        if self.calls >= GITLAB_MAX_CALLS {
+            return Err(err("subrequest budget used"));
+        }
+        self.calls += 1;
+        let h = Headers::new();
+        h.set("PRIVATE-TOKEN", &self.token)?;
+        let mut init = RequestInit::new();
+        init.with_method(method);
+        if let Some(b) = body {
+            h.set("Content-Type", "application/json")?;
+            init.with_body(Some(wasm_bindgen::JsValue::from_str(&b.to_string())));
+        }
+        init.with_headers(h);
+        let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
+        let mut r = Fetch::Request(req).send().await?;
+        let code = r.status_code();
+        let text = r.text().await.unwrap_or_default();
+        if !(200..300).contains(&code) {
+            return Err(err(format!(
+                "write {}: {code} {}",
+                path.split('?').next().unwrap_or(path),
+                text.chars().take(200).collect::<String>()
+            )));
+        }
+        Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
+    pub(crate) async fn get_text(&mut self, path: &str) -> Result<String> {
+        if self.calls >= GITLAB_MAX_CALLS {
+            return Err(err("subrequest budget used"));
+        }
+        self.calls += 1;
+        let h = Headers::new();
+        h.set("PRIVATE-TOKEN", &self.token)?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Get).with_headers(h);
+        let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
+        let mut r = Fetch::Request(req).send().await?;
+        if r.status_code() != 200 {
+            return Err(err(format!(
+                "GET {}: {}",
+                path.split('?').next().unwrap_or(path),
+                r.status_code()
+            )));
+        }
+        r.text().await
+    }
+
+    pub(crate) async fn get(&mut self, path: &str) -> Result<Value> {
+        serde_json::from_str(&self.get_text(path).await?).map_err(err)
+    }
+
+    pub(crate) async fn list(&mut self, path: &str) -> Result<Vec<Value>> {
+        Ok(self
+            .get(path)
+            .await?
+            .as_array()
+            .cloned()
+            .unwrap_or_default())
+    }
+}
+
+async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
+    let mut gl = GitLab::new(env)?;
+    let owner = env.var("PROJECT_OWNER").ok().map(|v| v.to_string());
+    let main = gl.get("repository/branches/main").await?;
+    let main_sha = main
+        .pointer("/commit/id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| err("GitLab's main has no SHA"))?
+        .to_string();
+    let open = gl
+        .list("merge_requests?state=opened&target_branch=main&per_page=100")
+        .await?;
+    let open_heads: Vec<String> = open.iter().map(|m| s(m, "sha").to_string()).collect();
+    let approved = gl
+        .list("merge_requests?state=opened&target_branch=main&wip=no&approved_by_ids=Any&per_page=100&order_by=created_at&sort=asc")
+        .await?;
+    let mut changes = vec![];
+    if !approved.is_empty() {
+        let policy = Policy::parse(
+            &gl.get_text("repository/files/standards%2Freviewers.toml/raw?ref=main")
+                .await?,
+        )
+        .map_err(|e| err(e.0))?;
+        let members = gl.list("members/all?per_page=100").await?;
+        for m in rotate(&approved, minute, READ_PER_RUN) {
+            match gitlab_change(&mut gl, &policy, &members, owner.as_deref(), &m).await {
+                Ok(c) => changes.push(c),
+                Err(e) => console_log!("coordinator: gitlab !{}: {e}", m["iid"]),
+            }
+        }
+    }
+    Ok(Snapshot {
+        forge: "gitlab".into(),
+        main_sha,
+        changes,
+        open: open_heads,
+        refs: open
+            .iter()
+            .map(|m| (s(m, "sha").to_string(), format!("!{}", m["iid"])))
+            .collect(),
+    })
+}
+
+async fn gitlab_change(
+    gl: &mut GitLab,
+    policy: &Policy,
+    members: &[Value],
+    owner: Option<&str>,
+    m: &Value,
+) -> Result<Seen> {
+    let iid = m.get("iid").and_then(Value::as_u64).unwrap_or(0);
+    let detail = gl.get(&format!("merge_requests/{iid}")).await?;
+    let sha = s(&detail, "sha").to_string();
+    let raw_notes = gl
+        .list(&format!(
+            "merge_requests/{iid}/notes?per_page=100&sort=desc&order_by=created_at"
+        ))
+        .await?;
+    let notes: Vec<Note> = serde_json::from_value(Value::Array(raw_notes.clone())).map_err(err)?;
+    let versions = gl.list(&format!("merge_requests/{iid}/versions")).await?;
+    let verdict = match ci_gate::gitlab::newest_version(&versions, &sha) {
+        Some(v) => {
+            let version = gl
+                .get(&format!("merge_requests/{iid}/versions/{v}"))
+                .await?;
+            gate_rules(
+                policy,
+                &sha,
+                &GateInputs {
+                    mr: &detail,
+                    versions: &versions,
+                    version: &version,
+                    notes: &raw_notes,
+                    members,
+                    owner,
+                },
+            )
+        }
+        None => Err(format!("!{iid} never showed {sha} as its head")),
+    };
+    let checks_ok = match detail.get("head_pipeline") {
+        Some(p) if s(p, "sha") == sha => {
+            let id = p.get("id").and_then(Value::as_u64).unwrap_or(0);
+            gl.list(&format!("pipelines/{id}/bridges"))
+                .await?
+                .iter()
+                .any(|b| s(b, "name").starts_with("checks") && s(b, "status") == "success")
+        }
+        _ => false,
+    };
+    let commit = gl.get(&format!("repository/commits/{sha}")).await?;
+    Ok(Seen {
+        forge: "gitlab".into(),
+        reference: format!("!{iid}"),
+        url: s(&detail, "web_url").into(),
+        title: s(&detail, "title").into(),
+        head_sha: sha,
+        author_name: s(&commit, "author_name").into(),
+        author_email: s(&commit, "author_email").into(),
+        approvals: standing_approvals(&notes)
+            .into_iter()
+            .map(|(name, login, at)| Approval {
+                forge: "gitlab".into(),
+                login,
+                name,
+                at,
+            })
+            .collect(),
+        checks_ok,
+        verdict,
+        co_authors: coord::co_authors(s(&commit, "message")),
+    })
+}
+
+async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
+    let mut hub = Hub::sign_in(env).await?;
+    let main_sha = hub.main_sha().await?;
+    let pulls = hub
+        .get("pulls?state=open&base=main&sort=created&direction=asc&per_page=100")
+        .await?;
+    let pulls = pulls.as_array().cloned().unwrap_or_default();
+    let open: Vec<String> = pulls
+        .iter()
+        .filter_map(|p| p.pointer("/head/sha").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect();
+    let refs = pulls
+        .iter()
+        .filter_map(|p| {
+            let h = p.pointer("/head/sha").and_then(Value::as_str)?;
+            Some((h.to_string(), format!("#{}", p.get("number")?)))
+        })
+        .collect();
+    let mut changes = vec![];
+    let mut policy: Option<Policy> = None;
+    let mut collaborators: Option<Vec<String>> = None;
+    for p in rotate(&pulls, minute, READ_PER_RUN) {
+        let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
+        match github_change(&mut hub, &mut policy, &mut collaborators, &p).await {
+            Ok(c) => changes.push(c),
+            Err(e) => console_log!("coordinator: github #{number}: {e}"),
+        }
+    }
+    Ok(Snapshot {
+        forge: "github".into(),
+        main_sha,
+        changes,
+        open,
+        refs,
+    })
+}
+
+pub(crate) async fn github_change(
+    hub: &mut Hub,
+    policy: &mut Option<Policy>,
+    collaborators: &mut Option<Vec<String>>,
+    p: &Value,
+) -> Result<Seen> {
+    let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
+    let sha = p
+        .pointer("/head/sha")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let checks_ok = hub.checks_on(&sha).await?.is_ok();
+    let reviews = hub.pages(&format!("pulls/{number}/reviews"), 2).await?;
+    let approvals = human_approvals(&reviews, &sha);
+    let mut seen = Seen {
+        forge: "github".into(),
+        reference: format!("#{number}"),
+        url: s(p, "html_url").into(),
+        title: s(p, "title").into(),
+        head_sha: sha.clone(),
+        author_name: String::new(),
+        author_email: String::new(),
+        approvals: approvals
+            .iter()
+            .map(|(name, login, at)| Approval {
+                forge: "github".into(),
+                login: login.clone(),
+                name: name.clone(),
+                at: at.clone(),
+            })
+            .collect(),
+        checks_ok,
+        verdict: Err("no human approval on the head".into()),
+        co_authors: vec![],
+    };
+    if approvals.is_empty() {
+        return Ok(seen);
+    }
+    if policy.is_none() {
+        let f = hub
+            .get("contents/standards/reviewers.toml?ref=main")
+            .await?;
+        let bytes = crate::app::b64_decode(s(&f, "content")).map_err(err)?;
+        let text = String::from_utf8(bytes).map_err(err)?;
+        *policy = Some(Policy::parse(&text).map_err(|e| err(e.0))?);
+    }
+    if collaborators.is_none() {
+        let c = hub
+            .pages("collaborators?permission=push&affiliation=all", 1)
+            .await?
+            .iter()
+            .filter(|u| s(u, "type") == "User")
+            .map(|u| s(u, "login").to_string())
+            .collect();
+        *collaborators = Some(c);
+    }
+    let detail = hub.get(&format!("pulls/{number}")).await?;
+    let files = hub.pages(&format!("pulls/{number}/files"), 3).await?;
+    let commit = hub.get(&format!("commits/{sha}")).await?;
+    seen.author_name = commit
+        .pointer("/commit/author/name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .into();
+    seen.author_email = commit
+        .pointer("/commit/author/email")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .into();
+    seen.co_authors = coord::co_authors(
+        commit
+            .pointer("/commit/message")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+    );
+    if let Some(pol) = policy.as_ref() {
+        seen.verdict = ci_gate::github::decide(
+            pol,
+            &sha,
+            std::slice::from_ref(&detail),
+            &reviews,
+            &files,
+            collaborators.as_deref().unwrap_or(&[]),
+        )
+        .map_err(|e| e.0);
+    }
+    Ok(seen)
+}
+
+/// Forge decision 0007 is on: `COORD_PUSH` is `1`, so the coordinator
+/// lands leases itself (`crate::land_glue`) rather than a gate job on CI.
+/// It counts only when `COORD_LIVE` is on too.
+pub fn push_self(env: &Env) -> bool {
+    env.var("COORD_PUSH")
+        .is_ok_and(|v| v.to_string().trim() == "1")
+}
+
+/// Phase 3 is on: `COORD_LIVE` is `1`.
+pub fn live(env: &Env) -> bool {
+    env.var("COORD_LIVE")
+        .is_ok_and(|v| v.to_string().trim() == "1")
+}
+
+fn json_response(status: u16, body: &Value) -> Result<Response> {
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    h.set("Cache-Control", "no-store")?;
+    Ok(Response::ok(body.to_string())?
+        .with_status(status)
+        .with_headers(h))
+}
+
+/// The gate job's OIDC token names its forge, or the request is refused.
+async fn gate_job(env: &Env, req: &Request) -> Result<std::result::Result<&'static str, Response>> {
+    match crate::oidc_glue::verify(env, req).await? {
+        Ok(forge) => Ok(Ok(forge)),
+        Err(why) => {
+            console_log!("coordinator: refused a gate job request: {why}");
+            Ok(Err(json_response(401, &json!({ "error": why }))?))
+        }
+    }
+}
+
+/// `POST /v1/lease`: a gate job asks for work. 200 with the lease and a
+/// one-hour push token for GitHub, or 204 when there is nothing for it.
+pub async fn lease(env: &Env, req: Request) -> Result<Response> {
+    let forge = match gate_job(env, &req).await? {
+        Ok(f) => f,
+        Err(r) => return Ok(r),
+    };
+    if !live(env) {
+        return Ok(Response::empty()?.with_status(204));
+    }
+    // Minted before the lease is taken, so a failed mint never strands one.
+    let hub = Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await?;
+    let mut r = call_do(
+        env,
+        Method::Post,
+        "/lease",
+        Some(&json!({ "runner": forge })),
+    )
+    .await?;
+    let mut v: Value = r.json().await?;
+    if v.get("lease").is_none_or(Value::is_null) {
+        return Ok(Response::empty()?.with_status(204));
+    }
+    v["github_token"] = hub.token().into();
+    if let Some(o) = v.as_object_mut() {
+        o.remove("notes");
+    }
+    json_response(200, &v)
+}
+
+/// `POST /v1/report`: the gate job's report on its lease.
+pub async fn report(env: &Env, mut req: Request) -> Result<Response> {
+    if let Err(r) = gate_job(env, &req).await? {
+        return Ok(r);
+    }
+    let body: Value = req.json().await?;
+    let mut r = call_do(env, Method::Post, "/report", Some(&body)).await?;
+    let v: Value = r.json().await?;
+    let status = if v.get("refused").is_some() { 409 } else { 200 };
+    json_response(status, &v)
+}
+
+/// Closes landed changes that are still open (live only, on the bridge's
+/// minute): at most 3 a run, each a note and a close.
+pub async fn close_landed(env: &Env) -> Result<()> {
+    let mut r = call_do(env, Method::Get, "/closing", None).await?;
+    let v: Value = r.json().await?;
+    let items: Vec<(String, String, String)> =
+        serde_json::from_value(v["closing"].clone()).unwrap_or_default();
+    if items.is_empty() {
+        return Ok(());
+    }
+    let mut gl = GitLab::new(env)?;
+    let mut hub: Option<Hub> = None;
+    for (forge, reference, sha) in items.into_iter().take(3) {
+        let note = format!(
+            "Landed on main as {sha} by the gate, the same commit on GitHub and GitLab.\n\n---\n_Generated by the jimhillr-gate coordinator_"
+        );
+        if forge == "gitlab" {
+            let iid = reference.trim_start_matches('!');
+            gl.write(
+                Method::Post,
+                &format!("merge_requests/{iid}/notes"),
+                Some(&json!({ "body": note })),
+            )
+            .await?;
+            gl.write(
+                Method::Put,
+                &format!("merge_requests/{iid}"),
+                Some(&json!({ "state_event": "close" })),
+            )
+            .await?;
+        } else {
+            if hub.is_none() {
+                hub = Some(
+                    Hub::sign_in_with(env, json!({"pull_requests": "write", "metadata": "read"}))
+                        .await?,
+                );
+            }
+            let Some(h) = hub.as_mut() else { break };
+            let n = reference.trim_start_matches('#');
+            h.write(
+                Method::Post,
+                &format!("issues/{n}/comments"),
+                &json!({ "body": note }),
+            )
+            .await?;
+            h.write(
+                Method::Patch,
+                &format!("pulls/{n}"),
+                &json!({ "state": "closed" }),
+            )
+            .await?;
+        }
+        call_do(
+            env,
+            Method::Post,
+            "/closed",
+            Some(&json!({ "forge": forge, "reference": reference })),
+        )
+        .await?;
+        console_log!("coordinator: closed {forge} {reference}, landed as {sha}");
+    }
+    Ok(())
+}
