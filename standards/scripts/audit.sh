@@ -25,6 +25,8 @@
 #            (`chores repo-health`), the one source pane reads too.
 #   QUAL-404 No new tracked .sh files: the ones left to port are listed in
 #            standards/shell-scripts.toml (`chores shell-scripts`).
+#   QUAL-408 No new tracked .py files: the ones left to port are listed in
+#            standards/python-files.toml (`chores python-files`).
 #   RES-*    Resources (resources.sh check, standards/docs/resources.md):
 #            dropped claims retired (with a base), no references to
 #            retired names, artifact retention, valid resources.toml.
@@ -92,6 +94,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" conflict-markers || errors=$((errors + 1))
   # QUAL-404: no new shell scripts (standards/shell-scripts.toml).
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
+  # QUAL-408: no new Python (standards/python-files.toml).
+  "${chores[@]}" python-files || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
 else

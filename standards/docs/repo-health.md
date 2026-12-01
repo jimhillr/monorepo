@@ -32,6 +32,8 @@ table differs from the file, so edit the TOML, never the tables.
 | Nightly downloads | Daily | a game's macOS or Android build or publish failed |
 | tofu_state | Push to `main` | the state Worker didn't deploy |
 | Pane redeploy | After each eval run on `main` | pane wasn't redeployed after an eval run, so its Requirements section shows older results |
+| Gate land | Every 5 minutes | a lease couldn't be landed on both forges |
+| Tools chores | Push to `main` that changes `chores/` | the chores release didn't build, so jobs can't download the new version |
 
 ### Quality
 

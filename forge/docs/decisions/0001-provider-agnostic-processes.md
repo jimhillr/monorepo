@@ -22,6 +22,7 @@ Treat each git host as a dumb pipe. Everything that makes a decision lives in th
    - reads `reviewers.toml` and the write budgets;
    - takes webhooks from every host and posts one commit status, `jimhillr/gate`;
    - records signed approvals from Jim (SSH-signed approval records);
+     Amended by Jim on 2026-11-28 ("Tap Approve in GitLab"): because Jim works from his phone, an approval is the host's own Approve, counted only for the exact head commit. SSH or passkey signatures can be added later without changing the gate's rules.
    - merges on the primary and then pushes main to every mirror;
    - imports MRs opened on any host and lands them on the primary.
 

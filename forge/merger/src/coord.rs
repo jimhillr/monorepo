@@ -28,6 +28,17 @@ pub const RUNNERS: [&str; 2] = ["github", "gitlab"];
 pub const SELF_RUNNER: &str = "coordinator";
 /// How the first live build refused a branch behind main (see `observe`).
 const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
+/// Builds before line merge refused any file both sides changed, with this
+/// prefix and without [`LINES_NOTE`]; those changes get one more try.
+const OLD_FILE_CONFLICT: &str = "this branch and main both changed ";
+/// What a refusal says once line merge is live.
+pub const LINES_NOTE: &str = "(the same lines, or a file that can't be merged by lines)";
+
+/// Whether a refusal came from an older build that a newer one may pass.
+fn retry_after_upgrade(blocked: &str) -> bool {
+    blocked.starts_with(OLD_TOO_DEEP)
+        || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(LINES_NOTE))
+}
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
@@ -35,6 +46,10 @@ const DOWN_FAILURES: usize = 3;
 /// Replaced mains kept, so a forge that is behind can be told apart from
 /// one that diverged.
 const HISTORY: usize = 200;
+/// How long a forge's main may trail the ledger, or go unread, before
+/// [`State::parity`] calls it a problem: long enough for a landing and its
+/// catch-up, short enough to page the same day.
+pub const PARITY_GRACE_MS: i64 = 15 * 60 * 1000;
 
 /// The gate identity that commits every landing (forge decision 0005).
 pub const COMMITTER_NAME: &str = "jimhillr-gate";
@@ -234,6 +249,10 @@ pub struct State {
     /// (forge, reference, main commit).
     #[serde(default)]
     pub closing: Vec<(String, String, String)>,
+    /// When each forge's main last stopped matching the ledger's, while
+    /// it still differs. See [`State::parity`].
+    #[serde(default)]
+    pub differs_since: BTreeMap<String, i64>,
 }
 
 /// What the coordinator would do next.
@@ -244,6 +263,12 @@ pub enum Next {
     Dispatch(Box<Lease>),
 }
 
+/// Whether the coordinator lands `lease` itself: live, pushing itself, and
+/// the lease is for it. Then an alarm lands it without waiting for a cron.
+pub fn lands_here(state: &State, lease: &Lease) -> bool {
+    !state.follow && state.push_self && lease.runner == SELF_RUNNER
+}
+
 impl State {
     pub fn read_failed(&mut self, forge: &str, now: i64) {
         let h = self.health.entry(forge.to_string()).or_default();
@@ -251,8 +276,58 @@ impl State {
         h.failures.retain(|t| now - *t <= DOWN_WINDOW_MS);
     }
 
+    /// Whether the forges agree: empty when every forge's main was read in
+    /// the last [`PARITY_GRACE_MS`] and is the ledger's main, or has
+    /// trailed it for less than that. The same main commit on both forges
+    /// means the same history and tree, since a commit's id covers both.
+    #[must_use]
+    pub fn parity(&self, now: i64) -> Vec<String> {
+        let mut out = vec![];
+        if let Some(why) = &self.stopped {
+            out.push(format!("merges stopped: {why}"));
+        }
+        let ledger = self.main.as_deref().unwrap_or("none");
+        for forge in RUNNERS {
+            let read = self.health.get(forge).and_then(|h| h.last_ok);
+            match read {
+                Some(t) if now - t <= PARITY_GRACE_MS => {}
+                Some(t) => out.push(format!(
+                    "{forge} not read for {} minutes",
+                    (now - t) / 60_000
+                )),
+                None => out.push(format!("{forge} never read")),
+            }
+            if let Some(since) = self.differs_since.get(forge)
+                && now - since > PARITY_GRACE_MS
+            {
+                let sha = self.forge_main.get(forge).map_or("?", String::as_str);
+                out.push(format!(
+                    "{forge}'s main {sha} has differed from the ledger's {ledger} for {} minutes",
+                    (now - since) / 60_000
+                ));
+            }
+        }
+        out
+    }
+
     pub fn up(&self, forge: &str, now: i64) -> bool {
         self.health.get(forge).is_none_or(|h| h.up(now))
+    }
+
+    /// Heads a forge approved that no forge has seen green yet. The GitHub
+    /// read takes these first, so an approved change doesn't wait for the
+    /// rotation to reach its pull request.
+    #[must_use]
+    pub fn wanted(&self) -> Vec<String> {
+        self.queue
+            .iter()
+            .filter(|c| {
+                c.blocked.is_none()
+                    && c.seen.values().any(|s| s.verdict.is_ok())
+                    && !c.seen.values().any(|s| s.checks_ok)
+            })
+            .map(|c| c.head_sha.clone())
+            .collect()
     }
 
     /// Takes in one forge's read. Returns notes for the log.
@@ -268,16 +343,18 @@ impl State {
                 self.closing.push(item);
             }
         }
-        // Retry changes blocked by the first live build, which refused every
-        // branch behind main as "more than 100 commits from main" instead of
-        // merging trees (2026-12-01). Remove once no state carries it.
+        // Retry changes refused by older builds (2026-12-01): the first live
+        // build refused every branch behind main as "more than 100 commits
+        // from main" instead of merging trees, and builds before line merge
+        // refused any file both sides changed. Remove once no state carries
+        // them.
         for c in &mut self.queue {
-            if c.blocked
-                .as_deref()
-                .is_some_and(|b| b.starts_with(OLD_TOO_DEEP))
-            {
+            if c.blocked.as_deref().is_some_and(retry_after_upgrade) {
                 c.blocked = None;
-                notes.push(format!("{} unblocked: retrying the tree merge", c.head_sha));
+                notes.push(format!(
+                    "{} unblocked: retrying with the newer merge",
+                    c.head_sha
+                ));
             }
         }
         let f = snap.forge.clone();
@@ -286,6 +363,11 @@ impl State {
         h.failures.clear();
         self.forge_main.insert(f.clone(), snap.main_sha.clone());
         notes.extend(self.check_main(&f, &snap.main_sha));
+        if self.main.as_deref() == Some(snap.main_sha.as_str()) {
+            self.differs_since.remove(&f);
+        } else {
+            self.differs_since.entry(f.clone()).or_insert(now);
+        }
         // This forge's view of each change replaces its last one.
         for c in &mut self.queue {
             if !snap.open.contains(&c.head_sha)
@@ -679,6 +761,32 @@ pub fn rfc3339(ms: i64) -> String {
     )
 }
 
+/// The `n` items to read this run: those `first` picks, then the rest,
+/// each group taken in turns of `n` from a different place each run
+/// (`turn`), so every item is read and a long group can't starve the one
+/// behind it. A turn moves a whole window on: with 85 open pull requests
+/// and 5 reads a run, each is read every 17 runs, not every 85.
+#[must_use]
+pub fn pick<T: Clone>(items: &[T], first: impl Fn(&T) -> bool, turn: usize, n: usize) -> Vec<T> {
+    fn window<T: Clone>(group: &[&T], turn: usize, n: usize) -> Vec<T> {
+        if group.is_empty() || n == 0 {
+            return vec![];
+        }
+        let start = turn.wrapping_mul(n) % group.len();
+        group
+            .iter()
+            .cycle()
+            .skip(start)
+            .take(n.min(group.len()))
+            .map(|x| (*x).clone())
+            .collect()
+    }
+    let (top, rest): (Vec<&T>, Vec<&T>) = items.iter().partition(|x| first(x));
+    let mut out = window(&top, turn, n);
+    out.extend(window(&rest, turn, n - out.len()));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -731,6 +839,30 @@ mod tests {
             open,
             refs,
         }
+    }
+
+    #[test]
+    fn parity_flags_a_forge_left_behind_or_unread() {
+        const MIN: i64 = 60_000;
+        let mut s = State::default();
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.observe(snap("github", "m0", vec![]), T0);
+        assert!(s.parity(T0).is_empty());
+        // GitLab moves on (a landing); GitHub trails until caught up.
+        s.advance("m1");
+        s.observe(snap("gitlab", "m1", vec![]), T0 + MIN);
+        s.observe(snap("github", "m0", vec![]), T0 + MIN);
+        assert!(s.parity(T0 + 10 * MIN).is_empty(), "within the grace");
+        s.observe(snap("gitlab", "m1", vec![]), T0 + 20 * MIN);
+        s.observe(snap("github", "m0", vec![]), T0 + 20 * MIN);
+        let p = s.parity(T0 + 20 * MIN);
+        assert_eq!(p.len(), 1, "{p:?}");
+        assert!(p[0].starts_with("github's main m0 has differed"), "{p:?}");
+        // Caught up: clean again. Then GitLab goes unread.
+        s.observe(snap("github", "m1", vec![]), T0 + 21 * MIN);
+        assert!(s.parity(T0 + 21 * MIN).is_empty());
+        let p = s.parity(T0 + 40 * MIN);
+        assert!(p.iter().any(|m| m.starts_with("gitlab not read")), "{p:?}");
     }
 
     #[test]
@@ -883,6 +1015,29 @@ mod tests {
     }
 
     #[test]
+    fn only_a_live_coordinator_pushing_itself_lands_by_alarm() {
+        let ready = |follow, push_self| {
+            let mut s = State {
+                follow,
+                push_self,
+                ..State::default()
+            };
+            s.observe(
+                snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+                T0,
+            );
+            s.observe(snap("github", "m0", vec![]), T0);
+            match s.next(T0) {
+                Next::Dispatch(l) => lands_here(&s, &l),
+                _ => false,
+            }
+        };
+        assert!(ready(false, true));
+        assert!(!ready(false, false), "a gate job's lease");
+        assert!(!ready(true, true), "the dry run");
+    }
+
+    #[test]
     fn a_change_the_first_build_refused_as_too_deep_is_retried() {
         let mut s = State::default();
         s.observe(
@@ -898,6 +1053,21 @@ mod tests {
         assert!(s.queue[0].blocked.is_none());
         assert!(s.queue[0].ready());
         assert!(notes.iter().any(|n| n.contains("unblocked")));
+        // So does a file conflict from before line merge, once.
+        s.queue[0].blocked = Some("this branch and main both changed a.md since m0: update".into());
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 90,
+        );
+        assert!(s.queue[0].blocked.is_none());
+        // A line merge's own refusal stays.
+        let lines = format!("this branch and main both changed a.md since m0 {LINES_NOTE}: update");
+        s.queue[0].blocked = Some(lines.clone());
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 100,
+        );
+        assert_eq!(s.queue[0].blocked.as_deref(), Some(lines.as_str()));
         // Other refusals stay until the head changes.
         s.queue[0].blocked = Some("conflict".into());
         s.observe(
@@ -924,6 +1094,44 @@ mod tests {
         let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
         assert_eq!(l.author_name, "jimhillr-agt");
         assert_eq!(l.author_email, "agt@example.com");
+    }
+
+    #[test]
+    fn approved_changes_without_green_checks_are_wanted() {
+        let mut s = State::default();
+        s.observe(
+            snap(
+                "gitlab",
+                "m0",
+                vec![
+                    seen("gitlab", "h1", true, false),
+                    seen("gitlab", "h2", false, false),
+                    seen("gitlab", "h3", true, true),
+                ],
+            ),
+            T0,
+        );
+        assert_eq!(s.wanted(), ["h1"]);
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", false, true)]),
+            T0,
+        );
+        assert!(s.wanted().is_empty());
+    }
+
+    #[test]
+    fn pick_reads_wanted_heads_first_then_rotates() {
+        let items = ["a", "b", "c", "d", "e", "f"];
+        let got = pick(&items, |x| *x == "e", 0, 3);
+        assert_eq!(got, ["e", "a", "b"]);
+        // Each turn moves a whole window: turns 0, 1, 2 read every item.
+        assert_eq!(pick(&items, |_| false, 0, 2), ["a", "b"]);
+        assert_eq!(pick(&items, |_| false, 1, 2), ["c", "d"]);
+        assert_eq!(pick(&items, |_| false, 2, 2), ["e", "f"]);
+        // More first items than reads: they rotate too, so none starves.
+        assert_eq!(pick(&items, |_| true, 0, 2), ["a", "b"]);
+        assert_eq!(pick(&items, |_| true, 1, 2), ["c", "d"]);
+        assert_eq!(pick(&items, |x| *x != "f", 1, 4), ["e", "a", "b", "c"]);
     }
 
     #[test]

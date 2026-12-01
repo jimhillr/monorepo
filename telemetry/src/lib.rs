@@ -22,6 +22,20 @@ pub const SECURITY_HEADERS: [(&str, &str); 5] = [
     ),
 ];
 
+/// The body of `GET /version.json`: what is deployed, for agents debugging
+/// the live Worker (`deploy/AGENTS.md`). `var` reads the `DEPLOY_*` vars that
+/// `mise run deploy` passes to `wrangler deploy`; a missing one is empty.
+pub fn version_json(var: impl Fn(&str) -> Option<String>) -> String {
+    let field = |name: &str| serde_json::Value::String(var(name).unwrap_or_default());
+    serde_json::json!({
+        "project": field("DEPLOY_PROJECT"),
+        "commit": field("DEPLOY_COMMIT"),
+        "deployed_at": field("DEPLOY_TIME"),
+        "run": field("DEPLOY_RUN"),
+    })
+    .to_string()
+}
+
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::SECURITY_HEADERS;
@@ -58,6 +72,10 @@ mod worker_glue {
         )?;
         headers.set("Access-Control-Max-Age", "86400")?;
         Ok(response.with_headers(headers))
+    }
+
+    fn var(env: &Env, name: &str) -> Option<String> {
+        env.var(name).ok().map(|v| v.to_string())
     }
 
     fn header(req: &Request, name: &str) -> Option<String> {
@@ -104,6 +122,13 @@ mod worker_glue {
                 cors(Response::empty()?.with_status(202))
             }
             (_, "/event") => cors(Response::error("use POST", 405)?),
+            (Method::Get, "/version.json") => {
+                let headers = security_headers()?;
+                headers.set("Content-Type", "application/json")?;
+                headers.set("Cache-Control", "no-store")?;
+                let body = crate::version_json(|name| var(&env, name));
+                Ok(Response::ok(body)?.with_headers(headers))
+            }
             _ => secure(Response::error("not found", 404)?),
         }
     }
@@ -131,5 +156,18 @@ mod tests {
         assert_eq!(value("Referrer-Policy"), "no-referrer");
         assert_eq!(value("X-Frame-Options"), "DENY");
         assert!(value("Strict-Transport-Security").starts_with("max-age="));
+    }
+
+    #[test]
+    fn version_json_reports_the_deploy_vars() {
+        let body = super::version_json(|name| match name {
+            "DEPLOY_COMMIT" => Some("abc123".into()),
+            "DEPLOY_TIME" => Some("2026-11-29T02:00:00Z".into()),
+            _ => None,
+        });
+        let value: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        assert_eq!(value["commit"], "abc123");
+        assert_eq!(value["deployed_at"], "2026-11-29T02:00:00Z");
+        assert_eq!(value["project"], "");
     }
 }
