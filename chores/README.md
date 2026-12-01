@@ -30,7 +30,8 @@ c next-task --json
 # session: git uses chores creds for github.com and gitlab.com, and the
 # github and gitlab remotes exist. Then push a branch to both forges.
 c creds setup
-c creds push                  # current branch to github and gitlab, never main
+c creds push                  # current branch to github and gitlab (ci.skip there), never main
+c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI
 c creds token github.com      # a token on stdout, for API calls only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 
@@ -40,6 +41,11 @@ c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 # gate, in the gate environment; prints the report as JSON.
 c land --lease lease.json --dry-run     # make the commit, push nothing
 c land --lease lease.json               # push to the lease's forges (github, gitlab)
+
+# Before opening a GitLab MR: today's (UTC) agent MRs against the budget in
+# standards/reviewers.toml. Exit 1 at the limit; --lift takes a link to
+# Jim's message lifting it.
+c mr-budget
 
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an

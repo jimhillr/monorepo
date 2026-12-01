@@ -28,7 +28,7 @@ pub fn b64url(bytes: &[u8]) -> String {
     out
 }
 
-fn b64_decode(text: &str) -> Result<Vec<u8>, String> {
+pub fn b64_decode(text: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() * 3 / 4);
     let (mut acc, mut bits) = (0u32, 0u32);
     for c in text

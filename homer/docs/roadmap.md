@@ -9,7 +9,8 @@ The mission and vision are in [mission.md](mission.md). The work is issue
 files in [`../issues/`](../issues/), with the epic notes in
 [`../issues/README.md`](../issues/README.md). How the web UI gets listing
 data without costing money or breaking the RapidAPI rule is
-[decision 0001](decisions/0001-web-ui-data-source.md) (proposed).
+[decision 0001](decisions/0001-web-ui-data-source.md) (accepted
+2026-11-29: one shared key in a Worker secret, with a hard cap).
 
 ## Where it stands (2026-11-28)
 
@@ -27,7 +28,7 @@ user guide. It has no users besides Jim and no web presence.
 ### Now
 
 The web UI, epic "Web UI", phases 1 and 2. Both work without any lookup,
-so they don't wait on decision 0001.
+so they don't depend on decision 0001.
 
 1. **A shared core** ([issue](../issues/web-ui-core-crate.md)): scoring and
    the report move into `homer_core`, which the CLI and the browser share.
@@ -39,11 +40,14 @@ so they don't wait on decision 0001.
 
 ### Next
 
-1. **Look a house up with your own key**
-   ([CORS check](../issues/web-ui-cors-check.md),
-   [lookup](../issues/web-ui-bring-your-own-key.md)): type an address and
-   homer fills in the facts from Zillow, using your own free RapidAPI key,
-   kept in your browser. Every listing links back to Zillow.
+1. **Look a house up by address**
+   ([lookup cap](../issues/web-ui-lookup-cap.md),
+   [lookup](../issues/web-ui-shared-key-lookup.md)): type an address and
+   homer fills in the facts from Zillow. No RapidAPI account is needed:
+   the site uses one shared key that never leaves Cloudflare. Lookups are
+   capped below the free quota and a few a day per visitor, and when the
+   cap is reached the page says when they come back and offers manual
+   entry. Every listing links back to Zillow.
 2. **A shortlist to compare houses** ([issue](../issues/web-ui-shortlist.md)):
    save the houses you score and compare them side by side, sorted by
    match.
@@ -82,11 +86,15 @@ so they don't wait on decision 0001.
   web journeys as requirements, Playwright tests in CI and a production
   eval of the live page, as cookbook has. Lookup evals use a mock of the
   API; no workflow ever uses a real key (FT-002).
-- **A pass-through Function only if the CORS check needs it**
-  ([issue](../issues/web-ui-cors-check.md)): it stores and logs nothing,
-  forwards only to RapidAPI's Zillow host, and is rate limited.
+- **A capped lookup Function**
+  ([cap](../issues/web-ui-lookup-cap.md),
+  [Function](../issues/web-ui-shared-key-lookup.md)): a Durable Object
+  counts every lookup and refuses at 80% of the free quota, a Turnstile
+  check and a daily share per visitor keep bots from draining it, and the
+  Function holds the key as a Worker secret, calls only RapidAPI's Zillow
+  host and stores and logs nothing.
 - **Public-site security**: `_headers` with a strict CSP, the threat model
-  updated from "local CLI" to a public static site
+  updated from "local CLI" to a public site that holds a secret
   ([issue](../issues/web-ui-manual-scorer.md)).
 
 ### Later
@@ -107,23 +115,28 @@ sharing the Cloudflare account. Limits are in
 | Item | 1x | 5x | 100x | Free-tier use |
 | --- | --- | --- | --- | --- |
 | Cloudflare Pages static site | $0 | $0 | $0 | Static requests are free and unlimited; direct upload uses none of the 500 builds a month |
-| Pages Function, only if the CORS check needs one | $0 | $0 | $0 | About 3 Worker requests a lookup: under 1% of the account's 100,000 a day even at 100x users |
-| RapidAPI (Zillow data) | $0 | $0 | $0 | Each user spends their own free quota; Jim's key is never used by the site |
+| Lookup Function and its Durable Object counter | $0 | $0 | $0 | About 3 Worker requests and a few Durable Object calls a lookup: under 1% of the account's 100,000 a day even at 100x users; SQLite Durable Objects are in Workers Free |
+| Turnstile | $0 | $0 | $0 | Free |
+| RapidAPI (Zillow data), one shared key | $0 | $0 | $0 | Every visitor and Jim's CLI share one free quota; the cap stops lookups at 80% of it. Plenty at 1x; at 5x the cap is likely reached part way through some months, at 100x within days, and after that the site is manual entry only until the reset |
 | Custom domain | $0 | $0 | $0 | `homer.jimhillr.com` is a subdomain of a domain we already pay for (decision 0031) |
 | Claude Code build effort | 6 issues, about 6 to 8 small PRs over several weeks | same | same | A few dollars of the $25 a month budget |
 
-With one shared key instead (decision 0001's option B), 100x is impossible
-on the free plan: the quota would run out in days and the only fix is a
-paid plan, which AGENTS.md forbids.
+The cap means money never goes up with users; what runs out instead is
+lookups. Raising that ceiling needs a new decision (for example letting
+visitors add their own key, decision 0001's option A), since a paid plan
+is forbidden.
 
 ## Downsides
 
 - **Zillow's terms.** The data comes from a third-party RapidAPI listing,
   not Zillow, and Zillow forbids scraping and reuse. homer keeps the exposure
   small (no stored data, no sharing between users, attribution and a link
-  back, each user is the API subscriber) and keeps manual entry so the app
-  still works if lookup has to go.
-- **Users need a RapidAPI account** for lookups. Manual entry and the user
-  guide keep that from blocking first use.
-- **A forwarding Function could become an open proxy.** It forwards to one
-  host only and is rate limited per IP.
+  back) and keeps manual entry so the app still works if lookup has to go.
+  With one shared key, Jim is the API subscriber for every lookup, so that
+  exposure sits with him.
+- **Lookups run out at scale.** The cap protects the free plan but means
+  busy months end in manual entry only; the page says so plainly.
+- **The site holds a secret.** A bug in the Function or a log could leak
+  the key, and bots could drain the quota. The key stays server side, the
+  Function returns only parsed fields and logs nothing, and Turnstile and
+  the per-visitor share limit draining.

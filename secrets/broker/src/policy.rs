@@ -7,8 +7,11 @@ use serde::{Deserialize, Serialize};
 /// the reviewer sign their own tokens from their own Worker secrets.
 pub const AGENT: &str = "jimhillr-agt";
 
-/// Hosts the broker knows. GitLab and Forgejo come with their roots.
+/// Hosts the broker knows. GitHub tokens are minted from the App key;
+/// GitLab's is the jimhillr-agt service account token, held only here, so
+/// sessions never hold it in an environment variable. Forgejo comes later.
 pub const GITHUB: &str = "github.com";
+pub const GITLAB: &str = "gitlab.com";
 
 /// One-hour windows, the same as GitHub's installation token lifetime.
 pub const WINDOW_SECS: u64 = 3600;
@@ -94,7 +97,7 @@ pub fn decide(req: &MintRequest, mut b: Budget, now: u64, max_per_hour: u32) -> 
             b,
         );
     }
-    if req.host != GITHUB {
+    if req.host != GITHUB && req.host != GITLAB {
         return (Verdict::Refuse(format!("no root for host {}", req.host)), b);
     }
     if now < b.stopped_until {
@@ -125,6 +128,27 @@ pub fn stop(mut b: Budget, now: u64, reason: &str) -> Budget {
         .take(200)
         .collect();
     b
+}
+
+/// Say why GitLab refused a call, for the broker's error, without anything
+/// secret: the status, the `server` header (so a block at an edge shows) and
+/// GitLab's own reason, or the start of a body that isn't JSON. GitLab's
+/// error bodies never echo the token.
+pub fn gitlab_why(status: u16, server: &str, body: &str) -> String {
+    let v: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
+    let reason = ["message", "error_description", "error"]
+        .iter()
+        .find_map(|k| match &v[*k] {
+            serde_json::Value::String(s) => Some(s.clone()),
+            serde_json::Value::Null => None,
+            other => Some(other.to_string()),
+        })
+        .unwrap_or_else(|| {
+            let start: String = body.chars().filter(|c| !c.is_control()).take(80).collect();
+            format!("non-JSON body: {start}")
+        });
+    let server = if server.is_empty() { "?" } else { server };
+    format!("{status} from {server}: {reason}")
 }
 
 #[cfg(test)]
@@ -195,9 +219,37 @@ mod tests {
     }
 
     #[test]
+    fn gitlab_why_names_the_reason() {
+        assert_eq!(
+            gitlab_why(
+                403,
+                "cloudflare",
+                r#"{"error":"insufficient_scope","error_description":"needs api"}"#
+            ),
+            "403 from cloudflare: needs api"
+        );
+        assert_eq!(
+            gitlab_why(403, "", r#"{"message":"403 Forbidden"}"#),
+            "403 from ?: 403 Forbidden"
+        );
+        assert!(
+            gitlab_why(403, "cloudflare", "<html>Attention Required</html>")
+                .starts_with("403 from cloudflare: non-JSON body: <html>")
+        );
+    }
+    #[test]
+    fn gitlab_is_minted_too() {
+        let r = MintRequest {
+            host: GITLAB.into(),
+            identity: AGENT.into(),
+        };
+        assert_eq!(decide(&r, Budget::default(), 0, 9).0, Verdict::Mint);
+    }
+
+    #[test]
     fn unknown_hosts_and_identities_are_refused() {
         let r = MintRequest {
-            host: "gitlab.com".into(),
+            host: "codeberg.org".into(),
             identity: AGENT.into(),
         };
         assert!(matches!(
