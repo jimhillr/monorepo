@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-01T03:11:05.227058937Z",
+  "generated_at": "2026-12-01T03:33:44.438453718Z",
   "coverage": {
     "projects": 32,
-    "projects_with_requirements": 12,
+    "projects_with_requirements": 13,
     "percent": 11.4,
-    "musts_percent": 37.5,
+    "musts_percent": 32.1,
     "judged_percent": 14.2,
     "warn_below": 80.0,
     "warning": true
@@ -134,9 +134,9 @@
           "requirement": "BEAR-012",
           "title": "A fan can pick any team",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "live-guide-for-another-team failed in cd at 2026-12-01 03:25:26.705435217 UTC"
           ]
         }
       ]
@@ -156,16 +156,117 @@
     },
     {
       "project": "bogan",
-      "musts": 0,
+      "musts": 8,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 11,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "BOGN-001",
+          "title": "Every listing names its maker",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-002",
+          "title": "A listing has no hidden hops",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-003",
+          "title": "Every hop shows its evidence level",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-004",
+          "title": "The transparency summary never hides what is only claimed",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-005",
+          "title": "No white-label or copy-cat listings",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-006",
+          "title": "Buyers buy through the seller's own link",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-007",
+          "title": "Proof never enters the repo",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-008",
+          "title": "Bogan runs at $0 a month",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BOGN-009",
+          "title": "A buyer can report a listing",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "BOGN-010",
+          "title": "Buyers can filter by evidence",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "BOGN-011",
+          "title": "Sellers publish their names by consent and can be removed",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
     },
     {
       "project": "cahokia",
@@ -799,7 +900,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-12-01 02:50:14.590244579 UTC"
+            "snapshot-reviews-live failed in cd at 2026-12-01 03:24:41.509234302 UTC"
           ]
         },
         {
@@ -1005,54 +1106,58 @@
           "requirement": "SPRK-001",
           "title": "A learner can start practising straight away",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "first-session-judged has no judge results yet",
+            "home-page-live failed 4 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-002",
           "title": "Every letter is shown being written before the learner tries it",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "app-loads-live failed 4 of its last 7 cd runs",
+            "demonstrations-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-003",
           "title": "A tracing is checked fairly",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "tracing-page-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "tracing-judged has no judge results yet",
+            "tracing-page-live failed 4 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "capital-level-live failed 4 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "home-page-live-for-progress failed 4 of its last 7 cd runs",
+            "progress-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "connects-only-to-itself-live failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1061,9 +1166,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed in cd at 2026-12-01 02:49:35.707146871 UTC",
-            "manifest-live failed in cd at 2026-12-01 02:49:35.707146871 UTC",
-            "no-zoom-live failed in cd at 2026-12-01 02:49:35.707146871 UTC"
+            "home-screen-icon-live failed 4 of its last 7 cd runs",
+            "manifest-live failed 4 of its last 7 cd runs",
+            "no-zoom-live failed 4 of its last 7 cd runs"
           ]
         },
         {
