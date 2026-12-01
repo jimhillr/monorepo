@@ -1,14 +1,16 @@
-//! The merger's GitHub reads, as the `jimhillr-gate` App, read only: the
-//! interim GitHub checks for GitLab MRs (`lib.rs`) and the coordinator's
-//! GitHub snapshot (`coord_glue.rs`). It never writes to GitHub: under the
-//! two-forge plan a gate job pushes the same commit to both forges, and a
-//! GitHub API squash would make a GitHub-only SHA.
+//! The merger's GitHub client, as the `jimhillr-gate` App: the interim
+//! GitHub checks for GitLab MRs (`lib.rs`), the coordinator's GitHub
+//! snapshot (`coord_glue.rs`), comments on and closes of pull requests that
+//! landed, and the gate job's one-hour push token. It never merges or
+//! squashes through GitHub's API: under the two-forge plan a gate job pushes
+//! the same commit to both forges, and an API squash would make a
+//! GitHub-only SHA.
 //!
 //! - `GITHUB_CI_APP_ID` (var): the App's ID. Empty turns GitHub reads off.
 //! - `GITHUB_REPO` (var) and `GITHUB_API` (var).
 //! - `GITHUB_GATE_APP_KEY` (secret): the App's PEM key, which only this
-//!   Worker holds. Each installation token is limited to read permissions
-//!   and lives only in memory for one run.
+//!   Worker holds. Each installation token asks only for what its use
+//!   needs and lives an hour at most.
 
 use serde_json::{Value, json};
 use worker::js_sys::{self, Array, Object, Promise, Reflect, Uint8Array};
@@ -26,12 +28,12 @@ fn err(e: impl std::fmt::Display) -> worker::Error {
     worker::Error::RustError(e.to_string())
 }
 
-fn js(e: JsValue) -> worker::Error {
+pub(crate) fn js(e: JsValue) -> worker::Error {
     err(format!("{e:?}"))
 }
 
 /// Calls `crypto.subtle.<name>(...args)` and awaits it.
-async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
+pub(crate) async fn subtle(name: &str, args: &[JsValue]) -> Result<JsValue> {
     let crypto = Reflect::get(&js_sys::global(), &"crypto".into()).map_err(js)?;
     let subtle = Reflect::get(&crypto, &"subtle".into()).map_err(js)?;
     let f: js_sys::Function = Reflect::get(&subtle, &name.into())
@@ -95,11 +97,19 @@ impl Hub {
     /// Signs in: the App JWT, the installation and a read-only token for
     /// this repo (2 subrequests).
     pub async fn sign_in(env: &Env) -> Result<Self> {
-        let var = |k: &str, d: &str| {
-            env.var(k)
-                .map(|v| v.to_string())
-                .unwrap_or_else(|_| d.into())
-        };
+        Self::sign_in_with(
+            env,
+            json!({"contents": "read", "pull_requests": "read",
+                "checks": "read", "metadata": "read"}),
+        )
+        .await
+    }
+
+    /// Signs in with these token permissions (2 subrequests). The bridge
+    /// asks for `pull_requests` write, only to comment on and
+    /// close a pull request that landed.
+    pub async fn sign_in_with(env: &Env, permissions: Value) -> Result<Self> {
+        let var = |k: &str, d: &str| env.var(k).map_or_else(|_| d.into(), |v| v.to_string());
         let mut hub = Self {
             api: var("GITHUB_API", "https://api.github.com"),
             repo: var("GITHUB_REPO", "jimhillr/monorepo"),
@@ -124,8 +134,7 @@ impl Hub {
         let name = hub.repo.split('/').nth(1).unwrap_or("").to_string();
         let body = json!({
             "repositories": [name],
-            "permissions": {"contents": "read", "pull_requests": "read",
-                "checks": "read", "metadata": "read"},
+            "permissions": permissions,
         });
         let url = format!("{}/app/installations/{id}/access_tokens", hub.api);
         let (status, tok) = hub.send(Method::Post, &url, &jwt, Some(&body)).await?;
@@ -185,6 +194,17 @@ impl Hub {
         Ok(v)
     }
 
+    /// A write to `repos/<repo>/<path>`; `Err` on any status but 2xx.
+    pub async fn write(&mut self, method: Method, path: &str, body: &Value) -> Result<Value> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        let (status, v) = self.send(method, &url, &token, Some(body)).await?;
+        if !(200..300).contains(&status) {
+            return Err(err(format!("{path}: HTTP {status}")));
+        }
+        Ok(v)
+    }
+
     /// Every page of a list, up to `max` pages of 100.
     pub async fn pages(&mut self, path: &str, max: u32) -> Result<Vec<Value>> {
         let sep = if path.contains('?') { '&' } else { '?' };
@@ -205,11 +225,15 @@ impl Hub {
 
     /// Whether every GitHub check run on `sha` passed (1 subrequest).
     /// `Err` is a reason to wait.
-    pub async fn checks_on(&mut self, sha: &str) -> Result<std::result::Result<(), String>> {
+    /// The `bool` says whether a check run is still going.
+    pub async fn checks_on(
+        &mut self,
+        sha: &str,
+    ) -> Result<std::result::Result<(), (String, bool)>> {
         let runs = self
             .get(&format!("commits/{sha}/check-runs?per_page=100"))
             .await?;
-        Ok(checks_green(&runs))
+        Ok(checks_green(&runs).map_err(|w| (w, crate::hub::checks_running(&runs))))
     }
 
     /// GitHub's main (1 subrequest).
@@ -219,6 +243,12 @@ impl Hub {
             .and_then(Value::as_str)
             .map(str::to_string)
             .ok_or_else(|| err("GitHub's main has no SHA"))
+    }
+
+    /// The installation token, for a gate job to push with. It lives an
+    /// hour and has only the permissions `sign_in_with` asked for.
+    pub fn token(&self) -> &str {
+        &self.token
     }
 
     /// Subrequests this client has made, for the run's shared budget.
