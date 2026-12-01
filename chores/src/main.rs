@@ -9,6 +9,7 @@ mod conflict_markers;
 mod creds;
 mod gate;
 mod issues;
+mod mr_budget;
 mod new_issue;
 mod next_task;
 mod pr_body;
@@ -22,7 +23,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -231,6 +232,15 @@ enum Command {
     /// or evals.toml. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     EvalsCheck,
+    /// Check the day's new-MR budget before opening a GitLab merge request:
+    /// counts today's (UTC) agent MRs on GitLab against `[budgets]
+    /// gitlab_prs_per_day` in standards/reviewers.toml. Exits 1 at the limit.
+    MrBudget {
+        /// Jim lifted the limit: a link to his message. Lets one more
+        /// through and prints the link.
+        #[arg(long)]
+        lift: Option<String>,
+    },
     /// The threat check (THR-*, standards/docs/security.md): run the threat
     /// project's `threat check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
@@ -330,6 +340,18 @@ enum CredsAction {
     Setup,
     /// Push the current (or named) branch to both forges. Never main.
     Push { branch: Option<String> },
+    /// Open a draft GitHub pull request for the current (or named) branch
+    /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
+    /// With one already open, prints that one.
+    Pr {
+        #[arg(long)]
+        branch: Option<String>,
+        #[arg(long)]
+        title: String,
+        /// The description, from a file (`chores pr-body --out`).
+        #[arg(long)]
+        body_file: PathBuf,
+    },
 }
 
 fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
@@ -356,6 +378,19 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
             if !creds::push(&root()?, branch)? {
                 return Ok(ExitCode::FAILURE);
             }
+        }
+        CredsAction::Pr {
+            branch,
+            title,
+            body_file,
+        } => {
+            let branch = match branch {
+                Some(b) => b,
+                None => creds::current_branch(&root()?)?,
+            };
+            let body = std::fs::read_to_string(&body_file)
+                .with_context(|| format!("reading {}", body_file.display()))?;
+            println!("{}", creds::pr(&branch, &title, &body)?);
         }
     }
     Ok(ExitCode::SUCCESS)
@@ -542,6 +577,11 @@ fn run() -> Result<ExitCode> {
                 print!("{}", conflict_markers::render(&findings));
             }
             if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::MrBudget { lift } => {
+            if !mr_budget::run(&root, lift.as_deref())? {
                 return Ok(ExitCode::FAILURE);
             }
         }

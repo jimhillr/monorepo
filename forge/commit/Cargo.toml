@@ -1,0 +1,20 @@
+[package]
+name = "forge_commit"
+description = "The gate's deterministic commit: the exact bytes and SHA of a git commit object from a lease's fields, shared by `chores land` and the merger Worker"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# No std::process, no git binary, no network: it builds for wasm32 too.
+[dependencies]
+sha1 = { version = "0.10.7", default-features = false }

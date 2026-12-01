@@ -6,6 +6,8 @@
 //! - github.com: a 1-hour `jimhillr-agt` App installation token, minted by
 //!   the broker (`secrets/broker`) in exchange for `JIMHILLR_AGENT_KEY`, and
 //!   cached until 10 minutes before it expires.
+//! - `pr` opens a draft GitHub pull request as `jimhillr-agt`, so the
+//!   free Actions checks run on the branch.
 //! - gitlab.com: `GITLAB_MONOREPO_TOKEN` from the environment, until the
 //!   broker mints GitLab tokens too.
 
@@ -65,12 +67,17 @@ pub fn answer(host: &str, token: &str) -> Option<String> {
 
 /// The curl config `mint` and `stop` send on stdin, so the agent key never
 /// reaches curl's arguments, where `ps` could see it.
-pub fn curl_config(url: &str, key: &str, body: &str) -> String {
+/// With no key, it sends none: the cloud environment's network secret adds
+/// the `X-Jimhillr-Agent-Key` header on the way out, so the session never
+/// holds the key.
+pub fn curl_config(url: &str, key: Option<&str>, body: &str) -> String {
     let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    let auth = key.map_or(String::new(), |k| {
+        format!("header = \"Authorization: Bearer {}\"\n", q(k))
+    });
     format!(
-        "url = \"{}\"\nrequest = \"POST\"\nsilent\nshow-error\nheader = \"Authorization: Bearer {}\"\nheader = \"Content-Type: application/json\"\ndata = \"{}\"\nwrite-out = \"\\n%{{http_code}}\"\n",
+        "url = \"{}\"\nrequest = \"POST\"\nsilent\nshow-error\n{auth}header = \"Content-Type: application/json\"\ndata = \"{}\"\nwrite-out = \"\\n%{{http_code}}\"\n",
         q(url),
-        q(key),
         q(body)
     )
 }
@@ -140,10 +147,13 @@ fn broker_url() -> String {
 
 /// POST to the broker through curl, with the config on stdin.
 fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
-    let key = std::env::var("JIMHILLR_AGENT_KEY").unwrap_or_default();
-    if key.is_empty() {
-        bail!("JIMHILLR_AGENT_KEY is not set");
-    }
+    // Prefer the network secret: with no variable, send no key and let the
+    // cloud environment's proxy add it.
+    // `AGENT_KEY` is the name Jim used in the cloud environment on
+    // 2026-11-29; `JIMHILLR_AGENT_KEY` is the planned one.
+    let key = ["JIMHILLR_AGENT_KEY", "AGENT_KEY"]
+        .iter()
+        .find_map(|n| std::env::var(n).ok().filter(|k| !k.is_empty()));
     let mut child = Command::new("curl")
         .args(["-K", "-"])
         .stdin(Stdio::piped())
@@ -152,7 +162,9 @@ fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
         .spawn()
         .context("running curl")?;
     if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(curl_config(&format!("{}{path}", broker_url()), &key, body).as_bytes())?;
+        stdin.write_all(
+            curl_config(&format!("{}{path}", broker_url()), key.as_deref(), body).as_bytes(),
+        )?;
     }
     let out = child.wait_with_output()?;
     Ok(split_status(&String::from_utf8_lossy(&out.stdout)))
@@ -161,14 +173,13 @@ fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
 /// A token for `host`, or an error saying why there is none.
 pub fn token(host: &str) -> Result<String> {
     match host {
-        GITLAB => {
-            let t = std::env::var("GITLAB_MONOREPO_TOKEN").unwrap_or_default();
-            if t.is_empty() {
-                bail!("GITLAB_MONOREPO_TOKEN is not set");
-            }
-            Ok(t)
+        // Until every session runs in the jimhillr environment, an old
+        // GITLAB_MONOREPO_TOKEN variable still wins; then the broker
+        // hands out the jimhillr-agt token (forge decision 0005).
+        GITLAB if std::env::var("GITLAB_MONOREPO_TOKEN").is_ok_and(|t| !t.is_empty()) => {
+            Ok(std::env::var("GITLAB_MONOREPO_TOKEN").unwrap_or_default())
         }
-        GITHUB => {
+        GITHUB | GITLAB => {
             if let Some(c) = read_cache(host).filter(|c| fresh(c, now())) {
                 return Ok(c.token);
             }
@@ -177,6 +188,11 @@ pub fn token(host: &str) -> Result<String> {
             let v: serde_json::Value = serde_json::from_str(&out).unwrap_or_default();
             if status != 200 {
                 let why = v["error"].as_str().unwrap_or("no answer");
+                if status == 401 {
+                    bail!(
+                        "broker refused the agent key ({why}); check the cloud environment's network secret for the broker host"
+                    );
+                }
                 bail!("broker refused a {host} token ({status}): {why}");
             }
             let t = v["token"].as_str().unwrap_or_default().to_string();
@@ -200,7 +216,7 @@ pub fn token(host: &str) -> Result<String> {
 /// rate-limit answer (Jim, 2026-11-28: stop all writes on one).
 pub fn stop(host: &str, reason: &str) -> Result<()> {
     erase_cache(host);
-    if host != GITHUB {
+    if host != GITHUB && host != GITLAB {
         eprintln!("creds: {host} tokens come from the environment; stop writing to it by hand");
         return Ok(());
     }
@@ -281,17 +297,32 @@ pub fn setup(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The branch checked out in `root`.
+pub fn current_branch(root: &Path) -> Result<String> {
+    let out = Command::new("git")
+        .current_dir(root)
+        .args(["branch", "--show-current"])
+        .output()?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// The `git push` arguments for one forge. GitLab gets `-o ci.skip`: its
+/// pipeline would spend CI minutes on checks GitHub Actions runs for free
+/// on the same commit, which the merger accepts (Jim, 2026-11-29).
+pub fn push_args<'a>(remote: &'a str, refspec: &'a str) -> Vec<&'a str> {
+    let mut args = vec!["push", "--quiet"];
+    if remote == "gitlab" {
+        args.extend(["-o", "ci.skip"]);
+    }
+    args.extend([remote, refspec]);
+    args
+}
+
 /// Push a branch to every forge. Never main: the gate is main's only writer.
 pub fn push(root: &Path, branch: Option<String>) -> Result<bool> {
     let branch = match branch {
         Some(b) => b,
-        None => {
-            let out = Command::new("git")
-                .current_dir(root)
-                .args(["branch", "--show-current"])
-                .output()?;
-            String::from_utf8_lossy(&out.stdout).trim().to_string()
-        }
+        None => current_branch(root)?,
     };
     if branch.is_empty() || branch == "main" {
         bail!(
@@ -302,13 +333,87 @@ pub fn push(root: &Path, branch: Option<String>) -> Result<bool> {
     let mut ok = true;
     for (name, _) in REMOTES {
         let refspec = format!("HEAD:refs/heads/{branch}");
-        let pushed = git(root, &["push", "--quiet", name, &refspec])?;
+        let pushed = git(root, &push_args(name, &refspec))?;
         println!("{name}: {}", if pushed { "pushed" } else { "FAILED" });
         ok &= pushed;
     }
     Ok(ok)
 }
 
+/// The curl config for a GitHub REST call as `jimhillr-agt`, sent on stdin
+/// so the token never reaches curl's arguments.
+pub fn github_api_config(method: &str, path: &str, token: &str, body: Option<&str>) -> String {
+    let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    let data = body.map_or(String::new(), |b| {
+        format!(
+            "header = \"Content-Type: application/json\"\ndata = \"{}\"\n",
+            q(b)
+        )
+    });
+    format!(
+        "url = \"https://api.github.com{}\"\nrequest = \"{method}\"\nsilent\nshow-error\nheader = \"Authorization: Bearer {}\"\nheader = \"Accept: application/vnd.github+json\"\nheader = \"X-GitHub-Api-Version: 2022-11-28\"\nuser-agent = \"jimhillr-chores\"\n{data}write-out = \"\\n%{{http_code}}\"\n",
+        q(path),
+        q(token)
+    )
+}
+
+/// The body of a draft pull request from `branch` into main.
+pub fn draft_pr_body(branch: &str, title: &str, body: &str) -> String {
+    serde_json::json!({
+        "title": title,
+        "head": branch,
+        "base": "main",
+        "body": body,
+        "draft": true,
+    })
+    .to_string()
+}
+
+fn github_call(method: &str, path: &str, body: Option<&str>) -> Result<(serde_json::Value, u16)> {
+    let token = token(GITHUB)?;
+    let mut child = Command::new("curl")
+        .args(["-K", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .context("running curl")?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(github_api_config(method, path, &token, body).as_bytes())?;
+    }
+    let out = child.wait_with_output()?;
+    let (text, status) = split_status(&String::from_utf8_lossy(&out.stdout));
+    if status == 403 || status == 429 {
+        // Jim, 2026-11-28: stop all writes on a rate-limit answer.
+        let _ = stop(GITHUB, "rate limit on a pull request call");
+    }
+    Ok((serde_json::from_str(&text).unwrap_or_default(), status))
+}
+
+/// Open a draft GitHub pull request for `branch` as `jimhillr-agt`, so the
+/// free Actions checks run on it, or find the open one. Prints its URL.
+pub fn pr(branch: &str, title: &str, body: &str) -> Result<String> {
+    if branch.is_empty() || branch == "main" {
+        bail!("open a pull request from a work branch, not {branch:?}");
+    }
+    let (v, status) = github_call(
+        "POST",
+        "/repos/jimhillr/monorepo/pulls",
+        Some(&draft_pr_body(branch, title, body)),
+    )?;
+    if status == 201 {
+        return Ok(v["html_url"].as_str().unwrap_or_default().to_string());
+    }
+    if status == 422 {
+        let path = format!("/repos/jimhillr/monorepo/pulls?state=open&head=jimhillr:{branch}");
+        let (open, s) = github_call("GET", &path, None)?;
+        if let Some(url) = (s == 200).then(|| open[0]["html_url"].as_str()).flatten() {
+            return Ok(url.to_string());
+        }
+    }
+    let why = v["message"].as_str().unwrap_or("no answer");
+    bail!("GitHub refused the pull request ({status}): {why}");
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -336,7 +441,9 @@ mod tests {
 
     #[test]
     fn curl_config_quotes_and_carries_the_key() {
-        let c = curl_config("https://b/mint", "k\"ey", r#"{"host":"github.com"}"#);
+        let none = curl_config("https://b/mint", None, "{}");
+        assert!(!none.contains("Authorization"));
+        let c = curl_config("https://b/mint", Some("k\"ey"), r#"{"host":"github.com"}"#);
         assert!(c.contains(r#"header = "Authorization: Bearer k\"ey""#));
         assert!(c.contains(r#"data = "{\"host\":\"github.com\"}""#));
         assert!(c.contains("write-out = \"\\n%{http_code}\""));
@@ -363,6 +470,51 @@ mod tests {
         assert!(!fresh(&empty, 1_000));
     }
 
+    #[test]
+    fn pull_request_config_keeps_the_token_off_argv_and_quotes_the_body() {
+        let body = draft_pr_body("claude/x", "say \"hi\"", "line 1\nline 2");
+        let c = github_api_config("POST", "/repos/jimhillr/monorepo/pulls", "tok", Some(&body));
+        assert!(c.contains("header = \"Authorization: Bearer tok\"\n"));
+        assert!(c.contains("request = \"POST\"\n"));
+        assert!(c.contains(r#"\"draft\":true"#));
+        assert!(c.contains(r#"say \\\"hi\\\""#));
+        assert!(c.contains(r"line 1\\nline 2"));
+        let get = github_api_config("GET", "/x", "tok", None);
+        assert!(!get.contains("data ="));
+    }
+
+    #[test]
+    fn pull_requests_open_as_drafts_into_main() {
+        let v: serde_json::Value =
+            serde_json::from_str(&draft_pr_body("claude/x", "t", "b")).unwrap_or_default();
+        assert_eq!(v["draft"], true);
+        assert_eq!(v["base"], "main");
+        assert_eq!(v["head"], "claude/x");
+    }
+
+    #[test]
+    fn gitlab_pushes_skip_ci_and_github_pushes_dont() {
+        assert_eq!(
+            push_args("gitlab", "HEAD:refs/heads/x"),
+            [
+                "push",
+                "--quiet",
+                "-o",
+                "ci.skip",
+                "gitlab",
+                "HEAD:refs/heads/x"
+            ]
+        );
+        assert_eq!(
+            push_args("github", "HEAD:refs/heads/x"),
+            ["push", "--quiet", "github", "HEAD:refs/heads/x"]
+        );
+    }
+    #[test]
+    fn never_a_pull_request_from_main() {
+        assert!(pr("main", "t", "b").is_err());
+        assert!(pr("", "t", "b").is_err());
+    }
     #[test]
     fn helper_line_quotes_the_path() {
         assert_eq!(helper_line("/a b/chores"), "!'/a b/chores' creds");
