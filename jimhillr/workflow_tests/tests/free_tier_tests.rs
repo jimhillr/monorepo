@@ -694,6 +694,7 @@ fn test_pages_deploy_goes_through_the_guard() {
         .expect("read cloudflare-pages.toml");
     let guard = tasks
         .find("free-tiers.sh\\\" pages-project")
+        .or_else(|| tasks.find("free-tiers.sh\" pages-project"))
         .or_else(|| tasks.find("free-tiers.sh pages-project"))
         .expect("deploy must run free-tiers.sh pages-project");
     let deploy = tasks
