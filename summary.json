@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 60888,
-    "covered": 45647,
-    "percent": 74.97
+    "count": 61525,
+    "covered": 46210,
+    "percent": 75.11
   },
   "projects": [
     {
@@ -27,7 +27,7 @@
     },
     {
       "project": "chores",
-      "percent": 85.84
+      "percent": 85.19
     },
     {
       "project": "controlled_chaos",
@@ -35,7 +35,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 95.06
+      "percent": 95
     },
     {
       "project": "cost",
@@ -55,7 +55,7 @@
     },
     {
       "project": "forge/merger",
-      "percent": 98.27
+      "percent": 97.08
     },
     {
       "project": "homer",
@@ -99,7 +99,7 @@
     },
     {
       "project": "secrets/broker",
-      "percent": 100
+      "percent": 99.66
     },
     {
       "project": "sparkhill/cloudflare",
