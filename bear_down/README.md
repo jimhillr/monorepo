@@ -4,6 +4,8 @@
 
 A small static website that tells a Chicago Bears fan which NFL games to root
 for each week to give the Bears the best chance of winning the Super Bowl.
+A fan of any other team can pick theirs and get the same guide for it
+([decision 0011](docs/decisions/0011-any-team.md)).
 
 Every game on the week's slate is ranked by how much its result moves the
 Bears' Super Bowl odds, with the team to root for and the size of the swing
@@ -32,8 +34,9 @@ second in a release build) and gives every team's playoff and Super Bowl
 odds, plus each of this week's games' swing on the Bears' playoff and Super
 Bowl odds and on the NFC North divisional-round goal. The `bear_down` CLI downloads
 the nflverse schedule, runs the simulation and writes `rooting.json`
-([format](docs/rooting-json.md)).
-In a playoff week it measures that round's games instead, on the Bears'
+([format](docs/rooting-json.md)), and with `--teams-dir` every other
+team's guide as `teams/<team>.json` for the page's team picker.
+In a playoff week it measures that round's games instead, on the team's
 Super Bowl odds and, in the wild card round, the NFC North goal.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from
 the results before it, and `--archive <dir>` rebuilds every past week of the
