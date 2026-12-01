@@ -359,6 +359,15 @@ repo, rather than in any one agent tool's settings.
   anything Cloudflare runs for us, previews included (PERF-201). A PR that
   adds a Worker route adds its load eval, and loosening a budget needs the
   `performance-reviewer`.
+- **Every deploy says what it is (Jim, 2026-11-29).** "All deployments
+  should include the deployed sha and time of deploy somewhere in the
+  app/service so that agents can introspect a live app/service when
+  debugging issues." Every deployed app and service answers
+  `GET /version.json` with its project, commit, deploy time and CI run;
+  the shared deploy tasks write it, a Worker without static assets serves
+  it from its `DEPLOY_*` vars, and the deploy job fails when the live file
+  doesn't name the deployed commit. Rules in
+  [deploy/AGENTS.md](deploy/AGENTS.md).
 - **Cloudflare Pages names (Jim, 2026-11-26).** Every Pages project is
   named `jimhillr-<project>` (served at `jimhillr-<project>.pages.dev`), so
   it never collides with another account's `*.pages.dev` name. The audit

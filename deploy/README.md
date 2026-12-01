@@ -2,6 +2,7 @@
 
 A software-development-platform project. It owns everything that happens after a change lands on main: putting the right version of every jimhillr service live, one change at a time, in order, and undoing it when it breaks. It runs on its own Cloudflare compute, not on forge runners.
 
+- Agent rules: [AGENTS.md](AGENTS.md) (every deploy serves `/version.json`)
 - Mission: [docs/mission.md](docs/mission.md)
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
 - Decisions: [0001 A deploy domain that owns everything after merge](docs/decisions/0001-deploy-domain.md)

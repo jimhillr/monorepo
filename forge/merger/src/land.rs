@@ -64,6 +64,23 @@ pub fn header(data: &[u8]) -> Option<Header> {
     })
 }
 
+/// Leases one run may land, one after another, while its subrequests
+/// last: a failed or quick lease no longer costs the next one a run.
+pub const LEASES_PER_RUN: u32 = 3;
+/// The most one lease can use: lease and report, two forges' main reads
+/// and pushes, the head's history, a swap (main's history and 8 tree
+/// rounds) and objects for a forge missing them.
+pub const LEASE_WORST: u32 = 24;
+/// Workers Free allows 50 subrequests an invocation.
+pub const SUBREQUESTS: u32 = 50;
+
+/// Whether another lease fits this run: under [`LEASES_PER_RUN`], with
+/// room left for a worst-case lease.
+#[must_use]
+pub fn another(done: u32, used: u32) -> bool {
+    done < LEASES_PER_RUN && used + LEASE_WORST <= SUBREQUESTS
+}
+
 /// Where the head stands against the lease's main.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Base {
@@ -232,7 +249,15 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
         .refusal()
         .unwrap_or_else(|| format!("{} not in the report", u.name));
     let lower = why.to_ascii_lowercase();
-    if lower.contains("missing") || lower.contains("connectivity") || lower.contains("bad object") {
+    // A forge that checks objects as it unpacks (GitLab) dies in
+    // index-pack when the pack names a blob it lacks, such as a GitHub-only
+    // branch's new files: "unpack index-pack abnormal exit". Sending the
+    // missing objects is the cure; a pack still refused after that fails.
+    if lower.contains("missing")
+        || lower.contains("connectivity")
+        || lower.contains("bad object")
+        || lower.contains("index-pack")
+    {
         Outcome::Missing(why)
     } else if [
         "fetch first",
@@ -336,6 +361,14 @@ pub fn summary(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_run_takes_leases_while_a_worst_case_one_fits() {
+        assert!(another(0, 3));
+        assert!(another(1, 26));
+        assert!(!another(1, 27));
+        assert!(!another(LEASES_PER_RUN, 0));
+    }
     use super::*;
     use crate::coord::{COMMITTER_EMAIL, COMMITTER_NAME, LeaseKind};
     use crate::wire::parse_report;
@@ -554,7 +587,7 @@ mod tests {
                     "unpack index-pack abnormal exit\n",
                     "ng refs/heads/main unpacker error\n",
                 ],
-                "failed",
+                "missing",
             ),
             (
                 vec![

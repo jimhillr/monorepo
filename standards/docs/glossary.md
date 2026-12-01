@@ -140,6 +140,9 @@ source holds the full rule. Terms are in alphabetical order.
   docs live in its own folder. Review domains (decision 0019) and the
   "domains of concern" a product passes a promotion gate in are this same
   sense.
+- **List:** every domain, its owner and whether pane shows a scorecard
+  for it are in [jimhillr/docs/concepts.md](../../jimhillr/docs/concepts.md),
+  generated from the `Domain` enum (jimhillr decision 0001).
 - **Not:** a DNS name. Always write **DNS domain** (or hostname) for
   something like `jimhillr.com`, as in "a promoted product gets its own
   DNS domain". Not a plane or a kind either: the deploy domain is a

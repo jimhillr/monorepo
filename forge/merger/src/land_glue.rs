@@ -3,20 +3,22 @@
 //! to main on each forge over git's HTTP protocol, and reports. The rules
 //! are in [`crate::land`]; this file only talks to the forges.
 //!
-//! On when `COORD_LIVE` and `COORD_PUSH` are both `1`, on the minute cron
-//! every fifth minute (`land_due`), with its own 50 subrequests: about 7 for
-//! a landing (lease, GitHub token, fetch, two pushes, report), up to 4 more
-//! when a forge is missing objects.
+//! On when `COORD_LIVE` and `COORD_PUSH` are both `1`, from the coordinator's
+//! alarm, set as soon as a lease is ready, with the every-2-minutes cron as
+//! the backstop. Each run has its own 50 subrequests: up to [`crate::land::LEASES_PER_RUN`] leases
+//! one after another, while a worst-case lease ([`crate::land::LEASE_WORST`]) still fits.
+//! A plain landing is about 9 (lease, history, a main read and push per
+//! forge, report), plus the GitHub token once a run.
 
 use serde_json::{Value, json};
 use worker::{Env, Fetch, Headers, Method, Request, RequestInit, Result, console_log};
 
 use crate::coord::{Lease, LeaseKind, RUNNERS, Report, SELF_RUNNER};
-use crate::coord_glue::call_do;
+use crate::coord_glue::{Coordinator, call_do};
 use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
 use crate::github_glue::Hub;
 use crate::land::{
-    AGENT, Base, MAIN, Outcome, WALK_DEPTH, base, basic_auth, before_push, landing_commit,
+    AGENT, Base, MAIN, Outcome, WALK_DEPTH, another, base, basic_auth, before_push, landing_commit,
     merge_base, objects, outcome, summary, tree_of, update,
 };
 use crate::trees::{Entry, Merged, merge, parse_tree};
@@ -29,14 +31,19 @@ use crate::wire::{
     Kind, Object, Update, hex, parse_advertisement, parse_id, parse_report, push_request,
 };
 
-fn err(e: impl std::fmt::Display) -> worker::Error {
-    worker::Error::RustError(e.to_string())
+/// Subrequests this invocation has made (forge HTTP and coordinator calls).
+static CALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn count() {
+    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Whether this minute is the landing's (the bridge has `minute % 5 == 2`).
-#[must_use]
-pub fn land_due(minute: u64) -> bool {
-    minute % 5 == 4
+fn calls() -> u32 {
+    CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+fn err(e: impl std::fmt::Display) -> worker::Error {
+    worker::Error::RustError(e.to_string())
 }
 
 /// One forge's git remote.
@@ -62,6 +69,7 @@ impl Remote {
         let bytes = worker::js_sys::Uint8Array::from(body.as_slice());
         init.with_body(Some(bytes.into()));
         let req = Request::new_with_init(&format!("{}/{service}", self.url), &init)?;
+        count();
         let mut r = Fetch::Request(req).send().await?;
         let code = r.status_code();
         let out = r.bytes().await?;
@@ -100,6 +108,7 @@ impl Remote {
         init.with_headers(h);
         let url = format!("{}/info/refs?service=git-receive-pack", self.url);
         let req = Request::new_with_init(&url, &init).ok()?;
+        count();
         let mut r = Fetch::Request(req).send().await.ok()?;
         if r.status_code() != 200 {
             return None;
@@ -165,38 +174,91 @@ async fn remotes(env: &Env) -> Result<Vec<Remote>> {
     Ok(out)
 }
 
+/// How a landing run reaches the coordinator: through its binding from the
+/// cron, or directly from inside the object when its alarm runs.
+pub enum Coord<'a> {
+    Stub(&'a Env),
+    Here(&'a Coordinator),
+}
+
+impl Coord<'_> {
+    fn env(&self) -> &Env {
+        match self {
+            Coord::Stub(env) => env,
+            Coord::Here(c) => c.env(),
+        }
+    }
+
+    /// One coordinator call. Not an external subrequest either way (calls
+    /// to Durable Objects count toward the separate 1,000), but counted, to
+    /// keep the budget on the safe side.
+    async fn call(&self, path: &str, body: &Value) -> Result<Value> {
+        count();
+        match self {
+            Coord::Stub(env) => {
+                call_do(env, Method::Post, path, Some(body))
+                    .await?
+                    .json()
+                    .await
+            }
+            Coord::Here(c) => c
+                .handle(Method::Post, path, Some(body.clone()))
+                .await?
+                .ok_or_else(|| err(format!("no coordinator route {path}"))),
+        }
+    }
+}
+
 /// One landing run: take a lease if there is one for the coordinator, land
 /// or catch up, and report. A run that can't reach any forge reports
 /// nothing, so the lease runs out and a later run tries again.
-pub async fn run(env: &Env) -> Result<()> {
-    let mut r = call_do(
-        env,
-        Method::Post,
-        "/lease",
-        Some(&json!({ "runner": SELF_RUNNER })),
-    )
-    .await?;
-    let v: Value = r.json().await?;
+pub async fn run(coord: &Coord<'_>) -> Result<()> {
+    CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
+    let mut remotes: Option<Vec<Remote>> = None;
+    let mut done = 0;
+    while another(done, calls()) {
+        let Some(ran) = run_one(coord, &mut remotes).await? else {
+            break;
+        };
+        done += 1;
+        if !ran {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// Takes and lands one lease. `None` when there was none; `Some(false)`
+/// when it didn't finish, so the run stops.
+async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result<Option<bool>> {
+    let v = coord
+        .call("/lease", &json!({ "runner": SELF_RUNNER }))
+        .await?;
     let Some(lease) = v.get("lease").filter(|l| !l.is_null()) else {
-        return Ok(());
+        return Ok(None);
     };
     let lease: Lease = serde_json::from_value(lease.clone()).map_err(err)?;
-    let remotes = remotes(env).await?;
+    if remotes.is_none() {
+        // The GitHub token: about 2 subrequests, once a run.
+        CALLS.fetch_add(2, std::sync::atomic::Ordering::Relaxed);
+        *remotes = Some(self::remotes(coord.env()).await?);
+    }
+    let rs = remotes.as_deref().unwrap_or_default();
     let report = match lease.kind {
-        LeaseKind::Land => land(&lease, &remotes).await?,
-        LeaseKind::CatchUp => catch_up(&lease, &remotes).await?,
+        LeaseKind::Land => land(&lease, rs).await?,
+        LeaseKind::CatchUp => catch_up(&lease, rs).await?,
     };
     let Some(report) = report else {
         console_log!(
             "land: lease {} not finished; it runs out and is tried again",
             lease.lease_id
         );
-        return Ok(());
+        return Ok(Some(false));
     };
     console_log!("land: lease {} report {report:?}", lease.lease_id);
     let body = serde_json::to_value(&report).map_err(err)?;
-    call_do(env, Method::Post, "/report", Some(&body)).await?;
-    Ok(())
+    coord.call("/report", &body).await?;
+    Ok(Some(true))
 }
 
 fn failed(lease: &Lease, why: String) -> Report {

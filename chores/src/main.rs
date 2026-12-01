@@ -9,6 +9,7 @@ mod conflict_markers;
 mod creds;
 mod gate;
 mod issues;
+mod land;
 mod mr_budget;
 mod new_issue;
 mod next_task;
@@ -140,6 +141,18 @@ enum Command {
         /// Print JSON instead of the Markdown line.
         #[arg(long)]
         json: bool,
+    },
+    /// The gate job of the two-forge plan: squash a change onto main with
+    /// exactly the fields of the coordinator's lease, so every runner makes
+    /// the same SHA, and fast-forward each forge's main to it. Prints the
+    /// report as JSON; exits 1 on a conflict or a diverged forge.
+    Land {
+        /// The lease from the coordinator, as a JSON file.
+        #[arg(long)]
+        lease: PathBuf,
+        /// Make the commit but push nothing.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// The `human-review` label (PR-004): a PR with a red attention tag or a
     /// cost change, from its diff, its description or the `cost` label,
@@ -534,6 +547,16 @@ fn run() -> Result<ExitCode> {
                 json,
             };
             if !gate::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Land { lease, dry_run } => {
+            let text = std::fs::read_to_string(&lease)
+                .with_context(|| format!("reading {}", lease.display()))?;
+            let lease: land::Lease = serde_json::from_str(&text).context("reading the lease")?;
+            let report = land::land(&root, &lease, dry_run)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if report.error.is_some() {
                 return Ok(ExitCode::FAILURE);
             }
         }

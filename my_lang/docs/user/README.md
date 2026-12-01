@@ -19,7 +19,7 @@ You need Rust, LLVM 18 and a C compiler (`cc`, which links the executables
 `my_lang build` writes).
 
 1. Install LLVM 18. On Debian or Ubuntu run
-   `sudo apt-get install llvm-18-dev libpolly-18-dev libzstd-dev`. On macOS
+   `sudo apt-get install llvm-18-dev libpolly-18-dev libzstd-dev zlib1g-dev`. On macOS
    run `brew install llvm@18`, then
    `export LLVM_SYS_181_PREFIX=$(brew --prefix llvm@18)`.
 2. Get the repository and install the command from the `my_lang` folder:

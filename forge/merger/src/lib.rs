@@ -705,25 +705,21 @@ mod glue {
                 }
                 return;
             }
-            // Forge decision 0007: the coordinator lands a lease itself,
-            // in a minute of its own so it has its own 50 subrequests.
-            if crate::land_glue::land_due(minute)
-                && crate::coord_glue::live(&env)
-                && crate::coord_glue::push_self(&env)
-            {
-                if let Err(e) = crate::land_glue::run(&env).await {
-                    console_log!("landing run failed: {e}");
-                }
-                return;
-            }
             if let Err(e) = crate::coord_glue::tick(&env).await {
                 console_log!("coordinator run failed: {e}");
             }
             return;
         }
-        // Live, only the gate job writes main: no merges and no rebases here.
+        // Live, only the gate writes main: no merges and no rebases here.
+        // Forge decision 0007: the coordinator lands leases itself, from
+        // its alarm as soon as one is ready; this cron is the backstop, with
+        // its own 50 subrequests, should an alarm be late or lost.
         if crate::coord_glue::live(&env) {
-            console_log!("merger: COORD_LIVE=1, the gate coordinator lands changes");
+            if crate::coord_glue::push_self(&env)
+                && let Err(e) = crate::land_glue::run(&crate::land_glue::Coord::Stub(&env)).await
+            {
+                console_log!("landing run failed: {e}");
+            }
             return;
         }
         if let Err(e) = run(&env).await {

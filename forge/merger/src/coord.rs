@@ -244,6 +244,12 @@ pub enum Next {
     Dispatch(Box<Lease>),
 }
 
+/// Whether the coordinator lands `lease` itself: live, pushing itself, and
+/// the lease is for it. Then an alarm lands it without waiting for a cron.
+pub fn lands_here(state: &State, lease: &Lease) -> bool {
+    !state.follow && state.push_self && lease.runner == SELF_RUNNER
+}
+
 impl State {
     pub fn read_failed(&mut self, forge: &str, now: i64) {
         let h = self.health.entry(forge.to_string()).or_default();
@@ -253,6 +259,22 @@ impl State {
 
     pub fn up(&self, forge: &str, now: i64) -> bool {
         self.health.get(forge).is_none_or(|h| h.up(now))
+    }
+
+    /// Heads a forge approved that no forge has seen green yet. The GitHub
+    /// read takes these first, so an approved change doesn't wait for the
+    /// rotation to reach its pull request.
+    #[must_use]
+    pub fn wanted(&self) -> Vec<String> {
+        self.queue
+            .iter()
+            .filter(|c| {
+                c.blocked.is_none()
+                    && c.seen.values().any(|s| s.verdict.is_ok())
+                    && !c.seen.values().any(|s| s.checks_ok)
+            })
+            .map(|c| c.head_sha.clone())
+            .collect()
     }
 
     /// Takes in one forge's read. Returns notes for the log.
@@ -679,6 +701,25 @@ pub fn rfc3339(ms: i64) -> String {
     )
 }
 
+/// The `n` items to read this run: those `first` picks, then the rest
+/// starting at a different one each run (`turn`), so every item is read.
+#[must_use]
+pub fn pick<T: Clone>(items: &[T], first: impl Fn(&T) -> bool, turn: usize, n: usize) -> Vec<T> {
+    let mut out: Vec<T> = items.iter().filter(|x| first(x)).take(n).cloned().collect();
+    let rest: Vec<&T> = items.iter().filter(|x| !first(x)).collect();
+    if !rest.is_empty() {
+        let start = turn % rest.len();
+        out.extend(
+            rest.iter()
+                .cycle()
+                .skip(start)
+                .take(n.saturating_sub(out.len()).min(rest.len()))
+                .map(|x| (*x).clone()),
+        );
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -883,6 +924,29 @@ mod tests {
     }
 
     #[test]
+    fn only_a_live_coordinator_pushing_itself_lands_by_alarm() {
+        let ready = |follow, push_self| {
+            let mut s = State {
+                follow,
+                push_self,
+                ..State::default()
+            };
+            s.observe(
+                snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+                T0,
+            );
+            s.observe(snap("github", "m0", vec![]), T0);
+            match s.next(T0) {
+                Next::Dispatch(l) => lands_here(&s, &l),
+                _ => false,
+            }
+        };
+        assert!(ready(false, true));
+        assert!(!ready(false, false), "a gate job's lease");
+        assert!(!ready(true, true), "the dry run");
+    }
+
+    #[test]
     fn a_change_the_first_build_refused_as_too_deep_is_retried() {
         let mut s = State::default();
         s.observe(
@@ -924,6 +988,38 @@ mod tests {
         let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
         assert_eq!(l.author_name, "jimhillr-agt");
         assert_eq!(l.author_email, "agt@example.com");
+    }
+
+    #[test]
+    fn approved_changes_without_green_checks_are_wanted() {
+        let mut s = State::default();
+        s.observe(
+            snap(
+                "gitlab",
+                "m0",
+                vec![
+                    seen("gitlab", "h1", true, false),
+                    seen("gitlab", "h2", false, false),
+                    seen("gitlab", "h3", true, true),
+                ],
+            ),
+            T0,
+        );
+        assert_eq!(s.wanted(), ["h1"]);
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", false, true)]),
+            T0,
+        );
+        assert!(s.wanted().is_empty());
+    }
+
+    #[test]
+    fn pick_reads_wanted_heads_first_then_rotates() {
+        let items = ["a", "b", "c", "d", "e", "f"];
+        let got = pick(&items, |x| *x == "e", 0, 3);
+        assert_eq!(got, ["e", "a", "b"]);
+        assert_eq!(pick(&items, |_| false, 2, 2), ["c", "d"]);
+        assert_eq!(pick(&items, |_| true, 0, 2), ["a", "b"]);
     }
 
     #[test]
