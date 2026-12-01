@@ -244,6 +244,12 @@ pub enum Next {
     Dispatch(Box<Lease>),
 }
 
+/// Whether the coordinator lands `lease` itself: live, pushing itself, and
+/// the lease is for it. Then an alarm lands it without waiting for a cron.
+pub fn lands_here(state: &State, lease: &Lease) -> bool {
+    !state.follow && state.push_self && lease.runner == SELF_RUNNER
+}
+
 impl State {
     pub fn read_failed(&mut self, forge: &str, now: i64) {
         let h = self.health.entry(forge.to_string()).or_default();
@@ -915,6 +921,29 @@ mod tests {
         let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
         assert_eq!((l.kind, l.head_sha.as_str()), (LeaseKind::Land, "h1"));
         assert_eq!(l.forges, ["github", "gitlab"]);
+    }
+
+    #[test]
+    fn only_a_live_coordinator_pushing_itself_lands_by_alarm() {
+        let ready = |follow, push_self| {
+            let mut s = State {
+                follow,
+                push_self,
+                ..State::default()
+            };
+            s.observe(
+                snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+                T0,
+            );
+            s.observe(snap("github", "m0", vec![]), T0);
+            match s.next(T0) {
+                Next::Dispatch(l) => lands_here(&s, &l),
+                _ => false,
+            }
+        };
+        assert!(ready(false, true));
+        assert!(!ready(false, false), "a gate job's lease");
+        assert!(!ready(true, true), "the dry run");
     }
 
     #[test]

@@ -711,11 +711,12 @@ mod glue {
             return;
         }
         // Live, only the gate writes main: no merges and no rebases here.
-        // Forge decision 0007: this cron, idle otherwise, is where the
-        // coordinator lands leases itself, with its own 50 subrequests.
+        // Forge decision 0007: the coordinator lands leases itself, from
+        // its alarm as soon as one is ready; this cron is the backstop, with
+        // its own 50 subrequests, should an alarm be late or lost.
         if crate::coord_glue::live(&env) {
             if crate::coord_glue::push_self(&env)
-                && let Err(e) = crate::land_glue::run(&env).await
+                && let Err(e) = crate::land_glue::run(&crate::land_glue::Coord::Stub(&env)).await
             {
                 console_log!("landing run failed: {e}");
             }
