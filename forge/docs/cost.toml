@@ -1,0 +1,16 @@
+# forge: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-11-29"
+summary = "GitLab Free CI plus one Cloudflare Worker (the merger, on a 2-minute cron, and the gate coordinator, a Durable Object on a 1-minute cron). $0 a month, plus compute-minute packs Jim buys when GitLab's 400 free minutes run out."
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The merger runs 720 times a day, each run at most 40 API calls (under 50 subrequests) and a few ms of CPU. The coordinator runs 1,440 times a day, each one forge read of at most 45 calls and one SQLite-backed Durable Object request (free on Workers Free): about 2,200 requests and 1,440 Durable Object requests a day against 100,000 each. Every fifth minute the coordinator cron runs the GitHub-to-GitLab bridge instead (at most about 30 calls and one write), and once COORD_PUSH is on another fifth runs the landing (about 7 calls, up to 11), so the totals stay the same. It uses 2 of the 3 budgeted cron triggers."
+[service.usage]
+workers = 1
+cron_triggers = 2
+
+[[service]]
+blip = "GitLab"
+plan = "free"
+why = "MR pipelines run the checks child pipeline and jimhillr-gate on GitLab's included runners: 400 compute minutes a month. Checks only run for projects an MR changes. Jim bought 1,000 extra minutes (about $10, one-time) on 2026-11-29."
