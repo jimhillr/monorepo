@@ -39,6 +39,8 @@ fn retry_after_upgrade(blocked: &str) -> bool {
     blocked.starts_with(OLD_TOO_DEEP)
         || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(LINES_NOTE))
 }
+/// How a stop from a gate job's split report starts.
+const SPLIT_STOP: &str = "gate job for lease ";
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
@@ -230,7 +232,8 @@ pub struct State {
     pub lease: Option<Lease>,
     #[serde(default)]
     pub next_lease: u64,
-    /// Why merges stopped. Only a person clears it.
+    /// Why merges stopped. Only a person clears it, except a split a gate
+    /// job reported that every forge has since healed.
     pub stopped: Option<String>,
     /// Phase 2's dry run: adopt a main someone else landed.
     #[serde(default)]
@@ -363,6 +366,7 @@ impl State {
         h.failures.clear();
         self.forge_main.insert(f.clone(), snap.main_sha.clone());
         notes.extend(self.check_main(&f, &snap.main_sha));
+        notes.extend(self.lift_healed_split());
         if self.main.as_deref() == Some(snap.main_sha.as_str()) {
             self.differs_since.remove(&f);
         } else {
@@ -450,6 +454,33 @@ impl State {
         );
         self.stopped = Some(why.clone());
         vec![why]
+    }
+
+    fn record_landed(&mut self, head: &str, sha: &str) {
+        self.queue.retain(|c| c.head_sha != head);
+        self.landed.push((head.to_string(), sha.to_string()));
+        if self.landed.len() > HISTORY {
+            let cut = self.landed.len() - HISTORY;
+            self.landed.drain(..cut);
+        }
+    }
+
+    /// Lifts a stop that a gate job's split report caused, once every forge
+    /// has since read main at the ledger's commit: the split was a stale
+    /// read, not a forge someone wrote by hand. Any other stop stays for a
+    /// person.
+    fn lift_healed_split(&mut self) -> Option<String> {
+        let why = self.stopped.as_deref()?;
+        let main = self.main.as_deref()?;
+        let healed = why.starts_with(SPLIT_STOP)
+            && self.forge_main.len() >= 2
+            && self.forge_main.values().all(|m| m == main);
+        if !healed {
+            return None;
+        }
+        let note = format!("stop lifted: every forge's main is {main} again ({why})");
+        self.stopped = None;
+        Some(note)
     }
 
     fn advance(&mut self, sha: &str) {
@@ -636,12 +667,16 @@ impl State {
         if let Some(why) = r.error.as_deref().filter(|e| e.starts_with("diverged")) {
             // A forge's main isn't a fast-forward from the ledger: never push
             // over it, stop and ask.
-            let why = format!("gate job for lease {}: {why}", lease.lease_id);
+            let why = format!("{SPLIT_STOP}{}: {why}", lease.lease_id);
             self.stopped = Some(why.clone());
             if let Some(sha) = &r.new_sha {
                 self.advance(sha);
                 for f in &r.forges {
                     self.forge_main.insert(f.clone(), sha.clone());
+                }
+                // It landed on at least one forge: never land it again.
+                if lease.kind == LeaseKind::Land {
+                    self.record_landed(&lease.head_sha, sha);
                 }
             }
             return Ok(vec![why]);
@@ -658,12 +693,7 @@ impl State {
         };
         if lease.kind == LeaseKind::Land {
             self.advance(&sha);
-            self.queue.retain(|c| c.head_sha != lease.head_sha);
-            self.landed.push((lease.head_sha.clone(), sha.clone()));
-            if self.landed.len() > HISTORY {
-                let cut = self.landed.len() - HISTORY;
-                self.landed.drain(..cut);
-            }
+            self.record_landed(&lease.head_sha, &sha);
         }
         for f in &r.forges {
             self.forge_main.insert(f.clone(), sha.clone());
@@ -1177,6 +1207,27 @@ mod tests {
         .expect("parses");
         s.report(r).expect("reported");
         assert_eq!(s.main.as_deref(), Some("m1"));
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+        // It landed on github, so it's recorded and never leased again.
+        assert!(s.landed.iter().any(|(h, m)| h == "h1" && m == "m1"));
+        assert!(s.queue.iter().all(|c| c.head_sha != "h1"));
+        // GitLab still behind keeps the stop; once it reads m1 too, the
+        // split was only a stale read and the stop lifts.
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+        let notes = s.observe(snap("gitlab", "m1", vec![]), T0);
+        assert!(notes.iter().any(|n| n.starts_with("stop lifted")));
+        assert!(!matches!(s.next(T0), Next::Stopped(_)));
+    }
+
+    #[test]
+    fn a_stop_for_a_hand_written_main_stays_for_a_person() {
+        let mut s = State::default();
+        s.observe(snap("github", "m0", vec![]), T0);
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.observe(snap("github", "x9", vec![]), T0);
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+        s.observe(snap("github", "m0", vec![]), T0);
         assert!(matches!(s.next(T0), Next::Stopped(_)));
     }
 
