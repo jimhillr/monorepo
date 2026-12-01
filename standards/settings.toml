@@ -49,7 +49,7 @@ every = "30d"
 id = "github-main-ruleset"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default"
-expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked."
+expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked. Its only bypass is Deploy keys (for the gitlab-mirror key), and only while the GitLab push mirror runs."
 why = "Without it anyone, agents included, can push straight to main."
 every = "90d"
 
@@ -108,6 +108,14 @@ where = "jimhillr/monorepo > Settings > Secrets and variables > Actions"
 expect = "The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repo secrets exist, and no copy of the keystore is in the repo or anywhere public."
 why = "nightly-downloads.yml signs controlled_chaos's Android APK with them; a lost key means testers must reinstall, a leaked one lets anyone sign over our app."
 every = "180d"
+
+[[setting]]
+id = "gitlab-github-deploy-mirror"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/monorepo > Settings > Repository > Mirroring repositories, and jimhillr/monorepo > Settings > Deploy keys"
+expect = "While GitLab is the primary forge, one push mirror of protected branches to ssh://git@github.com/jimhillr/monorepo.git shows a recent successful update, and GitHub has exactly one deploy key, gitlab-mirror, with write access. Once GitHub is the primary again or the deploy service is live, both are gone (standards/docs/runbooks/gitlab-to-github-deploy-mirror.md)."
+why = "The mirror is how GitLab merges reach GitHub main, where push-main.yml deploys them; a stale key with write access to main must not outlive it."
+every = "90d"
 
 # Cloudflare.
 
