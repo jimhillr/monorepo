@@ -39,6 +39,13 @@ main, etc..." Epic `Land safety`, in order:
 4. [Checks after landing](issues/land-safety-post-land-checks.md): a red
    main stops landings, and the data tunes the limits.
 
+## Aspirational: CI independent of any forge
+
+Jim, 2026-11-30: "our long term vision should just include running ci in
+such a way that it's independent of forge." Runners we control run the same
+jobs for a change on either forge and post results to both
+([issue](issues/forge-independent-ci.md)). Not scheduled.
+
 ## Ten-year hosting path (decision 0002)
 
 | Years | Hosting | Trigger to move on |
