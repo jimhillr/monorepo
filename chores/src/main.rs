@@ -218,9 +218,11 @@ enum Command {
     },
     /// The weekly resource sweep: sort what `resources.sh sweep` listed as
     /// live into claimed, kept, retired, temporary or orphan against the
-    /// claims and standards/resources.toml, and print the report. Exits 1
-    /// on an orphan, a keep past its review date or a retired resource
-    /// still live after delete_after (standards/docs/resources.md).
+    /// claims and standards/resources.toml, add the infra-as-code findings
+    /// (unmanaged and drift), and print the report. Exits 1 on an orphan, a
+    /// keep past its review date, a retired resource still live after
+    /// `delete_after`, or an infra-as-code finding for a kind in `[iac] managed`
+    /// (standards/docs/resources.md).
     Sweep {
         /// The live resources as JSON, from `resources.sh sweep`.
         #[arg(long)]
@@ -601,7 +603,7 @@ fn run() -> Result<ExitCode> {
                 std::fs::write(&path, serde_json::to_string_pretty(&report)?)?;
             }
             print!("{}", sweep::render(&report));
-            if report.failures().next().is_some() {
+            if report.failed() {
                 return Ok(ExitCode::FAILURE);
             }
         }

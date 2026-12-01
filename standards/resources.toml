@@ -28,6 +28,29 @@
 # delete_after = "2026-12-04"
 # deleted = ""
 
+# Which kinds must be defined in IaC (a wrangler.toml or an infra stack in
+# infra/out/), and which are exempt with a reason ("Infrastructure as code"
+# in standards/docs/resources.md). A wanted resource no IaC defines is an
+# `unmanaged` finding: an error for a kind in `managed`, else a warning.
+# Onboarding a kind to IaC adds it to `managed` in the same PR.
+[iac]
+managed = []
+
+[[iac.exempt]]
+kind = "branch"
+why = "Git branches are made by pushes and deleted by the retire workflow; there is nothing to define."
+review = "2027-05-28"
+
+[[iac.exempt]]
+kind = "cache"
+why = "Actions caches are made by workflow runs and expire on their own."
+review = "2027-05-28"
+
+[[iac.exempt]]
+kind = "release"
+why = "Nightly releases are made and replaced by nightly-downloads.yml, which is their definition."
+review = "2027-05-28"
+
 [[retired]]
 kind = "pages"
 name = "jimhillr-pane"
