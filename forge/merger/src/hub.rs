@@ -79,9 +79,29 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether some check run on the commit hasn't finished yet, so green may
+/// still come. No runs at all means nothing is coming.
+pub fn checks_running(runs: &Value) -> bool {
+    runs.get("check_runs")
+        .and_then(Value::as_array)
+        .is_some_and(|l| l.iter().any(|r| s(r, "status") != Some("completed")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn running_means_some_check_has_not_finished() {
+        assert!(!checks_running(
+            &json!({"total_count": 0, "check_runs": []})
+        ));
+        assert!(!checks_running(&json!("Not Found")));
+        let done = json!({"name": "a", "status": "completed", "conclusion": "failure"});
+        let going = json!({"name": "b", "status": "in_progress"});
+        assert!(!checks_running(&json!({"check_runs": [done.clone()]})));
+        assert!(checks_running(&json!({"check_runs": [done, going]})));
+    }
     use serde_json::json;
 
     const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
