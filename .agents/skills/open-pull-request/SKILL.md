@@ -26,6 +26,11 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    to `standards/resources.toml` in the same PR, and list in `## Details`
    the inbound references outside the repo (Auth0 URLs, DNS records,
    PostHog hosts, shared links) that must go before it is deleted.
+6. Run `chores mr-budget` before opening a new GitLab MR. It counts today's
+   (UTC) agent MRs against `[budgets] gitlab_prs_per_day` and exits 1 at
+   the limit: then don't open one. Wait for 00:00 UTC or add the work to an
+   open MR. Pass `--lift <link>` only with a link to Jim's own message
+   lifting the limit.
 
 ## Open it as a draft
 
@@ -67,6 +72,15 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- pr-body \
 Pass the attribution and footer exactly as your platform's instructions
 give them, and leave out the flags it doesn't ask for. Your judgment is
 only the words. Send the printed body as the PR description.
+
+Push the branch to both forges with `chores creds push`, then open the
+GitHub draft with `chores creds pr --title "<title>" --body-file
+/tmp/pr-body.md` (Dev commands in `AGENTS.md`). The free GitHub Actions
+checks run on it, and the merger accepts a green GitHub `Pull Request CI`
+on the same head commit in place of a GitLab pipeline, so GitLab CI
+minutes aren't spent (`creds push` sends GitLab `-o ci.skip`) (Jim, 2026-11-29: "get GitHub working"). Until the
+gate merges on GitHub too, open the GitLab merge request with the same
+body as well: that is where Jim approves.
 
 The **Attention** section comes from `chores badges --base origin/main`
 (commit first so the diff is complete): 🔴 `must-requirement-changed`,

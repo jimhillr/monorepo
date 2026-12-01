@@ -2,9 +2,17 @@
 
 Repo-wide decisions, one per file: the context, what was decided, and what
 follows from it. Records are numbered and never rewritten. A later record can
-supersede an earlier one. Decisions that belong to one project live in that
-project's own `docs/decisions/` folder (for example
-[bear_down](../../../bear_down/docs/decisions/README.md)).
+supersede an earlier one.
+
+**New decisions go in the project that owns them**, in its own
+`docs/decisions/` folder, numbered within that project from `0001` and cited
+with its name ("deploy 0001"). Don't add them to this table. This log takes a
+new number only for a truly repo-wide standard
+([plan](../plans/2026-11-docs-in-their-domains.md)). Every project with a
+`docs/decisions/` folder has its own log there, for example
+[bear_down](../../../bear_down/docs/decisions/README.md),
+[deploy](../../../deploy/docs/decisions/) and
+[forge](../../../forge/docs/decisions/).
 
 Earlier repo-wide decisions about the move to mise are listed in
 [../mise.md](../mise.md#decisions).
