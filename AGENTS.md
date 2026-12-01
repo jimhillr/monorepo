@@ -174,6 +174,15 @@ repo, rather than in any one agent tool's settings.
   no new findings in files you touch (QUAL-503). Scripts stay Rust-only:
   add no new `.sh` files, and port existing ones into `chores` commands
   over time (QUAL-404).
+- **No Python, everything in Rust (Jim, 2026-11-29).** "Our repo should
+  not include any python. Everything should be rust." All code is Rust
+  unless [standards/docs/README.md](standards/docs/README.md#languages)
+  lists an exception (TypeScript for VS Code extensions, config, docs).
+  Read that list before writing code in any other language. Add no Python file
+  and no inline Python in CI YAML or shell; write it in Rust (a `chores`
+  command or the project's admin CLI). The files left to port are listed
+  in `standards/python-files.toml`, which only shrinks, and the audit fails
+  any other `.py` file (QUAL-408).
 - **Admin CLIs, built once (Jim, 2026-11-28).** "Rust scripts can
   sometimes run slow due to build times, so it's okay if we make a admin
   cli for a project so it can be built once and reused many times." A
