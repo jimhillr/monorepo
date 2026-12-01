@@ -761,22 +761,29 @@ pub fn rfc3339(ms: i64) -> String {
     )
 }
 
-/// The `n` items to read this run: those `first` picks, then the rest
-/// starting at a different one each run (`turn`), so every item is read.
+/// The `n` items to read this run: those `first` picks, then the rest,
+/// each group taken in turns of `n` from a different place each run
+/// (`turn`), so every item is read and a long group can't starve the one
+/// behind it. A turn moves a whole window on: with 85 open pull requests
+/// and 5 reads a run, each is read every 17 runs, not every 85.
 #[must_use]
 pub fn pick<T: Clone>(items: &[T], first: impl Fn(&T) -> bool, turn: usize, n: usize) -> Vec<T> {
-    let mut out: Vec<T> = items.iter().filter(|x| first(x)).take(n).cloned().collect();
-    let rest: Vec<&T> = items.iter().filter(|x| !first(x)).collect();
-    if !rest.is_empty() {
-        let start = turn % rest.len();
-        out.extend(
-            rest.iter()
-                .cycle()
-                .skip(start)
-                .take(n.saturating_sub(out.len()).min(rest.len()))
-                .map(|x| (*x).clone()),
-        );
+    fn window<T: Clone>(group: &[&T], turn: usize, n: usize) -> Vec<T> {
+        if group.is_empty() || n == 0 {
+            return vec![];
+        }
+        let start = turn.wrapping_mul(n) % group.len();
+        group
+            .iter()
+            .cycle()
+            .skip(start)
+            .take(n.min(group.len()))
+            .map(|x| (*x).clone())
+            .collect()
     }
+    let (top, rest): (Vec<&T>, Vec<&T>) = items.iter().partition(|x| first(x));
+    let mut out = window(&top, turn, n);
+    out.extend(window(&rest, turn, n - out.len()));
     out
 }
 
@@ -1117,8 +1124,14 @@ mod tests {
         let items = ["a", "b", "c", "d", "e", "f"];
         let got = pick(&items, |x| *x == "e", 0, 3);
         assert_eq!(got, ["e", "a", "b"]);
-        assert_eq!(pick(&items, |_| false, 2, 2), ["c", "d"]);
+        // Each turn moves a whole window: turns 0, 1, 2 read every item.
+        assert_eq!(pick(&items, |_| false, 0, 2), ["a", "b"]);
+        assert_eq!(pick(&items, |_| false, 1, 2), ["c", "d"]);
+        assert_eq!(pick(&items, |_| false, 2, 2), ["e", "f"]);
+        // More first items than reads: they rotate too, so none starves.
         assert_eq!(pick(&items, |_| true, 0, 2), ["a", "b"]);
+        assert_eq!(pick(&items, |_| true, 1, 2), ["c", "d"]);
+        assert_eq!(pick(&items, |x| *x != "f", 1, 4), ["e", "a", "b", "c"]);
     }
 
     #[test]

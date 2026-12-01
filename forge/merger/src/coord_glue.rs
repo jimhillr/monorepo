@@ -524,7 +524,13 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
             .and_then(Value::as_str)
             .is_some_and(|h| wanted.iter().any(|w| w == h))
     };
-    for p in coord::pick(&pulls, first, minute / 2, READ_PER_RUN) {
+    // Drafts never land, so reads go to the pull requests that can.
+    let ready: Vec<Value> = pulls
+        .iter()
+        .filter(|p| !p.get("draft").and_then(Value::as_bool).unwrap_or(false))
+        .cloned()
+        .collect();
+    for p in coord::pick(&ready, first, minute / 2, READ_PER_RUN) {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
         match github_change(&mut hub, &mut policy, &mut collaborators, &p).await {
             Ok(c) => changes.push(c),
