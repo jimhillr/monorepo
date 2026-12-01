@@ -249,7 +249,15 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
         .refusal()
         .unwrap_or_else(|| format!("{} not in the report", u.name));
     let lower = why.to_ascii_lowercase();
-    if lower.contains("missing") || lower.contains("connectivity") || lower.contains("bad object") {
+    // A forge that checks objects as it unpacks (GitLab) dies in
+    // index-pack when the pack names a blob it lacks, such as a GitHub-only
+    // branch's new files: "unpack index-pack abnormal exit". Sending the
+    // missing objects is the cure; a pack still refused after that fails.
+    if lower.contains("missing")
+        || lower.contains("connectivity")
+        || lower.contains("bad object")
+        || lower.contains("index-pack")
+    {
         Outcome::Missing(why)
     } else if [
         "fetch first",
@@ -579,7 +587,7 @@ mod tests {
                     "unpack index-pack abnormal exit\n",
                     "ng refs/heads/main unpacker error\n",
                 ],
-                "failed",
+                "missing",
             ),
             (
                 vec![
