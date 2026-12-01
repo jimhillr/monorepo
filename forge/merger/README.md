@@ -151,9 +151,11 @@ per-forge `outcomes`, are ignored.
 ### The coordinator lands it itself (forge decision 0007)
 
 With `COORD_LIVE` and `COORD_PUSH` both `"1"`, no gate job is needed: the
-coordinator takes each lease itself (runner `coordinator`) on the minute
-cron every fifth minute (`minute % 5 == 4`), with its own 50 subrequests.
-For a landing it:
+coordinator takes leases itself (runner `coordinator`) on the every-2-minutes
+cron, which the old merger no longer uses once live, with its own 50
+subrequests. A run lands up to 3 leases one after another while a
+worst-case lease (24 subrequests) still fits, so a failed lease doesn't
+cost the next one a run. For a landing it:
 
 1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
    forge that has them, and checks the lease's main is the head or an
