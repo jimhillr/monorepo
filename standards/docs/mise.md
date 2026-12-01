@@ -74,6 +74,10 @@ deploy shows on its commit and in the repo's Deployments list, and the job
 summary lists the production URL, the URL of that exact deployment and the
 commit. Smoke tests and PR comments read the same `DEPLOY_URL`.
 
+Every deploy also puts `/version.json` (project, commit, deploy time, CI
+run) on the live app, and the job then checks that the live file names the
+deployed commit ([deploy/AGENTS.md](../../deploy/AGENTS.md)).
+
 A Cloudflare Pages project is named `jimhillr-<project>`, so its
 `DEPLOY_URL` is `https://jimhillr-<project>.pages.dev` (see "Cloudflare
 Pages projects" in [naming.md](naming.md)). If Cloudflare still gives

@@ -56,10 +56,17 @@ run = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --
 
 [deploy]
 description = "Deploy the Worker, creating it only within the free tier Workers budget"
-run = [
-  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" worker",
-  "wrangler deploy",
-]
+run = '''
+bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
+# version.json: what is live, for agents debugging it (deploy/AGENTS.md).
+root=$(git rev-parse --show-toplevel)
+project=$(realpath --relative-to="$root" .)
+commit=$(git rev-parse HEAD)
+deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
+# The Worker answers GET /version.json from these vars.
+wrangler deploy --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+'''
 
 [evals]
 description = "Turn the reports ci saved into eval results (standards/docs/evals.md)"

@@ -6,7 +6,8 @@
 #       Static checks on the repo, no credentials. Run by `mise run //:audit`.
 #         RES-001  A resource claimed on the base but not on the head (a
 #                  wrangler.toml `name` changed, a binding or project was
-#                  removed, a game left the release list) has a [[retired]]
+#                  removed, a game left the release list, an infra stack
+#                  stopped defining a resource) has a [[retired]]
 #                  or [[keep]] entry in standards/resources.toml. Runs only
 #                  with a base: RESOURCES_BASE, else AFFECTED_BASE (PR CI's
 #                  audit sets it; the pre-push hook sets RESOURCES_BASE).
@@ -19,11 +20,14 @@
 #                  the step saying why (review decks keep 90 days).
 #         RES-004  Entries in standards/resources.toml are well formed: known
 #                  kind, the required fields, dates as YYYY-MM-DD, and
-#                  delete_after at least 7 days after retired.
+#                  delete_after at least 7 days after retired. The [iac]
+#                  table names only kinds the sweep lists, and no kind is
+#                  both managed and exempt.
 #
 #   resources.sh claims [REF]
 #       Every claimed resource, one `kind<TAB>name` per line, from the
-#       working tree or from the git REF.
+#       working tree or from the git REF: wrangler.toml files, release tags
+#       and the infra stacks' infra/out/<stack>/main.tf.json.
 #
 #   resources.sh new-entries BASE
 #       The [[keep]] and [[retired]] entries the working tree adds compared
@@ -38,11 +42,15 @@
 #       Cloudflare token (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID), and
 #       branches, releases and Actions caches with GH_TOKEN (GITHUB_REPOSITORY
 #       names the repo). A kind a token can't read is listed as unlisted, a
-#       warning, not a failure. Then `chores sweep` sorts each resource into
-#       claimed, kept, retired, temporary or orphan and writes report.md
-#       (also to the run summary) and report.json. Exit 1 on an orphan, a
-#       keep past its review date or a retired resource still live after
-#       delete_after. It never changes anything.
+#       warning, not a failure. It also reads each stack's result in the
+#       newest finished Infra Drift run. Then `chores sweep` sorts each
+#       resource into claimed, kept, retired, temporary or orphan, adds the
+#       IaC findings (unmanaged: wanted but not defined in IaC; drift: a
+#       stack's live settings differ from it), and writes report.md (also to
+#       the run summary) and report.json. Exit 1 on an orphan, a keep past
+#       its review date, a retired resource still live after delete_after,
+#       or an IaC finding for a kind in `[iac] managed`. It never changes
+#       anything.
 #
 # RESOURCES_ROOT runs the checks in another repo (the tests use fixtures).
 set -euo pipefail
@@ -58,13 +66,31 @@ cd "$root"
 # regular expressions except workflow YAML (RES-003), which needs only lines.
 py() {
   RES_CMD="$1" RES_REF="${2:-}" python3 -I - <<'EOF'
-import datetime, os, re, subprocess, sys, tomllib
+import datetime, json, os, re, subprocess, sys, tomllib
 
 cmd = os.environ["RES_CMD"]
 ref = os.environ.get("RES_REF", "")
 RESOURCES = "standards/resources.toml"
 KINDS = {"pages", "worker", "d1", "kv", "queue", "r2", "cron", "dns",
          "auth0-url", "branch", "release"}
+# Kinds the sweep lists live, which `[iac] managed` and `[[iac.exempt]]` name.
+SWEEP_KINDS = {"pages", "worker", "d1", "kv", "queue", "cron", "dns", "branch",
+               "release", "cache"}
+# OpenTofu resource types of the infra stacks (infra/out/<stack>/main.tf.json)
+# that define a kind the sweep lists, with the attribute that holds its live
+# name. Any other resource type is claimed as `<type>` by its address name,
+# so removing it still needs a [[retired]] entry (RES-001).
+IAC_TYPES = {
+    "cloudflare_pages_project": ("pages", "name"),
+    "cloudflare_workers_script": ("worker", "script_name"),
+    "cloudflare_d1_database": ("d1", "name"),
+    "cloudflare_workers_kv_namespace": ("kv", "title"),
+    "cloudflare_queue": ("queue", "queue_name"),
+    "cloudflare_r2_bucket": ("r2", "name"),
+    "cloudflare_dns_record": ("dns", "name"),
+}
+IAC_OUT = re.compile(r"^infra/out/[^/]+/main\.tf\.json$")
+IAC_PREFIXES = ("cloudflare_", "github_", "auth0_")
 errors = 0
 
 
@@ -131,6 +157,8 @@ def claims(at):
                         out.add(("queue", e["queue"]))
             for c in w.get("triggers", {}).get("crons", []):
                 out.add(("cron", f"{name}/{c}"))
+        elif IAC_OUT.match(p):
+            out |= iac_claims(p, at)
         elif base == "mise.toml":
             tag = load(p, at).get("env", {}).get("RELEASE_TAG")
             if isinstance(tag, str) and tag:
@@ -138,9 +166,32 @@ def claims(at):
     return out
 
 
+def iac_claims(path, at):
+    """(kind, name) of every resource an infra stack defines."""
+    try:
+        tf = json.loads(read(path, at))
+    except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError) as e:
+        print(f"warning[RES-001] {path}{' at ' + at if at else ''} is not valid JSON: {e}")
+        return set()
+    out = set()
+    for rtype, by_name in (tf.get("resource") or {}).items():
+        if not isinstance(by_name, dict):
+            continue
+        for key, body in by_name.items():
+            kind, attr = IAC_TYPES.get(rtype, (rtype, None))
+            name = body.get(attr) if attr and isinstance(body, dict) else None
+            out.add((kind, name if isinstance(name, str) and name else key))
+    return out
+
+
 def entries(at):
     data = load(RESOURCES, at)
     return {s: [e for e in data.get(s, []) if isinstance(e, dict)] for s in ("keep", "retired")}
+
+
+def iac_table(at):
+    t = load(RESOURCES, at).get("iac", {})
+    return t if isinstance(t, dict) else {}
 
 
 if cmd == "claims":
@@ -181,8 +232,11 @@ def date(e, field, where, required=True):
 for s, es in ents.items():
     for i, e in enumerate(es):
         where = f"{RESOURCES} [[{s}]] #{i + 1} ({e.get('name', '?')})"
-        if e.get("kind") not in KINDS:
-            err("RES-004", f"{where}: `kind` must be one of {', '.join(sorted(KINDS))}")
+        kind = e.get("kind")
+        iac_kind = s == "retired" and isinstance(kind, str) and kind.startswith(IAC_PREFIXES)
+        if kind not in KINDS and not iac_kind:
+            err("RES-004", f"{where}: `kind` must be one of {', '.join(sorted(KINDS))}"
+                + (", or an infra resource type such as `github_repository_ruleset`" if s == "retired" else ""))
         needed = ["kind", "name", "why"] + (["review"] if s == "keep" else ["retired", "delete_after"])
         for f in needed:
             if not e.get(f):
@@ -198,6 +252,27 @@ for s, es in ents.items():
             urls = e.get("url", [])
             if not isinstance(urls, (str, list)):
                 err("RES-004", f"{where}: `url` must be a string or a list of strings")
+
+# RES-004: the [iac] table names sweep kinds, each managed or exempt, not both.
+iac = iac_table("")
+managed = iac.get("managed", [])
+if not isinstance(managed, list) or not all(isinstance(k, str) for k in managed):
+    err("RES-004", f"{RESOURCES} [iac]: `managed` must be a list of kinds")
+    managed = []
+for k in managed:
+    if k not in SWEEP_KINDS:
+        err("RES-004", f"{RESOURCES} [iac] managed: `{k}` is not a kind the sweep lists ({', '.join(sorted(SWEEP_KINDS))})")
+exempt = [e for e in iac.get("exempt", []) if isinstance(e, dict)]
+for i, e in enumerate(exempt):
+    where = f"{RESOURCES} [[iac.exempt]] #{i + 1} ({e.get('kind', '?')})"
+    if e.get("kind") not in SWEEP_KINDS:
+        err("RES-004", f"{where}: `kind` must be one of {', '.join(sorted(SWEEP_KINDS))}")
+    for f in ("kind", "why", "review"):
+        if not e.get(f):
+            err("RES-004", f"{where}: missing `{f}`")
+    date(e, "review", where)
+    if e.get("kind") in managed:
+        err("RES-004", f"{where}: `{e.get('kind')}` is also in `managed`; a kind is managed or exempt, not both")
 
 # RES-001: a dropped claim needs an entry.
 if ref:
@@ -432,7 +507,26 @@ sweep() {
     fi
   fi
 
-  jq -s --slurpfile u "$unl" '{unlisted: $u, resources: .}' "$res" >"$out/live.json"
+  # Drift: the newest finished Infra Drift run (decision 0007), one row per
+  # stack, so the sweep reports it instead of checking again. That workflow
+  # runs half an hour after the sweep, so this is the previous week's run.
+  local drift="$out/drift.jsonl"
+  : >"$drift"
+  if [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null; then
+    local run_id
+    if run_id=$(gh api "repos/$repo/actions/workflows/infra-drift.yml/runs?status=completed&per_page=1"           --jq '.workflow_runs[0].id // empty' 2>/dev/null) && [ -n "$run_id" ]; then
+      gh api --paginate "repos/$repo/actions/runs/$run_id/jobs?per_page=100"         --jq '.jobs[] | select(.name | startswith("drift (")) |
+              {stack: (.name | ltrimstr("drift (") | rtrimstr(")")), conclusion: (.conclusion // ""),
+               url: .html_url, date: ((.completed_at // "") | .[0:10])}' >>"$drift" 2>/dev/null ||
+        unlisted drift "GH_TOKEN can't read the Infra Drift run's jobs"
+    else
+      unlisted drift "no finished Infra Drift run to read"
+    fi
+  else
+    unlisted drift "GH_TOKEN isn't set"
+  fi
+
+  jq -s --slurpfile u "$unl" --slurpfile d "$drift" '{unlisted: $u, drift: $d, resources: .}' "$res" >"$out/live.json"
   py claims "" >"$out/claims.tsv"
   local status=0
   cargo run --quiet --manifest-path "$chores" -- --root "$root" sweep \

@@ -164,6 +164,9 @@ source holds the full rule. Terms are in alphabetical order.
   docs live in its own folder. Review domains (decision 0019) and the
   "domains of concern" a product passes a promotion gate in are this same
   sense.
+- **List:** every domain, its owner and whether pane shows a scorecard
+  for it are in [jimhillr/docs/concepts.md](../../jimhillr/docs/concepts.md),
+  generated from the `Domain` enum (jimhillr decision 0001).
 - **Not:** a DNS name. Always write **DNS domain** (or hostname) for
   something like `jimhillr.com`, as in "a promoted product gets its own
   DNS domain". Not a plane or a kind either: the deploy domain is a
@@ -516,6 +519,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** the approved vendor list alone; a vendor outside it needs Jim's
   sign-off in a decision record.
 - **Source:** [tech-radar.md](tech-radar.md).
+
+## Technology
+
+- **Means:** the fourth facet, beside plane, kind and domain: what a project
+  (or a part of one) is built on and where it runs. Its values are the
+  tech radar blips, all of them, detected from the project's files into a
+  generated `docs/technology.json`. Domain rules say which technologies
+  they apply to, which makes a domain by technology matrix.
+- **Not:** a domain (a Worker's security is still the risk domain's call),
+  a reviewer role, a "tier" or a "platform".
+- **Source:** Jim, 2026-11-29; [decision 0037](decisions/0037-technology-facet.md).
 
 ## Threat
 
