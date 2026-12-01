@@ -14,6 +14,10 @@ new number only for a truly repo-wide standard
 [deploy](../../../deploy/docs/decisions/) and
 [forge](../../../forge/docs/decisions/).
 
+Every new record has a `## Cost at scale` section: the decision's cost as
+implemented across all current projects, and at 5x and 100x as many
+(Jim, 2026-11-28; ["Cost at scale"](../cost.md#cost-at-scale-plans-and-decisions)).
+
 Earlier repo-wide decisions about the move to mise are listed in
 [../mise.md](../mise.md#decisions).
 
