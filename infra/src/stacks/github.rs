@@ -5,7 +5,10 @@
 //! and every setting the provider would otherwise default is written out with
 //! today's value. Code security (secret scanning with push protection,
 //! Dependabot alerts and security updates) and a `CI` ruleset that requires
-//! the `CI result` check on `main` are what it adds.
+//! the `CI result` check on `main` are what it adds. Once the `jimhillr-gate`
+//! GitHub App exists ([`GATE_APP_ID`]), a `Gate` ruleset also requires the
+//! `jimhillr/gate` status from that App, with no approval count of its own:
+//! the gate counts approvals by review domain (forge decisions 0001 and 0005).
 //!
 //! Every change here is a credential change (decision 0010), so it applies
 //! only in `infra-credentials`, after Jim approves the run. Plans read with a
@@ -27,7 +30,8 @@ use crate::tfschema::github::{
     BuildRepository_SecurityAndAnalysis_SecretScanningPushProtection,
     BuildRepositoryDependabotSecurityUpdates, BuildRepositoryRuleset,
     BuildRepositoryRuleset_Conditions, BuildRepositoryRuleset_Conditions_RefName,
-    BuildRepositoryRuleset_Rules, BuildRepositoryRuleset_Rules_RequiredStatusChecks,
+    BuildRepositoryRuleset_Rules, BuildRepositoryRuleset_Rules_PullRequest,
+    BuildRepositoryRuleset_Rules_RequiredStatusChecks,
     BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck,
     BuildRepositoryVulnerabilityAlerts,
 };
@@ -60,12 +64,26 @@ pub const REQUIRED_CHECKS: [&str; 1] = ["CI result"];
 /// The GitHub Actions app's ID, so only a check from Actions counts.
 pub const GITHUB_ACTIONS_APP_ID: f64 = 15368.0;
 
+/// The merge gate's status (forge decision 0001, point 2).
+pub const GATE_CHECK: &str = "jimhillr/gate";
+
+/// The `jimhillr-gate` GitHub App's ID (forge decision 0005), so only the
+/// gate's own status counts and nobody else can post a green one. It isn't
+/// a secret. `None` until Jim makes the App
+/// (`forge/docs/issues/human/github-apps.md`): the `Gate` ruleset is
+/// synthesized only once it is set, so no ruleset ever trusts a guessed ID.
+pub const GATE_APP_ID: Option<f64> = None;
+
 fn enabled<T>(build: impl FnOnce(PrimField<String>) -> T) -> Vec<T> {
     vec![build("enabled".into())]
 }
 
 /// Synthesize the stack.
 pub fn synth() -> anyhow::Result<Synth> {
+    synth_with(GATE_APP_ID)
+}
+
+fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
     let mut stack = BuildStack {}.build();
     stack.set_command("tofu");
     BuildProviderGithub {}.build(&mut stack).set_owner(OWNER);
@@ -184,7 +202,65 @@ pub fn synth() -> anyhow::Result<Synth> {
     .ignore_changes_to_attr("bypass_actors")
     .set_prevent_destroy(true);
 
+    if let Some(app_id) = gate_app_id {
+        gate_ruleset(&mut stack, app_id);
+    }
+
     synth.finish(&stack)
+}
+
+/// Main requires the gate's `jimhillr/gate` status, posted by the
+/// `jimhillr-gate` App, and a pull request with no approval count of its
+/// own: approvals are the gate's job, by review domain (`reviewers.toml`).
+/// Force pushes and deleting main are blocked. The gate lands each change
+/// as one squashed commit it pushes itself, which needs the gate App on the
+/// bypass lists; those stay Jim's to set by hand (IAC-005).
+fn gate_ruleset(stack: &mut terrars::Stack, app_id: f64) {
+    let gate = BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck {
+        context: GATE_CHECK.into(),
+    }
+    .build()
+    .set_integration_id(app_id);
+    let status_checks = BuildRepositoryRuleset_Rules_RequiredStatusChecks {}
+        .build()
+        .set_strict_required_status_checks_policy(false)
+        .set_required_check(vec![gate]);
+    let pull_request = BuildRepositoryRuleset_Rules_PullRequest {}
+        .build()
+        .set_required_approving_review_count(0.0)
+        .set_dismiss_stale_reviews_on_push(true)
+        .set_require_code_owner_review(false)
+        .set_require_last_push_approval(false)
+        .set_required_review_thread_resolution(false)
+        .set_allowed_merge_methods(vec![PrimField::from("squash".to_string())]);
+    let ref_name = BuildRepositoryRuleset_Conditions_RefName {
+        exclude: Vec::<PrimField<String>>::new().into(),
+        include: vec![PrimField::from("~DEFAULT_BRANCH")].into(),
+    }
+    .build();
+    BuildRepositoryRuleset {
+        tf_id: "gate".into(),
+        enforcement: "active".into(),
+        name: "Gate".into(),
+        repository: REPOSITORY.into(),
+        target: "branch".into(),
+    }
+    .build(stack)
+    .set_conditions(vec![
+        BuildRepositoryRuleset_Conditions {}
+            .build()
+            .set_ref_name(vec![ref_name]),
+    ])
+    .set_rules(vec![
+        BuildRepositoryRuleset_Rules {}
+            .build()
+            .set_required_status_checks(vec![status_checks])
+            .set_pull_request(vec![pull_request])
+            .set_non_fast_forward(true)
+            .set_deletion(true),
+    ])
+    .ignore_changes_to_attr("bypass_actors")
+    .set_prevent_destroy(true);
 }
 
 #[cfg(test)]
@@ -333,6 +409,50 @@ mod tests {
             synth.json["provider"]["github"],
             json!([{ "owner": "jimhillr" }])
         );
+        Ok(())
+    }
+
+    #[test]
+    fn no_gate_ruleset_until_the_gate_app_exists() -> anyhow::Result<()> {
+        assert_eq!(
+            GATE_APP_ID, None,
+            "set with the App's real ID, in its own MR"
+        );
+        let synth = synth()?;
+        assert!(synth.json["resource"]["github_repository_ruleset"]["gate"].is_null());
+        Ok(())
+    }
+
+    #[test]
+    fn the_gate_ruleset_trusts_only_the_gate_app_and_counts_no_approvals() -> anyhow::Result<()> {
+        let synth = synth_with(Some(424_242.0))?;
+        let ruleset = &synth.json["resource"]["github_repository_ruleset"]["gate"];
+        assert_eq!(ruleset["name"], "Gate");
+        assert_eq!(ruleset["enforcement"], "active");
+        assert_eq!(
+            ruleset["conditions"][0]["ref_name"][0]["include"],
+            json!(["~DEFAULT_BRANCH"])
+        );
+        let rules = &ruleset["rules"][0];
+        assert_eq!(
+            rules["required_status_checks"][0]["required_check"],
+            json!([{ "context": "jimhillr/gate", "integration_id": 424_242.0 }])
+        );
+        let pr = &rules["pull_request"][0];
+        assert_eq!(pr["required_approving_review_count"], 0.0);
+        assert_eq!(pr["dismiss_stale_reviews_on_push"], true);
+        assert_eq!(pr["allowed_merge_methods"], json!(["squash"]));
+        assert_eq!(rules["non_fast_forward"], true);
+        assert_eq!(rules["deletion"], true);
+        assert!(
+            ruleset["bypass_actors"].is_null(),
+            "bypass stays Jim's (IAC-005)"
+        );
+        assert_eq!(
+            ruleset["lifecycle"]["ignore_changes"],
+            json!(["bypass_actors"])
+        );
+        assert_eq!(ruleset["lifecycle"]["prevent_destroy"], true);
         Ok(())
     }
 }

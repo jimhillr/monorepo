@@ -6,14 +6,14 @@ The cost check: it holds each project's cost analysis
 (`<project>/docs/cost.toml`) to the budgets in the tech radar and the free
 limits in `standards/radar/limits.toml`, so a PR that could change what the
 repo costs is caught before it merges. The format and rules are in
-[standards/docs/cost.md](../standards/docs/cost.md); the design and phases
-are in the [cost check plan](../standards/docs/plans/2026-11-cost-check.md).
+[docs/cost.md](docs/cost.md); the design and phases
+are in the [cost check plan](docs/plans/2026-11-cost-check.md).
 
 ## Crates
 
 | Crate | Job |
 | --- | --- |
-| `model` (`cost_model`) | Serde types for `docs/cost.toml`, `limits.toml`, `detectors.toml` and the radar's vendor blips; the rules (COST-001 to COST-010), the detectors, the PR summary, the renewals list, and the financial ledger and runway ([money.md](../standards/docs/money.md)) as pure functions. No I/O, so pane and the eval engine can use the same rules and money maths. |
+| `model` (`cost_model`) | Serde types for `docs/cost.toml`, `limits.toml`, `detectors.toml` and the radar's vendor blips; the rules (COST-001 to COST-010), the detectors, the PR summary, the renewals list, and the financial ledger and runway ([money.md](docs/money.md)) as pure functions. No I/O, so pane and the eval engine can use the same rules and money maths. |
 | `cli` (`cost_cli`) | The `cost` binary. It reads files through git (tracked files only), and at a commit through one `git cat-file --batch`. |
 
 ## Commands

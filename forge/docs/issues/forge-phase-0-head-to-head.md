@@ -1,8 +1,13 @@
-# Phase 0: Diffinery vs Forgejo-on-Flux head to head
+---
+added: 2026-11-28
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "forge / Phase 0"
+order: 0
+---
 
-- Epic: forge
-- Phase: 0
-- Priority: high
+# Phase 0: Diffinery vs Forgejo-on-Flux head to head
 
 Run both candidates in sandboxes, with no production secrets:
 - Forgejo, a runner and cloudflared on FluxCloud;
