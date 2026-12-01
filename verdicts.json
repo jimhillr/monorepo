@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T15:26:51.482733666Z",
+  "generated_at": "2026-12-01T15:59:15.297301829Z",
   "coverage": {
     "projects": 32,
     "projects_with_requirements": 13,
@@ -136,7 +136,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-01 04:19:06.207620576 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-01 15:54:01.971871425 UTC"
           ]
         }
       ]
@@ -302,7 +302,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-01 12:42:56.732675838 UTC"
+            "home-page-live failed in cd at 2026-12-01 15:46:45.830635067 UTC"
           ]
         },
         {
@@ -900,7 +900,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-12-01 15:25:30.290259796 UTC"
+            "snapshot-reviews-live failed in cd at 2026-12-01 15:45:12.628959417 UTC"
           ]
         },
         {
@@ -1109,7 +1109,7 @@
           "verdict": "at-risk",
           "reasons": [
             "first-session-judged has no judge results yet",
-            "home-page-live failed 3 of its last 7 cd runs"
+            "home-page-live failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1118,7 +1118,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed 3 of its last 7 cd runs",
+            "app-loads-live failed 4 of its last 7 cd runs",
             "demonstrations-judged has no judge results yet"
           ]
         },
@@ -1129,7 +1129,7 @@
           "verdict": "at-risk",
           "reasons": [
             "tracing-judged has no judge results yet",
-            "tracing-page-live failed 3 of its last 7 cd runs"
+            "tracing-page-live failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1138,7 +1138,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed 3 of its last 7 cd runs"
+            "capital-level-live failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1147,7 +1147,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed 3 of its last 7 cd runs",
+            "home-page-live-for-progress failed 4 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
         },
@@ -1157,7 +1157,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed 3 of its last 7 cd runs"
+            "connects-only-to-itself-live failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1166,9 +1166,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed 3 of its last 7 cd runs",
-            "manifest-live failed 3 of its last 7 cd runs",
-            "no-zoom-live failed 3 of its last 7 cd runs"
+            "home-screen-icon-live failed 4 of its last 7 cd runs",
+            "manifest-live failed 4 of its last 7 cd runs",
+            "no-zoom-live failed 4 of its last 7 cd runs"
           ]
         },
         {
