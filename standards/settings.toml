@@ -378,3 +378,11 @@ where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gat
 expect = "The jimhillr-gate App has exactly one private key, made within the last 365 days, the Worker secret GITHUB_GATE_APP_KEY holds it, and the App has only Contents write, Pull requests write, Commit statuses write, Checks read and Metadata read."
 why = "The forge merger reads GitHub pull requests and checks with it, comments on and closes the ones that landed, and mints the one-hour token the gate job pushes main with, so a leaked key could write main."
 every = "365d"
+
+[[setting]]
+id = "rotate-gitlab-gate-push-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
+expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
+why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
+every = "365d"
