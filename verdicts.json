@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T12:35:29.847889050Z",
+  "generated_at": "2026-12-01T12:50:15.302277972Z",
   "coverage": {
     "projects": 32,
     "projects_with_requirements": 13,
@@ -300,9 +300,9 @@
           "requirement": "CAHO-003",
           "title": "Anyone can sign in from any page",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "setting auth0-cahokia-app has never been checked"
+            "home-page-live failed in cd at 2026-12-01 12:36:48.964010594 UTC"
           ]
         },
         {
@@ -900,7 +900,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-12-01 12:34:28.093761785 UTC"
+            "snapshot-reviews-live failed in cd at 2026-12-01 12:39:27.383944805 UTC"
           ]
         },
         {
