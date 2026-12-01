@@ -55,6 +55,7 @@ state").
 | `RAPIDAPI_KEY` (homer) | Jim's shell, not GitHub | Jim, [rapidapi-zillow.md](runbooks/rapidapi-zillow.md) | 365 days | settings check `rotate-rapidapi-key` |
 | `POSTHOG_PERSONAL_API_KEY` | repository, once made | Jim, [posthog-sign-up.md](runbooks/posthog-sign-up.md) | 180 days | settings check, added in the PR that first uses it |
 | `POSTHOG_BILLING_READ_KEY` | `infra`, once made | Jim, [posthog-sign-up.md](runbooks/posthog-sign-up.md) | 180 days | settings check `rotate-posthog-billing-read-key` |
+| `GATE_READ_TOKEN` (GitLab `forge-gate-read`: Reporter, `read_api` only) | GitLab `jim.hill.r/forge-sandbox` CI/CD variables, masked | Jim, [forge-ci-gate-job.md](../../forge/docs/issues/human/forge-ci-gate-job.md); set a 365-day expiry | 365 days | settings check `rotate-forge-gate-read-token` |
 | `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
 | `GITLAB_GATE_PUSH_TOKEN` (GitLab token `gate-land` of the `jimhillr-gate` service account, write_repository) | GitHub environment `gate` | Jim, [gate-land.md](../../forge/docs/runbooks/gate-land.md); it expires after 365 days | 365 days | settings check `rotate-gitlab-gate-push-token` |
 
