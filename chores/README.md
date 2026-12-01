@@ -35,6 +35,11 @@ c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so
 c creds token github.com      # a token on stdout, for API calls only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
 
+# Before opening a GitLab MR: today's (UTC) agent MRs against the budget in
+# standards/reviewers.toml. Exit 1 at the limit; --lift takes a link to
+# Jim's message lifting it.
+c mr-budget
+
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an
 # attention tag is unknown, or a summary is over its word limit).
