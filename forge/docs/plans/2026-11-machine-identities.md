@@ -23,6 +23,8 @@ The commit addresses are on `jimhillr.com`, which we own, so they stay ours whic
 
 ### 2.1 GitHub: three Apps
 
+**Name for now:** the agent App is `jimhillr-agt-app`, made by Jim on 2026-11-29, because GitHub App names share a namespace with user names and the suspended `jimhillr-agt` user still holds that one. Rename the App to `jimhillr-agt` once GitHub lifts the suspension and the user is deleted. Nothing checks the App's slug: the broker uses its App ID, and git authorship stays `jimhillr-agt <agt@jimhillr.com>`.
+
 Owned by Jim's personal account `jimhillr`, private, installed on `jimhillr/monorepo` only.
 
 | App | Repository permissions | Events |

@@ -14,6 +14,10 @@ new number only for a truly repo-wide standard
 [deploy](../../../deploy/docs/decisions/) and
 [forge](../../../forge/docs/decisions/).
 
+Every new record has a `## Cost at scale` section: the decision's cost as
+implemented across all current projects, and at 5x and 100x as many
+(Jim, 2026-11-28; ["Cost at scale"](../cost.md#cost-at-scale-plans-and-decisions)).
+
 Earlier repo-wide decisions about the move to mise are listed in
 [../mise.md](../mise.md#decisions).
 
@@ -40,6 +44,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0019](0019-review-roles.md) | Review roles: who may approve what, as a matrix of domains (cost, threat, requirements, credentials...) and project tiers, in one file | Accepted |
 | [0020](0020-user-feedback-and-support.md) | User feedback, support and in-app user guides as platform libraries: each product its own endpoint, data and inbox | Accepted |
 | [0021](0021-tenant-scoped-product-data.md) | Product runtime data in one shared D1 database, in tenant-scoped tables with per-tenant budgets and a one-command move out | Accepted |
+| [0022](0022-project-metadata-and-product-docs.md) | Project metadata in one file per project, and a mission, vision and roadmaps in every product | Accepted |
 | [0025](0025-review-deck-demo-videos.md) | Narrated, captioned demo videos in the review decks, recorded from a script with Playwright, Kokoro and ffmpeg | Proposed |
 | [0027](0027-one-jimhillr-account.md) | One jimhillr account: every product signs in to one shared Auth0 user pool, branded jimhillr | Accepted |
 | [0028](0028-web-checks.md) | Check SEO, agent readiness and web performance with Lighthouse CI on the runner's Chrome, a Rust site check and real-user Core Web Vitals | Proposed |

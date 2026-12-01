@@ -1,0 +1,3 @@
+[project]
+name = "jimhillr_model"
+description = "The dev plane's shared vocabulary as Rust types, reused by chores, pane and the forge gate."
