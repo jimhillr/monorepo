@@ -457,7 +457,13 @@ impl State {
         let (head, author_name, author_email, date, message) = match c {
             Some(c) => {
                 let at = rfc3339(c.ready_since.unwrap_or(now));
-                let first = c.seen.values().next();
+                // A forge that read the change without its commit (GitHub,
+                // when the approval is on GitLab) leaves the author empty.
+                let first = c
+                    .seen
+                    .values()
+                    .find(|s| !s.author_name.is_empty())
+                    .or_else(|| c.seen.values().next());
                 (
                     c.head_sha.clone(),
                     first.map(|s| s.author_name.clone()).unwrap_or_default(),
@@ -899,6 +905,25 @@ mod tests {
             T0 + 120,
         );
         assert_eq!(s.queue[0].blocked.as_deref(), Some("conflict"));
+    }
+
+    #[test]
+    fn the_author_comes_from_the_forge_that_read_the_commit() {
+        let mut s = State {
+            push_self: true,
+            ..State::default()
+        };
+        let mut hub = seen("github", "h1", false, true);
+        hub.author_name = String::new();
+        hub.author_email = String::new();
+        s.observe(snap("github", "m0", vec![hub]), T0);
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, false)]),
+            T0,
+        );
+        let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
+        assert_eq!(l.author_name, "jimhillr-agt");
+        assert_eq!(l.author_email, "agt@example.com");
     }
 
     #[test]
