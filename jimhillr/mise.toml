@@ -6,6 +6,8 @@
 # affected-by: ../standards/tasks
 # affected-by: ../mise.toml
 # affected-by: ../AGENTS.md
+# model checks its enums against these:
+# affected-by: ../standards/reviewers.toml
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
