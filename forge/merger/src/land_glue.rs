@@ -372,8 +372,9 @@ async fn swap(
             Merged::Done { root, new } => return Ok(Ok((hex(&root), new))),
             Merged::Conflict(path) => {
                 return Ok(Err(format!(
-                    "this branch and main both changed {path} since {} (the same lines, or a file that can't be merged by lines): update the branch onto main",
-                    &mb[..8]
+                    "this branch and main both changed {path} since {} {}: update the branch onto main",
+                    &mb[..8],
+                    crate::coord::LINES_NOTE
                 )));
             }
             Merged::Need { trees, blobs: want } => {

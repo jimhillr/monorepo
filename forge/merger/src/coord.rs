@@ -28,6 +28,17 @@ pub const RUNNERS: [&str; 2] = ["github", "gitlab"];
 pub const SELF_RUNNER: &str = "coordinator";
 /// How the first live build refused a branch behind main (see `observe`).
 const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
+/// Builds before line merge refused any file both sides changed, with this
+/// prefix and without [`LINES_NOTE`]; those changes get one more try.
+const OLD_FILE_CONFLICT: &str = "this branch and main both changed ";
+/// What a refusal says once line merge is live.
+pub const LINES_NOTE: &str = "(the same lines, or a file that can't be merged by lines)";
+
+/// Whether a refusal came from an older build that a newer one may pass.
+fn retry_after_upgrade(blocked: &str) -> bool {
+    blocked.starts_with(OLD_TOO_DEEP)
+        || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(LINES_NOTE))
+}
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
@@ -290,16 +301,18 @@ impl State {
                 self.closing.push(item);
             }
         }
-        // Retry changes blocked by the first live build, which refused every
-        // branch behind main as "more than 100 commits from main" instead of
-        // merging trees (2026-12-01). Remove once no state carries it.
+        // Retry changes refused by older builds (2026-12-01): the first live
+        // build refused every branch behind main as "more than 100 commits
+        // from main" instead of merging trees, and builds before line merge
+        // refused any file both sides changed. Remove once no state carries
+        // them.
         for c in &mut self.queue {
-            if c.blocked
-                .as_deref()
-                .is_some_and(|b| b.starts_with(OLD_TOO_DEEP))
-            {
+            if c.blocked.as_deref().is_some_and(retry_after_upgrade) {
                 c.blocked = None;
-                notes.push(format!("{} unblocked: retrying the tree merge", c.head_sha));
+                notes.push(format!(
+                    "{} unblocked: retrying with the newer merge",
+                    c.head_sha
+                ));
             }
         }
         let f = snap.forge.clone();
@@ -962,6 +975,21 @@ mod tests {
         assert!(s.queue[0].blocked.is_none());
         assert!(s.queue[0].ready());
         assert!(notes.iter().any(|n| n.contains("unblocked")));
+        // So does a file conflict from before line merge, once.
+        s.queue[0].blocked = Some("this branch and main both changed a.md since m0: update".into());
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 90,
+        );
+        assert!(s.queue[0].blocked.is_none());
+        // A line merge's own refusal stays.
+        let lines = format!("this branch and main both changed a.md since m0 {LINES_NOTE}: update");
+        s.queue[0].blocked = Some(lines.clone());
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 100,
+        );
+        assert_eq!(s.queue[0].blocked.as_deref(), Some(lines.as_str()));
         // Other refusals stay until the head changes.
         s.queue[0].blocked = Some("conflict".into());
         s.observe(
