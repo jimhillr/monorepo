@@ -41,7 +41,7 @@ fn now_ms() -> i64 {
     worker::Date::now().as_millis() as i64
 }
 
-#[durable_object(fetch)]
+#[durable_object(alarm)]
 pub struct Coordinator {
     state: State,
     env: Env,
@@ -55,6 +55,45 @@ impl DurableObject for Coordinator {
     /// Internal only: reached through the `COORDINATOR` binding, never the
     /// public Worker route.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
+        let body: Option<Value> = if req.method() == Method::Post {
+            Some(req.json().await?)
+        } else {
+            None
+        };
+        match self.handle(req.method(), &req.path(), body).await? {
+            Some(v) => Response::from_json(&v),
+            None => Response::error("not found", 404),
+        }
+    }
+
+    /// Continuous landing: an alarm is set whenever a lease for the
+    /// coordinator is ready (see [`Self::handle`]), and each alarm is a
+    /// fresh invocation with its own 50 subrequests, so landings follow
+    /// one another without waiting for a cron. Errors are logged, not
+    /// returned, so a failing forge isn't retried by the alarm's own
+    /// backoff on top of the lease's.
+    async fn alarm(&self) -> Result<Response> {
+        if let Err(e) = crate::land_glue::run(&crate::land_glue::Coord::Here(self)).await {
+            console_log!("landing alarm failed: {e}");
+        }
+        Response::ok("landed")
+    }
+}
+
+impl Coordinator {
+    pub(crate) fn env(&self) -> &Env {
+        &self.env
+    }
+
+    /// One coordinator call: `None` for an unknown route. After any call
+    /// that leaves a lease ready for the coordinator itself, it makes sure
+    /// an alarm will land it right away.
+    pub(crate) async fn handle(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Option<Value>> {
         let storage = self.state.storage();
         let mut st: coord::State = match storage.get::<String>(KEY).await? {
             Some(t) => serde_json::from_str(&t).map_err(err)?,
@@ -68,37 +107,38 @@ impl DurableObject for Coordinator {
         st.follow = !live(&self.env);
         st.push_self = live(&self.env) && push_self(&self.env);
         let now = now_ms();
-        let path = req.path();
         let mut notes: Vec<String> = vec![];
         let mut out = json!({});
-        match (req.method(), path.as_str()) {
-            (Method::Get, "/state") => return Response::from_json(&st),
+        let v = body.unwrap_or(Value::Null);
+        // A failed landing waits for the cron to retry, so a forge that
+        // keeps refusing can't chain alarms back to back.
+        let mut failed = false;
+        match (method, path) {
+            (Method::Get, "/state") => return Ok(Some(serde_json::to_value(&st).map_err(err)?)),
             (Method::Post, "/observe") => {
-                let snap: Snapshot = req.json().await?;
+                let snap: Snapshot = serde_json::from_value(v).map_err(err)?;
                 notes.extend(st.observe(snap, now));
             }
-            (Method::Post, "/failed") => {
-                let v: Value = req.json().await?;
-                st.read_failed(s(&v, "forge"), now);
-            }
-            (Method::Post, "/lease") => {
-                let v: Value = req.json().await?;
-                match st.hand_out(s(&v, "runner"), now) {
-                    Ok(l) => {
-                        notes.push(format!(
-                            "lease {} ({:?} {} onto {}) to {}",
-                            l.lease_id, l.kind, l.head_sha, l.main_sha, l.runner
-                        ));
-                        out["lease"] = serde_json::to_value(&l).map_err(err)?;
-                    }
-                    Err(why) => out["why"] = why.into(),
+            (Method::Post, "/failed") => st.read_failed(s(&v, "forge"), now),
+            (Method::Post, "/lease") => match st.hand_out(s(&v, "runner"), now) {
+                Ok(l) => {
+                    notes.push(format!(
+                        "lease {} ({:?} {} onto {}) to {}",
+                        l.lease_id, l.kind, l.head_sha, l.main_sha, l.runner
+                    ));
+                    out["lease"] = serde_json::to_value(&l).map_err(err)?;
                 }
-            }
+                Err(why) => out["why"] = why.into(),
+            },
             (Method::Post, "/report") => {
-                let r: coord::Report = req.json().await?;
+                let r: coord::Report = serde_json::from_value(v).map_err(err)?;
+                failed = r.error.is_some();
                 match st.report(r) {
                     Ok(n) => notes.extend(n),
-                    Err(why) => out["refused"] = why.into(),
+                    Err(why) => {
+                        failed = true;
+                        out["refused"] = why.into();
+                    }
                 }
             }
             (Method::Get, "/wanted") => {
@@ -107,35 +147,44 @@ impl DurableObject for Coordinator {
             (Method::Get, "/closing") => {
                 out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
             }
-            (Method::Post, "/closed") => {
-                let v: Value = req.json().await?;
-                st.closed(s(&v, "forge"), s(&v, "reference"));
-            }
-            _ => return Response::error("not found", 404),
+            (Method::Post, "/closed") => st.closed(s(&v, "forge"), s(&v, "reference")),
+            _ => return Ok(None),
         }
+        let mut wake = false;
         match st.next(now) {
             Next::Wait(why) => notes.push(format!("wait: {why}")),
             Next::Stopped(why) => notes.push(format!("stopped: {why}")),
-            // A gate job takes it with POST /v1/lease (only when live).
-            Next::Dispatch(l) => notes.push(format!(
-                "{}lease {} is ready ({:?} {} onto {}) for {} to push to {}",
-                if st.follow { "dry run: " } else { "" },
-                l.lease_id,
-                l.kind,
-                l.head_sha,
-                l.main_sha,
-                l.runner,
-                l.forges.join(", ")
-            )),
+            // Landed by this object's alarm when push_self, else taken by
+            // a gate job with POST /v1/lease (only when live).
+            Next::Dispatch(l) => {
+                wake = coord::lands_here(&st, &l) && !failed;
+                notes.push(format!(
+                    "{}lease {} is ready ({:?} {} onto {}) for {} to push to {}",
+                    if st.follow { "dry run: " } else { "" },
+                    l.lease_id,
+                    l.kind,
+                    l.head_sha,
+                    l.main_sha,
+                    l.runner,
+                    l.forges.join(", ")
+                ));
+            }
         }
         storage
             .put(KEY, serde_json::to_string(&st).map_err(err)?)
             .await?;
+        // An alarm that is running counts as unset, so a report from inside
+        // the landing alarm schedules the next one: landings chain while
+        // the queue has work, and stop when it's empty.
+        if wake && storage.get_alarm().await?.is_none() {
+            storage.set_alarm(0).await?;
+            notes.push("alarm set to land it now".into());
+        }
         for n in &notes {
             console_log!("coordinator: {n}");
         }
         out["notes"] = notes.into();
-        Response::from_json(&out)
+        Ok(Some(out))
     }
 }
 
