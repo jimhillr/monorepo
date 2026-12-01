@@ -1,0 +1,9 @@
+# forge/ci/gate: rust project, the jimhillr-gate CI job (forge decision 0004).
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
+
+[task_config]
+includes = ["../../../standards/tasks/rust.toml"]

@@ -10,6 +10,8 @@ use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 /// The repository the agent's tokens are limited to.
 pub const OWNER: &str = "jimhillr";
 pub const REPO: &str = "monorepo";
+/// The monorepo on GitLab, URL-encoded for the API.
+pub const GITLAB_PROJECT: &str = "jim.hill.r%2Fmonorepo";
 
 /// The key as PKCS#8 DER, which WebCrypto imports. GitHub downloads PKCS#1
 /// (`BEGIN RSA PRIVATE KEY`), which is wrapped; PKCS#8 passes through.

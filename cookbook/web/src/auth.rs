@@ -42,6 +42,17 @@ fn format_auth_error(err: &AuthError) -> String {
 #[cfg(target_arch = "wasm32")]
 pub fn render_auth_section() -> Element {
     let auth = use_context::<Resource<Result<WebAuthProvider, AuthError>>>();
+
+    // After a sign-in redirect the app loads at `/`; put the user back on the
+    // page they clicked Login from.
+    use_effect(move || {
+        if let Some(Ok(provider)) = &*auth.read()
+            && let Some(route) = provider.return_to().and_then(crate::return_route)
+        {
+            navigator().replace(route);
+        }
+    });
+
     let auth_state = auth.read();
 
     match &*auth_state {
