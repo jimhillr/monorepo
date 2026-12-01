@@ -7,6 +7,7 @@
 mod badges;
 mod conflict_markers;
 mod creds;
+mod forge;
 mod gate;
 mod issues;
 mod land;
@@ -315,6 +316,12 @@ enum Command {
         /// The `added` date, YYYY-MM-DD. Defaults to today (UTC).
         #[arg(long)]
         date: Option<String>,
+    },
+    /// Open, update, comment on and read MRs on GitHub and GitLab, under
+    /// the write budgets (forge plan 2026-11-machine-identities.md).
+    Forge {
+        #[command(subcommand)]
+        command: forge::Command,
     },
     /// Write a task only a person can do, issues/human/<slug>.md, with the
     /// three sections the audit needs, and start its runbook from
@@ -675,6 +682,11 @@ fn run() -> Result<ExitCode> {
                 },
             )?;
             println!("wrote {path}");
+        }
+        Command::Forge { command } => {
+            if !forge::run(&root, command)? {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::NewHumanTask {
             slug,
