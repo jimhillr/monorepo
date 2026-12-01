@@ -9,6 +9,7 @@ mod conflict_markers;
 mod creds;
 mod gate;
 mod issues;
+mod mr_budget;
 mod new_issue;
 mod next_task;
 mod pr_body;
@@ -232,6 +233,15 @@ enum Command {
     /// or evals.toml. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     EvalsCheck,
+    /// Check the day's new-MR budget before opening a GitLab merge request:
+    /// counts today's (UTC) agent MRs on GitLab against `[budgets]
+    /// gitlab_prs_per_day` in standards/reviewers.toml. Exits 1 at the limit.
+    MrBudget {
+        /// Jim lifted the limit: a link to his message. Lets one more
+        /// through and prints the link.
+        #[arg(long)]
+        lift: Option<String>,
+    },
     /// The threat check (THR-*, standards/docs/security.md): run the threat
     /// project's `threat check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
@@ -577,6 +587,11 @@ fn run() -> Result<ExitCode> {
                 print!("{}", conflict_markers::render(&findings));
             }
             if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::MrBudget { lift } => {
+            if !mr_budget::run(&root, lift.as_deref())? {
                 return Ok(ExitCode::FAILURE);
             }
         }

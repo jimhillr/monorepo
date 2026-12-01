@@ -1,0 +1,98 @@
+# 0006. Build CI tools once, and compile only the code an MR changes
+
+- Status: Accepted (Jim, 2026-11-29 18:41 UTC, on a decision card: "Accept, plus sha256 pin file on main")
+- Date: 2026-11-29
+- Deciders: Jim
+- Asked for by: Jim, 2026-11-29 15:04 UTC: "We should try hard not to build rust in our CI. We may need to reconsider not having an artifact solution." Then 18:38 UTC: "In a parallel forge situation, with GitHub or gitlab should be fully independent of each other. The discussion about rust builds was we shouldn't be rebuilding rust unless it's actually the change being ci'ed. Standard scripts and ci operations in a rust cli should be pre built once and reused every run. The goal is to optimize our ci pipeline not just move it somewhere cheaper."
+
+## Context
+
+A GitLab merge request pipeline (`forge/ci/gitlab/checks.yml`) spends most of its minutes compiling Rust that the MR didn't change and installing tools that never change:
+
+1. **The audit tools are rebuilt on every MR.** The `audit` job installs rustup, then `cargo run` builds `chores`, `threat_cli` and `cost_cli` from source, and the audit scripts build `evals` and `royalty` the same way. The gate crate (`forge/ci/gate`, MR !68) would add another. Most MRs touch none of them.
+2. **Every job installs its tools from scratch.** Each job runs `apt-get`, the mise installer and `mise install` (and rustup for Rust projects) before it does any work.
+3. **Each affected project's `mise run ci` rebuilds its dependencies.** Its cache is keyed by job name rather than by `Cargo.lock`, so a cold or evicted cache compiles every dependency again. The project's own crates are the change, so compiling and testing those is the job. Recompiling unchanged dependencies is not.
+
+GitLab Free gives 400 CI minutes a month. The cost actor estimated about 450 a day at 30 MRs a day, so we can't afford this waste.
+
+Each forge must be fully independent (Jim, 18:38 UTC). GitLab CI can't wait on GitHub Actions, a GitHub build or a store that one of them publishes, and the reverse holds too. The same goes for Forgejo once it is added.
+
+## Decision (recommended)
+
+1. **Compile only the code an MR changes.** Per-MR CI keeps running `mise run ci` on each forge's own runner, only for the projects the MR changes (`affected --changed-only`, as today). Nothing else in the pipeline compiles Rust.
+2. **The shared Rust CLIs are prebuilt once per change and reused on every run.** That covers `chores`, `threat`, `cost`, `evals`, `royalty` and the gate. A tool is rebuilt only when its source tree on main changes. Its version key is the git tree SHA of its source paths plus `Cargo.lock` on main. Binaries are static `x86_64-unknown-linux-musl` builds made with `--locked`, so they run on any runner and in agent sessions.
+3. **A prebuilt CI image per forge.** The same build makes `jimhillr-ci`, an image with Ubuntu 24.04, the pinned mise and its tools, the stable Rust toolchain with clippy and rustfmt, and the prebuilt CLIs on `PATH`. Every job starts from it, so no job runs `apt-get`, the mise installer or rustup. It is rebuilt only when `mise.toml`, the toolchain pin or a tool changes.
+4. **Each forge builds and stores its own copy.** This keeps the forges independent:
+   - **GitLab:** a separate project, `jim.hill.r/jimhillr-tools`. Its pipeline checks out monorepo main, builds the changed tools, and publishes them to its own Generic Package Registry and its image to its own Container Registry. The merger Worker triggers it after each merge that touches a tool path, and a daily schedule catches a missed trigger. It runs in the tools project, so the frozen bootstrap doesn't change and Jim pastes nothing.
+   - **GitHub:** a `jimhillr/jimhillr-tools` repository with the same job, publishing to its own Releases and to GHCR, triggered by the push to main.
+   - **Forgejo (later):** the same job and its own package registry.
+
+   No forge reads another forge's store. One Rust command, `chores tools build`, builds and publishes for all three, so the build is defined once.
+5. **An MR can't swap a tool.** Only the tools project's protected main pipeline holds the token that writes its registry (a protected CI variable on GitLab, a `tools` environment limited to main on GitHub). Monorepo MR pipelines can read the registry but never write it, so the MR's own code, its tests and `build.rs` included, can't publish a binary.
+6. **Every binary is pinned by sha256 in a file on main** (Jim, 2026-11-29). `forge/ci/tools.lock` lists, for each tool and the CI image, its version key, its sha256 and the build run on each forge. CI runs only a binary whose sha256 matches that file on main, so a binary nobody reviewed never runs.
+   - Builds are reproducible (musl, `--locked`, `--remap-path-prefix`, a fixed `SOURCE_DATE_EPOCH`), so GitLab's and GitHub's independent builds of one key must produce the same sha256. A mismatch is treated as tampering: neither forge's build is pinned, and an issue file is opened.
+   - After a tool change merges, `chores tools pin` opens one MR that updates `tools.lock` once both forges have built it. It batches every tool that changed since the last pin, so there is at most one pin MR a day, and it counts against the 30 a day budget.
+   - A pin MR that changes only `tools.lock`, where both forges' hashes agree, is low-impact. `jimhillr-reviewer` may approve it under its written rules (decision 0014). Any other pin MR goes to Jim.
+7. **CI picks the version from main, never from the MR.** A job reads `forge/ci/tools.lock` from the target branch (`origin/main`) and fetches those builds from its own forge's registry. An MR that changes a tool is CI'd as that tool's own project (point 1). It becomes the shared tool only once it merges and is rebuilt, the same rule `checks.yml` follows (decision 0004). Until a new pin merges, CI keeps using the last pinned version. It never falls back to compiling.
+8. **Dependencies build once per lock file.** Each project's `ci` job caches `target/` and the cargo registry under a key made of the project, its `Cargo.lock` hash and the toolchain version. Dependencies then compile only when the lock file or toolchain changes, and a normal MR rebuilds only its own crates. Cache changes are part of `checks.yml`, so they are normal MRs.
+9. **Agent sessions use the same binaries.** Skills and hooks fetch a tool when the local tree matches main instead of running `cargo run --manifest-path`, which also speeds up sessions (AGENTS.md "Admin CLIs").
+10. **Rust only.** The only non-Rust step is the one line of CI YAML that fetches `chores` itself (`curl` plus `sha256sum`). Everything else is a `chores` subcommand, with no new `.sh` or Python files (QUAL-404, Jim 2026-11-29).
+
+## Measured (2026-11-29, MRs !74 and !63)
+
+Each pipeline took about 4 minutes of wall time and about 7 to 8 job-minutes. The child `ci` job waited for the whole `audit` job to finish, because that job also wrote the child pipeline.
+
+| Job | Time | Where it goes |
+| --- | --- | --- |
+| `audit` | 138 to 148 s | ~11 s runner start, ~12 s clone, 25 s cache download and unzip, 21 s `apt-get`, 44 s audit (tools already cached, nothing compiled), 27 s cache upload |
+| `ci <project>` (after audit) | 65 to 107 s | ~22 s start and clone, 14 s cache restore, ~20 s `apt-get`, the project's own checks, 12 s cache upload |
+| gitleaks, osv, deps, semgrep | 22 to 53 s each, in parallel | mostly runner start, clone and `apt-get` |
+
+So about half of every job is setup and moving the cache, and the project jobs start 2.5 minutes late.
+
+
+These are estimates from the current job layout, to be measured once phase 1 lands.
+
+| Step, per MR pipeline | Today | After |
+| --- | --- | --- |
+| Job setup (apt, mise, rustup) | ~1 to 2 min per job | Image pull, ~15 s |
+| Audit tools | ~3 to 5 min, built from source | Fetched in seconds |
+| Changed projects' `ci` | Full dependency build on a cache miss | Only the project's own crates |
+| Typical 3-project MR | ~15 min | ~4 min |
+
+## Alternatives considered
+
+- **Move the builds to one cheaper place** (GitHub Actions on the mirror, or one Cloudflare store that all forges read). That is the first draft of this decision, and Jim rejected it: it moves the cost instead of removing it, and it ties every forge to one forge or store.
+- **No pin file, trusting the write-protected registry alone.** That saves the pin MR. Jim chose the pin file so that every binary CI runs has a reviewed record on main.
+- **Publish from the monorepo's own pipeline with `CI_JOB_TOKEN`.** MR pipelines get that token too, so an MR's tests could publish a binary under main's key before it merges. A separate project with a protected token closes that hole.
+- **sccache with a shared remote cache.** It needs a store that every forge writes, which breaks independence, and it still compiles on a miss. The `Cargo.lock`-keyed cache in point 7 gets most of the gain.
+
+## Cost at scale
+
+Storage: about 6 tools x 20 builds x ~10 MB, plus 2 image versions at ~1.5 GB, so about 4 GB on each forge. GitLab Free allows 10 GiB per namespace. A cleanup policy keeps the last 20 tool builds and 2 images. GitHub is free for public repositories.
+
+| Scale | Money | Free-tier use |
+| --- | --- | --- |
+| Now (27 projects, 30 MRs/day) | $0 | Tool builds ~5 min per tool change, a few a day. MR pipelines ~4 min x 30 = ~120 min/day on GitLab, down from ~450 but still over 400 a month. |
+| 5x (135 projects, 150 MRs/day) | $0 for tools and storage | ~600 min/day on GitLab, so the CI minutes budget, not this design, decides. |
+| 100x (2,700 projects, 3,000 MRs/day) | Storage grows with tools, not projects, so it stays ~4 GB | Minutes grow with MRs. Only own runners (decision 0002's Flux direction) keep that $0. |
+
+Claude Code build effort: about 3 sessions (tools project and `chores tools`, CI image, `checks.yml` switch and cache keys).
+
+This design cuts minutes per MR roughly by a factor of four. It doesn't make GitLab's 400 free minutes a month enough at 30 MRs a day. That gap needs its own decision (more minutes, fewer GitLab MRs, or an own runner), with cost options for Jim.
+
+## Downsides
+
+- Two new projects (`jimhillr-tools` on GitLab and GitHub) to keep working. If one is broken, its forge keeps using the last published tools and logs that it did, so MRs aren't blocked.
+- The protected publish token is a credential, so it falls under decision 0010's second approval and gets a row in `secret-rotation.md`.
+- After a tool change merges, MRs keep running the previous version until its pin MR merges, which can be up to a day.
+- One extra MR a day at most, for pins, against the 30 a day budget.
+- musl builds can behave a little differently from glibc builds (allocator speed, DNS). These are short-lived CLIs, so that is acceptable.
+
+## Rollout
+
+0. **Done in the MR that adds this decision:** a light `plan` job (git and jq only) writes the child pipeline, so project jobs start beside the audit instead of after it. Expected wall time drops from ~4 minutes to ~2.
+1. `chores tools build`, `chores tools fetch` and `chores tools pin`, the `forge/ci/tools.lock` file, plus the GitLab `jimhillr-tools` project made through `infra` (decision 0007) with its protected token minted by Infra Mint (decision 0011).
+2. The `jimhillr-ci` image, and `checks.yml` switched to it: no rustup, and tools fetched instead of built.
+3. `Cargo.lock`-keyed caches for the project `ci` jobs, and minutes measured before and after.
+4. The GitHub `jimhillr-tools` repository with the same job, then Forgejo when it arrives. Update `forge/docs/cost.toml` and the radar entries for the registries.

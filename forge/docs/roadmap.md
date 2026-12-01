@@ -21,6 +21,13 @@ Dates are targets, and phase gates are checkable (decision 0001).
 | 2 | Product code, no deploys | Cases 1 to 7 and 11 pass 3 runs in a row over 24 hours or more. Scans required. Minutes fit. Jim signs off. |
 | 3 | Deploys | Level 2 plus case 10 passes. Jim adds Cloudflare tokens as protected variables. |
 
+## Aspirational: CI independent of any forge
+
+Jim, 2026-11-30: "our long term vision should just include running ci in
+such a way that it's independent of forge." Runners we control run the same
+jobs for a change on either forge and post results to both
+([issue](issues/forge-independent-ci.md)). Not scheduled.
+
 ## Ten-year hosting path (decision 0002)
 
 | Years | Hosting | Trigger to move on |

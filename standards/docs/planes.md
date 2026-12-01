@@ -20,11 +20,12 @@ Every project is in exactly one plane.
 
 | Kind | What it is | Example |
 | --- | --- | --- |
-| **Service** | Runs somewhere: a Worker, a Pages site, a scheduled job | the feedback Worker (shared plane) |
+| **App** | A UI a person opens: a web or mobile app | the cookbook web UI (product plane) |
+| **Service** | Something running: a Worker API, a Durable Object, a scheduled job | the feedback Worker (shared plane) |
 | **Library** | Code other projects import | `auth_sdk` (shared plane) |
 | **Tooling** | Run by hand or by CI | `chores` (dev plane) |
 
-Jim: "change tool to tooling". A product's own internal library is a
+Jim: "change tool to tooling", "let's use app to mean a UI, a service to mean a running service", and app is a kind (2026-11-28). A product's own internal library is a
 product-plane library. A project that has parts of more than one kind
 lists its main kind; its parts can say their own.
 
@@ -56,7 +57,7 @@ never ever be called by shared-plane services or product-plane services."
 ## Where the labels live
 
 Each project's `docs/project.toml` gets `plane = "dev" | "shared" |
-"product"` and `kind = "service" | "library" | "tooling"`. Until that
+"product"` and `kind = "app" | "service" | "library" | "tooling"`. Until that
 lands, decision 0019's tier table and `chores/src/tiers.rs` still use the
 old names; see [issues/planes-rename.md](../../issues/planes-rename.md).
 A check for rule 4 is in
