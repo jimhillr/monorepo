@@ -127,6 +127,11 @@ The site also serves past weeks' guides for the archive
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
+`bear_down --archive web/public/archive` writes both on every deploy: one
+file for each regular-season week of the latest season whose games have all
+been played, oldest first in the index. The week the live guide shows still
+has games left, so it is never there, and playoff rounds are left out.
+
 ## Running the CLI
 
 From `bear_down/`:

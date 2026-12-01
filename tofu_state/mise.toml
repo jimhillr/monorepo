@@ -68,7 +68,7 @@ run = [
   "bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" worker",
   "id=$(bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" d1-database jimhillr-tofu-state) && sed \"s/^database_id = .*/database_id = \\\"$id\\\"/\" wrangler.toml > .wrangler.deploy.toml",
   "wrangler d1 migrations apply DB --remote -c .wrangler.deploy.toml",
-  "wrangler deploy -c .wrangler.deploy.toml",
+  "commit=$(git rev-parse HEAD) && now=$(date -u +%Y-%m-%dT%H:%M:%SZ) && run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID} && wrangler deploy -c .wrangler.deploy.toml --var DEPLOY_PROJECT:tofu_state --var \"DEPLOY_COMMIT:$commit\" --var \"DEPLOY_TIME:$now\" --var \"DEPLOY_RUN:$run\"",
   "printf '%s' \"$TOFU_STATE_READ_PASSWORD\" | wrangler secret put TOFU_STATE_READ_PASSWORD -c .wrangler.deploy.toml",
   "printf '%s' \"$TOFU_STATE_WRITE_PASSWORD\" | wrangler secret put TOFU_STATE_WRITE_PASSWORD -c .wrangler.deploy.toml",
   "rm -f .wrangler.deploy.toml",

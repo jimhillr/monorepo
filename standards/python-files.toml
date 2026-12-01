@@ -1,0 +1,15 @@
+# QUAL-408: the tracked Python files not yet ported to Rust. Jim,
+# 2026-11-29: "our repo should not include any python. Everything should be
+# rust". This list only shrinks: port a file, delete it and its line in the
+# same PR; never add a line. Checked by `chores python-files` in
+# `mise run //:audit`. Python written inline in CI YAML and shell (heredocs
+# in forge/ci/gitlab/*.yml, .github/workflows/mise-projects.yml and
+# standards/scripts/*.sh) is ported by the same issues, though no file
+# check can see it.
+scripts = [
+  "docs/reviews/demo-recorder/tts/kokoro_tts.py",
+  "forge/ci/audit_scope.py",
+  "forge/ci/gate.py",
+  "forge/ci/test_audit_scope.py",
+  "forge/ci/test_gate.py",
+]

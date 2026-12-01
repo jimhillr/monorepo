@@ -53,6 +53,16 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   draft while an agent works on it, and is labelled, reviewed and merged
   under the rules in [forge/AGENTS.md](forge/AGENTS.md). Read that file
   before opening, updating, reviewing or merging any PR.
+- **Plans cost out at scale (Jim, 2026-11-28).** "A lot of plan PR say
+  cost is zero, but in a planning pr, it should estimate the cost as
+  implemented by all current projects and if we had 5x more projects and
+  100x more projects." Every plan and decision record has a `## Cost at
+  scale` section (money a month, tightest free limit and Claude Code
+  effort, Now, at 5x and at 100x the projects), and the PR that adds or
+  edits one names `Now`, `5x` and `100x` in its Cost changes instead of
+  `None.` (PR-001 warns). Estimates live only in plans and PRs, never in
+  the financial ledger. The rules are under "Cost at scale" in
+  [standards/docs/cost.md](standards/docs/cost.md).
 - **Plans, decisions and retros live in the repo**, not in chat tools or
   hosted docs. Write them as Markdown next to what they are about and commit
   them with the related PR.
@@ -82,55 +92,12 @@ repo, rather than in any one agent tool's settings.
   - `terrars` in `infra` is pinned with `=`: its generated bindings in
     `infra/src/tfschema/` must be regenerated with the same version, so bump
     it only together with them (see `infra/README.md`).
-- **Vendors (Jim, 2026-11-26).** When designing a system, use as few vendors
-  as possible, but cost always comes first: if a non-approved vendor is
-  clearly cheaper (including free tiers), cost wins over vendor count.
-  - **Approved vendors:** GitHub (including Actions and Dependabot),
-    Cloudflare and Squarespace. Reach for these first.
-  - **Any other vendor needs Jim's sign-off.** Propose it in a decision record
-    in `standards/docs/decisions/` (or the PR description for a small
-    change), saying what it costs, why no approved vendor fits, and what a
-    switch would take. Label the PR `needs-human` and don't merge it until Jim
-    approves.
-  - **Approved exceptions:**
-    - PostHog, for real-user session replay (decision 0001).
-    - Auth0, used by `auth_sdk` and `cahokia` for sign-in.
-    - RapidAPI (Zillow data), used by `homer`, **only on its free plan**. It
-      must never cost money: don't add a paid plan, scheduled runs or anything
-      else that could push usage past the free quota.
-    - Anthropic's Claude Code, our AI coding platform (Jim, 2026-11-26).
-      It is the one paid service, with a budget of $25 a month.
-  - **Prefer what Claude supports (Jim, 2026-11-26).** After cost, prefer
-    technologies Claude knows well and vendors with a Claude Code plugin or
-    MCP server, enabled read-only for context. The tech radar notes which
-    have one.
-  - **Cost in every decision question (Jim, 2026-11-26).** "Always include
-    cost in a question like this." Every decision put to Jim (a decision
-    card, an option list, a decision record) gives each option's money cost
-    (usually $0 on the free tier), how close it gets to its free-tier
-    limits ([standards/docs/free-tiers.md](standards/docs/free-tiers.md)
-    and the budgets in the tech radar), and the Claude Code build effort,
-    which counts against the $25 a month budget.
-  - **Tech radar.** [standards/docs/tech-radar.md](standards/docs/tech-radar.md)
-    lists every approved, evaluated and held technology and vendor, with its
-    exemplar projects. A PR that approves, rejects or drops one, or adds the
-    first project to use one, updates `standards/radar/radar.json` in the
-    same PR. Every vendor there says how its billing is checked (Jim,
-    2026-11-27: "the billing check should check every vendor in the tech
-    radar"): a read-only API check in `standards/scripts/billing-check.sh`
-    where the vendor allows it, otherwise a settings check for Jim; the
-    radar check fails an approved vendor with neither (RAD-007).
-- **Free tiers only (Jim, 2026-11-26).** Every service is used on its free
-  plan, except Claude Code (budget $25 a month). Each technology's monthly
-  budget is in the tech radar; only Jim sets or raises one. Never turn on a paid plan, add a payment method or raise a spending
-  or cache limit, and when a limit is near, stop rather than pay. Anything
-  automation creates on demand goes through `standards/scripts/free-tiers.sh`.
-  Limits, budgets and guards are in
-  [standards/docs/free-tiers.md](standards/docs/free-tiers.md), with the
-  numbers in `standards/radar/limits.toml`. Every project keeps its expected
-  usage and money in `docs/cost.toml`, checked by `cost check`
-  ([standards/docs/cost.md](standards/docs/cost.md)); update it in any PR
-  that adds a service, a deploy or a cost.
+- **Vendors and free tiers (Jim, 2026-11-26).** Few vendors, but cost
+  first; any vendor not on the approved list needs Jim's sign-off, every
+  decision question gives each option's cost, and every service stays on
+  its free plan (Claude Code is the one paid service). Read
+  [cost/AGENTS.md](cost/AGENTS.md) before adding a vendor, a service, a
+  deploy or a cost.
 - **Agent commits are clearly an agent's (Jim, 2026-11-29).** On every
   forge, the author and committer of every commit an agent makes is an
   agent identity (the host's agent account, a project bot or the gate's
@@ -139,48 +106,15 @@ repo, rather than in any one agent tool's settings.
   the gate writes into the squash commit (forge decision 0001 point 7).
   Never set `user.name` or `user.email` to Jim's, and never commit or
   merge with his token.
-- **No secrets in git or state (Jim, 2026-11-26).** "Never commit secrets
-  to git or store them in tf state." No secret value (token, password,
-  client secret, key) is ever committed, and none may be in OpenTofu
-  state, not even encrypted. OpenTofu never generates or copies a
-  secret, and the `infra` plan guard IAC-002 fails any plan that would
-  put a sensitive value in state. Secrets are stored only as GitHub or
-  vendor secrets. A person makes only the bootstrap credentials in
-  `infra-credentials`; the Infra Mint workflow makes every other infra
-  secret, piping each value straight into a GitHub secret so no one sees
-  it (Jim, 2026-11-27,
-  [decision 0011](standards/docs/decisions/0011-mint-secrets-by-workflow.md)).
-  A new credential is added to `infra/scripts/mint.sh`, not to a human
-  task. Every long-lived secret has a rotation cadence and owner in
-  [standards/docs/secret-rotation.md](standards/docs/secret-rotation.md)
-  (Jim, 2026-11-27): Infra Mint rotates what it makes every quarter, and
-  a settings check reminds Jim of the rest. A PR that adds a long-lived
-  secret adds its row there.
-  The [secrets domain](secrets/README.md) owns these rules; its
-  [stance](secrets/docs/stance.md) lists them all in one place, and it
-  decides where a job that needs a secret may run (Jim, 2026-11-28).
-- **Second approval for credentials (Jim, 2026-11-26).** A credential
-  change (new or edited Auth0 apps and grants, token scopes, Access
-  policies, GitHub secrets, environments or rulesets) applies only after
-  Jim approves its run in the `infra-credentials` GitHub environment, on
-  top of the PR approval
-  ([decision 0010](standards/docs/decisions/0010-credential-second-approval.md)).
-  Agents never approve a `credential-change` PR, never put a
-  credential-capable token anywhere but that environment, and never ask
-  for admin rights for `jimhillr-agt` or the Claude GitHub App.
-- **Evals are continuous improvement (Jim, 2026-11-27).** "The eval
-  process is a continuous improvement process and should not be considered
-  a one off project. The evals should always be green and a system of
-  feedback to our todo process should be the way in which individual
-  projects improve their eval coverage." So every requirement's verdict
-  should be green; any requirement that is not met, at risk or unknown
-  becomes a `FIX` or `TODO` issue file in its project's `issues/`, and the
-  normal agent loop works it. Each project grows its own eval coverage
-  through those issues: requirements for anything it ships, evals that
-  check real content in production, and an eval coverage figure and badge
-  per project. Agents working on a project add or fix evals as part of the
-  work, not as a separate phase. Details are under "Continuous
-  improvement" in [standards/docs/evals.md](standards/docs/evals.md).
+- **No secrets in git or state, and a second approval for credentials
+  (Jim, 2026-11-26).** No secret value is ever committed or put in
+  OpenTofu state, not even encrypted, and agents never approve a
+  credential change. Read [secrets/AGENTS.md](secrets/AGENTS.md) before
+  adding, minting or changing any secret or credential.
+- **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
+  green; anything not met becomes an issue file in its project, and work
+  on a project adds or fixes its evals as it goes:
+  [evals/AGENTS.md](evals/AGENTS.md).
 - **Code quality ratchet (Jim, 2026-11-27).** "We also need a process for
   ensuring maintainable code base." Each project's quality findings (clippy
   pedantic and the complexity limits) may only go down, never up, and gaps
@@ -192,6 +126,15 @@ repo, rather than in any one agent tool's settings.
   no new findings in files you touch (QUAL-503). Scripts stay Rust-only:
   add no new `.sh` files, and port existing ones into `chores` commands
   over time (QUAL-404).
+- **No Python, everything in Rust (Jim, 2026-11-29).** "Our repo should
+  not include any python. Everything should be rust." All code is Rust
+  unless [standards/docs/README.md](standards/docs/README.md#languages)
+  lists an exception (TypeScript for VS Code extensions, config, docs).
+  Read that list before writing code in any other language. Add no Python file
+  and no inline Python in CI YAML or shell; write it in Rust (a `chores`
+  command or the project's admin CLI). The files left to port are listed
+  in `standards/python-files.toml`, which only shrinks, and the audit fails
+  any other `.py` file (QUAL-408).
 - **Admin CLIs, built once (Jim, 2026-11-28).** "Rust scripts can
   sometimes run slow due to build times, so it's okay if we make a admin
   cli for a project so it can be built once and reused many times." A
@@ -201,26 +144,9 @@ repo, rather than in any one agent tool's settings.
   of a second. One the audit runs over the whole repo builds its
   dependencies optimized. Rules under "Admin CLIs" in
   [standards/docs/rust.md](standards/docs/rust.md#admin-clis).
-- **GAAP books (Jim, 2026-11-27).** "All of our cost software should
-  follow GAP accounting so that everything is double counted on the ledger
-  and also we should have attribution in such a way that if you sum up all
-  service costs/revenue it equals total revenue/costs." Cost, money and
-  ledger code is double-entry (every entry's postings sum to zero), books
-  costs in the months they serve, and attributes every cent to exactly one
-  project by a stated rule, so the projects sum to the totals with no
-  remainder. The rules are under "Accounting rules" in
-  [standards/docs/cost.md](standards/docs/cost.md)
-  ([decision 0016](standards/docs/decisions/0016-holding-and-handling-money.md)).
-- **Actual money only, Jim paid back (Jim, 2026-11-28).** "Until we get
-  the actual financial accounts everything will be paid by me so we should
-  have some accounting of that so I can get paid back eventually. Also, 1%
-  of all revenue should be paid to me as salary with a ceiling of 1
-  million dollars per year. 1% for the planet as well. ... A budget is not
-  actual spend. Our accounting should only count actual spend." The
-  financial ledger books only actual spend and revenue, never a budget or
-  estimate; what Jim pays is owed back to him; 1% of revenue accrues as
-  his salary (capped at $1,000,000 a year) and 1% to 1% for the Planet
-  ([money.md](standards/docs/money.md)).
+- **Money (Jim, 2026-11-27).** The financial ledger is double-entry GAAP
+  books, counts only actual spend, and records what Jim pays as owed back
+  to him: [cost/AGENTS.md](cost/AGENTS.md).
 - **Products are separate companies (Jim, 2026-11-28).** "Assume
   products are owned by different companies during architecture. We
   should have shared technical platform services, just libraries and
@@ -251,6 +177,13 @@ repo, rather than in any one agent tool's settings.
   issue file in its project. The gates and the deck are in
   [standards/docs/product-lifecycle.md](standards/docs/product-lifecycle.md)
   ([decision 0029](standards/docs/decisions/0029-product-promotion-path.md)).
+- **Independent projects (Jim, 2026-11-28).** "In general when making
+  decisions we want every project to be very independent. No centralized
+  directories." Facts, exemptions and documents about a project live in
+  that project (its `docs/project.toml`, `docs/cost.toml`, `issues/` and
+  so on), never in a shared list of projects. A table of every project is
+  generated by a command, not committed
+  ([decision 0022](standards/docs/decisions/0022-project-metadata-and-product-docs.md)).
 - **Files before databases (Jim, 2026-11-26).** Avoid databases for as long
   as possible. Dev work, results and data (eval results, reports, fixtures,
   scraped data) are files committed to the monorepo: Markdown, JSON, JSON
@@ -296,6 +229,15 @@ repo, rather than in any one agent tool's settings.
   ([decision 0028](standards/docs/decisions/0028-web-checks.md)). A PR
   that adds or changes a site's pages keeps it within its rules and its
   baseline in `standards/web.toml`.
+- **Every deploy says what it is (Jim, 2026-11-29).** "All deployments
+  should include the deployed sha and time of deploy somewhere in the
+  app/service so that agents can introspect a live app/service when
+  debugging issues." Every deployed app and service answers
+  `GET /version.json` with its project, commit, deploy time and CI run;
+  the shared deploy tasks write it, a Worker without static assets serves
+  it from its `DEPLOY_*` vars, and the deploy job fails when the live file
+  doesn't name the deployed commit. Rules in
+  [deploy/AGENTS.md](deploy/AGENTS.md).
 - **Cloudflare Pages names (Jim, 2026-11-26).** Every Pages project is
   named `jimhillr-<project>` (served at `jimhillr-<project>.pages.dev`), so
   it never collides with another account's `*.pages.dev` name. The audit
