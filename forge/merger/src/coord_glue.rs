@@ -101,6 +101,9 @@ impl DurableObject for Coordinator {
                     Err(why) => out["refused"] = why.into(),
                 }
             }
+            (Method::Get, "/wanted") => {
+                out["wanted"] = st.wanted().into();
+            }
             (Method::Get, "/closing") => {
                 out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
             }
@@ -200,17 +203,7 @@ pub async fn tick(env: &Env) -> Result<()> {
 
 /// The `n` items to read this run, starting at a different one each minute.
 pub(crate) fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
-    if items.is_empty() {
-        return vec![];
-    }
-    let start = (minute / 2) % items.len();
-    items
-        .iter()
-        .cycle()
-        .skip(start)
-        .take(n.min(items.len()))
-        .cloned()
-        .collect()
+    coord::pick(items, |_| false, minute / 2, n)
 }
 
 pub(crate) struct GitLab {
@@ -416,6 +409,19 @@ async fn gitlab_change(
     })
 }
 
+/// Heads approved on a forge but not yet seen green (`coord::State::wanted`);
+/// empty when the coordinator can't say, so the read just rotates.
+async fn wanted(env: &Env) -> Vec<String> {
+    let Ok(mut r) = call_do(env, Method::Get, "/wanted", None).await else {
+        return vec![];
+    };
+    r.json::<Value>()
+        .await
+        .ok()
+        .and_then(|v| serde_json::from_value(v["wanted"].clone()).ok())
+        .unwrap_or_default()
+}
+
 async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
     let mut hub = Hub::sign_in(env).await?;
     let main_sha = hub.main_sha().await?;
@@ -438,7 +444,13 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
     let mut changes = vec![];
     let mut policy: Option<Policy> = None;
     let mut collaborators: Option<Vec<String>> = None;
-    for p in rotate(&pulls, minute, READ_PER_RUN) {
+    let wanted = wanted(env).await;
+    let first = |p: &Value| {
+        p.pointer("/head/sha")
+            .and_then(Value::as_str)
+            .is_some_and(|h| wanted.iter().any(|w| w == h))
+    };
+    for p in coord::pick(&pulls, first, minute / 2, READ_PER_RUN) {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
         match github_change(&mut hub, &mut policy, &mut collaborators, &p).await {
             Ok(c) => changes.push(c),
