@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 61525,
-    "covered": 46210,
-    "percent": 75.11
+    "count": 67728,
+    "covered": 50635,
+    "percent": 74.76
   },
   "projects": [
     {
@@ -11,11 +11,11 @@
     },
     {
       "project": "auth_sdk",
-      "percent": 92.25
+      "percent": 93.14
     },
     {
       "project": "bear_down",
-      "percent": 90.43
+      "percent": 89.32
     },
     {
       "project": "blueeel",
@@ -27,7 +27,7 @@
     },
     {
       "project": "chores",
-      "percent": 85.19
+      "percent": 81.86
     },
     {
       "project": "controlled_chaos",
@@ -35,7 +35,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 95
+      "percent": 95.03
     },
     {
       "project": "cost",
@@ -50,6 +50,10 @@
       "percent": 91.63
     },
     {
+      "project": "forge",
+      "percent": 46.97
+    },
+    {
       "project": "forge/ci/gate",
       "percent": 84.77
     },
@@ -59,7 +63,7 @@
     },
     {
       "project": "homer",
-      "percent": 97.45
+      "percent": 98.06
     },
     {
       "project": "infra",
@@ -67,7 +71,7 @@
     },
     {
       "project": "jimhillr",
-      "percent": 92
+      "percent": 84.94
     },
     {
       "project": "luggage",
@@ -99,7 +103,7 @@
     },
     {
       "project": "secrets/broker",
-      "percent": 99.66
+      "percent": 94.39
     },
     {
       "project": "sparkhill/cloudflare",
@@ -115,7 +119,7 @@
     },
     {
       "project": "sparkhill/website",
-      "percent": 92.71
+      "percent": 93.22
     },
     {
       "project": "starcraft",
@@ -123,7 +127,7 @@
     },
     {
       "project": "telemetry",
-      "percent": 97.76
+      "percent": 97.93
     },
     {
       "project": "threat",
@@ -131,7 +135,7 @@
     },
     {
       "project": "tofu_state",
-      "percent": 98.28
+      "percent": 98.34
     }
   ]
 }
