@@ -367,11 +367,21 @@ repo, rather than in any one agent tool's settings.
   as major) release notes with no breaking change that CI wouldn't catch
   (Jim, 2026-11-26). It reads this file for extra pins, so list
   any new pins here.
+- **Multi-vendor agent orchestration and ceilings (Jim, 2026-12-02).** All
+  AI coding agents (Claude, Gemini/Antigravity and future vendors) share
+  common thread-count rules (5-thread floor, at most 8 new threads per
+  burst only with readable telemetry, conservative `<= 5` ceiling without
+  telemetry), hard stops on overage or quota errors, `>= 50%` product
+  share via `chores next-task`, one issue per thread, one forge per PR,
+  clean teardown and clickable links everywhere. Rules in
+  [genai/AGENTS.md](genai/AGENTS.md) and
+  [genai/docs/orchestration.md](genai/docs/orchestration.md).
 - **Pause on Claude overage (Jim, 2026-11-27).** When any agent session
   reports overage usage (`rate_limit_info.isUsingOverage` from the session
   API), the coordinating agent starts no new threads until the usage
   resets, and PR triage reports it to Jim. Running threads finish their
-  current step. This overrides "keep threads working". The tracking
+  current step. This overrides "keep threads working" and applies across
+  every agent vendor per [genai/AGENTS.md](genai/AGENTS.md). The tracking
   process is in
   [standards/docs/plans/2026-11-cost-tracking.md](standards/docs/plans/2026-11-cost-tracking.md).
 - **Incidents (Jim, 2026-11-29).** "We should have a procedure for an
@@ -402,7 +412,9 @@ repo, rather than in any one agent tool's settings.
   still wins. The
   rule is [decision 0013](standards/docs/decisions/0013-credit-window-scheduler.md),
   the prompt is in
-  [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md).
+  [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md),
+  and the multi-vendor generalization lives in
+  [genai/AGENTS.md](genai/AGENTS.md).
 - **Product share (Jim, 2026-11-28).** "I'd like to ensure that at least
   50% of all of my claude credits are being used on product work, not to
   let the platform work overwhelm it." A soft heuristic: when new threads
@@ -472,6 +484,7 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 | `write-issue` | Write an issue file or a human task with its runbook through the `chores` command. |
 | `eval-triage` | On demand, for the eval calls the daily triage workflow can't make: rollback advice for a deploy that failed its evals, and an eval Jim disputes. |
 | `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. Run weekly by the "Weekly deep project review" scheduled task. |
+| `start-antigravity-orchestrator` | Turn a Gemini/Antigravity conversation into an isolated multi-worker orchestration thread following `genai/AGENTS.md`. |
 
 New skills go in `.agents/skills/<name>/SKILL.md` and must follow the
 [Agent Skills specification](https://agentskills.io/specification). The

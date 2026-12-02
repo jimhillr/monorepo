@@ -233,6 +233,18 @@ source holds the full rule. Terms are in alphabetical order.
   [product-lifecycle.md](product-lifecycle.md),
   [pull-requests.md](pull-requests.md).
 
+## GenAI (domain)
+
+- **Means:** the dev-plane domain that owns multi-vendor AI coding agent
+  orchestration, thread count and concurrency rules, usage ceilings,
+  vendor adapters (Claude, Gemini/Antigravity and future vendors) and
+  agent skills.
+- **Not:** one agent vendor (Claude or Gemini alone), a product-plane
+  feature, or the merge gate's forge write budgets (which `forge` owns,
+  though `genai` obeys them).
+- **Source:** Jim, 2026-12-02; [genai/AGENTS.md](../../genai/AGENTS.md),
+  [genai/docs/orchestration.md](../../genai/docs/orchestration.md).
+
 ## Human review
 
 - **Means:** a PR with a red attention tag or a cost change waits, labelled
