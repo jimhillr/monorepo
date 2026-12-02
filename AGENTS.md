@@ -18,6 +18,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   [standards/docs/glossary.md](standards/docs/glossary.md). Read it before
   writing plans, decisions, PR descriptions, issues or user-facing text,
   and add an entry, with its source, when Jim gives a word a new meaning.
+- **Link references whenever possible (Jim, 2026-12-02).** Whenever you
+  mention a pull request, commit, file, issue, runbook, decision, plan,
+  workflow run, or live URL — in chat replies, PR descriptions, review
+  comments, or docs — include it as a clickable link rather than a bare
+  number or plain path (full URLs for forge items and live pages in chat/PRs;
+  relative Markdown links inside repo docs). See
+  [Links and references](standards/docs/documentation.md#links-and-references).
 - **Work is tracked as one file per issue** in `issues/` folders (the root
   `issues/` for repo-wide work, `<project>/issues/` for a project's), not in
   GitHub issues and not in `ISSUES.md` files, which are retired so parallel
