@@ -4,6 +4,22 @@
     - A `Getting Started` section which describes how to install the project's toolchain, how to build, and how to test.
 - `mise run //:audit` checks both for every project (a directory with a `mise.toml`): DOC-001 (no README.md), DOC-002 (no heading with the project's package name, directory name or path, such as `bear_down/cloudflare`, or the name with spaces for `_` and `-`, optionally after `The`, such as `The Psy Ents`), DOC-003 (no CONTRIBUTING.md) and DOC-004 (no `Getting Started` heading). They are errors, so they fail the audit (`standards/scripts/project-check.sh`). Projects in the `# On Hold Projects` list in `issues/README.md` are exempt until they come off hold, and must pass before they do.
 
+## Links and references
+
+Whenever you refer to an item — a pull request, commit, file, issue, runbook,
+decision, plan, workflow run, or live URL — make it a clickable link whenever
+possible (Jim, 2026-12-02) rather than leaving a bare `#1098`, SHA, or plain
+path:
+
+- **In chat replies, PR descriptions, and review comments:** link PRs,
+  commits, workflow runs, and live services with their full HTTPS URL (e.g.
+  `[PR #1098](https://github.com/jimhillr/monorepo/pull/1098)`), and link repo
+  files using whatever clickable link format the chat surface supports.
+- **In committed Markdown docs** (READMEs, plans, decisions, runbooks, retros,
+  issues, and skills): use relative Markdown links (e.g.
+  `[pull-requests.md](pull-requests.md)`) so links work across GitHub, GitLab,
+  and local checkouts.
+
 ## Diagrams
 
 Draw diagrams as Mermaid code blocks in the Markdown they explain, with a
