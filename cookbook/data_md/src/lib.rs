@@ -305,10 +305,21 @@ impl MarkdownRecipeStore {
 
         // Write week metadata
         content.push_str(&format!("Week: {}\n", plan.week));
+        if let Some(theme) = &plan.theme {
+            content.push_str(&format!("Theme: {theme}\n"));
+        }
 
         // Write recipe UUIDs
         let uuid_strings: Vec<String> = plan.recipe_uuids.iter().map(|u| u.to_string()).collect();
         content.push_str(&format!("Recipe UUIDs: {}\n\n", uuid_strings.join(", ")));
+
+        if !plan.staples.is_empty() {
+            content.push_str("## Staples\n\n");
+            for staple in &plan.staples {
+                content.push_str(&format!("- {staple}\n"));
+            }
+            content.push('\n');
+        }
 
         // Write recipe days section for human readability
         content.push_str("## Recipe Days\n\n");
@@ -1905,6 +1916,34 @@ Tags: test
         let loaded_plan = PlanReader::get_by_week(&store, 25).unwrap();
         assert_eq!(loaded_plan.week, plan.week);
         assert_eq!(loaded_plan.recipe_uuids, plan.recipe_uuids);
+
+        cleanup_temp_dir(&temp_dir);
+    }
+
+    #[test]
+    fn test_plan_theme_and_staples_roundtrip() {
+        let temp_dir = create_temp_dir();
+        let mut store = MarkdownRecipeStore::new(&temp_dir).unwrap();
+
+        let uuids = vec![Uuid::new_v4(); 7];
+        let mut plan = Plan::new(26, uuids).unwrap();
+        plan.theme = Some("Sheet-pan weeknights".to_string());
+        plan.staples = vec![
+            "Olive oil".to_string(),
+            "Kosher salt".to_string(),
+            "Garlic".to_string(),
+        ];
+
+        PlanWriter::create(&mut store, plan.clone()).unwrap();
+
+        let written = fs::read_to_string(temp_dir.join("week-26.md")).unwrap();
+        assert!(written.contains("Theme: Sheet-pan weeknights\n"));
+        assert!(written.contains("## Staples\n\n- Olive oil\n- Kosher salt\n- Garlic\n"));
+
+        drop(store);
+        let store = MarkdownRecipeStore::new(&temp_dir).unwrap();
+        let loaded = PlanReader::get_by_week(&store, 26).unwrap();
+        assert_eq!(loaded, plan);
 
         cleanup_temp_dir(&temp_dir);
     }
