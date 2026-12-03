@@ -5,6 +5,22 @@ either merged or closed. Nothing is left open without someone owning the next
 step. This page is the policy that the "PR triage" scheduled agent task
 and every agent thread follow.
 
+## One forge per pull request
+
+Open each pull request on **one forge only** (Jim, 2026-12-01). Never open both
+a GitHub PR and a GitLab MR for the same branch.
+
+- Push the branch to both forges at the same commit with `chores creds push`
+  (which passes `-o ci.skip` to GitLab so GitLab CI minutes aren't spent).
+- Open the draft PR on **one** forge: GitHub by default
+  (`chores creds pr --title "<title>" --body-file <file>`), where GitHub Actions
+  runs CI and reviewers approve. Open a GitLab MR instead only when GitHub is
+  unavailable (check `chores mr-budget` first).
+- Once the PR is approved with green checks, the **merger service**
+  ([`forge/merger`](../../forge/merger/README.md)) lands the single squash
+  commit onto `main` on **both** forges with the same SHA. Opening a second
+  PR/MR on the other forge duplicates review and can hold up the merger.
+
 ## Pull request descriptions
 
 PR descriptions must be quick to read. Jim, 2026-11-27: "Every PR should

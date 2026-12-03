@@ -18,6 +18,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   [standards/docs/glossary.md](standards/docs/glossary.md). Read it before
   writing plans, decisions, PR descriptions, issues or user-facing text,
   and add an entry, with its source, when Jim gives a word a new meaning.
+- **Link references whenever possible (Jim, 2026-12-02).** Whenever you
+  mention a pull request, commit, file, issue, runbook, decision, plan,
+  workflow run, or live URL — in chat replies, PR descriptions, review
+  comments, or docs — include it as a clickable link rather than a bare
+  number or plain path (full URLs for forge items and live pages in chat/PRs;
+  relative Markdown links inside repo docs). See
+  [Links and references](standards/docs/documentation.md#links-and-references).
 - **Work is tracked as one file per issue** in `issues/` folders (the root
   `issues/` for repo-wide work, `<project>/issues/` for a project's), not in
   GitHub issues and not in `ISSUES.md` files, which are retired so parallel
@@ -55,6 +62,12 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   you judge it ready for human review. The `open-pull-request` skill has the
   full checklist. Don't hand a PR to a human (or present it as awaiting their
   review) until its checks are green and it is out of draft.
+- **One forge per pull request (Jim, 2026-12-01).** Push the branch to both
+  forges (`chores creds push`), but open the PR on **one** forge only (GitHub
+  by default, via `chores creds pr`). Never open duplicate PRs/MRs on both
+  forges; once approved with green checks, the merger service (`forge/merger`)
+  merges the same commit onto `main` on both forges ("One forge per pull
+  request" in `standards/docs/pull-requests.md`).
 - **PR description sections (Jim, 2026-11-27).** "Every PR should have
   these sections: 1) What changed summary (50 words) 2) Why changed
   summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25
