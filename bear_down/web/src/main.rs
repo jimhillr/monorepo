@@ -698,9 +698,10 @@ mod tests {
         };
         assert!(head_pos < charset_pos && charset_pos < viewport_pos);
 
-        // Title matches Dioxus.toml and stays within WEB-101's 60-character limit.
+        // Dioxus 0.7 inserts [web.app].title into <title>, so index.html leaves
+        // it empty to avoid a doubled title; keep the title within WEB-101's 60 chars.
         assert!(EXPECTED_TITLE.chars().count() <= 60);
-        assert!(INDEX_HTML.contains(&format!("<title>{EXPECTED_TITLE}</title>")));
+        assert!(INDEX_HTML.contains("<title></title>"));
         assert!(DIOXUS_TOML.contains(&format!("title = \"{EXPECTED_TITLE}\"")));
 
         // Meta description is 70 to 160 characters (WEB-101).
