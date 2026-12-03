@@ -141,19 +141,12 @@ fn erase_cache(host: &str) {
     }
 }
 
-fn broker_url() -> String {
+pub(crate) fn broker_url() -> String {
     std::env::var("JIMHILLR_BROKER_URL").unwrap_or_else(|_| BROKER.to_string())
 }
 
-/// POST to the broker through curl, with the config on stdin.
-fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
-    // Prefer the network secret: with no variable, send no key and let the
-    // cloud environment's proxy add it.
-    // `AGENT_KEY` is the name Jim used in the cloud environment on
-    // 2026-11-29; `JIMHILLR_AGENT_KEY` is the planned one.
-    let key = ["JIMHILLR_AGENT_KEY", "AGENT_KEY"]
-        .iter()
-        .find_map(|n| std::env::var(n).ok().filter(|k| !k.is_empty()));
+/// POST a JSON payload to `url` through curl, keeping headers and body on stdin.
+pub(crate) fn post_raw(url: &str, key: Option<&str>, body: &str) -> Result<(String, u16)> {
     let mut child = Command::new("curl")
         .args(["-K", "-"])
         .stdin(Stdio::piped())
@@ -162,12 +155,27 @@ fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
         .spawn()
         .context("running curl")?;
     if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(
-            curl_config(&format!("{}{path}", broker_url()), key.as_deref(), body).as_bytes(),
-        )?;
+        stdin.write_all(curl_config(url, key, body).as_bytes())?;
     }
     let out = child.wait_with_output()?;
     Ok(split_status(&String::from_utf8_lossy(&out.stdout)))
+}
+
+/// POST to the broker through curl, with the config on stdin.
+fn broker_post(path: &str, body: &str) -> Result<(String, u16)> {
+    // Prefer an explicit agent key env var, then a browser-approved session
+    // token (24h access, 5-day rotating refresh), else send no auth header so
+    // the cloud environment's network secret proxy adds X-Jimhillr-Agent-Key.
+    // `AGENT_KEY` is the name Jim used in the cloud environment on
+    // 2026-11-29; `JIMHILLR_AGENT_KEY` is the planned one.
+    let key = match ["JIMHILLR_AGENT_KEY", "AGENT_KEY"]
+        .iter()
+        .find_map(|n| std::env::var(n).ok().filter(|k| !k.is_empty()))
+    {
+        Some(k) => Some(k),
+        None => crate::creds_session::bearer_for_broker()?,
+    };
+    post_raw(&format!("{}{path}", broker_url()), key.as_deref(), body)
 }
 
 /// A token for `host`, or an error saying why there is none.
@@ -189,8 +197,14 @@ pub fn token(host: &str) -> Result<String> {
             if status != 200 {
                 let why = v["error"].as_str().unwrap_or("no answer");
                 if status == 401 {
+                    let has_env_key = ["JIMHILLR_AGENT_KEY", "AGENT_KEY"]
+                        .iter()
+                        .any(|n| std::env::var(n).is_ok_and(|k| !k.is_empty()));
+                    if !has_env_key {
+                        crate::creds_session::erase_session();
+                    }
                     bail!(
-                        "broker refused the agent key ({why}); check the cloud environment's network secret for the broker host"
+                        "broker refused authentication ({why}); run `chores creds login` or check the cloud environment's network secret"
                     );
                 }
                 bail!("broker refused a {host} token ({status}): {why}");
@@ -414,6 +428,31 @@ pub fn pr(branch: &str, title: &str, body: &str) -> Result<String> {
     let why = v["message"].as_str().unwrap_or("no answer");
     bail!("GitHub refused the pull request ({status}): {why}");
 }
+/// Delete a work branch on every forge. Never main. GitHub goes through the
+/// REST API: the Claude cloud proxy answers 403 to a git push that deletes a
+/// ref on github.com (2026-11-29), whichever token it carries.
+pub fn delete(root: &Path, branch: &str) -> Result<bool> {
+    if branch.is_empty() || branch == "main" || branch.starts_with('-') {
+        bail!("delete a work branch, not {branch:?}");
+    }
+    let mut ok = true;
+    let (_, status) = github_call("DELETE", &github_ref_path(branch), None)?;
+    // 204 deleted; 422 means there was no such branch, which is the goal.
+    let gh_ok = status == 204 || status == 422;
+    println!("github: {}", if gh_ok { "deleted" } else { "FAILED" });
+    ok &= gh_ok;
+    let refspec = format!(":refs/heads/{branch}");
+    let gl_ok = git(root, &["push", "--quiet", "gitlab", &refspec])?;
+    println!("gitlab: {}", if gl_ok { "deleted" } else { "FAILED" });
+    ok &= gl_ok;
+    Ok(ok)
+}
+
+/// The REST path of `branch`'s ref on GitHub.
+pub fn github_ref_path(branch: &str) -> String {
+    format!("/repos/jimhillr/monorepo/git/refs/heads/{branch}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -515,6 +554,14 @@ mod tests {
         assert!(pr("main", "t", "b").is_err());
         assert!(pr("", "t", "b").is_err());
     }
+    #[test]
+    fn github_delete_keeps_the_token_off_argv() {
+        let c = github_api_config("DELETE", &github_ref_path("claude/x"), "t\"k", None);
+        assert!(c.contains("git/refs/heads/claude/x\""));
+        assert!(c.contains("request = \"DELETE\""));
+        assert!(c.contains("Bearer t\\\"k"));
+    }
+
     #[test]
     fn helper_line_quotes_the_path() {
         assert_eq!(helper_line("/a b/chores"), "!'/a b/chores' creds");

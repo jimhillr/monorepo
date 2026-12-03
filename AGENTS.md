@@ -18,6 +18,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   [standards/docs/glossary.md](standards/docs/glossary.md). Read it before
   writing plans, decisions, PR descriptions, issues or user-facing text,
   and add an entry, with its source, when Jim gives a word a new meaning.
+- **Link references whenever possible (Jim, 2026-12-02).** Whenever you
+  mention a pull request, commit, file, issue, runbook, decision, plan,
+  workflow run, or live URL — in chat replies, PR descriptions, review
+  comments, or docs — include it as a clickable link rather than a bare
+  number or plain path (full URLs for forge items and live pages in chat/PRs;
+  relative Markdown links inside repo docs). See
+  [Links and references](standards/docs/documentation.md#links-and-references).
 - **Work is tracked as one file per issue** in `issues/` folders (the root
   `issues/` for repo-wide work, `<project>/issues/` for a project's), not in
   GitHub issues and not in `ISSUES.md` files, which are retired so parallel
@@ -55,6 +62,12 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   you judge it ready for human review. The `open-pull-request` skill has the
   full checklist. Don't hand a PR to a human (or present it as awaiting their
   review) until its checks are green and it is out of draft.
+- **One forge per pull request (Jim, 2026-12-01).** Push the branch to both
+  forges (`chores creds push`), but open the PR on **one** forge only (GitHub
+  by default, via `chores creds pr`). Never open duplicate PRs/MRs on both
+  forges; once approved with green checks, the merger service (`forge/merger`)
+  merges the same commit onto `main` on both forges ("One forge per pull
+  request" in `standards/docs/pull-requests.md`).
 - **PR description sections (Jim, 2026-11-27).** "Every PR should have
   these sections: 1) What changed summary (50 words) 2) Why changed
   summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25
@@ -75,6 +88,16 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   `standards/docs/pull-requests.md` and in
   `.github/pull_request_template.md`; the PR summary check (PR-001) warns
   on a missing section, an unknown tag or a summary over its limit.
+- **Plans cost out at scale (Jim, 2026-11-28).** "A lot of plan PR say
+  cost is zero, but in a planning pr, it should estimate the cost as
+  implemented by all current projects and if we had 5x more projects and
+  100x more projects." Every plan and decision record has a `## Cost at
+  scale` section (money a month, tightest free limit and Claude Code
+  effort, Now, at 5x and at 100x the projects), and the PR that adds or
+  edits one names `Now`, `5x` and `100x` in its Cost changes instead of
+  `None.` (PR-001 warns). Estimates live only in plans and PRs, never in
+  the financial ledger. The rules are under "Cost at scale" in
+  [standards/docs/cost.md](standards/docs/cost.md).
 - **Back to draft before working on a PR (Jim, 2026-11-26).** Before an agent
   starts any work on an existing PR (a fix, a review answer, a merge from
   `main`, any push), it first converts the PR to draft, and marks it ready for
@@ -164,6 +187,15 @@ repo, rather than in any one agent tool's settings.
   no new findings in files you touch (QUAL-503). Scripts stay Rust-only:
   add no new `.sh` files, and port existing ones into `chores` commands
   over time (QUAL-404).
+- **No Python, everything in Rust (Jim, 2026-11-29).** "Our repo should
+  not include any python. Everything should be rust." All code is Rust
+  unless [standards/docs/README.md](standards/docs/README.md#languages)
+  lists an exception (TypeScript for VS Code extensions, config, docs).
+  Read that list before writing code in any other language. Add no Python file
+  and no inline Python in CI YAML or shell; write it in Rust (a `chores`
+  command or the project's admin CLI). The files left to port are listed
+  in `standards/python-files.toml`, which only shrinks, and the audit fails
+  any other `.py` file (QUAL-408).
 - **Admin CLIs, built once (Jim, 2026-11-28).** "Rust scripts can
   sometimes run slow due to build times, so it's okay if we make a admin
   cli for a project so it can be built once and reused many times." A

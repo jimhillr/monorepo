@@ -14,6 +14,7 @@ Read [stance.md](../stance.md) first: it says in one page who makes which secret
 
 - **Make only the bootstrap credentials.** Everything else is minted by automation. The steps are in the runbooks listed in [stance.md](../stance.md#who-makes-what).
 - **Approve credential runs.** Today that's the `infra-credentials` GitHub environment. Once the broker's phase 3 lands, it's a passkey tap on pane.
+- **Approve or revoke agent sessions.** For cloud environments without a secrets store, open the `/admin/approve` link from `chores creds login` (protected by Cloudflare Access) to issue a 24-hour session token refreshable up to 5 days, and revoke individual sessions at `/admin/sessions` ([broker-browser-approval.md](../runbooks/broker-browser-approval.md)).
 - **Rotate what automation can't.** The weekly human issues digest raises each one when it's due ([secret-rotation.md](../../../standards/docs/secret-rotation.md)).
 
 ### When a secret leaks

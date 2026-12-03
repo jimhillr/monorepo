@@ -134,3 +134,22 @@ fn test_every_recipe_file_states_a_known_status() {
         "Recipes without a Status line: {missing:?}"
     );
 }
+
+/// Every weekly plan file names a theme and lists its staples (COOK-008).
+#[test]
+fn test_every_plan_file_has_a_theme() {
+    let store = MarkdownRecipeStore::new("../content").expect("Should load content directory");
+    for week in 1..=53 {
+        let plan = store
+            .get_by_week(week)
+            .unwrap_or_else(|e| panic!("week-{week}.md should parse: {e}"));
+        assert!(
+            plan.theme.as_deref().is_some_and(|t| !t.trim().is_empty()),
+            "week-{week}.md is missing a Theme line"
+        );
+        assert!(
+            !plan.staples.is_empty(),
+            "week-{week}.md is missing a ## Staples list"
+        );
+    }
+}
