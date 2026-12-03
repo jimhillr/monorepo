@@ -120,6 +120,14 @@ description = "Previous / next day links wrap round the year."
 # COOK-007: The recipes are real and varied
 
 [[eval]]
+id = "duplicate-titles-ratchet"
+requirement = "COOK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_duplicate_recipe_titles_do_not_increase"
+description = "Duplicate recipe titles in content/ do not exceed the shrinking ratchet baseline."
+
+[[eval]]
 id = "recipes-read-as-real"
 requirement = "COOK-007"
 stages = ["judge"]
