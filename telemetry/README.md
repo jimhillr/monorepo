@@ -68,10 +68,13 @@ Each event is one Analytics Engine data point, indexed by `project`:
 | `double1` | | season | season | | value | ms | pr |
 | `double2` | | week | week | | | | |
 
-Analytics Engine is only the inbox. Per the repo's "files before databases"
-rule, `telemetry-feedback-export.yml` exports bear_down's votes and
-exposures each week into the repo's `feedback-data` branch as JSON Lines
-files, with a summary per A/B arm (`standards/scripts/feedback.sh`).
+Analytics Engine is only the inbox for structured votes and exposures. Per
+the repo's "files before databases" rule, `telemetry-feedback-export.yml`
+exports bear_down's votes and exposures each week into the repo's
+`feedback-data` branch as JSON Lines files, with a summary per A/B arm
+(`standards/scripts/feedback.sh`). Free-text `note` values are omitted from
+the public `feedback-data` branch (only per-arm note counts are exported);
+raw notes stay in Analytics Engine for about 90 days.
 
 ## Free tier
 
