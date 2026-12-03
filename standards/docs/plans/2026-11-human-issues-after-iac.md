@@ -57,7 +57,12 @@ one.
 | Issue | Why |
 | --- | --- |
 | `infra-credentials-environment` | Someone has to make the first tokens and be the second approver (decision 0010). |
-| `check-there-still-no-payment-method` | Billing pages have no read API for these vendors; it's a recurring check by eye. |
 | `create-posthog-cloud-free-plan-no` | Signing up for an account, and PostHog personal API keys can't be made by API without one. |
 | `delete-old-pages-projects-after-jimhillr-rename` | A delete, which IaC never does. |
 | `open-terrars-upstream-prs` | Agents can only reach this repository. Optional: nothing here is blocked on it. |
+
+The recurring payment-method check was moved on 2026-12-03 from `issues/human/`
+to the automation TODO
+[`cost/issues/vendor-billing-automation-in-pane.md`](../../../cost/issues/vendor-billing-automation-in-pane.md)
+(with [payment-method-check.md](../runbooks/payment-method-check.md) kept as
+the manual fallback runbook).
