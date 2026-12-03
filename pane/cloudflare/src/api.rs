@@ -1,7 +1,6 @@
 //! pane's `/api/*` routes, kept free of the Workers runtime so `cargo test`
-//! checks them natively. Phase 3 of the review dashboard plan
-//! (`pane/docs/plans/2026-11-review-dashboard.md`) adds the GitHub routes and
-//! the Cloudflare Access check here.
+//! checks them natively. Every `/api/*` request is gated by Cloudflare Access
+//! JWT verification in [`crate::access`] before reaching [`route`].
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -23,9 +22,12 @@ impl ApiResponse {
         }
     }
 
-    fn error(status: u16, message: &str) -> Self {
-        // The messages are fixed strings with no quotes, so no escaping.
-        Self::json(status, &format!("{{\"error\":\"{message}\"}}"))
+    #[must_use]
+    pub fn error(status: u16, message: &str) -> Self {
+        Self {
+            status,
+            body: serde_json::json!({ "error": message }).to_string(),
+        }
     }
 }
 
