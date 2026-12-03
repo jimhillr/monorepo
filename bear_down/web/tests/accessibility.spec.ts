@@ -12,7 +12,7 @@ async function stubTelemetry(page: Page): Promise<void> {
 }
 
 test.describe('Page head and accessibility', () => {
-  test('@smoke sets lang, title, description and Open Graph tags', async ({ page }) => {
+  test('sets lang, title, description and Open Graph tags', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/');
     await expect(page.locator('li.game').first()).toBeVisible();
@@ -44,7 +44,7 @@ test.describe('Page head and accessibility', () => {
     );
   });
 
-  test('@smoke home page has no WCAG 2 A/AA accessibility violations', async ({ page }) => {
+  test('home page has no WCAG 2 A/AA accessibility violations', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
