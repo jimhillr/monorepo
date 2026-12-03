@@ -1,6 +1,6 @@
 # forge decision 0008: `jimhillr-reviewer` runner under private-GitHub costs
 
-- Status: Proposed (awaiting Jim's choice of Option A, B, or C)
+- Status: Accepted (Jim, 2026-12-02)
 - Date: 2026-12-02
 - Deciders: Jim
 - Asked by: Jim, 2026-12-02 (long-term vision to return `jimhillr/monorepo` on GitHub to a private repository, and choosing where the `jimhillr-reviewer[bot]` runner should live)
@@ -16,7 +16,7 @@
   [decision 0019](../../../standards/docs/decisions/0019-review-roles.md),
   [reviewers.toml](../../../standards/reviewers.toml),
   [limits.toml](../../../standards/radar/limits.toml),
-  [jimhillr-reviewer-account.md](../../../issues/human/jimhillr-reviewer-account.md)
+  [jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md) (superseded Gen-1 runbook)
 
 ## Context
 
@@ -29,8 +29,10 @@
    ([limits.toml](../../../standards/radar/limits.toml)).
 2. **Legacy Gen-1 auto-review.** [Decision 0014](../../../standards/docs/decisions/0014-faster-pr-approvals.md)
    introduced a third GitHub **user** account (`jimhillr-reviewer`,
-   [human task](../../../issues/human/jimhillr-reviewer-account.md)) driving
-   [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml)
+   formerly tracked in `issues/human/jimhillr-reviewer-account.md`, with its
+   superseded runbook preserved at
+   [jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md))
+   driving [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml)
    and [`standards/scripts/auto-review.sh`](../../../standards/scripts/auto-review.sh)
    on a 15-minute GitHub Actions cron (`*/15 * * * *`). That workflow was never
    activated because `REVIEWER_TOKEN` was never created, and
@@ -56,13 +58,42 @@
        `profiles/jimhillr`, `terrars` in `infra`).
    - Everything else waits for Jim, and Jim still reviews every merged PR
      afterward on pane's Acknowledge page.
-4. **Open architectural question.** Where should the `jimhillr-reviewer[bot]`
+4. **Architectural question.** Where should the `jimhillr-reviewer[bot]`
    runner live so it fits the private-GitHub cost model, our Cloudflare free
    budgets, and our multi-forge architecture?
 
+## Decision
+
+Accepted by Jim on 2026-12-02:
+
+1. **Option A — Cloudflare Worker (`forge/reviewer`) on Workers Free,
+   webhook-driven with a fallback sweep on `forge/merger`'s existing cron
+   (0 new Cron Triggers).** `forge/reviewer` handles `pull_request`,
+   `check_suite`, and `status` webhooks directly and relies on `forge/merger`'s
+   existing cron for periodic fallback sweeps, keeping the repo at 3 of 3
+   budgeted Cron Triggers (5 free), `$0/mo` at Now and 5x (`$0–$5/mo` at 100x),
+   and `0` GitHub Actions minutes/month even when GitHub returns to private.
+   One Rust Worker serves GitHub, GitLab, and Forgejo.
+2. **Agreed approval scope.** `jimhillr-reviewer[bot]` approves only
+   product-plane `change` PRs (out of draft, based on `main`, all checks green,
+   no red/orange label or attention tag, within size limits, touching no other
+   review domain) and green patch/minor Dependabot bumps across the `product`,
+   `shared`, and `dev` planes — excluding `credential`/`minting` paths
+   (`infra/`, `tofu_state/`, `**/secrets.toml`, `standards/reviewers.toml`,
+   `.github/workflows/infra-mint.yml`), major bumps (including `0.x` minor
+   bumps), and pinned dependencies in
+   [AGENTS.md](../../../AGENTS.md#project-rules-and-notes).
+3. **Supersede the Gen-1 user account.** GitHub App 3 (`jimhillr-reviewer`,
+   [github-apps.md](../runbooks/github-apps.md#app-3-jimhillr-reviewer))
+   supersedes the legacy Gen-1 user-account human task
+   (`issues/human/jimhillr-reviewer-account.md`, deleted in this PR). The
+   legacy runbook at
+   [standards/docs/runbooks/jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
+   is retained and marked superseded.
+
 ## Options
 
-### Option A (Recommended): Cloudflare Worker (`forge/reviewer`, or route inside `forge`) on Workers Free
+### Option A (Accepted): Cloudflare Worker (`forge/reviewer`, or route inside `forge`) on Workers Free
 
 A Rust Cloudflare Worker holding App 3's `GITHUB_APP_KEY` secret (and later
 GitLab / Forgejo reviewer tokens, until `secrets/broker` Secrets Store takes
@@ -153,7 +184,7 @@ before making GitHub private.
 
 ### Side-by-side comparison
 
-| Criterion | Option A: Cloudflare Worker (Recommended) | Option B: GitHub Actions (cron) | Option C: Event-driven Actions, then Worker |
+| Criterion | Option A: Cloudflare Worker (Accepted) | Option B: GitHub Actions (cron) | Option C: Event-driven Actions, then Worker |
 | --- | --- | --- | --- |
 | Public GitHub money | $0/mo | $0/mo | $0/mo |
 | Private GitHub money (Now) | **$0/mo** (0 Actions min) | Stalls CI or ~$7–$15/mo overage (1,440–2,880 min/mo) | $0/mo if migrated first; 600–1,200 min/mo (30–60% quota) if not |
@@ -171,7 +202,7 @@ Projects now: **28** (`ls */docs/cost.toml | wc -l`, 2026-12-02), so 5x is
 Actions minutes/month) and that every project uses `jimhillr-reviewer[bot]`
 within Jim's chosen scope.
 
-### Recommended option (Option A: `forge/reviewer` Cloudflare Worker, webhook-driven)
+### Accepted option (Option A: `forge/reviewer` Cloudflare Worker, webhook-driven)
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
@@ -200,16 +231,16 @@ pay), we would split product traffic across the multi-host architecture
 or ask Jim for a decision record to enable Workers Paid ($5/mo for 10M
 requests/month).
 
-## Implementation steps (once Jim chooses)
+## Implementation steps
 
 1. **Create GitHub App 3 (`jimhillr-reviewer`).** Jim creates the private App
    per [forge/docs/runbooks/github-apps.md](../runbooks/github-apps.md#app-3-jimhillr-reviewer)
-   (adding webhook events `pull_request`, `check_suite`, `status` if Option A
-   is webhook-driven) and stores `GITHUB_APP_KEY` in the chosen runner's secret
-   store (Cloudflare Worker secret for Option A). Approving App 3 **supersedes
-   the Gen-1 user-account human task**
-   ([`issues/human/jimhillr-reviewer-account.md`](../../../issues/human/jimhillr-reviewer-account.md));
-   that issue file stays open until Jim signs off and is deleted in step 4.
+   with webhook events `pull_request`, `check_suite`, and `status`, and stores
+   `GITHUB_APP_KEY` (and webhook secret) as Cloudflare Worker secrets on
+   `forge/reviewer`. App 3 supersedes the Gen-1 user-account human task
+   (`issues/human/jimhillr-reviewer-account.md`, deleted in this PR; runbook
+   marked superseded at
+   [standards/docs/runbooks/jimhillr-reviewer-account.md](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)).
 2. **Wire the `auto-reviewer` role into the gate and `reviewers.toml`.** Add
    the narrow `auto-reviewer` grant to
    [`standards/reviewers.toml`](../../../standards/reviewers.toml) and update
@@ -219,17 +250,21 @@ requests/month).
    human-review, red/orange, or protected changes
    ([decision 0005](0005-machine-identities.md) point 5). Because this edits
    `standards/reviewers.toml` (`minting` domain), Jim approves it.
-3. **Build and deploy the chosen runner.** For Option A: implement
-   `forge/reviewer` (or a dedicated route/module inside `forge`) in Rust with
-   `GET /version.json`, unit tests covering every allow/deny rule, a
-   `docs/cost.toml` update, and a `DRY_RUN=1` verification pass before turning
-   on live approvals.
-4. **Retire legacy Gen-1 auto-review.** Remove
-   [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml)
-   and [`standards/scripts/auto-review.sh`](../../../standards/scripts/auto-review.sh),
-   delete [`issues/human/jimhillr-reviewer-account.md`](../../../issues/human/jimhillr-reviewer-account.md),
-   and mark [`standards/docs/runbooks/jimhillr-reviewer-account.md`](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
-   as superseded by App 3.
+3. **Build and deploy `forge/reviewer`.** Implement `forge/reviewer` (or a
+   dedicated route/module inside `forge`) in Rust as a webhook-driven Worker
+   with fallback sweep piggybacking on `forge/merger`'s existing cron (0 new
+   Cron Triggers), `GET /version.json`, unit tests covering every allow/deny
+   rule, a `docs/cost.toml` update, and a `DRY_RUN=1` verification pass before
+   turning on live approvals.
+4. **Retire legacy Gen-1 auto-review workflow and checks.** Remove
+   [`.github/workflows/all-auto-review.yml`](../../../.github/workflows/all-auto-review.yml),
+   [`standards/scripts/auto-review.sh`](../../../standards/scripts/auto-review.sh),
+   and the retired `github-reviewer-account` / `rotate-reviewer-token` entries
+   in [`standards/settings.toml`](../../../standards/settings.toml) once
+   `forge/reviewer` is live (`issues/human/jimhillr-reviewer-account.md` is
+   already deleted and
+   [`standards/docs/runbooks/jimhillr-reviewer-account.md`](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
+   is already marked superseded).
 
 ## Downsides
 
@@ -255,17 +290,15 @@ requests/month).
     delaying private-GitHub readiness while costing more total Claude Code
     budget than building Option A directly.
 
-## Questions for Jim
+## Resolution (Jim, 2026-12-02)
 
-1. **Runner choice:** Do you approve **Option A** (`forge/reviewer` Cloudflare
-   Worker on Workers Free, recommended), **Option B** (GitHub Actions), or
-   **Option C** (event-driven Actions now, migrate to Worker later)?
-2. **Trigger budget (if Option A):** Do you prefer **webhook-driven** with a
-   fallback sweep on `forge/merger`'s existing cron (**0 new Cron Triggers**,
-   stays at 3 of 3 budgeted), or a **dedicated Cron Trigger** (raising the
-   `cron_triggers` budget in `standards/radar/limits.toml` from 3 to 4 of 5
-   free)?
-3. **Retire Gen-1 human task:** Confirm that approving GitHub App 3
-   (`jimhillr-reviewer`) supersedes
-   [`issues/human/jimhillr-reviewer-account.md`](../../../issues/human/jimhillr-reviewer-account.md)
-   so we can delete that issue file when the runner lands.
+All open questions were decided by Jim on 2026-12-02:
+
+1. **Runner choice:** **Option A accepted** (`forge/reviewer` Cloudflare Worker
+   on Workers Free).
+2. **Trigger budget:** **Webhook-driven + fallback sweep on `forge/merger`'s
+   existing cron** (0 new Cron Triggers; stays at 3 of 3 budgeted / 5 free).
+3. **Gen-1 human task:** **Superseded by GitHub App 3 (`jimhillr-reviewer`)**;
+   `issues/human/jimhillr-reviewer-account.md` deleted in this PR and
+   [`standards/docs/runbooks/jimhillr-reviewer-account.md`](../../../standards/docs/runbooks/jimhillr-reviewer-account.md)
+   marked superseded.
