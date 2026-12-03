@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 67728,
-    "covered": 50635,
-    "percent": 74.76
+    "count": 67875,
+    "covered": 50753,
+    "percent": 74.77
   },
   "projects": [
     {
@@ -15,7 +15,7 @@
     },
     {
       "project": "bear_down",
-      "percent": 89.32
+      "percent": 89.33
     },
     {
       "project": "blueeel",
@@ -35,7 +35,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 95.03
+      "percent": 94.63
     },
     {
       "project": "cost",
@@ -71,7 +71,7 @@
     },
     {
       "project": "jimhillr",
-      "percent": 84.94
+      "percent": 85.17
     },
     {
       "project": "luggage",
