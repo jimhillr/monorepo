@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-03T07:41:27.809973150Z",
+  "generated_at": "2026-12-03T07:54:52.031332118Z",
   "coverage": {
-    "projects": 32,
+    "projects": 33,
     "projects_with_requirements": 13,
-    "percent": 11.4,
+    "percent": 11.1,
     "musts_percent": 32.1,
-    "judged_percent": 14.2,
+    "judged_percent": 13.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -136,7 +136,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-03 06:38:12.967043940 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-03 07:52:41.641153638 UTC"
           ]
         }
       ]
@@ -302,7 +302,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-03 06:28:50.407210911 UTC"
+            "home-page-live failed in cd at 2026-12-03 07:43:54.111450677 UTC"
           ]
         },
         {
@@ -640,6 +640,19 @@
     },
     {
       "project": "forge",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "genai",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
@@ -1108,7 +1121,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "home-page-live failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
@@ -1117,7 +1130,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "app-loads-live failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "app-loads-live failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
@@ -1126,7 +1139,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "tracing-page-live failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "tracing-page-live failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
@@ -1135,7 +1148,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "capital-level-live failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "capital-level-live failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
@@ -1144,7 +1157,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live-for-progress failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "home-page-live-for-progress failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
@@ -1153,7 +1166,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "connects-only-to-itself-live failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
@@ -1162,9 +1175,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed in cd at 2026-12-03 06:29:39.410908569 UTC",
-            "manifest-live failed in cd at 2026-12-03 06:29:39.410908569 UTC",
-            "no-zoom-live failed in cd at 2026-12-03 06:29:39.410908569 UTC"
+            "home-screen-icon-live failed in cd at 2026-12-03 07:45:13.496359776 UTC",
+            "manifest-live failed in cd at 2026-12-03 07:45:13.496359776 UTC",
+            "no-zoom-live failed in cd at 2026-12-03 07:45:13.496359776 UTC"
           ]
         },
         {
