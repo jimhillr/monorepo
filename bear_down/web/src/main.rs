@@ -662,3 +662,74 @@ fn post(body: String) {
         let _ = wasm_bindgen_futures::JsFuture::from(request).await;
     });
 }
+
+#[cfg(test)]
+mod tests {
+    const INDEX_HTML: &str = include_str!("../index.html");
+    const DIOXUS_TOML: &str = include_str!("../Dioxus.toml");
+    const EXPECTED_TITLE: &str = "Bear Down: which NFL games to root for this week";
+
+    /// Extracts the `content="..."` value from the first `<meta>` tag matching `attr`.
+    fn meta_content<'a>(html: &'a str, attr: &str) -> Option<&'a str> {
+        let after = html.split_once(attr)?.1;
+        let content = after.split_once("content=\"")?.1;
+        Some(content.split_once('"')?.0)
+    }
+
+    #[test]
+    fn page_head_has_lang_charset_viewport_title_description_and_og_tags() {
+        assert!(INDEX_HTML.contains(r#"<html lang="en""#));
+        assert!(INDEX_HTML.contains(r#"<meta charset="utf-8">"#));
+        assert!(
+            INDEX_HTML.contains(
+                r#"<meta name="viewport" content="width=device-width, initial-scale=1">"#
+            )
+        );
+
+        // Charset comes first in <head> (WEB-102).
+        let Some(head_pos) = INDEX_HTML.find("<head>") else {
+            panic!("index.html should have a <head> element");
+        };
+        let Some(charset_pos) = INDEX_HTML.find(r#"<meta charset="utf-8">"#) else {
+            panic!("index.html should declare utf-8 charset");
+        };
+        let Some(viewport_pos) = INDEX_HTML.find(r#"<meta name="viewport""#) else {
+            panic!("index.html should declare viewport");
+        };
+        assert!(head_pos < charset_pos && charset_pos < viewport_pos);
+
+        // Title matches Dioxus.toml and stays within WEB-101's 60-character limit.
+        assert!(EXPECTED_TITLE.chars().count() <= 60);
+        assert!(INDEX_HTML.contains(&format!("<title>{EXPECTED_TITLE}</title>")));
+        assert!(DIOXUS_TOML.contains(&format!("title = \"{EXPECTED_TITLE}\"")));
+
+        // Meta description is 70 to 160 characters (WEB-101).
+        let Some(desc) = meta_content(INDEX_HTML, r#"name="description""#) else {
+            panic!("index.html should have a meta description");
+        };
+        let desc_len = desc.chars().count();
+        assert!(
+            (70..=160).contains(&desc_len),
+            "meta description length {desc_len} should be between 70 and 160"
+        );
+
+        // Open Graph tags match title, description, type and production URL (WEB-108).
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:type""#),
+            Some("website")
+        );
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:title""#),
+            Some(EXPECTED_TITLE)
+        );
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:description""#),
+            Some(desc)
+        );
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:url""#),
+            Some("https://jimhillr-bear-down.pages.dev/")
+        );
+        assert!(INDEX_HTML.contains(r#"<div id="main"></div>"#));
+    }
+}
