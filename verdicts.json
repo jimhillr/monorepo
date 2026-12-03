@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-03T22:28:04.969579251Z",
+  "generated_at": "2026-12-03T23:32:48.735072912Z",
   "coverage": {
     "projects": 33,
     "projects_with_requirements": 13,
-    "percent": 11.3,
+    "percent": 11.1,
     "musts_percent": 32.1,
     "judged_percent": 13.8,
     "warn_below": 80.0,
@@ -840,8 +840,8 @@
       "musts_in_production": 4,
       "coverage": {
         "requirements": 13,
-        "met": 5,
-        "percent": 38.5,
+        "met": 4,
+        "percent": 30.8,
         "musts_met": 4,
         "musts_percent": 80.0,
         "warning": false
@@ -908,9 +908,9 @@
           "requirement": "PANE-008",
           "title": "Executive reviews are read in pane",
           "priority": "should",
-          "verdict": "at-risk",
+          "verdict": "unknown",
           "reasons": [
-            "snapshot-reviews-live failed in cd at 2026-12-03 22:12:26.999658469 UTC"
+            "no production-stage results yet"
           ]
         },
         {
@@ -926,7 +926,10 @@
           "requirement": "PANE-010",
           "title": "Each project's revenue and cost is shown by month",
           "priority": "could",
-          "verdict": "met"
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
         },
         {
           "requirement": "PANE-011",
