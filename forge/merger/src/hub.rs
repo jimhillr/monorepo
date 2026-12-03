@@ -4,21 +4,30 @@
 
 use std::collections::BTreeMap;
 
+use ci_gate::policy::Policy;
 use serde_json::Value;
 
 use crate::decide::is_machine;
+
+/// Known GitHub auto-reviewer login checked before `standards/reviewers.toml`
+/// has been fetched on a run so unapproved/other-bot PRs short-circuit without
+/// spending subrequests. Once `policy` is loaded from `main`,
+/// `Policy::is_auto_reviewer` is authoritative.
+pub const GITHUB_AUTO_REVIEWER_CANDIDATE: &str = "jimhillr-reviewer-app[bot]";
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
 
-/// The humans whose latest review decision approves exactly `sha`, oldest
-/// first, as (name, login, at). Machines and every `NAME[bot]` never count.
-pub fn human_approvals(reviews: &[Value], sha: &str) -> Vec<(String, String, String)> {
+fn approval_entries(
+    reviews: &[Value],
+    sha: &str,
+    keep: impl Fn(&str) -> bool,
+) -> Vec<(String, String, String)> {
     let logins = ci_gate::github::approvals(reviews, sha);
     let mut out: Vec<(String, String, String)> = logins
         .into_iter()
-        .filter(|l| !is_machine(l))
+        .filter(|l| keep(l))
         .filter_map(|login| {
             let at = reviews
                 .iter()
@@ -35,6 +44,44 @@ pub fn human_approvals(reviews: &[Value], sha: &str) -> Vec<(String, String, Str
         .collect();
     out.sort_by(|a, b| a.2.cmp(&b.2));
     out
+}
+
+/// The humans whose latest review decision approves exactly `sha`, oldest
+/// first, as (name, login, at). Machines and every `NAME[bot]` never count.
+pub fn human_approvals(reviews: &[Value], sha: &str) -> Vec<(String, String, String)> {
+    approval_entries(reviews, sha, |l| !is_machine(l))
+}
+
+/// Whether `reviews` contains an approval on `sha` worth evaluating with
+/// `ci_gate::github::decide`: any human approval, or an approval from a
+/// configured GitHub `auto_reviewer` (or `GITHUB_AUTO_REVIEWER_CANDIDATE`
+/// before `standards/reviewers.toml` is loaded). Ignores agent/gate/unknown
+/// bots so subrequests aren't spent on unapproved PRs.
+#[must_use]
+pub fn has_candidate_approval(reviews: &[Value], sha: &str, policy: Option<&Policy>) -> bool {
+    ci_gate::github::approvals(reviews, sha).iter().any(|l| {
+        !is_machine(l)
+            || match policy {
+                Some(p) => p.is_auto_reviewer("github", l),
+                None => l == GITHUB_AUTO_REVIEWER_CANDIDATE,
+            }
+    })
+}
+
+/// Approvals on `sha` to record in `Approved-by:` trailers: always all human
+/// approvals, plus configured GitHub `auto_reviewer` approvals when
+/// `include_auto` is true (i.e. `ci_gate::github::is_auto_review_eligible`
+/// passed). Oldest first, as `(name, login, at)`.
+#[must_use]
+pub fn counted_approvals(
+    reviews: &[Value],
+    sha: &str,
+    policy: &Policy,
+    include_auto: bool,
+) -> Vec<(String, String, String)> {
+    approval_entries(reviews, sha, |l| {
+        !is_machine(l) || (include_auto && policy.is_auto_reviewer("github", l))
+    })
 }
 
 /// The Pull Request CI workflow's final job, which passes only when every
@@ -203,6 +250,13 @@ mod tests {
             review("jimhillr-gate", "APPROVED", SHA, "2026-11-29T02:02:00Z", 4),
             review("pat", "APPROVED", SHA, "2026-11-29T02:03:00Z", 5),
             review("pat", "CHANGES_REQUESTED", SHA, "2026-11-29T02:04:00Z", 6),
+            review(
+                "jimhillr-reviewer-app[bot]",
+                "APPROVED",
+                SHA,
+                "2026-11-29T02:05:00Z",
+                7,
+            ),
         ];
         assert_eq!(
             human_approvals(&r, SHA),
@@ -211,6 +265,121 @@ mod tests {
                 "jimhillr".to_string(),
                 "2026-11-29T02:00:00Z".to_string()
             )]
+        );
+    }
+
+    #[test]
+    fn auto_reviewer_candidate_does_not_short_circuit_while_other_bots_do() {
+        let policy = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let auto_only = [review(
+            "jimhillr-reviewer-app[bot]",
+            "APPROVED",
+            SHA,
+            "2026-12-03T05:00:00Z",
+            1,
+        )];
+        assert!(human_approvals(&auto_only, SHA).is_empty());
+        assert!(has_candidate_approval(&auto_only, SHA, None));
+        assert!(has_candidate_approval(&auto_only, SHA, Some(&policy)));
+
+        // Stale auto-reviewer approval on an older commit is ignored.
+        let stale = [review(
+            "jimhillr-reviewer-app[bot]",
+            "APPROVED",
+            "old",
+            "2026-12-03T05:00:00Z",
+            1,
+        )];
+        assert!(!has_candidate_approval(&stale, SHA, None));
+        assert!(!has_candidate_approval(&stale, SHA, Some(&policy)));
+
+        // Agent, gate, dependabot, and random bots still short-circuit.
+        for bot in [
+            "jimhillr-agt-app[bot]",
+            "jimhillr-gate[bot]",
+            "jimhillr-reviewer[bot]",
+            "dependabot[bot]",
+            "random-bot[bot]",
+        ] {
+            let r = [review(bot, "APPROVED", SHA, "2026-12-03T05:00:00Z", 1)];
+            assert!(!has_candidate_approval(&r, SHA, None), "{bot}");
+            assert!(!has_candidate_approval(&r, SHA, Some(&policy)), "{bot}");
+        }
+
+        // If main's policy removes [auto_reviewer], the post-policy check short-circuits.
+        let mut no_auto = policy.clone();
+        no_auto.auto_reviewer.clear();
+        assert!(!has_candidate_approval(&auto_only, SHA, Some(&no_auto)));
+    }
+
+    #[test]
+    fn counted_approvals_records_auto_reviewer_only_when_eligible_and_formats_trailer() {
+        let policy = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let r = [
+            review(
+                "jimhillr-reviewer-app[bot]",
+                "APPROVED",
+                SHA,
+                "2026-12-03T05:00:00Z",
+                1,
+            ),
+            review(
+                "jimhillr-agt-app[bot]",
+                "APPROVED",
+                SHA,
+                "2026-12-03T05:01:00Z",
+                2,
+            ),
+        ];
+        // When ineligible, auto-reviewer is excluded.
+        assert!(counted_approvals(&r, SHA, &policy, false).is_empty());
+
+        // When eligible, jimhillr-reviewer-app[bot] is recorded (and agent bot is still excluded).
+        let counted = counted_approvals(&r, SHA, &policy, true);
+        assert_eq!(
+            counted,
+            vec![(
+                "jimhillr-reviewer-app[bot]".to_string(),
+                "jimhillr-reviewer-app[bot]".to_string(),
+                "2026-12-03T05:00:00Z".to_string(),
+            )]
+        );
+
+        // Verify landing_message writes Approved-by with jimhillr-reviewer-app[bot].
+        let mut change = crate::coord::Change {
+            head_sha: SHA.into(),
+            ..crate::coord::Change::default()
+        };
+        change.seen.insert(
+            "github".into(),
+            crate::coord::Seen {
+                forge: "github".into(),
+                reference: "#42".into(),
+                url: "https://github.com/jimhillr/monorepo/pull/42".into(),
+                title: "cookbook: fix layout".into(),
+                head_sha: SHA.into(),
+                approvals: counted
+                    .into_iter()
+                    .map(|(name, login, at)| crate::coord::Approval {
+                        forge: "github".into(),
+                        login,
+                        name,
+                        at,
+                    })
+                    .collect(),
+                checks_ok: true,
+                verdict: Ok("#42 approved after its head commit: jimhillr-reviewer-app[bot] (auto-reviewer; change-reviewer for cookbook)".into()),
+                ..crate::coord::Seen::default()
+            },
+        );
+        let msg = crate::coord::landing_message(&change, "forge coordinator lease 1 on aaa");
+        assert!(
+            msg.contains(
+                "Approved-by: jimhillr-reviewer-app[bot] <github:jimhillr-reviewer-app[bot]> at 2026-12-03T05:00:00Z"
+            ),
+            "{msg}"
         );
     }
 

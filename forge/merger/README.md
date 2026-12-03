@@ -20,8 +20,12 @@ Who may approve is the gate's rules, [`forge/ci/gate`](../ci/gate/README.md)
 (a path dependency, built without its CLI) with `standards/reviewers.toml`
 read from main once per run. The Worker checks them itself for every
 approved MR with green checks, at 3 reads an MR: the MR's versions, the
-head version's diff and the project's members. Machine accounts, every
-`NAME[bot]` included, never count. The `Gate:` trailer is that verdict.
+head version's diff and the project's members. Machine accounts never hold
+human roles; on GitHub, only the narrow `[auto_reviewer]` entry in
+`standards/reviewers.toml` (`jimhillr-reviewer-app[bot]`, forge decision 0008)
+may satisfy eligible auto-review PRs (product-plane agent change PRs, or safe
+patch/minor Dependabot bumps outside protected domains and pinned dependencies),
+recorded in `Approved-by:`. The `Gate:` trailer is that verdict.
 
 While the frozen bootstrap still has the `jimhillr-gate` CI job, the job
 must pass too. Once a bootstrap paste removes it

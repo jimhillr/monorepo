@@ -16,11 +16,13 @@
 # - a change to this file is in the `minting` domain too, because deciding who
 #   approves is the power to approve anything.
 
-# Logins that never count, matched whole or as a prefix ending in `*`.
-# GitLab project and group access tokens are bot users named
+# Logins that never count for any human role, matched whole or as a prefix
+# ending in `*`. GitLab project and group access tokens are bot users named
 # project_<id>_bot_<hash> and group_<id>_bot_<hash>. Every GitHub App acts as
-# NAME[bot] and never counts either (jimhillr-agt-app[bot], jimhillr-gate[bot]).
-never = ["jimhillr-agt", "jimhillr-agt-app", "jimhillr-reviewer", "jimhillr-gate", "project_*", "group_*"]
+# NAME[bot] and never holds a human role either (jimhillr-agt-app[bot],
+# jimhillr-gate[bot]); only the narrow [auto_reviewer] section below may
+# satisfy the code-enforced auto-review scope (forge decision 0008).
+never = ["jimhillr-agt", "jimhillr-agt-app", "jimhillr-reviewer", "jimhillr-reviewer-app", "jimhillr-gate", "project_*", "group_*"]
 
 # People and their login on each host. Grants name people, not logins.
 [people.jim]
@@ -137,3 +139,11 @@ scope = "repo"
 role = "docs-reviewer"
 members = ["jim"]
 scope = "repo"
+
+# Narrow auto-reviewer identities (forge decision 0008). These accounts never
+# hold any role in [[grants]] above; forge/ci/gate counts an approval from one
+# only when the PR itself passes every code-enforced auto-review check
+# (product-plane agent change PRs, or safe patch/minor Dependabot bumps outside
+# protected domains and pinned dependencies).
+[auto_reviewer]
+github = ["jimhillr-reviewer-app[bot]"]
