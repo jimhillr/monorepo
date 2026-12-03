@@ -39,6 +39,35 @@ main, etc..." Epic `Land safety`, in order:
 4. [Checks after landing](issues/land-safety-post-land-checks.md): a red
    main stops landings, and the data tunes the limits.
 
+## Long term: return GitHub to a private repository
+
+Jim, 2026-12-02: bring `jimhillr/monorepo` on GitHub back to a **private**
+repository once our forge and CI architecture support it without crossing free
+limits. Returning to private requires every prerequisite below to hold first:
+
+1. **No anonymous clone or public-API dependencies.** Agent sessions (Claude
+   and Antigravity) already clone and push over authenticated HTTPS through
+   `chores creds` and `secrets/broker` ([decision 0005](decisions/0005-machine-identities.md));
+   any remaining unauthenticated reads (such as pane's public GitHub REST
+   calls or raw-URL fetches) move behind authenticated Worker routes or
+   App tokens first.
+2. **Stay inside GitHub Free's private-repo limits.** On a private repo,
+   GitHub Free drops from unlimited Actions minutes to **2,000 standard Linux
+   minutes a month** ($12 of compute) and **500 MB** of artifact storage
+   ([limits.toml](../../standards/radar/limits.toml)). Routine bots and
+   scheduled automation — including `jimhillr-reviewer`
+   ([decision 0008](decisions/0008-reviewer-runner-and-private-github.md))
+   and the landing coordinator ([decision 0007](decisions/0007-gate-pushes-to-both-forges.md)) —
+   must run off GitHub Actions (on Cloudflare Workers Free or self-hosted
+   runners) so Actions minutes are never burned on polling.
+3. **CI capacity without paid Actions minutes.** Either trim GitHub Actions
+   PR CI to stay under 2,000 minutes a month or move CI execution onto
+   forge-independent runners we control (below).
+4. **Verify private-repo feature differences.** Confirm rulesets, branch
+   protection, Dependabot, and code scanning behavior on GitHub Free private
+   repos (or replace with CI-based scans from Phase 1) before flipping
+   visibility.
+
 ## Aspirational: CI independent of any forge
 
 Jim, 2026-11-30: "our long term vision should just include running ci in

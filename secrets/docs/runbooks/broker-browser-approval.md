@@ -1,9 +1,9 @@
 # Enable Cloudflare Access browser approval on `jimhillr-secrets`
 
 - **Kind:** one-time (keep for a rebuild)
-- **Status:** open (enable after the broker session-token PR deploys)
+- **Status:** done 2026-12-01
 - **Time:** about 5 minutes, desktop browser
-- **Cost:** $0 (Cloudflare Zero Trust Free plan, 50 seats; 1 seat used)
+- **Cost:** $0 (Cloudflare Zero Trust Free plan, 50 seats; 1 seat used). **Note:** enabling Cloudflare Zero Trust for the first time requires putting a payment method on file with Cloudflare even on the $0 Free plan — check [cost/AGENTS.md](../../../cost/AGENTS.md) before signing up.
 - **Design:** [secrets decision 0002](../decisions/0002-broker-hardening.md) option E
 
 ## What it's for
@@ -25,7 +25,9 @@ Creating the first Cloudflare Zero Trust Access application and selecting Jim's 
    - Domain: `jimhillr-secrets.jim-hill-r.workers.dev`
    - Path: `/admin` (Cloudflare Access prefix-matches `/admin/*`, covering `/admin/approve`, `/admin/sessions`, and `/admin/sessions/revoke` while leaving `/device/*`, `/mint`, `/stop`, `/health`, and `/version.json` untouched).
    - Policy: **Allow**, Include **Emails** = Jim's email only.
-2. Note the **Application Audience (AUD) Tag** and your Zero Trust **team name** (`<team>.cloudflareaccess.com`).
+2. Save the application, then copy:
+   - **Application Audience (AUD) Tag** from the application's **Overview / Basic Information** panel (**Access > Applications > `<app>` > Configure**).
+   - Your Zero Trust **team name** (`<team>` from `<team>.cloudflareaccess.com`, shown under Zero Trust > **Settings > Custom Pages** or **Settings > General**).
 3. In Cloudflare dashboard > **Workers & Pages > jimhillr-secrets > Settings > Variables and Secrets**, add these plain-text **Variables** (non-secret; `keep_vars = true` in `wrangler.toml` preserves them across deploys):
    - `ACCESS_TEAM`: your Zero Trust team name (without `.cloudflareaccess.com`).
    - `ACCESS_AUD`: the Application Audience (AUD) tag from step 2.

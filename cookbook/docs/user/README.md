@@ -62,15 +62,19 @@ the cuisine at the end.
 1. Press **Plans** (or **View Meal Plans** on the home page) to open this
    week's plan. Weeks run Monday to Sunday and are numbered the standard
    way, so a year has 52 or 53 of them.
-2. Under **Recipes This Week**, each of the seven recipes is listed with its
+2. Each week's plan opens with its **Theme** and **Kitchen Staples** (items
+   the week assumes you already have on hand), followed by the **Shopping
+   List**.
+3. Under **Recipes This Week**, each of the seven recipes is listed with its
    date. Press one to open it.
-3. To plan ahead, open the sidebar: **Weekly Plans** lists this week and the
+4. To plan ahead, open the sidebar: **Weekly Plans** lists this week and the
    next three, by the date each one starts. Or change the number at the end
    of the address, such as `/plan/49`.
 
 ## How to use the shopping list on a phone
 
-The shopping list is at the top of each week's plan.
+Each week's plan starts with its theme and kitchen staples, followed by the
+shopping list.
 
 1. Open the week's plan on your phone (press ☰, then **Plans**, or a week
    under **Weekly Plans**).

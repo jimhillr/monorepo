@@ -16,7 +16,7 @@ Before spawning any worker, verify on the VM:
 
 1. **Repository checkout:** the primary checkout (for example `~/jimhillr/monorepo`) is clean on `main` and fetched from `origin/main` (`git fetch origin main`). The orchestrator never edits files directly in the primary checkout while workers are running.
 2. **Agent git identity:** `~/.gitconfig` sets author and committer to `jimhillr-agt <agt@jimhillr.com>` (never Jim's personal name or email).
-3. **Forge credentials session:** `chores creds setup` has been run and a broker session is active via `chores creds login --label antigravity` (see [chores/README.md](../../chores/README.md) and [secrets/AGENTS.md](../../secrets/AGENTS.md)). Verify without printing tokens (for example, `chores forge budget --repo github`).
+3. **Forge credentials session:** `chores creds setup` has been run and a broker session is active via `chores creds login --label antigravity` (see [standards/docs/runbooks/gemini-setup.md](../../standards/docs/runbooks/gemini-setup.md), [chores/README.md](../../chores/README.md), and [secrets/AGENTS.md](../../secrets/AGENTS.md)). Verify without printing tokens (for example, `chores forge budget --repo github`).
 4. **Tooling available:** `cargo` and `mise` are on `PATH` so workers can run `chores`, Rust checks, and `bash standards/scripts/audit.sh`.
 
 ## Step 1: Define the `monorepo-worker` subagent

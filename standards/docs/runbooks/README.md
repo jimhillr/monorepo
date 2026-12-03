@@ -35,7 +35,6 @@ run book in the task."
 | Runbook | Kind | Issue |
 | --- | --- | --- |
 | [Create the read-only infra GitHub App](github-app-infra-read.md) | one-time | `github-app-infra-read.md` |
-| [Set up the jimhillr-reviewer account](jimhillr-reviewer-account.md) | one-time, token yearly | `jimhillr-reviewer-account.md` |
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
 | [Open the terrars upstream PRs](terrars-upstream-prs.md) | one-time, optional | `open-terrars-upstream-prs.md` |
 | [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |
@@ -66,6 +65,7 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | --- | --- |
 | [Set up the GitHub repository](github-repo-setup.md) | The repo, the agent account and its role, merge settings, the Default ruleset, the $0 Actions budget, Dependabot, Jim's passkey |
 | [Set up Claude](claude-setup.md) | The Claude account and its budget, the Monorepo project, the Claude GitHub App, connectors and scheduled tasks |
+| [Set up Gemini (Antigravity)](gemini-setup.md) | Antigravity network allow-list, `/home/antigravity/env-setup.sh`, `chores creds login` browser-approved sessions, and daily workflow as `jimhillr-agt` (done 2026-12-01) |
 | [Set up Cloudflare](cloudflare-account.md) | The account, the deploy token and the `CLOUDFLARE_*` secrets |
 | [Set up Auth0](auth0-tenant.md) | The tenant and the Cahokia and Cookbook applications |
 | [Get the RapidAPI Zillow key](rapidapi-zillow.md) | The free RapidAPI plan homer uses |
@@ -89,6 +89,12 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | [Require CI on the main ruleset](github-ruleset-required-check.md) | The `CI` ruleset in `infra/src/stacks/github.rs`, applied after Jim approves the `infra-credentials` run |
 | [Change the Cloudflare deploy token's permissions](cloudflare-deploy-token.md) | Infra Mint, `cloudflare` (`jimhillr-deploy`) |
 | [Make the Android release key](android-release-key.md) | Infra Mint, `android` |
+
+### Superseded (keep for reference)
+
+| Runbook | Superseded by |
+| --- | --- |
+| [Set up the jimhillr-reviewer account](jimhillr-reviewer-account.md) | App 3 (`jimhillr-reviewer`) in [forge/docs/runbooks/github-apps.md](../../../forge/docs/runbooks/github-apps.md#app-3-jimhillr-reviewer) ([forge decision 0008](../../../forge/docs/decisions/0008-reviewer-runner-and-private-github.md), 2026-12-02) |
 
 Squarespace is an approved vendor but Jim's own account: nothing in the
 repo uses it, so it has no runbook until something does.

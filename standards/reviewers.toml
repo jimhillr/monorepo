@@ -45,8 +45,8 @@ gate_writes_per_hour = 20
 protection = "strict"
 root = true
 projects = ["athenaeum", "chores", "cost", "deploy", "docs", "evals", "forge",
-  "genai", "infra", "issues", "jimhillr", "operate", "pane", "risk", "secrets",
-  "standards", "threat", "tofu_state"]
+  "genai", "infra", "issues", "jimhillr", "operate", "pane", "performance",
+  "reliability", "risk", "secrets", "standards", "threat", "tofu_state"]
 
 [planes.shared]
 protection = "reviewed"
