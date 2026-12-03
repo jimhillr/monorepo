@@ -39,6 +39,7 @@ config_roots = [
   "forge/ci/gate",
   "forge/commit",
   "forge/merger",
+  "forge/reviewer",
   "genai",
   "homer",
   "infra",
