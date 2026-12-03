@@ -66,6 +66,7 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | --- | --- |
 | [Set up the GitHub repository](github-repo-setup.md) | The repo, the agent account and its role, merge settings, the Default ruleset, the $0 Actions budget, Dependabot, Jim's passkey |
 | [Set up Claude](claude-setup.md) | The Claude account and its budget, the Monorepo project, the Claude GitHub App, connectors and scheduled tasks |
+| [Set up Gemini (Antigravity)](gemini-setup.md) | Antigravity network allow-list, `/home/antigravity/env-setup.sh`, `chores creds login` browser-approved sessions, and daily workflow as `jimhillr-agt` (done 2026-12-01) |
 | [Set up Cloudflare](cloudflare-account.md) | The account, the deploy token and the `CLOUDFLARE_*` secrets |
 | [Set up Auth0](auth0-tenant.md) | The tenant and the Cahokia and Cookbook applications |
 | [Get the RapidAPI Zillow key](rapidapi-zillow.md) | The free RapidAPI plan homer uses |
