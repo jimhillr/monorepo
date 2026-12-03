@@ -17,3 +17,16 @@ so it downloads the latest results, reruns the simulation (a second, same
 sized one gives the banner's "odds up from" line) and recomputes the
 banner. See
 [decision 0009](../docs/decisions/0009-cloudflare-pages-nightly-cd.md).
+
+## Smoke tests after deploy
+
+After CI deploys, it runs the `@smoke` Playwright tests of
+[bear_down/web](../web/README.md) (`SMOKE_DIR` in [mise.toml](mise.toml)) in
+desktop Chromium against `DEPLOY_URL`, and the `cd` evals in
+[evals.toml](../evals.toml) read their results
+([After deploy](../../standards/docs/evals.md#after-deploy)). Run them by hand
+from this directory with `mise run smoke`, or from `bear_down/web`:
+
+```bash
+BASE_URL=https://jimhillr-bear-down.pages.dev npx playwright test --grep @smoke --project chromium
+```
