@@ -7,6 +7,8 @@
 mod badges;
 mod conflict_markers;
 mod creds;
+mod creds_session;
+mod forge;
 mod gate;
 mod issues;
 mod land;
@@ -89,7 +91,8 @@ enum Command {
     /// Why, Cost changes, Risk changes, Details, footer) and check it
     /// against PR-001. Exits 1, printing the warnings, when a section is
     /// missing or empty, an attention tag is unknown, or a summary is over
-    /// its word limit. With --check, checks an existing description instead.
+    /// its word limit, or a planning PR's Cost changes lacks its Now, 5x and
+    /// 100x estimates. With --check, checks an existing description instead.
     PrBody {
         /// Check this description file (`-` for stdin) instead of writing one.
         #[arg(long, conflicts_with_all = ["what", "why", "cost", "risk", "details"])]
@@ -100,7 +103,9 @@ enum Command {
         /// Why it changed, and any tradeoffs, at most 50 words.
         #[arg(long, required_unless_present = "check")]
         why: Option<String>,
-        /// Cost changes, under 25 words ("None." when nothing changes).
+        /// Cost changes, under 25 words ("None." when nothing changes). A PR
+        /// that adds or edits a plan or decision gives its cost Now, at 5x
+        /// and at 100x the projects instead.
         #[arg(long, default_value = "None.")]
         cost: String,
         /// Risk changes, under 25 words ("None." when nothing changes).
@@ -124,8 +129,8 @@ enum Command {
         /// The branch the PR merges into, for the attention tags.
         #[arg(long, default_value = "origin/main")]
         base: String,
-        /// Leave out the Attention section (only when git can't compare
-        /// with the base; say so in the PR).
+        /// Leave out the Attention section and the plan cost check (only
+        /// when git can't compare with the base; say so in the PR).
         #[arg(long)]
         no_badges: bool,
         /// Also write the description to this file.
@@ -216,9 +221,11 @@ enum Command {
     },
     /// The weekly resource sweep: sort what `resources.sh sweep` listed as
     /// live into claimed, kept, retired, temporary or orphan against the
-    /// claims and standards/resources.toml, and print the report. Exits 1
-    /// on an orphan, a keep past its review date or a retired resource
-    /// still live after delete_after (standards/docs/resources.md).
+    /// claims and standards/resources.toml, add the infra-as-code findings
+    /// (unmanaged and drift), and print the report. Exits 1 on an orphan, a
+    /// keep past its review date, a retired resource still live after
+    /// `delete_after`, or an infra-as-code finding for a kind in `[iac] managed`
+    /// (standards/docs/resources.md).
     Sweep {
         /// The live resources as JSON, from `resources.sh sweep`.
         #[arg(long)]
@@ -273,6 +280,15 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// QUAL-408: fail on a tracked .py file not listed in
+    /// standards/python-files.toml, or a listed one that is gone. Everything
+    /// is Rust (Jim, 2026-11-29); the list only shrinks. Run by `mise run
+    /// //:audit`.
+    PythonFiles {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// Claude memory is short-term (Jim, 2026-11-29): sort the memory files
     /// in --dir against the repo (harvest, pending, covered, kept), mark
     /// which repo files cover one, and prune the covered ones. The
@@ -310,6 +326,12 @@ enum Command {
         /// The `added` date, YYYY-MM-DD. Defaults to today (UTC).
         #[arg(long)]
         date: Option<String>,
+    },
+    /// Open, update, comment on and read MRs on GitHub and GitLab, under
+    /// the write budgets (forge plan 2026-11-machine-identities.md).
+    Forge {
+        #[command(subcommand)]
+        command: forge::Command,
     },
     /// Write a task only a person can do, issues/human/<slug>.md, with the
     /// three sections the audit needs, and start its runbook from
@@ -473,8 +495,21 @@ enum CredsAction {
     /// Make git use `chores creds` for both forges and add the github and
     /// gitlab remotes.
     Setup,
+    /// Start a browser-approved broker session (24h access token, 5-day max
+    /// refresh) for environments without a static JIMHILLR_AGENT_KEY.
+    Login {
+        /// Label shown on the broker approval and sessions pages.
+        #[arg(long)]
+        label: Option<String>,
+        /// Seconds to wait for browser approval before timing out.
+        #[arg(long, default_value_t = 600)]
+        timeout: u64,
+    },
     /// Push the current (or named) branch to both forges. Never main.
     Push { branch: Option<String> },
+    /// Delete a work branch on both forges (GitHub through the REST API,
+    /// since the cloud proxy refuses git ref deletes there). Never main.
+    Delete { branch: String },
     /// Open a draft GitHub pull request for the current (or named) branch
     /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
     /// With one already open, prints that one.
@@ -509,6 +544,14 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         },
         CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
         CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Login { label, timeout } => {
+            creds_session::login(label.as_deref(), timeout)?;
+        }
+        CredsAction::Delete { branch } => {
+            if !creds::delete(&root()?, &branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         CredsAction::Push { branch } => {
             if !creds::push(&root()?, branch)? {
                 return Ok(ExitCode::FAILURE);
@@ -608,17 +651,26 @@ fn run() -> Result<ExitCode> {
             no_badges,
             out,
         } => {
+            // The diff gives the tags and the plans that need scaled cost
+            // estimates. A check without git to compare with skips the plans.
+            let diff = if no_badges {
+                None
+            } else if check.is_some() {
+                badges::for_repo(&root, &base)
+                    .inspect_err(|e| {
+                        eprintln!("note: not checking plan cost estimates: {e:#}");
+                    })
+                    .ok()
+            } else {
+                Some(badges::for_repo(&root, &base)?)
+            };
             let body = match check {
                 Some(path) => read_input(&path)?,
                 None => pr_body::render(&pr_body::Parts {
                     login,
                     requested_by,
                     thread_url,
-                    attention: if no_badges {
-                        None
-                    } else {
-                        Some(badges::render(&badges::for_repo(&root, &base)?))
-                    },
+                    attention: diff.as_ref().map(badges::render),
                     what: what.unwrap_or_default(),
                     why: why.unwrap_or_default(),
                     cost,
@@ -627,7 +679,8 @@ fn run() -> Result<ExitCode> {
                     footer,
                 }),
             };
-            let (counts, warnings) = pr_body::check(&body);
+            let plans = diff.map(|d| d.plans).unwrap_or_default();
+            let (counts, warnings) = pr_body::check(&body, &plans);
             if let Some(out) = out {
                 std::fs::write(&out, &body)?;
             }
@@ -711,7 +764,7 @@ fn run() -> Result<ExitCode> {
                 std::fs::write(&path, serde_json::to_string_pretty(&report)?)?;
             }
             print!("{}", sweep::render(&report));
-            if report.failures().next().is_some() {
+            if report.failed() {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -743,15 +796,10 @@ fn run() -> Result<ExitCode> {
             run_wrapped(&root, &check);
         }
         Command::ShellScripts { json } => {
-            let report = shell_scripts::check(&root)?;
-            if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
-            } else {
-                print!("{}", shell_scripts::render(&report));
-            }
-            if !report.ok() {
-                return Ok(ExitCode::FAILURE);
-            }
+            return only_shrinks(&root, shell_scripts::SHELL, json);
+        }
+        Command::PythonFiles { json } => {
+            return only_shrinks(&root, shell_scripts::PYTHON, json);
         }
         Command::NewIssue {
             folder,
@@ -779,6 +827,11 @@ fn run() -> Result<ExitCode> {
                 },
             )?;
             println!("wrote {path}");
+        }
+        Command::Forge { command } => {
+            if !forge::run(&root, command)? {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::NewHumanTask {
             slug,
@@ -831,4 +884,19 @@ fn read_input(path: &Path) -> Result<String> {
     } else {
         Ok(std::fs::read_to_string(path)?)
     }
+}
+
+/// QUAL-404 and QUAL-408: a language whose tracked files only shrink.
+fn only_shrinks(root: &Path, kind: shell_scripts::Kind, json: bool) -> Result<ExitCode> {
+    let report = shell_scripts::check(root, kind)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print!("{}", shell_scripts::render(&report, kind));
+    }
+    Ok(if report.ok() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }

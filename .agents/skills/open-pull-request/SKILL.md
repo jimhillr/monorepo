@@ -26,7 +26,8 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    to `standards/resources.toml` in the same PR, and list in `## Details`
    the inbound references outside the repo (Auth0 URLs, DNS records,
    PostHog hosts, shared links) that must go before it is deleted.
-6. Run `chores mr-budget` before opening a new GitLab MR. It counts today's
+6. Only if you are opening a GitLab MR (instead of a GitHub PR, e.g. when
+   GitHub is unavailable), run `chores mr-budget` first. It counts today's
    (UTC) agent MRs against `[budgets] gitlab_prs_per_day` and exits 1 at
    the limit: then don't open one. Wait for 00:00 UTC or add the work to an
    open MR. Pass `--lift <link>` only with a link to Jim's own message
@@ -34,9 +35,10 @@ description: Branch, commit, and open a pull request in this monorepo the way it
 
 ## Open it as a draft
 
-Always open the PR as a **draft**, against `main`. Write the description
-as "Pull request descriptions" in `standards/docs/pull-requests.md` says
-(Jim, 2026-11-27), following `.github/pull_request_template.md`:
+Always open the PR as a **draft**, against `main`, and on **one forge only**
+(never open both a GitHub PR and a GitLab MR for the same branch). Write the
+description as "Pull request descriptions" in `standards/docs/pull-requests.md`
+says (Jim, 2026-11-27), following `.github/pull_request_template.md`:
 
 1. The attribution lines your platform requires, if any, first.
 2. `## Attention`: the attention tags, one requirements, one cost, one
@@ -73,14 +75,15 @@ Pass the attribution and footer exactly as your platform's instructions
 give them, and leave out the flags it doesn't ask for. Your judgment is
 only the words. Send the printed body as the PR description.
 
-Push the branch to both forges with `chores creds push`, then open the
-GitHub draft with `chores creds pr --title "<title>" --body-file
-/tmp/pr-body.md` (Dev commands in `AGENTS.md`). The free GitHub Actions
-checks run on it, and the merger accepts a green GitHub `Pull Request CI`
-on the same head commit in place of a GitLab pipeline, so GitLab CI
-minutes aren't spent (`creds push` sends GitLab `-o ci.skip`) (Jim, 2026-11-29: "get GitHub working"). Until the
-gate merges on GitHub too, open the GitLab merge request with the same
-body as well: that is where Jim approves.
+Push the branch to both forges with `chores creds push` (which sends GitLab
+`-o ci.skip` so GitLab CI minutes aren't spent), then open the draft PR on
+**one forge only** — GitHub by default, with `chores creds pr --title "<title>"
+--body-file /tmp/pr-body.md` (Dev commands in `AGENTS.md`). Free GitHub Actions
+checks run there and reviewers approve there; once approved and green, the
+merger service (`forge/merger`) merges the same squash commit onto `main` on
+**both** forges automatically (see "One forge per pull request" in
+`standards/docs/pull-requests.md`). Do not also open a GitLab MR for the same
+branch.
 
 The **Attention** section comes from `chores badges --base origin/main`
 (commit first so the diff is complete): 🔴 `must-requirement-changed`,

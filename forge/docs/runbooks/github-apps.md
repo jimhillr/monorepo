@@ -30,6 +30,8 @@ Make the Apps one at a time, each only once a thread says its holder Worker is d
 
 ## App 1: jimhillr-agt
 
+Made 2026-11-29 as `jimhillr-agt-app`, because the suspended `jimhillr-agt` user still holds the name. If you remake it, use that name too.
+
 1. Open [this link](https://github.com/settings/apps/new?name=jimhillr-agt&description=jimhillr+agents%3A+push+claude%2F%2A+branches+and+open+PRs+%28forge+decision+0005%29&url=https%3A%2F%2Fgithub.com%2Fjimhillr%2Fmonorepo&public=false&webhook_active=false&contents=write&pull_requests=write&issues=write&checks=read&statuses=read&actions=read). It fills in the name, the description, "no webhook" and the permissions (Contents, Pull requests and Issues write; Checks, Commit statuses and Actions read). Check that "Only on this account" is selected, then tap **Create GitHub App**.
 2. On the App's page, note the **App ID** near the top. Under **Private keys**, tap **Generate a private key**. Your browser downloads a `.pem` file.
 3. Tap **Install App > jimhillr > Only select repositories > jimhillr/monorepo > Install**.

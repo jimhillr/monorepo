@@ -39,7 +39,7 @@ Most of the review's quick fixes have landed since 2026-11-25:
 | Sign-in code left in the URL | Fixed in `auth_sdk` |
 | **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); replacing them is the content epic below |
 | **Sign-in with no purpose** (`todo!()` in `auth_sdk/src/web.rs`) | Open: given a purpose by the management app, then removed from the public site |
-| Weekly themes and staples (COOK-008) | Open |
+| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan names a placeholder `Theme:` and `## Staples` list, shown on the plan page |
 | Rearranging plans (COOK-009) | Open |
 | 2,100-line `web/src/main.rs` | Fixed: split into modules, calendar moved into `core` (#923) |
 | 404 page prints a debug dump; emoji-only labels | Open, backlog |
@@ -60,7 +60,7 @@ Make the content model fit a book before building the tools that edit it.
    (who it came from, for attribution in the book) and `Equipment`. Every
    generated recipe is marked `placeholder`, so progress toward the book is
    a number anyone can see.
-2. **Weekly themes and staples** (COOK-008, [issue](../issues/plan-themes-and-staples.md)): each plan names its theme and
+2. **Weekly themes and staples** (COOK-008, [format](content-format.md)): each plan names its theme and
    lists the staples the week assumes, shown on the plan page.
 3. **Show progress on the public site** ([issue](../issues/kitchen-tested-mark.md)): a small "kitchen-tested" mark on
    recipes the curators have tested, so readers know which ones to trust.

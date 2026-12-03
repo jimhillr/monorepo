@@ -1,0 +1,35 @@
+# secrets: agent rules
+
+Rules the `secrets` domain owns. They apply to every project, not only to work in this folder. The root `AGENTS.md` keeps a one-line pointer to each. Moved here from the root `AGENTS.md` on 2026-11-28 ("Docs live in their domains"); the [stance](docs/stance.md) lists the same rules in one place.
+
+## Rules
+
+- **No secrets in git or state (Jim, 2026-11-26).** "Never commit secrets
+  to git or store them in tf state." No secret value (token, password,
+  client secret, key) is ever committed, and none may be in OpenTofu
+  state, not even encrypted. OpenTofu never generates or copies a
+  secret, and the `infra` plan guard IAC-002 fails any plan that would
+  put a sensitive value in state. Secrets are stored only as GitHub or
+  vendor secrets. A person makes only the bootstrap credentials in
+  `infra-credentials`; the Infra Mint workflow makes every other infra
+  secret, piping each value straight into a GitHub secret so no one sees
+  it (Jim, 2026-11-27,
+  [decision 0011](../standards/docs/decisions/0011-mint-secrets-by-workflow.md)).
+  A new credential is added to `infra/scripts/mint.sh`, not to a human
+  task. Every long-lived secret has a rotation cadence and owner in
+  [standards/docs/secret-rotation.md](../standards/docs/secret-rotation.md)
+  (Jim, 2026-11-27): Infra Mint rotates what it makes every quarter, and
+  a settings check reminds Jim of the rest. A PR that adds a long-lived
+  secret adds its row there.
+  The [secrets domain](README.md) owns these rules; its
+  [stance](docs/stance.md) lists them all in one place, and it
+  decides where a job that needs a secret may run (Jim, 2026-11-28).
+- **Second approval for credentials (Jim, 2026-11-26).** A credential
+  change (new or edited Auth0 apps and grants, token scopes, Access
+  policies, GitHub secrets, environments or rulesets) applies only after
+  Jim approves its run in the `infra-credentials` GitHub environment, on
+  top of the PR approval
+  ([decision 0010](../standards/docs/decisions/0010-credential-second-approval.md)).
+  Agents never approve a `credential-change` PR, never put a
+  credential-capable token anywhere but that environment, and never ask
+  for admin rights for `jimhillr-agt` or the Claude GitHub App.

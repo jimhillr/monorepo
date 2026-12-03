@@ -151,9 +151,17 @@ per-forge `outcomes`, are ignored.
 ### The coordinator lands it itself (forge decision 0007)
 
 With `COORD_LIVE` and `COORD_PUSH` both `"1"`, no gate job is needed: the
-coordinator takes each lease itself (runner `coordinator`) on the minute
-cron every fifth minute (`minute % 5 == 4`), with its own 50 subrequests.
-For a landing it:
+coordinator takes leases itself (runner `coordinator`), continuously: whenever
+a lease for it is ready, the Durable Object sets an alarm for now, and the
+alarm lands it. Each alarm is a fresh invocation with its own 50
+subrequests, and the report that ends a landing sets the next alarm while
+another change is ready, so landings follow one another back to back and
+stop only when the queue is empty. A failed landing doesn't chain: the next
+try waits for the minute cron, so a forge that keeps refusing can't loop.
+The every-2-minutes cron, which the old merger no longer uses once live, is
+the backstop should an alarm be late or lost. A run (alarm or cron) lands
+up to 3 leases one after another while a worst-case lease (24 subrequests)
+still fits. For a landing it:
 
 1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
    forge that has them, and checks the lease's main is the head or an
@@ -161,10 +169,14 @@ For a landing it:
    since the branch's base, it also fetches main's commits, finds the merge
    base, and merges the base, head and main trees path by path
    ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
-   paths (one round per directory level, at most 8). The new trees go in
-   the push. If both sides changed the same file, or one made a file what
-   the other made a directory, the lease fails with a note to update the
-   branch (the file-overlap check of epic `Land safety`).
+   paths (one round per directory level, at most 8). A regular file both
+   sides changed is merged by lines like `git merge-file`
+   ([`src/lines.rs`](src/lines.rs), histogram diffs): its three versions are
+   fetched, and the merged file goes in the push with the new trees. If both
+   sides changed the same or neighbouring lines differently, a file is
+   binary or over 512 KiB, a symlink or submodule changed on both sides, or
+   one made a file what the other made a directory, the lease fails with a
+   note to update the branch.
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
 3. Pushes a pack of the commit (and any merged trees) to main on each

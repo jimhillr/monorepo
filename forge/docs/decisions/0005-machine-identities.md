@@ -29,7 +29,7 @@
    No identity can do another's job, so a merge always needs two separate keys: an approval (Jim's, or the reviewer's within its rules) and the gate's merge. A leaked agent key can't approve or merge, and a leaked gate key can't approve.
 
 2. **How each forge holds them.**
-   - **GitHub:** three GitHub Apps, owned by Jim's own account `jimhillr` and installed only on `jimhillr/monorepo`. No machine user accounts. They show as `jimhillr-agt[bot]`, `jimhillr-reviewer[bot]` and `jimhillr-gate[bot]`.
+   - **GitHub:** three GitHub Apps, owned by Jim's own account `jimhillr` and installed only on `jimhillr/monorepo`. No machine user accounts. They show as `jimhillr-agt[bot]`, `jimhillr-reviewer[bot]` and `jimhillr-gate[bot]`. The agent App is named `jimhillr-agt-app` (so `jimhillr-agt-app[bot]`) for now, because the suspended `jimhillr-agt` user still holds the name and can't be deleted until GitHub lifts the suspension (Jim, 2026-11-29). The identity is still `jimhillr-agt` everywhere else, including git authorship.
    - **GitLab.com:** three project service accounts in `jim.hill.r/monorepo` (Free since GitLab 18.11, up to 100 per top-level namespace, no seat). They replace the `monorepo-agent` project access token and the planned `forge-gate-merge` token. Roles: agt and reviewer Developer, gate Maintainer.
    - **Forgejo (ours):** three plain bot users made by the instance's own setup, with no human step.
 
