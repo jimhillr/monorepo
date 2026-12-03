@@ -1,5 +1,64 @@
 use cookbook_core::{PlanReader, RecipeReader};
 use cookbook_data_md::MarkdownRecipeStore;
+use std::collections::BTreeMap;
+
+/// Ratchet baseline for COOK-007 ("no two days share a recipe title").
+///
+/// Counts extra duplicate recipe entries beyond one per distinct normalized title
+/// across all 365 files in `content/` (`total_recipes - distinct_titles`).
+/// On 2026-12-03, `content/` has 79 extra duplicate entries (41 repeated titles
+/// shared across 120 of 365 placeholder recipes; 286 distinct titles).
+///
+/// This baseline may only decrease. Lower it whenever replacing placeholder recipes
+/// removes duplicate titles, until it reaches 0.
+const DUPLICATE_TITLE_BASELINE: usize = 79;
+
+struct DuplicateTitleReport {
+    /// Extra recipe entries beyond one per distinct normalized title (`total - distinct`).
+    extra_duplicates: usize,
+    /// Total recipes whose normalized title is shared with at least one other recipe.
+    recipes_sharing_title: usize,
+    /// Repeated normalized titles sorted by occurrence count descending, then title ascending.
+    repeated_titles: Vec<(String, usize)>,
+}
+
+/// Normalizes a recipe title for duplicate comparison: trims, collapses internal
+/// whitespace runs to a single space, and lowercases.
+fn normalize_title(title: &str) -> String {
+    title
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// Counts duplicate recipe titles across an iterator of titles using normalized comparison.
+fn count_duplicate_titles<'a>(titles: impl IntoIterator<Item = &'a str>) -> DuplicateTitleReport {
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for title in titles {
+        *counts.entry(normalize_title(title)).or_insert(0) += 1;
+    }
+
+    let mut extra_duplicates = 0;
+    let mut recipes_sharing_title = 0;
+    let mut repeated_titles = Vec::new();
+
+    for (title, count) in counts {
+        if count > 1 {
+            extra_duplicates += count - 1;
+            recipes_sharing_title += count;
+            repeated_titles.push((title, count));
+        }
+    }
+
+    repeated_titles.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+
+    DuplicateTitleReport {
+        extra_duplicates,
+        recipes_sharing_title,
+        repeated_titles,
+    }
+}
 
 #[test]
 fn test_load_example_recipes() {
@@ -152,4 +211,100 @@ fn test_every_plan_file_has_a_theme() {
             "week-{week}.md is missing a ## Staples list"
         );
     }
+}
+
+/// Duplicate recipe titles in `content/` may only shrink toward zero (COOK-007).
+#[test]
+fn test_duplicate_recipe_titles_do_not_increase() -> Result<(), Box<dyn std::error::Error>> {
+    let store = MarkdownRecipeStore::new("../content")?;
+    let recipes = RecipeReader::get_all(&store)?;
+    assert_eq!(recipes.len(), 365, "Should have one recipe per day");
+
+    let report = count_duplicate_titles(recipes.iter().map(|r| r.title.as_str()));
+    let top_duplicates: Vec<String> = report
+        .repeated_titles
+        .iter()
+        .take(10)
+        .map(|(title, count)| format!("'{title}' (x{count})"))
+        .collect();
+
+    assert!(
+        report.extra_duplicates <= DUPLICATE_TITLE_BASELINE,
+        "Duplicate recipe titles increased from {DUPLICATE_TITLE_BASELINE} to {} \
+         extra duplicate entries ({} recipes sharing {} repeated titles). \
+         Give the new or edited recipe a unique title (COOK-007). Top duplicates: {}",
+        report.extra_duplicates,
+        report.recipes_sharing_title,
+        report.repeated_titles.len(),
+        top_duplicates.join(", "),
+    );
+    assert_eq!(
+        report.extra_duplicates,
+        DUPLICATE_TITLE_BASELINE,
+        "Duplicate recipe titles dropped from {DUPLICATE_TITLE_BASELINE} to {} \
+         ({} recipes sharing {} repeated titles)! Lower DUPLICATE_TITLE_BASELINE in \
+         cookbook/data_md/tests/integration_test.rs to {} so the COOK-007 ratchet \
+         locks in progress toward 0.",
+        report.extra_duplicates,
+        report.recipes_sharing_title,
+        report.repeated_titles.len(),
+        report.extra_duplicates,
+    );
+    Ok(())
+}
+
+#[test]
+fn test_count_duplicate_titles_all_unique_is_zero() {
+    let report = count_duplicate_titles([
+        "Sourdough Sandwich Loaf",
+        "Lemon Herb Roast Chicken",
+        "Black Bean Tacos",
+    ]);
+
+    assert_eq!(report.extra_duplicates, 0);
+    assert_eq!(report.recipes_sharing_title, 0);
+    assert_eq!(report.repeated_titles, Vec::<(String, usize)>::new());
+}
+
+#[test]
+fn test_count_duplicate_titles_counts_extra_and_shared_accurately() {
+    let report = count_duplicate_titles([
+        "Crispy zucchini Bites",
+        "Crispy zucchini Bites",
+        "Crispy zucchini Bites",
+        "Pasta Carbonara",
+        "Pasta Carbonara",
+        "Unique Soup",
+    ]);
+
+    assert_eq!(report.extra_duplicates, 3);
+    assert_eq!(report.recipes_sharing_title, 5);
+    assert_eq!(
+        report.repeated_titles,
+        vec![
+            ("crispy zucchini bites".to_string(), 3),
+            ("pasta carbonara".to_string(), 2),
+        ]
+    );
+}
+
+#[test]
+fn test_count_duplicate_titles_normalizes_case_and_whitespace() {
+    let report = count_duplicate_titles([
+        "Crispy Zucchini Bites",
+        "  crispy   zucchini\tbites  ",
+        "CRISPY ZUCCHINI BITES",
+        "Tomato Soup",
+        "tomato   soup",
+    ]);
+
+    assert_eq!(report.extra_duplicates, 3);
+    assert_eq!(report.recipes_sharing_title, 5);
+    assert_eq!(
+        report.repeated_titles,
+        vec![
+            ("crispy zucchini bites".to_string(), 3),
+            ("tomato soup".to_string(), 2),
+        ]
+    );
 }
