@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 67875,
-    "covered": 50753,
-    "percent": 74.77
+    "count": 69332,
+    "covered": 51315,
+    "percent": 74.01
   },
   "projects": [
     {
@@ -35,7 +35,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 94.63
+      "percent": 94.67
     },
     {
       "project": "cost",
@@ -67,7 +67,7 @@
     },
     {
       "project": "infra",
-      "percent": 20.85
+      "percent": 22.94
     },
     {
       "project": "jimhillr",
