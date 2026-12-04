@@ -197,8 +197,16 @@ every = "90d"
 id = "auth0-infra-apps"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > Machine to Machine, and APIs > Auth0 Management API > Machine to Machine Applications"
-expect = "infra-read has only read:clients and infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants and update:client_grants."
+expect = "infra-read has only read:clients, read:resource_servers, read:roles and read:actions; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions and update:actions."
 why = "A wider grant would let a PR plan or a non-credential apply change sign-in settings or mint secrets past Jim's approval (decision 0010)."
+every = "90d"
+
+[[setting]]
+id = "auth0-cookbook-managers"
+vendor = "Auth0"
+where = "manage.auth0.com > User Management > Roles > cookbook-manager > Users, and > Security > Multi-factor Auth"
+expect = "Only Jim and his wife hold the cookbook-manager role, an MFA factor on the Free plan (One-time Password or WebAuthn) is enabled on the tenant, and the require-mfa-for-managers Post-Login Action is active (standards/docs/runbooks/assign-cookbook-manager-role.md)."
+why = "Who holds a manager role names people and never enters git (decision 0018, item 6), so only this periodic check confirms nobody else has manage:cookbook or lost MFA."
 every = "90d"
 
 # RapidAPI.
