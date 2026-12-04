@@ -60,7 +60,7 @@ Each game in the list shows:
   team wins than if it loses. On the Super Bowl list, a pick also shows how
   much it moves the Bears' playoff odds, which are bigger numbers and easier
   to feel.
-- **Why**, in a few short lines: how the game reaches the Bears (a division
+- **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
   and how big it is, and the net when they pull opposite ways.
@@ -143,7 +143,7 @@ buttons and no celebration banner.
 
 ## How to change the colours
 
-At the bottom of the page, **Appearance** has three choices: **Theme**
+In the top bar, **Dark** / **Light** switches between the night-stadium and daylight looks in one tap (without a choice, the page matches your device). At the bottom of the page, **Appearance** has all three choices: **Theme**
 (the Chicago Bears navy and orange, or one of the standard themes),
 **Colours** (light, dark, or match your device) and **Accessible mode**
 (stronger contrast, or match your device). Your browser remembers them.
