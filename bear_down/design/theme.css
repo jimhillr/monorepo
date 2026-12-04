@@ -8,6 +8,7 @@
   --ds-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --ds-font-heading: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --ds-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --ds-text-xs: 0.64rem;
   --ds-text-sm: 0.8rem;
   --ds-text-base: 1rem;
@@ -19,6 +20,11 @@
   --ds-leading-heading: 1.2;
   --ds-weight-body: 400;
   --ds-weight-strong: 700;
+  --ds-weight-display: 800;
+  --ds-tracking-display: -0.01em;
+  --ds-tracking-eyebrow: 0.12em;
+  --ds-text-display: clamp(2.25rem, 1.5rem + 3.5vw, 4rem);
+  --ds-text-stat: clamp(1.75rem, 1.35rem + 1.75vw, 2.75rem);
   --ds-space-0: 0;
   --ds-space-1: 0.25rem;
   --ds-space-2: 0.5rem;
@@ -31,17 +37,20 @@
   --ds-radius-sm: 8px;
   --ds-radius-md: 14px;
   --ds-radius-lg: 22px;
+  --ds-radius-xl: 20px;
   --ds-radius-pill: 999px;
   --ds-shadow-1: 0 2px 0 rgb(35 25 66 / 0.12);
   --ds-shadow-2: 0 4px 10px rgb(35 25 66 / 0.16);
   --ds-shadow-3: 0 12px 30px rgb(35 25 66 / 0.22);
   --ds-border-width: 2px;
+  --ds-blur-glass: 12px;
   --ds-focus-width: 2px;
   --ds-focus-offset: 2px;
   --ds-target-min: 24px;
   --ds-motion-fast: 120ms;
   --ds-motion-slow: 240ms;
   --ds-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ds-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ds-color-bg: #ffffff;
   --ds-color-surface: #fbfcfd;
   --ds-color-surface-raised: #ffffff;
@@ -52,6 +61,7 @@
   --ds-color-link: #c83803;
   --ds-color-accent: #c83803;
   --ds-color-accent-hover: #9e2c02;
+  --ds-color-accent-soft: #fbfcfd;
   --ds-color-on-accent: #ffffff;
   --ds-color-focus: #0b162a;
   --ds-color-success: #088356;
@@ -62,6 +72,8 @@
   --ds-color-on-danger: #ffffff;
   --ds-color-info: #0d78bc;
   --ds-color-on-info: #ffffff;
+  --ds-color-hero: #ffffff;
+  --ds-color-on-hero: #0b162a;
   --ds-color-data-1: #eb49a5;
   --ds-color-data-2: #826dd6;
   --ds-color-data-3: #079085;
@@ -83,6 +95,7 @@
   --ds-color-link: #ff8f5c;
   --ds-color-accent: #ff8f5c;
   --ds-color-accent-hover: #ffab85;
+  --ds-color-accent-soft: #14223b;
   --ds-color-on-accent: #0b162a;
   --ds-color-focus: #ff8f5c;
   --ds-color-success: #1ba870;
@@ -93,6 +106,8 @@
   --ds-color-on-danger: #0b162a;
   --ds-color-info: #3899e2;
   --ds-color-on-info: #0b162a;
+  --ds-color-hero: #172540;
+  --ds-color-on-hero: #eef1f6;
   --ds-color-data-1: #fc77bc;
   --ds-color-data-2: #b4a8fe;
   --ds-color-data-3: #60c5b8;
@@ -115,6 +130,7 @@
     --ds-color-link: #ff8f5c;
     --ds-color-accent: #ff8f5c;
     --ds-color-accent-hover: #ffab85;
+    --ds-color-accent-soft: #14223b;
     --ds-color-on-accent: #0b162a;
     --ds-color-focus: #ff8f5c;
     --ds-color-success: #1ba870;
@@ -125,6 +141,8 @@
     --ds-color-on-danger: #0b162a;
     --ds-color-info: #3899e2;
     --ds-color-on-info: #0b162a;
+    --ds-color-hero: #172540;
+    --ds-color-on-hero: #eef1f6;
     --ds-color-data-1: #fc77bc;
     --ds-color-data-2: #b4a8fe;
     --ds-color-data-3: #60c5b8;
@@ -138,6 +156,7 @@
 [data-theme="bears"][data-a11y="on"] {
   --ds-font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --ds-font-heading: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --ds-font-display: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --ds-text-xs: 0.72rem;
   --ds-text-sm: 0.9rem;
   --ds-text-base: 1.125rem;
@@ -146,14 +165,17 @@
   --ds-text-2xl: 2.197rem;
   --ds-text-3xl: 2.747rem;
   --ds-leading-body: 1.6;
+  --ds-tracking-display: 0;
   --ds-shadow-1: none;
   --ds-shadow-2: none;
   --ds-shadow-3: none;
+  --ds-blur-glass: 0px;
   --ds-focus-width: 3px;
   --ds-focus-offset: 3px;
   --ds-target-min: 44px;
   --ds-motion-fast: 0ms;
   --ds-motion-slow: 0ms;
+  --ds-ease-spring: linear;
   --ds-color-border-strong: #5f6878;
   --ds-color-text-muted: #454d5c;
   --ds-color-link: #9e2c02;
@@ -176,6 +198,7 @@
   [data-theme="bears"]:not([data-a11y="off"]) {
     --ds-font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     --ds-font-heading: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --ds-font-display: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     --ds-text-xs: 0.72rem;
     --ds-text-sm: 0.9rem;
     --ds-text-base: 1.125rem;
@@ -184,14 +207,17 @@
     --ds-text-2xl: 2.197rem;
     --ds-text-3xl: 2.747rem;
     --ds-leading-body: 1.6;
+    --ds-tracking-display: 0;
     --ds-shadow-1: none;
     --ds-shadow-2: none;
     --ds-shadow-3: none;
+    --ds-blur-glass: 0px;
     --ds-focus-width: 3px;
     --ds-focus-offset: 3px;
     --ds-target-min: 44px;
     --ds-motion-fast: 0ms;
     --ds-motion-slow: 0ms;
+    --ds-ease-spring: linear;
     --ds-color-border-strong: #5f6878;
     --ds-color-text-muted: #454d5c;
     --ds-color-link: #9e2c02;
@@ -223,6 +249,7 @@
   --ds-color-link: #ffa77d;
   --ds-color-accent: #ffa77d;
   --ds-color-accent-hover: #ffc2a6;
+  --ds-color-accent-soft: #14223b;
   --ds-color-on-accent: #0b162a;
   --ds-color-focus: #ffa77d;
   --ds-color-success: #50cd93;
@@ -233,6 +260,8 @@
   --ds-color-on-danger: #0b162a;
   --ds-color-info: #70beff;
   --ds-color-on-info: #0b162a;
+  --ds-color-hero: #172540;
+  --ds-color-on-hero: #eef1f6;
   --ds-color-data-1: #d5853f;
   --ds-color-data-2: #3682aa;
   --ds-color-data-3: #74cbad;
@@ -255,6 +284,7 @@
     --ds-color-link: #ffa77d;
     --ds-color-accent: #ffa77d;
     --ds-color-accent-hover: #ffc2a6;
+    --ds-color-accent-soft: #14223b;
     --ds-color-on-accent: #0b162a;
     --ds-color-focus: #ffa77d;
     --ds-color-success: #50cd93;
@@ -265,6 +295,8 @@
     --ds-color-on-danger: #0b162a;
     --ds-color-info: #70beff;
     --ds-color-on-info: #0b162a;
+    --ds-color-hero: #172540;
+    --ds-color-on-hero: #eef1f6;
     --ds-color-data-1: #d5853f;
     --ds-color-data-2: #3682aa;
     --ds-color-data-3: #74cbad;
@@ -288,6 +320,7 @@
     --ds-color-link: #ffa77d;
     --ds-color-accent: #ffa77d;
     --ds-color-accent-hover: #ffc2a6;
+    --ds-color-accent-soft: #14223b;
     --ds-color-on-accent: #0b162a;
     --ds-color-focus: #ffa77d;
     --ds-color-success: #50cd93;
@@ -298,6 +331,8 @@
     --ds-color-on-danger: #0b162a;
     --ds-color-info: #70beff;
     --ds-color-on-info: #0b162a;
+    --ds-color-hero: #172540;
+    --ds-color-on-hero: #eef1f6;
     --ds-color-data-1: #d5853f;
     --ds-color-data-2: #3682aa;
     --ds-color-data-3: #74cbad;
@@ -321,6 +356,7 @@
     --ds-color-link: #ffa77d;
     --ds-color-accent: #ffa77d;
     --ds-color-accent-hover: #ffc2a6;
+    --ds-color-accent-soft: #14223b;
     --ds-color-on-accent: #0b162a;
     --ds-color-focus: #ffa77d;
     --ds-color-success: #50cd93;
@@ -331,6 +367,8 @@
     --ds-color-on-danger: #0b162a;
     --ds-color-info: #70beff;
     --ds-color-on-info: #0b162a;
+    --ds-color-hero: #172540;
+    --ds-color-on-hero: #eef1f6;
     --ds-color-data-1: #d5853f;
     --ds-color-data-2: #3682aa;
     --ds-color-data-3: #74cbad;
