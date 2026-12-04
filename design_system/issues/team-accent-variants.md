@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: soon
+priority: priority
 tags: [agent-generated]
 added: 2026-12-03
 ---
