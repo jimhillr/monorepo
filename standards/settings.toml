@@ -215,7 +215,7 @@ every = "90d"
 id = "rapidapi-free-plan"
 vendor = "RapidAPI"
 where = "rapidapi.com > My Apps > Billing"
-expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan."
+expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan. Tell an agent the plan's monthly request quota and whether it stops or bills past it, so it goes into standards/radar/limits.toml (free) and homer's lookup cap."
 why = "homer may use RapidAPI only on its free plan; it must never cost money (AGENTS.md)."
 every = "30d"
 
