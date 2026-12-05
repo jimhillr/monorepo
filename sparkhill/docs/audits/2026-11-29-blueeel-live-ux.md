@@ -52,7 +52,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
    `blue-eel-sharp-canvas.md` (done)
 4. **Text contrast fails WCAG AA** (fix): white on the #18B7BE buttons is
    2.45:1, the practice card's text 3.94:1 and 3.51:1 (axe, every page).
-   [blue-eel-button-contrast.md](../../issues/blue-eel-button-contrast.md)
+   `blue-eel-button-contrast.md` (done)
 5. **The menu and settings panel aren't keyboard-safe** (fix): the menu
    ignores Escape and keeps focus on ☰; Tab leaves the settings panel,
    after which Escape stops working; focus isn't returned.
@@ -70,7 +70,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
    [blue-eel-cache-headers.md](../../issues/blue-eel-cache-headers.md)
 9. **No axe check in the Playwright tests**, so findings 4 to 6 could
    come back unseen (WEB-204).
-   [blue-eel-axe-smoke-test.md](../../issues/blue-eel-axe-smoke-test.md)
+   `blue-eel-axe-smoke-test.md` (done)
 
 Screenshots are in the audit inbox folder
 (`/mnt/project-files/audits/inbox/2026-11-29-blueeel-live-ux-sparkhill/`),

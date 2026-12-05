@@ -114,7 +114,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 }
                 button {
                     r#type: "submit",
-                    style: "background-color: #18B7BE; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
+                    style: "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
                     "Save"
                 }
             }

@@ -26,7 +26,7 @@ pub fn Home() -> Element {
             Link {
                 to: Route::Letter {},
                 class: "btn-begin",
-                style: "background-color: #18B7BE; color: white; padding: 14px 40px; border-radius: 8px; font-size: 1.2rem; text-decoration: none; border: none; cursor: pointer;",
+                style: "background-color: #0E7A80; color: white; padding: 14px 40px; border-radius: 8px; font-size: 1.2rem; text-decoration: none; border: none; cursor: pointer;",
                 "Begin"
             }
         }

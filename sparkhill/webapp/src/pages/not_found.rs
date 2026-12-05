@@ -23,7 +23,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
             }
             Link {
                 to: Route::Home {},
-                style: "background-color: #178CA4; color: white; padding: 12px 32px; border-radius: 8px; font-size: 1.1rem; text-decoration: none; min-width: 136px;",
+                style: "background-color: #11768C; color: white; padding: 12px 32px; border-radius: 8px; font-size: 1.1rem; text-decoration: none; min-width: 136px;",
                 "Go back"
             }
         }

@@ -213,7 +213,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // Header card
             div {
                 class: "practice-card",
-                style: "background-color: #178CA4; color: white; padding: 16px; text-align: center;",
+                style: "background-color: #11768C; color: white; padding: 16px; text-align: center;",
                 h1 {
                     style: "font-size: 1.3rem; font-weight: 600; margin: 0 0 4px;",
                     if *phase.read() == PracticePhase::Start {
@@ -245,26 +245,26 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 style: "display: flex; justify-content: center; align-items: center; box-sizing: border-box; height: 64px; flex-shrink: 0; padding: 8px; background-color: #f5f5f5;",
                 if *phase.read() == PracticePhase::Start {
                     button {
-                        style: "background-color: #18B7BE; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
+                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
                         onclick: on_start,
                         "Start"
                     }
                 } else if *phase.read() == PracticePhase::Watching {
                     button {
-                        style: "background-color: #18B7BE; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
+                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
                         onclick: on_ready,
                         "I'm Ready to Try"
                     }
                 } else if *phase.read() == PracticePhase::Drawing {
                     button {
-                        style: "background-color: #18B7BE; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
+                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
                         aria_label: "Done",
                         onclick: on_done,
                         "✓"
                     }
                 } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
                     button {
-                        style: "background-color: #18B7BE; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
+                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
                         onclick: on_go,
                         "Go"
                     }

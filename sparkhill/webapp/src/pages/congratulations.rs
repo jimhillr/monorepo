@@ -16,7 +16,7 @@ pub fn Congratulations() -> Element {
             }
             Link {
                 to: Route::Home {},
-                style: "background-color: #178CA4; color: white; padding: 12px 32px; border-radius: 8px; font-size: 1.1rem; text-decoration: none;",
+                style: "background-color: #11768C; color: white; padding: 12px 32px; border-radius: 8px; font-size: 1.1rem; text-decoration: none;",
                 "Start Over"
             }
         }
