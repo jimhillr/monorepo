@@ -250,6 +250,15 @@ fn check_reviews(reviews: &[Value], head_sha: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether this App's own latest review on the PR already approves `head_sha`.
+/// The glue checks again just before posting, because two webhooks for the
+/// same commit (a `check_run` and its `check_suite`) can both pass
+/// [`evaluate`] before either approval exists.
+#[must_use]
+pub fn already_approved(reviews: &[Value], head_sha: &str) -> bool {
+    check_reviews(reviews, head_sha).is_err_and(|e| e.starts_with("already approved"))
+}
+
 /// Ensures `standards/reviewers.toml` recognizes every top-level folder and
 /// that the change touches ONLY the `change` domain (never `requirements`,
 /// `cost`, `risk`, `quality`, `credential`, `minting`, or `docs`-only).
