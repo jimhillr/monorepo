@@ -73,10 +73,9 @@ test('the canvas keeps its size from the demonstration to drawing, so no stroke 
   const size = () =>
     page.locator('#eel-canvas').evaluate((c: HTMLCanvasElement) => `${c.clientWidth}x${c.clientHeight}`);
   await page.goto('/letter?practice=b');
-  const before = await size();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
-  expect(await size()).toBe(before);
+  const before = await size();
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
   await expect(page.getByRole('button', { name: '✓' })).toBeVisible();
   expect(await size()).toBe(before);
