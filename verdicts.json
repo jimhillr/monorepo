@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T16:19:39.419785753Z",
+  "generated_at": "2026-12-05T16:57:02.042603794Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 12,
-    "percent": 10.2,
+    "percent": 9.9,
     "musts_percent": 27.5,
     "judged_percent": 11.0,
     "warn_below": 80.0,
@@ -42,8 +42,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 13,
-        "met": 9,
-        "percent": 69.2,
+        "met": 8,
+        "percent": 61.5,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -92,7 +92,10 @@
           "requirement": "BEAR-007",
           "title": "Win chances use the best available odds",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "betting-line-beats-elo has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-008",
