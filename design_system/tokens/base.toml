@@ -13,12 +13,25 @@ ratio = 1.2
 heading = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 body = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+# Big display type (hero headlines, scoreboard numbers, wordmarks). Themes
+# that have a display face set it; elsewhere it is the heading stack.
+display = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 
 [tokens]
 leading-body = "1.5"
 leading-heading = "1.2"
 weight-body = "400"
 weight-strong = "600"
+weight-display = "800"
+
+# Display type: tight tracking for big condensed headlines, wide tracking
+# for small uppercase eyebrows. Display sizes are fluid: they grow with the
+# viewport between a phone and a desktop size, and stay rem-based so they
+# still follow the reader's font size.
+tracking-display = "-0.01em"
+tracking-eyebrow = "0.12em"
+text-display = "clamp(2.25rem, 1.5rem + 3.5vw, 4rem)"
+text-stat = "clamp(1.75rem, 1.35rem + 1.75vw, 2.75rem)"
 
 # A 4 px grid.
 space-0 = "0"
@@ -34,6 +47,7 @@ space-8 = "4rem"
 radius-sm = "4px"
 radius-md = "8px"
 radius-lg = "12px"
+radius-xl = "20px"
 radius-pill = "999px"
 
 shadow-1 = "0 1px 2px rgb(0 0 0 / 0.12)"
@@ -41,6 +55,9 @@ shadow-2 = "0 2px 6px rgb(0 0 0 / 0.14)"
 shadow-3 = "0 8px 24px rgb(0 0 0 / 0.18)"
 
 border-width = "1px"
+
+# Backdrop blur behind translucent sticky bars (mastheads, tab bars).
+blur-glass = "12px"
 
 # Focus rings and hit targets. 24 px is the WCAG 2.2 AA minimum target size
 # (2.5.8); accessible mode raises it to 44 px (2.5.5, AAA).
@@ -51,3 +68,5 @@ target-min = "24px"
 motion-fast = "120ms"
 motion-slow = "240ms"
 ease = "cubic-bezier(0.2, 0, 0, 1)"
+# A small overshoot for playful, physical motion (toggles, pills, cards).
+ease-spring = "cubic-bezier(0.34, 1.56, 0.64, 1)"

@@ -13,6 +13,9 @@ phases are in the
 [eval engine plan](../standards/docs/plans/2026-11-eval-engine.md) and
 [decision 0003](../standards/docs/decisions/0003-eval-engine.md).
 
+What comes next, and where every part of the eval process lives, is in
+the [evals roadmap](docs/roadmap.md).
+
 ## Crates
 
 | Crate | Job |
@@ -83,6 +86,12 @@ short note. In GitHub Actions the commit, run id and run link come from the
 `--partial` is for a run whose reports cover only part of a project (one
 sub-project's CI job, such as `cookbook/web`): an eval with no matching test
 then gets no result instead of `skip` or `error`.
+
+A saved `cargo test` output whose build failed before any test ran
+(`error: could not compile` or `failed to run custom build command`, and no
+`test result:` line) fails every `cargo` and `trycmd` eval with no matching
+test, with the note "build failed: <first error line>", in `--partial` mode
+too, so a broken build shows in the verdicts.
 
 In CI the shared `ci` and `evals` tasks call these for you through
 `standards/scripts/evals.sh`; see "In CI" in

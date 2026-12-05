@@ -147,6 +147,36 @@ mise's version service. Follow these steps there; each one is safe to repeat.
    `ci:check-tools` task to any other project with the same problem, rather
    than skipping the hooks.
 
+8. **What the sandbox can reach (seen 2026-11-26 to 2026-11-29):** the
+   agent proxy refuses `*.pages.dev`, `*.jim-hill-r.workers.dev` (except
+   the `jimhillr-secrets` broker), `*.jimhillr.com`, `*.auth0.com`,
+   `blue.eel.education`, `registry.opentofu.org`, `mise.run`, mise's
+   version service and sigstore's TUF host. The npm registry, crates.io and
+   public S3 buckets work; GitHub release downloads usually do. So:
+   - Check a deploy from its CI job log, or for a Worker through the
+     Cloudflare MCP server (scripts list, observability), not by fetching
+     the site. Live-site audits serve a local build instead.
+   - OpenTofu providers: put the provider zip from its GitHub release in a
+     packed `filesystem_mirror` (`~/.tofurc`), at
+     `<mirror>/registry.opentofu.org/<ns>/<type>/terraform-provider-<type>_<ver>_linux_amd64.zip`
+     with no version folder. Regenerating terrars bindings needs
+     `terrars-generate` built from the pinned crate source with
+     `infra/upstream/terrars-generate-opentofu-schema-key.patch` applied.
+   - dx's own downloads (esbuild, wasm-bindgen, wasm-opt) fail with
+     `invalid peer certificate: UnknownIssuer`, because its HTTP client
+     doesn't trust the proxy's CA. Build with `NO_DOWNLOADS=1`, esbuild
+     from npm on `PATH`, and `cargo install wasm-bindgen-cli --version
+     <the Cargo.lock version>`; `dx bundle --release` also needs wasm-opt,
+     so a debug `dx build` is what usually works here.
+   - Playwright's pinned headless shell may be missing: symlink the
+     sandbox's `/opt/pw-browsers/chromium_headless_shell-<rev>` under the
+     revision Playwright asks for in a folder of your own, and point
+     `PLAYWRIGHT_BROWSERS_PATH` at it.
+   - The proxy refuses git ref deletes on github.com, and auto mode blocks
+     force pushes: delete branches through the API or the
+     `all-delete-branches.yml` workflow, and add commits instead of
+     rewriting a pushed branch.
+
 With these steps an agent needs no `LEFTHOOK=0` for a missing tool. If a
 check still fails only because the sandbox lacks something (a "command not
 found", not a failure your change caused), add the missing `ci:check-tools`

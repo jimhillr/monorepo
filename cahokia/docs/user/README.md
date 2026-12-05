@@ -53,8 +53,11 @@ there are no downloads of them yet, so use the web address above.
 
 ## How to sign in
 
-Press **Login** at the top of any page. You go to Cahokia's sign-in page,
-and after signing in you come back to the page you were on. Signing in doesn't change anything yet: it's there for when
+In the browser, press **Sign in with jimhillr** at the top of any page. Cahokia uses your
+jimhillr account, the one account that works in every jimhillr app, so if
+you already have one (from Cookbook, say) use that. You go to the jimhillr
+sign-in page, and after signing in you come back to the page you were on,
+with your name and **Sign out** in place of the button. Signing in doesn't change anything yet: it's there for when
 your family's own tree is private to the people signed in to it.
 
 On an iPhone or iPad, **Login** in the app opens Safari at the same sign-in
@@ -62,8 +65,14 @@ page. Sign in there and the phone brings you back to the app, which shows
 **Signed in as** your name with a **Sign out** button. If you change your
 mind, press **Cancel** in the app. The app forgets the sign-in when you
 close it. Until the app's own sign-in is switched on, Login there says
-"Sign-in isn't set up in this build yet." The Android app and the desktop
-app can't sign in yet.
+"Sign-in isn't set up in this build yet." The Android app can't sign in yet.
+
+In the desktop app, **Login** opens your usual web browser at the same
+sign-in page. Sign in there, close the tab when it says so, and the app
+shows **Signed in as** your name with a **Sign out** button. The desktop
+app forgets the sign-in when you close it. Until the desktop app's own
+sign-in is switched on, Login there says "Sign-in isn't set up in this
+build yet."
 
 ## How to change how it looks
 
@@ -80,8 +89,10 @@ In the desktop and phone apps the same box is at the foot of each page.
 - **I can't see the whole family.** Press **Fit**.
 - **The page scrolls when I try to drag the tree.** Start the drag inside
   the tree's frame, not beside it.
-- **Login shows an error, or sign-in doesn't bring me back.** Try again from
+- **Sign-in shows an error, or doesn't bring me back.** Try again from
   the home page. If it keeps happening, report it.
+- **The desktop app says sign-in timed out.** It waits five minutes for
+  you to finish in the browser. Press **Login** again.
 - **The phone app says sign-in was interrupted.** Your phone closed the
   app while you were signing in. Press **Login** again.
 - **I want to add my own family.** You can't yet. It's the next big step.

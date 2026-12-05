@@ -135,7 +135,7 @@ private would change that; it needs a decision record first.
 
 The Workers Free plan has no billing at all: past a limit, requests fail
 (error 1027) or data stops being ingested until the daily reset at 00:00 UTC.
-The risk is an outage, not a bill, unless someone moves the account to
+The danger is an outage, not a bill, unless someone moves the account to
 Workers Paid, which rule 1 forbids. Static asset requests are unlimited, and
 Web Analytics is free.
 
@@ -185,7 +185,7 @@ its plan or adds usage-based billing.
 
 `free-tiers.sh usage` answers "how close is each free allowance to running
 out, and is any overrun switch on?" every day (cost tracking phase 1,
-[plan](plans/2026-11-cost-tracking.md)). It reads, with the read-only use of
+[plan](../../cost/docs/plans/2026-11-cost-tracking.md)). It reads, with the read-only use of
 the deploy token and the workflow's `GITHUB_TOKEN`:
 
 | Item | Read from | Budget used for the ladder |

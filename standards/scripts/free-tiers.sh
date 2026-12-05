@@ -279,7 +279,7 @@ d1_database() {
 # --------------------------------------------------------------- usage ----
 
 # level USED BUDGET FREE: green, yellow or red on the ladder in
-# standards/docs/plans/2026-11-cost-tracking.md ("Thresholds"). With a
+# cost/docs/plans/2026-11-cost-tracking.md ("Thresholds"). With a
 # budget: yellow from 80% of it, red from 100%. Without one ("-"): yellow
 # from 50% of the free limit, red from 80%. A budget of 0 means "never":
 # any use at all is red. Prints "yellow_at red_at level".

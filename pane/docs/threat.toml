@@ -1,15 +1,15 @@
 # pane: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) serving static assets built from files already public in the repo. Phase 3 adds writes and puts it behind Cloudflare Access (pane/docs/plans)."
+reviewed = "2026-12-03"
+summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) serving static assets and /api/* behind Cloudflare Access (managed in infra IaC), with /version.json bypassed for deploy verification and every /api/* route verifying Cf-Access-Jwt-Assertion (RS256 JWKS) fail-closed."
 
 [[surface]]
 name = "site"
 kind = "worker"
 url = "https://jimhillr-pane.jim-hill-r.workers.dev"
-access = "public"
-data = "public"
+access = "cloudflare-access"
+data = "private"
 headers = "pane/web/public/_headers"
-notes = "Everything it shows is already public in the repo, so public is right today. Before phase 3 adds the PR-opening token this must become cloudflare-access. The Worker sets preview_urls = false, so it has no preview URLs; only /api/* runs code (just /api/health so far)."
+notes = "Protected by Cloudflare Access (managed in infra IaC, allowing only Jim, with /version.json bypassed per deploy decision 0002). The Worker sets preview_urls = false and keep_vars = true; every /api/* route verifies Cf-Access-Jwt-Assertion against the team's JWKS and fails closed."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -45,8 +45,9 @@ covers = ["raw-html"]
 [[threat]]
 id = "PANE-T3"
 stride = "information-disclosure"
-what = "Phase 3 serves private data or a write path while the site is still public."
-mitigation = "The plan puts the whole site, previews included, behind Cloudflare Access before the token is added, and the Worker checks Cf-Access-Jwt-Assertion on every /api/* call; THR-003 fails if this file says private data on a public surface."
+what = "Someone reaches private pane data or an /api/* route without a valid Cloudflare Access session."
+mitigation = "Cloudflare Access (managed in infra IaC, allowing only Jim, with only /version.json bypassed) gates the hostname, preview_urls = false disables unauthenticated previews, and every /api/* route verifies Cf-Access-Jwt-Assertion (RS256 against the Access team's JWKS, checking iss, aud, exp, nbf, and optional email allowlist) and fails closed (503/401/403/502)."
+surface = "site"
 
 [[threat]]
 id = "PANE-T4"

@@ -1,7 +1,15 @@
 {
   "provider": "auth0/auth0",
   "version": "1.63.0",
-  "include": ["client"],
+  "include": [
+    "action",
+    "client",
+    "resource_server",
+    "resource_server_scope",
+    "role",
+    "role_permission",
+    "trigger_action"
+  ],
   "dest": "src/tfschema/auth0",
   "binary": "tofu"
 }

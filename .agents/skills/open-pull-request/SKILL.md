@@ -20,12 +20,25 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    editor settings.
 4. Don't open a new automated-task PR while another agent-authored PR is still
    open; finish that one first.
+5. If the PR renames or removes a resource (a Pages project, Worker,
+   binding, URL or release), follow "Renaming a resource" in
+   `standards/docs/resources.md`: add a `[[retired]]` entry for the old one
+   to `standards/resources.toml` in the same PR, and list in `## Details`
+   the inbound references outside the repo (Auth0 URLs, DNS records,
+   PostHog hosts, shared links) that must go before it is deleted.
+6. Only if you are opening a GitLab MR (instead of a GitHub PR, e.g. when
+   GitHub is unavailable), run `chores mr-budget` first. It counts today's
+   (UTC) agent MRs against `[budgets] gitlab_prs_per_day` and exits 1 at
+   the limit: then don't open one. Wait for 00:00 UTC or add the work to an
+   open MR. Pass `--lift <link>` only with a link to Jim's own message
+   lifting the limit.
 
 ## Open it as a draft
 
-Always open the PR as a **draft**, against `main`. Write the description
-as "Pull request descriptions" in `standards/docs/pull-requests.md` says
-(Jim, 2026-11-27), following `.github/pull_request_template.md`:
+Always open the PR as a **draft**, against `main`, and on **one forge only**
+(never open both a GitHub PR and a GitLab MR for the same branch). Write the
+description as "Pull request descriptions" in `standards/docs/pull-requests.md`
+says (Jim, 2026-11-27), following `.github/pull_request_template.md`:
 
 1. The attribution lines your platform requires, if any, first.
 2. `## Attention`: the attention tags, one requirements, one cost, one
@@ -62,6 +75,16 @@ Pass the attribution and footer exactly as your platform's instructions
 give them, and leave out the flags it doesn't ask for. Your judgment is
 only the words. Send the printed body as the PR description.
 
+Push the branch to both forges with `chores creds push` (which sends GitLab
+`-o ci.skip` so GitLab CI minutes aren't spent), then open the draft PR on
+**one forge only** — GitHub by default, with `chores creds pr --title "<title>"
+--body-file /tmp/pr-body.md` (Dev commands in `AGENTS.md`). Free GitHub Actions
+checks run there and reviewers approve there; once approved and green, the
+merger service (`forge/merger`) merges the same squash commit onto `main` on
+**both** forges automatically (see "One forge per pull request" in
+`standards/docs/pull-requests.md`). Do not also open a GitLab MR for the same
+branch.
+
 The **Attention** section comes from `chores badges --base origin/main`
 (commit first so the diff is complete): 🔴 `must-requirement-changed`,
 🟡 `requirement-changed` or 🟢 `requirements-unchanged`; 🟠
@@ -89,6 +112,8 @@ Mark the PR ready for review once **all** of these hold:
   folder.
 - CI for the changed projects passes on the PR's head commit.
 - The `TODO`/`FIX` you fixed is removed and docs are updated.
+- A renamed or removed resource has its `[[retired]]` entry and its
+  inbound references listed (step 5 of "Before pushing").
 - You've re-read the full diff and would be comfortable with a human reviewing it.
 - The description has the Attention, What changed, Why, Cost changes,
   Risk changes and Details sections, and the PR summary check shows no
@@ -96,22 +121,18 @@ Mark the PR ready for review once **all** of these hold:
 
 Ready for review hands the PR to a human; it is not approval.
 
-## Turn on auto-merge
+## Never turn on auto-merge
 
-Right after marking it ready, turn on GitHub auto-merge with squash
-(`gh api -X PUT repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge -f merge_method=SQUASH`;
-`gh pr merge --auto` needs GraphQL, which Claude sessions can't use), so the PR lands as soon
-as a reviewer approves it. Skip this when the PR is labelled `needs-human` or
-`credential-change`, or a check is red, even one also failing on `main`.
-A PR labelled `cost` or `human-review`, or whose Attention section has a
-red tag (`must-requirement-changed`) or `cost-changed`, needs a human's
-approval ("Human review" in `standards/docs/pull-requests.md`). That is
-not a check to wait for: mark it ready and turn auto-merge on once its
-checks are green, like any other PR, so his approval merges it (Jim,
-2026-11-28: "Yes, merge on my approval").
-The auto-merge rules are under
-"Auto-merge" in `standards/docs/pull-requests.md`. You still never approve
-your own PR, so it waits for a human's approval either way.
+The merge gate lands every approved PR with green checks, as one commit on
+both forges. Never turn on GitHub auto-merge or press a merge button: a
+forge-side merge writes one forge only and stops the gate (#1130,
+2026-12-05). A PR labelled `cost` or `human-review`, or whose Attention
+section has a red tag (`must-requirement-changed`) or `cost-changed`,
+needs a human's approval ("Human review" in
+`standards/docs/pull-requests.md`). That is not a check to wait for: mark
+it ready once its checks are green, like any other PR, so his approval is
+the last step. "Landing" in `standards/docs/pull-requests.md` has the
+rules. You still never approve your own PR.
 
 ## Stacked PRs: one approval for the stack
 
@@ -128,9 +149,9 @@ top PR ready. Close the step PRs once it merges. The steps are under
 
 Before you start any work on an existing PR (a reviewer's changes, a CI fix,
 a merge from `main`, any push), **convert it back to draft first** (Jim,
-2026-11-26), and turn off its auto-merge
+2026-11-26), and turn off its auto-merge if anyone turned it on
 (`gh api -X DELETE repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge`). Do the work, then mark it ready for review
-and turn auto-merge on again only once it
+only once it
 meets every point of the list above, including green checks on the new head
 commit. Move the PR back to draft too if it stops meeting the list for any
 other reason.

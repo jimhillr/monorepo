@@ -1,7 +1,7 @@
 name: All Free Tier Usage
 
 # Daily cost check (cost tracking phase 1,
-# standards/docs/plans/2026-11-cost-tracking.md). Reads the live usage of
+# cost/docs/plans/2026-11-cost-tracking.md). Reads the live usage of
 # every free allowance an API shows (Cloudflare Pages projects, Workers,
 # Cron Triggers, D1 databases and storage, R2 buckets, the busiest day's
 # Workers requests and D1 rows, repo visibility, Actions cache and
@@ -66,7 +66,8 @@ jobs:
           name: free-tier-usage
           path: ${{ runner.temp }}/free-tier-usage.json
           if-no-files-found: ignore
-          # The run is daily and pane reads the latest run's file.
+          # RES-003: the run is daily, and pane reads the latest run's file,
+          # so it must outlive the day until the next run.
           retention-days: 2
 
   # Read-only billing credentials prove there is still no payment method,

@@ -1,0 +1,267 @@
+# The checks for jim.hill.r/monorepo merge requests (forge decision 0004).
+#
+# The frozen bootstrap in jim.hill.r/forge-ci (forge/ci/gitlab/bootstrap.yml)
+# runs this file from main as a child pipeline of every MR pipeline. A change here is a normal MR that needs
+# the dev plane's change-reviewer (standards/reviewers.toml) and takes effect on the
+# MRs after it merges, never on itself. Lint a change before you open the MR:
+# the CI lint API after pushing your branch (forge/ci/README.md).
+#
+# The bootstrap owns the parent pipeline (which MRs get one, and the
+# jimhillr-gate job). This file can't reach either; it can only pass or fail.
+# In this child pipeline CI_PIPELINE_SOURCE is parent_pipeline, so rules test
+# $MR_TARGET_BRANCH (passed down by the bootstrap) instead.
+#
+# It is a hand port of .github/workflows/pull-request-ci.yml and
+# mise-projects.yml until `chores forge render` generates both (forge phase
+# 1, "CI defined once", decision 0001 point 1). Required jobs, per decision
+# 0001 level 2: audit (standards, threat, cost, evals checks), ci and evals
+# per affected project, gitleaks, SAST and osv-scanner. "Pipelines must
+# succeed" makes all of them block the merge. No job sets allow_failure,
+# except the two that GitHub also runs as warnings only (deps, workflow
+# audit), which exit 0 themselves instead.
+#
+# Not ported, on purpose:
+# - Labels (security, cost, needs-human). They need a write token in CI. The
+#   gate asks for the right reviewer by path instead, and the summaries go to
+#   the job log.
+# - Deploys, cd evals and smoke tests (level 3, case 10).
+# - Nightly, cron and credential workflows (credential jobs stay GitHub-only
+#   until the phase 4 broker).
+#
+# Images are pinned by digest; mise is pinned by version.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "parent_pipeline"
+
+default:
+  interruptible: true
+
+# A job with no rules gets `only: [branches, tags]`, which a child (or
+# grandchild) of an MR pipeline never matches, so the pipeline comes out
+# empty. Every job here, and every generated one, has rules: `.always` or
+# its own.
+.always:
+  rules:
+    - when: on_success
+
+stages: [plan, test]
+
+
+variables:
+  CI_IMAGE: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+  MISE_VERSION: v2026.11.14
+  MISE_YES: "1"
+  MISE_TRUSTED_CONFIG_PATHS: $CI_PROJECT_DIR
+  GIT_DEPTH: "0"
+  # Ubuntu 24.04 (glibc 2.39) matches GitHub's ubuntu-24.04 runner; Dioxus dx needs glibc 2.39.
+  DEBIAN_FRONTEND: noninteractive
+  CARGO_HOME: $CI_PROJECT_DIR/.cache/cargo
+  MISE_DATA_DIR: $CI_PROJECT_DIR/.cache/mise
+  # GitLab's SAST template runs in MR pipelines only with this set.
+  AST_ENABLE_MR_PIPELINES: "true"
+
+.mise:
+  extends: .always
+  image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+  cache:
+    key: mise-$CI_JOB_NAME_SLUG
+    paths: [.cache/]
+    # Save the cache even when the job fails, so a slow first build (Dioxus
+    # e2e) isn't repeated cold on every rerun.
+    when: always
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null
+    - curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
+    - export PATH="$MISE_DATA_DIR/shims:$PATH"
+    - |
+      target="${MR_TARGET_BRANCH:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
+      if [ -n "$target" ]; then
+        git fetch -q origin "$target"
+        export BASE_REF="origin/$target"
+      else
+        export BASE_REF=""
+      fi
+
+# Lists the affected projects (affected.sh --changed-only, as GitHub PR CI)
+# and writes one ci job per project into a child pipeline. It needs only git
+# and jq, so the project jobs start within a minute instead of waiting for the
+# audit (forge decision 0006, rollout step 0).
+plan:
+  extends: .always
+  stage: plan
+  image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+  cache: []
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates git jq >/dev/null
+    - |
+      set -eu
+      target="${MR_TARGET_BRANCH:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
+      if [ -n "$target" ]; then
+        git fetch -q origin "$target"
+        projects=$(AFFECTED_BASE="origin/$target" AFFECTED_CHANGED_ONLY=1 bash standards/scripts/affected.sh)
+      else
+        projects=$(bash standards/scripts/affected.sh --all)
+      fi
+      echo "Projects: $projects"
+      jq -n --argjson projects "$projects" --arg img "$CI_IMAGE" '
+        def job($p): {
+          rules: [{when: "on_success"}],
+          image: $img,
+          variables: {PROJECT: $p, MISE_VERSION: "v2026.11.14", MISE_YES: "1",
+                      GIT_DEPTH: "0", MISE_DATA_DIR: "$CI_PROJECT_DIR/.cache/mise",
+                      CARGO_HOME: "$CI_PROJECT_DIR/.cache/cargo",
+                      MISE_TRUSTED_CONFIG_PATHS: "$CI_PROJECT_DIR"},
+          cache: {key: ("project-" + ($p | gsub("/"; "-"))), paths: [".cache/", ($p + "/target/")], when: "always"},
+          script: [
+            "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null",
+            "curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh",
+            "export PATH=\"$MISE_DATA_DIR/shims:$PATH\"",
+            "cd \"$PROJECT\"",
+            "mise run ci",
+            "EVALS_STAGE=ci EVALS_RESULTS=/tmp/evals-results.jsonl mise run evals || { rc=$?; [ \"$rc\" = 2 ] && echo \"evals engine error (exit 2), warning only\" || exit $rc; }"
+          ]};
+        if ($projects | length) == 0
+        then {"no affected projects": {rules: [{when: "on_success"}], image: $img, script: ["echo nothing to build"]}}
+        else reduce $projects[] as $p ({}; . + {("ci " + $p): job($p)})
+        end' > projects-pipeline.yml
+      cat projects-pipeline.yml
+  artifacts:
+    paths: [projects-pipeline.yml]
+    expire_in: 1 day
+
+# Runs the standards audit, scoped to the MR's projects, beside the project
+# jobs rather than before them.
+audit:
+  extends: .mise
+  stage: plan
+  script:
+    - |
+      set -eu
+      if [ -n "$BASE_REF" ]; then
+        projects=$(AFFECTED_BASE="$BASE_REF" AFFECTED_CHANGED_ONLY=1 mise run --quiet //:affected)
+        COST_PROJECTS=$(echo "$projects" | jq -r 'join(",")'); export COST_PROJECTS
+      else
+        projects=$(mise run --quiet //:projects)
+      fi
+      echo "Projects: $projects"
+      # The audit's user docs, threat, cost, royalty and evals checks are Rust
+      # tools; without cargo they are skipped, so install a minimal toolchain.
+      export RUSTUP_HOME="$CI_PROJECT_DIR/.cache/rustup"
+      command -v cargo >/dev/null || [ -x "$CARGO_HOME/bin/cargo" ] || curl --proto '=https' -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain stable --no-modify-path
+      export PATH="$CARGO_HOME/bin:$PATH"
+      # Scoped to the MR's projects (Jim, 2026-11-29): errors in projects the
+      # MR doesn't touch are listed but don't fail it (forge/ci/audit_scope.py).
+      rc=0; mise run //:audit > /tmp/audit.log 2>&1 || rc=$?
+      cat /tmp/audit.log
+      if [ -n "$BASE_REF" ]; then
+        git diff --name-only "$BASE_REF...HEAD" > /tmp/changed.txt
+        python3 -I forge/ci/audit_scope.py "$rc" /tmp/audit.log /tmp/changed.txt
+      else
+        exit "$rc"
+      fi
+      if [ -n "$BASE_REF" ]; then
+        echo "--- Security summary (was a PR label job on GitHub)"
+        cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- summary --base "$BASE_REF" --labels /tmp/security-labels
+        echo "Would label: $(cat /tmp/security-labels 2>/dev/null)"
+        echo "--- Cost summary"
+        cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- summary --base "$BASE_REF" --json /tmp/cost.json
+        echo "Would label: $(jq -r '.labels | join(" ")' /tmp/cost.json)"
+        echo "--- New retired/keep resource entries (need Jim)"
+        bash standards/scripts/resources.sh new-entries "$BASE_REF" || true
+      fi
+  cache:
+    key: mise-$CI_JOB_NAME_SLUG
+    paths: [.cache/, "*/target/"]
+    when: always
+
+# One job per affected project: `mise run ci`, then `mise run evals` (stage
+# ci). Failing tests fail ci; like GitHub, a bug in the evals engine must not
+# block an MR, so evals exits 0 when the engine itself fails (exit 2).
+projects:
+  extends: .always
+  stage: test
+  needs: [plan]
+  trigger:
+    include:
+      - artifact: projects-pipeline.yml
+        job: plan
+    strategy: depend
+
+# SEC-001, gitleaks over the MR's commits (whole history on main).
+gitleaks:
+  extends: .mise
+  stage: test
+  needs: []
+  script:
+    - |
+      if [ -n "$BASE_REF" ]; then
+        bash standards/scripts/secrets-check.sh range "$BASE_REF"
+      else
+        bash standards/scripts/secrets-check.sh history
+      fi
+
+# SEC-003, SEC-004, SEC-005: warnings only, as on GitHub.
+deps-and-workflow-audit:
+  extends: .mise
+  stage: test
+  needs: []
+  rules:
+    - if: $MR_TARGET_BRANCH
+  script:
+    - git diff --name-only "$BASE_REF...HEAD" | bash standards/scripts/deps-check.sh --files || echo "WARNING deps-check found issues (warning only)"
+    - git diff --name-only "$BASE_REF...HEAD" | bash standards/scripts/workflows-check.sh --files || echo "WARNING workflows-check found issues (warning only)"
+
+# SEC-002, like GitHub's osv-scanner PR action: scan only the lockfiles the
+# MR changes, and fail only on vulnerabilities the MR adds (found at the head
+# but not at the base). Known ones on main are tracked as issues instead of
+# blocking every MR. The binary is the release asset, pinned by sha256.
+osv-scanner:
+  extends: .always
+  stage: test
+  needs: []
+  image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+  variables:
+    OSV_VERSION: v2.2.4
+    OSV_SHA256: 7702cd1e5d9f5059dd9570f4ad967f27d3c5f5391b371ec937b384c238177f55
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq >/dev/null
+    - curl -fsSL -o /usr/local/bin/osv-scanner "https://github.com/google/osv-scanner/releases/download/$OSV_VERSION/osv-scanner_linux_amd64"
+    - echo "$OSV_SHA256  /usr/local/bin/osv-scanner" | sha256sum -c - && chmod +x /usr/local/bin/osv-scanner
+    - |
+      set -eu
+      target="${MR_TARGET_BRANCH:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
+      git fetch -q origin "$target"
+      base="origin/$target"
+      locks=$(git diff --name-only --diff-filter=d "$base...HEAD" | grep -E '(^|/)(Cargo\.lock|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lock|requirements[^/]*\.txt|poetry\.lock|uv\.lock|Pipfile\.lock|go\.mod|Gemfile\.lock|composer\.lock)$' || true)
+      [ -n "$locks" ] || { echo "osv-scanner: the MR changes no lockfiles"; exit 0; }
+      scan() { rc=0; osv-scanner scan source --format json -L "$1" > "$2" 2>/dev/null || rc=$?; case $rc in 0|1|128) ;; *) echo "osv-scanner: error $rc on $1"; exit 2;; esac; }
+      keys() { jq -r '[.results[]?.packages[]? | .package.name as $n | .vulnerabilities[]? | "\($n) \(.id)"] | unique[]' "$1" 2>/dev/null || true; }
+      new=""
+      for f in $locks; do
+        echo "--- $f"
+        scan "$f" /tmp/head.json
+        mkdir -p "/tmp/base/$(dirname "$f")"
+        if git show "$base:$f" > "/tmp/base/$f" 2>/dev/null; then scan "/tmp/base/$f" /tmp/base.json; else echo '{}' > /tmp/base.json; fi
+        added=$(comm -13 <(keys /tmp/base.json | sort) <(keys /tmp/head.json | sort))
+        if [ -n "$added" ]; then echo "$added" | sed "s|^|NEW in $f: |"; new=1; else echo "no new vulnerabilities"; fi
+      done
+      [ -z "$new" ] || { echo "osv-scanner: the MR adds known vulnerabilities (above); bump or replace them"; exit 1; }
+
+# GitLab's own SAST (Semgrep analyzer), free on every tier.
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+
+sast:
+  stage: test
+  needs: []
+
+# The template's MR rule tests CI_PIPELINE_SOURCE == "merge_request_event",
+# which is parent_pipeline in this child pipeline, so Semgrep (the analyzer
+# for our languages) gets explicit rules here.
+semgrep-sast:
+  rules:
+    - if: $SAST_DISABLED == "true" || $SAST_DISABLED == "1"
+      when: never
+    - if: $MR_TARGET_BRANCH
+

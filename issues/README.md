@@ -25,6 +25,12 @@ committed).
 
 # Epic notes
 
+## Product strategy
+
+See
+[standards/docs/plans/2026-11-product-strategy.md](../standards/docs/plans/2026-11-product-strategy.md)
+(decision 0022, accepted). Phase 3's issues are added by phase 2.
+
 ## Feedback on every change
 
 See
@@ -36,9 +42,12 @@ They build on the mise workflows from PR #570 (`mise-projects.yml`,
 
 See
 [standards/docs/plans/2026-11-eval-engine.md](../standards/docs/plans/2026-11-eval-engine.md)
-and decision 0003. Work the phases in order. Phases 0 and 1 depend on
-nothing; later phases need the "Feedback on every change" issues. The pane
-pages for it are in [pane/issues/](../pane/issues/).
+and decision 0003. Its issues moved to [evals/issues/](../evals/issues/)
+under the epic "Evals roadmap", in the order of the
+[evals roadmap](../evals/docs/roadmap.md) (2026-11-28). The phase 6 in-app
+feedback issues move to the "User feedback" epic (PR 928), where one
+feedback tool serves every role. The pane pages for it are
+in [pane/issues/](../pane/issues/).
 
 ## Free tiers
 
@@ -82,9 +91,26 @@ See [standards/docs/plans/2026-11-resource-cleanup.md](../standards/docs/plans/2
 (approved by Jim, 2026-11-26; Part 6 and phase 5, onboarding every live
 resource to IaC, added in PR #674). One group per phase.
 
+## Web standard
+
+Goal: every deployed site meets [web.md](../standards/docs/web.md) (search,
+agents, performance), checked by Lighthouse CI and `chores site-check`
+([decision 0028](../standards/docs/decisions/0028-web-checks.md)). Phase 1
+lists the sites; phases 2 and 3 add the checks as warnings with a baseline
+per site. Each site's own fixes are issue files in its project.
+
 ## Review roles
 
 See [decision 0019](../standards/docs/decisions/0019-review-roles.md): who
 may approve what, as a matrix of domains and project tiers in
 `standards/reviewers.toml`. Work the phases in order; phase 1 needs PR 904
 (the `Human review` check) merged first.
+
+## jimhillr account
+
+See [standards/docs/plans/2026-11-jimhillr-account.md](../standards/docs/plans/2026-11-jimhillr-account.md)
+and [decision 0027](../standards/docs/decisions/0027-one-jimhillr-account.md):
+every sign-in says "jimhillr account" and every product shares one Auth0
+user pool. Jim accepted decision 0027 on 2026-11-28. Phases 2 and 3 are in
+`infra/issues/`; phase 3's apply waits for his approval in
+`infra-credentials`.
