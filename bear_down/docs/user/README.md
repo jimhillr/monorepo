@@ -123,11 +123,33 @@ Under each game is "Does this verdict look right?" with three buttons:
 3. The game then says "Thanks for your vote." Your browser remembers that
    you voted, so you vote once per game, per week and per ranking.
 
-Votes help us find verdicts that are wrong or badly explained. A vote sends
-the game, the verdict shown, your answer and any note to this site's own
-server: no cookies, no sign-in and nothing about who you are. If your
-browser has Do Not Track or Global Privacy Control turned on, the vote
-buttons don't appear at all.
+Votes help us find verdicts that are wrong or badly explained. Here is
+exactly what the page sends and where it goes:
+
+- **A vote** sends the game, the verdict shown, your answer (yes, no or
+  confusing) and any note to our telemetry service at
+  `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate address from
+  the page, run on Cloudflare.
+- **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
+  also sends which ranking and which version of the page (A or B) you saw,
+  once per visit, even if you never vote. It carries no id, so views can't
+  be tied to you or to each other.
+- **Your IP address** is read by the telemetry service only to stop one
+  device from sending too many events at once. It is never stored.
+- **Where it ends up:** events are kept in Cloudflare Analytics Engine for
+  about 90 days. Each week the counts (votes per answer and views per
+  version) are published in this project's public repository; note text
+  never is, and stays private until it expires.
+- **Page views:** Cloudflare Web Analytics, which hosts the site, counts
+  visits without cookies or a personal id.
+
+There are no cookies and no sign-in. Your browser keeps two things for
+itself: a random id that keeps you on the same version of the page each
+visit (only the version, A or B, is ever sent) and which games you already
+voted on. If your browser has Do
+Not Track or Global Privacy Control turned on, the vote buttons don't
+appear and nothing is sent to the telemetry service (Web Analytics still
+counts the visit). Votes are on the Bears' guide only for now.
 
 ## How to look back at a past week
 
