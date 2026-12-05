@@ -1,0 +1,93 @@
+---
+# Weekly drift check for infra (decision 0007, item 10): a refresh-only plan
+# of each stack with the read-only credentials and the state read password,
+# without locking. It goes red when a live setting differs from state, for
+# example after a change made by hand in a dashboard. It only reads.
+name: Infra Drift
+
+'on':
+  schedule:
+    # Mondays at 3:30 PM UTC (7:30 AM Pacific), after All Free Tier Usage.
+    - cron: '30 15 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+jobs:
+  stacks:
+    runs-on: ubuntu-24.04
+    outputs:
+      stacks: ${{ steps.list.outputs.stacks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "stacks=$(ls infra/out | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  drift:
+    needs: stacks
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: ${{ fromJSON(needs.stacks.outputs.stacks) }}
+    name: drift (${{ matrix.stack }})
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      TOFU_STATE_ORIGIN: ${{ vars.TOFU_STATE_ORIGIN }}
+      TF_HTTP_PASSWORD: ${{ secrets.TOFU_STATE_READ_PASSWORD }}
+      TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+      AUTH0_INFRA_READ_DOMAIN: ${{ secrets.AUTH0_INFRA_READ_DOMAIN }}
+      AUTH0_INFRA_READ_CLIENT_ID: ${{ secrets.AUTH0_INFRA_READ_CLIENT_ID }}
+      AUTH0_INFRA_READ_CLIENT_SECRET: ${{ secrets.AUTH0_INFRA_READ_CLIENT_SECRET }}
+      CLOUDFLARE_INFRA_READ_TOKEN: ${{ secrets.CLOUDFLARE_INFRA_READ_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The github stack reads with a token from the read-only infra GitHub
+      # App, minted for this run only
+      # (standards/docs/runbooks/github-app-infra-read.md).
+      - name: GitHub App token (github stack)
+        id: gh-read
+        if: matrix.stack == 'github' && vars.GH_INFRA_READ_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.GH_INFRA_READ_APP_ID }}
+          private-key: ${{ secrets.GH_INFRA_READ_APP_KEY }}
+          repositories: ${{ github.event.repository.name }}
+
+      - id: ready
+        name: Check the stack is set up
+        env:
+          GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
+        run: |
+          if bash scripts/tofu.sh ready "${{ matrix.stack }}" read; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::${{ matrix.stack }} is not set up yet, so drift wasn't checked (see issues/human/)"
+          fi
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          working_directory: infra
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          workspaces: infra
+          save-if: false
+      - name: Refresh-only plan
+        if: steps.ready.outputs.ready == 'true'
+        env:
+          GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
+        run: bash scripts/tofu.sh drift "${{ matrix.stack }}"

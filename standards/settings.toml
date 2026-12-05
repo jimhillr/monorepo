@@ -31,7 +31,7 @@ every = "30d"
 id = "claude-scheduled-tasks"
 vendor = "Claude"
 where = "claude.ai > the Monorepo project > Scheduled tasks"
-expect = "PR triage (7:50, 12:50 and 17:50 New York), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
+expect = "PR triage (7:50, 12:50 and 17:50 New York), Credit window check (hourly), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
 why = "PRs stop merging and human tasks stop reaching Jim when a task is paused or failing."
 every = "30d"
 
@@ -49,8 +49,16 @@ every = "30d"
 id = "github-main-ruleset"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default"
-expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked."
+expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked. Its bypass list has the jimhillr-gate App and no Deploy keys entry (the GitLab push mirror is gone, 2026-12-05)."
 why = "Without it anyone, agents included, can push straight to main."
+every = "90d"
+
+[[setting]]
+id = "github-gate-bypass"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default, CI and Gate > Bypass list"
+expect = "The jimhillr-gate App is the only bypass actor on each of the three rulesets, and the Default ruleset asks for 0 approvals (forge/docs/runbooks/github-gate-ruleset.md)."
+why = "Any other bypass actor could push to main without the gate's approval check (forge decision 0005)."
 every = "90d"
 
 [[setting]]
@@ -93,37 +101,77 @@ expect = "The CLOUDFLARE_ACCOUNT_ID repo secret exists."
 why = "Every Cloudflare Pages deploy uses it."
 every = "90d"
 
+[[setting]]
+id = "github-secret-android-keystore"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Secrets and variables > Actions"
+expect = "The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repo secrets exist, and no copy of the keystore is in the repo or anywhere public."
+why = "nightly-downloads.yml signs controlled_chaos's Android APK with them; a lost key means testers must reinstall, a leaked one lets anyone sign over our app."
+every = "180d"
+
+[[setting]]
+id = "gitlab-github-deploy-mirror"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/monorepo > Settings > Repository > Mirroring repositories, and jimhillr/monorepo > Settings > Deploy keys"
+expect = "GitLab has no push mirror to github.com, and GitHub has no deploy key gitlab-mirror (both removed 2026-12-05; standards/docs/runbooks/gitlab-to-github-deploy-mirror.md). The merge gate is the only writer of main on both forges."
+why = "A mirror left on after the gate's cutover force-pushed GitHub main on 2026-12-05 and stopped the gate; a stale key with write access to main must not outlive it."
+every = "90d"
+
 # Cloudflare.
 
 [[setting]]
 id = "cloudflare-api-token-scopes"
 vendor = "Cloudflare"
-where = "dash.cloudflare.com > My Profile > API Tokens"
-expect = "The token in CLOUDFLARE_API_TOKEN has Cloudflare Pages: Edit, Workers Scripts: Edit and D1: Edit (for the tofu_state Worker), is limited to this account, and doesn't expire within 30 days."
+where = "dash.cloudflare.com > Manage Account > Account API Tokens > jimhillr-deploy"
+expect = "The token in CLOUDFLARE_API_TOKEN is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write and Account Analytics Read for this account only, and no other token with those permissions is left over from before."
 why = "A token missing a scope, or expired, fails every deploy."
 every = "90d"
 
 [[setting]]
 id = "cloudflare-billing"
 vendor = "Cloudflare"
-where = "dash.cloudflare.com > Manage Account > Billing"
-expect = "The account is on the Free plan with no payment method and no paid add-on (Workers Paid, R2 paid, Images)."
-why = "Every service stays on its free plan (standards/docs/free-tiers.md)."
-every = "30d"
+where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's summary (dash.cloudflare.com > Manage Account > Billing if it says not checked)"
+expect = "The Billing check shows Cloudflare with no payment method and only free subscriptions; if it says not checked, the billing page shows the Free plan, no payment method and no paid add-on (Workers Paid, R2 paid, Images)."
+why = "Every service stays on its free plan (standards/docs/free-tiers.md). The weekly Billing check proves it once CLOUDFLARE_BILLING_READ_TOKEN is minted, so this is a yearly backstop."
+every = "365d"
+
+[[setting]]
+id = "cloudflare-analytics-engine"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > Workers & Pages > Analytics Engine"
+expect = "Analytics Engine is enabled, on the Free plan (turned on by Jim 2026-11-27)."
+why = "The telemetry Worker's deploy fails without it; Cloudflare has no API to turn it on (standards/docs/runbooks/cloudflare-account.md, step 5)."
+every = "90d"
 
 [[setting]]
 id = "cloudflare-infra-token-scopes"
 vendor = "Cloudflare"
-where = "dash.cloudflare.com > My Profile > API Tokens, and jimhillr/monorepo > Settings > Secrets and variables > Actions"
-expect = "infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Web Analytics: Read; infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Web Analytics: Edit. Both are limited to this account, neither has any API Tokens permission, and neither expires within 30 days."
-why = "PR plans must not be able to change anything, and IaC must never be able to mint or change tokens, so no secret ever reaches state (AGENTS.md, IAC-002)."
+where = "dash.cloudflare.com > Manage Account > Account API Tokens, and jimhillr/monorepo > Settings > Secrets and variables > Actions"
+expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read (which Web Analytics uses); jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
+why = "PR plans must not be able to change anything, and OpenTofu must never be able to mint or change tokens, so no secret ever reaches state (AGENTS.md, IAC-002)."
 every = "90d"
+
+[[setting]]
+id = "cloudflare-infra-credentials-token"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > Manage Account > Account API Tokens, and jimhillr/monorepo > Settings > Environments > infra-credentials"
+expect = "The bootstrap token CLOUDFLARE_INFRA_CREDENTIALS_TOKEN, made by hand, has only Account API Tokens Write for this account and is a secret of infra-credentials only."
+why = "It can make any Cloudflare token, so it must stay behind Jim's approval (decision 0010) and do nothing else."
+every = "90d"
+
+[[setting]]
+id = "github-variable-tofu-state-origin"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Secrets and variables > Actions > Variables"
+expect = "TOFU_STATE_ORIGIN is the state Worker's URL, https://jimhillr-tofu-state.<subdomain>.workers.dev, as the Deploy tofu_state workflow's summary shows it. The Infra Mint workflow sets it."
+why = "The infra plan, apply and drift workflows read and lock state there (decision 0009); a wrong URL fails every plan."
+every = "180d"
 
 [[setting]]
 id = "github-secrets-tofu-state"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Secrets and variables > Actions, and Environments > infra"
-expect = "TOFU_STATE_READ_PASSWORD is a repository secret and TOFU_STATE_WRITE_PASSWORD is only in the infra environment, which is limited to main."
+expect = "TOFU_STATE_READ_PASSWORD and TOFU_STATE_PASSPHRASE are repository secrets and TOFU_STATE_WRITE_PASSWORD is only in the infra environment, which is limited to main. The Infra Mint workflow made them, and no copy exists outside GitHub and the Worker."
 why = "The OpenTofu state Worker accepts only these (decision 0009); a write password outside infra would let any PR change state."
 every = "90d"
 
@@ -145,6 +193,22 @@ expect = "The tenant is on the Free plan with no payment method."
 why = "Every service stays on its free plan (standards/docs/free-tiers.md)."
 every = "90d"
 
+[[setting]]
+id = "auth0-infra-apps"
+vendor = "Auth0"
+where = "manage.auth0.com > Applications > Machine to Machine, and APIs > Auth0 Management API > Machine to Machine Applications"
+expect = "infra-read has only read:clients, read:resource_servers, read:roles and read:actions; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions and update:actions."
+why = "A wider grant would let a PR plan or a non-credential apply change sign-in settings or mint secrets past Jim's approval (decision 0010)."
+every = "90d"
+
+[[setting]]
+id = "auth0-cookbook-managers"
+vendor = "Auth0"
+where = "manage.auth0.com > User Management > Roles > cookbook-manager > Users, and > Security > Multi-factor Auth"
+expect = "Only Jim and his wife hold the cookbook-manager role, an MFA factor on the Free plan (One-time Password or WebAuthn) is enabled on the tenant, and the require-mfa-for-managers Post-Login Action is active (standards/docs/runbooks/assign-cookbook-manager-role.md)."
+why = "Who holds a manager role names people and never enters git (decision 0018, item 6), so only this periodic check confirms nobody else has manage:cookbook or lost MFA."
+every = "90d"
+
 # RapidAPI.
 
 [[setting]]
@@ -155,6 +219,65 @@ expect = "The Zillow API subscription is on the free plan, with no payment metho
 why = "homer may use RapidAPI only on its free plan; it must never cost money (AGENTS.md)."
 every = "30d"
 
+[[setting]]
+id = "squarespace-billing"
+vendor = "Squarespace"
+where = "account.squarespace.com > Billing"
+expect = "Squarespace bills only the domain renewals you already pay for (Jim, 2026-11-27: several domains), with no new domain, paid plan or add-on since the last check, and each renewal's date and price match what the cost framework records once it tracks them."
+why = "Squarespace is an approved vendor with no billing API, so only you can check it. Its domains are real money outside the free-tier rule, and bringing them into the cost framework (docs/cost.toml and the radar budget) is issues/cost-tracking-phase-4-domains-as-costs.md (plan: standards/docs/plans/2026-11-cost-tracking.md, Phase 4). See standards/docs/free-tiers.md#billing-checks."
+every = "90d"
+
+# Read-only billing credentials for the weekly Billing check
+# (standards/docs/free-tiers.md#billing-checks).
+
+[[setting]]
+id = "github-reviewer-account"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Collaborators and teams, and > Environments > reviewer"
+expect = "jimhillr-reviewer has the Write role (not Maintain or Admin) and two-factor sign-in on; the reviewer environment deploys from main only, has no other secrets than REVIEWER_TOKEN, and the Default ruleset still asks for one approval (standards/docs/runbooks/jimhillr-reviewer-account.md)."
+why = "jimhillr-reviewer's approvals merge agent PRs without Jim; more access, or the token usable from a PR branch, would let a PR approve itself (decision 0014)."
+every = "90d"
+
+[[setting]]
+id = "github-email-notifications-off"
+vendor = "GitHub"
+where = "github.com/settings/notifications and github.com/settings/emails, signed in as each of jimhillr, jimhillr-agt and jimhillr-reviewer"
+expect = "No Email box is ticked under Watching, Participating, Actions or Dependabot alerts, the Dependabot email digest is off, and Email preferences is set to only account related emails, on all three accounts; web and GitHub Mobile notifications are still on (standards/docs/runbooks/github-email-notifications-off.md)."
+why = "Agent PRs, reviews and Actions runs send a flood of GitHub email that Jim asked to stop (2026-11-28); GitHub sometimes adds new email types turned on."
+every = "180d"
+
+[[setting]]
+id = "rotate-reviewer-token"
+vendor = "GitHub"
+where = "github.com/settings/personal-access-tokens (signed in as jimhillr-reviewer) > jimhillr-reviewer-approve"
+expect = "The fine-grained token jimhillr-reviewer-approve was regenerated within the last 365 days, is limited to jimhillr/monorepo with Pull requests read and write and Contents, Checks and Commit statuses read only, and the reviewer environment secret REVIEWER_TOKEN has the new value."
+why = "All Auto Review approves with it; when it expires, every agent PR waits for Jim again."
+every = "365d"
+
+[[setting]]
+id = "rotate-github-billing-read-token"
+vendor = "GitHub"
+where = "github.com/settings/personal-access-tokens > jimhillr-billing-read"
+expect = "The fine-grained token jimhillr-billing-read was regenerated within the last 365 days, has only the Plan account permission (read) and public repositories read-only, and the infra environment secret GITHUB_BILLING_READ_TOKEN has the new value (standards/docs/runbooks/billing-read-credentials.md)."
+why = "The weekly Billing check reads GitHub billing usage with it; it expires after a year, and the check then shows GitHub as failed."
+every = "365d"
+
+[[setting]]
+id = "posthog-session-replay-settings"
+vendor = "PostHog"
+where = "PostHog > Settings > Project > Session replay"
+expect = "Record user sessions is on, mask all inputs is on (and mask all text if offered), the project is on the free plan with no card, and the project token matches the phc_ key in cookbook/web/public/posthog.js (standards/docs/runbooks/posthog-sign-up.md)."
+why = "Made by hand at sign-up (2026-11-27); the sites' snippet masks inputs too, but only this check notices if recording or masking is changed in PostHog."
+every = "180d"
+
+[[setting]]
+id = "rotate-posthog-billing-read-key"
+vendor = "PostHog"
+where = "PostHog > Account settings > Personal API keys > jimhillr-billing-read"
+expect = "Once PostHog exists: the key jimhillr-billing-read has only billing read, was rolled within the last 180 days, and the infra environment secret POSTHOG_BILLING_READ_KEY has the new value (standards/docs/runbooks/posthog-sign-up.md)."
+why = "The weekly Billing check reads PostHog billing with it; billing read covers the whole organization, so it is rolled like the other personal key."
+every = "180d"
+
 # Second approval for credential changes (decision 0010).
 
 [[setting]]
@@ -163,6 +286,22 @@ vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Environments > infra-credentials"
 expect = "Required reviewers is jimhillr only, admin bypass is off, deployment branches is main only, and every credential-capable infra token is a secret here and not a repository secret."
 why = "This environment is the second approval for credential changes; IaC never manages it, so only this check notices if it is weakened."
+every = "90d"
+
+[[setting]]
+id = "github-app-infra"
+vendor = "GitHub"
+where = "github.com/settings/apps > the infra app (standards/docs/runbooks/github-app-infra.md)"
+expect = "The infra GitHub App is private to jimhillr and installed only on jimhillr/monorepo. Its only permissions are Secrets, Environments, Variables and Administration (read and write) and Metadata (read). Its private key is only the infra-credentials secret GH_INFRA_CREDENTIALS_APP_KEY."
+why = "It can write every infra secret, so a wider install or extra permission would reach past the second approval (decision 0010)."
+every = "90d"
+
+[[setting]]
+id = "github-app-infra-read"
+vendor = "GitHub"
+where = "github.com/settings/apps > the read-only infra app (standards/docs/runbooks/github-app-infra-read.md)"
+expect = "The read-only infra GitHub App is private to jimhillr and installed only on jimhillr/monorepo. Its only permissions are Administration (read) and Metadata (read), with no write permission. Its private key is only the repository secret GH_INFRA_READ_APP_KEY."
+why = "Every PR's code can reach its key, so a write permission would let any PR change repo settings without the second approval (decision 0010)."
 every = "90d"
 
 [[setting]]
@@ -180,3 +319,94 @@ where = "github.com/settings/installations > Claude > Permissions"
 expect = "The Claude GitHub App has no Administration, Environments or Secrets write permission."
 why = "Agents act through the app, so any of these would let them get round the second approval."
 every = "90d"
+
+# Secret rotation (standards/docs/secret-rotation.md). Each is a reminder:
+# when it comes due, rotate the secret with its runbook, then answer the check.
+
+[[setting]]
+id = "rotate-infra-mint-quarterly"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Actions > Infra Mint"
+expect = "The last scheduled Infra Mint run (1st of January, April, July or October) was approved and is green, so the minted passwords and tokens were rotated within the last 90 days."
+why = "Minted Cloudflare tokens expire 180 days after each mint; a missed rotation shows here before deploys stop."
+every = "90d"
+
+[[setting]]
+id = "rotate-github-app-infra-key"
+vendor = "GitHub"
+where = "github.com/settings/apps > the infra app > Private keys"
+expect = "The app has exactly one private key, made within the last 180 days and stored as GH_INFRA_CREDENTIALS_APP_KEY in infra-credentials (standards/docs/runbooks/github-app-infra.md, Undo or rotate)."
+why = "It can write every infra secret; a key that never changes stays useful to anyone who ever copied it."
+every = "180d"
+
+[[setting]]
+id = "rotate-github-app-infra-read-key"
+vendor = "GitHub"
+where = "github.com/settings/apps > the read-only infra app > Private keys"
+expect = "The app has exactly one private key, made within the last 365 days and stored as the repository secret GH_INFRA_READ_APP_KEY (standards/docs/runbooks/github-app-infra-read.md, Undo or rotate)."
+why = "It reads repo settings for every infra plan; a key that never changes stays useful to anyone who ever copied it."
+every = "365d"
+
+[[setting]]
+id = "rotate-gitlab-agt-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-agt > Manage access tokens, and the secrets broker Worker secret GITLAB_AGT_TOKEN (jimhillr-secrets)"
+expect = "jimhillr-agt has exactly one active token, made within the last 30 days with scopes api and write_repository, and the broker holds it as GITLAB_AGT_TOKEN (forge/docs/runbooks/gitlab-service-accounts.md)."
+why = "Every agent session writes to GitLab with it, and a pasted long-lived token is the one that leaked on 2026-11-28."
+every = "30d"
+
+[[setting]]
+id = "rotate-auth0-infra-credentials"
+vendor = "Auth0"
+where = "manage.auth0.com > Applications > infra-credentials > Credentials"
+expect = "The client secret was rotated within the last 180 days and the new one is AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET in infra-credentials (standards/docs/runbooks/infra-credentials-environment.md, Undo or rotate)."
+why = "It can create Auth0 apps and grants, so it is rotated on a schedule as well as on a leak."
+every = "180d"
+
+[[setting]]
+id = "rotate-cloudflare-infra-credentials"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > Manage Account > Account API Tokens > jimhillr-infra-credentials"
+expect = "The token was rolled within the last 180 days, expires no more than 200 days after that, and the new value is CLOUDFLARE_INFRA_CREDENTIALS_TOKEN in infra-credentials."
+why = "It can make any Cloudflare token, so it is rotated on a schedule and expires if a rotation is missed."
+every = "180d"
+
+[[setting]]
+id = "rotate-rapidapi-key"
+vendor = "RapidAPI"
+where = "rapidapi.com > My Apps > the homer app > Authorization"
+expect = "The application key was regenerated within the last 365 days and RAPIDAPI_KEY where you run homer has the new one (standards/docs/runbooks/rapidapi-zillow.md)."
+why = "It lives outside GitHub, on your machine, so only a reminder rotates it."
+every = "365d"
+
+[[setting]]
+id = "rotate-forge-gate-read-token"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/forge-sandbox > Settings > Access tokens, and Settings > CI/CD > Variables"
+expect = "forge-gate-read is a Reporter token with only read_api, it expires within 365 days, and GATE_READ_TOKEN is its masked value (forge/docs/issues/human/forge-ci-gate-job.md)."
+why = "The jimhillr-gate job reads approvals with it. A wider scope or role would let any CI job write to the project."
+every = "365d"
+
+[[setting]]
+id = "rotate-forge-merge-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
+expect = "The project access token forge-gate-merge was made within the last 365 days with role Maintainer and scope api only, and the Worker secret MERGE_TOKEN holds it."
+why = "The forge merger merges approved MRs with it; when it expires, every MR waits for Jim to tap Merge."
+every = "365d"
+
+[[setting]]
+id = "rotate-github-gate-app-key"
+vendor = "GitHub"
+where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gate > Private keys, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
+expect = "The jimhillr-gate App has exactly one private key, made within the last 365 days, the Worker secret GITHUB_GATE_APP_KEY holds it, and the App has only Contents write, Pull requests write, Commit statuses write, Checks read and Metadata read."
+why = "The forge merger reads GitHub pull requests and checks with it, comments on and closes the ones that landed, and mints the one-hour token the gate job pushes main with, so a leaked key could write main."
+every = "365d"
+
+[[setting]]
+id = "rotate-gitlab-gate-push-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
+expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
+why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
+every = "365d"

@@ -1,0 +1,173 @@
+# chores
+
+Deterministic commands for routine agent work, so agents spend tokens only
+on novel work (Jim, 2026-11-27). Each command applies rules already written
+in `standards/docs/` and is called from a skill in `.agents/skills/`, which
+leaves only the judgment to the model. Why and what comes next is in the
+[baked skills plan](../standards/docs/plans/2026-11-baked-skills.md).
+
+It reads and writes only files in the working tree. It never uses the
+network and never calls GitHub: agents do that with their own GitHub tools,
+and workflows list what they need into a file first.
+
+## Commands
+
+Run from anywhere in the repo (cargo is in every sandbox; the first run
+compiles it, about a minute):
+
+```bash
+c() { cargo run --quiet --manifest-path "$(git rev-parse --show-toplevel)/chores/Cargo.toml" -- "$@"; }
+
+# The next issue, in the start-a-new-task order, with its text and epic notes.
+c next-task
+c next-task --project cookbook            # scoped to one project
+c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for new threads
+c next-task --skip cookbook/issues/x.md   # an open PR already has it
+c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
+c next-task --json
+
+# Forge credentials for agent sessions (forge decision 0005). Once per
+# session: git uses chores creds for github.com and gitlab.com, and the
+# github and gitlab remotes exist. Then push a branch to both forges.
+c creds setup
+c creds login --label antigravity   # browser-approved 24h/5d session (when no JIMHILLR_AGENT_KEY)
+c creds push                  # current branch to github and gitlab (ci.skip there), never main
+c creds delete <branch>       # that branch on both forges (GitHub via the API), never main
+c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI
+c creds token github.com      # a token on stdout, for API calls only
+c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
+
+# The gate job (two-forge plan, phase 3): squash a change onto main with
+# exactly the fields of the coordinator's lease, so every runner makes the
+# same SHA, then fast-forward each forge's main to it. Runs only as the
+# gate, in the gate environment; prints the report as JSON.
+c land --lease lease.json --dry-run     # make the commit, push nothing
+c land --lease lease.json               # push to the lease's forges (github, gitlab)
+
+# Before opening a GitLab MR: today's (UTC) agent MRs against the budget in
+# standards/reviewers.toml. Exit 1 at the limit; --lift takes a link to
+# Jim's message lifting it.
+c mr-budget
+
+# A PR description in the shape pull-requests.md asks for, checked against
+# PR-001 (exit 1 with the warnings when a section is missing or empty, an
+# attention tag is unknown, a summary is over its word limit, or the branch
+# adds or edits a plan or decision and --cost doesn't name Now, 5x and 100x).
+c pr-body --login jimhillr-agt --requested-by Jim --thread-url <url> \
+  --what "At most 50 words." --why "At most 50 words." \
+  --cost "Under 25 words (default None.)" --risk "Under 25 words (default None.)" \
+  --details "Hooks passed (audit, chores CI). [The plan](standards/docs/plans/x.md)." \
+  --footer "<platform lines>" --out body.md
+c pr-body --check body.md                 # check an existing description
+
+# The Attention section pr-body puts under the attribution lines: one tag
+# each for requirement changes (red for a must), cost file changes and
+# threat/risk file changes, against the base.
+c badges --base origin/main
+
+# The human-review label (PR-004): exit 1 while a PR with a red attention tag
+# or a cost change (diff, description or `cost` label) lacks a human's approval
+# of its head commit. The Human review workflow runs it and labels the PR;
+# agents rarely need to.
+c gate --author jimhillr-agt --head <sha> --body body.md --labels cost,docs \
+  --reviews reviews.json --json gate.json
+
+# Issue files that pass the audit the first time.
+c new-issue --folder cookbook --slug fix-week-header --kind fix --priority backlog \
+  --text "The week header overlaps on phones; see ..."
+c new-issue --folder . --slug cost-phase-4 --epic "Cost check / Phase 4: evals" --order 10 --text "..."
+c new-human-task --slug make-state-passwords --title "Make the OpenTofu state passwords" \
+  --requirement "..." --why "..." --unblocks "IaC applies on main"
+```
+
+```bash
+# Which temporary resources to delete (Pages previews over 14 days, old
+# production deployments, branches 7 days after their PR closed), from the
+# live list all-retire-resources.yml writes. Prints the run summary; never
+# deletes anything itself.
+c retire-temporary --live live.json --json plan.json
+
+# Every project's user guide (DOC-005 to DOC-008) against the baseline in
+# standards/user-docs.toml; run by `mise run //:audit`. Exit 1 on an error.
+c user-docs
+c user-docs --json
+
+# Claude memory is short-term (Jim, 2026-11-29): sort the memory files
+# against main (harvest, pending, covered, kept), record which repo files
+# cover one, and shrink the covered ones to a pointer. The memory-harvest skill runs it.
+c memory check --dir <memory folder>            # --strict: exit 1 while one is overdue
+c memory mark --dir <memory folder> --repo AGENTS.md,forge/docs/x.md a.md b.md
+c memory mark --dir <memory folder> --keep "read every wake" c.md
+c memory prune --dir <memory folder> --apply    # shrink covered ones to a pointer line
+
+# Unresolved merge conflict markers in any tracked file (STD-005); run by
+# `mise run //:audit`. Exit 1 on any.
+c conflict-markers
+
+# QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
+# (scripts stay Rust-only; the list only shrinks), or a stale line there.
+c shell-scripts
+
+# Warnings-only audit checks that run another project's CLI and always exit
+# 0: EVL-* (evals check, once a project has requirements or evals) and THR-*
+# (threat check; COST_PROJECTS or THREAT_PROJECTS picks the projects).
+c evals-check
+c threat-check --projects cookbook,pane
+```
+
+```bash
+# The weekly resource sweep's classifier: what `resources.sh sweep` listed
+# as live, sorted against the claims and standards/resources.toml. Exit 1 on
+# an orphan, an overdue keep or a retired resource still live.
+c sweep --live live.json --claims claims.tsv --json report.json
+```
+
+```bash
+# Merge requests on any forge (GitHub pull requests too), under the write
+# budgets in standards/reviewers.toml ([budgets]: writes an hour and new MRs
+# a day per account), with a full stop on any rate-limit answer. --repo is
+# `gitlab`, `github`, <host>/<owner>/<name> or a clone URL; repeat it to act
+# on both forges. Without --repo it uses the `origin` remote.
+c forge mr create --repo gitlab --repo github --title "forge: ..." \
+  --body-file body.md            # draft, Jim assigned; --ready, --label, --reviewer
+c forge mr update 60 --repo gitlab --ready      # or --draft, --title, --body-file,
+                                                # --add-label, --remove-label, --close
+c forge mr comment 60 --repo gitlab --body-file note.md
+c forge mr status --repo gitlab  # the current branch's MR; exit 1 unless checks passed
+c forge budget --repo gitlab     # writes left this hour, MRs left today
+```
+
+`create` opens nothing when the branch already has an open MR; it prints
+that one. Tokens come from `chores creds token <host>` when it exists, else
+`GITLAB_MONOREPO_TOKEN` (gitlab.com) or `GH_TOKEN`/`GITHUB_TOKEN`
+(github.com). The token goes to `curl` in a config on stdin, never in argv,
+a file or a URL. The budget ledger is `~/.local/state/jimhillr/forge-budget.json`
+(`JIMHILLR_FORGE_STATE` overrides it); a rate-limit answer stops writes to
+that host until it resets (an hour if it doesn't say) and runs
+`chores creds stop <host>` so the broker stops every session too. There is no
+merge command: the gate is main's only writer (forge decision 0001).
+
+`new-human-task` starts the runbook from
+`standards/docs/runbooks/TEMPLATE.md` (title and status filled in) unless
+`--runbook` names one that exists; the agent still writes its sections.
+
+| Command | Skill that calls it | Replaces |
+| --- | --- | --- |
+| `next-task` | `start-a-new-task` | Reading the issue list, `issues/README.md`, folder READMEs and issue files to apply the pick order |
+| `pr-body`, `badges` | `open-pull-request` | Rebuilding the description shape, fixing PR-001 warnings after the fact, and Jim judging from the file list how closely to look |
+| `gate` | none (the `Human review` workflow) | Judging by hand whether a PR's red or cost tags let anyone but a human approve or auto-merge it |
+| `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
+| `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
+| `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
+| `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
+| `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
+| `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
+| `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
+| `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
+
+## Adding a command
+
+Pick routine work from the plan's ranking, write the rule as a pure
+function with tests that pin it to the examples in the standards, add a
+subcommand in `src/main.rs`, and call it from a skill in the same PR. A
+skill and its command must agree; fix both together.

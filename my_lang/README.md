@@ -1,10 +1,14 @@
 # my_lang
 
+[![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/my_lang.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
+
 A programming language implementation that compiles to LLVM IR.
 
 ## Overview
 
 This project provides the foundation for building a new programming language with a focus on pure functions and controlled side effects.
+
+To write and run my_lang programs, read the [user guide](docs/user/README.md).
 
 ## Language Semantics
 
@@ -12,16 +16,20 @@ This project provides the foundation for building a new programming language wit
 
 - **`function`**: Defines a pure function
   - Single segment only
-  - Must return a single value
-  - Cannot be void
+  - Gives a single value: the `return` it reaches, or else the expression
+    its body ends with (`function add(a, b) { a + b }` gives `a + b`)
+  - Cannot be void: a body with neither (empty, or ending in an assignment)
+    is a compile error naming the function
   - No side effects allowed
   
 - **`input`**: Allows side effects (input operations)
-  - Does NOT allow return statements
+  - Does NOT allow return statements, and a trailing expression is only
+    evaluated, so it always gives 0
   - Used for reading external state
   
 - **`output`**: Allows side effects (output operations)
-  - DOES allow return statements
+  - DOES allow return statements, and gives its trailing expression's value
+    like a `function`
   - Used for writing external state
 
 - **`return`**: Returns a value from the current function
@@ -36,6 +44,7 @@ The language implementation consists of four main phases:
 2. **Parser** (`src/parser.rs`): ✅ **Implemented** - Builds an Abstract Syntax Tree (AST) from tokens using recursive descent parsing
 3. **Code Generator** (`src/codegen.rs`): ✅ **Implemented** - Compiles the AST to LLVM IR using [inkwell](https://github.com/TheDan64/inkwell)
 4. **JIT Runner** (`src/jit.rs`): ✅ **Implemented** - Executes compiled functions directly in-process via LLVM's JIT engine
+5. **AOT Compiler** (`src/aot.rs`): ✅ **Implemented** - Emits native object files and links standalone executables
 
 ## Code Generator
 
@@ -47,8 +56,9 @@ The code generator (`src/codegen.rs`) translates the AST into LLVM IR.
 - **Arithmetic operations** — `+`, `-`, `*`, `/` using LLVM integer instructions
 - **Comparison operations** — `==`, `!=`, `<`, `>`, `<=`, `>=` (result is `i64`: 1 or 0)
 - **Function declarations** (`function`) — compiled to LLVM functions with `i64` parameters and return type
+- **Trailing expressions** — in a `function` or `output`, an expression that ends the body is returned, as if written `return <expression>`
 - **Output declarations** (`output`) — same as function, return statements are allowed
-- **Input declarations** (`input`) — compiled to LLVM functions without return statements
+- **Input declarations** (`input`) — compiled to LLVM functions without return statements; they return 0
 - **Variable assignments** — stack-allocated via `alloca`/`store`/`load`
 - **Function calls** — intra-module calls resolved by name
 
@@ -106,6 +116,66 @@ assert_eq!(result, 7);
 - All values are `i64` (64-bit signed integer).
 - Up to 8 function arguments are supported.
 
+## AOT Compiler
+
+The AOT compiler (`src/aot.rs`) compiles my_lang ahead of time to native code
+for the host machine.
+
+### Usage Example
+
+```rust
+use std::path::Path;
+use my_lang::aot;
+
+// A standalone executable that prints 42.
+aot::build_executable("function main() { return 6 * 7 }", Path::new("answer"))
+    .expect("build should succeed");
+
+// An object file exporting `add` for a C program to link.
+aot::compile_to_object("function add(a, b) { return a + b }", Path::new("add.o"))
+    .expect("compile should succeed");
+```
+
+### API
+
+- **`aot::build_executable(source, output)`** — Builds an executable whose
+  entry point is the my_lang function `main`. The executable calls `main`,
+  prints its result and a newline on standard output, and exits with status 0.
+- **`aot::compile_to_object(source, path)`** — Writes a host object file. Each
+  my_lang function is an exported C symbol taking and returning `long long`
+  (`i64`).
+
+### Limitations
+
+- `main` must take no parameters.
+- Linking needs a system C compiler: `$CC` if set, otherwise `cc`.
+- Only the host target is supported (no cross-compilation yet).
+
+## Command Line
+
+The `my_lang` binary compiles and runs programs without writing any Rust.
+Source files can have any extension; the examples use `.my`.
+
+```bash
+cargo install --path .              # or: cargo run -- <command>
+
+my_lang run answer.my               # JIT-runs main and prints its result
+my_lang run add.my 3 4              # passes 3 and 4 to main(a, b)
+my_lang build answer.my             # writes the executable ./answer
+my_lang build answer.my -o bin/app  # writes bin/app
+./answer                            # prints main's result
+```
+
+- **`my_lang run <file> [args...]`** compiles `file` with the JIT, calls its
+  `main` with the integer arguments (one per parameter, at most 8) and prints
+  the result.
+- **`my_lang build <file> [-o <output>]`** compiles `file` to a native
+  executable with the AOT compiler. Without `-o` the executable is named after
+  the source file, minus its extension. Its `main` must take no parameters.
+
+Errors go to standard error, prefixed `my_lang:`, and the exit status is 1.
+The code is in `src/cli.rs`; `src/main.rs` only parses arguments.
+
 ## Lexer Features
 
 The lexer supports the following token types:
@@ -154,6 +224,8 @@ while let token = lexer.next_token() {
 - ✅ Parser: Fully implemented with recursive descent parsing for function declarations, expressions, statements, and `return`
 - ✅ Code Generator: Implemented — compiles AST to LLVM IR via inkwell (integer arithmetic, comparisons, function calls, variable assignments)
 - ✅ JIT Runner: Implemented — executes compiled functions directly in-process via LLVM JIT
+- ✅ AOT Compiler: Implemented — emits native object files and executables
+- ✅ Command line: `my_lang build` and `my_lang run`
 
 ## Getting Started
 

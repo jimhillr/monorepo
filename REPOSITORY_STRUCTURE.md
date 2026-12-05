@@ -10,7 +10,7 @@ This document describes the organization and structure of this monorepo to help 
 ├── .github/              # GitHub Actions workflows and repo configuration
 │   ├── workflows/        # CI/CD and maintenance workflows (pull-request-ci.yml, push-main.yml, nightly-ci.yml, nightly-cd.yml, ...)
 │   └── dependabot.yml    # Dependency update configuration
-├── monorepo/            # High-level monorepo functionality workspace
+├── jimhillr/            # Code about the repository itself (workflow tests)
 │   └── workflow_tests/  # Tests for GitHub Actions workflows
 ├── profiles/            # User profiles and personal content
 │   ├── jimhillr/        # Personal profile website for jimhillr
@@ -28,8 +28,8 @@ This document describes the organization and structure of this monorepo to help 
 
 ## Key Directories
 
-### `/monorepo/`
-Contains high-level monorepo functionality and tools:
+### `/jimhillr/`
+Contains code about the repository itself rather than any one project:
 - `workflow_tests/` - Rust-based tests for GitHub Actions workflows
 
 ### `/profiles/`
@@ -44,12 +44,8 @@ Contains the repository's standards and conventions in `standards/docs/` (Rust, 
 ### `/athenaeum/`
 Contains learning resources (algorithms, system design, language notes, etc.).
 
-<<<<<<< HEAD
 ### `/docs/reviews/`
 Deep project review decks, one folder per review, written weekly by the `deep-project-review` skill. The top-level `docs/` folder holds only these reviews: standards live in `standards/docs/`, and project-specific docs live inside each project (for example `cast/core/docs/`).
-=======
-There is no top-level `docs/` folder. The root `README.md` is a regular file, and project-specific docs live inside each project (for example `cookbook/README.md`).
->>>>>>> origin/main
 
 ### Project Directories
 All projects live in the root directory. Each project may have:
@@ -64,7 +60,8 @@ Contains GitHub Actions workflows, including:
 - `nightly-ci.yml` - Runs `mise run ci` in every project each night
 - `nightly-cd.yml` - Runs `mise run ci` then `mise run deploy` in every deploying project each night
 - `mise-projects.yml` - The reusable workflow the three above call
-- `all-delete-branches.yml` - Deletes branches (manual trigger, dry run by default)
+- `all-delete-branches.yml` - Deletes branches (manual trigger, dry run by default; also called by all-retire-resources.yml)
+- `all-retire-resources.yml` - Weekly: deletes old Pages deployments and branches of closed PRs
 - `all-codeql.yml` - CodeQL code scanning
 
 See `.github/workflows/README.md` and `standards/docs/workflow-conventions.md` for details.
@@ -87,7 +84,7 @@ See `.github/workflows/README.md` and `standards/docs/workflow-conventions.md` f
 - The Pull Request CI workflow automatically validates changed projects on PRs
 - The push-main workflow validates and deploys changed projects on main branch commits
 - Tests should be run before committing changes
-- Workflow tests are located at `monorepo/workflow_tests/` and validate GitHub Actions configurations
+- Workflow tests are located at `jimhillr/workflow_tests/` and validate GitHub Actions configurations
 
 ## Important Notes for Agents
 

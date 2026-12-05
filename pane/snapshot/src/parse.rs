@@ -3,7 +3,7 @@
 
 use pane_model::{
     Deliverable, DeliverableKind, HumanIssue, Link, ProjectStatus, REPO_URL, Retro, RetroAction,
-    WorkItem, WorkKind, WorkSource,
+    Review, ScorecardRow, WorkItem, WorkKind, WorkSource,
 };
 
 /// The project paths in the root `mise.toml`'s `[monorepo].config_roots`.
@@ -111,6 +111,179 @@ pub fn release(project: &str, tag: &str, package: &str) -> Deliverable {
                 url: format!("{base}/{package}-android.apk"),
             },
         ],
+        body: None,
+    }
+}
+
+/// Where the review decks and their rotation table live.
+pub const REVIEWS_DIR: &str = "docs/reviews";
+
+/// The reviews in the `## Rotation` table of `docs/reviews/README.md`
+/// (`| Date | Project | Deck | PR |`), newest first. Columns are found by
+/// their header, so the table may gain columns. A row without a deck link
+/// points at `<date>-<project>/deck.md`; a PR cell without a link to GitHub
+/// gives no PR. Rows without a date and project are skipped.
+pub fn reviews(readme: &str) -> Vec<Review> {
+    let mut found = Vec::new();
+    let mut in_rotation = false;
+    let mut header: Option<Vec<String>> = None;
+    for line in readme.lines() {
+        if let Some(h) = line.strip_prefix("## ") {
+            in_rotation = h.trim() == "Rotation";
+            header = None;
+            continue;
+        }
+        let line = line.trim();
+        if !in_rotation || !line.starts_with('|') {
+            if header.is_some() && !line.starts_with('|') {
+                // The table has ended.
+                in_rotation = false;
+            }
+            continue;
+        }
+        let cells = table_cells(line);
+        let Some(columns) = &header else {
+            header = Some(cells.iter().map(|c| c.to_lowercase()).collect());
+            continue;
+        };
+        if cells
+            .iter()
+            .all(|c| c.chars().all(|ch| ch == '-' || ch == ':'))
+        {
+            continue;
+        }
+        let cell = |name: &str| {
+            columns
+                .iter()
+                .position(|c| c == name)
+                .and_then(|i| cells.get(i))
+                .map(String::as_str)
+                .unwrap_or("")
+        };
+        let (date, project) = (cell("date"), cell("project").trim_matches('`'));
+        if leading_date(date) != Some(date) || project.is_empty() {
+            continue;
+        }
+        let deck = link_target(cell("deck"))
+            .map(|t| t.trim_start_matches("./").to_owned())
+            .unwrap_or_else(|| format!("{date}-{project}/deck.md"));
+        let pr = link_target(cell("pr"))
+            .filter(|t| t.starts_with(REPO_URL))
+            .map(str::to_owned);
+        found.push(Review {
+            project: project.to_owned(),
+            date: date.to_owned(),
+            path: format!("{REVIEWS_DIR}/{deck}"),
+            pr,
+            scorecard: Vec::new(),
+        });
+    }
+    // Newest first, keeping the table's order within a day.
+    found.sort_by(|a, b| b.date.cmp(&a.date));
+    found
+}
+
+/// The rows of a deck's Scorecard slide: each `| Area | Rating | Why |`
+/// table under a heading that mentions "Scorecard" (a long scorecard may
+/// continue on a second slide). Columns are found by their header, so their
+/// order may change and the table may gain columns; a table without both an
+/// Area and a Rating column is not a scorecard. The slide ends at the next
+/// heading or `---` slide break. Backticks and `**` are dropped from the
+/// cells, since pane shows them as plain text. Rows without an area or a
+/// rating are skipped.
+pub fn scorecard(deck: &str) -> Vec<ScorecardRow> {
+    let mut found = Vec::new();
+    let mut on_slide = false;
+    let mut header: Option<Vec<String>> = None;
+    for line in deck.lines() {
+        let line = line.trim();
+        if line.starts_with('#') {
+            on_slide = line.to_lowercase().contains("scorecard");
+            header = None;
+            continue;
+        }
+        if line == "---" {
+            on_slide = false;
+            header = None;
+            continue;
+        }
+        if !on_slide {
+            continue;
+        }
+        if !line.starts_with('|') {
+            header = None;
+            continue;
+        }
+        let cells: Vec<String> = table_cells(line).iter().map(|c| plain(c)).collect();
+        let Some(columns) = &header else {
+            header = Some(cells.iter().map(|c| c.to_lowercase()).collect());
+            continue;
+        };
+        if cells
+            .iter()
+            .all(|c| c.chars().all(|ch| ch == '-' || ch == ':'))
+        {
+            continue;
+        }
+        let cell = |name: &str| {
+            columns
+                .iter()
+                .position(|c| c == name)
+                .and_then(|i| cells.get(i))
+                .cloned()
+        };
+        let (Some(area), Some(rating)) = (cell("area"), cell("rating")) else {
+            continue;
+        };
+        if area.is_empty() || rating.is_empty() {
+            continue;
+        }
+        found.push(ScorecardRow {
+            area,
+            rating,
+            why: cell("why").unwrap_or_default(),
+        });
+    }
+    found
+}
+
+/// `cell` without Markdown's backticks and bold markers.
+fn plain(cell: &str) -> String {
+    cell.replace("**", "").replace('`', "").trim().to_owned()
+}
+
+/// The trimmed cells of a Markdown table row.
+fn table_cells(line: &str) -> Vec<String> {
+    let inner = line.trim().trim_start_matches('|');
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    inner.split('|').map(|c| c.trim().to_owned()).collect()
+}
+
+/// The target of the first `[text](target)` link in `cell`.
+fn link_target(cell: &str) -> Option<&str> {
+    let start = cell.find("](")? + 2;
+    let rest = &cell[start..];
+    let target = rest[..rest.find(')')?].trim();
+    (!target.is_empty()).then_some(target)
+}
+
+/// A review as a deliverable: its slides at `/reviews/<folder>/deck.html`
+/// in pane, and its PDF at `/reviews/<folder>/deck.pdf` (pane's release
+/// builds both with `standards/scripts/review-decks.sh`).
+pub fn review_deliverable(review: &Review) -> Deliverable {
+    let base = format!("/reviews/{}", review.folder());
+    Deliverable {
+        kind: DeliverableKind::ReviewDeck,
+        title: format!("{} deep review", review.project),
+        project: Some(review.project.clone()),
+        path: Some(review.path.clone()),
+        url: Some(format!("{base}/deck.html")),
+        date: Some(review.date.clone()),
+        status: None,
+        downloads: vec![Link {
+            label: "PDF".to_owned(),
+            url: format!("{base}/deck.pdf"),
+        }],
         body: None,
     }
 }
@@ -356,6 +529,9 @@ pub fn issue_file(file: &str, project: Option<&str>, contents: &str) -> Option<W
         section,
         epic: field(&fields, "epic").map(str::to_owned),
         tags,
+        added: field(&fields, "added")
+            .and_then(leading_date)
+            .map(str::to_owned),
     })
 }
 
@@ -369,15 +545,15 @@ pub fn owning_project<'a>(path: &str, roots: &'a [String]) -> Option<&'a str> {
         .map(String::as_str)
 }
 
-/// One human task file (`issues/human/<slug>.md`): the body is the text,
-/// and the front matter's `added` (a `YYYY-MM-DD` date) and `unblocks` give
-/// its age and what it unblocks. `None` without front matter.
+/// One human task file (`issues/human/<slug>.md`): the front matter's
+/// `added` (a `YYYY-MM-DD` date), `unblocks` and `runbook` give its age,
+/// what it unblocks and its runbook. The text is the body's
+/// `## Requirement` section, and `why` its `## Why it can't be automated`
+/// section (ISS-004 in `standards/scripts/issues.sh`); a body without them
+/// is all text. `None` without front matter.
 pub fn human_issue_file(file: &str, contents: &str) -> Option<HumanIssue> {
-    let FrontMatter {
-        fields,
-        body: text,
-        line,
-    } = front_matter(contents)?;
+    let FrontMatter { fields, body, line } = front_matter(contents)?;
+    let (text, why) = human_sections(&body);
     Some(HumanIssue {
         text,
         file: file.to_owned(),
@@ -386,7 +562,27 @@ pub fn human_issue_file(file: &str, contents: &str) -> Option<HumanIssue> {
             .and_then(leading_date)
             .map(str::to_owned),
         unblocks: field(&fields, "unblocks").map(|u| u.trim_end_matches('.').to_owned()),
+        why,
+        runbook: field(&fields, "runbook").map(str::to_owned),
     })
+}
+
+/// Splits a human task's body (words joined by spaces) into its
+/// requirement and why sections; the `## Runbook` section is dropped, since
+/// the `runbook` field gives the link.
+fn human_sections(body: &str) -> (String, Option<String>) {
+    const REQUIREMENT: &str = "## Requirement";
+    const WHY: &str = "## Why it can't be automated";
+    const RUNBOOK: &str = "## Runbook";
+    let Some(rest) = body.strip_prefix(REQUIREMENT) else {
+        return (body.to_owned(), None);
+    };
+    let (rest, _) = rest.split_once(RUNBOOK).unwrap_or((rest, ""));
+    let (text, why) = match rest.split_once(WHY) {
+        Some((text, why)) => (text, Some(why.trim().to_owned())),
+        None => (rest, None),
+    };
+    (text.trim().to_owned(), why.filter(|w| !w.is_empty()))
 }
 
 /// A `YYYY-MM-DD` date at the start of `s`.
@@ -436,6 +632,8 @@ pub fn code_comments(file: &str, project: Option<&str>, contents: &str) -> Vec<W
                 section: None,
                 epic: None,
                 tags,
+                // repo::build fills a FIX's date in from git blame.
+                added: None,
             });
         }
     }
@@ -585,6 +783,29 @@ pub fn retro(path: &str, project: Option<&str>, contents: &str) -> Retro {
     }
 }
 
+/// Parse `pane/health.toml` into the health rules' thresholds. Missing keys
+/// take the plan's starting values; an unknown key is an error.
+pub fn health_thresholds(health_toml: &str) -> Result<pane_model::health::Thresholds, String> {
+    toml::from_str(health_toml).map_err(|e| format!("pane/health.toml: {e}"))
+}
+
+/// The 1-based line of every `[[table]]` header in a TOML file, in order,
+/// so each array entry can link to its source line.
+pub fn table_lines(text: &str, table: &str) -> Vec<u32> {
+    let header = format!("[[{table}]]");
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| {
+            let line = line.trim();
+            line == header
+                || line
+                    .strip_prefix(&header)
+                    .is_some_and(|rest| rest.trim_start().starts_with('#'))
+        })
+        .filter_map(|(i, _)| u32::try_from(i + 1).ok())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -613,6 +834,113 @@ mod tests {
     const RETRO: &str =
         include_str!("../tests/fixtures/repo/app/docs/retros/2026-11-20-launch.md.fixture");
 
+    const REVIEWS: &str = include_str!("../tests/fixtures/repo/docs/reviews/README.md.fixture");
+
+    #[test]
+    fn reads_the_review_rotation_newest_first() {
+        let found = reviews(REVIEWS);
+        let rows: Vec<_> = found
+            .iter()
+            .map(|r| {
+                (
+                    r.date.as_str(),
+                    r.project.as_str(),
+                    r.path.as_str(),
+                    r.pr.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (
+                    "2026-11-25",
+                    "app",
+                    "docs/reviews/2026-11-25-app/deck.md",
+                    Some("https://github.com/jimhillr/monorepo/pull/12"),
+                ),
+                (
+                    "2026-11-18",
+                    "tool",
+                    "docs/reviews/2026-11-18-tool/deck.md",
+                    None,
+                ),
+                (
+                    "2026-11-11",
+                    "app/web",
+                    "docs/reviews/2026-11-11-web/deck.md",
+                    None,
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn review_rotation_ignores_other_tables_and_bad_rows() {
+        let readme = "## Other\n\n| Date | Project |\n| --- | --- |\n| 2026-01-01 | x |\n\n## Rotation\n\n| Project | Date |\n| --- | --- |\n| y | 2026-02-02 |\n| z | soon |\n| | 2026-02-03 |\n\nAfter.\n\n| Date | Project |\n| 2026-03-03 | w |\n";
+        let found = reviews(readme);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].project, "y");
+        assert_eq!(found[0].path, "docs/reviews/2026-02-02-y/deck.md");
+        assert!(reviews("").is_empty());
+    }
+
+    const DECK: &str =
+        include_str!("../tests/fixtures/repo/docs/reviews/2026-11-25-app/deck.md.fixture");
+
+    #[test]
+    fn reads_the_scorecard_slides_of_a_deck() {
+        let rows: Vec<_> = scorecard(DECK)
+            .into_iter()
+            .map(|r| (r.area, r.rating, r.why))
+            .collect();
+        let want = [
+            ("Goals", "Poor", "The core feature is not started"),
+            ("User experience", "Fair", "Fast, but main.rs is huge"),
+            ("Security", "Good", "Static site"),
+            ("Quality", "Good", "CI green"),
+            ("Operations", "Fair", ""),
+            ("Tech selection", "Fair", ""),
+        ]
+        .map(|(a, r, w)| (a.to_owned(), r.to_owned(), w.to_owned()));
+        assert_eq!(rows, want);
+    }
+
+    #[test]
+    fn a_deck_without_a_scorecard_has_none() {
+        assert!(scorecard("").is_empty());
+        assert!(
+            scorecard("# Summary\n\n| Area | Rating |\n| --- | --- |\n| A | Good |\n").is_empty()
+        );
+        // A Scorecard heading over a table without Area and Rating columns.
+        assert!(
+            scorecard("# Scorecard\n\n| Thing | Score |\n| --- | --- |\n| A | 3 |\n").is_empty()
+        );
+        // A table that continues past a slide break is not on the slide.
+        assert!(
+            scorecard("# Scorecard\n\n---\n\n| Area | Rating |\n| --- | --- |\n| A | Good |\n")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_review_deliverable_links_its_slides_and_pdf() {
+        let r = Review {
+            project: "app".into(),
+            date: "2026-11-25".into(),
+            path: "docs/reviews/2026-11-25-app/deck.md".into(),
+            pr: None,
+            scorecard: vec![],
+        };
+        let d = review_deliverable(&r);
+        assert_eq!(d.kind, DeliverableKind::ReviewDeck);
+        assert_eq!(d.title, "app deep review");
+        assert_eq!(d.project.as_deref(), Some("app"));
+        assert_eq!(d.date.as_deref(), Some("2026-11-25"));
+        assert_eq!(d.url.as_deref(), Some("/reviews/2026-11-25-app/deck.html"));
+        assert_eq!(d.downloads[0].url, "/reviews/2026-11-25-app/deck.pdf");
+    }
+
     #[test]
     fn reads_human_issue_files() -> Result<(), String> {
         let issue = human_issue_file("issues/human/d.md", HUMAN).ok_or("no issue")?;
@@ -627,9 +955,25 @@ mod tests {
         assert_eq!(bare.added, None);
         assert_eq!(bare.unblocks, None);
 
+        assert_eq!(bare.why, None);
+        assert_eq!(bare.runbook, None);
+
         assert_eq!(
             human_issue_file("issues/human/x.md", "No front matter.\n"),
             None
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn reads_a_human_issue_with_its_runbook() -> Result<(), String> {
+        let contents = "---\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
+        let issue = human_issue_file("issues/human/x.md", contents).ok_or("no issue")?;
+        assert_eq!(issue.text, "Make the token.");
+        assert_eq!(issue.why.as_deref(), Some("No API."));
+        assert_eq!(
+            issue.runbook.as_deref(),
+            Some("standards/docs/runbooks/x.md")
         );
         Ok(())
     }
@@ -934,6 +1278,17 @@ mod tests {
     }
 
     #[test]
+    fn issue_file_keeps_its_added_date() -> Result<(), String> {
+        let with = "---\nkind: fix\npriority: priority\nadded: 2026-11-20\n---\n\nBroken.\n";
+        let item = issue_file("app/issues/x.md", Some("app"), with).ok_or("no item")?;
+        assert_eq!(item.added.as_deref(), Some("2026-11-20"));
+        let odd = with.replace("2026-11-20", "last week");
+        let item = issue_file("app/issues/x.md", Some("app"), &odd).ok_or("no item")?;
+        assert_eq!(item.added, None);
+        Ok(())
+    }
+
+    #[test]
     fn reads_issue_files_with_sections_and_epics() {
         let items: Vec<_> = [FLAT, EPIC, PHASE, LATER]
             .into_iter()
@@ -1004,5 +1359,47 @@ mod tests {
         assert_eq!(owning_project("app/issues/a.md", &roots), Some("app"));
         assert_eq!(owning_project("application/issues/a.md", &roots), None);
         assert_eq!(owning_project("issues/a.md", &roots), None);
+    }
+
+    #[test]
+    fn pane_health_toml_parses_and_sets_every_key() -> Result<(), String> {
+        let text = include_str!("../../health.toml");
+        let parsed = health_thresholds(text)?;
+        // Every key is written out, so the file is the full list Jim tunes.
+        let table: toml::Table = toml::from_str(text).map_err(|e| e.to_string())?;
+        let defaults = toml::Table::try_from(pane_model::health::Thresholds::default())
+            .map_err(|e| e.to_string())?;
+        for (section, keys) in &defaults {
+            let (Some(want), Some(got)) = (
+                keys.as_table(),
+                table.get(section).and_then(|v| v.as_table()),
+            ) else {
+                return Err(format!("health.toml is missing [{section}]"));
+            };
+            for key in want.keys() {
+                if !got.contains_key(key) {
+                    return Err(format!("health.toml is missing {section}.{key}"));
+                }
+            }
+        }
+        assert!(parsed.build.stale_after_days > 0);
+        Ok(())
+    }
+
+    #[test]
+    fn health_thresholds_reject_typos_and_default_missing() -> Result<(), String> {
+        assert!(health_thresholds("[build]\nstale_days = 3\n").is_err());
+        let t = health_thresholds("[build]\nstale_after_days = 3\n")?;
+        assert_eq!(t.build.stale_after_days, 3);
+        assert_eq!(t.review, pane_model::health::ReviewThresholds::default());
+        Ok(())
+    }
+
+    #[test]
+    fn finds_table_header_lines() {
+        let text = "a = 1\n[[cost]]\nx = 1\n  [[cost]] # second\n[[revenue]]\n[cost]\n[[costs]]\n";
+        assert_eq!(table_lines(text, "cost"), [2, 4]);
+        assert_eq!(table_lines(text, "revenue"), [5]);
+        assert!(table_lines(text, "service").is_empty());
     }
 }

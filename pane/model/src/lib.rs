@@ -7,6 +7,9 @@
 
 use std::fmt;
 
+pub mod health;
+pub mod signals;
+
 use serde::{Deserialize, Serialize};
 
 /// The repo pane reviews, for links to files and releases on GitHub.
@@ -37,6 +40,23 @@ pub struct Snapshot {
     pub reviews: Vec<Review>,
     #[serde(default)]
     pub retros: Vec<Retro>,
+    /// What every project's `docs/cost.toml` says, with the radar's budgets
+    /// and the free limits, for the month the snapshot was taken in.
+    #[serde(default)]
+    pub costs: costs::Costs,
+    /// The traffic-light thresholds from `pane/health.toml`, so the web app
+    /// applies the same rules the snapshot was built with.
+    #[serde(default)]
+    pub thresholds: health::Thresholds,
+    /// The repo audit's findings (`mise run //:audit`), or `None` when the
+    /// snapshot was built without them (the Standards light is then grey).
+    #[serde(default)]
+    pub audit: Option<audit::Audit>,
+    /// The eval engine's requirement verdicts and eval runs from the
+    /// `evals-results` branch, or `None` when the snapshot was built without
+    /// them (the Requirements light is then grey).
+    #[serde(default)]
+    pub requirements: Option<requirements::Requirements>,
 }
 
 impl Snapshot {
@@ -53,6 +73,10 @@ impl Snapshot {
             deliverables: Vec::new(),
             reviews: Vec::new(),
             retros: Vec::new(),
+            costs: costs::Costs::default(),
+            thresholds: health::Thresholds::default(),
+            audit: None,
+            requirements: None,
         }
     }
 
@@ -155,6 +179,11 @@ pub struct WorkItem {
     /// comment's marker, such as `agent-generated`.
     #[serde(default)]
     pub tags: Vec<String>,
+    /// `YYYY-MM-DD` it was added: an issue file's `added`, or the `git
+    /// blame` date of a `FIX` comment's line. `None` when unknown, such as
+    /// a `TODO` comment or a line from a shallow clone's boundary commit.
+    #[serde(default)]
+    pub added: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,6 +213,13 @@ pub struct HumanIssue {
     /// What it unblocks, from the file's `unblocks`.
     #[serde(default)]
     pub unblocks: Option<String>,
+    /// Why only a person can do it, from the file's `## Why it can't be
+    /// automated` section.
+    #[serde(default)]
+    pub why: Option<String>,
+    /// Its runbook's path from the repo root, from the file's `runbook`.
+    #[serde(default)]
+    pub runbook: Option<String>,
 }
 
 /// Something pane offers to view or download.
@@ -225,16 +261,33 @@ pub enum DeliverableKind {
     UatReport,
 }
 
-/// An executive review deck.
+/// An executive review deck: one row of the rotation table in
+/// `docs/reviews/README.md`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Review {
     pub project: String,
     /// `YYYY-MM-DD`.
     pub date: String,
-    /// Path to its `deck.md`.
+    /// Path to its `deck.md`, such as `docs/reviews/2026-11-25-cookbook/deck.md`.
     pub path: String,
+    /// The review's pull request, where Jim leaves comments.
+    #[serde(default)]
+    pub pr: Option<String>,
     #[serde(default)]
     pub scorecard: Vec<ScorecardRow>,
+}
+
+impl Review {
+    /// The deck's folder name, such as `2026-11-25-cookbook`: pane's release
+    /// serves the built deck under `/reviews/<folder>/`.
+    pub fn folder(&self) -> &str {
+        review_folder(&self.path)
+    }
+}
+
+/// The folder of a `docs/reviews/<folder>/deck.md` path.
+pub fn review_folder(deck_path: &str) -> &str {
+    deck_path.rsplit('/').nth(1).unwrap_or(deck_path)
 }
 
 /// One row of a deck's `| Area | Rating | Why |` table.
@@ -299,6 +352,14 @@ pub struct Link {
     pub url: String,
 }
 
+pub mod acks;
+pub mod costs;
+pub mod money;
+pub mod queue;
+pub mod requirements;
+
+pub mod audit;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -308,7 +369,7 @@ mod tests {
         s.projects.push(Project {
             path: "pane/web".into(),
             kind: "dioxus-web".into(),
-            deploy_url: Some("https://jimhillr-pane.pages.dev".into()),
+            deploy_url: Some("https://jimhillr-pane.jim-hill-r.workers.dev".into()),
             summary: Some("The web frontend for pane.".into()),
             status: ProjectStatus::Priority,
         });
@@ -322,6 +383,7 @@ mod tests {
             section: Some("Priority Issues".into()),
             epic: Some("Phase 0: foundations".into()),
             tags: vec!["agent-generated".into()],
+            added: Some("2026-11-26".into()),
         });
         s.human_issues.push(HumanIssue {
             text: "Create the Access application.".into(),
@@ -329,6 +391,8 @@ mod tests {
             line: 3,
             added: Some("2026-11-20".into()),
             unblocks: Some("pane Phase 3".into()),
+            why: None,
+            runbook: None,
         });
         s.deliverables.push(Deliverable {
             kind: DeliverableKind::Plan,
@@ -359,6 +423,7 @@ mod tests {
             project: "pane".into(),
             date: "2026-11-24".into(),
             path: "docs/reviews/2026-11-24-pane/deck.md".into(),
+            pr: Some("https://github.com/jimhillr/monorepo/pull/1".into()),
             scorecard: vec![ScorecardRow {
                 area: "Tests".into(),
                 rating: "Good".into(),
@@ -456,6 +521,22 @@ mod tests {
             Snapshot::from_json(&json),
             Err(SnapshotError::Parse(_))
         ));
+    }
+
+    #[test]
+    fn a_review_knows_its_folder() {
+        let s = sample();
+        assert_eq!(s.reviews[0].folder(), "2026-11-24-pane");
+        assert_eq!(review_folder("deck.md"), "deck.md");
+    }
+
+    #[test]
+    fn a_review_without_a_pr_still_parses() -> Result<(), SnapshotError> {
+        let json = r#"{"version":1,"commit":"a","taken_at":"t","reviews":[
+            {"project":"pane","date":"2026-11-24","path":"docs/reviews/x/deck.md"}]}"#;
+        let s = Snapshot::from_json(json)?;
+        assert_eq!(s.reviews[0].pr, None);
+        Ok(())
     }
 
     #[test]

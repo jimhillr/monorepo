@@ -5,10 +5,9 @@
   width: 250px;
   height: calc(100vh - var(--header-height));
   background: var(--ds-color-surface);
-  border-right: 2px solid var(--ds-color-border-strong);
+  border-right: var(--ds-border-width) solid var(--ds-color-border);
   padding: var(--ds-space-5) var(--ds-space-4);
   overflow-y: auto;
-  box-shadow: var(--ds-shadow-1);
   z-index: 900;
   transition: transform var(--ds-motion-slow) ease-in-out;
   transform: translateX(0);
@@ -25,7 +24,7 @@
   font-size: var(--ds-text-xl);
   color: var(--ds-color-text);
   text-align: center;
-  border-bottom: 2px solid var(--ds-color-accent);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
   padding-bottom: var(--ds-space-2);
 }
 
@@ -36,7 +35,7 @@
 .sidebar-section h3 {
   margin: 0 0 var(--ds-space-4) 0;
   font-size: var(--ds-text-lg);
-  color: var(--ds-color-text);
+  color: var(--ds-color-text-muted);
 }
 
 .sidebar-section a {
@@ -53,24 +52,56 @@
 }
 
 .sidebar-section a:hover {
-  background-color: var(--ds-color-accent);
-  color: var(--ds-color-on-accent);
+  color: var(--ds-color-accent);
   border-color: var(--ds-color-accent);
-  transform: translateX(5px);
   box-shadow: var(--ds-shadow-1);
   cursor: pointer;
 }
 
-.sidebar-section a:active {
-  transform: translateX(3px);
-}
-
 .sidebar-section a:focus-visible {
-  background-color: var(--ds-color-accent);
-  color: var(--ds-color-on-accent);
+  color: var(--ds-color-accent);
   border-color: var(--ds-color-accent);
   outline: var(--ds-focus-width) solid var(--ds-color-focus);
   outline-offset: var(--ds-focus-offset);
+}
+
+/* The header's Home / Recipes / Plans links, shown only below 768 px. */
+.sidebar-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    margin-bottom: var(--ds-space-5);
+    padding-bottom: var(--ds-space-4);
+    border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+  }
+
+  .sidebar-nav a {
+    display: block;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    color: var(--ds-color-text);
+    text-decoration: none;
+    font-weight: var(--ds-weight-strong);
+    border-radius: var(--ds-radius-sm);
+    border: var(--ds-border-width) solid var(--ds-color-border);
+    transition: all var(--ds-motion-slow) var(--ds-ease);
+  }
+
+  .sidebar-nav a:hover,
+  .sidebar-nav a:focus-visible {
+    background-color: var(--ds-color-surface-raised);
+    color: var(--ds-color-accent);
+    border-color: var(--ds-color-accent);
+  }
+
+  .sidebar-nav a:focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-color-focus);
+    outline-offset: var(--ds-focus-offset);
+  }
 }
 
 /* The design system's appearance picker, one control per line. */
@@ -136,7 +167,7 @@ body {
     width: 100%;
     height: auto;
     border-right: none;
-    border-bottom: 3px solid var(--ds-color-accent);
+    border-bottom: var(--ds-border-width) solid var(--ds-color-border);
   }
 
   #sidebar.hidden {

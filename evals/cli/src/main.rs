@@ -1,11 +1,15 @@
 //! The `evals` command. See `evals/README.md`.
 
 mod check;
+mod coverage;
+mod drill;
+mod http;
 mod human_checks;
 mod publish;
 mod reports;
 mod run;
 mod store;
+mod triage;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -14,7 +18,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Parser, Subcommand, ValueEnum};
-use evals_model::{ResultStatus, Stage, parse_evals};
+use evals_model::{ResultStatus, Stage, parse_evals, parse_requirements};
 
 #[derive(Parser)]
 #[command(
@@ -29,7 +33,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Validate every project's docs/requirements.md and evals.toml
-    /// (EVL-001 to EVL-004, and malformed files).
+    /// (EVL-001 to EVL-006, and malformed files).
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/docs/naming.md.
@@ -41,8 +45,9 @@ enum Command {
         strict: bool,
     },
     /// Turn the test reports a project's tasks already wrote into one result
-    /// per eval, appended to a JSONL file. Collects `cargo` and `playwright`
-    /// evals; runs no tests itself.
+    /// per eval, appended to a JSONL file. Collects `cargo`, `trycmd` and
+    /// `playwright` evals (it runs no tests itself) and makes the requests of `http`
+    /// evals.
     Run {
         /// The stage to collect, such as `ci`.
         #[arg(long, value_enum)]
@@ -53,7 +58,8 @@ enum Command {
         /// Repo root. Defaults as for `check`.
         #[arg(long)]
         root: Option<PathBuf>,
-        /// Saved `cargo test` output. Repeat for several crates.
+        /// Saved `cargo test` output, which holds trycmd's case lines too.
+        /// Repeat for several crates.
         #[arg(long = "cargo-output")]
         cargo_output: Vec<PathBuf>,
         /// A Playwright JSON reporter file. Repeat for several apps.
@@ -70,6 +76,17 @@ enum Command {
         /// `skip` or `error`.
         #[arg(long)]
         partial: bool,
+        /// The deployed site that `http` evals with a `path` are joined to.
+        /// Defaults to $DEPLOY_URL.
+        #[arg(long)]
+        deploy_url: Option<String>,
+        /// Exit with status 1 when an eval of a `must` requirement failed.
+        /// The `cd` step after a deploy uses it.
+        #[arg(long)]
+        fail_on_must: bool,
+        /// Tries per `http` eval before it fails, 5 seconds apart.
+        #[arg(long, default_value_t = 3)]
+        http_attempts: u32,
     },
     /// Settings made by hand (standards/settings.toml) that Jim checks on a
     /// schedule, and his answers (standards/settings-checks.jsonl).
@@ -88,7 +105,8 @@ enum Command {
         summary: Option<PathBuf>,
     },
     /// Add results to a checkout of the `evals-results` branch: append each
-    /// to results/<project>/<yyyy-mm>.jsonl and rewrite verdicts.json.
+    /// to results/<project>/<yyyy-mm>.jsonl, rewrite verdicts.json and the
+    /// eval coverage badges (badge.svg and badges/<project>.svg).
     /// `standards/scripts/evals.sh store` commits and pushes it.
     Store {
         /// JSONL results files. Repeat for several.
@@ -125,6 +143,56 @@ enum Command {
         /// The time to judge against (RFC 3339). Defaults to now.
         #[arg(long)]
         now: Option<chrono::DateTime<chrono::Utc>>,
+    },
+    /// File the work the verdicts call for: a `fix` issue for a requirement
+    /// that fails in production, a `todo` for an eval that is broken, flaky
+    /// or stale and for a `must` with no production evidence, unless an open
+    /// issue file names the requirement. Without --write it only lists them.
+    /// The daily evals-triage.yml workflow runs it.
+    Triage {
+        /// The checkout of the `evals-results` branch.
+        #[arg(long)]
+        dir: PathBuf,
+        /// Write the issue files into the repo at --root.
+        #[arg(long)]
+        write: bool,
+        /// With --write, write at most this many new issue files; the next
+        /// run files the rest.
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// The time to judge against (RFC 3339). Defaults to now.
+        #[arg(long)]
+        now: Option<chrono::DateTime<chrono::Utc>>,
+    },
+    /// The eval fire drill: break one `http` eval on purpose against the
+    /// live site and check its requirement turns red, triage would file it,
+    /// and the next good run turns it back. Reads a checkout of the
+    /// `evals-results` branch and writes nothing; exit 1 when the loop
+    /// didn't hold. See "Fire drill" in standards/docs/evals.md.
+    Drill {
+        /// The checkout of the `evals-results` branch (read only).
+        #[arg(long)]
+        dir: PathBuf,
+        /// The top-level project directory.
+        #[arg(long, default_value = "cookbook")]
+        project: String,
+        /// An `http` eval in the project's evals.toml.
+        #[arg(long, default_value = "recipe-page-live")]
+        eval: String,
+        /// The live site. Defaults to DEPLOY_URL in a mise.toml of the
+        /// project.
+        #[arg(long)]
+        deploy_url: Option<String>,
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// Where to append the Markdown report. Defaults to
+        /// $GITHUB_STEP_SUMMARY, or standard output.
+        #[arg(long)]
+        summary: Option<PathBuf>,
     },
 }
 
@@ -223,6 +291,9 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             commit,
             out,
             partial,
+            deploy_url,
+            fail_on_must,
+            http_attempts,
         } => {
             let root = resolve_root(root)?;
             let evals_path = root.join(&project).join(check::EVALS);
@@ -233,13 +304,23 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 anyhow!("{} is invalid: {}", evals_path.display(), list.join("; "))
             })?;
 
+            let cargo_texts = read_all(&cargo_output)?;
             let reports = run::Reports {
-                cargo: read_all(&cargo_output)?.map(|texts| {
+                cargo: cargo_texts.as_ref().map(|texts| {
                     texts
                         .iter()
                         .flat_map(|t| reports::parse_cargo_output(t))
                         .collect()
                 }),
+                trycmd: cargo_texts.as_ref().map(|texts| {
+                    texts
+                        .iter()
+                        .flat_map(|t| reports::parse_trycmd_output(t))
+                        .collect()
+                }),
+                cargo_build_failure: cargo_texts
+                    .as_ref()
+                    .and_then(|texts| texts.iter().find_map(|t| reports::cargo_build_failure(t))),
                 playwright: match read_all(&playwright_report)? {
                     None => None,
                     Some(texts) => {
@@ -269,8 +350,17 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 evidence,
                 at: chrono::Utc::now(),
                 partial,
+                deploy_url: deploy_url.or_else(|| env("DEPLOY_URL")),
             };
-            let (results, notes) = run::collect(&file, &reports, &ctx);
+            let client = http::Client::new();
+            let runner = run::HttpRunner {
+                fetch: &client,
+                retry: http::Retry {
+                    attempts: http_attempts,
+                    ..http::Retry::default()
+                },
+            };
+            let (results, notes) = run::collect(&file, &reports, &ctx, &runner);
             for note in notes {
                 println!("note: {note}");
             }
@@ -284,6 +374,28 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 results.len(),
                 out.display()
             );
+            if fail_on_must {
+                let path = root.join(&ctx.project).join(check::REQUIREMENTS);
+                let text = fs::read_to_string(&path)
+                    .with_context(|| format!("reading {}", path.display()))?;
+                let (requirements, _) = parse_requirements(&text);
+                let failed = run::failed_musts(&results, &requirements);
+                if !failed.is_empty() {
+                    for r in &failed {
+                        eprintln!(
+                            "evals: {} ({}) failed: {}",
+                            r.eval,
+                            r.requirement,
+                            r.note.as_deref().unwrap_or_default()
+                        );
+                    }
+                    eprintln!(
+                        "evals run: {} eval(s) of a must requirement failed",
+                        failed.len()
+                    );
+                    return Ok(ExitCode::FAILURE);
+                }
+            }
             Ok(ExitCode::SUCCESS)
         }
         Command::HumanChecks { command } => match command {
@@ -372,6 +484,12 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             let all = store::read_results(&dir)?;
             let verdicts = store::compute(&root, &all, None, now.unwrap_or_else(chrono::Utc::now))?;
             store::write_verdicts(&dir, &verdicts)?;
+            let badges = coverage::write_badges(&dir, &verdicts)?;
+            println!(
+                "evals store: wrote {} eval coverage badge(s), repo {}",
+                badges.len(),
+                coverage::summary(verdicts.coverage.percent, verdicts.coverage.musts_percent)
+            );
             println!(
                 "evals store: {} result(s) added, {} written",
                 new.len(),
@@ -399,6 +517,81 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             } else {
                 print!("{}", store::render(&verdicts));
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Drill {
+            dir,
+            project,
+            eval,
+            deploy_url,
+            root,
+            summary,
+        } => {
+            let root = resolve_root(root)?;
+            let deploy_url = match deploy_url {
+                Some(url) => url,
+                None => drill::deploy_url(&root, &project)?
+                    .ok_or_else(|| anyhow!("no DEPLOY_URL for {project}; pass --deploy-url"))?,
+            };
+            let plan = drill::Drill {
+                root: &root,
+                dir: &dir,
+                project: &project,
+                eval: &eval,
+                deploy_url: &deploy_url,
+                now: chrono::Utc::now(),
+            };
+            let client = http::Client::new();
+            let runner = run::HttpRunner {
+                fetch: &client,
+                retry: http::Retry::default(),
+            };
+            let report = drill::run(&plan, &runner)?;
+            let markdown = report.markdown(&plan);
+            let target = summary.or_else(|| {
+                std::env::var_os("GITHUB_STEP_SUMMARY")
+                    .filter(|v| !v.is_empty())
+                    .map(PathBuf::from)
+            });
+            match target {
+                Some(path) => append(&path, &markdown)?,
+                None => print!("{markdown}"),
+            }
+            match &report.failure {
+                None => {
+                    println!("evals drill: passed ({})", report.requirement);
+                    Ok(ExitCode::SUCCESS)
+                }
+                Some(why) => {
+                    eprintln!("evals drill: FAILED: {why}");
+                    Ok(ExitCode::FAILURE)
+                }
+            }
+        }
+        Command::Triage {
+            dir,
+            write,
+            limit,
+            root,
+            now,
+        } => {
+            let root = resolve_root(root)?;
+            let now = now.unwrap_or_else(chrono::Utc::now);
+            let all = store::read_results(&dir)?;
+            let verdicts = store::compute(&root, &all, None, now)?;
+            let findings = triage::triage(&root, &verdicts, &all, now, write.then_some(limit))?;
+            for finding in &findings {
+                println!("{}", finding.line());
+            }
+            let wrote = findings
+                .iter()
+                .filter(|f| matches!(f.outcome, triage::Outcome::Wrote(_)))
+                .count();
+            println!(
+                "evals triage: {} requirement(s) need work, {wrote} new issue file(s){}",
+                findings.len(),
+                if write { "" } else { " (dry run)" }
+            );
             Ok(ExitCode::SUCCESS)
         }
     }

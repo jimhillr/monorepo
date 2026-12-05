@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { isPhone, mainNavLink, pageReady } from './nav';
 
 /**
  * Tests for the Cookbook header navigation bar.
@@ -11,10 +12,10 @@ import { test, expect } from '@playwright/test';
  *   npm test
  */
 
-test.describe('Header Navigation', { tag: '@req:COOK-006' }, () => {
+test.describe('Header Navigation', { tag: ['@req:COOK-006', '@smoke'] }, () => {
   test('should display header on home page', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     
     // Check that header exists
     const header = page.locator('#header');
@@ -23,7 +24,7 @@ test.describe('Header Navigation', { tag: '@req:COOK-006' }, () => {
 
   test('should display Cookbook title in header', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     
     // Check for title in header - the h1 with class "header-title" is directly in the header
     const headerTitle = page.locator('#header h1.header-title');
@@ -34,34 +35,28 @@ test.describe('Header Navigation', { tag: '@req:COOK-006' }, () => {
 
   test('should display navigation links in header', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    // Check for navigation links
+
+    // Phones show these links in the sidebar instead (mobile-header.spec.ts).
     const nav = page.locator('#header .header-nav');
-    await expect(nav).toBeVisible();
-    
-    // Check for Home link
-    const homeLink = nav.locator('a:has-text("Home")');
-    await expect(homeLink).toBeVisible();
-    
-    // Check for Recipes link
-    const recipesLink = nav.locator('a:has-text("Recipes")');
-    await expect(recipesLink).toBeVisible();
-    
-    // Check for Plans link
-    const plansLink = nav.locator('a:has-text("Plans")');
-    await expect(plansLink).toBeVisible();
+    if (isPhone(page)) {
+      await expect(nav).toBeHidden();
+    } else {
+      await expect(nav).toBeVisible();
+    }
+
+    for (const name of ['Home', 'Recipes', 'Plans']) {
+      await expect(await mainNavLink(page, name)).toBeVisible();
+    }
   });
 
   test('should navigate to home from header', async ({ page }) => {
     // Start on a recipe page
     await page.goto('/recipe/10');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     
     // Click Home link in header
-    const homeLink = page.locator('#header .header-nav a:has-text("Home")');
+    const homeLink = await mainNavLink(page, 'Home');
     await homeLink.click();
-    await page.waitForLoadState('networkidle');
     
     // Verify we're on home page by checking URL and content sections
     await expect(page).toHaveURL('/');
@@ -72,12 +67,11 @@ test.describe('Header Navigation', { tag: '@req:COOK-006' }, () => {
 
   test('should navigate to recipes from header', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     
     // Click Recipes link in header
-    const recipesLink = page.locator('#header .header-nav a:has-text("Recipes")');
+    const recipesLink = await mainNavLink(page, 'Recipes');
     await recipesLink.click();
-    await page.waitForLoadState('networkidle');
     
     // Verify we're on a recipe page (check URL pattern)
     await expect(page).toHaveURL(/\/recipe\/\d+/);
@@ -87,13 +81,11 @@ test.describe('Header Navigation', { tag: '@req:COOK-006' }, () => {
 
   test('should navigate to plans from header', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     
     // Click Plans link in header
-    const plansLink = page.locator('#header .header-nav a:has-text("Plans")');
-    // Use force:true for mobile viewports where elements may overlap
-    await plansLink.click({ force: true });
-    await page.waitForLoadState('networkidle');
+    const plansLink = await mainNavLink(page, 'Plans');
+    await plansLink.click();
     
     // Verify we're on a plan page (check URL pattern)
     await expect(page).toHaveURL(/\/plan\/\d+/);
@@ -128,28 +120,26 @@ test.describe('Header Navigation', { tag: '@req:COOK-006' }, () => {
 
   test('should persist header during navigation', async ({ page }) => {
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     
     // Navigate between pages and verify header is always present
-    const recipesLink = page.locator('#header .header-nav a:has-text("Recipes")');
-    // Use force:true for mobile viewports where elements may overlap
-    await recipesLink.click({ force: true });
-    await page.waitForLoadState('networkidle');
+    const recipesLink = await mainNavLink(page, 'Recipes');
+    await recipesLink.click();
+    await expect(page).toHaveURL(/\/recipe\/\d+/);
     
     let header = page.locator('#header');
     await expect(header).toBeVisible();
     
-    const plansLink = page.locator('#header .header-nav a:has-text("Plans")');
-    // Use force:true for mobile viewports where elements may overlap
-    await plansLink.click({ force: true });
-    await page.waitForLoadState('networkidle');
+    const plansLink = await mainNavLink(page, 'Plans');
+    await plansLink.click();
+    await expect(page).toHaveURL(/\/plan\/\d+/);
     
     header = page.locator('#header');
     await expect(header).toBeVisible();
     
-    const homeLink = page.locator('#header .header-nav a:has-text("Home")');
+    const homeLink = await mainNavLink(page, 'Home');
     await homeLink.click();
-    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL('/');
     
     header = page.locator('#header');
     await expect(header).toBeVisible();

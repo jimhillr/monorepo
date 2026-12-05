@@ -1,10 +1,16 @@
 //! `evals run`: turns the test reports a project's tasks already wrote into
-//! one result per eval. Phase 0 collects the `cargo` and `playwright` kinds;
-//! other kinds are left for later phases and produce no result.
+//! one result per eval (the `cargo`, `trycmd` and `playwright` kinds), and makes the
+//! requests of the `http` kind (see `http.rs`). `cost check` writes the
+//! `ci` results of `cost` evals. Other kinds are left for later phases and
+//! produce no result.
 
 use chrono::{DateTime, Utc};
-use evals_model::{By, Eval, EvalResult, EvalsFile, Kind, ResultStatus, Stage};
+use evals_model::{
+    By, Eval, EvalResult, EvalsFile, Kind, Priority, Requirement, ResultStatus, Stage,
+};
 
+use crate::check::glob_matches_tail;
+use crate::http::{self, Fetch, Retry};
 use crate::reports::{Outcome, TestCase, cargo_test_matches};
 
 /// The parsed reports. `None` means no report of that kind was given.
@@ -12,6 +18,11 @@ use crate::reports::{Outcome, TestCase, cargo_test_matches};
 pub struct Reports {
     pub cargo: Option<Vec<TestCase>>,
     pub playwright: Option<Vec<TestCase>>,
+    /// trycmd cases, read from the same `cargo test` output.
+    pub trycmd: Option<Vec<TestCase>>,
+    /// The first error line of a `cargo test` output whose build failed
+    /// before its tests ran ([`crate::reports::cargo_build_failure`]).
+    pub cargo_build_failure: Option<String>,
 }
 
 /// Where and when this run happened, copied into every result.
@@ -29,6 +40,15 @@ pub struct RunContext {
     /// part's job reports it, and `evals check` (EVL-003) catches an eval
     /// that matches no test anywhere.
     pub partial: bool,
+    /// The deployed site that `http` evals with a `path` are joined to
+    /// (`DEPLOY_URL`).
+    pub deploy_url: Option<String>,
+}
+
+/// How `http` evals make their requests.
+pub struct HttpRunner<'a> {
+    pub fetch: &'a dyn Fetch,
+    pub retry: Retry,
 }
 
 /// Results for the evals in `file` that run in `ctx.stage`, plus a note for
@@ -37,13 +57,33 @@ pub fn collect(
     file: &EvalsFile,
     reports: &Reports,
     ctx: &RunContext,
+    runner: &HttpRunner,
 ) -> (Vec<EvalResult>, Vec<String>) {
     let mut results = Vec::new();
     let mut notes = Vec::new();
     for eval in file.evals.iter().filter(|e| e.stages.contains(&ctx.stage)) {
         let (cases, kind) = match &eval.kind {
+            // Not a report, so the job that has the deploy URL runs it even
+            // when its reports are partial.
+            Kind::Http { .. } => {
+                let outcome = http::run(
+                    &eval.kind,
+                    ctx.deploy_url.as_deref(),
+                    runner.fetch,
+                    runner.retry,
+                );
+                let mut result = result(eval, ctx, "http", outcome.status, outcome.note);
+                result.value = outcome.value;
+                result.threshold = outcome.threshold;
+                results.push(result);
+                continue;
+            }
             Kind::Cargo { .. } => (&reports.cargo, "cargo"),
             Kind::Playwright { .. } => (&reports.playwright, "playwright"),
+            Kind::Trycmd { .. } => (&reports.trycmd, "trycmd"),
+            // `cost check --evals-results` writes these results itself, so
+            // the cost rules run once (standards/docs/evals.md).
+            Kind::Cost {} if ctx.stage == Stage::Ci => continue,
             other => {
                 notes.push(format!(
                     "eval `{}`: {} evals aren't collected yet",
@@ -53,29 +93,68 @@ pub fn collect(
                 continue;
             }
         };
+        // A build that broke before its tests ran fails the evals its report
+        // would have covered, in a partial run too: the report is that
+        // part's own, and the break is what the verdict should show.
+        if let (Kind::Cargo { .. } | Kind::Trycmd { .. }, Some(error)) =
+            (&eval.kind, &reports.cargo_build_failure)
+            && !has_match(eval, cases.as_deref())
+        {
+            let note = format!("build failed: {error}");
+            results.push(result(eval, ctx, kind, ResultStatus::Fail, note));
+            continue;
+        }
         if ctx.partial && !has_match(eval, cases.as_deref()) {
             continue;
         }
         let (status, note) = judge(eval, cases.as_deref(), kind);
-        results.push(EvalResult {
-            project: ctx.project.clone(),
-            requirement: eval.requirement.clone(),
-            eval: eval.id.clone(),
-            stage: ctx.stage,
-            kind: kind.to_string(),
-            commit: ctx.commit.clone(),
-            deploy: None,
-            status,
-            value: None,
-            threshold: None,
-            evidence: ctx.evidence.clone(),
-            run: ctx.run.clone(),
-            note: Some(note),
-            at: ctx.at,
-            by: By::Ci,
-        });
+        results.push(result(eval, ctx, kind, status, note));
     }
     (results, notes)
+}
+
+/// The failed results whose requirement is a `must`, for `--fail-on-must`.
+/// An `error` doesn't count: the engine couldn't check, which isn't a
+/// broken product.
+pub fn failed_musts<'a>(
+    results: &'a [EvalResult],
+    requirements: &[Requirement],
+) -> Vec<&'a EvalResult> {
+    results
+        .iter()
+        .filter(|r| r.status == ResultStatus::Fail)
+        .filter(|r| {
+            requirements
+                .iter()
+                .any(|req| req.id == r.requirement && req.priority == Priority::Must)
+        })
+        .collect()
+}
+
+fn result(
+    eval: &Eval,
+    ctx: &RunContext,
+    kind: &str,
+    status: ResultStatus,
+    note: String,
+) -> EvalResult {
+    EvalResult {
+        project: ctx.project.clone(),
+        requirement: eval.requirement.clone(),
+        eval: eval.id.clone(),
+        stage: ctx.stage,
+        kind: kind.to_string(),
+        commit: ctx.commit.clone(),
+        deploy: None,
+        status,
+        value: None,
+        threshold: None,
+        evidence: ctx.evidence.clone(),
+        run: ctx.run.clone(),
+        note: Some(note),
+        at: ctx.at,
+        by: By::Ci,
+    }
 }
 
 /// The tests in `cases` that belong to `eval`.
@@ -85,6 +164,7 @@ fn matching<'a>(eval: &Eval, cases: &'a [TestCase]) -> Vec<&'a TestCase> {
         .iter()
         .filter(|case| match eval.kind {
             Kind::Cargo { .. } => cargo_test_matches(&case.name, &selector),
+            Kind::Trycmd { .. } => glob_matches_tail(&selector, &case.name),
             _ => case.name.contains(&selector),
         })
         .collect()
@@ -180,10 +260,51 @@ window = "7d"
 [[eval]]
 id = "home"
 requirement = "COOK-001"
-stages = ["ci"]
+stages = ["cd"]
 kind = "http"
 path = "/"
+body_contains = "Cookbook"
+
+[[eval]]
+id = "free"
+requirement = "COOK-003"
+stages = ["ci", "observe"]
+kind = "cost"
 "#;
+
+    /// Answers every request with the same page.
+    struct Page(&'static str);
+
+    impl Fetch for Page {
+        fn fetch(&self, _: &str, _: &str, _: bool) -> Result<http::Response, String> {
+            Ok(http::Response {
+                status: 200,
+                headers: Vec::new(),
+                body: self.0.as_bytes().to_vec(),
+                elapsed_ms: 80,
+            })
+        }
+    }
+
+    const ONCE: Retry = Retry {
+        attempts: 1,
+        delay: std::time::Duration::ZERO,
+    };
+
+    fn runner(page: &Page) -> HttpRunner<'_> {
+        HttpRunner {
+            fetch: page,
+            retry: ONCE,
+        }
+    }
+
+    fn collect(
+        file: &EvalsFile,
+        reports: &Reports,
+        ctx: &RunContext,
+    ) -> (Vec<EvalResult>, Vec<String>) {
+        super::collect(file, reports, ctx, &runner(&Page("<h1>Cookbook</h1>")))
+    }
 
     fn file() -> EvalsFile {
         match parse_evals(EVALS) {
@@ -201,6 +322,7 @@ path = "/"
             evidence: Some("https://github.com/o/r/actions/runs/42".into()),
             at: DateTime::<Utc>::default(),
             partial: false,
+            deploy_url: None,
         }
     }
 
@@ -220,6 +342,8 @@ path = "/"
     #[test]
     fn collects_cargo_and_playwright_evals_for_the_stage() -> anyhow::Result<()> {
         let reports = Reports {
+            trycmd: None,
+            cargo_build_failure: None,
             cargo: Some(parse_cargo_output(
                 "test units::tests::cook_002_cups ... ok\ntest units::tests::cook_002_grams ... ok\n",
             )),
@@ -235,7 +359,7 @@ path = "/"
                 ("units", ResultStatus::Pass, "2 tests passed"),
             ]
         );
-        assert_eq!(notes, vec!["eval `home`: http evals aren't collected yet"]);
+        assert!(notes.is_empty(), "{notes:?}");
 
         let first = &results[0];
         assert_eq!(first.project, "cookbook");
@@ -248,20 +372,159 @@ path = "/"
     }
 
     #[test]
+    fn cost_evals_are_left_to_cost_check_in_ci() {
+        let (results, notes) = collect(&file(), &Reports::default(), &ctx());
+        assert!(results.iter().all(|r| r.eval != "free"), "{results:?}");
+        assert!(notes.is_empty(), "{notes:?}");
+
+        let mut ctx = ctx();
+        ctx.stage = Stage::Observe;
+        let (results, notes) = collect(&file(), &Reports::default(), &ctx);
+        assert!(results.is_empty(), "{results:?}");
+        assert_eq!(
+            notes,
+            vec![
+                "eval `lcp`: metric evals aren't collected yet",
+                "eval `free`: cost evals aren't collected yet",
+            ]
+        );
+    }
+
+    #[test]
     fn only_evals_in_the_stage_run() {
         let mut ctx = ctx();
         ctx.stage = Stage::Cd;
         let (results, notes) = collect(&file(), &Reports::default(), &ctx);
         assert_eq!(
             statuses(&results),
-            vec![("layout", ResultStatus::Skip, "no playwright report")]
+            vec![
+                ("layout", ResultStatus::Skip, "no playwright report"),
+                ("home", ResultStatus::Error, "no DEPLOY_URL to join `/` to"),
+            ]
         );
         assert!(notes.is_empty());
     }
 
     #[test]
+    fn http_evals_request_the_deployed_site() {
+        let mut ctx = ctx();
+        ctx.stage = Stage::Cd;
+        ctx.partial = true;
+        ctx.deploy_url = Some("https://jimhillr-cookbook.pages.dev".into());
+        let (results, _) = collect(&file(), &Reports::default(), &ctx);
+        assert_eq!(
+            statuses(&results),
+            vec![(
+                "home",
+                ResultStatus::Pass,
+                "GET https://jimhillr-cookbook.pages.dev/: 200 in 80 ms"
+            )]
+        );
+        assert_eq!(results[0].kind, "http");
+        assert_eq!(results[0].stage, Stage::Cd);
+        assert_eq!(results[0].value, Some(80.0));
+
+        let (results, _) = super::collect(
+            &file(),
+            &Reports::default(),
+            &ctx,
+            &runner(&Page("Not found")),
+        );
+        assert_eq!(results[0].status, ResultStatus::Fail);
+        assert_eq!(
+            results[0].note.as_deref(),
+            Some(
+                "GET https://jimhillr-cookbook.pages.dev/: body (9 bytes) doesn't contain `Cookbook`"
+            )
+        );
+    }
+
+    #[test]
+    fn trycmd_evals_match_case_files_by_glob() {
+        let file = match parse_evals(
+            r#"
+prefix = "HOME"
+
+[[eval]]
+id = "score"
+requirement = "HOME-001"
+stages = ["ci"]
+kind = "trycmd"
+
+[[eval]]
+id = "help"
+requirement = "HOME-002"
+stages = ["ci"]
+kind = "trycmd"
+glob = "cmd/help*.toml"
+"#,
+        ) {
+            Ok(file) => file,
+            Err(errors) => panic!("{errors:?}"),
+        };
+        let reports = Reports {
+            cargo: Some(Vec::new()),
+            playwright: None,
+            trycmd: Some(crate::reports::parse_trycmd_output(
+                "Testing tests/cmd/HOME-001-score.toml ... ok 3ms\n\
+                 Testing tests/cmd/HOME-001-score-json.toml ... failed 3ms\n\
+                 Testing tests/cmd/help.toml ... ok\n\
+                 Testing tests/cmd/help-hides-api-key.toml ... ok\n",
+            )),
+            cargo_build_failure: None,
+        };
+        let (results, notes) = collect(&file, &reports, &ctx());
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(
+            statuses(&results),
+            vec![
+                (
+                    "score",
+                    ResultStatus::Fail,
+                    "1 of 2 tests failed: tests/cmd/HOME-001-score-json.toml"
+                ),
+                ("help", ResultStatus::Pass, "2 tests passed"),
+            ]
+        );
+        assert_eq!(results[0].kind, "trycmd");
+
+        let (results, _) = collect(&file, &Reports::default(), &ctx());
+        assert_eq!(results[0].note.as_deref(), Some("no trycmd report"));
+    }
+
+    #[test]
+    fn only_a_failed_must_fails_the_run() {
+        let (requirements, errors) = evals_model::parse_requirements(
+            "# Requirements\n\n## COOK-001: Must\n\n- Priority: must\n- Why: w\n- Accept: a\n\n## COOK-002: Should\n\n- Priority: should\n- Why: w\n- Accept: a\n",
+        );
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut ctx = ctx();
+        ctx.stage = Stage::Cd;
+        ctx.deploy_url = Some("https://a".into());
+        let runner = runner(&Page("Not found"));
+        let (mut results, _) = super::collect(&file(), &Reports::default(), &ctx, &runner);
+        let failed: Vec<&str> = failed_musts(&results, &requirements)
+            .iter()
+            .map(|r| r.eval.as_str())
+            .collect();
+        assert_eq!(failed, vec!["home"]);
+
+        results
+            .iter_mut()
+            .for_each(|r| r.requirement = "COOK-002".into());
+        assert!(failed_musts(&results, &requirements).is_empty());
+        results.iter_mut().for_each(|r| {
+            r.requirement = "COOK-001".into();
+            r.status = ResultStatus::Error;
+        });
+        assert!(failed_musts(&results, &requirements).is_empty());
+    }
+
+    #[test]
     fn failures_errors_and_skips() {
         let reports = Reports {
+            trycmd: None,
+            cargo_build_failure: None,
             cargo: Some(parse_cargo_output(
                 "test cook_002_a ... ok\ntest cook_002_b ... FAILED\n",
             )),
@@ -285,6 +548,8 @@ path = "/"
         );
 
         let reports = Reports {
+            trycmd: None,
+            cargo_build_failure: None,
             cargo: Some(parse_cargo_output(
                 "test cook_002_a ... ignored\ntest cook_002_b ... ignored\n",
             )),
@@ -307,6 +572,8 @@ path = "/"
     #[test]
     fn a_skipped_test_beside_a_pass_still_passes() {
         let reports = Reports {
+            trycmd: None,
+            cargo_build_failure: None,
             cargo: Some(parse_cargo_output(
                 "test cook_002_a ... ok\ntest cook_002_b ... ignored\n",
             )),
@@ -322,6 +589,8 @@ path = "/"
         let mut ctx = ctx();
         ctx.partial = true;
         let reports = Reports {
+            trycmd: None,
+            cargo_build_failure: None,
             cargo: Some(parse_cargo_output("test web::other_test ... ok\n")),
             playwright: Some(Vec::new()),
         };
@@ -329,6 +598,8 @@ path = "/"
         assert!(results.is_empty(), "{results:?}");
 
         let reports = Reports {
+            trycmd: None,
+            cargo_build_failure: None,
             cargo: Some(parse_cargo_output("test cook_002_a ... FAILED\n")),
             playwright: None,
         };
@@ -340,6 +611,50 @@ path = "/"
                 ResultStatus::Fail,
                 "1 of 1 tests failed: cook_002_a"
             )]
+        );
+    }
+
+    #[test]
+    fn a_build_failure_fails_the_cargo_evals_it_hid() {
+        let reports = Reports {
+            cargo: Some(Vec::new()),
+            trycmd: Some(Vec::new()),
+            playwright: None,
+            cargo_build_failure: Some("error: could not compile `cookbook`".into()),
+        };
+        for partial in [false, true] {
+            let mut ctx = ctx();
+            ctx.partial = partial;
+            let (results, _) = collect(&file(), &reports, &ctx);
+            let units: Vec<_> = statuses(&results)
+                .into_iter()
+                .filter(|(id, ..)| *id == "units")
+                .collect();
+            assert_eq!(
+                units,
+                vec![(
+                    "units",
+                    ResultStatus::Fail,
+                    "build failed: error: could not compile `cookbook`"
+                )],
+                "partial: {partial}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_build_failure_leaves_evals_with_tests_alone() {
+        // Two saved outputs: one sub-project's build broke, another's ran.
+        let reports = Reports {
+            cargo: Some(parse_cargo_output("test cook_002_a ... ok\n")),
+            trycmd: Some(Vec::new()),
+            playwright: None,
+            cargo_build_failure: Some("error: could not compile `data_md`".into()),
+        };
+        let (results, _) = collect(&file(), &reports, &ctx());
+        assert!(
+            statuses(&results).contains(&("units", ResultStatus::Pass, "1 test passed")),
+            "{results:?}"
         );
     }
 }

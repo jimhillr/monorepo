@@ -57,9 +57,12 @@ they are.
 
 - Priority: should
 - Why: Most visits are "what's for dinner today" or "what's this week".
-- Accept: every page has a header with Home, Recipes and Plans links, the
-  home page links to today's recipe and this week's plan, and the sidebar
-  lists this week's recipes and nearby plans.
+- Accept: every page has Home, Recipes and Plans links (in the header, or
+  in the sidebar below 768 px wide), the home page links to today's recipe
+  and this week's plan, the sidebar lists this week's recipes and nearby
+  plans, and each recipe links to the previous and next day. Today's
+  recipe is the one this week's plan puts on today's date, so the home
+  page, the Recipes link, the sidebar and the plan agree.
 
 ## COOK-007: The recipes are real and varied
 
@@ -82,3 +85,12 @@ they are.
 - Why: Plans should follow what Jim wants to cook, not a fixed year.
 - Accept: Jim can move a recipe to another day or week, and links to the
   recipe still work afterwards.
+
+## COOK-010: Every recipe says how close it is to the book
+
+- Priority: should
+- Why: The content is the product and will become a book (Jim,
+  2026-11-28), so progress toward it must be a count anyone can take.
+- Accept: every recipe file states one of `placeholder`, `draft`, `tested`
+  or `book-ready`, as written in [content-format.md](content-format.md),
+  and an unknown or missing status fails CI.

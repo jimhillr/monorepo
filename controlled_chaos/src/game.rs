@@ -1,4 +1,6 @@
 use bevy::prelude::*;
+use rand::SeedableRng;
+use rand::rngs::SmallRng;
 
 use crate::ai::{AiOpponent, choose_attack_card, choose_defense_card};
 use crate::card::Card;
@@ -8,8 +10,8 @@ use crate::input::{
     ActionButton, HAND_SLOTS, PlayerAction, send_button_actions, send_keyboard_actions,
 };
 use crate::rules::{Player, RulesEngine, TurnPhase};
-use crate::splash::{BUTTON_HOVERED, BUTTON_NORMAL, BUTTON_PRESSED};
 use crate::state::AppState;
+use crate::theme::{self, GameTheme};
 
 /// Plugin that sets up the core game systems.
 pub struct GamePlugin;
@@ -71,6 +73,12 @@ pub struct ActionDeckResource(pub Deck);
 #[derive(Resource)]
 pub struct AttackerCardResource(pub Card);
 
+/// Seeds the action deck's shuffle, so a game deals the same cards every
+/// time. Scripted runs ([`crate::script`]) insert it; without it each game
+/// shuffles at random.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShuffleSeed(pub u64);
+
 /// Marks the root of the game UI so it can be cleaned up on exit.
 #[derive(Component, Debug)]
 pub struct GameUiRoot;
@@ -125,7 +133,7 @@ pub const STARTING_HAND_SIZE: usize = 3;
 /// battle phase.  A value of `0` ensures it always loses.
 const EMPTY_HAND_CARD: &str = "Empty Hand";
 
-fn setup(mut commands: Commands) {
+fn setup(mut commands: Commands, seed: Option<Res<ShuffleSeed>>) {
     let library = CardLibrary::default_library();
     info!(
         "Card library contains {} cards: {}",
@@ -142,7 +150,10 @@ fn setup(mut commands: Commands) {
             return;
         }
     };
-    action_deck.shuffle();
+    match seed {
+        Some(seed) => action_deck.shuffle_with(&mut SmallRng::seed_from_u64(seed.0)),
+        None => action_deck.shuffle(),
+    }
 
     info!(
         "Action deck initialized with {} cards.",
@@ -185,6 +196,9 @@ pub enum ActionOutcome {
     Ignored,
     /// The active player drew a card.
     Drew,
+    /// The active player's hand was too full to draw, so the Draw phase
+    /// ended without a card.
+    SkippedDraw,
     /// The deck was empty when the player tried to draw, so the game ended.
     DeckExhausted,
     /// The active player played this card to attack.
@@ -217,8 +231,9 @@ pub fn awaits_human(engine: &RulesEngine, ai_present: bool) -> bool {
 ///
 /// This is the one place keyboard and touch input change the game:
 ///
-/// - **Advance** draws a card in the Draw phase (or ends the game when the
-///   deck is empty) and ends the turn in the End phase.
+/// - **Advance** draws a card in the Draw phase (skips the draw when the
+///   hand is too full, or ends the game when the deck is empty) and ends the
+///   turn in the End phase.
 /// - **PickCard(i)** plays card `i` to attack in the Play phase, or defends
 ///   with card `i` against `attacker` in the Battle phase.
 ///
@@ -236,6 +251,15 @@ pub fn apply_player_action(
     }
 
     match (&engine.phase, action) {
+        (TurnPhase::Draw, PlayerAction::Advance) if !engine.active_player_may_draw() => {
+            match engine.skip_draw() {
+                Ok(()) => ActionOutcome::SkippedDraw,
+                Err(e) => {
+                    warn!("skip_draw failed: {e}");
+                    ActionOutcome::Ignored
+                }
+            }
+        }
         (TurnPhase::Draw, PlayerAction::Advance) => match deck.draw() {
             Some(card) => match engine.draw_card(card) {
                 Ok(()) => ActionOutcome::Drew,
@@ -397,6 +421,14 @@ fn ai_handle_draw_phase(
         return;
     }
 
+    if !engine.active_player_may_draw() {
+        match engine.skip_draw() {
+            Ok(()) => info!("CPU's hand is full, so it skips the draw."),
+            Err(e) => warn!("AI skip_draw failed: {e}"),
+        }
+        return;
+    }
+
     let deck = &mut deck_res.0;
     if let Some(card) = deck.draw() {
         if let Err(e) = engine.draw_card(card) {
@@ -514,7 +546,14 @@ fn ai_handle_end_phase(
 /// The layout is compact so it fits a phone in landscape (about 360 logical
 /// pixels tall): both players' stats sit side by side, the hand is a row of
 /// buttons, and the touch targets are at least 48 pixels tall.
-fn spawn_game_ui(mut commands: Commands) {
+///
+/// Colours come from the gamey theme in the player's chosen scheme and mode
+/// ([`GameTheme`]): the screen is `surface`, headings and the hand are
+/// `text`, the phase line is `accent` and the reminders are `text-muted`.
+fn spawn_game_ui(mut commands: Commands, theme: Res<GameTheme>) {
+    let tokens = theme.tokens();
+    let text = theme::color(tokens.text);
+    let muted = theme::color(tokens.text_muted);
     commands
         .spawn((
             GameUiRoot,
@@ -529,7 +568,7 @@ fn spawn_game_ui(mut commands: Commands) {
                     padding: UiRect::all(Val::Px(8.0)),
                     ..default()
                 },
-                background_color: BackgroundColor(Color::srgb(0.15, 0.15, 0.2)),
+                background_color: BackgroundColor(theme::color(tokens.surface)),
                 ..default()
             },
         ))
@@ -538,8 +577,8 @@ fn spawn_game_ui(mut commands: Commands) {
             root.spawn(TextBundle::from_section(
                 "Controlled Chaos - Player vs CPU",
                 TextStyle {
-                    font_size: 22.0,
-                    color: Color::WHITE,
+                    font_size: theme.font(22.0),
+                    color: text,
                     ..default()
                 },
             ));
@@ -554,8 +593,8 @@ fn spawn_game_ui(mut commands: Commands) {
                 ..default()
             })
             .with_children(|row| {
-                spawn_player_stats(row, 0, "Player 1", PLAYER_STAT_COLORS[0]);
-                spawn_player_stats(row, 1, "Player 2", PLAYER_STAT_COLORS[1]);
+                spawn_player_stats(row, &theme, 0, "Player 1");
+                spawn_player_stats(row, &theme, 1, "Player 2");
             });
 
             // Game Phase Info
@@ -564,8 +603,8 @@ fn spawn_game_ui(mut commands: Commands) {
                 TextBundle::from_section(
                     "Phase: Draw | Round: 1",
                     TextStyle {
-                        font_size: 16.0,
-                        color: Color::srgb(0.8, 0.8, 0.3),
+                        font_size: theme.font(16.0),
+                        color: theme::color(tokens.accent),
                         ..default()
                     },
                 ),
@@ -577,8 +616,8 @@ fn spawn_game_ui(mut commands: Commands) {
                 TextBundle::from_section(
                     "Hand: (loading...)",
                     TextStyle {
-                        font_size: 16.0,
-                        color: Color::srgb(0.9, 0.9, 0.9),
+                        font_size: theme.font(16.0),
+                        color: text,
                         ..default()
                     },
                 ),
@@ -599,7 +638,7 @@ fn spawn_game_ui(mut commands: Commands) {
             })
             .with_children(|hand| {
                 for idx in 0..HAND_SLOTS {
-                    spawn_action_button(hand, PlayerAction::PickCard(idx), Val::Px(150.0));
+                    spawn_action_button(hand, &theme, PlayerAction::PickCard(idx), Val::Px(150.0));
                 }
             });
 
@@ -609,44 +648,35 @@ fn spawn_game_ui(mut commands: Commands) {
                 TextBundle::from_section(
                     "Tap Draw card or press SPACE",
                     TextStyle {
-                        font_size: 16.0,
-                        color: Color::srgb(0.4, 0.9, 0.4),
+                        font_size: theme.font(16.0),
+                        color: text,
                         ..default()
                     },
                 ),
             ));
 
             // Draw a card / end the turn.
-            spawn_action_button(root, PlayerAction::Advance, Val::Px(180.0));
+            spawn_action_button(root, &theme, PlayerAction::Advance, Val::Px(180.0));
 
             // Win condition reminder
             root.spawn(TextBundle::from_section(
                 "Win: Highest happiness when deck runs out.  Lose: Life or civilians reach 0.",
                 TextStyle {
-                    font_size: 12.0,
-                    color: Color::srgb(0.5, 0.5, 0.5),
+                    font_size: theme.font(12.0),
+                    color: muted,
                     ..default()
                 },
             ));
         });
 }
 
-/// Text colors of each player's (life, civilians, happiness) lines.
-const PLAYER_STAT_COLORS: [[Color; 3]; 2] = [
-    [
-        Color::srgb(0.3, 0.8, 0.3),
-        Color::srgb(0.3, 0.7, 0.7),
-        Color::srgb(0.8, 0.8, 0.3),
-    ],
-    [
-        Color::srgb(0.8, 0.3, 0.3),
-        Color::srgb(0.3, 0.5, 0.7),
-        Color::srgb(0.8, 0.6, 0.3),
-    ],
-];
-
 /// Spawns a column with one player's life, civilians and happiness.
-fn spawn_player_stats(parent: &mut ChildBuilder, player: usize, name: &str, colors: [Color; 3]) {
+///
+/// Life is in `text` and the others in `text-muted`. The players are told
+/// apart by name and position, not colour.
+fn spawn_player_stats(parent: &mut ChildBuilder, theme: &GameTheme, player: usize, name: &str) {
+    let tokens = theme.tokens();
+    let (text, muted) = (theme::color(tokens.text), theme::color(tokens.text_muted));
     parent
         .spawn(NodeBundle {
             style: Style {
@@ -657,17 +687,27 @@ fn spawn_player_stats(parent: &mut ChildBuilder, player: usize, name: &str, colo
         })
         .with_children(|column| {
             let lines = [
-                (PlayerStat::Life, format!("{name}: 20 Life"), 20.0),
-                (PlayerStat::Civilians, "  Civilians: 2".to_string(), 14.0),
-                (PlayerStat::Happiness, "  Happiness: 50".to_string(), 14.0),
+                (PlayerStat::Life, format!("{name}: 20 Life"), 20.0, text),
+                (
+                    PlayerStat::Civilians,
+                    "  Civilians: 2".to_string(),
+                    14.0,
+                    muted,
+                ),
+                (
+                    PlayerStat::Happiness,
+                    "  Happiness: 50".to_string(),
+                    14.0,
+                    muted,
+                ),
             ];
-            for ((stat, text, font_size), color) in lines.into_iter().zip(colors) {
+            for (stat, text, font_size, color) in lines {
                 column.spawn((
                     PlayerStatText { player, stat },
                     TextBundle::from_section(
                         text,
                         TextStyle {
-                            font_size,
+                            font_size: theme.font(font_size),
                             color,
                             ..default()
                         },
@@ -677,16 +717,15 @@ fn spawn_player_stats(parent: &mut ChildBuilder, player: usize, name: &str, colo
         });
 }
 
-/// Minimum height of a touch target, in logical pixels.
-const TOUCH_TARGET_HEIGHT: f32 = 48.0;
-
-/// Background of a button that does nothing right now (a card shown during
-/// the Draw or End phase).
-const BUTTON_DISABLED: Color = Color::srgb(0.22, 0.22, 0.3);
-
 /// Spawns a hidden [`ActionButton`] with an empty label.
 /// [`update_action_buttons`] shows it and sets its label.
-fn spawn_action_button(parent: &mut ChildBuilder, action: PlayerAction, width: Val) {
+fn spawn_action_button(
+    parent: &mut ChildBuilder,
+    theme: &GameTheme,
+    action: PlayerAction,
+    width: Val,
+) {
+    let colors = theme.button();
     parent
         .spawn((
             ActionButton(action),
@@ -694,13 +733,13 @@ fn spawn_action_button(parent: &mut ChildBuilder, action: PlayerAction, width: V
                 style: Style {
                     display: Display::None,
                     width,
-                    min_height: Val::Px(TOUCH_TARGET_HEIGHT),
+                    min_height: Val::Px(theme.touch_target()),
                     padding: UiRect::all(Val::Px(6.0)),
                     align_items: AlignItems::Center,
                     justify_content: JustifyContent::Center,
                     ..default()
                 },
-                background_color: BackgroundColor(BUTTON_NORMAL),
+                background_color: BackgroundColor(theme::color(colors.normal)),
                 ..default()
             },
         ))
@@ -708,8 +747,8 @@ fn spawn_action_button(parent: &mut ChildBuilder, action: PlayerAction, width: V
             button.spawn(TextBundle::from_section(
                 "",
                 TextStyle {
-                    font_size: 15.0,
-                    color: Color::WHITE,
+                    font_size: theme.font(15.0),
+                    color: theme::color(colors.label),
                     ..default()
                 },
             ));
@@ -735,6 +774,7 @@ pub fn advance_button_label(engine: &RulesEngine, ai_present: bool) -> Option<&'
         return None;
     }
     match engine.phase {
+        TurnPhase::Draw if !engine.active_player_may_draw() => Some("Skip draw"),
         TurnPhase::Draw => Some("Draw card"),
         TurnPhase::End => Some("End turn"),
         TurnPhase::Play | TurnPhase::Battle => None,
@@ -752,6 +792,7 @@ fn shown_hand(engine: &RulesEngine, ai_present: bool) -> Option<&[Card]> {
 /// current state: one button per card in the shown hand (live in the Play
 /// and Battle phases), and the Draw card / End turn button.
 fn update_action_buttons(
+    theme: Res<GameTheme>,
     engine_res: Option<Res<RulesEngineResource>>,
     ai: Option<Res<AiOpponent>>,
     mut buttons: Query<(
@@ -769,6 +810,7 @@ fn update_action_buttons(
     let picking = awaits_human(engine, ai_present)
         && matches!(engine.phase, TurnPhase::Play | TurnPhase::Battle);
     let hand = shown_hand(engine, ai_present);
+    let colors = theme.button();
 
     for (button, interaction, mut style, mut bg, children) in &mut buttons {
         let (label, live) = match button.0 {
@@ -788,17 +830,17 @@ fn update_action_buttons(
             continue;
         };
         style.display = Display::Flex;
-        *bg = BackgroundColor(match (live, interaction) {
-            (false, _) => BUTTON_DISABLED,
-            (true, Interaction::Pressed) => BUTTON_PRESSED,
-            (true, Interaction::Hovered) => BUTTON_HOVERED,
-            (true, Interaction::None) => BUTTON_NORMAL,
-        });
+        let (fill, ink) = colors.state(live, *interaction);
+        *bg = BackgroundColor(theme::color(fill));
         for &child in children {
-            if let Ok(mut text) = labels.get_mut(child)
-                && text.sections[0].value != label
-            {
-                text.sections[0].value.clone_from(&label);
+            if let Ok(mut text) = labels.get_mut(child) {
+                if text.sections[0].value != label {
+                    text.sections[0].value.clone_from(&label);
+                }
+                let ink = theme::color(ink);
+                if text.sections[0].style.color != ink {
+                    text.sections[0].style.color = ink;
+                }
             }
         }
     }
@@ -854,10 +896,29 @@ fn update_pvp_ui(
     let is_ai_present = ai.is_some();
     let deck_remaining = deck_res.as_ref().map(|d| d.0.remaining()).unwrap_or(0);
 
-    // Determine which player's hand to display.
-    let (hand_player_idx, hand_label) = match engine.phase {
+    if let Ok(mut text) = hand_query.get_single_mut() {
+        text.sections[0].value = hand_text(engine, is_ai_present);
+    }
+
+    if let Ok(mut text) = instr_query.get_single_mut() {
+        text.sections[0].value = instructions_text(
+            engine,
+            deck_remaining,
+            attacker_res.as_ref().map(|r| &r.0),
+            is_ai_present,
+        );
+    }
+}
+
+/// Returns the label shown above the hand of cards.
+///
+/// During [`TurnPhase::Battle`] the defender's hand is shown so they can pick
+/// a card to defend with; in every other phase it is the active player's. The
+/// cards themselves are buttons (see `update_action_buttons`). When
+/// `hide_ai_hand` is set (single-player mode), player two's hand is hidden.
+fn hand_text(engine: &RulesEngine, hide_ai_hand: bool) -> String {
+    let (idx, label) = match engine.phase {
         TurnPhase::Battle => {
-            // Show the defender's hand so they can pick a card to defend with.
             let def_idx = engine.inactive_player();
             (
                 def_idx,
@@ -865,111 +926,108 @@ fn update_pvp_ui(
             )
         }
         _ => {
-            // All other phases show the active player's hand.
             let idx = engine.active_player;
             (idx, format!("{}'s hand:", engine.players[idx].name))
         }
     };
 
-    // The cards themselves are buttons (see update_action_buttons). In
-    // single-player mode the AI's hand is hidden.
-    let hand = &engine.players[hand_player_idx].hand;
-    let hand_text = if is_ai_present && hand_player_idx == 1 {
-        format!("{hand_label} (hidden)")
-    } else if hand.is_empty() {
-        format!("{hand_label} (empty)")
+    if hide_ai_hand && idx == 1 {
+        format!("{label} (hidden)")
+    } else if engine.players[idx].hand.is_empty() {
+        format!("{label} (empty)")
     } else {
-        hand_label
-    };
+        label
+    }
+}
 
-    if let Ok(mut text) = hand_query.get_single_mut() {
-        text.sections[0].value = hand_text;
+/// Returns the instruction line for the current game state: the game-over
+/// result, "CPU is taking its turn..." while the AI acts, or what the human
+/// player should do in this phase.
+fn instructions_text(
+    engine: &RulesEngine,
+    deck_remaining: usize,
+    attacker: Option<&Card>,
+    ai_present: bool,
+) -> String {
+    if engine.is_game_over() {
+        return game_over_text(engine);
     }
 
-    // Determine whether the AI is currently acting.
-    let ai_is_acting = is_ai_present
-        && !engine.is_game_over()
+    let ai_is_acting = ai_present
         && match engine.phase {
             TurnPhase::Battle => engine.inactive_player() == 1,
             _ => engine.active_player == 1,
         };
+    if ai_is_acting {
+        return "CPU is taking its turn...".to_string();
+    }
 
-    // Build the instruction string based on current phase.
-    let instructions = if engine.is_game_over() {
-        match engine.winner() {
-            Some(idx) => {
-                let loser_idx = 1 - idx;
-                if engine.deck_exhausted {
-                    // Deck ran out — winner has higher happiness.
-                    format!(
-                        "GAME OVER - {} wins! (Happiness: {} vs {})",
-                        engine.players[idx].name,
-                        engine.players[idx].happiness,
-                        engine.players[loser_idx].happiness,
-                    )
-                } else {
-                    // Immediate defeat — loser lost all life or civilians.
-                    let reason = if engine.players[loser_idx].life == 0 {
-                        "ran out of life"
-                    } else {
-                        "lost all civilians"
-                    };
-                    format!(
-                        "GAME OVER - {} wins! ({} {})",
-                        engine.players[idx].name, engine.players[loser_idx].name, reason,
-                    )
-                }
-            }
-            None => "GAME OVER - It's a draw!".to_string(),
-        }
-    } else if ai_is_acting {
-        "CPU is taking its turn...".to_string()
-    } else {
-        match engine.phase {
-            TurnPhase::Draw => format!(
-                "{}: Tap Draw card or press SPACE  ({} cards in deck)",
-                engine.players[engine.active_player].name, deck_remaining
-            ),
-            TurnPhase::Play => {
-                let hand_len = engine.players[engine.active_player].hand.len();
+    let active = &engine.players[engine.active_player];
+    match engine.phase {
+        TurnPhase::Draw if !active.may_draw() => format!(
+            "{}: Your hand is full, so no draw. Tap Skip draw or press SPACE",
+            active.name
+        ),
+        TurnPhase::Draw => format!(
+            "{}: Tap Draw card or press SPACE  ({} cards in deck)",
+            active.name, deck_remaining
+        ),
+        TurnPhase::Play => format!(
+            "{}: Tap a card or press 1-{} to play it",
+            active.name,
+            active.hand.len()
+        ),
+        TurnPhase::Battle => {
+            let defender = &engine.players[engine.inactive_player()];
+            let attacker_info = attacker
+                .map(|c| format!("{} ({})", c.name, c.value))
+                .unwrap_or_default();
+            if defender.hand.is_empty() {
                 format!(
-                    "{}: Tap a card or press 1-{} to play it",
-                    engine.players[engine.active_player].name, hand_len
+                    "{} attacks with {}. {} has no cards - attacker wins!",
+                    active.name, attacker_info, defender.name
+                )
+            } else {
+                format!(
+                    "{} attacks with {}.  {}: Tap a card or press 1-{} to defend",
+                    active.name,
+                    attacker_info,
+                    defender.name,
+                    defender.hand.len()
                 )
             }
-            TurnPhase::Battle => {
-                let def_idx = engine.inactive_player();
-                let def_hand_len = engine.players[def_idx].hand.len();
-                let attacker_info = attacker_res
-                    .as_ref()
-                    .map(|r| format!("{} ({})", r.0.name, r.0.value))
-                    .unwrap_or_default();
-                if def_hand_len == 0 {
-                    format!(
-                        "{} attacks with {}. {} has no cards - attacker wins!",
-                        engine.players[engine.active_player].name,
-                        attacker_info,
-                        engine.players[def_idx].name
-                    )
-                } else {
-                    format!(
-                        "{} attacks with {}.  {}: Tap a card or press 1-{} to defend",
-                        engine.players[engine.active_player].name,
-                        attacker_info,
-                        engine.players[def_idx].name,
-                        def_hand_len
-                    )
-                }
-            }
-            TurnPhase::End => format!(
-                "Turn over.  Tap End turn or press SPACE to pass to {}",
-                engine.players[engine.inactive_player()].name
-            ),
         }
-    };
+        TurnPhase::End => format!(
+            "Turn over.  Tap End turn or press SPACE to pass to {}",
+            engine.players[engine.inactive_player()].name
+        ),
+    }
+}
 
-    if let Ok(mut text) = instr_query.get_single_mut() {
-        text.sections[0].value = instructions;
+/// Returns the game-over message: the winner and why, or a draw.
+fn game_over_text(engine: &RulesEngine) -> String {
+    let Some(idx) = engine.winner() else {
+        return "GAME OVER - It's a draw!".to_string();
+    };
+    let winner = &engine.players[idx];
+    let loser = &engine.players[1 - idx];
+    if loser.is_alive() && engine.deck_exhausted {
+        // Deck ran out: the winner has the higher happiness.
+        format!(
+            "GAME OVER - {} wins! (Happiness: {} vs {})",
+            winner.name, winner.happiness, loser.happiness,
+        )
+    } else {
+        // Immediate defeat: the loser lost all life or civilians.
+        let reason = if loser.life == 0 {
+            "ran out of life"
+        } else {
+            "lost all civilians"
+        };
+        format!(
+            "GAME OVER - {} wins! ({} {})",
+            winner.name, loser.name, reason
+        )
     }
 }
 
@@ -988,6 +1046,7 @@ mod tests {
     fn make_test_app() -> App {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins);
+        app.init_resource::<GameTheme>();
         app
     }
 
@@ -1252,6 +1311,30 @@ mod tests {
         );
     }
 
+    fn dealt_hands(seed: Option<u64>) -> Vec<Vec<String>> {
+        let mut app = make_test_app();
+        if let Some(seed) = seed {
+            app.insert_resource(ShuffleSeed(seed));
+        }
+        app.world_mut().run_system_once(setup);
+        let engine = &app.world().resource::<RulesEngineResource>().0;
+        engine
+            .players
+            .iter()
+            .map(|p| p.hand.iter().map(|c| c.name.clone()).collect())
+            .collect()
+    }
+
+    #[test]
+    fn setup_with_a_seed_deals_the_same_hands_every_time() {
+        assert_eq!(dealt_hands(Some(7)), dealt_hands(Some(7)));
+    }
+
+    #[test]
+    fn setup_with_different_seeds_deals_different_hands() {
+        assert_ne!(dealt_hands(Some(7)), dealt_hands(Some(8)));
+    }
+
     #[test]
     fn setup_names_player_two_cpu() {
         let mut app = make_test_app();
@@ -1283,6 +1366,75 @@ mod tests {
         assert_eq!(engine.phase, TurnPhase::Play);
         assert_eq!(engine.players[0].hand.len(), 3);
         assert_eq!(deck.remaining(), 0);
+    }
+
+    fn give_cards(engine: &mut RulesEngine, player: usize, count: usize) {
+        for i in 0..count {
+            engine.players[player].receive_card(Card::new(format!("Extra {i}"), 3));
+        }
+    }
+
+    #[test]
+    fn advance_with_a_full_hand_skips_the_draw() {
+        let mut engine = make_engine_with_hands();
+        let full = Player::MAX_HAND_TO_DRAW + 1;
+        let held = engine.players[0].hand.len();
+        give_cards(&mut engine, 0, full - held);
+        let mut deck = deck_of(&[9]);
+        let outcome =
+            apply_player_action(&mut engine, &mut deck, None, true, PlayerAction::Advance);
+        assert_eq!(outcome, ActionOutcome::SkippedDraw);
+        assert_eq!(engine.phase, TurnPhase::Play);
+        assert_eq!(engine.players[0].hand.len(), full);
+        assert_eq!(deck.remaining(), 1, "the deck is untouched");
+    }
+
+    #[test]
+    fn advance_with_a_full_hand_and_empty_deck_does_not_end_the_game() {
+        let mut engine = make_engine_with_hands();
+        let held = engine.players[0].hand.len();
+        give_cards(&mut engine, 0, Player::MAX_HAND_TO_DRAW + 1 - held);
+        let outcome = apply_player_action(
+            &mut engine,
+            &mut Deck::new(),
+            None,
+            true,
+            PlayerAction::Advance,
+        );
+        assert_eq!(outcome, ActionOutcome::SkippedDraw);
+        assert!(!engine.is_game_over());
+    }
+
+    #[test]
+    fn full_hand_shows_skip_draw_button_and_instructions() {
+        let mut engine = make_engine_with_hands();
+        let held = engine.players[0].hand.len();
+        give_cards(&mut engine, 0, Player::MAX_HAND_TO_DRAW + 1 - held);
+        assert_eq!(advance_button_label(&engine, true), Some("Skip draw"));
+        assert_eq!(
+            instructions_text(&engine, 9, None, true),
+            "Alice: Your hand is full, so no draw. Tap Skip draw or press SPACE"
+        );
+    }
+
+    #[test]
+    fn cpu_with_a_full_hand_skips_the_draw() {
+        let mut app = make_test_app();
+        let mut engine = make_engine_with_hands();
+        engine.active_player = 1;
+        let held = engine.players[1].hand.len();
+        give_cards(&mut engine, 1, Player::MAX_HAND_TO_DRAW + 1 - held);
+        app.insert_resource(RulesEngineResource(engine));
+        app.insert_resource(ActionDeckResource(deck_of(&[9])));
+        app.insert_resource(AiOpponent);
+        app.world_mut().run_system_once(ai_handle_draw_phase);
+        let engine = &app.world().resource::<RulesEngineResource>().0;
+        assert_eq!(engine.phase, TurnPhase::Play);
+        assert_eq!(engine.players[1].hand.len(), Player::MAX_HAND_TO_DRAW + 1);
+        assert_eq!(
+            app.world().resource::<ActionDeckResource>().0.remaining(),
+            1
+        );
     }
 
     #[test]
@@ -1596,5 +1748,176 @@ mod tests {
         assert_eq!(engine.phase, TurnPhase::Battle);
         let attacker = app.world().get_resource::<AttackerCardResource>();
         assert_eq!(attacker.map(|a| a.0.name.as_str()), Some("Ace"));
+    }
+
+    // ── hand_text / instructions_text ─────────────────────────────────────────
+
+    #[test]
+    fn hand_text_shows_active_players_hand_in_draw_phase() {
+        let engine = make_engine_with_hands();
+        assert_eq!(hand_text(&engine, false), "Alice's hand:");
+    }
+
+    #[test]
+    fn hand_text_shows_defenders_hand_in_battle_phase() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        engine.play_card(0).unwrap();
+        assert_eq!(hand_text(&engine, false), "Bob's hand (defending):");
+    }
+
+    #[test]
+    fn hand_text_hides_ai_hand() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        engine.play_card(0).unwrap();
+        assert_eq!(hand_text(&engine, true), "Bob's hand (defending): (hidden)");
+    }
+
+    #[test]
+    fn hand_text_does_not_hide_human_hand_when_ai_present() {
+        let engine = make_engine_with_hands();
+        assert_eq!(hand_text(&engine, true), "Alice's hand:");
+    }
+
+    #[test]
+    fn hand_text_marks_empty_hand() {
+        let engine = RulesEngine::new(Player::new("Alice", 20), Player::new("Bob", 20));
+        assert_eq!(hand_text(&engine, false), "Alice's hand: (empty)");
+    }
+
+    #[test]
+    fn instructions_deck_exhausted_with_winner() {
+        let mut engine = make_engine_with_hands();
+        engine.players[0].happiness = 60;
+        engine.players[1].happiness = 40;
+        engine.signal_deck_exhausted();
+        assert_eq!(
+            instructions_text(&engine, 0, None, false),
+            "GAME OVER - Alice wins! (Happiness: 60 vs 40)"
+        );
+    }
+
+    #[test]
+    fn instructions_deck_exhausted_with_draw() {
+        let mut engine = make_engine_with_hands();
+        engine.signal_deck_exhausted();
+        assert_eq!(
+            instructions_text(&engine, 0, None, false),
+            "GAME OVER - It's a draw!"
+        );
+    }
+
+    #[test]
+    fn instructions_life_reaching_zero() {
+        let mut engine = make_engine_with_hands();
+        engine.players[0].life = 0;
+        assert_eq!(
+            instructions_text(&engine, 5, None, false),
+            "GAME OVER - Bob wins! (Alice ran out of life)"
+        );
+    }
+
+    #[test]
+    fn instructions_civilians_reaching_zero() {
+        let mut engine = make_engine_with_hands();
+        engine.players[1].civilians = 0;
+        assert_eq!(
+            instructions_text(&engine, 5, None, false),
+            "GAME OVER - Alice wins! (Bob lost all civilians)"
+        );
+    }
+
+    #[test]
+    fn instructions_defeat_reason_wins_over_deck_exhaustion() {
+        let mut engine = make_engine_with_hands();
+        engine.players[1].life = 0;
+        engine.players[1].happiness = 90;
+        engine.signal_deck_exhausted();
+        assert_eq!(
+            instructions_text(&engine, 0, None, false),
+            "GAME OVER - Alice wins! (Bob ran out of life)"
+        );
+    }
+
+    #[test]
+    fn instructions_game_over_takes_precedence_over_cpu_turn() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        engine.play_card(0).unwrap();
+        engine.players[0].life = 0;
+        assert_eq!(
+            instructions_text(&engine, 5, None, true),
+            "GAME OVER - Bob wins! (Alice ran out of life)"
+        );
+    }
+
+    #[test]
+    fn instructions_cpu_taking_its_turn_when_ai_active() {
+        let mut engine = make_engine_with_hands();
+        engine.active_player = 1;
+        assert_eq!(
+            instructions_text(&engine, 5, None, true),
+            "CPU is taking its turn..."
+        );
+    }
+
+    #[test]
+    fn instructions_cpu_taking_its_turn_when_ai_defends() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        let attacker = engine.play_card(0).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 5, Some(&attacker), true),
+            "CPU is taking its turn..."
+        );
+    }
+
+    #[test]
+    fn instructions_draw_phase() {
+        let engine = make_engine_with_hands();
+        assert_eq!(
+            instructions_text(&engine, 7, None, true),
+            "Alice: Tap Draw card or press SPACE  (7 cards in deck)"
+        );
+    }
+
+    #[test]
+    fn instructions_play_phase() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 6, None, false),
+            "Alice: Tap a card or press 1-3 to play it"
+        );
+    }
+
+    #[test]
+    fn instructions_battle_phase_human_defender() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        let attacker = engine.play_card(0).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 6, Some(&attacker), false),
+            format!(
+                "Alice attacks with {} ({}).  Bob: Tap a card or press 1-2 to defend",
+                attacker.name, attacker.value
+            )
+        );
+    }
+
+    #[test]
+    fn instructions_battle_phase_defender_without_cards() {
+        let mut engine = make_engine_with_hands();
+        engine.players[1].hand.clear();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        let attacker = engine.play_card(0).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 6, Some(&attacker), false),
+            format!(
+                "Alice attacks with {} ({}). Bob has no cards - attacker wins!",
+                attacker.name, attacker.value
+            )
+        );
     }
 }

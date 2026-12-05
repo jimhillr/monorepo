@@ -7,10 +7,13 @@ The `web` project is the browser-based frontend for the Cookbook application. It
 - **Daily Recipes**: Browse recipes for each day of the year (1-365) at `/recipe/{day}`
   - Recipes are loaded from markdown files in the `../content` directory
   - Each recipe displays title, description, ingredients, instructions, prep/cook time, servings, and tags
-- **Weekly Meal Plans**: Access meal plans for each week of the year (1-52) at `/plan/{week}`
+  - Previous / next day links move between recipes, wrapping from day 365 back to day 1
+- **Weekly Meal Plans**: Access meal plans for each week of the year (1-52) at `/plan/{week}`, with a shopping list that sums each ingredient across the week's recipes and lists staples (oils, salt and pepper, garlic) apart
 - **Input Validation**: Automatically validates day and week numbers to ensure they're within valid ranges
+- **Phone layout**: below 768 px the header stays on one row and its Home / Recipes / Plans links move into the sidebar, which the menu button opens
 - **Responsive Routing**: Uses Dioxus Router for seamless navigation between pages
 - **Markdown Data Provider**: Uses the `cookbook-data-md` library to read recipes from markdown files
+- **Security headers**: `public/_headers` makes Cloudflare Pages send a Content-Security-Policy (the `<meta>` CSP in `src/main.rs` plus `frame-ancestors 'none'`, which a `<meta>` CSP can't set), `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `X-Frame-Options` and HSTS on every page. `dx bundle` copies `public/` into the build. Change the CSP in both places: the tests in `src/main.rs` fail if they drift apart. The CSP allows no inline styles (`style-src 'self'`), so style with classes in the CSS files in `assets/`, never a `style` attribute or `<style>` element; `tests/csp.spec.ts` loads every page under the real header and fails on any violation.
 - **Themes**: Uses the shared [design system](../../design_system/README.md), earthy by default. The sidebar's Appearance picker switches between the five themes, light or dark, and accessible mode, and remembers the choice in the browser. The CSS in `assets/styling/` uses only `--ds-` tokens, never its own colours. `tests/design-system.spec.ts` runs axe on the main pages in all 20 combinations.
 
 ## Prerequisites
@@ -82,6 +85,15 @@ The application provides the following routes:
 
 Invalid day or week numbers will display a helpful error message.
 
+## Sign-in
+
+Login uses Auth0 through `auth_sdk`. The redirect URI is always the site root
+(`https://jimhillr-cookbook.pages.dev/`, or `http://localhost:8080/` with
+`dx serve`), because Auth0 accepts only an exact Allowed Callback URL; `infra`
+manages that list (`WebApp::callback_urls`). After the redirect, the header
+sends the reader back to the page they clicked Login on.
+`tests/auth-redirect.spec.ts` checks the redirect URI from other pages.
+
 ## Building
 
 This project is part of a Cargo workspace. To build for production from within the `web` directory, use the npm scripts:
@@ -138,7 +150,12 @@ For more details on testing, including other test modes and manual setup options
 ```
 web/
 ├── src/
-│   └── main.rs      # Main application entry point with routing
+│   ├── main.rs        # Entry point: routes, stylesheets and the CSP
+│   ├── auth.rs        # Auth0 sign-in button in the header
+│   ├── schedule.rs    # Today's recipe, the sidebar's weeks and shopping lists, from
+│   │                  #   cookbook_core::calendar and the embedded stores
+│   └── components/    # One module per page (home, recipe, plan, not found),
+│                      #   plus the header, sidebar and Markdown renderer
 ├── tests/
 │   ├── routing.spec.ts  # Playwright tests for routes
 │   └── README.md        # Testing documentation

@@ -42,12 +42,12 @@ You can run either check by hand without committing:
 A change to the root `mise.toml`, `standards/scripts/` or the mise CI
 workflows doesn't check every project, in the hooks or in PR CI
 (`--changed-only`). It checks only the projects that test those files,
-`standards` (its own scripts and `standards/tests/`) and `monorepo` (the
+`standards` (its own scripts and `standards/tests/`) and `jimhillr` (the
 workflow tests, through the `# affected-by:` lines in its `mise.toml`), plus,
 for a script, the projects whose `mise.toml` or included
 `standards/tasks/*.toml` file names it. Pushes to `main` and the nightly runs
 still check every project. A Markdown file outside any project, such as
-`AGENTS.md`, checks only `monorepo`.
+`AGENTS.md`, checks only `jimhillr`.
 
 Before running a project's tools, the hook clears git's own variables
 (`GIT_DIR`, `GIT_INDEX_FILE` and the rest of `git rev-parse --local-env-vars`),
@@ -75,12 +75,49 @@ mise's version service. Follow these steps there; each one is safe to repeat.
    so every file looks changed. The pre-push hook runs
    `git fetch --unshallow origin` once when it sees that.
 5. **Playwright tests:** the `e2e` task of Dioxus web apps
-   (`standards/tasks/dioxus-web.toml`) needs npm packages, `dx` and
-   Playwright's own browser build, which sandboxes usually can't get. Outside
-   CI (when `CI` is unset) it skips the tests with "Playwright tests not
-   checked here; PR CI runs them" instead of failing, so the hooks pass. In CI
-   the same gap fails the task. Say in the PR that the Playwright tests ran
-   only in PR CI.
+   (`standards/tasks/dioxus-web.toml`) needs npm packages, `dx` and a
+   Chromium. Get them like this:
+   - **dx:** compiling `cargo:dioxus-cli` through mise fails there, because
+     mise first installs `cargo-binstall` and can't verify its attestation
+     (sigstore's TUF host is blocked). Download the prebuilt binary instead,
+     then tell mise not to install either tool. Use the release that matches
+     the project's `"cargo:dioxus-cli"` in its `mise.toml` (0.6.3, the latest
+     0.6.x, for `sparkhill/webapp`): another minor version
+     builds the app differently and fails its tests. dx 0.7 serves `public/`
+     at the site root, for example, so a 0.6 app's
+     `/assets/manifest.webmanifest` answers with `index.html`. 0.6 releases
+     name the archive with the version (`...-gnu-v0.6.3.tar.gz`) and 0.7
+     releases don't, so the snippet tries both:
+
+     ```sh
+     v=0.7.3
+     d=$(mktemp -d)
+     u="https://github.com/DioxusLabs/dioxus/releases/download/v$v/dx-x86_64-unknown-linux-gnu"
+     { curl -fsSL "$u-v$v.tar.gz" || curl -fsSL "$u.tar.gz"; } | tar xz -C "$d"
+     install -m755 "$d/dx" ~/.cargo/bin/dx
+     dx --version  # check it says $v
+     export MISE_DISABLE_TOOLS=cargo-binstall,cargo:dioxus-cli
+     ```
+
+     After switching dx versions, delete the project's `target/dx` so no
+     files from the other version's build are served.
+
+   - **Chromium:** when Playwright can't download its own browser build, the
+     task uses the Chromium in `PLAYWRIGHT_CHROMIUM_PATH`, else the cloud
+     sandbox's own at `/opt/pw-browsers/chromium`. Each app's
+     `playwright.config.ts` launches `PLAYWRIGHT_CHROMIUM_PATH` when it is
+     set, and then runs only its Chromium projects (no Firefox or WebKit).
+     An app opts in by reading `PLAYWRIGHT_CHROMIUM_PATH` in that config
+     (pane, cahokia, cookbook, bear_down and sparkhill/webapp do); other
+     apps still skip.
+     The task also skips tests tagged `@network`, which need a service the
+     sandbox can't reach (cahokia's Auth0 sign-in); tag any such test that
+     way. PR CI runs every browser and every test.
+
+   With nothing usable, outside CI (when `CI` is unset) the task skips the
+   tests with "Playwright tests not checked here; PR CI runs them" instead of
+   failing, so the hooks pass. In CI the same gap fails the task. Say in the
+   PR whether the Playwright tests ran only in PR CI.
 
 6. **gitleaks:** it is a GitHub release download, so a sandbox often can't
    get it. The secret scan then prints `warning[SEC-001]` and the hook
@@ -102,11 +139,43 @@ mise's version service. Follow these steps there; each one is safe to repeat.
    | `my_lang` | LLVM 18 headers | `my_lang/mise.toml` |
    | `luggage` | the Swagger UI zip from GitHub, or `SWAGGER_UI_DOWNLOAD_URL` | `luggage/mise.toml` |
    | `infra` | registry.opentofu.org, for `tofu validate` | `infra/mise.toml` |
+   | `tofu_state` | `wrangler` and `tofu`, for `tests/e2e.sh` | `tofu_state/mise.toml` |
+   | `pane/cloudflare` | `wrangler` and `worker-build`, for `tests/e2e.rs` | `pane/cloudflare/mise.toml` |
 
    `cahokia/web` and `cookbook/web` need none: without `dx` their Rust
    checks still run and the Playwright step skips itself (step 5). Add a
    `ci:check-tools` task to any other project with the same problem, rather
    than skipping the hooks.
+
+8. **What the sandbox can reach (seen 2026-11-26 to 2026-11-29):** the
+   agent proxy refuses `*.pages.dev`, `*.jim-hill-r.workers.dev` (except
+   the `jimhillr-secrets` broker), `*.jimhillr.com`, `*.auth0.com`,
+   `blue.eel.education`, `registry.opentofu.org`, `mise.run`, mise's
+   version service and sigstore's TUF host. The npm registry, crates.io and
+   public S3 buckets work; GitHub release downloads usually do. So:
+   - Check a deploy from its CI job log, or for a Worker through the
+     Cloudflare MCP server (scripts list, observability), not by fetching
+     the site. Live-site audits serve a local build instead.
+   - OpenTofu providers: put the provider zip from its GitHub release in a
+     packed `filesystem_mirror` (`~/.tofurc`), at
+     `<mirror>/registry.opentofu.org/<ns>/<type>/terraform-provider-<type>_<ver>_linux_amd64.zip`
+     with no version folder. Regenerating terrars bindings needs
+     `terrars-generate` built from the pinned crate source with
+     `infra/upstream/terrars-generate-opentofu-schema-key.patch` applied.
+   - dx's own downloads (esbuild, wasm-bindgen, wasm-opt) fail with
+     `invalid peer certificate: UnknownIssuer`, because its HTTP client
+     doesn't trust the proxy's CA. Build with `NO_DOWNLOADS=1`, esbuild
+     from npm on `PATH`, and `cargo install wasm-bindgen-cli --version
+     <the Cargo.lock version>`; `dx bundle --release` also needs wasm-opt,
+     so a debug `dx build` is what usually works here.
+   - Playwright's pinned headless shell may be missing: symlink the
+     sandbox's `/opt/pw-browsers/chromium_headless_shell-<rev>` under the
+     revision Playwright asks for in a folder of your own, and point
+     `PLAYWRIGHT_BROWSERS_PATH` at it.
+   - The proxy refuses git ref deletes on github.com, and auto mode blocks
+     force pushes: delete branches through the API or the
+     `all-delete-branches.yml` workflow, and add commits instead of
+     rewriting a pushed branch.
 
 With these steps an agent needs no `LEFTHOOK=0` for a missing tool. If a
 check still fails only because the sandbox lacks something (a "command not

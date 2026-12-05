@@ -5,6 +5,141 @@ either merged or closed. Nothing is left open without someone owning the next
 step. This page is the policy that the "PR triage" scheduled agent task
 and every agent thread follow.
 
+## One forge per pull request
+
+Open each pull request on **one forge only** (Jim, 2026-12-01). Never open both
+a GitHub PR and a GitLab MR for the same branch.
+
+- Push the branch to both forges at the same commit with `chores creds push`
+  (which passes `-o ci.skip` to GitLab so GitLab CI minutes aren't spent).
+- Open the draft PR on **one** forge: GitHub by default
+  (`chores creds pr --title "<title>" --body-file <file>`), where GitHub Actions
+  runs CI and reviewers approve. Open a GitLab MR instead only when GitHub is
+  unavailable (check `chores mr-budget` first).
+- Once the PR is approved with green checks, the **merger service**
+  ([`forge/merger`](../../forge/merger/README.md)) lands the single squash
+  commit onto `main` on **both** forges with the same SHA. Opening a second
+  PR/MR on the other forge duplicates review and can hold up the merger.
+
+## Pull request descriptions
+
+PR descriptions must be quick to read. Jim, 2026-11-27: "Every PR should
+have these sections: 1) What changed summary (50 words) 2) Why changed
+summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25 words)
+5) Details (anything else agents want to include)", with, above them, "the
+top most section should be 1) Attention (list of strongly enum'ed tags)",
+and "one of the attention tags should definitely be cost changed". This
+replaces the 75-word executive summary.
+
+Every PR description, from any agent, has, in this order:
+
+1. The attribution lines the agent platform requires (the
+   `claude-projects-attribution` comment and the "Requested by" line), when
+   there are any.
+2. `## Attention`: one bullet per [attention tag](#attention-tags), written
+   by `chores badges`, which tells the reviewer how closely to look.
+3. `## What changed`: at most **50 words** on what the PR changes.
+4. `## Why`: at most **50 words** on why, and any engineering tradeoffs.
+5. `## Cost changes`: under **25 words** on money, free-tier usage or
+   Claude budget the PR moves, or `None.` A **planning PR**, one that adds
+   or edits a plan or decision record, never says just `None.`: it gives
+   the plan's cost as implemented across all current projects, at 5x and
+   at 100x as many, naming `Now`, `5x` and `100x` (Jim, 2026-11-28;
+   ["Cost at scale"](cost.md#cost-at-scale-plans-and-decisions)).
+6. `## Risk changes`: under **25 words** on security, threat, requirement
+   or reliability risk the PR moves, or `None.`
+7. `## Details`: anything else, with no limit: the issue it closes, how it
+   was tested (hooks passed, checks that didn't run), what a reviewer
+   should look at closely, screenshots of UI changes
+   ([documentation.md](documentation.md)), and links to the committed plan,
+   decision record, issue file, runbook or doc. Write long explanations
+   there, in the same PR, and link them; don't paste them in.
+
+Then any closing lines the platform asks for. Headings match in any case
+and at any level. Markdown links count as their text, and link targets and
+bare URLs don't count toward the limits. The
+[pull request template](../../.github/pull_request_template.md) has this
+shape, and `chores pr-body` writes it. The **PR summary** check (PR-001,
+`standards/scripts/pr-summary-check.sh`, run by
+`.github/workflows/pull-request-summary.yml`, and `chores pr-body --check`
+with the same rules) warns when a section is missing, empty or still the
+template's placeholder, a summary is over its limit, or the Attention
+section has an unknown tag or not exactly one tag per group, or a
+planning PR's Cost changes leaves out `Now`, `5x` or `100x` (the
+workflow passes the PR's added and edited files as `PR_FILES`; `chores
+pr-body` reads them from git). It is a
+warning only, so it never blocks a merge; fix the description and the
+check reruns on the edit.
+
+Dependabot PRs are exempt: their bodies are generated.
+
+### Attention tags
+
+Jim, 2026-11-27: "There are some badges I want at the top of a PR to let me
+know how much attention I should give. First is if a fundamental
+requirement is changing. Second if anything affecting a threat/risk is
+changing", and the cost tag above. Jim, 2026-11-28: "Let's add a domain
+for our attention section in PRs. 'docs' and add a docs-reviewer. i want
+the attention section to state if it is only docs being updated which
+includes plans." The Attention section lists exactly one tag from each
+group, from this closed set (`Tag` in `chores/src/badges.rs`;
+the shell check lists the same names). `chores badges` (or `chores
+pr-body`, which calls it) works them out from the PR's diff against
+`origin/main`:
+
+```markdown
+## Attention
+
+- 🔴 must-requirement-changed: `COOK-001`
+- 🟠 cost-changed: `cookbook/docs/cost.toml` (the Cost summary check says what moved)
+- 🟢 threat-risk-unchanged
+- 🟢 docs-changed: `cookbook/docs/requirements.md` alongside other files
+```
+
+| Group | Tag | When |
+| --- | --- | --- |
+| Requirements | 🔴 `must-requirement-changed` | A `must` requirement was added, removed or edited, or became or stopped being a `must` |
+| Requirements | 🟡 `requirement-changed` | A `should` or `could` requirement, or text outside any requirement, changed |
+| Requirements | 🟢 `requirements-unchanged` | No `docs/requirements.md` changed |
+| Cost | 🟠 `cost-changed` | A cost file changed |
+| Cost | 🟢 `cost-unchanged` | No cost file changed |
+| Threat/risk | 🟠 `threat-risk-changed` | A risk file changed |
+| Threat/risk | 🟢 `threat-risk-unchanged` | No risk file changed |
+| Docs | 🔵 `docs-only` | Every changed file is docs. The `docs-reviewer` reviews it (decision 0019) |
+| Docs | 🟢 `docs-changed` | Docs changed alongside other files |
+| Docs | 🟢 `docs-unchanged` | No docs changed |
+
+Cost files are the files the [PR cost summary](cost.md) reads: each
+project's `docs/cost.toml`, `standards/radar/limits.toml`,
+`standards/radar/radar.json`, `detectors.toml` and `wrangler` configs. The
+Cost summary job also reads workflow schedules and dependency lines, so its
+`cost` label stays the authority.
+
+Risk files are the security files of the [PR security
+summary](security.md) (each project's `docs/threat.toml`, `_headers` and
+`wrangler` configs, workflows, gitleaks, cargo-deny and zizmor configs)
+plus sign-in and credential code and the secrets rules: `auth_sdk/src/`,
+`infra/src/`, `infra/scripts/`, `standards/settings.toml`,
+`standards/docs/security.md`, `standards/docs/secret-rotation.md`, the
+secret and security check scripts, `SECURITY.md` and `CODEOWNERS`.
+
+Docs files are Markdown anywhere (`.md`, `.markdown`, `.mdx`): plans,
+decisions, retros, user guides, READMEs, review decks, issue files, skills
+and `AGENTS.md`, plus images (`.png`, `.jpg`, `.gif`, `.svg`, `.webp`) in
+a `docs/` folder. `is_docs_file` in `chores/src/badges.rs` decides it from
+each path alone, so every project is covered without a list to keep. A
+docs file can also be a requirements, cost or risk file (a
+`docs/requirements.md`, `standards/docs/security.md`), and then its own
+group says so too: `docs-only` never hides a red or orange tag.
+
+The tags are pointers, not gates: a requirement change still gets
+`needs-human` ([evals.md](evals.md)), the Cost summary job still labels
+`cost` and `needs-human`, and the Security summary job still labels
+`security` and, when a change weakens anything, `needs-human`. When later
+pushes change what the PR touches, rerun `chores badges` and replace the
+section. A new tag goes in `Tag`, the shell check and this table in the
+same PR.
+
 ## Who owns a PR
 
 | Author | Owner | Who merges |
@@ -13,9 +148,16 @@ and every agent thread follow.
 | A human (including `jimhillr`) | The author | Any agent, once it is mergeable. Drafts are left alone. |
 | An agent account (login ends in `-agt`) | The agent thread that opened it | Any agent, including the thread that opened it, once it is mergeable. Agents never approve their own PRs. |
 | An agent account whose thread is gone | PR triage (adopted) | Any agent, once it is mergeable |
+| `jimhillr-agt`, opened by PR triage from the `evals-triage` branch | PR triage | Any agent, once it is mergeable (Jim approves) |
 
 An agent PR is **orphaned** when the thread that opened it is resolved or no
 longer exists and the PR has had no activity for 24 hours. Triage adopts it.
+
+The daily eval triage workflow pushes the issue files it writes to the
+`evals-triage` branch but can't open a PR (a PR made with a workflow's
+token runs no CI), so PR triage opens it as a draft, as long as the branch
+only adds `*/issues/eval-*.md` files, and marks it ready once its checks are
+green ([evals.md](evals.md#triage)).
 
 ## When a PR is mergeable
 
@@ -28,6 +170,9 @@ thread opened, once all of these hold:
   any reviewer except the PR's author, so an agent PR needs a reviewer other
   than `jimhillr-agt`.
 - Its checks are green (see below).
+- A PR with a red attention tag or a cost change (labelled `human-review`)
+  has its approval from a human, never from `jimhillr-reviewer` or an agent
+  (see "Human review").
 
 An approval says the reviewer has judged the change safe, so merging needs
 nothing more. The safe-to-approve rules below are what a reviewer, including
@@ -45,32 +190,196 @@ projects it covers. This covers checks that are red on `main` for unrelated
 reasons. A check that passes on `main` and fails on the PR is never green, and a
 PR that touches a project failing on `main` must not make that project worse.
 
-## Auto-merge
+## Human review
 
-GitHub auto-merge is on for this repo (squash only). An agent turns it on for
-its own PR when it marks the PR ready for review (Jim, 2026-11-26), with
-`gh api -X PUT repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge -f merge_method=SQUASH`
-(Claude sessions can't use GraphQL, so `gh pr merge --auto` fails there). It does so only when all of
-these hold:
+Jim, 2026-11-27: "Lets make sure no prs with red attention flags get auto
+merged. Cost changes must be reviewed by jim", then "Lets make it needs
+human review". So a PR **needs a human** when
+any of these says it has a red [attention tag](#attention-tags)
+(`must-requirement-changed` today, and any red tag added later) or
+`cost-changed`:
+
+- the tags `chores badges` works out from its diff (the PR can't argue
+  with these),
+- the tags its own `## Attention` section declares, or
+- the `cost` label from PR CI's Cost summary job.
+
+A **human** is any collaborator on the repository (its owner, an org
+member or an invited collaborator; Jim, 2026-11-27: "Any human
+collaborator is fine") except an agent account (login ending in `-agt`,
+such as `jimhillr-agt`), `jimhillr-reviewer` and bots or apps (`[bot]`,
+Copilot). Today that means Jim (`jimhillr`). Reviews from anyone who isn't
+a collaborator never count.
+
+A PR that needs a human:
+
+1. **Is labelled `human-review`** (PR-004,
+   `.github/workflows/pull-request-human-review.yml`, the logic in `chores
+   gate`) until a human collaborator approves its current head commit,
+   with no later "changes requested" from one; the label comes off then.
+   The workflow runs again on every push, edit, label change and review.
+   A PR a human collaborator opened is never labelled. The workflow builds
+   `chores` from the base branch, so a PR can't change the rules it is
+   judged by. `human-review` is not `needs-human`: that label still means
+   a sign-off or manual step beyond the approval.
+2. **Is never approved by anyone but a human.** `jimhillr-reviewer`
+   refuses the label, red and orange attention tags and every protected
+   path (`cost.toml` and `requirements.md` among them), and triage and
+   agents never approve it. The `main` ruleset needs one approval and
+   dismisses it when commits are pushed, so only a human's approval of the
+   head can merge the PR.
+3. **Lands on the human's approval** (Jim, 2026-11-28: "Yes, merge on my
+   approval"). An agent marks it ready as soon as its checks are green,
+   the same as any agent PR, so the approval is the last step: the gate
+   lands it (see "Landing").
+
+**It is not a CI check** (Jim, 2026-11-28: "this new human review check is
+causing all kinds of problems. It is preventing claude from marking PRs as
+ready for review and it shows CI as red which makes it hard for me to
+happily approve/rubber stamp a PR"). Earlier versions failed a `Human
+review` check (PR 904), then held a pending `Human review` commit status
+(PR 920); both made a PR waiting for Jim look broken, and agents waited for
+it to go green before marking the PR ready. Now the workflow posts no
+status, its job (`Human review label`) is green whenever it ran, and CI
+shows only real results. On a commit that still carries an old pending
+`Human review` status it posts `success` once to clear it. A fork's or
+Dependabot's token can't label, so those PRs show the reason only in the
+job summary; `jimhillr-reviewer` never approves them anyway.
+
+Nothing GitHub itself enforces checks the tags; the hold is the approval
+rule above. The `CI` ruleset in the `github` stack of `infra` requires only
+`CI result`.
+
+## Landing
+
+The merge gate ([forge/merger](../../forge/merger/README.md), forge
+decision 0007) is the only writer of `main`. It lands a PR that is
+approved on its head with green checks as one commit, the same SHA on
+both forges, and closes the PR with a comment naming it. Nobody turns on
+GitHub auto-merge or uses a merge button: a forge-side merge writes one
+forge only, and the gate stops until a break-glass deploy (#1130,
+2026-12-05). The repo setting `allow_auto_merge` is off in the `github`
+stack of `infra`. Turn it off on any PR that has it.
+
+The rest of this section is the old auto-merge rule (Jim, 2026-11-26),
+kept for its readiness conditions, which still decide when an agent marks
+a PR ready:
 
 - The PR meets the `open-pull-request` ready checklist: complete, every check
   finished and green on the head commit, and nothing left for a human to
-  decide. A PR labelled `needs-human` never gets auto-merge.
+  decide. A PR labelled `needs-human` or `credential-change` never gets
+  auto-merge. One labelled `human-review` (or `cost`, or with a red or
+  `cost-changed` attention tag) does: only a human's approval can merge it,
+  so that approval is the last step (Jim, 2026-11-28; see "Human
+  review").
 - No check is red, not even one also failing on `main`. Auto-merge can't
   apply the "also failing on `main`" exception, so that PR is merged by hand
   under the merge rule instead.
 
 Auto-merge doesn't replace the approval: `jimhillr-agt` can't approve its
-own PRs, so an agent PR still waits for a reviewer (normally Jim). Auto-merge
+own PRs, so an agent PR still waits for a reviewer: `jimhillr-reviewer`
+when its rules allow (see "The reviewer account"), otherwise Jim. Auto-merge
 means Jim's approval is the last step: GitHub squash-merges as soon as the
 approval lands, with no agent run in between.
 
 The ruleset on `main` dismisses an approval when new commits are pushed, so a
-push always needs a fresh approval. Once Jim adds the `CI result` check from
-`pull-request-ci.yml` as a required status check on that ruleset (see
-`issues/human/`), GitHub also waits for green CI on the new head before
-auto-merging. Until then, an agent turns auto-merge on only while every check
+push always needs a fresh approval. Once the `CI` ruleset from the `github`
+stack in `infra` is applied (it requires the `CI result` check from
+`pull-request-ci.yml` on `main`, and waits for
+`issues/human/github-app-infra-read.md` and Jim's approval of its run),
+GitHub also waits for green CI on the new head before auto-merging. Until
+then, an agent turns auto-merge on only while every check
 is green, and turns it off before any push (see "Working on an existing PR").
+
+## Stacked pull requests
+
+A stack is a chain of PRs where each one's base is the branch of the one
+below it, so they reach `main` only together. Each step stays its own
+reviewable PR, but Jim approves the stack once (decision
+[0014](decisions/0014-faster-pr-approvals.md)):
+
+1. When every PR in the stack is complete and green, the thread retargets
+   the **top** PR to `main`. Its diff is now the whole stack.
+2. It edits the top PR's description: the What changed and Why sections
+   cover the whole stack, and a line `Stack: #a, #b, #c` lists every PR in it, lowest
+   first, the top one last. Pane's Approve page reads that line.
+3. It moves every other PR in the stack back to draft, with a one-line
+   comment naming the top PR, and turns off their auto-merge.
+4. It marks the top PR ready and turns on auto-merge as usual. One
+   approval squash-merges the whole stack as one commit.
+5. Once it merges, the thread (or PR triage) closes the step PRs with a
+   comment saying they merged in the top PR.
+
+A change to a step after this is made on that step's branch and merged up
+through the stack to the top branch, which needs a fresh approval like any
+push. PR triage treats the draft step PRs of a stack whose top PR is open
+as part of it, not as orphans.
+
+Human reviews from pane's **Approve** page (`/approve` on
+<https://jimhillr-pane.jim-hill-r.workers.dev>): every green PR waiting on review, clear
+ones first, with its What changed summary, attention tags and a link to its review
+form.
+
+## The reviewer account
+
+`jimhillr-reviewer` is a GitHub account whose only job is approving the
+agent PRs its rules allow, so Jim doesn't have to (Jim, 2026-11-27: "a
+third GitHub account to do approvals so we can be explicit about what is
+being auto-approved and establish a process for that approver"; decision
+[0014](decisions/0014-faster-pr-approvals.md)). It isn't an agent: no
+Claude session holds its token, and it never writes code, comments or
+merges. Its approval counts toward the Default ruleset's one approval like
+anyone's.
+
+**How it runs.** The `All Auto Review` workflow
+(`.github/workflows/all-auto-review.yml`) runs every 15 minutes on `main`
+with `REVIEWER_TOKEN` from the `reviewer` environment, and calls
+`standards/scripts/auto-review.sh run`. It reads every open PR through the
+API and never checks out PR code, so a PR can't change the rules it is
+judged by.
+
+**What it may approve.** A PR only when every one of these holds (PR-003):
+
+1. Opened by `jimhillr-agt`, out of draft, based on `main` (a stack is
+   approved as its retargeted top PR).
+2. Every check run on the head commit finished and passed (skipped and
+   neutral count), every commit status is success, and `CI result` and `PR
+   summary` both passed. Nothing pending.
+3. No red or orange attention label: `needs-human`, `human-review`,
+   `credential-change`, `security` or `cost`.
+4. A `## Attention` section in the description with no red or orange
+   tag: no `must-requirement-changed`, `cost-changed` or
+   `threat-risk-changed` (rules v2, Jim, 2026-11-27).
+5. No protected path: `.github/`, `.agents/`, `.claude/`, `AGENTS.md`,
+   `CLAUDE.md`, `SECURITY.md`, gitleaks settings, `lefthook.yml`, the root
+   `mise.toml`, `infra/`, `tofu_state/`, `threat/`, `auth_sdk/`,
+   `jimhillr/`, `standards/` (its own rules included), and in any project
+   `docs/threat.toml`, `docs/requirements.md`, `docs/cost.toml`,
+   `evals.toml`, `royalty.toml`, `wrangler.toml`, `wrangler.json`,
+   `wrangler.jsonc`, `_headers` and `.env*`.
+6. At most 100 files and 1,500 changed lines.
+7. No outstanding "changes requested", and no approval of its own on this
+   head commit yet.
+
+Anything else waits for Jim, who approves it from pane's Approve page.
+
+**What it records.** Each approval is a review on the head commit (so a
+push dismisses it) whose text names the rules version and what passed:
+"jimhillr-reviewer rules v2 (decision 0014): checks green on `<sha>`, no
+red or orange label or attention tag, no protected path, N files, +a/-d." Each run's summary
+lists every open agent PR with "approve" or "skip" and the reason.
+
+**Changing the rules.** Edit `standards/scripts/auto-review.sh` (bump
+`RULES`), its tests in `standards/tests/auto-review.test.sh` and this
+section in one PR. It touches `standards/`, so only Jim can approve it.
+
+## Post-merge review
+
+Jim reads every merged PR afterwards, whoever approved it, on pane's
+**Acknowledge** page (`/acknowledge`): newest first, each with its summary
+and attention tags, until he acknowledges it. "Flag for follow-up" opens
+GitHub's editor with a `fix` issue file for that PR in its project's
+`issues/`, which the normal agent loop then works.
 
 ## PR triage
 
@@ -99,6 +408,11 @@ A PR is safe only if all of these hold:
 - It doesn't bump a pinned dependency listed in `AGENTS.md`.
 - It isn't labelled `credential-change`. Those PRs change what a credential
   can do and need Jim's own approval, whoever opened them (decision 0010).
+- It has no red or `cost-changed` attention tag (in its diff or its
+  description) and no `cost` label. Those need a human's approval (see
+  "Human review"), so triage never approves them; it turns their
+  auto-merge on like any agent PR's, and merges them by hand only once a
+  human has approved the head.
 
 ### Dependabot PRs
 
@@ -144,9 +458,18 @@ Otherwise, leave PRs whose thread is still active alone. For an orphaned PR:
   with a comment saying which.
 - If it's a draft and CI is green and the change looks complete, mark it ready
   for review, turn on auto-merge (see "Auto-merge") and flag it.
-- If it's ready for review, green, not `needs-human` and auto-merge is off,
-  turn auto-merge on.
+- If it's ready for review, green, not `needs-human`, has no red or
+  `cost-changed` attention tag and auto-merge is off, turn auto-merge on.
+- If it's an orphaned stack whose steps are all green, collapse it as
+  "Stacked pull requests" says, so it needs one approval.
 - Otherwise add `needs-human` and flag it.
+
+### Main health
+
+After the PRs, each run checks the README's repo health badges (the
+latest run on `main` of every workflow that runs there) and tries to fix
+anything red, at most one fix PR per run. The rules are in
+[repo-health.md](repo-health.md).
 
 ### Reporting
 

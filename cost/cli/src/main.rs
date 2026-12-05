@@ -1,7 +1,9 @@
 //! The `cost` command. See `cost/README.md`.
 
 mod check;
+mod evals;
 mod git;
+mod money;
 mod render;
 mod summary;
 
@@ -24,7 +26,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check every project's docs/cost.toml (COST-001 to COST-009).
+    /// Check every project's docs/cost.toml (COST-001 to COST-010).
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/radar/limits.toml.
@@ -36,13 +38,21 @@ enum Command {
         /// or repeated. Without it every project is checked.
         #[arg(long, value_delimiter = ',')]
         projects: Option<Vec<String>>,
-        /// Exit with status 1 on any finding except COST-008. Without it
-        /// findings are warnings and the exit status is 0.
+        /// Exit with status 1 on any finding except COST-008 to COST-010.
+        /// Without it findings are warnings and the exit status is 0.
         #[arg(long)]
         strict: bool,
         /// The date to check against, YYYY-MM-DD. Defaults to today (UTC).
         #[arg(long)]
         today: Option<NaiveDate>,
+        /// Also append one eval result per `cost` eval in the checked
+        /// projects' evals.toml (stage ci) to this JSON Lines file, in the
+        /// eval engine's results format.
+        #[arg(long)]
+        evals_results: Option<PathBuf>,
+        /// The commit the results are for. Defaults to $GITHUB_SHA.
+        #[arg(long)]
+        commit: Option<String>,
     },
     /// Compare the working tree with the merge base of --base and print the
     /// PR's cost summary as Markdown: cost files changed, services, usage,
@@ -62,6 +72,33 @@ enum Command {
         /// today (UTC).
         #[arg(long)]
         today: Option<NaiveDate>,
+    },
+    /// List the [[cost]] entries whose `renews` date (the next charge) is
+    /// within --within days, soonest first, including any already passed.
+    Renewals {
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// How many days ahead to look.
+        #[arg(long, default_value_t = 60)]
+        within: i64,
+        /// The date to count from, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<NaiveDate>,
+    },
+    /// Write the financial ledger's statement for a month and the runway:
+    /// <out>/statements/<yyyy-mm>.json and <out>/runway.json. Needs the full
+    /// git history (the merged PRs split the shared costs).
+    Money {
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// The month, YYYY-MM. Defaults to this month (UTC), so far.
+        #[arg(long)]
+        month: Option<cost_model::Month>,
+        /// Where to write. The monthly statement PR uses standards/money.
+        #[arg(long, default_value = "target/money")]
+        out: PathBuf,
     },
     /// Rewrite the limit tables in standards/docs/free-tiers.md from
     /// standards/radar/limits.toml.
@@ -92,6 +129,8 @@ fn run(cli: Cli) -> Result<ExitCode> {
             projects,
             strict,
             today,
+            evals_results,
+            commit,
         } => {
             let root = find_root(root)?;
             let today = today.unwrap_or_else(|| chrono::Utc::now().date_naive());
@@ -102,8 +141,18 @@ fn run(cli: Cli) -> Result<ExitCode> {
             println!(
                 "cost check: {} finding(s) in {} project(s)",
                 report.findings.len(),
-                report.checked
+                report.projects.len()
             );
+            if let Some(path) = evals_results {
+                let ctx = evals::RunContext::from_env(commit, chrono::Utc::now());
+                let results = evals::results(&root, &report.projects, &report.findings, &ctx);
+                evals::append(&path, &results)?;
+                println!(
+                    "cost check: {} eval result(s) appended to {}",
+                    results.len(),
+                    path.display()
+                );
+            }
             let fails = report.findings.iter().any(|f| f.code.can_fail());
             Ok(if strict && fails {
                 ExitCode::FAILURE
@@ -129,11 +178,57 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
+        Command::Renewals {
+            root,
+            within,
+            today,
+        } => {
+            let root = find_root(root)?;
+            let today = today.unwrap_or_else(|| chrono::Utc::now().date_naive());
+            let projects = check::parsed_projects(&root)?;
+            let due = cost_model::renewals(&projects, today, within);
+            print!("{}", cost_model::render_renewals(&due, today, within));
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Money { root, month, out } => {
+            let root = find_root(root)?;
+            let month = match month {
+                Some(month) => month,
+                None => this_month()?,
+            };
+            let out = if out.is_absolute() {
+                out
+            } else {
+                root.join(out)
+            };
+            let written = money::money(&root, month, &out)?;
+            if let Some(path) = &written.statement {
+                println!("cost money: wrote {}", path.display());
+            }
+            let r = &written.status;
+            println!(
+                "cost money: wrote {}: {} after {}, net {} cents (bank {}, owed to Jim {}), burn {} cents a month",
+                written.runway.display(),
+                serde_json::to_string(&r.status)?.trim_matches('"'),
+                r.month,
+                r.position.net_cents,
+                r.position.bank_cents,
+                r.position.owed_to_jim_cents,
+                r.burn_cents
+            );
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Render { root, check } => {
             let root = find_root(root)?;
             render::render(&root, check)
         }
     }
+}
+
+fn this_month() -> Result<cost_model::Month> {
+    let today = chrono::Utc::now().date_naive();
+    cost_model::Month::new(today.year(), today.month())
+        .ok_or_else(|| anyhow::anyhow!("today's month is out of range"))
 }
 
 fn find_root(root: Option<PathBuf>) -> Result<PathBuf> {

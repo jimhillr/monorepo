@@ -11,6 +11,23 @@ Complete exactly one issue in this repo. Read `AGENTS.md` at the repo root first
 
 ## 1. Find one issue
 
+Run the pick first; it applies every rule below and prints the issue's
+text and its epic notes, so you don't need to read the issue list or the
+READMEs yourself:
+
+```bash
+cargo run --quiet --manifest-path chores/Cargo.toml -- next-task
+```
+
+Add `--project <name>` when your thread is scoped to a project, and
+`--skip <path>` for an issue an open PR already handles. A coordinator
+starting several threads runs it once with `--count <n> --exclude
+<projects or epic:names other threads have> --working <one project per working thread>` to get one
+issue per project.
+Your judgment is only whether the pick is really workable now (a phase
+that needs something first, a human task it waits on); if not, run it
+again with `--skip`. The rules it applies, for reference:
+
 Be eager: take the first issue that qualifies under these rules.
 
 1. An issue is a file in an `issues/` folder (one file per issue, format in
@@ -19,7 +36,9 @@ Be eager: take the first issue that qualifies under these rules.
 2. Skip anything tagged `agent-ignore`, and never take work from
    `issues/human/`: those tasks need a person. If an issue turns out to need
    one (a dashboard, a secret, a sign-off), add a file to `issues/human/` for
-   that part.
+   that part, saying why it can't be automated and linking its runbook in
+   `standards/docs/runbooks/`, which you write in the same PR (the format
+   is under "Human issues" in `standards/docs/issue-management.md`).
 3. Never work in a project listed under `# On Hold Projects` in the root
    `issues/README.md`.
 4. Search in this order and stop at the first hit:
@@ -32,7 +51,16 @@ Be eager: take the first issue that qualifies under these rules.
    4. `TODO`/`FIX` comments anywhere in the code.
    Read the folder's `README.md` too: it has the epic's notes and what a
    phase needs first.
-5. If nothing qualifies, investigate the codebase, record a few real issues as
+5. **Product share (Jim, 2026-11-28).** "At least 50% of all of my claude
+   credits are being used on product work." When the threads working now
+   (`--working`) and the PRs merged on `main` in the last week put
+   products under half, take the first product issue in the order above
+   instead of the first issue. Tiers are decision 0019's; both platform
+   tiers and the root `issues/` count as platform. It is soft: with no
+   product issue left, take the platform one, and a thread scoped with
+   `--project` skips it. The rule is under "Product share" in decision
+   0013.
+6. If nothing qualifies, investigate the codebase, record a few real issues as
    issue files in the right `issues/` folder, and open a PR with just those.
 
 ## 2. Set up
@@ -43,7 +71,8 @@ of `AGENTS.md`, from the repo root and again inside the project you will change.
 ## 3. Do the work
 
 - If the issue is too big for one PR, break it into smaller issues instead:
-  one issue file each (tagged `[agent-generated]`, sharing an `epic` and an
+  one issue file each, written with the `write-issue` skill (tagged
+  `[agent-generated]`, sharing an `epic` and an
   `order` when they are phases of one piece of work), delete the original
   issue's file, and open a PR with only that change.
 - Otherwise, use test-driven development:
@@ -56,7 +85,7 @@ of `AGENTS.md`, from the repo root and again inside the project you will change.
   5. Delete the issue's file (or remove the `TODO`/`FIX` comment) in the same
      PR.
 - Out-of-scope improvements you spot: add an issue file tagged
-  `[agent-generated]`, or leave a `TODO (agent-generated): ...` comment next
+  `[agent-generated]` (the `write-issue` skill), or leave a `TODO (agent-generated): ...` comment next
   to the code, instead of fixing them.
 - If you learned something that would help the next agent, add it to
   `AGENTS.md` or the relevant skill rather than a tool-specific file.

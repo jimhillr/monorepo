@@ -1,6 +1,38 @@
-# Cloudflare Pages configuration for pane deployment
+# pane's Cloudflare Worker (README.md). Free plan only: no usage_model, no
+# [limits], no logpush (standards/docs/free-tiers.md, FT-005).
 
 name = "jimhillr-pane"
-compatibility_date = "2024-12-20"
-# `mise run release` in ../web runs dx bundle --out-dir dist, which puts the site in dist/public.
-pages_build_output_dir = "../web/dist/public"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+# Keep runtime vars managed outside wrangler.toml (ACCESS_TEAM, ACCESS_AUD,
+# and optional ACCESS_ALLOWED_EMAILS, configured via `infra` IaC) instead of
+# wiping them on deploy.
+keep_vars = true
+
+[build]
+command = "worker-build --release"
+
+# The Dioxus build, made by `mise run release` in ../web. Static asset
+# requests are free and unlimited; only /api/* runs the Worker and counts
+# against the free plan's 100,000 requests a day.
+[assets]
+directory = "../web/dist/public"
+binding = "ASSETS"
+# Dioxus routes such as /projects/pane are client side: serve index.html.
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Workers Logs, inside the free plan's daily log allowance.
+[observability]
+enabled = true
+
+# Cloudflare Access verification vars (managed via `infra` IaC, preserved
+# across deploys by keep_vars = true):
+# - ACCESS_TEAM: Zero Trust team subdomain, used for issuer
+#   https://<ACCESS_TEAM>.cloudflareaccess.com and JWKS certs lookup.
+# - ACCESS_AUD: Cloudflare Access Application Audience (AUD) tag for
+#   jimhillr-pane.
+# - ACCESS_ALLOWED_EMAILS (optional): comma-separated allowlist of emails
+#   (case-insensitive) for defense-in-depth on top of the Access policy.

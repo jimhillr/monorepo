@@ -18,6 +18,36 @@ Both live in the project's top-level directory (the one with its
 `mise.toml`), so `cookbook/docs/requirements.md` covers `cookbook/web` and
 `cookbook/cloudflare` too.
 
+## Continuous improvement
+
+Evals are an ongoing process, not a project with an end (Jim,
+2026-11-27): "The evals should always be green and a system of feedback to
+our todo process should be the way in which individual projects improve
+their eval coverage."
+
+- **Green is the normal state.** A requirement that is not met or at risk
+  is a bug in the product or in its evals, and gets a `FIX` (product) or
+  `TODO` (eval) issue file in its project's `issues/`. A `must` that stays
+  unknown (no production result) gets a `TODO` to add a production eval.
+- **The loop files the work.** Eval triage reads `verdicts.json` and files
+  those issues; agents work them like any other issue. Nothing is left for
+  someone to notice.
+- **Coverage grows through issues.** Every project that ships something has
+  requirements and evals. Each project's eval coverage (how many of its
+  requirements are green on production evidence) is measured and shown as
+  a badge ([eval coverage](#eval-coverage)), and a gap becomes an issue,
+  the same way code coverage works
+  ([testing.md](testing.md#code-coverage)).
+- **Work includes its evals.** A change that adds or alters what a project
+  promises adds or updates the eval that checks it in the same PR.
+- **Production evals check content.** An `http` eval of a page or data file
+  checks what the response says (`body_contains`), not only that it
+  answered: a single-page app answers every path.
+
+The phases in the [plan](./plans/2026-11-eval-engine.md) are the order the
+engine's *capabilities* arrive (metrics, chaos, ratings, in-app feedback,
+judge); the improvement loop above runs all the time, from today.
+
 ## Requirements
 
 ### Format
@@ -126,13 +156,14 @@ Each kind adds its own fields. The engine doesn't run `cargo`, `playwright`,
 | --- | --- | --- | --- |
 | `cargo` | `cargo test` results | `filter` (optional, defaults to the requirement ID in snake case, `cook_001`) | Test function name starts with the snake-case ID: `fn cook_001_body_text_is_16px()` |
 | `playwright` | Playwright JSON reporter results | `grep` (optional, defaults to `@req:<ID>`) | `@req:COOK-001` in the test title, alongside tags such as `@smoke` |
-| `trycmd` | CLI transcript tests | `glob` (optional, defaults to `tests/cmd/<ID>-*.toml`) | Case file named `tests/cmd/COOK-001-<what>.toml` |
+| `trycmd` | CLI transcript tests, from the `Testing <case> ... ok` lines trycmd prints inside the saved `cargo test` output | `glob` (optional, defaults to `tests/cmd/<ID>-*.toml`; `*` matches within one path segment) | Case file named `tests/cmd/COOK-001-<what>.toml` |
 | `script` | A Bevy scripted run | `script`, `check` | A named check in the script file |
-| `http` | One request | `url` (or `path`, joined to `DEPLOY_URL`), `method` (default `GET`), `status` (default 200), optional `header` (`"name: value"`) and `body_contains` | Declared inline |
+| `http` | One request | `url` (or `path`, joined to `DEPLOY_URL`), `method` (default `GET`; a `HEAD` reply's body is never read, so pair it with `status` or `header`, not `body_contains`), `status` (default 200), optional `header` (`"name: value"`: the value contains it, ignoring case), `body_contains`, `asset_contains` (see [Checking a live page](#checking-a-live-page)) and `max_ms` (the slowest acceptable response, body included) | Declared inline |
 | `metric` | A query against observability data | `source` (`web-analytics`, `analytics-engine`, `posthog`, `github`), `metric`, `min` and/or `max`, `window` (`1h`, `7d`, ...) | Declared inline |
 | `fault` | A Playwright test run with a fault injected | `fault` (a name from the plan's fault catalogue), `grep` | `@req:<ID>` in the test title |
 | `judge` | An agent grades the live product | `rubric`: what passes and what fails, in plain words | Declared inline |
 | `human-check` | Jim checks a setting made by hand | `setting`: an `id` in `standards/settings.toml` (see [Human checks](#human-checks)) | Declared inline, `stages = ["human"]` |
+| `cost` | The project's cost analysis holds (see [Cost evals](#cost-evals)) | None | Declared inline, stages `ci` and/or `observe` only |
 
 A `human` eval (Jim's rating in pane) exists implicitly for every
 requirement and is never listed. Only `human-check` evals list the `human`
@@ -152,12 +183,36 @@ stage.
 `cd`, `chaos` and `observe` are the **production stages**. Every `must`
 requirement needs at least one eval in a production stage.
 
+### Cost evals
+
+A `cost` eval ties a requirement such as `COOK-010: Cookbook runs at $0 a
+month` to the project's `docs/cost.toml` ([cost.md](cost.md)), so a cost
+regression shows in the same verdicts as any other broken promise:
+
+```toml
+[[eval]]
+id = "runs-free"
+requirement = "COOK-010"
+stages = ["ci", "observe"]
+kind = "cost"
+```
+
+- **`ci`:** `cost check` writes the result itself (`cost check
+  --evals-results <file>`), so the cost rules run once. In CI, `evals.sh
+  run` calls it from the top-level project's own job. The eval fails when
+  `cost check` finds anything `--strict` would fail on (COST-001 to
+  COST-007) in the project's own files; the warning-only codes (COST-008 to
+  COST-010) are listed in the note but pass, and account-wide findings
+  belong to no one project.
+- **`observe`:** the weekly actuals compared with the file's expected
+  usage. Not collected yet (cost check phase 4).
+
 ## Checks
 
 `evals check` (the `evals` project, `cargo run -p evals_cli -- check` in
 `evals/`) checks every top-level project with an `evals.toml` or
 `docs/requirements.md`. `mise run //:audit` runs it through
-`standards/scripts/evals-check.sh` once any project has one of those files
+`chores evals-check` once any project has one of those files
 (so it builds nothing before then), and so do the git hooks and PR CI.
 Until Phase 4 of the plan the findings are warnings and never fail the
 audit (`--strict` makes the command itself fail); then EVL-004 becomes an
@@ -169,6 +224,8 @@ error, and the rest follow once every shipping project has its files.
 | EVL-002 | Two requirements or two evals in a project share an ID. |
 | EVL-003 | A `cargo`, `playwright` or `trycmd` eval matches no test in the project. |
 | EVL-004 | A `must` requirement has no eval in a production stage. |
+| EVL-005 | A `playwright.config.ts` (or `.js`) anywhere in the repo doesn't add `jimhillr-evals` to its browsers' user agent. |
+| EVL-006 | An `http` eval `GET`s a `path`, expects a 2xx and checks no content (no `body_contains` or `asset_contains`). |
 
 For EVL-003 a test matches when a Rust `fn` name in the project starts with
 the eval's `filter`, a `.ts` or `.js` file contains its `grep`, or a file
@@ -187,7 +244,8 @@ to `main` and nightly CI), through the shared tasks and
 `standards/scripts/evals.sh`:
 
 1. The `ci` task saves what the tests print: `cargo test` output to
-   `target/evals-reports/cargo-test.log` (`evals.sh report cargo-test ...`),
+   `target/evals-reports/cargo-test.log` (`evals.sh report cargo-test ...`;
+   it holds the trycmd case lines too),
    and in Dioxus web apps Playwright's JSON report to
    `target/evals-reports/playwright.json` (the `e2e` task adds
    `--reporter=list,json`). `target/` is ignored by git.
@@ -196,7 +254,9 @@ to `main` and nightly CI), through the shared tasks and
    `$EVALS_RESULTS`. A project with no `evals.toml` collects nothing. A
    sub-project's job (`cookbook/web`), or a top-level project that has
    sub-projects, passes `--partial`, so it reports only the evals its own
-   tests cover; each part's job reports its share.
+   tests cover; each part's job reports its share. A build that fails
+   before its tests run fails the `cargo` and `trycmd` evals it hid
+   ("build failed: ..."), partial or not.
 3. The workflow then writes the job summary table (`evals.sh publish`) and
    uploads the results file as a 14-day `evals-results-<project>` artifact.
 4. On pushes to `main` and nightly CI (never pull requests, whose results
@@ -209,6 +269,80 @@ never fails the job itself: failing tests already fail `ci`, and a bug in
 the engine must not block a pull request. Run the same steps locally with
 `mise run ci && mise run evals && bash ../standards/scripts/evals.sh publish`
 from a project directory.
+
+## After deploy
+
+Stage `cd` runs in the same job, right after `mise run deploy` publishes a
+project that has a `DEPLOY_URL` (pushes to `main`, Nightly CD and manual
+redeploys; never pull requests, and not when `deploy-check.sh` skipped the
+deploy). The `cd evals` step first runs `evals.sh smoke`, then
+`evals.sh run` with `EVALS_STAGE=cd`:
+
+1. When the deploying project sets `SMOKE_DIR` in its `mise.toml` `[env]`
+   (cookbook/cloudflare and cahokia/cloudflare set `"../web"`), `evals.sh smoke` runs that Playwright
+   project's `@smoke` tests in desktop Chromium against `DEPLOY_URL`. Its
+   `playwright.config.ts` reads `BASE_URL`: when set, it starts no dev
+   server and records every test's video, screenshot and trace (its user
+   agent says `jimhillr-evals`, as in every Playwright run). The JSON report goes to
+   `target/evals-reports/cd/playwright.json` in the deploying project, and
+   everything is kept as the 7-day `smoke-<project>` artifact. A failing
+   smoke test only warns in this step; the evals below decide the job.
+   Tag a test `@smoke` alongside its `@req:<ID>`, and give its `playwright`
+   eval the `cd` stage.
+2. Each `http` eval of the top-level project makes its request against the
+   live site, `path` joined to `DEPLOY_URL`. Redirects are followed unless
+   the eval expects a 3xx `status`. A miss is tried again, up to 3 times 5
+   seconds apart, since a fresh deploy can take a moment to reach every
+   edge. A site that never answers fails; an eval with a `path` and no
+   `DEPLOY_URL` is an `error`. Requests send the user agent
+   `jimhillr-evals/0.1 (synthetic check)` and the header
+   `x-jimhillr-synthetic: 1`, so analytics and the `telemetry` Worker skip
+   them. Playwright runs (CI, smoke and UAT) add `jimhillr-evals` to every
+   browser's user agent through the `synthetic()` helper in each
+   `playwright.config.ts` (EVL-005); a browser can't add the header to a
+   beacon, so the user agent is what marks it.
+3. Report kinds (`cargo`, `trycmd`, `playwright`) read only
+   `target/evals-reports/cd/`, where the smoke run against production
+   writes its report, never the `ci` task's reports.
+4. A failed eval of a `must` requirement fails the job (`evals run
+   --fail-on-must`), so a broken deploy shows red on main. The site is
+   already live by then: roll back by running **Push Main CI/CD** by hand
+   with the project and a good ref ([mise.md](mise.md)). An `error`, or a
+   bug in the engine (exit status 2), only warns.
+5. The results go in the job summary and a 14-day
+   `evals-results-cd-<project>` artifact, and `store-evals` commits them to
+   the `evals-results` branch with the `ci` ones (Nightly CD stores only its
+   `cd` results, since Nightly CI stores that night's `ci` ones).
+
+Run the same checks by hand from a deploying project's directory:
+`mise run smoke`, then
+`EVALS_STAGE=cd DEPLOY_URL=https://jimhillr-cookbook.pages.dev bash ../../standards/scripts/evals.sh run`.
+Outside CI, `evals.sh smoke` skips with a note when it can't install Playwright's
+browser (a cloud sandbox), and cloud sandboxes can't reach `*.pages.dev`.
+
+### Checking a live page
+
+cookbook, cahokia and pane are client-rendered Dioxus apps on Cloudflare
+Pages. Their release has no `404.html`, so Pages serves the same
+`index.html` shell, with status 200, for every path, `/recipe/1` and
+`/no-such-page` alike. An `http` eval that only checks the status of a page
+path proves nothing about that page, which is why EVL-006 warns about one.
+Check content instead, in one of three ways:
+
+- **A data file the page reads**, with `body_contains`: pane's
+  `/data/snapshot.json`, bear_down's `/rooting.json`.
+- **The bundle the shell ships**, with `asset_contains`: the eval fetches the
+  page, then every same-origin `<script src>`, stylesheet, `preload` and
+  `modulepreload` it names, and the absolute `.wasm` paths those scripts
+  load (the hashed `web_bg-<hash>.wasm` from `dx bundle`). Each must answer
+  200, and one must contain the text. Content compiled into the app (a
+  recipe title, a sample person, the Auth0 tenant) is in the wasm as plain
+  text, so this catches a deploy whose bundle is missing, stale or broken.
+- **A server-rendered page**, with `body_contains` on the page itself.
+
+Neither proves the page renders in a browser: that is the Playwright smoke
+run against production (step 1 of "After deploy"), which cookbook and
+cahokia have.
 
 ## Human checks
 
@@ -317,13 +451,15 @@ on the long-lived `evals-results` branch, which shares no history with
 results/<project>/<yyyy-mm>.jsonl       one line per result, appended
 results/<project>/archive/<yyyy>.jsonl.gz  months older than 12
 verdicts.json                           every active requirement's verdict
+badge.svg                               the repo's eval coverage badge
+badges/<project>.svg                    each project's eval coverage badge
 ```
 
 `standards/scripts/evals.sh store <results.jsonl...>` (the
 `evals-store.yml` job) checks the branch out in a worktree, appends the results
 (`evals store`), moves months older than 12 into their year's archive,
-rewrites `verdicts.json` from the requirements, evals and human-check
-answers on `main`, and pushes one commit, `evals: <stage> <projects> run
+rewrites `verdicts.json` and the eval coverage badges from the
+requirements, evals and human-check answers on `main`, and pushes one commit, `evals: <stage> <projects> run
 <id>`, retrying up to five times when another run pushed first. Its first
 run creates the branch.
 
@@ -333,8 +469,10 @@ rules are in the plan's
 [Results](./plans/2026-11-eval-engine.md#results) and
 [Verdicts](./plans/2026-11-eval-engine.md#verdicts) sections, plus the
 human-check rules above. `verdicts.json` lists each project's requirements
-with their verdict and reasons, and its coverage: how many active `must`
-requirements it has and how many have an eval in a production stage.
+with their verdict and reasons, how many active `must` requirements it
+has and how many have a stored result from a production stage (an eval
+planned for `cd` that has never run doesn't count), and its [eval
+coverage](#eval-coverage); the file's top-level `coverage` is the repo's.
 
 To see the current verdicts, run
 `bash standards/scripts/evals.sh verdicts` from the repo (it fetches the
@@ -342,13 +480,111 @@ branch), with `--project <p>` for one project or `--json` for the same
 shape as `verdicts.json`:
 
 ```text
-cookbook: 4 met, 1 at risk, 0 not met, 4 unknown (3 of 3 musts evaluated in production)
+cookbook: 4 met, 1 at risk, 0 not met, 4 unknown (3 of 3 musts evaluated in production; eval coverage 44%, musts 100%)
   COOK-001 met      There is a recipe for every day of the year (must)
   COOK-004 at-risk  The cookbook is easy to use on a phone (should): mobile-layout is failing in ci
+homer: no requirements yet (eval coverage 0%, warning)
+eval coverage: 22%, musts 100% over 2 projects (1 with requirements); 50% of musts met per project on average, warning below 80% (warning)
 ```
+
+### Eval coverage
+
+Eval coverage says how much of what a project promises is green on
+production evidence (Jim, 2026-11-27: "Maybe we introduce an eval coverage
+metric / badge"). It is the measure the [continuous
+improvement](#continuous-improvement) loop grows, the way code coverage is
+for tests.
+
+- **A project's coverage** is the share of its active requirements whose
+  verdict is met, with its `must` requirements shown separately: `44%,
+  musts 100%`. A met verdict already needs a fresh production-stage
+  result, so a requirement checked only in `ci`, or with no eval, doesn't
+  count. Every top-level project (a folder with a `mise.toml`) is listed,
+  and one with no `docs/requirements.md` shows `0%, no requirements`.
+- **The repo's coverage** is the mean of the projects' coverage, so a
+  project with no requirements pulls it down instead of being left out,
+  with the musts met over all musts beside it.
+- **The warning** goes by the musts: a project with under `coverage_warn`
+  percent (80, in `evals/verdicts.toml`) of its musts met, or of every
+  requirement when it has no musts, is a warning, and so is the repo when
+  the mean of those figures over every project is under it. It is a
+  warning, never a failure, like code coverage under 80% (COV-001).
+- **Badges.** `evals store` writes `badge.svg` (the repo) and
+  `badges/<project>.svg` on the `evals-results` branch on every store run
+  (each push to `main` and nightly). They are green from `coverage_warn`,
+  yellow from three quarters of it and red below. The repo badge is in the
+  "Repo health" table of the root README
+  ([repo-health.md](./repo-health.md)), and each project's README has its
+  own under its title:
+
+  ```markdown
+  [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/<project>.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
+  ```
+
+  A new project adds that line to its README when it is created.
+- **A gap is an issue.** A project under the warning level gets `TODO`
+  issues to write requirements or add production evals, and a requirement
+  that isn't met gets a `FIX`, as in [continuous
+  improvement](#continuous-improvement).
 
 The `evals-results` branch is never merged into `main` and must never be
 deleted, by `all-delete-branches.yml` or by hand.
+
+## Triage
+
+Green is the normal state, so a requirement that isn't green becomes an
+issue file, and the normal agent loop works it. A free GitHub workflow
+files them, not a Claude session, so a quiet day costs nothing (Jim,
+2026-11-27, decision 1 of the
+[executive review](../../docs/reviews/2026-11-27-evals/review.md)).
+
+`evals-triage.yml` runs daily at 4:30 AM Pacific, after Nightly CI and
+Nightly CD have stored their results, and runs
+`bash standards/scripts/evals.sh triage`. That computes every verdict
+again from the `evals-results` branch and `main` (`evals triage`) and, in a
+worktree of `main`, writes one issue file in `<project>/issues/` for each
+requirement that needs work and that no open issue file names (any
+`issues/` folder in the project, or the root `issues/`, by its ID):
+
+| Verdict | Issue | File |
+| --- | --- | --- |
+| Not met, or at risk because it failed in a production stage (or Jim said so) | `fix`, priority | `eval-<id>-failing.md`: the failing evals, their evidence links and the last commit they passed at, for a rollback |
+| At risk for any other reason: an eval errors, is flaky, fails in `ci`, or has gone stale | `todo` (priority for a `must`, else backlog) | `eval-<id>-eval-at-risk.md`: fix the eval, not the product |
+| Unknown, for a `must` (no production evidence) | `todo`, priority | `eval-<id>-unproven.md`: add or run a production-stage eval |
+
+A `should` or `could` that is only unknown gets nothing, and neither does a
+requirement whose only problem is a human check Jim hasn't done: that is
+his, through the human-checks digest. It writes at most 10 files a run
+(`--limit`); the next run files the rest.
+
+When it wrote any, it commits them as `github-actions[bot]` and
+force-pushes that one commit to the `evals-triage` branch (its only push,
+SEC-007), and the next PR triage run opens a draft pull request from it, so
+PR CI runs as usual and Jim reviews it like any agent PR. While that pull
+request is open, triage files nothing new; once it merges, the issues are
+open and the next run skips them. On a day with nothing to file it pushes
+nothing, and deletes a leftover `evals-triage` branch. Run it by hand with
+the workflow's **dry run** input, or locally with
+`bash standards/scripts/evals.sh triage --dry-run`, to see what it would
+file.
+
+The `eval-triage` skill is for the judgment calls the
+workflow can't make (a disputed eval, rollback advice); it is not a daily
+task.
+
+## Fire drill
+
+The **evals fire drill** workflow (`evals-fire-drill.yml`, run by hand with a
+project and an `http` eval, default cookbook `recipe-page-live`) proves the
+loop still catches a failure. `evals drill --dir <evals-results checkout>`
+points the eval at text the live page doesn't have, runs it against the
+site, adds the failure (in memory only) to the stored results, and checks
+the requirement turns red (amber for a `should`), that triage would file it
+(a dry run of `evals triage`), and that after the real eval passes the
+verdict is back where it started. It only reads: production gets the GET
+requests a `cd` run makes, and nothing is written or pushed. Run it after
+changing the verdict rules, `evals store` or triage. The first drill's retro
+is [evals/docs/fire-drill-2026-11-27.md](../../evals/docs/fire-drill-2026-11-27.md).
 
 ## Project prefixes
 

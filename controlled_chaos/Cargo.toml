@@ -19,6 +19,8 @@ unsafe_code = "deny"
 [dependencies]
 bevy = "0.14.2"
 rand = { version = "0.8", features = ["small_rng"] }
+# The design system's colours as constants (gamey theme).
+design_system_palette = { path = "../design_system/palette" }
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]
@@ -55,6 +57,11 @@ orientation = "landscape"
 getrandom = { version = "0.2", features = ["js"] }
 getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
 uuid = { version = "1", features = ["js"] }
+# localStorage for the saved display settings, the prefers-contrast query,
+# and sendBeacon for the gameplay events (src/telemetry.rs).
+web-sys = { version = "0.3", features = ["Window", "Storage", "MediaQueryList", "Navigator", "EventTarget"] }
+# The pagehide handler that sends the `quit` event.
+wasm-bindgen = "0.2"
 
 # The web build: Cloudflare Pages serves files up to 25 MiB, so optimise for
 # size. Used by `mise run release:web`.

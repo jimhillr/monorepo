@@ -1,5 +1,8 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
+#
+# A `playwright` eval in stage cd reads the `@smoke` tests that the `smoke`
+# task of cookbook/cloudflare runs against the live site after each deploy.
 
 prefix = "COOK"
 
@@ -23,7 +26,7 @@ description = "Every date maps to a recipe day, including leap years."
 [[eval]]
 id = "recipe-pages"
 requirement = "COOK-001"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 
 [[eval]]
@@ -32,6 +35,8 @@ requirement = "COOK-001"
 stages = ["cd"]
 kind = "http"
 path = "/recipe/1"
+asset_contains = "New Year's Day Celebration Pancakes"
+description = "The app shell loads, and the bundle it ships has day 1's recipe."
 
 # COOK-002: Every week has a meal plan with a shopping list
 
@@ -52,7 +57,7 @@ filter = "test_get_week_shopping_list"
 [[eval]]
 id = "plan-pages"
 requirement = "COOK-002"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 
 [[eval]]
@@ -61,10 +66,24 @@ requirement = "COOK-002"
 stages = ["cd"]
 kind = "http"
 path = "/plan/1"
+asset_contains = "Week 1 Plan"
+description = "The app shell loads, and the bundle it ships has week 1's plan."
 
 # COOK-003: The shopping list adds up
-# No eval yet: the existing shopping list tests check sorting and
-# de-duplication only. The issue that fixes the sums adds one.
+
+[[eval]]
+id = "shopping-list-sums"
+requirement = "COOK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_get_week_shopping_list_adds_up"
+description = "Week 48's oil, garlic and grains are summed and staples kept apart."
+
+[[eval]]
+id = "shopping-list-page"
+requirement = "COOK-003"
+stages = ["ci"]
+kind = "playwright"
 
 # COOK-004: The cookbook is easy to use on a phone
 
@@ -87,10 +106,26 @@ kind = "playwright"
 [[eval]]
 id = "header-and-home-links"
 requirement = "COOK-006"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 
+[[eval]]
+id = "recipe-day-links"
+requirement = "COOK-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_adjacent_recipe_days"
+description = "Previous / next day links wrap round the year."
+
 # COOK-007: The recipes are real and varied
+
+[[eval]]
+id = "duplicate-titles-ratchet"
+requirement = "COOK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_duplicate_recipe_titles_do_not_increase"
+description = "Duplicate recipe titles in content/ do not exceed the shrinking ratchet baseline."
 
 [[eval]]
 id = "recipes-read-as-real"
@@ -103,4 +138,31 @@ ingredients and steps match its title and could be cooked as written, and
 the ten span several meal types and cuisines. Fail on repeated titles,
 template phrasing, or steps that don't use the listed ingredients."""
 
-# COOK-008 and COOK-009 have no evals until the features exist.
+# COOK-008: Each week has a theme and lists its staples
+
+[[eval]]
+id = "plans-have-theme-and-staples"
+requirement = "COOK-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_every_plan_file_has_a_theme"
+description = "Every weekly plan file in content/ parses with a Theme and Staples list."
+
+[[eval]]
+id = "plan-theme-and-staples-page"
+requirement = "COOK-008"
+stages = ["ci"]
+kind = "playwright"
+description = "The plan page shows the week's theme and kitchen staples above the shopping list."
+
+# COOK-009 has no evals until the feature exists.
+
+# COOK-010: Every recipe says how close it is to the book
+
+[[eval]]
+id = "recipe-status-stated"
+requirement = "COOK-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_every_recipe_file_states_a_known_status"
+description = "Every recipe file in content/ has a known Status line."

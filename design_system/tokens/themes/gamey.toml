@@ -11,7 +11,8 @@ description = "Retro console, chunky: a small fixed palette of flat colours, a p
 ratio = 1.25
 
 [fonts]
-# Press Start 2P (SIL Open Font License), self-hosted from design_system/fonts/.
+# Press Start 2P (SIL Open Font License), self-hosted from
+# design_system/dioxus/assets/design-system-fonts/.
 heading = "'Press Start 2P', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 body = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 
@@ -64,6 +65,9 @@ danger = "#be2420"
 on-danger = "#ffffff"
 info = "#0964ac"
 on-info = "#ffffff"
+accent-soft = "surface"
+hero = "surface-raised"
+on-hero = "text"
 data-1 = "#bb352d"
 data-2 = "#054c85"
 data-3 = "#016117"
@@ -94,6 +98,9 @@ danger = "#fe6a5c"
 on-danger = "bg"
 info = "#459ef2"
 on-info = "bg"
+accent-soft = "surface"
+hero = "surface-raised"
+on-hero = "text"
 data-1 = "#db5347"
 data-2 = "#0191f7"
 data-3 = "#49c455"

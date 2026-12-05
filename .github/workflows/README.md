@@ -1,5 +1,14 @@
 # GitHub Actions Workflows
 
+## Repo health badges
+
+Every workflow that runs on `main` by itself (a push to `main` or a
+schedule) has a status badge in the "Repo health" table of the root
+README, and PR triage checks them three times a day
+([standards/docs/repo-health.md](../../standards/docs/repo-health.md)).
+A new workflow like that adds its badge in the same PR;
+`jimhillr/workflow_tests/tests/readme_badges_tests.rs` fails otherwise.
+
 ## CI/CD with mise
 
 Every project is a directory with a `mise.toml` that includes one shared task
@@ -36,6 +45,26 @@ only, and its only push is to `evals-results` (SEC-007). It never fails the
 run. It is a separate workflow because a reusable workflow whose job asks
 for write fails to start when a caller (pull requests) grants only read.
 
+### evals-triage.yml
+
+Daily at 4:30 AM Pacific, after Nightly CI and Nightly CD. Runs
+`standards/scripts/evals.sh triage`, which writes a `FIX` or `TODO` issue
+file for each requirement that is not green and has no open issue, and
+force-pushes them as one commit to the `evals-triage` branch; PR triage
+opens the pull request from it (a PR opened with the workflow's own token
+would run no CI). Its only pushes are to `evals-triage` (SEC-007). Nothing
+is pushed on a quiet day. See
+[standards/docs/evals.md](../../standards/docs/evals.md#triage).
+
+### evals-fire-drill.yml
+
+Run by hand (and on pull requests that change the drill): breaks one
+production `http` eval on purpose against the live site and checks the
+requirement turns red, that triage would file it, and that it turns green
+again (`evals drill`), with results kept in memory. Read-only; it never
+pushes. See "Fire drill" in
+[standards/docs/evals.md](../../standards/docs/evals.md#fire-drill).
+
 ### pull-request-ci.yml
 
 Runs on every pull request against the projects it changes. Never deploys.
@@ -61,6 +90,36 @@ and passes only when every project passed and no secret was found. It is the one
 require, so GitHub auto-merge waits for green CI (see the Auto-merge section
 of `standards/docs/pull-requests.md`). Rename it only together with that
 ruleset.
+
+### pull-request-summary.yml
+
+Runs when a pull request is opened, edited, reopened, pushed to or marked ready, and
+warns (PR-001, `mise run //:pr-summary`, `standards/scripts/pr-summary-check.sh`)
+when its description is missing a section (Attention, What changed, Why,
+Cost changes, Risk changes, Details), has an unknown attention tag, has a
+summary over its word limit, or changes a plan or decision (from the merge
+commit's diff, so it checks out two commits) without the Now, 5x and 100x
+cost estimates ("Pull request descriptions" in
+[standards/docs/pull-requests.md](../../standards/docs/pull-requests.md)).
+Warnings only, so it never fails and CI result doesn't wait for it. It runs
+on edits, so fixing the description clears the warning without re-running
+project CI.
+
+### pull-request-human-review.yml
+
+The **`human-review` label** (PR-004, Jim, 2026-11-27). Runs when a pull
+request is opened, edited, pushed to, labelled or reviewed. A PR with a red
+attention tag (`must-requirement-changed`) or a cost change, from its diff
+(`chores badges`), its description's Attention section or the `cost` label,
+is labelled `human-review` until a human collaborator (never an `-agt`
+account, `jimhillr-reviewer`, a bot or a non-collaborator) approves its head
+commit. It is not a CI check (Jim, 2026-11-28): it posts no status, its job
+(`Human review label`) is green whenever it ran, and it clears the pending
+`Human review` status an earlier version left on a commit. The label holds
+the PR because `jimhillr-reviewer` refuses it and only a human's approval
+can then merge it. It builds `chores gate` from the base branch, so a PR
+can't change its own rules. See "Human review" in
+[standards/docs/pull-requests.md](../../standards/docs/pull-requests.md).
 
 ### push-main.yml
 
@@ -93,7 +152,7 @@ the same job, and `standards/scripts/deploy-check.sh` skips it when a newer
 commit on main changes the project, so an older run never overwrites a
 newer deploy.
 
-Tests: `monorepo/workflow_tests/tests/mise_workflow_tests.rs` and
+Tests: `jimhillr/workflow_tests/tests/mise_workflow_tests.rs` and
 `deploy_check_tests.rs`.
 
 ### nightly-downloads.yml
@@ -110,16 +169,75 @@ job gets `contents: write`. The optional `ANDROID_KEYSTORE_BASE64` and
 `ANDROID_KEYSTORE_PASSWORD` secrets sign the APK. See "Game builds" in
 `standards/docs/mise.md`.
 
-Tests: `monorepo/workflow_tests/tests/downloads_workflow_tests.rs`.
+Tests: `jimhillr/workflow_tests/tests/downloads_workflow_tests.rs`.
 
+
+## Infrastructure as code
+
+`infra-plan.yml` plans every infra stack on PRs that change `infra/`, with
+read-only credentials and no lock. `infra-apply.yml` plans on `main` in the
+`infra` environment and applies exactly that saved plan, in `infra`, or in
+`infra-credentials` after Jim's approval when it changes a credential
+(decision 0010). `infra-drift.yml` runs a refresh-only plan every Monday.
+`tofu-state-deploy.yml` deploys the OpenTofu state Worker (`tofu_state`,
+decision 0009) in `infra`. `infra-mint.yml`, run by hand in
+`infra-credentials`, mints every other infra secret straight into GitHub
+secrets from the bootstrap credentials (decision 0011). Every job that touches state on `main` shares the
+`infra` concurrency group. Details are in `infra/README.md` and
+`tofu_state/README.md`. Tests: `jimhillr/workflow_tests/tests/infra_workflows_tests.rs`
+and `tofu_state_deploy_tests.rs`.
+
+## pane-redeploy.yml (Pane redeploy)
+
+Runs when Push Main CI/CD, Nightly CI or Nightly CD finishes on `main` (and
+on `workflow_dispatch`), and deploys `pane/cloudflare` from the latest
+`main` through `mise-projects.yml`. Those runs store their eval results on
+the `evals-results` branch after their own jobs, so this redeploy is what
+puts the new verdicts and runs on each Project page's Requirements section
+(pane's snapshot reads the branch at build time). A newer run cancels a
+pending redeploy (`pane-redeploy` concurrency group). Tests:
+`jimhillr/workflow_tests/tests/pane_redeploy_workflow_tests.rs`.
 
 ## pull-request-review-decks.yml (Review decks)
 
 Runs on pull requests that touch `docs/reviews/` (and on `workflow_dispatch`).
-Builds every review deck to HTML and PDF with the Marp CLI through
-`standards/scripts/review-decks.sh` (also `mise run //:review-decks`) and
-uploads them as the `review-decks` artifact. See
+First records the narrated demo videos of the decks the pull request changes
+(or of the deck folders in the `demos` input when run by hand) with
+`docs/reviews/demo-recorder`, then builds every review deck to HTML and PDF
+with the Marp CLI through `standards/scripts/review-decks.sh` (also
+`mise run //:review-decks`) and uploads them, videos included, as the
+`review-decks` artifact. See
 [docs/reviews/README.md](../../docs/reviews/README.md).
+
+## nightly-coverage.yml
+
+**Nightly coverage** runs at 3:30 AM Pacific and by hand: one job per
+top-level Rust project (`standards/scripts/coverage.sh projects`) runs
+`mise run ci:deps` and then `coverage.sh run`, which runs the project's
+tests under cargo-llvm-cov and writes its line coverage. A last **store**
+job, the only one with `contents: write`, commits every result to the
+`coverage-results` data branch with `coverage.sh store`, including the
+README's coverage badge (COV-001 in
+[standards/docs/testing.md](../../standards/docs/testing.md#code-coverage)).
+No Rust cache, so the Actions cache budget is untouched.
+
+Tests: `jimhillr/workflow_tests/tests/coverage_workflow_tests.rs` and
+`standards/tests/coverage.test.sh`.
+
+## telemetry-feedback-export.yml
+
+**Telemetry Feedback Export** runs Tuesdays at 6 AM Pacific (after Monday
+Night Football) and by hand. One job, the only one with `contents: write`,
+reads the last 8 days of bear_down's `feedback` and `exposure` events from
+the telemetry Worker's Analytics Engine dataset (`standards/scripts/feedback.sh
+query`, with `CLOUDFLARE_API_TOKEN`, which has Account Analytics read) and
+commits them to the `feedback-data` data branch with `feedback.sh store`:
+`bear_down/<season>-week-<nn>.jsonl` plus a Markdown summary per A/B arm
+(step 5 of [the fan feedback plan](../../bear_down/docs/plans/2026-11-fan-feedback.md)).
+Its only push is to `feedback-data` (SEC-007).
+
+Tests: `jimhillr/workflow_tests/tests/feedback_export_workflow_tests.rs` and
+`standards/tests/feedback.test.sh`.
 
 ## all-dependency-audit.yml
 
@@ -139,11 +257,17 @@ anything reaches its budget in
 [standards/docs/free-tiers.md](../../standards/docs/free-tiers.md). It only
 reads.
 
-A second job, **Secret scan (full history)**, runs gitleaks over every commit
+A **Billing check** job runs `standards/scripts/billing-check.sh all` in
+the `infra` environment, from `main` only: read-only billing credentials
+show that Cloudflare, GitHub and PostHog still have no payment method, paid
+plan or charge (see "Billing checks" in
+[free-tiers.md](../../standards/docs/free-tiers.md#billing-checks)).
+
+A further job, **Secret scan (full history)**, runs gitleaks over every commit
 (`standards/scripts/secrets-check.sh history`), so a new rule catches an old
 commit within a week.
 
-Tests: `monorepo/workflow_tests/tests/free_tier_tests.rs`.
+Tests: `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
 ## all-codeql.yml
 
@@ -166,7 +290,7 @@ Default setup must stay **off** in Settings > Code security while this file
 exists: GitHub runs only one of the two. The workflow needs `contents: read`,
 `security-events: write` (to upload results) and `actions: read`.
 
-Tests: `monorepo/workflow_tests/tests/codeql_workflow_tests.rs`.
+Tests: `jimhillr/workflow_tests/tests/codeql_workflow_tests.rs`.
 
 ## all-delete-branches.yml
 
@@ -175,12 +299,60 @@ Deletes remote branches without needing a local clone. Run it manually from the 
 - `branches`: branch names separated by spaces or newlines.
 - `dry_run`: defaults to `true`, which only reports what would be deleted. Set it to `false` to delete.
 
-The workflow never deletes the default branch and skips any branch that is the head of an open pull request. Branches that no longer exist are reported as not found. The run summary lists how many branches were deleted, skipped, missing, or failed.
+The workflow never deletes the default branch or `evals-results`, and skips any branch that is the head of an open pull request. Branches that no longer exist are reported as not found. The run summary lists how many branches were deleted, skipped, missing, or failed.
+
+`all-retire-resources.yml` calls it (`workflow_call`, same inputs) with the branches it retires, so both use the same guards.
 
 ### Permissions
 
 - `contents: write` - To delete branch refs
 - `pull-requests: read` - To find branches with open pull requests
+
+## all-retire-resources.yml
+
+Deletes temporary resources every Monday at 4 PM UTC, an hour after the
+resource sweep, following "Temporary resources" in
+[standards/docs/resources.md](../../standards/docs/resources.md#temporary-resources):
+
+- Pages preview deployments older than 14 days, except the newest one of each
+  branch with an open PR.
+- Pages production deployments older than 30 days, never the current one.
+- Branches whose newest PR closed more than 7 days ago, through
+  `all-delete-branches.yml`.
+
+Branches with no PR are only counted: the sweep lists them and the weekly
+digest asks Jim. The rules are `chores retire-temporary`
+(`chores/src/retire.rs`); the workflow lists what is live with `gh api` and
+the Cloudflare API, and deletes what the plan names. A scheduled run deletes;
+a manual run (Actions tab) is a dry run unless `dry_run` is set to `false`.
+Without the Cloudflare secrets it warns and checks branches only. It uses the
+existing `CLOUDFLARE_API_TOKEN` (Pages edit, which deploys already need) and
+costs a few Actions minutes a week.
+
+### Permissions
+
+- `contents: read` - Check out `chores`
+- `pull-requests: read` - List PRs to match branches and previews
+- `contents: write` (branches job only) - Passed to `all-delete-branches.yml`
+
+Tests: `jimhillr/workflow_tests/tests/retire_resources_workflow_tests.rs`
+and the unit tests in `chores/src/retire.rs`.
+
+## pull-request-closed-cleanup.yml
+
+Runs when a pull request closes, merged or not, and deletes the Actions
+caches scoped to its `refs/pull/N/merge` ref (GitHub's documented cache
+clean-up pattern). Those caches can only ever be restored by that PR, but they
+count toward the repo's 10 GB cache limit until GitHub evicts them after 7
+unused days. It never touches `main`'s caches or another PR's, and the run
+summary says how many it deleted. Phase 2 of the
+[resource cleanup plan](../../standards/docs/plans/2026-11-resource-cleanup.md).
+
+### Permissions
+
+- `actions: write` - To list and delete caches
+
+Tests: `jimhillr/workflow_tests/tests/pull_request_closed_cleanup_workflow_tests.rs`.
 
 ## pull-request-agent-skills.yml
 
@@ -191,4 +363,4 @@ the pinned `skills-ref` reference validator and also checks that
 `.claude/skills` is still a symlink to `../.agents/skills`. Can also be run
 manually via `workflow_dispatch`.
 
-Tests: `monorepo/workflow_tests/tests/agent_skills_workflow_tests.rs`.
+Tests: `jimhillr/workflow_tests/tests/agent_skills_workflow_tests.rs`.

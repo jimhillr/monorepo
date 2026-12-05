@@ -1,0 +1,71 @@
+# Resources that are live on purpose without a project file claiming them
+# ([[keep]]), and resources given up on purpose ([[retired]]).
+# Rules, field meanings and the safe deletion order: standards/docs/resources.md.
+#
+# Most resources need no entry: a wrangler.toml, threat.toml, the release
+# matrix or an open PR already claims them. Renaming or removing a resource
+# adds a [[retired]] entry for the old one in the same PR. Adding any entry
+# needs Jim's approval (the PR is labelled needs-human), and approving a
+# [[retired]] entry is the approval to delete that resource.
+#
+# Never put a secret here: names, addresses and dates only.
+#
+# Both lists are empty today. Add entries in this shape:
+#
+# [[keep]]
+# kind = "pages"
+# name = "example-landing"
+# why = "Jim's hand-made landing page, not in the repo."
+# review = "2027-05-26"
+#
+# [[retired]]
+# kind = "pages"   # pages | worker | d1 | kv | queue | cron | dns | auth0-url | branch | release
+# name = "old-name"
+# url = "https://old-name.pages.dev"
+# replaced_by = "jimhillr-new-name"
+# why = "Renamed to the jimhillr-{project} scheme."
+# retired = "2026-11-27"
+# delete_after = "2026-12-04"
+# deleted = ""
+
+# Which kinds must be defined in IaC (a wrangler.toml or an infra stack in
+# infra/out/), and which are exempt with a reason ("Infrastructure as code"
+# in standards/docs/resources.md). A wanted resource no IaC defines is an
+# `unmanaged` finding: an error for a kind in `managed`, else a warning.
+# Onboarding a kind to IaC adds it to `managed` in the same PR.
+[iac]
+managed = []
+
+[[iac.exempt]]
+kind = "branch"
+why = "Git branches are made by pushes and deleted by the retire workflow; there is nothing to define."
+review = "2027-05-28"
+
+[[iac.exempt]]
+kind = "cache"
+why = "Actions caches are made by workflow runs and expire on their own."
+review = "2027-05-28"
+
+[[iac.exempt]]
+kind = "release"
+why = "Nightly releases are made and replaced by nightly-downloads.yml, which is their definition."
+review = "2027-05-28"
+
+[[retired]]
+kind = "pages"
+name = "jimhillr-pane"
+url = "https://jimhillr-pane.pages.dev"
+replaced_by = "jimhillr-pane"
+# The Worker that replaces it has the same name, so look only for the url.
+match_name = false
+why = "pane moved from Cloudflare Pages to the Worker jimhillr-pane with static assets (pane/cloudflare), so the Pages project is retired."
+retired = "2026-11-28"
+delete_after = "2026-12-05"
+deleted = ""
+
+[[retired]]
+kind = "cron"
+name = "jimhillr-forge-merger/2-57/5 * * * *"
+why = "The merger's GitHub landing cron (MR !81) was removed by MR !86: a GitHub API squash would make a GitHub-only SHA, so GitHub landings move to the gate coordinator. The Worker's next deploy drops the trigger."
+retired = "2026-11-30"
+delete_after = "2026-12-14"

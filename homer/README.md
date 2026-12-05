@@ -1,7 +1,15 @@
 # Homer
 
+[![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/homer.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
+
 A CLI tool for looking up and evaluating house details from Zillow. Provide an address to get
 property details, or provide filtering criteria to score how well a property matches your preferences.
+
+New to homer? The [user guide](docs/user/README.md) walks through installing it,
+setting up a free RapidAPI key, and fixing common problems.
+
+homer is becoming a web app: the plan is in the [roadmap](docs/roadmap.md)
+and the [mission](docs/mission.md).
 
 ## Usage
 
@@ -22,9 +30,74 @@ homer --address "123 Main St, Seattle, WA 98101" \
 ```
 
 Homer prints the property details, a match score (how many of the criteria you
-set the property meets, such as `Match:      2 of 3 criteria met`) and each
-criterion it misses. A value Zillow doesn't report counts as not met. With no
-criteria set, it leaves the score out.
+set the property meets) and each criterion it misses:
+
+```text
+Address:    123 Main St, Seattle, WA 98101
+ZPID:       48749425
+Type:       SINGLE_FAMILY
+Price:      $750,000
+Bedrooms:   3
+Bathrooms:  2.5
+Sqft:       1850
+Year Built: 1998
+
+Match:      2 of 3 criteria met
+✗ This property does not meet all your preferences:
+  - Square footage: 1850 sqft (need at least 2000 sqft)
+```
+
+The address is the one Zillow matched, with its property id (ZPID). Zillow
+matches addresses loosely, so when the matched address differs from the one
+you typed (ignoring case, spaces and punctuation), homer adds a line with
+yours, so a different house is never mistaken for the one you searched:
+
+```text
+Address:    1230 Main St, Seattle, WA 98102
+Searched:   123 Main, Seattle, WA (Zillow matched a different address)
+```
+
+Prices print with thousands separators. A value Zillow doesn't report counts
+as not met. With no criteria set, it leaves the score out.
+
+If Zillow has no property for the address (RapidAPI answers with no property
+fields), homer stops with an error that says so, quoting RapidAPI's message
+if it sent one, rather than printing an empty report.
+
+### Print the result as JSON
+
+Add `--json` to print the property details and the evaluation as one JSON
+object on stdout instead of the text report, for scripts and evals:
+
+```bash
+homer --address "123 Main St, Seattle, WA 98101" --min-bedrooms 3 --json
+```
+
+```json
+{
+  "details": {
+    "address": "123 Main St, Seattle, WA 98101",
+    "matched_address": "123 Main St, Seattle, WA 98101",
+    "zpid": 48749425,
+    "price": 750000,
+    "bedrooms": 3,
+    "bathrooms": 2.5,
+    "living_area": 1850,
+    "year_built": 1998,
+    "home_type": "SINGLE_FAMILY",
+    "description": null,
+    "zillow_url": "https://www.zillow.com/homedetails/123-Main-St-Seattle-WA-98101/1_zpid/"
+  },
+  "meets_preferences": true,
+  "unmet_criteria": [],
+  "criteria_checked": 1,
+  "criteria_met": 1
+}
+```
+
+`address` is what you typed and `matched_address` is what Zillow matched. A
+value Zillow doesn't report is `null`. Warnings, such as a low RapidAPI
+quota, go to stderr, so stdout is always just the JSON.
 
 ## Options
 
@@ -35,9 +108,14 @@ criteria set, it leaves the score out.
 | `--quota-file` | Where homer keeps the RapidAPI quota it last saw (or set `HOMER_QUOTA_FILE`); see [Free quota](#free-quota) |
 | `--min-bedrooms` | Minimum number of bedrooms |
 | `--max-bedrooms` | Maximum number of bedrooms |
-| `--min-bathrooms` | Minimum number of bathrooms |
+| `--min-bathrooms` | Minimum number of bathrooms (a non-negative number, such as 1.5) |
 | `--max-price` | Maximum listing price |
 | `--min-sqft` | Minimum square footage |
+| `--json` | Print the details and evaluation as one JSON object instead of the text report |
+
+homer checks the preferences before it looks the address up: a
+`--min-bedrooms` above `--max-bedrooms` can never match, so homer stops with
+an error naming both flags and spends no RapidAPI request.
 
 ## API Key
 
@@ -46,6 +124,10 @@ Sign up for the free plan and set your API key via:
 
 - The `--api-key` flag
 - The `RAPIDAPI_KEY` environment variable
+
+When RapidAPI answers with an error status, homer stops with that status and
+the start of the response body, whitespace collapsed and cut to about 300
+characters, so a long gateway error page doesn't flood the terminal.
 
 ## Free quota
 

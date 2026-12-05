@@ -33,7 +33,9 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Stop when the setup isn't done
         env:
@@ -46,11 +48,11 @@ jobs:
           [ -n "$READ" ] || missing="$missing TOFU_STATE_READ_PASSWORD"
           [ -n "$WRITE" ] || missing="$missing TOFU_STATE_WRITE_PASSWORD"
           if [ -n "$missing" ]; then
-            echo "::error::missing secrets:$missing (issues/human/tofu-state-passwords.md)"
+            echo "::error::missing secrets:$missing (run the Infra Mint workflow)"
             exit 1
           fi
 
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           working_directory: tofu_state
 
@@ -66,6 +68,10 @@ jobs:
         run: |
           origin=$(bash scripts/origin.sh)
           bash scripts/smoke.sh "$origin"
+          # The live Worker names this commit (deploy/AGENTS.md).
+          curl -fsS --retry 6 --retry-delay 10 --retry-all-errors "$origin/version.json" \
+            | jq -e --arg c "$(git rev-parse HEAD)" '.commit == $c' >/dev/null \
+            || { echo "::error::$origin/version.json doesn't name $(git rev-parse HEAD)"; exit 1; }
           {
             echo "### Deployed tofu_state"
             echo

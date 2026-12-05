@@ -49,7 +49,7 @@ change pane makes is a pull request.
 | Production URLs | `DEPLOY_URL` in each `*/cloudflare/mise.toml` `[env]` | On main (cookbook, pane, cahokia) |
 | Work items | issue files in every `issues/` folder; `TODO`/`FIX` comments in code | On main |
 | Human issues | files in the root `issues/human/`; PRs labelled `needs-human` | On main (decision 0002) |
-| Executive reviews | Marp decks in `docs/reviews/<date>-<project>/deck.md`, rotation table in `docs/reviews/README.md`, built to HTML and PDF by `standards/scripts/review-decks.sh` | [PR #585](https://github.com/jimhillr/monorepo/pull/585), open |
+| Executive reviews | Marp decks in `docs/reviews/<date>-<project>/deck.md`, rotation table in `docs/reviews/README.md`, built to HTML and PDF by `standards/scripts/review-decks.sh` | On main; pane's release serves the decks under `/reviews/<folder>/` |
 | Plans and decisions | `standards/docs/plans/`, `standards/docs/decisions/`, `<project>/docs/decisions/` | On main |
 | Retros | Nowhere yet | No convention; this plan adds one |
 | Standards | `mise run //:audit` (`standards/scripts/audit.sh`), `code-review` skill findings as issue files | On main |
@@ -105,7 +105,7 @@ merged 12 minutes ago"; "PRs as of 3 minutes ago").
 | `pane/model` | library | Serde types shared by everything: `Snapshot`, `Project`, `WorkItem`, `HumanIssue`, `Review`, `Signal`, `Health`. Health rules live here as plain functions so they are unit tested once and run the same in the browser. |
 | `pane/snapshot` | binary | Parses the repo into a `Snapshot`. Pure parsers over file contents, tested with fixture repos. |
 | `pane/web` | Dioxus web app | The UI. Reads `/data/snapshot.json` and `/api/*`. |
-| `pane/worker` | Worker (workers-rs) | `/api/*` routes and the static assets. Replaces `pane/cloudflare` in Phase 3. |
+| `pane/cloudflare` | Worker (workers-rs) | `/api/*` routes and the static assets. Was the Pages deploy project until Phase 3; it kept its directory name (planned as `pane/worker`) so the root project list and CI didn't have to change. |
 
 All Rust, per the language rule in `standards/docs/README.md`. Markdown is
 rendered in the browser with `pulldown-cmark`.
@@ -119,6 +119,12 @@ only for `/api/*` (`run_worker_first = ["/api/*"]`). Static asset requests are
 free and unlimited; only API calls count against the Workers free plan's
 100,000 requests a day. bear_down is set to serve from Workers static assets
 too, so the shared task file for that kind of project should serve both.
+
+Done (2026-11-27): `pane/cloudflare` is the Worker `jimhillr-pane` at
+<https://jimhillr-pane.jim-hill-r.workers.dev>, built from
+`standards/tasks/cloudflare-worker-assets.toml`, with one route
+(`/api/health`) so far. Deleting the retired Pages project `jimhillr-pane`
+is a human task (`issues/human/delete-jimhillr-pane-pages-project-after-worker.md`).
 
 ### Access and the write path
 
@@ -149,6 +155,8 @@ Phone-first layout (Jim often reviews from his phone), one column under
 | Page | Shows | Phase |
 | --- | --- | --- |
 | **Today** (home) | What needs Jim: human issues oldest first, `needs-human` PRs, ready-for-review PRs, review decks added since his last visit, and every red light. A count on each. | 1, then 3 and 4 add to it |
+| **Approve** | Every green PR waiting on Jim's review, clear ones first, with its summary, attention badges and a link to its review form; stacks as one entry. Read from GitHub's public API in the browser, no token ([decision 0014](../../../standards/docs/decisions/0014-faster-pr-approvals.md)). | Built 2026-11-27, ahead of Phase 3 |
+| **Acknowledge** | Every merged PR, newest first, until Jim acknowledges it after the fact, with a "Flag for follow-up" link to a prefilled issue file. Acknowledgements are per browser until Phase 5's write path. ([decision 0014](../../../standards/docs/decisions/0014-faster-pr-approvals.md)) | Built 2026-11-27, ahead of Phase 3 |
 | **Health** | The traffic-light grid: one row per project and per system, one column per signal. Click a cell or row to drill down. | 4 |
 | **Project** (drill-down) | One project: what it is (README summary, type, on hold or priority), its deliverables and downloads, each health signal with the evidence and links, its open TODOs and FIXes, open PRs, latest review and retro, and an "Add a TODO" button. | 1, grows each phase |
 | **Deliverables** | Every deliverable by type: live sites (production and PR previews), releases with download links, review decks (HTML and PDF), UAT reports, plans, decisions, retros. | 1 to 3 |
@@ -296,6 +304,11 @@ vendor = "Squarespace"     # must be a blip in radar.json
 Every number has a source line, because pane shows it as evidence the same
 way the health lights do.
 
+Update 2026-11-27: revenue and project-only costs live in each project's
+`docs/cost.toml` ([standards/docs/cost.md](../../../standards/docs/cost.md)),
+which replaces `finance.toml` with the same fields. The rules below are the
+`money` module in [`pane/model`](../../model/README.md#money).
+
 ### Splitting shared costs
 
 A fixed cost such as Claude Code isn't any one project's. Pane splits each
@@ -346,15 +359,18 @@ decision record.
 
 ### Phase 2: executive reviews
 
-Needs PR #585.
+PR #585 is merged.
 
 - pane's release runs `standards/scripts/review-decks.sh` and copies the
   HTML and PDF decks into the static assets under `/reviews/`.
 - The Reviews page: rotation table, deck viewer, PDF download, link to the
-  review PR for comments.
+  review PR for comments. Built: `/reviews` and `/review/<folder>`, with
+  review decks on Deliverables and the latest review on each Project page.
 - The snapshot parses each deck's Scorecard slide (`| Area | Rating | Why |`)
   so Phase 4 can use it. The `deep-project-review` skill should keep that
-  table's shape; Phase 2 adds a line saying so to the skill.
+  table's shape; Phase 2 adds a line saying so to the skill. Built: each
+  review's `scorecard` in the snapshot, shown as a table on the review's
+  page and as counts on the Reviews and Project pages.
 
 ### Phase 3: live GitHub data
 
@@ -370,9 +386,9 @@ Needs PR #585.
 - `pane/health.toml` with the thresholds above, and the health rules in
   `pane/model`, unit tested signal by signal.
 - The Health page and the drill-down sections on project and system pages.
-- The `audit.sh` findings per project in the snapshot (the audit runs in
-  pane's release and its output is parsed, or the audit gains a
-  machine-readable output).
+- The `audit.sh` findings per project in the snapshot: the audit runs in
+  pane's release and `pane_model::audit` parses its output (done, order
+  152).
 - Signal history: the Worker keeps the last 14 daily health results in KV
   (one write a day, far below the free 1,000).
 

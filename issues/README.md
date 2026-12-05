@@ -11,11 +11,11 @@ To see the list, run `mise run //:issues` (it is generated, never
 committed).
 
 # Priority Projects
+- sparkhill (Blue Eel first: Jim, 2026-11-27)
 - cookbook
 - homer
 - controlled_chaos
 - royalty
-- sparkhill
 - pane
 
 # On Hold Projects
@@ -24,6 +24,12 @@ committed).
 - profiles
 
 # Epic notes
+
+## Product strategy
+
+See
+[standards/docs/plans/2026-11-product-strategy.md](../standards/docs/plans/2026-11-product-strategy.md)
+(decision 0022, accepted). Phase 3's issues are added by phase 2.
 
 ## Feedback on every change
 
@@ -36,9 +42,12 @@ They build on the mise workflows from PR #570 (`mise-projects.yml`,
 
 See
 [standards/docs/plans/2026-11-eval-engine.md](../standards/docs/plans/2026-11-eval-engine.md)
-and decision 0003. Work the phases in order. Phases 0 and 1 depend on
-nothing; later phases need the "Feedback on every change" issues. The pane
-pages for it are in [pane/issues/](../pane/issues/).
+and decision 0003. Its issues moved to [evals/issues/](../evals/issues/)
+under the epic "Evals roadmap", in the order of the
+[evals roadmap](../evals/docs/roadmap.md) (2026-11-28). The phase 6 in-app
+feedback issues move to the "User feedback" epic (PR 928), where one
+feedback tool serves every role. The pane pages for it are
+in [pane/issues/](../pane/issues/).
 
 ## Free tiers
 
@@ -54,6 +63,16 @@ See [standards/docs/plans/2026-11-cost-check.md](../standards/docs/plans/2026-11
 See [standards/docs/plans/2026-11-threat-check.md](../standards/docs/plans/2026-11-threat-check.md)
 (approved by Jim, 2026-11-26). One group per phase.
 
+## User feedback
+
+See [standards/docs/plans/2026-11-user-feedback.md](../standards/docs/plans/2026-11-user-feedback.md)
+and decisions 0020 and 0021 (accepted, 2026-11-28): in-app help from each
+project's user guide, support requests and feedback, built as libraries
+each product runs on its own origin, with product data in tenant-scoped
+D1 tables. One issue per phase, in this folder and in `sparkhill/` and
+`bear_down/` `issues/`. Phase 1 replaces the eval engine's phase 6 model
+issue.
+
 ## Design system
 
 See [standards/docs/plans/2026-11-design-system.md](../standards/docs/plans/2026-11-design-system.md)
@@ -65,3 +84,24 @@ See [standards/docs/decisions/0007-infrastructure-as-code.md](../standards/docs/
 (accepted by Jim, 2026-11-26). One group per phase; phase 1 needs the
 Auth0 credentials human issue first. We fix bugs found in `terrars`
 upstream (Jim, 2026-11-26).
+
+## Resource cleanup
+
+See [standards/docs/plans/2026-11-resource-cleanup.md](../standards/docs/plans/2026-11-resource-cleanup.md)
+(approved by Jim, 2026-11-26; Part 6 and phase 5, onboarding every live
+resource to IaC, added in PR #674). One group per phase.
+
+## Web standard
+
+Goal: every deployed site meets [web.md](../standards/docs/web.md) (search,
+agents, performance), checked by Lighthouse CI and `chores site-check`
+([decision 0028](../standards/docs/decisions/0028-web-checks.md)). Phase 1
+lists the sites; phases 2 and 3 add the checks as warnings with a baseline
+per site. Each site's own fixes are issue files in its project.
+
+## Review roles
+
+See [decision 0019](../standards/docs/decisions/0019-review-roles.md): who
+may approve what, as a matrix of domains and project tiers in
+`standards/reviewers.toml`. Work the phases in order; phase 1 needs PR 904
+(the `Human review` check) merged first.

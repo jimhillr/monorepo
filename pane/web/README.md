@@ -9,13 +9,18 @@ one column under 720 px.
 | Route | Page |
 | --- | --- |
 | `/` | Today: counts, human issues waiting on Jim oldest first, and what is new since the last visit (human issues, deliverables, TODOs and FIXes; see below) |
+| `/approve` | Approve: green PRs waiting on Jim's review, clear ones first, each with its summary, attention badges and an "Approve on GitHub" link to its review form, then red-labelled PRs and stacks. It reads GitHub's public API from the browser with no token; the rules are `pane_model::queue` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
+| `/acknowledge` | Acknowledge: every PR merged since the first visit, newest first, with its summary and attention badges, until Jim acknowledges it (one or all, kept in `localStorage` as `pane.acks.v1`); "Flag for follow-up" opens GitHub's editor with a `fix` issue file for it. Rules in `pane_model::acks` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
 | `/projects` | Every project, priority first, with type, status, README summary and open items |
-| `/projects/<path>` | One project, such as `/projects/pane`: status, type, README summary, live URL, sub-projects, latest plan, decision and retro, its deliverables, and its open TODOs and FIXes (sub-projects included) |
+| `/projects/<path>` | One project, such as `/projects/pane`: status, type, README summary, live URL, sub-projects, latest plan, decision and retro, its latest review and its scorecard counts, its deliverables, its open TODOs and FIXes (sub-projects included), and its Money: this month's revenue, direct cost, shared cost and net, its services and plans, and its own cost and revenue lines from `docs/cost.toml` |
+| `/money` | Money (`src/money.rs`): this month's revenue, direct cost, shared-cost share and net for each project with any, a totals row, the total net for the last 12 months as a bar chart (and as a table), and each vendor's monthly radar budget against projects' spend. Every number links to its line in `docs/cost.toml` or to `standards/radar/radar.json` on GitHub |
 | `/work` | Every `TODO` and `FIX` from issue files and code comments, FIXes first, filterable by project, kind, where it sits (priority, backlog, other, code comments) and tag, each linking to its line on GitHub |
 | `/human-issues` | Each open human task (a file in `issues/human/`), oldest first, with its age, what it unblocks and a link to the file on GitHub |
-| `/deliverables` | Live sites (`DEPLOY_URL`), game downloads (`RELEASE_TAG`), and plans, decisions and retros |
+| `/deliverables` | Live sites (`DEPLOY_URL`), game downloads (`RELEASE_TAG`), review decks, and plans, decisions and retros |
 | `/docs/<path>` | One plan, decision or retro rendered from its Markdown (`src/markdown.rs`), with a link to the file on GitHub |
-| `/health`, `/reviews`, `/add` | Placeholders naming the phase that fills them in |
+| `/reviews` | The review rotation from `docs/reviews/README.md`, newest first: date, project, the deck's slides and PDF, its scorecard's ratings counted (such as 2 Good · 4 Fair · 1 Poor), and its pull request |
+| `/review/<folder>` | One review deck, such as `/review/2026-11-25-cookbook`: its slides in the page (arrow keys, `f` or the Full screen button), its PDF, its pull request for comments, `deck.md` on GitHub, and its scorecard as a table (area, rating, why) |
+| `/health`, `/add` | Placeholders naming the phase that fills them in |
 
 It uses the [design system](../../design_system/README.md)'s professional
 theme: `design_system_dioxus::Stylesheets` loads the tokens, and
@@ -33,6 +38,16 @@ under `pane.visits.v1`. It keeps two visits: reloads of the same snapshot
 keep comparing with the visit before, and a newer snapshot moves the last
 visit into its place. Without `localStorage` the page still works and says
 nothing is marked new. A changed line of text counts as new.
+
+Each Project page has a Requirements section (`src/requirements.rs`): the
+Requirements light (the worst `must` verdict, with coverage, from
+`pane_model::signals::requirements`), then every requirement of its
+top-level project with its verdict and reasons, and each eval's latest
+result with its evidence link and its last ten runs as dots, newest first.
+The data comes from the `evals-results` branch, which the `eval-results`
+task copies into `target/evals-results/` for the snapshot; without it the
+section says the snapshot was built without eval results. The Pane redeploy
+workflow redeploys pane after each eval run, so the verdicts are current.
 
 Documents are rendered with `pulldown-cmark`. Raw HTML in a document is
 shown as text, `javascript:`, `vbscript:` and `data:` links are dropped, and
@@ -54,16 +69,19 @@ dx serve --platform web --package pane_web
 
 `cargo test` runs the unit tests in `src/view.rs` and `src/visits.rs`. The Playwright tests in
 `tests/` check the app in Chromium: the home page loads the snapshot, the
-main nav opens every page, a project page opens and shows its sections,
+main nav opens every page, a project page opens and shows its sections (the Requirements section with
+a fixed set of verdicts and runs in `tests/requirements.spec.ts`),
 Today shows what is new against a stored older visit (and works without
-`localStorage`), and no page logs a console error. They start the app with `mise run dev`, which builds the snapshot
+`localStorage`), the Reviews page opens a deck as slides with its PDF, pull
+request and full screen (locally the slides are stubbed, since `dev` doesn't
+build the decks), and no page logs a console error. They start the app with `mise run dev`, which builds the snapshot
 first, and run in CI as part of `mise run ci`.
 
 ```bash
 npm ci
 npm test            # every test, in Chromium
 npm run smoke       # only the @smoke tests, recording video, screenshots and traces
-BASE_URL=https://jimhillr-pane.pages.dev npm run smoke   # against the live site instead
+BASE_URL=https://jimhillr-pane.jim-hill-r.workers.dev npm run smoke   # against the live site instead
 ```
 
 ## Prerequisites
@@ -119,8 +137,16 @@ mise run release
 This first runs [`pane_snapshot`](../snapshot) to write
 `public/data/snapshot.json` (a snapshot of the whole repo at the current
 commit, with the time it was taken), then `dx bundle`, which copies it into
-the bundle as `/data/snapshot.json`. `public/` is gitignored, so the snapshot
-is never committed. The output will be in the `dist/` directory and ready for
+the bundle as `/data/snapshot.json`. Next, `mise run reviews` builds every
+review deck in [`docs/reviews/`](../../docs/reviews) to HTML and PDF with
+[`review-decks.sh`](../../standards/scripts/review-decks.sh), into
+`public/reviews/<folder>/` (`deck.html`, `deck.pdf` and the deck's images),
+so the site serves them under `/reviews/<folder>/`. That step needs Node and a
+Chrome or Chromium (set `CHROME_PATH` if Marp can't find one); `dev` skips it.
+`public/` is gitignored, so neither the snapshot nor the decks are ever
+committed. The deck page embeds `/reviews/<folder>/deck.html` (Marp's own
+slideshow) in an iframe; its route is `/review/<folder>`, not
+`/reviews/<folder>`, so it never shadows the built files. The output will be in the `dist/` directory and ready for
 deployment.
 
 **Note:** The `Dioxus.toml` configuration disables wasm-opt (by setting level to 0) to avoid SIGABRT errors during release builds. This is a known issue where wasm-opt can crash on certain builds.

@@ -1,0 +1,18 @@
+{
+  "name": "bear_down_web",
+  "version": "0.1.0",
+  "description": "Playwright tests for the bear_down web page",
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.48.2",
+    "@types/node": "^20.17.10",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

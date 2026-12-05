@@ -2,10 +2,12 @@
 //! `docs/rooting-json.md`; change both together.
 
 use bear_down_core::{
-    Cause, Channel, Game, GameImpact, Record, Simulation, Standings, Swing, Team, TeamOdds,
+    Cause, Channel, Game, GameImpact, GameType, Record, Simulation, Standings, Swing, Team,
+    TeamOdds,
 };
 use serde::Serialize;
 
+use crate::banner::Banner;
 use crate::why::{self, Goal};
 
 /// The whole file.
@@ -15,14 +17,24 @@ pub struct Guide {
     pub generated_at: String,
     /// The season simulated.
     pub season: u16,
-    /// The current week, or `None` once the regular season is over.
+    /// The current week (the first with a game left), or `None` once the
+    /// season is over.
     pub week: Option<u8>,
+    /// The playoff round the current week is: `wild_card`, `divisional`,
+    /// `conference` or `super_bowl`. `None` in the regular season.
+    pub round: Option<&'static str>,
     /// How many seasons were simulated.
     pub simulations: u32,
     /// The most recent game with a final score, to show how fresh the data is.
     pub latest_game: Option<LatestGame>,
-    /// The Bears' record and odds.
-    pub bears: Bears,
+    /// The team the guide is for, as an nflverse abbreviation: `CHI` for
+    /// `rooting.json`, any team for `teams/<team>.json`.
+    pub team: String,
+    /// That team's record and odds.
+    pub focus: Focus,
+    /// The celebration banner, worked out from the current results: only
+    /// when the team's most recent game was a win, otherwise `None`.
+    pub banner: Option<Banner>,
     /// The chance all four NFC North teams reach the divisional round.
     pub nfc_north_divisional: f64,
     /// The current week's remaining games, in schedule order.
@@ -42,7 +54,7 @@ pub struct LatestGame {
 
 /// The focus team's record and odds.
 #[derive(Debug, Serialize)]
-pub struct Bears {
+pub struct Focus {
     pub record: RecordEntry,
     pub odds: Odds,
     /// Games ahead of the best division rival, by record alone (no
@@ -96,9 +108,9 @@ pub struct GameEntry {
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,
-    /// The swing on the Bears winning the Super Bowl (the default goal).
+    /// The swing on the team winning the Super Bowl (the default goal).
     pub champion: SwingEntry,
-    /// The swing on the Bears making the playoffs.
+    /// The swing on the team making the playoffs.
     pub playoffs: SwingEntry,
     /// The swing on all four NFC North teams reaching the divisional round.
     pub nfc_north: SwingEntry,
@@ -117,10 +129,10 @@ pub struct SwingEntry {
     /// The team to root for, or `None` for "doesn't matter".
     pub root_for: Option<String>,
     /// How much the game matters: `matters`, `small`, `negligible` or
-    /// `none` (it can't reach the Bears).
+    /// `none` (it can't reach the team).
     pub tier: &'static str,
     /// The plain-language explanation, never empty: the channels through
-    /// which the game reaches the Bears, or why it doesn't.
+    /// which the game reaches the team, or why it doesn't.
     pub why: Vec<String>,
     /// The measured channels behind `why`, biggest first. Empty for the
     /// NFC North goal.
@@ -130,7 +142,7 @@ pub struct SwingEntry {
 /// One channel's share of a swing.
 #[derive(Debug, Serialize)]
 pub struct ChannelEntry {
-    /// `division_title`, `wild_card`, `seed`, `playoff_path` or
+    /// `division_title`, `wild_card`, `seed`, `playoff_path`, `bracket` or
     /// `super_bowl_opponent`.
     pub channel: &'static str,
     /// For the seeding channels, what decided it: `record`, `coin flip` or a
@@ -153,6 +165,7 @@ impl Guide {
         simulation: &Simulation,
         standings: &Standings,
         latest: Option<&Game>,
+        banner: Option<Banner>,
         generated_at: String,
     ) -> Self {
         let focus = simulation.focus;
@@ -160,20 +173,25 @@ impl Guide {
             generated_at,
             season: simulation.season,
             week: simulation.week,
+            round: simulation.round.and_then(round_name),
             simulations: simulation.simulations,
             latest_game: latest.and_then(LatestGame::new),
-            bears: Bears {
+            team: team(focus),
+            focus: Focus {
                 record: record(standings.record(focus)),
                 odds: odds(simulation.odds(focus)),
                 division_lead: division_lead(standings, focus).0,
                 division_rival: team(division_lead(standings, focus).1),
             },
+            banner,
             nfc_north_divisional: simulation.nfc_north,
             games: simulation
                 .games
                 .iter()
                 .map(|impact| {
-                    GameEntry::new(impact, standings, &|team| simulation.odds(team).playoffs)
+                    GameEntry::new(focus, impact, standings, &|team| {
+                        simulation.odds(team).playoffs
+                    })
                 })
                 .collect(),
         }
@@ -195,7 +213,12 @@ impl LatestGame {
 }
 
 impl GameEntry {
-    fn new(impact: &GameImpact, standings: &Standings, playoff_odds: &dyn Fn(Team) -> f64) -> Self {
+    fn new(
+        focus: Team,
+        impact: &GameImpact,
+        standings: &Standings,
+        playoff_odds: &dyn Fn(Team) -> f64,
+    ) -> Self {
         let swing = |swing: &Swing, goal: Goal| {
             let (root, tier) = why::verdict(impact, goal, swing);
             SwingEntry {
@@ -205,7 +228,7 @@ impl GameEntry {
                 std_error: swing.std_error,
                 root_for: root.map(team),
                 tier: tier.name(),
-                why: why::reasons(impact, goal, swing, standings, playoff_odds),
+                why: why::reasons(focus, impact, goal, swing, standings, playoff_odds),
                 channels: why::shown_channels(impact, goal)
                     .into_iter()
                     .filter_map(|channel| {
@@ -243,6 +266,17 @@ impl GameEntry {
     }
 }
 
+/// A playoff round's name in `rooting.json`; `None` for the regular season.
+fn round_name(round: GameType) -> Option<&'static str> {
+    match round {
+        GameType::Regular => None,
+        GameType::WildCard => Some("wild_card"),
+        GameType::Divisional => Some("divisional"),
+        GameType::Conference => Some("conference"),
+        GameType::SuperBowl => Some("super_bowl"),
+    }
+}
+
 fn team(team: Team) -> String {
     team.abbr().to_string()
 }
@@ -253,6 +287,7 @@ fn channel_name(channel: Channel) -> &'static str {
         Channel::WildCard => "wild_card",
         Channel::Seed => "seed",
         Channel::PlayoffPath => "playoff_path",
+        Channel::Bracket => "bracket",
         Channel::SuperBowlOpponent => "super_bowl_opponent",
         Channel::Chance => "chance",
     }

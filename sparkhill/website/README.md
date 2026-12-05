@@ -9,5 +9,36 @@ only runs at build time
 - `mise run dev` exports the site and serves the static files, rebuilding on
   changes (`perseus export -s -w`).
 - `mise run release` writes the release export to `dist/exported`, which
-  `../cloudflare` uploads.
+  `../cloudflare` uploads. It also writes the 404 error view to
+  `dist/exported/404.html`: without one, Cloudflare Pages answers every
+  unknown URL with the home page and status 200.
 - `mise run ci` checks formatting, lints, the build and the tests.
+- `mise run e2e` makes the release export and runs the Playwright smoke
+  tests in `e2e/` on it at desktop and phone widths. `e2e/serve.mjs` serves
+  `dist/exported` the way Cloudflare Pages does, so the tests load the same
+  files the deploy uploads. `ci` and `test` run it too.
+
+Files in `static/` are served at `/.perseus/static/`, so stylesheets and
+templates link them there (a root path such as `/fonts/x.ttf` 404s). The
+Niramit font in `static/fonts/` is under the SIL Open Font License
+(`Niramit-OFL.txt`).
+
+Perseus 0.4.2 doesn't really hydrate the export: its client builds the page
+before it enters its hydration context, so it renders new nodes and
+replaces every exported one about 50 ms after load. Anything that holds an
+exported node (the browser's own scroll to a URL's `#section`, a script)
+loses it then. `scroll_to_url_section` in `src/templates/index.rs` redoes
+that scroll, and the e2e test "a section link still lands on its section
+when the app replaces the page" checks it. The flake it fixed shows only in
+Chromium's headless shell, the browser CI runs, not in full Chromium.
+
+The same redraw swaps the page's own head (the `head` function) each time
+the address changes, so the icon, the font preload and the stylesheets
+live in the HTML shell instead (`shell` in `src/templates/index.rs`, set
+with `.index_view` in `src/main.rs`), which Perseus never swaps. In the
+page's head they were removed and fetched again on every section link
+click: the page went unstyled for a moment, came out shorter, and the
+scroll stopped short of the section. Images carry their `width` and
+`height` so the page keeps its layout while they load. The e2e tests check
+that a section ends at the top of the window, not just on screen, and "a
+section link keeps the stylesheets it has".

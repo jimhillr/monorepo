@@ -1,5 +1,7 @@
 # infra
 
+[![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/infra.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
+
 Infrastructure as code for the monorepo: the settings we used to click
 through vendor dashboards (Auth0 applications first, then GitHub and
 Cloudflare) written as Rust, in the style of the AWS CDK. It is named for
@@ -24,8 +26,9 @@ How it works:
 
 | Stack | Manages | Credentials |
 | --- | --- | --- |
-| `auth0` | The cookbook and cahokia Auth0 applications: callback, web origin and logout URLs for production, Pages previews (`https://*.<pages project>.pages.dev`) and localhost, and the Single Page Application type | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` from the environment |
-| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, beacon auto-installed); wrangler still creates and deploys the Pages projects | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
+| `auth0` | The cookbook and cahokia Auth0 applications (callback, web origin and logout URLs for production, Pages previews `https://*.<pages project>.pages.dev` and localhost, Single Page Application type), plus each management app's API (`auth0_resource_server`), permission (`auth0_resource_server_scope`), manager role (`auth0_role`, `auth0_role_permission`) and the Post-Login Action (`auth0_action`, `auth0_trigger_action`) requiring MFA for manager roles (decision 0018, item 6) | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` from the environment |
+| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, not auto-installed: Cloudflare allows that only on proxied zone hostnames, so each app adds the beacon script with its site token); wrangler still creates and deploys the Pages projects | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
+| `github` | This repository (imported, with every setting written out), secret scanning and push protection, Dependabot alerts and security updates, and a `CI` ruleset that requires `CI result` from GitHub Actions on `main`. Never the `Default` ruleset (provider 6.13.0 can't express its unattributed-changes rule, so an update would drop it), any bypass list or the `infra-credentials` environment | `GITHUB_TOKEN` from the environment: a token minted per run from the read-only infra GitHub App for plans, and from the infra GitHub App for applies |
 
 Every resource that already exists is brought in with an `import` block, and
 every resource has `prevent_destroy`: IaC never deletes anything (decision
@@ -54,8 +57,8 @@ uses a type that isn't listed. The guards are tested on fixture plans in
 
 The guard also lists every **credential change** in the plan, without
 failing it: a create or update of an Auth0 client grant, resource server,
-connection or role, a new Auth0 client, an `auth0_client` change to
-anything but its names and URLs, a Cloudflare API token or Access
+connection, role, action or trigger binding, a new Auth0 client, an
+`auth0_client` change to anything but its names and URLs, a Cloudflare API token or Access
 resource, or anything in the `github` stack. `--report report.json` writes
 `{"credential_change": true, "changes": [...]}` for the workflows: a stack
 with a credential change applies only in the `infra-credentials` GitHub
@@ -63,6 +66,86 @@ environment, after Jim approves that run (decision 0010). The lists are
 `CREDENTIAL_TYPE_PREFIXES` and `AUTH0_CLIENT_NOT_CREDENTIAL` in
 `src/guard.rs`; the second is a list of what's safe, so a new attribute
 counts as a credential until it is added there.
+
+## Workflows
+
+The `github` stack has no everyday apply tier: GitHub can't separate its
+settings from rulesets and secrets, so every change it makes is a
+credential change (decision 0010) and applies only in `infra-credentials`.
+Its plans mint a token from the read-only infra GitHub App
+(`GH_INFRA_READ_APP_ID` variable, `GH_INFRA_READ_APP_KEY` repository
+secret, [runbook](../standards/docs/runbooks/github-app-infra-read.md)),
+and its apply mints one from the infra GitHub App, whose key is only in
+`infra-credentials`.
+
+`scripts/tofu.sh` does the work; the workflows only pass it secrets
+(tested by `tests/tofu_sh.test.sh` and `jimhillr/workflow_tests`).
+
+| Workflow | When | State password | Vendor credentials | Environment |
+| --- | --- | --- | --- | --- |
+| `infra-plan.yml` | PRs changing `infra/` | read, `-lock=false` | read | none |
+| `infra-apply.yml`, plan | push to `main` | write, locks | read | `infra` |
+| `infra-apply.yml`, apply | a stack with changes | write | apply | `infra` |
+| `infra-apply.yml`, apply credentials | a stack with a credential change | write | credentials | `infra-credentials` (waits for Jim) |
+| `infra-drift.yml` | Mondays | read, `-lock=false` | read | none |
+
+Each plan is written to the job summary with its SHA-256, the guard result
+and whether it changes a credential. A PR whose plan changes a credential
+gets the `credential-change` label. The apply jobs apply exactly the saved,
+encrypted plan after checking its hash; OpenTofu refuses it if state moved
+since. The JSON plan is only for the guards and is never uploaded. Every job
+that touches state on `main` shares the `infra` concurrency group with the
+state Worker's deploy.
+
+A stack whose secrets aren't set yet is skipped with a notice rather than
+failed, so the workflows can merge before the setup is done.
+`TOFU_STATE_ORIGIN` is a repository variable.
+
+## Minting credentials
+
+OpenTofu never makes a secret: anything a vendor generates would land in
+state (IAC-002). The **Infra Mint** workflow (`infra-mint.yml`, run by hand,
+in `infra-credentials`, so it waits for Jim's approval) makes them instead.
+`scripts/mint.sh` takes each value from the vendor's API response, or from
+`openssl rand`, and pipes it into `gh secret set`, masked in the log. It is
+never written to git, state or a file, and no one sees it (Jim, 2026-11-27).
+
+| Minted | Where | From |
+| --- | --- | --- |
+| `TOFU_STATE_READ_PASSWORD`, `TOFU_STATE_PASSPHRASE` | repository secrets | `openssl rand` |
+| `TOFU_STATE_WRITE_PASSWORD` | `infra` | `openssl rand` |
+| `TOFU_STATE_ORIGIN` | repository variable | the account's workers.dev subdomain |
+| `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`: Pages, Workers Scripts, D1 Write, Account Analytics Read) | repository secret | Cloudflare account-owned token |
+| `CLOUDFLARE_INFRA_READ_TOKEN` / `_APPLY_TOKEN` | repository / `infra` | Cloudflare account-owned tokens |
+| `CLOUDFLARE_BILLING_READ_TOKEN` (`jimhillr-billing-read`: Billing Read) | `infra` | Cloudflare account-owned token, for the weekly billing check |
+| `AUTH0_INFRA_READ_*` / `AUTH0_INFRA_APPLY_*` | repository / `infra` | Auth0 Machine to Machine apps `infra-read` and `infra-apply` |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | repository secrets | `keytool`, in the job |
+
+It makes only what is missing, so it is safe to re-run; the `rotate` input
+names secrets to remake, and `auto` remakes the quarterly set. A scheduled
+run does that on the 1st of January, April, July and October, after Jim
+approves it, and minted Cloudflare tokens expire 180 days after each mint
+([rotation plan](../standards/docs/secret-rotation.md)). The state passphrase is not rotated this way
+yet; see [Rotating the state passphrase](#rotating-the-state-passphrase). When the passwords or the deploy token change, it
+queues **Deploy tofu_state**. A person makes only the bootstrap credentials:
+`standards/docs/runbooks/infra-credentials-environment.md`. Tested by
+`tests/mint_sh.test.sh`.
+
+## Rotating the state passphrase
+
+OpenTofu keeps each key's PBKDF2 salt in the state under the key
+provider's name, so a new passphrase needs a new name. The passphrase
+therefore has generations: `TOFU_STATE_KEY_GEN` (default 1) names the
+current one. Generation 1 is the `state` key in the committed stacks; from
+generation 2 on, `scripts/tofu.sh` passes `infra encryption <gen>` in
+`TF_ENCRYPTION`, which encrypts under `gen_<n>` and falls back to the
+previous generation's key with `TOFU_STATE_PASSPHRASE_OLD`. A no-op apply
+doesn't rewrite state, so `tofu.sh rekey <stack>` re-encrypts it (`state
+pull | state push`, never touching disk) and skips a stack already on the
+current key. `opentofu_rotates_the_passphrase` in `src/synth.rs` runs two
+rotations with real OpenTofu. Wiring this into Infra Mint and the
+workflows is `issues/iac-rotate-state-passphrase.md`; until then the
+passphrase is rotated only after a leak, by hand.
 
 ## Changing a setting
 

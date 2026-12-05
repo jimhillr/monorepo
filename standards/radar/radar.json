@@ -388,6 +388,39 @@
     "budget": 0
   },
   {
+    "name": "zizmor",
+    "ring": "Adopt",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "GitHub Actions workflow audit (SEC-005), as warnings: in the hooks and PR CI (Workflow audit) where a workflow changed, and nightly over all of them. Offline. Pinned in standards/scripts/workflows-check.sh; ignores in .github/zizmor.yml.",
+    "exemplars": [
+      "standards"
+    ],
+    "sources": [
+      "standards/docs/security.md",
+      ".github/zizmor.yml"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "cargo-llvm-cov",
+    "ring": "Adopt",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Line coverage of every Rust project each night (COV-001, a warning under 80% for now), stored on the coverage-results branch with the README badge (Jim, 2026-11-27). Pinned in standards/scripts/coverage.sh.",
+    "exemplars": [
+      "standards"
+    ],
+    "sources": [
+      "standards/docs/testing.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
     "name": "Playwright",
     "ring": "Adopt",
     "quadrant": "Tools",
@@ -419,6 +452,53 @@
     "budget": 0
   },
   {
+    "name": "Lighthouse CI",
+    "ring": "Assess",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Proposed in decision 0028: @lhci/cli (pinned) runs Lighthouse's performance, SEO, accessibility and Agentic Browsing audits in GitHub Actions on the runner's Chrome, on each site's build in PR CI and on the live site after deploy, with assertions per site (standards/docs/web.md). Reports stay as Actions artifacts, never temporary-public-storage. PageSpeed Insights API, Unlighthouse, sitespeed.io and Cloudflare Observatory were compared.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0028-web-checks.md",
+      "standards/docs/web.md",
+      "https://github.com/GoogleChrome/lighthouse-ci"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "oha",
+    "ring": "Assess",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Chosen by Jim (2026-11-29) in performance decision 0002: a Rust HTTP load generator (MIT), pinned through mise, that the evals CLI's load eval kind runs against a Worker on the runner (wrangler dev --local with a seeded local D1), never against Cloudflare. Budgets live in evals.toml (performance/docs/rules.md). k6, Goose, Artillery, Locust and hosted load services were compared.",
+    "exemplars": [],
+    "sources": [
+      "performance/docs/decisions/0002-performance-testing.md",
+      "performance/docs/rules.md",
+      "https://github.com/hatoo/oha"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "k6",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Compared in performance decision 0002 and not chosen: its tests are JavaScript (against the repo's languages rule), it is AGPL-3.0 and its thresholds would duplicate the eval engine's budgets. The fallback if a Worker ever needs a scripted multi-step load flow that oha can't express. Grafana Cloud k6 is a separate vendor and not approved.",
+    "exemplars": [],
+    "sources": [
+      "performance/docs/decisions/0002-performance-testing.md",
+      "https://github.com/grafana/k6"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
     "name": "Marp",
     "ring": "Adopt",
     "quadrant": "Tools",
@@ -430,6 +510,23 @@
     ],
     "sources": [
       ".agents/skills/deep-project-review/SKILL.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Kokoro text-to-speech",
+    "ring": "Trial",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Open-weight voice (kokoro-onnx, Apache 2.0) that narrates the review deck demo videos, run locally with ffmpeg and Playwright's video recording. Brings Python in for that one script only. Decision 0025 (proposed).",
+    "exemplars": [
+      "docs/reviews"
+    ],
+    "sources": [
+      "standards/docs/decisions/0025-review-deck-demo-videos.md",
+      "https://github.com/thewh1teagle/kokoro-onnx"
     ],
     "claude": "",
     "budget": 0
@@ -548,14 +645,22 @@
     "description": "Approved vendor. Hosts the repo and runs all CI, CD, nightly runs and maintenance workflows on standard runners, which are free on this public repo.",
     "exemplars": [
       ".github/workflows",
-      "monorepo/workflow_tests"
+      "jimhillr/workflow_tests",
+      "infra/src/stacks/github.rs"
     ],
     "sources": [
       "AGENTS.md",
       "standards/docs/free-tiers.md"
     ],
     "claude": "Official GitHub MCP server, which has a read-only mode; Claude Code's own GitHub integration.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [
+        "github"
+      ],
+      "human": "github-actions-budget",
+      "note": "The billing usage API shows any charge this month. No API shows a personal account's card or Actions budget, so Jim checks those."
+    }
   },
   {
     "name": "Cloudflare Pages",
@@ -567,7 +672,6 @@
     "exemplars": [
       "cookbook/cloudflare",
       "cahokia/cloudflare",
-      "pane/cloudflare",
       "controlled_chaos"
     ],
     "sources": [
@@ -575,7 +679,14 @@
       "standards/docs/free-tiers.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [
+        "cloudflare"
+      ],
+      "human": "cloudflare-billing",
+      "note": "One Cloudflare account: Billing Read shows its payment methods and subscriptions. Jim's yearly check is a backstop."
+    }
   },
   {
     "name": "Cloudflare Workers",
@@ -583,16 +694,26 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Approved vendor, Free plan only. tofu_state is the first Worker (OpenTofu's http state backend, decision 0009), written in Rust with workers-rs. Also planned for the telemetry Worker, Analytics Engine and Web Analytics (decision 0001) and for pane's API.",
+    "description": "Approved vendor, Free plan only. Written in Rust with workers-rs: tofu_state is OpenTofu's http state backend (decision 0009), telemetry takes events into Analytics Engine with a rate-limit binding (decision 0001), and pane/cloudflare serves pane's Dioxus build as Workers static assets and runs Rust only for /api/* (standards/tasks/cloudflare-worker-assets.toml). Web Analytics is planned. Workers are created only through free-tiers.sh worker.",
     "exemplars": [
+      "pane/cloudflare",
+      "telemetry",
       "tofu_state"
     ],
     "sources": [
       "standards/docs/decisions/0001-deploy-feedback-loop.md",
-      "pane/issues"
+      "standards/docs/decisions/0009-opentofu-state-http-backend.md",
+      "telemetry/README.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [
+        "cloudflare"
+      ],
+      "human": "cloudflare-billing",
+      "note": "Same account as Pages. The check fails on Workers Paid."
+    }
   },
   {
     "name": "Cloudflare D1",
@@ -609,7 +730,14 @@
       "standards/docs/decisions/0009-opentofu-state-http-backend.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [
+        "cloudflare"
+      ],
+      "human": "cloudflare-billing",
+      "note": "Same account as Pages. D1 Free has no billing."
+    }
   },
   {
     "name": "Cloudflare R2",
@@ -623,7 +751,14 @@
       "standards/docs/free-tiers.md"
     ],
     "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin with Workers, Wrangler and D1 skills.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [
+        "cloudflare"
+      ],
+      "human": "cloudflare-billing",
+      "note": "Same account as Pages. The check fails if R2 paid is turned on."
+    }
   },
   {
     "name": "Squarespace",
@@ -638,7 +773,12 @@
       "standards/docs/free-tiers.md"
     ],
     "claude": "",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "squarespace-billing",
+      "note": "No public API for account billing. Jim pays for several domains there (2026-11-27), which the settings check confirms are the only charges until the cost framework tracks them."
+    }
   },
   {
     "name": "Auth0",
@@ -658,7 +798,12 @@
       "standards/docs/free-tiers.md"
     ],
     "claude": "Official Auth0 MCP server.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "auth0-billing",
+      "note": "The Management API has no plan, subscription or payment endpoint."
+    }
   },
   {
     "name": "PostHog",
@@ -666,14 +811,23 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Approved exception, free tier, for one job: real-user session replay (and game events) on production sites, with all text input masked. Not integrated in any project yet.",
-    "exemplars": [],
+    "description": "Approved exception, free tier, for one job: real-user session replay (and game events) on production sites, with all text input masked. First used in cookbook (2026-11-27), loaded only on the production host.",
+    "exemplars": [
+      "cookbook/web"
+    ],
     "sources": [
       "standards/docs/decisions/0001-deploy-feedback-loop.md",
       "AGENTS.md"
     ],
     "claude": "PostHog MCP connector in the Claude directory.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [
+        "posthog"
+      ],
+      "human": "",
+      "note": "GET /api/billing/ with a billing:read key shows any subscription or charge. Adding a card is what starts a subscription."
+    }
   },
   {
     "name": "RapidAPI (Zillow data)",
@@ -687,6 +841,53 @@
     ],
     "sources": [
       "AGENTS.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "rapidapi-free-plan",
+      "note": "No consumer billing API, and polling the quota header on a schedule would break homer's free-plan rule."
+    }
+  },
+  {
+    "name": "Cloudflare Flagship",
+    "ring": "Assess",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Cloudflare's feature flag service, in public beta with pricing after GA not announced, and no workers-rs binding. Decision 0018 builds a small flags Worker on D1 and a management app per project instead, and revisits Flagship at GA.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0018-feature-flags.md"
+    ],
+    "claude": "Cloudflare plugin (flagship skill) and the Cloudflare MCP server.",
+    "budget": 0
+  },
+  {
+    "name": "OpenFeature",
+    "ring": "Assess",
+    "quadrant": "Languages & Frameworks",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "CNCF standard API for feature flags. Decision 0018 shapes the in-house flags crate after it so a later provider change stays in one crate.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0018-feature-flags.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "flagd, Unleash and GrowthBook",
+    "ring": "Hold",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Open-source feature flag servers considered in decision 0018. Each needs a long-running server and a database with no free host among approved vendors, or a new hosted vendor, so don't start work on them.",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0018-feature-flags.md"
     ],
     "claude": "",
     "budget": 0
@@ -703,7 +904,12 @@
       "standards/docs/decisions/0004-database-engine.md"
     ],
     "claude": "Neon MCP connector in the Claude directory.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   },
   {
     "name": "SurrealDB",
@@ -748,7 +954,12 @@
       "standards/docs/decisions/0004-database-engine.md"
     ],
     "claude": "Supabase MCP connector in the Claude directory.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   },
   {
     "name": "Honeycomb, Sentry and Microsoft Clarity",
@@ -762,7 +973,12 @@
       "standards/docs/decisions/0001-deploy-feedback-loop.md"
     ],
     "claude": "Sentry MCP connector in the Claude directory.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   },
   {
     "name": "RentCast, ATTOM and HouseCanary",
@@ -776,7 +992,12 @@
       "standards/docs/free-tiers.md"
     ],
     "claude": "",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   },
   {
     "name": "Free tiers only",
@@ -944,7 +1165,7 @@
     "quadrant": "Techniques",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "One TOML source of colour, type and spacing tokens for five themes (earthy, airy, professional, colorful, gamey) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
+    "description": "One TOML source of colour, type and spacing tokens for six themes (earthy, airy, professional, colorful, gamey, stadium) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
     "exemplars": [
       "pane/web"
     ],
@@ -987,36 +1208,43 @@
       "CLAUDE.md"
     ],
     "claude": "It is Claude. Skills, plugins and MCP servers extend it.",
-    "budget": 25
+    "budget": 25,
+    "billing": {
+      "api": [],
+      "human": "claude-code-budget",
+      "note": "claude.ai subscription billing has no API."
+    }
   },
   {
     "name": "OpenTofu",
-    "ring": "Assess",
+    "ring": "Trial",
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Accepted in decision 0007 (Jim, 2026-11-26) as the IaC engine: plans and applies the Terraform JSON the infra crate synthesizes, with built-in state encryption and no account. Moves to Trial when its phase 1 merges.",
+    "description": "Accepted in decision 0007 (Jim, 2026-11-26) as the IaC engine: plans and applies the Terraform JSON the infra crate synthesizes, with built-in state encryption and no account. Trial since phase 1 applied (the auth0 stack plans no changes on main, 2026-11-28); the guide is standards/docs/infra.md.",
     "exemplars": [
       "infra"
     ],
     "sources": [
-      "standards/docs/decisions/0007-infrastructure-as-code.md"
+      "standards/docs/decisions/0007-infrastructure-as-code.md",
+      "standards/docs/infra.md"
     ],
     "claude": "OpenTofu MCP server (registry and resource docs) and HashiCorp's Terraform MCP server, read-only.",
     "budget": 0
   },
   {
     "name": "Infrastructure as code synthesized from Rust",
-    "ring": "Assess",
+    "ring": "Trial",
     "quadrant": "Techniques",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Accepted in decision 0007 (Jim, 2026-11-26): Rust constructs write committed Terraform JSON (*.tf.json), PR CI plans it, and main applies the saved plan, so generation and apply are decoupled. Dashboard settings move into code; drift is checked weekly.",
+    "description": "Accepted in decision 0007 (Jim, 2026-11-26): Rust constructs write committed Terraform JSON (*.tf.json), PR CI plans it, and main applies the saved plan, so generation and apply are decoupled. Dashboard settings move into code when a provider covers them; drift is checked weekly. Trial since phase 1 applied (2026-11-28); the guide is standards/docs/infra.md.",
     "exemplars": [
       "infra"
     ],
     "sources": [
-      "standards/docs/decisions/0007-infrastructure-as-code.md"
+      "standards/docs/decisions/0007-infrastructure-as-code.md",
+      "standards/docs/infra.md"
     ],
     "claude": "",
     "budget": 0
@@ -1047,7 +1275,12 @@
       "standards/docs/decisions/0007-infrastructure-as-code.md"
     ],
     "claude": "Pulumi MCP server.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   },
   {
     "name": "Crossplane",
@@ -1075,21 +1308,130 @@
       "standards/docs/decisions/0007-infrastructure-as-code.md"
     ],
     "claude": "HashiCorp Terraform MCP server.",
-    "budget": 0
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "",
+      "note": "No account, so nothing can bill. Moving it to Trial or Adopt needs a billing check first (RAD-007)."
+    }
   },
   {
     "name": "terrars",
-    "ring": "Assess",
+    "ring": "Trial",
     "quadrant": "Languages & Frameworks",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Generates strongly typed Rust bindings from Terraform provider schemas and writes .tf.json. Accepted in decision 0007 (Jim, 2026-11-26) as the typed layer under the infra crate's constructs. The phase 1 spike passed (2026-11-26): only the resource types we use are generated, which build in seconds. We fix bugs we find upstream rather than work around them (Jim, 2026-11-26).",
+    "description": "Generates strongly typed Rust bindings from Terraform provider schemas and writes .tf.json. Accepted in decision 0007 (Jim, 2026-11-26) as the typed layer under the infra crate's constructs. The phase 1 spike passed (2026-11-26): only the resource types we use are generated, which build in seconds. We fix bugs we find upstream rather than work around them (Jim, 2026-11-26). Trial since phase 1 applied (2026-11-28).",
     "exemplars": [
       "infra"
     ],
     "sources": [
       "standards/docs/decisions/0007-infrastructure-as-code.md",
-      "standards/docs/decisions/0007-terrars-spike.md"
+      "standards/docs/decisions/0007-terrars-spike.md",
+      "standards/docs/infra.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "WebMCP",
+    "ring": "Assess",
+    "quadrant": "Languages & Frameworks",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Browser API for a page to register tools and declarative forms that AI agents can call; Lighthouse 13 checks it. Too new to require; worth trying in an interactive app (web.md WEB-208).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0028-web-checks.md",
+      "standards/docs/web.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Cloudflare Markdown for Agents",
+    "ring": "Hold",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Cloudflare converts HTML to Markdown for clients that ask for text/markdown, but only on Pro plans and up and only for zones, so not for our free *.pages.dev sites. We build our own .md copies instead (web.md WEB-203).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/decisions/0028-web-checks.md",
+      "standards/docs/web.md",
+      "https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Mermaid",
+    "ring": "Adopt",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "The default for every diagram in docs: Mermaid code blocks in the Markdown they explain, which GitHub, GitLab and Forgejo all render natively, and which agents write and reviewers diff as text (diagrams.md, DIA-101).",
+    "exemplars": [
+      "luggage"
+    ],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Excalidraw",
+    "ring": "Trial",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Only for pictures Mermaid can't draw (screen sketches, freeform concepts), exported as SVG with the scene embedded so the image is its own source (DIA-301).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "D2",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Text diagrams with better layout than Mermaid, but no forge renders it natively; it needs a Kroki server or a render step with committed images (diagrams.md).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "PlantUML",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Text diagrams with many types, but only GitLab can render it, and only with a PlantUML or Kroki server enabled; Java to run (diagrams.md).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Graphviz",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "DOT graphs; no forge renders them in Markdown, so they need a render step and committed images (diagrams.md).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
     ],
     "claude": "",
     "budget": 0

@@ -1,7 +1,11 @@
 # rooting.json
 
-The `bear_down` CLI writes `rooting.json`, and the web page fetches it from
-the same origin at page load (decision 0001). The Rust types are in
+The `bear_down` CLI writes `rooting.json`, the Bears' guide, and the web
+page fetches it from the same origin at page load (decision 0001). With
+`--teams-dir` it also writes every other team's guide in the same format,
+as `teams/<team>.json` such as `teams/KC.json`, which the page fetches
+when a fan picks that team (decision 0011). Everything below about "the
+Bears" holds for the guide's team. The Rust types are in
 `cli/src/rooting.rs`; change this file with them.
 
 Probabilities are shares from 0 to 1. Teams are nflverse abbreviations, for
@@ -11,15 +15,18 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | --- | --- | --- |
 | `generated_at` | string | When the guide was built, RFC 3339 UTC. |
 | `season` | number | The season simulated. |
-| `week` | number or null | The current week: the first with a game left. Null once the regular season is over. |
+| `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
+| `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
-| `bears.record` | object | `wins`, `losses`, `ties`. |
-| `bears.division_lead` | number | Games ahead of the best NFC North rival, by record alone (no tiebreakers; a tie counts half): positive is alone in first place, 0 is tied for it, negative is behind. |
-| `bears.division_rival` | string | That best rival. |
-| `bears.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
-| `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). |
-| `games` | array | The current week's games still to be played, in schedule order. |
+| `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
+| `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
+| `focus.division_lead` | number | Games ahead of the best rival in the team's division, by record alone (no tiebreakers; a tie counts half): positive is alone in first place, 0 is tied for it, negative is behind. |
+| `focus.division_rival` | string | That best rival. |
+| `focus.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
+| `banner` | object or null | The celebration banner, worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, the first that apply in this order: the next playoff round, the NFC North race (clinched, alone in first or tied for it), a clear move in Super Bowl or playoff odds since just before that week (from a second simulation as of then), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
+| `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
+| `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 
 Each game has `id`, `gameday`, `away`, `home`, `home_win_probability` and one
 swing object per goal:
@@ -55,7 +62,9 @@ A swing object has:
   `none`, why nothing can change.
 - `channels`: the measured channels behind `why`, biggest first, each
   clearly bigger than its noise. Each has `channel` (`division_title`,
-  `wild_card`, `seed`, `playoff_path` or `super_bowl_opponent`), `cause`
+  `wild_card`, `seed`, `playoff_path`, `super_bowl_opponent` or, for a
+  playoff game, `bracket`: who advances in the NFC, and so who the Bears
+  could face, or whether they advance themselves), `cause`
   (for the first three: `record`, `coin flip` or the tiebreaker step whose
   result differed, such as `strength of victory`; null otherwise),
   `favors` (the team whose win it helps), `share` (its size, as a
@@ -71,11 +80,16 @@ A swing object has:
   "week": 12,
   "simulations": 100000,
   "latest_game": { "id": "2026_12_GB_LA", "gameday": "2026-11-25", "away": "GB", "home": "LA", "away_score": 13, "home_score": 26 },
-  "bears": {
+  "team": "CHI",
+  "focus": {
     "record": { "wins": 8, "losses": 2, "ties": 0 },
     "odds": { "playoffs": 0.907, "divisional_round": 0.580, "conference_game": 0.301, "super_bowl": 0.145, "champion": 0.068 },
     "division_lead": 1.0,
     "division_rival": "DET"
+  },
+  "banner": {
+    "headline": "Bears win! Chicago 39, Lions 35.",
+    "lines": ["Alone in first place in the NFC North, a game ahead of the Lions.", "Super Bowl odds up from 7.8% to 11%."]
   },
   "nfc_north_divisional": 0.0006,
   "games": [
@@ -99,15 +113,39 @@ A swing object has:
 }
 ```
 
+## The archive
+
+The site also serves past weeks' guides for the archive
+([plan](plans/2026-11-archive.md)), each in this same format:
+
+- `archive/<season>-week-<nn>.json`, such as `archive/2026-week-07.json`:
+  the guide `bear_down --week <n> --season <year>` writes, so its `week` is
+  that week.
+- `archive/index.json`: the weeks there are, as
+  `{"weeks": [{"season": 2026, "week": 7}, ...]}`. Order doesn't matter.
+  The page reads it (`ArchiveIndex` in `web/src/data.rs`), lists the weeks
+  newest first without the current one, and shows no picker when the file
+  is missing or isn't valid.
+
+`bear_down --archive web/public/archive` writes both on every deploy: one
+file for each regular-season week of the latest season whose games have all
+been played, oldest first in the index. The week the live guide shows still
+has games left, so it is never there, and playoff rounds are left out.
+
 ## Running the CLI
 
 From `bear_down/`:
 
 ```sh
-cargo run --release -p bear_down_cli -- --out web/public/rooting.json
+cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams
 ```
+
+`--team <abbr>` writes another team's guide to `--out` instead of the
+Bears', and `--teams-dir <dir>` writes every team but that one to
+`<dir>/<team>.json`, on as many threads as the machine has cores.
 
 It downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
-four times as many. A weekly build takes under a minute in a release build.
+four times as many. A weekly build takes under a minute in a release build
+for one team, and about four minutes for all 32 on four cores.

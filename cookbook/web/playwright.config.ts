@@ -1,18 +1,46 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
+ * A device with `jimhillr-evals` added to its user agent. Every test run
+ * says it is synthetic, so the PostHog snippet doesn't load and the
+ * telemetry Worker drops its events (standards/docs/evals.md, EVL-005).
+ */
+const synthetic = (device: (typeof devices)[string]) => ({
+  ...device,
+  userAgent: `${device.userAgent} jimhillr-evals`,
+});
+
+/**
  * Playwright configuration for Cookbook web application tests.
- * 
- * Tests expect the Dioxus web app to be running on http://localhost:8080
- * Start the dev server with: dx serve --port 8080 (from cookbook/web directory)
- * 
+ *
+ * By default the tests start the Dioxus dev server (`mise run dev`) and run
+ * against http://localhost:8080.
+ *
+ * With BASE_URL set (the `smoke` task after a deploy, see
+ * standards/docs/evals.md), they run against that site instead: no dev
+ * server, and every test records its video, screenshot and trace. Run the
+ * `@smoke` tests against production by hand with:
+ *   BASE_URL=https://jimhillr-cookbook.pages.dev npx playwright test --grep @smoke --project chromium
+ *
  * @see https://playwright.dev/docs/test-configuration
  */
+const liveURL = process.env.BASE_URL;
+
+/**
+ * The sandbox Chromium fallback (standards/tasks/dioxus-web.toml) has no
+ * Firefox or WebKit, so with PLAYWRIGHT_CHROMIUM_PATH set only the Chromium
+ * projects run; CI runs them all.
+ */
+const onlyChromiumInSandbox = (project: { use?: { defaultBrowserType?: string } }) =>
+  !process.env.PLAYWRIGHT_CHROMIUM_PATH ||
+  (project.use?.defaultBrowserType ?? 'chromium') === 'chromium';
+
 export default defineConfig({
   testDir: './tests',
 
-  /* Wait for the dev server's first build before running tests. */
-  globalSetup: './global-setup.ts',
+  /* Wait for the dev server's first build before running tests. A live
+     site is already built. */
+  globalSetup: liveURL ? undefined : './global-setup.ts',
   
   /* Run tests in files in parallel */
   fullyParallel: true,
@@ -36,46 +64,52 @@ export default defineConfig({
   /* Shared settings for all the projects below. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:8080',
-    
-    /* Collect trace when retrying the failed test. */
-    trace: 'on-first-retry',
+    baseURL: liveURL ?? 'http://localhost:8080',
 
-    screenshot: 'off',
+    /* Collect trace when retrying the failed test. A live (smoke) run
+       records the trace, screenshot and video of every test as evidence
+       (standards/docs/plans/2026-11-deploy-feedback.md, phase 3a). */
+    trace: liveURL ? 'on' : 'on-first-retry',
 
-    video: 'off',
+    screenshot: liveURL ? 'on' : 'off',
+
+    video: liveURL ? 'on' : 'off',
+    // A sandbox whose Chromium doesn't match this Playwright can point at it
+    // (the e2e task in standards/tasks/dioxus-web.toml sets it).
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined },
   },
 
   /* Configure projects for major browsers */
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...synthetic(devices['Desktop Chrome']) },
     },
 
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: { ...synthetic(devices['Desktop Firefox']) },
     },
 
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: { ...synthetic(devices['Desktop Safari']) },
     },
 
     /* Test against mobile viewports. */
     {
       name: 'Mobile Chrome',
-      use: { ...devices['Pixel 5'] },
+      use: { ...synthetic(devices['Pixel 5']) },
     },
     {
       name: 'Mobile Safari',
-      use: { ...devices['iPhone 12'] },
+      use: { ...synthetic(devices['iPhone 12']) },
     },
-  ],
+  ].filter(onlyChromiumInSandbox),
 
-  /* Run your local dev server before starting the tests */
-  webServer: {
+  /* Run your local dev server before starting the tests, unless they run
+     against a live site. */
+  webServer: liveURL ? undefined : {
     // `mise run dev` is the project's standard dev task (dx serve on port 8080).
     command: 'mise run dev',
     url: 'http://localhost:8080',
