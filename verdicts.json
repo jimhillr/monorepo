@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T15:08:21.907915102Z",
+  "generated_at": "2026-12-05T15:10:57.415469102Z",
   "coverage": {
     "projects": 35,
     "projects_with_requirements": 13,
-    "percent": 10.4,
+    "percent": 10.7,
     "musts_percent": 32.1,
     "judged_percent": 13.0,
     "warn_below": 80.0,
@@ -42,8 +42,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 12,
-        "met": 7,
-        "percent": 58.3,
+        "met": 8,
+        "percent": 66.7,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -92,10 +92,7 @@
           "requirement": "BEAR-007",
           "title": "Win chances use the best available odds",
           "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-008",
@@ -133,7 +130,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-05 07:37:44.362231855 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-05 15:09:56.201826626 UTC"
           ]
         }
       ]
