@@ -202,9 +202,13 @@ is both hourly window and weekly window headroom."):
 
 - **Five-hour headroom:** the rule is bursting (`p < 0.85`), not at the
   floor, holding or stopping.
-- **Seven-day headroom:** `u7 < e`, the seven-day window is behind an
-  even pace (`e = 1 − d / 7`), so the week would otherwise end with
-  credits unused. Ahead of pace, the weekly guard already stops bursts.
+- **Seven-day headroom:** `u7 < e + 0.10`, the seven-day window is at
+  most 10 points ahead of an even pace (`e = 1 − d / 7`). Jim,
+  2026-12-05: "try to keep enough work going such that we stay ahead of
+  our weekly credit budget pace", so a week slightly ahead of pace still
+  gets forge-free work when the forge write budgets are full; past 0.15
+  ahead the weekly guard stops bursts anyway. (Until 2026-12-05 this was
+  `u7 < e`, behind pace only.)
 
 Without both, the slots PR work can't take stay empty, and floor threads
 are PR work only. With both, at most 4 actor runs start per check, so a
