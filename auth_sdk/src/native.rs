@@ -85,7 +85,7 @@ impl NativeAuthClient {
     /// Start a sign-in with fresh PKCE, `state` and nonce values.
     #[must_use]
     pub fn begin_login(&self) -> LoginRequest {
-        let (url, pending) = flow::begin(&self.client);
+        let (url, pending) = flow::begin(&self.client, None);
         LoginRequest {
             authorize_url: url.to_string(),
             pending,
@@ -205,6 +205,18 @@ mod tests {
         assert_eq!(params["nonce"], request.pending.nonce);
         assert!(params["scope"].split(' ').any(|s| s == "openid"));
         assert!(!params.contains_key("code_verifier"));
+    }
+
+    #[tokio::test]
+    async fn an_api_sign_in_asks_for_that_audience() {
+        let client = client(200, "{}").await;
+        let (url, _) = flow::begin(&client.client, Some("https://manage.example/api"));
+        assert_eq!(
+            query(url.as_str())["audience"],
+            "https://manage.example/api"
+        );
+        let (url, _) = flow::begin(&client.client, None);
+        assert!(!query(url.as_str()).contains_key("audience"));
     }
 
     #[tokio::test]

@@ -94,3 +94,22 @@ they are.
 - Accept: every recipe file states one of `placeholder`, `draft`, `tested`
   or `book-ready`, as written in [content-format.md](content-format.md),
   and an unknown or missing status fails CI.
+
+## COOK-011: Only the curators can use the management app
+
+- Priority: must
+- Why: The content is the product, and only Jim and his wife curate it
+  (Jim, 2026-11-28: "Only they should be able to auth").
+- Accept: the management app shows the content and accepts changes only for
+  someone the app's own server has checked holds the `manage:cookbook`
+  permission; anyone else sees "You can't use this app" or a sign-in page,
+  and any answer from the server but a curator's lets nobody in.
+
+## COOK-012: The curators can see how far the book has come
+
+- Priority: should
+- Why: Progress toward the book should be a number the curators see at a
+  glance, not a count they take by hand.
+- Accept: the management app shows how many recipes have each status, how
+  many of the 365 are book-ready, which weeks are complete, and lists the
+  recipes of any one status.

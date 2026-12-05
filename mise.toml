@@ -29,6 +29,8 @@ config_roots = [
   "controlled_chaos",
   "cookbook",
   "cookbook/cloudflare",
+  "cookbook/manage",
+  "cookbook/manage_worker",
   "cookbook/web",
   "cost",
   "deploy",
