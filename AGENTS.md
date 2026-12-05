@@ -104,12 +104,14 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   review again only once its checks are green and it meets the
   `open-pull-request` checklist. This applies to every PR an agent works on,
   including in PR triage.
-- **Auto-merge on ready (Jim, 2026-11-26).** When an agent marks its PR
-  ready for review (checklist met, checks green, nothing for a human to
-  decide), it turns on GitHub auto-merge with squash, and turns it off
-  whenever it moves the PR back to draft. Agents still never approve their
-  own PRs, so the PR merges when a reviewer (normally Jim) approves it.
-  Details are under "Auto-merge" in `standards/docs/pull-requests.md`.
+- **The gate lands every PR; never auto-merge (2026-12-05).** The merge
+  gate (`forge/merger`) is the only writer of `main`: it lands an
+  approved PR with green checks as one commit on both forges. Never turn
+  on GitHub auto-merge or use a forge's merge button: on 2026-12-05 #1130
+  merged that way on GitHub only, and the gate stopped until a
+  break-glass deploy. An agent marks its PR ready once its checks are
+  green, and the approval is the last step. Details are under "Landing"
+  in `standards/docs/pull-requests.md`.
 - **Human review for red flags and cost (Jim, 2026-11-27).** "Lets make sure
   no prs with red attention flags get auto merged. Cost changes must be
   reviewed by jim", then "Lets make it needs human review". A PR with a red attention tag
@@ -120,9 +122,9 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   `jimhillr-reviewer`, bots and non-collaborators never count. It is not a
   CI check and posts no status, so CI shows only real results (Jim,
   2026-11-28). Agents and `jimhillr-reviewer` never approve it; an agent
-  marks it ready and turns auto-merge on once its checks are green, like
-  any agent PR, so the human's approval merges it (Jim, 2026-11-28: "Yes,
-  merge on my approval"). Details are under
+  marks it ready once its checks are green, like any agent PR, so the
+  human's approval lets the gate land it (Jim, 2026-11-28: "Yes, merge on
+  my approval"). Details are under
   "Human review" in `standards/docs/pull-requests.md`.
 - **Plans, decisions and retros live in the repo**, not in chat tools or
   hosted docs. Write them as Markdown next to what they are about and commit
@@ -362,9 +364,9 @@ repo, rather than in any one agent tool's settings.
   [standards/docs/resources.md](standards/docs/resources.md).
 - **No project templates.** The old `example/` templates are intentionally
   gone and must not be restored. Create new projects by hand.
-- **Merge rule.** Any agent may squash-merge any PR, including one its own
-  thread opened, once it is mergeable: not a draft, no merge conflict, at
-  least one approving review on the current head commit and no outstanding
+- **Merge rule.** The gate lands any PR, including one an agent's own
+  thread opened, once it is mergeable (agents never merge by hand): not a
+  draft, no merge conflict, at least one approving review on the current head commit and no outstanding
   "changes requested", and green checks. Green means every check has finished
   and passed, except a check that is also failing on the latest `main` commit
   for reasons the PR didn't cause. A pending check is never green. Agents
@@ -383,10 +385,10 @@ repo, rather than in any one agent tool's settings.
 - **PR lifecycle.** Every PR, from any author, is driven to closure (merged
   or closed). The policy is in `standards/docs/pull-requests.md`. A scheduled
   agent task, "PR triage", runs three times a day as `jimhillr-agt` on
-  every open PR: it approves safe dependabot and human PRs, squash-merges every
-  mergeable PR (per the merge rule above), closes superseded or pinned bumps
+  every open PR: it approves safe dependabot and human PRs (the gate lands
+  them), closes superseded or pinned bumps
   (and conflicting ones Dependabot can't rebase, so it recreates them), adopts
-  orphaned agent PRs, turns on auto-merge for ready agent PRs, hands bumps that break the build to an agent to fix, and
+  orphaned agent PRs, marks green agent PRs ready, hands bumps that break the build to an agent to fix, and
   labels only real decisions for a person `needs-human`. Each run also
   checks the README's repo health badges and tries to fix what is red, at
   most one fix PR per run ([standards/docs/repo-health.md](standards/docs/repo-health.md)). Safe to approve means
