@@ -19,7 +19,7 @@ accent variants) to keep its pull requests reviewable.
   tables in an app theme (`design_system/README.md`, "Variants"). A variant
   may set only the accent family and the hero band: `accent`,
   `accent-hover`, `accent-soft`, `on-accent`, `focus`, `link`, `hero` and
-  `on-hero`. `design/theme.toml` has one per team except the Bears, whose
+  `on-hero`. `web/design/theme.toml` has one per team except the Bears, whose
   colours are the theme itself.
 - **Picked with the team.** Choosing a team (or opening `?team=GB`) sets
   `data-variant="gb"` on `<html>`; the Bears remove it. The page, text and
