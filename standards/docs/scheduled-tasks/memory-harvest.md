@@ -1,4 +1,17 @@
+---
+name: Memory harvest
+runner: claude
+schedule: "20 0 * * *"
+timezone: UTC
+state: off
+---
+
 # Memory harvest scheduled task
+
+**Off (2026-12-05):** no "Memory harvest" scheduled task exists on the
+project, so memory is harvested only when a thread runs the
+`memory-harvest` skill by hand. Creating it from the prompt below is
+tracked in [an issue](../../../jimhillr/issues/scheduled-tasks-off-or-stale.md).
 
 The prompt of the "Memory harvest" scheduled task in the Claude project.
 Every day at 00:20 UTC, just after the forges' daily PR budgets reset, it

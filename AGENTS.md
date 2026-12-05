@@ -472,6 +472,13 @@ repo, rather than in any one agent tool's settings.
   continue. A thread with nothing running is either resolved as done or
   asks Jim a question that says why it can't close, so it shows as waiting
   on him. A checklist update alone doesn't count.
+- **No hidden crons (Jim, 2026-12-01).** Every scheduled process is
+  visible to Jim and documented in the repo, whatever vendor runs it.
+  Workflow and Worker crons are in the repo already; each agent
+  scheduled task has a doc with front matter in
+  `standards/docs/scheduled-tasks/`, updated whenever the task is
+  created, changed or deleted. `chores schedules` prints the inventory
+  (SCH rules in that folder's README).
 - **Credit window (Jim, 2026-11-27).** "Kick off work as our credit
   window begins to close to maximize our use of the 5 hr credits. Have
   that process run all the time." The hourly "Credit window check"

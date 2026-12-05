@@ -1,3 +1,12 @@
+---
+name: Credit window check
+runner: claude
+schedule: "53 * * * *"
+timezone: UTC
+state: live
+trigger: trig_01Mf82qfihmD7Zz2A2nDo4mN
+---
+
 # Credit window check scheduled task
 
 The prompt of the "Credit window check" scheduled task in the Claude
