@@ -127,7 +127,7 @@ pub fn evaluate_property(details: &PropertyDetails, prefs: &HomePreferences) -> 
             "Price",
             Bound::AtMost,
             prefs.max_price,
-            details.price,
+            details.purchase_price(),
             format_dollars,
         ),
         criterion(
@@ -158,6 +158,7 @@ pub fn evaluate_property(details: &PropertyDetails, prefs: &HomePreferences) -> 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::price::PriceKind;
 
     #[test]
     fn test_criterion_not_set_met_unmet_and_unknown() {
@@ -207,6 +208,8 @@ pub(crate) mod tests {
             matched_address: None,
             zpid: None,
             price,
+            price_kind: price.map(|_| PriceKind::Unstated),
+            sold_year: None,
             bedrooms,
             bathrooms,
             living_area,
@@ -224,6 +227,8 @@ pub(crate) mod tests {
             matched_address: Some("9 Elm St, Austin, TX 78701".to_string()),
             zpid: Some(42),
             price: Some(500_000),
+            price_kind: Some(PriceKind::ForSale),
+            sold_year: None,
             bedrooms: Some(2),
             bathrooms: Some(1.5),
             living_area: Some(1100),
@@ -308,6 +313,33 @@ pub(crate) mod tests {
         assert!(!eval.meets_preferences);
         assert_eq!(eval.unmet_criteria.len(), 1);
         assert_eq!(eval.unmet_criteria[0], "Price: $900,000 (max is $800,000)");
+    }
+
+    #[test]
+    fn test_evaluate_rent_is_not_compared_with_max_price() {
+        let mut details = make_property(Some(2_500), None, None, None);
+        details.price_kind = Some(PriceKind::Rent);
+        let prefs = HomePreferences {
+            max_price: Some(800_000),
+            ..Default::default()
+        };
+        let eval = evaluate_property(&details, &prefs);
+        assert!(!eval.meets_preferences);
+        assert_eq!(
+            eval.unmet_criteria,
+            vec!["Price: unknown (max is $800,000)".to_string()]
+        );
+    }
+
+    #[test]
+    fn test_evaluate_sold_price_is_compared_with_max_price() {
+        let mut details = make_property(Some(610_000), None, None, None);
+        details.price_kind = Some(PriceKind::Sold);
+        let prefs = HomePreferences {
+            max_price: Some(800_000),
+            ..Default::default()
+        };
+        assert!(evaluate_property(&details, &prefs).meets_preferences);
     }
 
     #[test]

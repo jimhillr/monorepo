@@ -61,7 +61,7 @@ homer prints what Zillow knows about the property:
 Address:    123 Main St, Seattle, WA 98101
 ZPID:       48749425
 Type:       SINGLE_FAMILY
-Price:      $750,000
+Price:      $750,000 (for sale)
 Bedrooms:   3
 Bathrooms:  2.5
 Sqft:       1850
@@ -79,7 +79,10 @@ Searched:   123 Main, Seattle, WA (Zillow matched a different address)
 
 If that happens, try again with the full address, including the ZIP code.
 
-When there is no list price, the price shown is Zillow's estimate. Each
+The price says what it is: `(for sale)` for an asking price, `(sold 2019)`
+for a sold home's last sale, `(rent per month)` for a rental, and
+`(Zestimate)` when there is no price and Zillow's estimate stands in.
+`--max-price` counts a rent as unknown, since it is not a price to buy. Each
 lookup uses one request of your free quota.
 
 ## How to score a property against your preferences
