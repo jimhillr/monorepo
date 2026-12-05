@@ -2,6 +2,7 @@ use crate::Route;
 use crate::SettingsSaved;
 use crate::canvas_js::CANVAS_JS;
 use crate::patterns::demonstration_js;
+use crate::place::{self, Place};
 use crate::progress;
 use crate::settings::{self, Settings};
 use crate::state::{AppState, PracticePhase, next_level, practice_from_query};
@@ -22,6 +23,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // Where this session's progress is saved, or `None` while practising
     // `?practice=` only, which is never saved.
     let mut progress_key = use_signal(|| None::<String>);
+    // Where the learner's place in the course is saved (`place.rs`), or
+    // `None` while practising `?practice=` only.
+    let mut place_key = use_signal(|| None::<String>);
     // The level is fixed for the page, so a signal lets each handler read it.
     let level_name = use_signal(|| level.clone());
     // How the demonstration shows each letter, chosen on Start.
@@ -77,6 +81,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let level = level_name.read().clone();
         if let Some(expressions) = practice_from_query(&query) {
             progress_key.set(None);
+            place_key.set(None);
             state.set(AppState::new(&level));
             state.write().practise_only(expressions);
             state.write().start_practice();
@@ -84,8 +89,25 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // The settings' sequence, or else the whole level; carry on from
             // the learner's saved progress in it, if any.
             let sequence = settings::sequence_for_level(&chosen.sequence, &level);
-            let key =
-                progress::progress_key(&settings::learner(&chosen), &level, sequence.as_deref());
+            let learner = settings::learner(&chosen);
+            let key = progress::progress_key(&learner, &level, sequence.as_deref());
+            let here = place::key(&learner);
+            place_key.set(Some(here.clone()));
+            // A level finished with this technique, before Go was pressed,
+            // still says the learner is ready for the next level.
+            if again.is_none() {
+                let saved_place = eval(&progress::load_js(&here))
+                    .join::<String>()
+                    .await
+                    .unwrap_or_default();
+                if Place::parse(&saved_place) == Some(Place::finished(&level)) {
+                    progress_key.set(Some(key));
+                    phase.set(PracticePhase::BatchComplete);
+                    feedback.set("Amazing!".to_string());
+                    return;
+                }
+            }
+            eval(&Place::at(&level).save_js(&here));
             let saved = if again.is_some() {
                 String::new()
             } else {
@@ -165,6 +187,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         drop(state_write);
 
         if is_done {
+            if let Some(key) = place_key.read().as_deref() {
+                eval(&Place::finished(&level_name.peek()).save_js(key));
+            }
             phase.set(PracticePhase::BatchComplete);
             feedback.set("Amazing!".to_string());
         } else if try_again {
@@ -198,6 +223,14 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             Some(next) => begin(Some(next)).await,
             None => {
                 eval(&Technique::Tracing.save_js());
+                // The next level is where Begin goes from now on; after the
+                // last, the course starts again.
+                if let Some(key) = place_key.read().as_deref() {
+                    eval(&match next_level(&level_name.peek()) {
+                        Some(next) => Place::at(next).save_js(key),
+                        None => place::clear_js(key),
+                    });
+                }
                 navigator().push(next_route(&level_name.peek()));
             }
         }

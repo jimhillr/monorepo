@@ -356,6 +356,20 @@ kind = "playwright"
 description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations and the wrong page."
 
 [[eval]]
+id = "begin-opens-the-learners-level"
+requirement = "SPRK-005"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "A learner past the letters who comes back and presses Begin lands on the words; a level finished before Go still shows Go after a reload."
+
+[[eval]]
+id = "place-kept-per-learner"
+requirement = "SPRK-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "begin_opens_the_level_the_learner_reached"
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]

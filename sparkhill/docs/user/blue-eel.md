@@ -17,7 +17,8 @@ progress is kept under their own name.
    needs installing and there is nothing to sign in to.
 2. The home page says **Blue Eel**, "Writing made simple!" and has a
    **Begin** button. Press **Begin** to start on the letters, beginning
-   with **b**.
+   with **b**. A learner who has moved on to the words or capitals goes
+   straight back to their level.
 3. Optional: press **⋮** at the top right and type the learner's name as
    **Student**, then **Save**, so their progress is kept under their name
    (see [How to set up a learner](#how-to-set-up-a-learner)).
@@ -104,7 +105,10 @@ Press **☰** at the top left to jump straight to **Letter Practice**,
   goes back to the home page.
 
 Progress is saved after every letter, so closing the page and coming back
-later carries on where that learner left off.
+later carries on where that learner left off: **Begin** opens the level
+they reached, and a level they finished without pressing **Go** still
+shows **Go**. After the congratulations page, **Begin** starts the course
+again.
 
 ## Getting help
 
