@@ -314,6 +314,13 @@ kind = "playwright"
 description = "Title, theme colour, no-zoom viewport, a full-screen manifest and icons that load."
 
 [[eval]]
+id = "turning-the-phone-refits-the-canvas"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Turning a phone mid-letter or during the demonstration refits the canvas to its new box, and a right tracing still passes."
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]

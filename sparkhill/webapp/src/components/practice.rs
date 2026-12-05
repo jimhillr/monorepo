@@ -263,10 +263,12 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 }
             }
 
-            // Canvas
+            // Canvas. `min-height: 0` lets it shrink with the page when a phone
+            // turns, instead of keeping its bitmap's height (canvas_js.rs refits
+            // the bitmap to the new box).
             canvas {
                 id: CANVAS_ID,
-                style: "flex: 1; touch-action: none; width: 100%; background-color: #F9F7F0; border-radius: 0 0 8px 8px;",
+                style: "flex: 1; min-height: 0; touch-action: none; width: 100%; background-color: #F9F7F0; border-radius: 0 0 8px 8px;",
                 onmounted: move |_| {
                     eval(&format!("window.eelCanvas && window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }});"));
                 }

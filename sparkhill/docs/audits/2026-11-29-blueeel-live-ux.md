@@ -42,7 +42,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
    Portrait to landscape on an iPhone 13 left a 342x446 bitmap shown at
    796x446, running 277 px below the screen, and tracing the letter where
    it was shown got "Try again!". `canvas_js.rs` has no resize handler.
-   [blue-eel-canvas-resize.md](../../issues/blue-eel-canvas-resize.md)
+   `blue-eel-canvas-resize.md` (done)
 2. **The practice page doesn't fit the screen** (fix). Every page scrolls
    (20 px on a phone in portrait); in landscape the writing area is 150 px
    with the beard line cut off; the canvas jumps 7 px when Ready turns

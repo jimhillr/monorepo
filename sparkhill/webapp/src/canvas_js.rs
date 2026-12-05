@@ -28,6 +28,9 @@ window.eelCanvas = (function() {
   // own (1 = not at all), so that a long word fits the canvas's width: the
   // word is drawn at the lines' size and checked against them.
   let lineScale = 1;
+  // What the canvas shows besides the lines, so it can be drawn again at a
+  // new size: 'blank', 'demo' (the demonstration) or 'marks' (its dots).
+  let view = 'blank';
 
   function computeBoundary() {
     // Lines drawn closer together stay centred on the canvas.
@@ -154,6 +157,73 @@ window.eelCanvas = (function() {
     return width > room && width > 0 ? room / width : 1;
   }
 
+  // Paints one point of a demonstration: a dot at a stroke's start or end,
+  // else the line to the next point.
+  function paintPoint(pt, next) {
+    if (pt.type === 'start') {
+      setStyle('START_CIRCLE'); paintCircle(pt, 13);
+    } else if (pt.type === 'end') {
+      setStyle('END_CIRCLE'); paintCircle(pt, 13);
+    } else {
+      setStyle('EEL');
+      paintLine(pt, next || pt);
+    }
+  }
+
+  // The points a technique's demonstration shows: Pattern only the dots.
+  function shownPoints(fitted, technique) {
+    return technique === 'Pattern'
+      ? fitted.filter(p => p.type === 'start' || p.type === 'end')
+      : fitted;
+  }
+
+  // Fits the guide lines and the last expression to the canvas as it is
+  // now, and sets the demonstration path; the fitted points.
+  function fitLast() {
+    lineScale = 1;
+    clearCanvas();
+    if (!lastCombined) return [];
+    lineScale = lineScaleToFit(lastCombined);
+    if (lineScale < 1) clearCanvas();
+    const fitted = fitToCanvas(lastCombined);
+    demonstration = fitted.map(p => ({x: p.x, y: p.y, type: p.type}));
+    return fitted;
+  }
+
+  // The canvas's box changed size (a phone turned, a window resized): fit
+  // the bitmap, the guide lines and what was on show to it again, so the
+  // letter stays where the learner sees it. Strokes drawn at the old size
+  // no longer line up, so they are dropped and the learner draws again.
+  function refit() {
+    if (!canvas || !canvas.isConnected) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w === 0 || h === 0 || (canvas.width === w && canvas.height === h)) return;
+    drawing = false;
+    prevPoint = null;
+    if (isRecording) recordedPoints = [];
+    const fitted = fitLast();
+    if (view === 'marks') {
+      paintMarks(fitted);
+    } else if (view === 'demo' && lastTechnique !== 'Freeform') {
+      const points = shownPoints(fitted, lastTechnique);
+      if (isAnimating) {
+        // Start the demonstration again at the new size.
+        animationPoints = points;
+        animationSegment = 0;
+      } else {
+        points.forEach((pt, i) => paintPoint(pt, points[i + 1]));
+      }
+    }
+    setStyle('USER');
+  }
+
+  // The start and end dots of each stroke, for the Pattern technique.
+  function paintMarks(fitted) {
+    for (const pt of fitted) {
+      if (pt.type === 'start' || pt.type === 'end') paintPoint(pt);
+    }
+  }
+
   // --- Animation ---
   function animateStep() {
     if (!isAnimating) return;
@@ -168,16 +238,7 @@ window.eelCanvas = (function() {
       if (onAnimationComplete) onAnimationComplete();
       return;
     }
-    const pt = animationPoints[animationSegment];
-    if (pt.type === 'start') {
-      setStyle('START_CIRCLE'); paintCircle(pt, 13);
-    } else if (pt.type === 'end') {
-      setStyle('END_CIRCLE'); paintCircle(pt, 13);
-    } else {
-      setStyle('EEL');
-      const next = animationPoints[animationSegment + 1] || pt;
-      paintLine(pt, next);
-    }
+    paintPoint(animationPoints[animationSegment], animationPoints[animationSegment + 1]);
     animationSegment++;
   }
 
@@ -193,6 +254,12 @@ window.eelCanvas = (function() {
       // per canvas, or each stroke would be recorded once per call.
       if (canvas.dataset.eelListeners) return true;
       canvas.dataset.eelListeners = 'true';
+      // Fit again whenever the canvas's box changes size.
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => requestAnimationFrame(refit)).observe(canvas);
+      } else {
+        window.addEventListener('resize', () => requestAnimationFrame(refit));
+      }
       // A stroke ends where the pen or finger lifts or leaves the canvas.
       const endStroke = () => {
         if (!drawing) return;
@@ -243,20 +310,16 @@ window.eelCanvas = (function() {
       return true;
     },
 
-    clear() { if (canvas) { isAnimating = false; clearCanvas(); } },
+    clear() { if (canvas) { isAnimating = false; view = 'blank'; clearCanvas(); } },
 
     // A clean canvas with only the last demonstration's start and end dots,
     // for the Pattern technique: the learner draws between them.
     showMarks() {
       if (!canvas) return;
       isAnimating = false;
-      clearCanvas();
-      if (!lastCombined) return;
-      // Fitted again, as clearCanvas may have resized the canvas.
-      for (const pt of fitToCanvas(lastCombined)) {
-        if (pt.type === 'start') { setStyle('START_CIRCLE'); paintCircle(pt, 13); }
-        else if (pt.type === 'end') { setStyle('END_CIRCLE'); paintCircle(pt, 13); }
-      }
+      view = 'marks';
+      // Fitted again, as the canvas may have changed size.
+      paintMarks(fitLast());
       setStyle('USER');
     },
 
@@ -282,20 +345,14 @@ window.eelCanvas = (function() {
       const combined = combinePatterns(patterns);
       lastCombined = combined;
       lastTechnique = technique;
-      lineScale = 1;
-      clearCanvas();
-      lineScale = lineScaleToFit(combined);
-      if (lineScale < 1) clearCanvas();
-      const fitted = fitToCanvas(combined);
-      demonstration = fitted.map(p => ({x: p.x, y: p.y, type: p.type}));
+      view = 'demo';
+      const fitted = fitLast();
       if (!fitted || fitted.length === 0 || technique === 'Freeform') {
         setTimeout(() => { if (onAnimationComplete) onAnimationComplete(); }, 1200);
         return;
       }
       animationSegment = 0;
-      animationPoints  = technique === 'Pattern'
-        ? fitted.filter(p => p.type === 'start' || p.type === 'end')
-        : fitted;
+      animationPoints  = shownPoints(fitted, technique);
       timePerPoint = technique === 'Pattern' ? 400 : 3000 / animationPoints.length;
       then = Date.now();
       isAnimating = true;
