@@ -28,21 +28,27 @@ window.eelCanvas = (function() {
   // own (1 = not at all), so that a long word fits the canvas's width: the
   // word is drawn at the lines' size and checked against them.
   let lineScale = 1;
+  // The canvas's size in CSS pixels, which every point, path and guide line
+  // is in. The bitmap is `dpr` times larger, so lines stay sharp on a phone
+  // or tablet's dense screen; the context's transform scales the drawing.
+  let cssWidth = 0;
+  let cssHeight = 0;
+  let dpr = 1;
   // What the canvas shows besides the lines, so it can be drawn again at a
   // new size: 'blank', 'demo' (the demonstration) or 'marks' (its dots).
   let view = 'blank';
 
   function computeBoundary() {
     // Lines drawn closer together stay centred on the canvas.
-    const mid  = canvas.height / 2;
-    const line = ratio => mid + (canvas.height * ratio - mid) * lineScale;
+    const mid  = cssHeight / 2;
+    const line = ratio => mid + (cssHeight * ratio - mid) * lineScale;
     return {
       top:      0,
       capLine:   line(CAP_RATIO),
       meanLine:  line(MEAN_RATIO),
       baseLine:  line(BASE_RATIO),
       beardLine: line(BEARD_RATIO),
-      bottom:    canvas.height
+      bottom:    cssHeight
     };
   }
 
@@ -63,7 +69,7 @@ window.eelCanvas = (function() {
         ctx.lineWidth = 6; break;
       case 'MEAN_LINE':
         ctx.lineWidth = 3;
-        ctx.setLineDash([canvas.width * 0.04, canvas.width * 0.02875]); break;
+        ctx.setLineDash([cssWidth * 0.04, cssWidth * 0.02875]); break;
       case 'BEARD_LINE':
         ctx.lineWidth = 3; break;
     }
@@ -79,20 +85,24 @@ window.eelCanvas = (function() {
   }
 
   function clearCanvas() {
-    canvas.width  = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
+    cssWidth  = canvas.clientWidth;
+    cssHeight = canvas.clientHeight;
+    dpr = window.devicePixelRatio || 1;
+    canvas.width  = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     boundary = computeBoundary();
     canvas.style.background = '#F9F7F0';
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
 
     setStyle('CAP_LINE');
-    paintLine({x: 0, y: boundary.capLine},   {x: canvas.width, y: boundary.capLine});
+    paintLine({x: 0, y: boundary.capLine},   {x: cssWidth, y: boundary.capLine});
     setStyle('BASE_LINE');
-    paintLine({x: 0, y: boundary.baseLine},  {x: canvas.width, y: boundary.baseLine});
+    paintLine({x: 0, y: boundary.baseLine},  {x: cssWidth, y: boundary.baseLine});
     setStyle('BEARD_LINE');
-    paintLine({x: 0, y: boundary.beardLine}, {x: canvas.width, y: boundary.beardLine});
+    paintLine({x: 0, y: boundary.beardLine}, {x: cssWidth, y: boundary.beardLine});
     setStyle('MEAN_LINE');
-    paintLine({x: 0, y: boundary.meanLine},  {x: canvas.width, y: boundary.meanLine});
+    paintLine({x: 0, y: boundary.meanLine},  {x: cssWidth, y: boundary.meanLine});
     setStyle('USER');
   }
 
@@ -142,7 +152,7 @@ window.eelCanvas = (function() {
     const scaled = scalePath(combined.path, s);
     const bounds = getBounds(scaled);
     return translatePath(scaled, {
-      x: canvas.width/2 - bounds.c.x,
+      x: cssWidth/2 - bounds.c.x,
       y: boundary.capLine - combined.boundary.capLine * s
     });
   }
@@ -151,8 +161,8 @@ window.eelCanvas = (function() {
   // with a margin each side for the start and end dots (at most 1, so a
   // short word or a letter keeps the canvas's own lines).
   function lineScaleToFit(combined) {
-    const margin = Math.max(24, canvas.width * 0.05);
-    const room   = canvas.width - 2 * margin;
+    const margin = Math.max(24, cssWidth * 0.05);
+    const room   = cssWidth - 2 * margin;
     const width  = getBounds(fitToCanvas(combined)).w;
     return width > room && width > 0 ? room / width : 1;
   }
@@ -197,7 +207,8 @@ window.eelCanvas = (function() {
   function refit() {
     if (!canvas || !canvas.isConnected) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (w === 0 || h === 0 || (canvas.width === w && canvas.height === h)) return;
+    const same = cssWidth === w && cssHeight === h && dpr === (window.devicePixelRatio || 1);
+    if (w === 0 || h === 0 || same) return;
     drawing = false;
     prevPoint = null;
     if (isRecording) recordedPoints = [];

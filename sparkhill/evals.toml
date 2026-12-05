@@ -328,6 +328,13 @@ kind = "playwright"
 description = "At phone, tablet and desktop sizes in both orientations the practice page does not scroll and the whole canvas, at least 250 px tall, is on screen."
 
 [[eval]]
+id = "sharp-canvas-on-dense-screens"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "On a screen with devicePixelRatio 3 the canvas bitmap has a pixel per screen pixel and a right tracing still passes."
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]

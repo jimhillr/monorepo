@@ -24,7 +24,9 @@ async function colours(page: Page, points: Point[]): Promise<number[][]> {
   return page.evaluate((pts) => {
     const canvas = document.getElementById('eel-canvas') as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
-    return pts.map((p) => Array.from(ctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data.slice(0, 3)));
+    // Points are in CSS pixels; the bitmap is devicePixelRatio times larger.
+    const at = (v: number) => Math.round(v * devicePixelRatio);
+    return pts.map((p) => Array.from(ctx.getImageData(at(p.x), at(p.y), 1, 1).data.slice(0, 3)));
   }, points);
 }
 

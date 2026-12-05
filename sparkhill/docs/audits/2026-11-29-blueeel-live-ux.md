@@ -49,7 +49,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
    into ✓. `blue-eel-fit-practice-to-screen.md` (done)
 3. **The canvas is blurry on phones and tablets** (fix): no
    `devicePixelRatio` scaling, at ratio 3 on iPhone and 2 on iPad.
-   [blue-eel-sharp-canvas.md](../../issues/blue-eel-sharp-canvas.md)
+   `blue-eel-sharp-canvas.md` (done)
 4. **Text contrast fails WCAG AA** (fix): white on the #18B7BE buttons is
    2.45:1, the practice card's text 3.94:1 and 3.51:1 (axe, every page).
    [blue-eel-button-contrast.md](../../issues/blue-eel-button-contrast.md)

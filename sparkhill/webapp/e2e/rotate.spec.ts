@@ -21,7 +21,9 @@ async function turn(page: Page, size: { width: number; height: number }): Promis
   await expect
     .poll(() =>
       page.locator('#eel-canvas').evaluate((c: HTMLCanvasElement) =>
-        c.width === c.clientWidth && c.height === c.clientHeight && c.clientWidth > 0,
+        c.width === Math.round(c.clientWidth * devicePixelRatio) &&
+        c.height === Math.round(c.clientHeight * devicePixelRatio) &&
+        c.clientWidth > 0,
       ),
     )
     .toBe(true);
