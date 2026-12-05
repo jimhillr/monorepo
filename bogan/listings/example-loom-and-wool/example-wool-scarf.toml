@@ -1,0 +1,31 @@
+# A sample listing: a shop reselling a named weaver's work, so the making
+# hop names the weaver, not the shop (BOGN-001).
+id = "example-wool-scarf"
+seller = "example-loom-and-wool"
+title = "Example: hand-woven Churro wool scarf"
+example = true
+price = { amount = 140_00, currency = "USD" }
+buy_url = "mailto:orders@loomandwool.example"
+
+[[hop]]
+stage = "material"
+what = "Churro sheep wool, hand spun"
+who = "Mesa Flock (example)"
+where = "Chimayó, New Mexico, US"
+evidence = "declared"
+
+[[hop]]
+stage = "making"
+what = "Woven on a floor loom"
+who = "Ana Ortiz, weaver (example)"
+where = "Chimayó, New Mexico, US"
+evidence = "documented"
+proof = "Signed consignment agreement between the shop and the weaver"
+checked = { by = "jim", on = "2026-12-04" }
+
+[[hop]]
+stage = "selling"
+what = "Sold and shipped by the shop"
+who = "Loom and Wool (example)"
+where = "Taos, New Mexico, US"
+evidence = "declared"

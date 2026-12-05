@@ -1,0 +1,5 @@
+# A sample seller: a made-up shop that resells named makers' work.
+id = "example-loom-and-wool"
+name = "Loom and Wool (example)"
+where = "Taos, New Mexico, US"
+example = true

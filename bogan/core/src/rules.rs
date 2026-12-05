@@ -161,7 +161,7 @@ fn check_chain(hops: &[Hop], problems: &mut Vec<Problem>) {
         problems.push(Problem::NoMakingHop);
     }
     for (index, hop) in makers {
-        if !names_a_maker(&hop.who) {
+        if !names_a_maker(&hop.who) || hop.who.trim().eq_ignore_ascii_case(hop.place.trim()) {
             problems.push(Problem::UnnamedMaker {
                 hop: index + 1,
                 who: hop.who.clone(),
@@ -348,8 +348,22 @@ mod tests {
     }
 
     #[test]
+    fn bogn_001_a_place_is_not_a_maker() {
+        let mut place = listing();
+        place.hops[1].who = place.hops[1].place.clone();
+        assert_eq!(
+            check_listing(&place),
+            vec![Problem::UnnamedMaker {
+                hop: 2,
+                who: place.hops[1].place.clone()
+            }]
+        );
+    }
+
+    #[test]
     fn bogn_001_named_workshops_are_makers() {
         for who in [
+            "Hartley Factory Co-op",
             "Ridge Woodshop (Sam Ridge)",
             "Sam Ridge",
             "Factory Lane Pottery",

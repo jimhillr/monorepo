@@ -19,8 +19,8 @@ fn every_listing_in_the_catalog_passes() {
         findings.join("\n")
     );
     assert!(
-        catalog.listings.len() >= 3,
-        "the three sample listings are there"
+        catalog.listings.len() >= 4,
+        "the four sample listings are there"
     );
 }
 
