@@ -353,6 +353,7 @@ pub struct Link {
 }
 
 pub mod acks;
+pub mod approvals;
 pub mod costs;
 pub mod money;
 pub mod queue;
