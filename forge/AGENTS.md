@@ -8,6 +8,12 @@ Rules the `forge` project owns: how every pull request (merge request on GitLab)
   you judge it ready for human review. The `open-pull-request` skill has the
   full checklist. Don't hand a PR to a human (or present it as awaiting their
   review) until its checks are green and it is out of draft.
+- **One forge per pull request (Jim, 2026-12-01).** Push the branch to both
+  forges (`chores creds push`), but open the PR on **one** forge only (GitHub
+  by default, via `chores creds pr`). Never open duplicate PRs/MRs on both
+  forges; once approved with green checks, the merger service (`forge/merger`)
+  merges the same commit onto `main` on both forges ("One forge per pull
+  request" in `standards/docs/pull-requests.md`).
 - **PR description sections (Jim, 2026-11-27).** "Every PR should have
   these sections: 1) What changed summary (50 words) 2) Why changed
   summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25

@@ -120,6 +120,14 @@ description = "Previous / next day links wrap round the year."
 # COOK-007: The recipes are real and varied
 
 [[eval]]
+id = "duplicate-titles-ratchet"
+requirement = "COOK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_duplicate_recipe_titles_do_not_increase"
+description = "Duplicate recipe titles in content/ do not exceed the shrinking ratchet baseline."
+
+[[eval]]
 id = "recipes-read-as-real"
 requirement = "COOK-007"
 stages = ["judge"]
@@ -130,7 +138,24 @@ ingredients and steps match its title and could be cooked as written, and
 the ten span several meal types and cuisines. Fail on repeated titles,
 template phrasing, or steps that don't use the listed ingredients."""
 
-# COOK-008 and COOK-009 have no evals until the features exist.
+# COOK-008: Each week has a theme and lists its staples
+
+[[eval]]
+id = "plans-have-theme-and-staples"
+requirement = "COOK-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_every_plan_file_has_a_theme"
+description = "Every weekly plan file in content/ parses with a Theme and Staples list."
+
+[[eval]]
+id = "plan-theme-and-staples-page"
+requirement = "COOK-008"
+stages = ["ci"]
+kind = "playwright"
+description = "The plan page shows the week's theme and kitchen staples above the shopping list."
+
+# COOK-009 has no evals until the feature exists.
 
 # COOK-010: Every recipe says how close it is to the book
 
