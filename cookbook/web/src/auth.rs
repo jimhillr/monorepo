@@ -1,5 +1,8 @@
-//! Sign-in with Auth0 in the header. Nothing on the site needs it yet.
+//! Sign-in with the jimhillr account in the header. Nothing on the site
+//! needs it yet. The button and its words come from the design system's
+//! `AccountButton`, the same in every jimhillr product.
 
+use design_system_dioxus::{AccountButton, AccountState};
 use dioxus::prelude::*;
 
 #[cfg(target_arch = "wasm32")]
@@ -14,26 +17,20 @@ pub const AUTH0_DOMAIN: &str = "dev-jdadpn4pckxevrv5.us.auth0.com";
 #[cfg(target_arch = "wasm32")]
 pub const CLIENT_ID: &str = "savzmZnyHcvewGkQX8aaInwPFonC9k2x";
 
-/// Format authentication errors into user-friendly messages
+/// The account state to show for the provider's state.
 #[cfg(target_arch = "wasm32")]
-fn format_auth_error(err: &AuthError) -> String {
-    match err {
-        AuthError::ParseError => "Unable to process authentication".to_string(),
-        AuthError::TokenExchangeError(_) => "Login failed. Please try again".to_string(),
-        AuthError::BrowserApiError(_) => "Browser compatibility issue".to_string(),
-        AuthError::MissingUrlParameter(_) => "Authentication incomplete".to_string(),
-        AuthError::SerializationError(_) => "Unable to process authentication".to_string(),
-        AuthError::MissingStateData(_) => "Authentication incomplete".to_string(),
-        AuthError::CsrfValidationFailed => "Security check failed. Please try again".to_string(),
-        AuthError::OidcDiscoveryFailed(_) => "Authentication service unavailable".to_string(),
-        AuthError::IdTokenValidationFailed(_) => "Login verification failed".to_string(),
-        AuthError::HttpClientError(_) => "Network error. Please check your connection".to_string(),
-        AuthError::ConfigError(_) => "Authentication not configured".to_string(),
-        AuthError::AuthorizationDenied(_) => "Sign-in was cancelled".to_string(),
-        AuthError::CallbackMismatch(_) => "Authentication incomplete".to_string(),
-        AuthError::LoopbackError(_) => "Unable to process authentication".to_string(),
-        AuthError::SignInTimedOut(_) => "Sign-in timed out. Please try again".to_string(),
-        AuthError::Unknown => "An unexpected error occurred".to_string(),
+fn account_state(auth: Option<&Result<WebAuthProvider, AuthError>>) -> AccountState {
+    match auth {
+        None => AccountState::Loading,
+        Some(Err(err)) => AccountState::Error(err.user_message().into()),
+        Some(Ok(provider)) => match provider.user() {
+            Some(user) if provider.is_authenticated() => AccountState::signed_in(
+                user.name.as_deref(),
+                user.preferred_username.as_deref(),
+                user.email.as_deref(),
+            ),
+            _ => AccountState::SignedOut,
+        },
     }
 }
 
@@ -52,144 +49,52 @@ pub fn render_auth_section() -> Element {
     });
 
     let auth_state = auth.read();
+    let state = account_state(auth_state.as_ref());
+    let provider = auth_state.as_ref().and_then(|r| r.as_ref().ok()).cloned();
+    let sign_out = provider.clone();
 
-    match &*auth_state {
-        Some(Ok(provider)) => {
-            let provider = provider.clone();
-            rsx! {
-                button {
-                    onclick: move |_| {
-                        // Silently handle login errors - the auth provider handles redirects
-                        let _ = provider.login();
-                    },
-                    "Login"
+    rsx! {
+        AccountButton {
+            state,
+            on_sign_in: move |()| {
+                // The provider redirects; an error leaves the button as it is.
+                if let Some(p) = &provider {
+                    let _ = p.login();
                 }
-            }
-        }
-        Some(Err(err)) => {
-            let user_message = format_auth_error(err);
-            rsx! {
-                div {
-                    class: "error",
-                    "{user_message}"
+            },
+            on_sign_out: move |()| {
+                if let Some(p) = &sign_out {
+                    let _ = p.logout();
                 }
-            }
+            },
         }
-        None => rsx! {
-            div { "Loading authentication..." }
-        },
     }
 }
 
+/// Native builds (tests, prerendering) have no sign-in: show the
+/// signed-out button so the header looks the same.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn render_auth_section() -> Element {
-    rsx! { div { "Login (test mode)" } }
+    rsx! {
+        AccountButton {
+            state: AccountState::SignedOut,
+            on_sign_in: |()| {},
+            on_sign_out: |()| {},
+        }
+    }
 }
 
 #[cfg(all(test, target_arch = "wasm32"))]
 mod tests {
     use super::*;
 
-    #[cfg(target_arch = "wasm32")]
     #[test]
-    fn test_format_auth_error_user_friendly() {
-        use auth_sdk::provider::AuthError;
-
-        // Test that all error messages are concise and user-friendly
-        let test_cases = vec![
-            (AuthError::ParseError, "Unable to process authentication"),
-            (
-                AuthError::TokenExchangeError("detailed error".to_string()),
-                "Login failed. Please try again",
-            ),
-            (
-                AuthError::BrowserApiError("browser error".to_string()),
-                "Browser compatibility issue",
-            ),
-            (
-                AuthError::MissingUrlParameter("code".to_string()),
-                "Authentication incomplete",
-            ),
-            (
-                AuthError::SerializationError("json error".to_string()),
-                "Unable to process authentication",
-            ),
-            (
-                AuthError::MissingStateData("state".to_string()),
-                "Authentication incomplete",
-            ),
-            (
-                AuthError::CsrfValidationFailed,
-                "Security check failed. Please try again",
-            ),
-            (
-                AuthError::OidcDiscoveryFailed("discovery error".to_string()),
-                "Authentication service unavailable",
-            ),
-            (
-                AuthError::IdTokenValidationFailed("validation error".to_string()),
-                "Login verification failed",
-            ),
-            (
-                AuthError::HttpClientError("network error".to_string()),
-                "Network error. Please check your connection",
-            ),
-            (
-                AuthError::ConfigError("config error".to_string()),
-                "Authentication not configured",
-            ),
-            (
-                AuthError::LoopbackError("port taken".to_string()),
-                "Unable to process authentication",
-            ),
-            (
-                AuthError::SignInTimedOut("no callback".to_string()),
-                "Sign-in timed out. Please try again",
-            ),
-            (AuthError::Unknown, "An unexpected error occurred"),
-        ];
-
-        for (error, expected_message) in test_cases {
-            let message = format_auth_error(&error);
-            assert_eq!(
-                message, expected_message,
-                "Error message should be user-friendly"
-            );
-
-            // Verify messages are reasonably short (less than 100 characters)
-            assert!(
-                message.len() < 100,
-                "Error message '{}' should be concise (less than 100 chars), got {} chars",
-                message,
-                message.len()
-            );
-        }
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    #[test]
-    fn test_format_auth_error_no_technical_details() {
-        use auth_sdk::provider::AuthError;
-
-        // Verify that formatted messages don't contain technical details from the original error
-        let technical_error = AuthError::OidcDiscoveryFailed(
-            "Failed to fetch https://example.com/.well-known/openid-configuration: NetworkError"
-                .to_string(),
+    fn errors_show_the_shared_message() {
+        let err = AuthError::OidcDiscoveryFailed("https://example.com/.well-known".into());
+        assert_eq!(
+            account_state(Some(&Err(err))),
+            AccountState::Error("Sign-in is unavailable right now".into())
         );
-        let message = format_auth_error(&technical_error);
-
-        // Should not contain URLs or technical terms
-        assert!(!message.contains("https://"), "Should not contain URLs");
-        assert!(
-            !message.contains(".well-known"),
-            "Should not contain technical paths"
-        );
-        assert!(
-            !message.contains("NetworkError"),
-            "Should not contain technical error types"
-        );
-
-        // Should be a simple, user-friendly message
-        assert_eq!(message, "Authentication service unavailable");
+        assert_eq!(account_state(None), AccountState::Loading);
     }
 }
