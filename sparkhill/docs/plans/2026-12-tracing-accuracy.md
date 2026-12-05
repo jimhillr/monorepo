@@ -11,7 +11,9 @@
   algorithms to collision detection in video games to determine if the
   learner is doing it right. ... we should be able to toggle the
   comparison mode via a feature flag in the app so our domain experts can
-  test the difference."
+  test the difference." And, the same day: "We should also roadmap and
+  experiment where we build blue eel in bevy and load it behind a feature
+  flag to gather feedback for our domain expert."
 - Covers: [SPRK-002, SPRK-003 and SPRK-006](../requirements.md),
   `webapp/src/tracing_check.rs`, `webapp/src/patterns.json`,
   `webapp/src/canvas_js.rs` and
@@ -51,6 +53,11 @@ before the default changes. In the prototype the new check passes every
 case above that should pass and fails every case that should fail, with
 no letter passing as another, and takes under 2 ms where today's takes
 about 60.
+
+Last, as an experiment, the practice screen is built a second time in
+Bevy (the game engine `controlled_chaos` uses) and loaded only for people
+whose mode asks for it, so the experts can say whether it feels better
+(design section 6).
 
 Everything stays on the device. No tracing, name or mode choice is sent
 anywhere (SPRK-006).
@@ -259,6 +266,55 @@ the decision record and the new wording of SPRK-003 (order and direction
 become explicit). After that the old check and `patterns.json` are
 deleted.
 
+### 6. A Bevy practice screen, as an experiment
+
+Jim asked for Blue Eel built in Bevy behind a mode, for the experts'
+feedback. The curve and corridor design above is game geometry already,
+so the pairing is natural. The experiment is scoped to answer one
+question: **does a game engine make practising feel better, by enough to
+pay for what it costs?**
+
+What is built:
+
+- **One shared core.** The letter files, the layout, both checks and the
+  verdict move into a crate with no Dioxus in it. The Dioxus app and the
+  Bevy build both call it, so the experiment compares two front ends, not
+  two checks.
+- **Only the practice screen.** A new project, `sparkhill/webapp_bevy`,
+  draws the guide lines, the demonstration, the learner's ink, the start
+  and end dots and the result. The home page, menu, settings panel and
+  progress stay in the Dioxus app, which hosts the Bevy canvas and passes
+  it the letter, the technique and the mode.
+- **A second mode, `practice-screen`**, with the choices `canvas`
+  (default) and `bevy`, set the same way as `tracing-check`: on the
+  device by link now, in the management app later. The Bevy files are
+  fetched, from Blue Eel's own site, only when the mode is `bevy`. A
+  learner on the default downloads nothing more, and SPRK-006 holds.
+- **What only an engine makes easy**, so the experts have something to
+  judge: ink that follows the finger every frame with a smooth, tapered
+  line; the corridor lighting up as the learner stays on it; a pen that
+  can be replayed beside the learner's own stroke; and a small reward
+  animation on a pass.
+
+What it costs, measured before anyone is asked for an opinion:
+
+| | Blue Eel today | A Bevy build |
+| --- | --- | --- |
+| First download | 353 KB ([perf audit](../audits/2026-11-29-performance-perf-budget.md)) | `controlled_chaos` is 17.5 MB, 4.8 MB compressed ([its audit](../../../controlled_chaos/docs/audits/2026-11-29-controlled_chaos-live-ux.md)), against the web standard's 600 KB. A build with only 2D drawing and input should be smaller; the experiment says how much |
+| Accessibility | Buttons and text are real page elements, checked by the axe tests | A Bevy canvas is one opaque picture to a screen reader. Keeping the buttons and feedback text in the Dioxus page around it is what makes this acceptable |
+| Devices | Any browser with a 2D canvas | Needs WebGL2; older school tablets may not have it or may run hot. The app must fall back to `canvas` when Bevy can't start |
+| Battery | Draws only when something changes | Engines redraw every frame unless told not to; the build uses Bevy's draw-on-change setting |
+| Later | Web only | The same Bevy code can become an Android or iPad app |
+
+It is time-boxed to three PRs and ends with a decision record: keep the
+canvas, use Bevy for the practice screen, or keep Bevy for a later
+native app. The decision uses the measures above and the experts' notes.
+Their notes reach Jim directly at first, and through Blue Eel's own
+feedback form once it exists
+([user-feedback-phase-6-blue-eel](../../issues/user-feedback-phase-6-blue-eel.md)),
+never with a tracing or a name attached. If the answer is "keep the
+canvas", `webapp_bevy` and the mode are deleted.
+
 ## Phases
 
 Each is an issue file in [issues/](../../issues/) under the epic
@@ -275,15 +331,17 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | 7 | [labelled-tracings-and-save-button](../../issues/labelled-tracings-and-save-button.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
 | 8 | [tracing-default-becomes-curves](../../issues/tracing-default-becomes-curves.md) | The decision record, SPRK-003's new wording, the default change and the clean-up |
 | 9 | [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
+| 10 | [bevy-practice-screen-experiment](../../issues/bevy-practice-screen-experiment.md) | The shared core crate, the Bevy practice screen behind the `practice-screen` mode, its measures and the decision record |
 
 Phases 1 to 3 don't depend on each other. Phase 5 needs 2 and 3; phase 6
-needs 5; phase 7 needs 6.
+needs 5; phase 7 needs 6. Phase 10 needs 4 and 6, and is best after 5 so
+the experts see the new check in both front ends.
 
 ## Cost at scale
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (Blue Eel, 52 letters) | $0. No service, vendor or secret: the check runs in the learner's browser | The app's download: about 160 KB less letter data before compression, plus the curve code (measured in phase 3). CI gains a few seconds of tests | About 9 PRs, one a phase |
+| Now (Blue Eel, 52 letters) | $0. No service, vendor or secret: the check runs in the learner's browser | The app's download: about 160 KB less letter data before compression, plus the curve code (measured in phase 3). CI gains a few seconds of tests. The Bevy build is a second set of files on the same Pages project (20,000 files of up to 25 MiB each; a 17.5 MB wasm fits, with little room), and a Bevy compile adds minutes to CI only when `webapp_bevy` changes | About 9 PRs, one a phase, plus 3 for the Bevy experiment |
 | 5x (five alphabets or scripts, or five products that trace) | $0 | About 10 KB of letter files per alphabet; the labelled tracings in the repo, about 2 KB each, so 5,000 tracings is 10 MB and would move to a dump file | 1 to 2 PRs per alphabet, mostly the experts' shape review |
 | 100x | $0 | Repo size from labelled tracings: keep a sample per letter and reason rather than every file | The check moves to a shared-plane library crate once a second product needs it, about 2 PRs |
 
@@ -302,6 +360,10 @@ needs 5; phase 7 needs 6.
   The format test and a picture diff in review guard it.
 - **Two checks live side by side** until phase 8. The mode keeps that
   honest, and the old one is deleted, not kept as a fallback.
+- **The Bevy build may cost more than it gives.** It is many times the
+  download, hides the writing area from screen readers and may not run
+  on old tablets. That is why it is an experiment with an end, loaded
+  only by mode, and why it shares the check instead of copying it.
 - **A stroke lifted half way** fails both checks. Young children lift
   often. Whether to join two strokes that meet end to start is an
   experts' call, left out until they ask for it.
