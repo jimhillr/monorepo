@@ -16,8 +16,8 @@ everyone else cooks from the free public site at
 
 If the page says "You can't use this app", the account you signed in with
 isn't a curator's yet. Send Jim the account ID the page shows; once Jim
-has given it the curator role, sign in again. If it says "Sign-in isn't set up yet", the app's
-sign-in hasn't been made yet; nothing is needed from you.
+has given it the curator role, sign in again. If it says "Sign-in isn't set up yet", sign-in is still being set up:
+try again later, or tell Jim.
 
 ![Toward the book: counts by status and the recipe list](desktop-library.png)
 
@@ -53,10 +53,19 @@ without git, are the next steps in the cookbook's
 [roadmap](../../../docs/roadmap.md). Until then, ask an agent to make a
 change to the recipe files for you.
 
+## How to sign out
+
+Select **Sign out** at the top right. It signs you out of the management
+app and of your jimhillr account, so the next person on a shared computer
+has to sign in as themselves.
+
 ## Getting help
 
-Ask in the cookbook's thread in the Claude project, or ask any agent to
-open an issue in `cookbook/issues/`. A problem signing in is usually the
-Auth0 setup: the
+Tell Jim, in person or by message, with what you were doing, what you
+expected and what happened instead; a screenshot helps. If sign-in isn't
+working, say which message the page shows.
+
+For Jim: ask any agent in the Claude project to open an issue in
+`cookbook/issues/`. A problem signing in is usually the Auth0 setup: the
 [curator role runbook](../../../../standards/docs/runbooks/assign-cookbook-manager-role.md)
 has a Verify section.

@@ -21,6 +21,16 @@ impl Session {
             tracing::warn!("sign-in didn't start: {error}");
         }
     }
+
+    /// Forget the token and sign out of Auth0 too, so a shared computer
+    /// doesn't keep the curator signed in; Auth0 sends the browser back here.
+    pub fn sign_out(&self) {
+        if let Some(provider) = &self.provider
+            && let Err(error) = provider.logout()
+        {
+            tracing::warn!("sign-out didn't start: {error}");
+        }
+    }
 }
 
 /// Finish any sign-in on this page load and ask the server about the token.

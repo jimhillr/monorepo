@@ -50,7 +50,7 @@ fn main() {
 #[component]
 fn App() -> Element {
     #[cfg(target_arch = "wasm32")]
-    let (access, on_sign_in) = {
+    let (access, on_sign_in, on_sign_out) = {
         let session = use_resource(session::start);
         let access = session.read().as_ref().map(|s| s.access.clone());
         let on_sign_in = EventHandler::new(move |()| {
@@ -58,11 +58,20 @@ fn App() -> Element {
                 session.sign_in();
             }
         });
-        (access, on_sign_in)
+        let on_sign_out = EventHandler::new(move |()| {
+            if let Some(session) = &*session.read() {
+                session.sign_out();
+            }
+        });
+        (access, on_sign_in, on_sign_out)
     };
     // Natively (cargo test, SSR) there is no browser to sign in with.
     #[cfg(not(target_arch = "wasm32"))]
-    let (access, on_sign_in) = (Some(Access::SignedOut), EventHandler::new(|()| {}));
+    let (access, on_sign_in, on_sign_out) = (
+        Some(Access::SignedOut),
+        EventHandler::new(|()| {}),
+        EventHandler::new(|()| {}),
+    );
 
     // The library is built from the embedded content only for a curator.
     let library = match &access {
@@ -77,7 +86,7 @@ fn App() -> Element {
         design_system_dioxus::Stylesheets { default_theme: THEME }
         document::Link { rel: "stylesheet", href: MANAGE_CSS }
         match access {
-            Some(access) => rsx! { views::Shell { access, library, on_sign_in } },
+            Some(access) => rsx! { views::Shell { access, library, on_sign_in, on_sign_out } },
             None => rsx! { p { class: "manage-loading", "Loading…" } },
         }
     }

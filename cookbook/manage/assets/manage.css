@@ -186,3 +186,12 @@
   font-family: var(--ds-font-mono);
   user-select: all;
 }
+
+/* Sign out sits at the end of the header, after the name when there is one. */
+.manage-sign-out {
+  margin-left: auto;
+}
+
+.manage-user + .manage-sign-out {
+  margin-left: 0;
+}

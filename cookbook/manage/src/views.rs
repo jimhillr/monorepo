@@ -12,13 +12,28 @@ pub const PUBLIC_SITE: &str = "https://jimhillr-cookbook.pages.dev";
 
 /// The whole page for where the app stands with this person.
 #[component]
-pub fn Shell(access: Access, library: Library, on_sign_in: EventHandler<()>) -> Element {
+pub fn Shell(
+    access: Access,
+    library: Library,
+    on_sign_in: EventHandler<()>,
+    on_sign_out: EventHandler<()>,
+) -> Element {
+    // Anyone signed in can sign out: a curator on a shared computer, or
+    // someone on the wrong account who wants to switch.
+    let signed_in = matches!(access, Access::Curator { .. } | Access::NotCurator { .. });
     rsx! {
         header { class: "manage-header",
             p { class: "manage-title", "The Engineer's 365 Cookbook" }
             p { class: "manage-subtitle", "Management app" }
             if let Access::Curator { name } = &access {
                 p { class: "manage-user", "Signed in as {name}" }
+            }
+            if signed_in {
+                button {
+                    class: "manage-button manage-sign-out",
+                    onclick: move |_| on_sign_out.call(()),
+                    "Sign out"
+                }
             }
         }
         main { class: "manage-main",
@@ -68,7 +83,7 @@ fn NotConfigured() -> Element {
     rsx! {
         Notice {
             title: "Sign-in isn't set up yet",
-            words: "The management app's Auth0 application doesn't exist yet, so nobody can sign in. The infra auth0 stack makes it, and its client ID then goes into the app.",
+            words: "Sign-in for the management app is still being set up. Try again later, or tell Jim.",
         }
     }
 }
@@ -206,7 +221,7 @@ mod tests {
 
     #[component]
     fn Harness(access: Access, library: Library) -> Element {
-        rsx! { Shell { access, library, on_sign_in: |()| {} } }
+        rsx! { Shell { access, library, on_sign_in: |()| {}, on_sign_out: |()| {} } }
     }
 
     fn render(access: Access, library: Library) -> String {
@@ -270,8 +285,32 @@ mod tests {
             stranger.contains("auth0|x"),
             "a new curator can send Jim their ID"
         );
+        let not_configured = render(Access::NotConfigured, Library::default());
+        assert!(not_configured.contains("Sign-in isn't set up yet"));
         assert!(
-            render(Access::NotConfigured, Library::default()).contains("Sign-in isn't set up yet")
+            !not_configured.contains("infra"),
+            "curators get plain words, not the technical reason"
         );
+    }
+
+    #[test]
+    fn anyone_signed_in_can_sign_out() {
+        let curator = render(Access::Curator { name: "Jim".into() }, small_library());
+        assert!(curator.contains(">Sign out</button>"));
+        let stranger = render(
+            Access::NotCurator {
+                sub: "auth0|x".into(),
+            },
+            Library::default(),
+        );
+        assert!(stranger.contains(">Sign out</button>"));
+        for access in [
+            Access::SignedOut,
+            Access::NotConfigured,
+            Access::Unavailable("down".into()),
+        ] {
+            let html = render(access.clone(), Library::default());
+            assert!(!html.contains("Sign out"), "{access:?}");
+        }
     }
 }

@@ -12,7 +12,8 @@ so the two can never disagree on what a recipe is.
 ## What it does today
 
 - **Sign-in** through `auth_sdk`, asking Auth0 for an access token for the
-  management app's own API (`AUDIENCE` in `src/main.rs`).
+  management app's own API (`AUDIENCE` in `src/main.rs`). **Sign out** ends the
+  Auth0 session too (`auth_sdk`'s `logout`), for shared computers.
 - **Who may use it** is decided by the app's server, not by this page: the
   page calls `GET /api/me` with the token and shows the library only on a
   `200` naming the same user. A `403` shows "You can't use this app", a `401` asks to sign in
