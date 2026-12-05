@@ -317,6 +317,19 @@ pub fn swing_percent(swing: f64) -> String {
     format!("+{}", percent(swing.abs()))
 }
 
+/// What `team` winning does to the odds, from a swing measured as home win
+/// minus away win.
+pub fn swing_for(team: &str, home: &str, swing: f64) -> f64 {
+    if team == home { swing } else { -swing }
+}
+
+/// A change in odds with its sign: "+1.4%" or "\u{2212}1.4%" (a real minus,
+/// which screen readers say as "minus").
+pub fn signed_percent(change: f64) -> String {
+    let sign = if change < 0.0 { '\u{2212}' } else { '+' };
+    format!("{sign}{}", percent(change.abs()))
+}
+
 /// "2026-11-24T13:05:00Z" as "2026-11-24 13:05 UTC". Anything unexpected is
 /// shown as given.
 pub fn timestamp(rfc3339: &str) -> String {
@@ -567,6 +580,11 @@ mod tests {
         assert_eq!(percent(0.00042), "0.042%");
         assert_eq!(percent(0.000_000_1), "<0.001%");
         assert_eq!(swing_percent(-0.018), "+1.8%");
+        assert_eq!(signed_percent(0.014), "+1.4%");
+        assert_eq!(signed_percent(-0.014), "\u{2212}1.4%");
+        // Seahawks at home, playoff swing -0.014: a Seahawks win costs 1.4 points.
+        assert_eq!(swing_for("SEA", "SEA", -0.014), -0.014);
+        assert_eq!(swing_for("SF", "SEA", -0.014), 0.014);
     }
 
     #[test]
