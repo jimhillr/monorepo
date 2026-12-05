@@ -322,7 +322,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 
 | # | Issue | What lands |
 | --- | --- | --- |
-| 1 | [tracing-scorecard-for-todays-check](../../issues/tracing-scorecard-for-todays-check.md) | The made-up tracings as Rust tests and the scorecard command, run on today's check |
+| 1 | Done: [tracing-scorecard](../tracing-scorecard.md) | The made-up tracings as Rust tests and the scorecard command, run on today's check |
 | 2 | [tracing-check-gives-reasons](../../issues/tracing-check-gives-reasons.md) | The check returns measures and reasons behind one interface; no change for learners |
 | 3 | [letters-as-curve-files](../../issues/letters-as-curve-files.md) | The 52 SVG letter files, the fitter, the format test and the contact sheet |
 | 4 | [demonstration-drawn-from-curves](../../issues/demonstration-drawn-from-curves.md) | The demonstration and word layout use the curves |

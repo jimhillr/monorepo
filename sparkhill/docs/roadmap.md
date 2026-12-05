@@ -12,9 +12,9 @@ the rest of its roadmap are still to be written.
 ### Now
 
 - **Blue Eel at parity with the live app**, the "Blue Eel parity" epic.
-- **Know how good the tracing check is.** A scorecard for today's check
-  ([tracing-scorecard-for-todays-check](../issues/tracing-scorecard-for-todays-check.md)),
-  from [the tracing accuracy plan](plans/2026-12-tracing-accuracy.md).
+- **Know how good the tracing check is.** Done: the
+  [tracing scorecard](tracing-scorecard.md) scores today's check on
+  made-up tracings, from [the tracing accuracy plan](plans/2026-12-tracing-accuracy.md).
 
 ### Next
 
