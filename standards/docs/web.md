@@ -18,6 +18,8 @@ and names its **enforcer**:
 - **Review**: the PR reviewer and the `code-review` rubric.
 
 Until a check lands (see [Rollout](#rollout)), review enforces its rule.
+Performance after the page has loaded (timed flows, Workers under load,
+production latency) is in [performance.md](../../performance/docs/rules.md).
 Accessibility, which agents depend on too, stays in [testing.md](testing.md)
 (axe in Playwright) and is asserted by Lighthouse here (WEB-204).
 
@@ -190,6 +192,11 @@ work. Sources: [llmstxt.org](https://llmstxt.org/), Lighthouse's
   records the result on the [tech radar](tech-radar.md).
 
 ## WEB-3xx: performance
+
+The [performance domain](../../performance/README.md) owns these rules
+(performance decision 0001) and sets the budgets for Workers and latency
+beside them in [its rules](../../performance/docs/rules.md). Their text
+stays here, with the same IDs, until it moves there.
 
 Targets are Google's "good" thresholds for
 [Core Web Vitals](https://web.dev/articles/vitals), at the 75th percentile

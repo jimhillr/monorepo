@@ -327,6 +327,21 @@ repo, rather than in any one agent tool's settings.
   ([decision 0028](standards/docs/decisions/0028-web-checks.md)). A PR
   that adds or changes a site's pages keeps it within its rules and its
   baseline in `standards/web.toml`.
+- **Performance is its own domain, and production is never loaded (Jim,
+  2026-11-28 and 2026-11-29).** "How are we handling performance testing?
+  We need to add a tech solution for that?", then "Do we have a
+  performance domain?" and "Yes". The [performance domain](performance/README.md)
+  owns speed budgets for every service and site, as evals that must stay
+  green ([rules](performance/docs/rules.md), performance decisions
+  [0001](performance/docs/decisions/0001-performance-domain.md) and
+  [0002](performance/docs/decisions/0002-performance-testing.md)):
+  Workers get `load` evals run with oha against a local `wrangler dev` and
+  D1 on the runner; timed flows get `@perf` Playwright tests; production
+  is only probed and watched through Cloudflare analytics; Worker size,
+  startup and query plans are checked offline. Never point load at
+  anything Cloudflare runs for us, previews included (PERF-201). A PR that
+  adds a Worker route adds its load eval, and loosening a budget needs the
+  `performance-reviewer`.
 - **Every deploy says what it is (Jim, 2026-11-29).** "All deployments
   should include the deployed sha and time of deploy somewhere in the
   app/service so that agents can introspect a live app/service when

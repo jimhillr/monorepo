@@ -1,0 +1,10 @@
+# performance: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-11-29"
+summary = "Rules and an offline check; nothing deployed, no secrets, no end-user data. Phase 2's analytics read uses the cost usage token, owned by the secrets domain."
+
+[[surface]]
+name = "rules"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Files in the repo only."
