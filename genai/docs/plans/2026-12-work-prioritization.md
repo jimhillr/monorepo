@@ -1,10 +1,10 @@
 # Plan: a work prioritization framework that pane shows
 
-- Status: Proposed, waiting on Jim
+- Status: Approved by Jim (PR 1210 approved, 2026-12-05 21:42 UTC)
 - Date: 2026-12-05
 - Owner: `genai` (it owns how agent effort is spent; [genai/AGENTS.md](../../AGENTS.md))
 - Decision: [genai decision 0002](../decisions/0002-work-prioritization.md)
-- Works with: the weekly credit pacer ([standards/issues/weekly-credit-pacing.md](../../../standards/issues/weekly-credit-pacing.md), genai decision 0001), `chores next-task` ([chores/src/next_task.rs](../../../chores/src/next_task.rs)), the issue format ([decision 0006](../../../standards/docs/decisions/0006-one-file-per-issue.md), [issue-management.md](../../../standards/docs/issue-management.md)), the product share rule ([decision 0013](../../../standards/docs/decisions/0013-credit-window-scheduler.md#product-share-2026-11-28)), pane's edit PRs ([pane plan](../../../pane/docs/plans/2026-11-review-dashboard.md))
+- Works with: the weekly credit pacer ([genai decision 0001](../decisions/0001-weekly-credit-pacing.md)), `chores next-task` ([chores/src/next_task.rs](../../../chores/src/next_task.rs)), the issue format ([decision 0006](../../../standards/docs/decisions/0006-one-file-per-issue.md), [issue-management.md](../../../standards/docs/issue-management.md)), the product share rule ([decision 0013](../../../standards/docs/decisions/0013-credit-window-scheduler.md#product-share-2026-11-28)), pane's edit PRs ([pane plan](../../../pane/docs/plans/2026-11-review-dashboard.md))
 
 ## Goal
 
@@ -44,7 +44,7 @@ So the framework must:
 | `# Priority Projects` / `# On Hold Projects` in [issues/README.md](../../../issues/README.md) | Ordered list; next-task works listed projects first, never picks on-hold ones | Strict order, not shares: project #1 can take every thread, #6 none. Out of date (Bear Down is not on it; homer and controlled_chaos are, though Jim deprioritized them) |
 | Issue front matter: `kind`, `priority` (`priority`/`backlog`), `epic`, `order` | Orders work inside a project | Fine as is; says nothing about which project |
 | `chores next-task` product share | Prefers product issues while products are under 50% of working threads + last week's merges | Balances two sides only; inside each side it is still strict list order |
-| Weekly credit pacer (being built, genai decision 0001) | Decides **how many** threads to start | Not which ones; that is this plan |
+| Weekly credit pacer ([genai decision 0001](../decisions/0001-weekly-credit-pacing.md)) | Decides **how many** threads to start | Not which ones; that is this plan |
 | Jim's chat priorities ("Bear Down > Cookbook > Blue Eel today", "deprioritize Bogan, Controlled Chaos, homer") | The real signal | Lives in chat and Claude memory, so the coordinator relays it by hand and it goes stale |
 | Agent actors ([decision 0036](../../../standards/docs/decisions/0036-audits-for-spare-credits.md)) | Spend spare credits on read-only audits | Separate budget; this plan doesn't change it |
 
@@ -155,7 +155,7 @@ project** inside it. The halves are:
   on).
 
 `[split] product` is the target product share, 50% today. It is the one
-number both the weekly pacer (genai decision 0001,
+number both the weekly pacer ([genai decision 0001](../decisions/0001-weekly-credit-pacing.md),
 [PR 1209](https://github.com/jimhillr/monorepo/pull/1209)) and this
 framework use. The pacer decides how many threads to start and passes
 `--working` as today; next-task reads the split from the file instead of

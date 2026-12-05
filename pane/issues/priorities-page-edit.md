@@ -1,7 +1,7 @@
 ---
 kind: todo
 priority: backlog
-tags: [agent-generated, agent-ignore]
+tags: [agent-generated]
 epic: "Work prioritization / Phase 4: edit priorities from pane"
 order: 40
 added: 2026-12-05

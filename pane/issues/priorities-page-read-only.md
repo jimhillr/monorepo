@@ -1,7 +1,7 @@
 ---
 kind: todo
 priority: priority
-tags: [agent-generated, agent-ignore]
+tags: [agent-generated]
 epic: "Work prioritization / Phase 3: pane Priorities page"
 order: 30
 added: 2026-12-05

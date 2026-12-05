@@ -1,7 +1,7 @@
 ---
 kind: todo
 priority: priority
-tags: [agent-generated, agent-ignore]
+tags: [agent-generated]
 epic: "Work prioritization / Phase 2: picking by usage percentage"
 order: 20
 added: 2026-12-05

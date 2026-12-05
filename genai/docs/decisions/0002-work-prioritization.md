@@ -1,11 +1,11 @@
 # 0002. Agent effort follows Jim's usage percentages inside a 50/50 split
 
-- Status: Proposed (Jim asked for it, 2026-12-05)
+- Status: Accepted (Jim approved PR 1210, 2026-12-05 21:42 UTC)
 - Date: 2026-12-05
 - Deciders: Jim
 - Number: project-local (genai)
 - Plan: [2026-12 work prioritization](../plans/2026-12-work-prioritization.md)
-- Builds on: [decision 0013](../../../standards/docs/decisions/0013-credit-window-scheduler.md) (product share), [decision 0006](../../../standards/docs/decisions/0006-one-file-per-issue.md) (issue files), genai decision 0001 (weekly credit pacing, [PR 1209](https://github.com/jimhillr/monorepo/pull/1209), which decides how many threads)
+- Builds on: [decision 0013](../../../standards/docs/decisions/0013-credit-window-scheduler.md) (product share), [decision 0006](../../../standards/docs/decisions/0006-one-file-per-issue.md) (issue files), [genai decision 0001](0001-weekly-credit-pacing.md) (weekly credit pacing, which decides how many threads)
 
 ## Context
 
