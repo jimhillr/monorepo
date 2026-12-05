@@ -34,7 +34,7 @@ test.describe('Sign-in redirect', () => {
 
       await page.goto(path);
       await waitForAuth(page);
-      await page.locator('#header').getByRole('button', { name: 'Login' }).click();
+      await page.locator('#header').getByRole('button', { name: 'Sign in with jimhillr' }).click();
 
       await expect.poll(() => authorizeUrl?.toString()).toBeTruthy();
       const origin = new URL(baseURL ?? 'http://localhost:8080').origin;

@@ -105,3 +105,12 @@ See [decision 0019](../standards/docs/decisions/0019-review-roles.md): who
 may approve what, as a matrix of domains and project tiers in
 `standards/reviewers.toml`. Work the phases in order; phase 1 needs PR 904
 (the `Human review` check) merged first.
+
+## jimhillr account
+
+See [standards/docs/plans/2026-11-jimhillr-account.md](../standards/docs/plans/2026-11-jimhillr-account.md)
+and [decision 0027](../standards/docs/decisions/0027-one-jimhillr-account.md):
+every sign-in says "jimhillr account" and every product shares one Auth0
+user pool. Jim accepted decision 0027 on 2026-11-28. Phases 2 and 3 are in
+`infra/issues/`; phase 3's apply waits for his approval in
+`infra-credentials`.
