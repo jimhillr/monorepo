@@ -162,13 +162,18 @@ tenant, so neither lists `auth0_tenants` as usage.
 
 ### RapidAPI (Zillow data for homer, free plan only)
 
-homer calls the Zillow API on RapidAPI with a key the user supplies. It runs
-by hand only: the repo check rejects any workflow that uses the RapidAPI key,
-so no scheduled run can spend the quota. The free plan's monthly request
-quota is shown on the API's RapidAPI pricing page and in the
-`x-ratelimit-requests-limit` response header. homer saves the quota each
-response reports, warns when 10% or less is left, and stops before a request
-once it is used up (see homer's README, "Free quota").
+homer calls the Zillow API on RapidAPI with Jim's one key
+([homer decision 0001](../../homer/docs/decisions/0001-web-ui-data-source.md),
+option B). Today only the CLI uses it, by hand: the repo check rejects any
+workflow that uses the RapidAPI key, so no scheduled run can spend the
+quota. The free plan's monthly request quota is shown on the API's RapidAPI
+pricing page and in the `x-ratelimit-requests-limit` response header; its
+number isn't in `limits.toml` yet, and Jim records it with the
+`rapidapi-free-plan` settings check. homer saves the quota each response
+reports, warns when 10% or less is left, and stops before a request once it
+is used up (see homer's README, "Free quota"). When homer's web app ships
+its lookup, the site spends the same key's quota from a Worker secret, and
+a hard cap stops it at 80% of the quota, so the CLI keeps the rest.
 
 ### Squarespace
 
