@@ -7,4 +7,4 @@ order: 40
 added: 2026-12-05
 ---
 
-After the read-only Priorities page and the [/api/edits route](api-edits-route-pane-worker-inserts.md), let Jim reorder projects, set status, weight and `until` on pane's Priorities page and save it as a `pane-edit` PR to `genai/priorities.toml` on his own account. Dragging sets default weights (6, 4, 3, 2, then 1) so he never has to type a number. See section 4 of the [work prioritization plan](../../genai/docs/plans/2026-12-work-prioritization.md).
+After the read-only Priorities page and the [/api/edits route](api-edits-route-pane-worker-inserts.md), give each project row a usage percentage slider. Each half has its own total that stops at its cap (50% product and 50% other, or what `[split]` says, spikes included), and every row's weeks to finish recomputes while Jim drags. He can also set status and `until`, then Save writes `genai/priorities.toml` as a `pane-edit` PR on his own account. See section 6 of the [work prioritization plan](../../genai/docs/plans/2026-12-work-prioritization.md).
