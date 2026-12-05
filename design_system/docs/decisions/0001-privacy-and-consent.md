@@ -253,7 +253,8 @@ Each phase is an issue file in design_system, cookbook or bear_down.
    15:13 UTC): "Keep it, ask consent first".
 2. Is the point 6 stance (aggregate cookieless measurement on without a
    banner, with an opt-out) acceptable, or should it wait for consent
-   too until the Omnibus is law?
+   too until the Omnibus is law? **Answered** (Jim, decision card, 2026-12-05
+   15:19 UTC): "Keep on, with opt-out".
 3. Who is named as the operator in the policy, and which contact address
    it gives for privacy requests? A role address on a jimhillr.com domain
    (such as privacy@) would keep a personal address off every page; it
