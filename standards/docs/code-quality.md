@@ -51,6 +51,7 @@ Older rules stay where they are and still apply: [rust.md](rust.md)
 | QUAL-405 | Workflows: actionlint | actionlint (phase 2) |
 | QUAL-406 | TOML: taplo format | taplo (phase 2) |
 | QUAL-407 | Generated code is excluded | Every check |
+| QUAL-408 | Python: none; existing files ported to Rust | Audit |
 | QUAL-501 | The ratchet: findings only go down | `chores quality --check` |
 | QUAL-502 | Graduation at zero | Audit |
 | QUAL-503 | Leave no new findings in files you touch | Ratchet, review |
@@ -205,6 +206,11 @@ crates we don't publish.
 
 ## QUAL-5xx: process
 
+- **QUAL-408: no Python.** Jim, 2026-11-29: "our repo should not include
+  any python. Everything should be rust." No new tracked `.py` file: the
+  audit fails one. The files left to port are in
+  `standards/python-files.toml`, which only shrinks, and no new Python goes
+  inline in CI YAML or shell either. Each port is an issue file.
 - **QUAL-501: the ratchet.** Each project not yet graduated commits
   `docs/quality.toml`, its strict-profile findings counted per lint,
   written by `chores quality --update`. `chores quality --check` runs in

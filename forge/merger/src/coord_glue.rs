@@ -21,7 +21,7 @@ use ci_gate::policy::Policy;
 use crate::coord::{self, Approval, Next, Seen, Snapshot};
 use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
 use crate::github_glue::Hub;
-use crate::hub::human_approvals;
+use crate::hub::{counted_approvals, has_candidate_approval, human_approvals};
 
 /// Changes read closely per run on each forge; the rest wait for a later
 /// run (rotated by the minute).
@@ -41,7 +41,7 @@ fn now_ms() -> i64 {
     worker::Date::now().as_millis() as i64
 }
 
-#[durable_object(fetch)]
+#[durable_object(alarm)]
 pub struct Coordinator {
     state: State,
     env: Env,
@@ -55,6 +55,45 @@ impl DurableObject for Coordinator {
     /// Internal only: reached through the `COORDINATOR` binding, never the
     /// public Worker route.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
+        let body: Option<Value> = if req.method() == Method::Post {
+            Some(req.json().await?)
+        } else {
+            None
+        };
+        match self.handle(req.method(), &req.path(), body).await? {
+            Some(v) => Response::from_json(&v),
+            None => Response::error("not found", 404),
+        }
+    }
+
+    /// Continuous landing: an alarm is set whenever a lease for the
+    /// coordinator is ready (see [`Self::handle`]), and each alarm is a
+    /// fresh invocation with its own 50 subrequests, so landings follow
+    /// one another without waiting for a cron. Errors are logged, not
+    /// returned, so a failing forge isn't retried by the alarm's own
+    /// backoff on top of the lease's.
+    async fn alarm(&self) -> Result<Response> {
+        if let Err(e) = crate::land_glue::run(&crate::land_glue::Coord::Here(self)).await {
+            console_log!("landing alarm failed: {e}");
+        }
+        Response::ok("landed")
+    }
+}
+
+impl Coordinator {
+    pub(crate) fn env(&self) -> &Env {
+        &self.env
+    }
+
+    /// One coordinator call: `None` for an unknown route. After any call
+    /// that leaves a lease ready for the coordinator itself, it makes sure
+    /// an alarm will land it right away.
+    pub(crate) async fn handle(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Option<Value>> {
         let storage = self.state.storage();
         let mut st: coord::State = match storage.get::<String>(KEY).await? {
             Some(t) => serde_json::from_str(&t).map_err(err)?,
@@ -68,38 +107,51 @@ impl DurableObject for Coordinator {
         st.follow = !live(&self.env);
         st.push_self = live(&self.env) && push_self(&self.env);
         let now = now_ms();
-        let path = req.path();
         let mut notes: Vec<String> = vec![];
         let mut out = json!({});
-        match (req.method(), path.as_str()) {
-            (Method::Get, "/state") => return Response::from_json(&st),
+        let v = body.unwrap_or(Value::Null);
+        // A failed landing waits for the cron to retry, so a forge that
+        // keeps refusing can't chain alarms back to back.
+        let mut failed = false;
+        match (method, path) {
+            (Method::Get, "/state") => return Ok(Some(serde_json::to_value(&st).map_err(err)?)),
             (Method::Post, "/observe") => {
-                let snap: Snapshot = req.json().await?;
+                let snap: Snapshot = serde_json::from_value(v).map_err(err)?;
                 notes.extend(st.observe(snap, now));
             }
-            (Method::Post, "/failed") => {
-                let v: Value = req.json().await?;
-                st.read_failed(s(&v, "forge"), now);
-            }
-            (Method::Post, "/lease") => {
-                let v: Value = req.json().await?;
-                match st.hand_out(s(&v, "runner"), now) {
-                    Ok(l) => {
-                        notes.push(format!(
-                            "lease {} ({:?} {} onto {}) to {}",
-                            l.lease_id, l.kind, l.head_sha, l.main_sha, l.runner
-                        ));
-                        out["lease"] = serde_json::to_value(&l).map_err(err)?;
-                    }
-                    Err(why) => out["why"] = why.into(),
+            (Method::Post, "/failed") => st.read_failed(s(&v, "forge"), now),
+            (Method::Post, "/lease") => match st.hand_out(s(&v, "runner"), now) {
+                Ok(l) => {
+                    notes.push(format!(
+                        "lease {} ({:?} {} onto {}) to {}",
+                        l.lease_id, l.kind, l.head_sha, l.main_sha, l.runner
+                    ));
+                    out["lease"] = serde_json::to_value(&l).map_err(err)?;
                 }
-            }
+                Err(why) => out["why"] = why.into(),
+            },
             (Method::Post, "/report") => {
-                let r: coord::Report = req.json().await?;
+                let r: coord::Report = serde_json::from_value(v).map_err(err)?;
+                failed = r.error.is_some();
                 match st.report(r) {
                     Ok(n) => notes.extend(n),
-                    Err(why) => out["refused"] = why.into(),
+                    Err(why) => {
+                        failed = true;
+                        out["refused"] = why.into();
+                    }
                 }
+            }
+            (Method::Get, "/parity") => {
+                let problems = st.parity(now);
+                out["parity"] = if problems.is_empty() {
+                    "ok"
+                } else {
+                    "diverged"
+                }
+                .into();
+                out["problems"] = problems.into();
+                out["ledger"] = st.main.clone().into();
+                out["forge_main"] = serde_json::to_value(&st.forge_main).map_err(err)?;
             }
             (Method::Get, "/wanted") => {
                 out["wanted"] = st.wanted().into();
@@ -107,35 +159,44 @@ impl DurableObject for Coordinator {
             (Method::Get, "/closing") => {
                 out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
             }
-            (Method::Post, "/closed") => {
-                let v: Value = req.json().await?;
-                st.closed(s(&v, "forge"), s(&v, "reference"));
-            }
-            _ => return Response::error("not found", 404),
+            (Method::Post, "/closed") => st.closed(s(&v, "forge"), s(&v, "reference")),
+            _ => return Ok(None),
         }
+        let mut wake = false;
         match st.next(now) {
             Next::Wait(why) => notes.push(format!("wait: {why}")),
             Next::Stopped(why) => notes.push(format!("stopped: {why}")),
-            // A gate job takes it with POST /v1/lease (only when live).
-            Next::Dispatch(l) => notes.push(format!(
-                "{}lease {} is ready ({:?} {} onto {}) for {} to push to {}",
-                if st.follow { "dry run: " } else { "" },
-                l.lease_id,
-                l.kind,
-                l.head_sha,
-                l.main_sha,
-                l.runner,
-                l.forges.join(", ")
-            )),
+            // Landed by this object's alarm when push_self, else taken by
+            // a gate job with POST /v1/lease (only when live).
+            Next::Dispatch(l) => {
+                wake = coord::lands_here(&st, &l) && !failed;
+                notes.push(format!(
+                    "{}lease {} is ready ({:?} {} onto {}) for {} to push to {}",
+                    if st.follow { "dry run: " } else { "" },
+                    l.lease_id,
+                    l.kind,
+                    l.head_sha,
+                    l.main_sha,
+                    l.runner,
+                    l.forges.join(", ")
+                ));
+            }
         }
         storage
             .put(KEY, serde_json::to_string(&st).map_err(err)?)
             .await?;
+        // An alarm that is running counts as unset, so a report from inside
+        // the landing alarm schedules the next one: landings chain while
+        // the queue has work, and stop when it's empty.
+        if wake && storage.get_alarm().await?.is_none() {
+            storage.set_alarm(0).await?;
+            notes.push("alarm set to land it now".into());
+        }
         for n in &notes {
             console_log!("coordinator: {n}");
         }
         out["notes"] = notes.into();
-        Response::from_json(&out)
+        Ok(Some(out))
     }
 }
 
@@ -172,6 +233,19 @@ pub async fn state(env: &Env) -> Result<Response> {
     h.set("Content-Type", "application/json")?;
     h.set("Cache-Control", "no-store")?;
     Ok(Response::ok(body)?.with_headers(h))
+}
+
+/// `GET /v1/parity`: 200 when both forges' mains match the ledger (or
+/// trail it only briefly), 503 with the problems otherwise, for an uptime
+/// or eval check to alert on. Reads only the coordinator's state.
+pub async fn parity(env: &Env) -> Result<Response> {
+    let mut r = call_do(env, Method::Get, "/parity", None).await?;
+    let v: Value = r.json().await?;
+    let status = if s(&v, "parity") == "ok" { 200 } else { 503 };
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    h.set("Cache-Control", "no-store")?;
+    Ok(Response::from_json(&v)?.with_status(status).with_headers(h))
 }
 
 /// One cron run: read one forge and hand the snapshot to the coordinator.
@@ -450,7 +524,13 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
             .and_then(Value::as_str)
             .is_some_and(|h| wanted.iter().any(|w| w == h))
     };
-    for p in coord::pick(&pulls, first, minute / 2, READ_PER_RUN) {
+    // Drafts never land, so reads go to the pull requests that can.
+    let ready: Vec<Value> = pulls
+        .iter()
+        .filter(|p| !p.get("draft").and_then(Value::as_bool).unwrap_or(false))
+        .cloned()
+        .collect();
+    for p in coord::pick(&ready, first, minute / 2, READ_PER_RUN) {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
         match github_change(&mut hub, &mut policy, &mut collaborators, &p).await {
             Ok(c) => changes.push(c),
@@ -480,6 +560,16 @@ pub(crate) async fn github_change(
         .to_string();
     let checks_ok = hub.checks_on(&sha).await?.is_ok();
     let reviews = hub.pages(&format!("pulls/{number}/reviews"), 2).await?;
+    let to_approvals = |list: Vec<(String, String, String)>| -> Vec<Approval> {
+        list.into_iter()
+            .map(|(name, login, at)| Approval {
+                forge: "github".into(),
+                login,
+                name,
+                at,
+            })
+            .collect()
+    };
     let approvals = human_approvals(&reviews, &sha);
     let mut seen = Seen {
         forge: "github".into(),
@@ -489,20 +579,12 @@ pub(crate) async fn github_change(
         head_sha: sha.clone(),
         author_name: String::new(),
         author_email: String::new(),
-        approvals: approvals
-            .iter()
-            .map(|(name, login, at)| Approval {
-                forge: "github".into(),
-                login: login.clone(),
-                name: name.clone(),
-                at: at.clone(),
-            })
-            .collect(),
+        approvals: to_approvals(approvals),
         checks_ok,
-        verdict: Err("no human approval on the head".into()),
+        verdict: Err("no approval on the head".into()),
         co_authors: vec![],
     };
-    if approvals.is_empty() {
+    if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
         return Ok(seen);
     }
     if policy.is_none() {
@@ -512,6 +594,9 @@ pub(crate) async fn github_change(
         let bytes = crate::app::b64_decode(s(&f, "content")).map_err(err)?;
         let text = String::from_utf8(bytes).map_err(err)?;
         *policy = Some(Policy::parse(&text).map_err(|e| err(e.0))?);
+    }
+    if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
+        return Ok(seen);
     }
     if collaborators.is_none() {
         let c = hub
@@ -552,6 +637,9 @@ pub(crate) async fn github_change(
             collaborators.as_deref().unwrap_or(&[]),
         )
         .map_err(|e| e.0);
+        let include_auto = seen.verdict.is_ok()
+            && ci_gate::github::is_auto_review_eligible(pol, &detail, &reviews, &files);
+        seen.approvals = to_approvals(counted_approvals(&reviews, &sha, pol, include_auto));
     }
     Ok(seen)
 }

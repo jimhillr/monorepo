@@ -244,7 +244,10 @@ mod tests {
     use crate::stacks::auth0;
 
     fn stack() -> anyhow::Result<Synth> {
-        auth0::synth(&[WebApp::new("cookbook").sign_in(Auth0App::import("abc", "cookbook"))])
+        auth0::synth(
+            &[WebApp::new("cookbook").sign_in(Auth0App::import("abc", "cookbook"))],
+            &[],
+        )
     }
 
     #[test]

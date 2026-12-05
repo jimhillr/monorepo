@@ -18,6 +18,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   [standards/docs/glossary.md](standards/docs/glossary.md). Read it before
   writing plans, decisions, PR descriptions, issues or user-facing text,
   and add an entry, with its source, when Jim gives a word a new meaning.
+- **Link references whenever possible (Jim, 2026-12-02).** Whenever you
+  mention a pull request, commit, file, issue, runbook, decision, plan,
+  workflow run, or live URL — in chat replies, PR descriptions, review
+  comments, or docs — include it as a clickable link rather than a bare
+  number or plain path (full URLs for forge items and live pages in chat/PRs;
+  relative Markdown links inside repo docs). See
+  [Links and references](standards/docs/documentation.md#links-and-references).
 - **Work is tracked as one file per issue** in `issues/` folders (the root
   `issues/` for repo-wide work, `<project>/issues/` for a project's), not in
   GitHub issues and not in `ISSUES.md` files, which are retired so parallel
@@ -55,6 +62,12 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   you judge it ready for human review. The `open-pull-request` skill has the
   full checklist. Don't hand a PR to a human (or present it as awaiting their
   review) until its checks are green and it is out of draft.
+- **One forge per pull request (Jim, 2026-12-01).** Push the branch to both
+  forges (`chores creds push`), but open the PR on **one** forge only (GitHub
+  by default, via `chores creds pr`). Never open duplicate PRs/MRs on both
+  forges; once approved with green checks, the merger service (`forge/merger`)
+  merges the same commit onto `main` on both forges ("One forge per pull
+  request" in `standards/docs/pull-requests.md`).
 - **PR description sections (Jim, 2026-11-27).** "Every PR should have
   these sections: 1) What changed summary (50 words) 2) Why changed
   summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25
@@ -75,6 +88,16 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   `standards/docs/pull-requests.md` and in
   `.github/pull_request_template.md`; the PR summary check (PR-001) warns
   on a missing section, an unknown tag or a summary over its limit.
+- **Plans cost out at scale (Jim, 2026-11-28).** "A lot of plan PR say
+  cost is zero, but in a planning pr, it should estimate the cost as
+  implemented by all current projects and if we had 5x more projects and
+  100x more projects." Every plan and decision record has a `## Cost at
+  scale` section (money a month, tightest free limit and Claude Code
+  effort, Now, at 5x and at 100x the projects), and the PR that adds or
+  edits one names `Now`, `5x` and `100x` in its Cost changes instead of
+  `None.` (PR-001 warns). Estimates live only in plans and PRs, never in
+  the financial ledger. The rules are under "Cost at scale" in
+  [standards/docs/cost.md](standards/docs/cost.md).
 - **Back to draft before working on a PR (Jim, 2026-11-26).** Before an agent
   starts any work on an existing PR (a fix, a review answer, a merge from
   `main`, any push), it first converts the PR to draft, and marks it ready for
@@ -144,55 +167,12 @@ repo, rather than in any one agent tool's settings.
   - `terrars` in `infra` is pinned with `=`: its generated bindings in
     `infra/src/tfschema/` must be regenerated with the same version, so bump
     it only together with them (see `infra/README.md`).
-- **Vendors (Jim, 2026-11-26).** When designing a system, use as few vendors
-  as possible, but cost always comes first: if a non-approved vendor is
-  clearly cheaper (including free tiers), cost wins over vendor count.
-  - **Approved vendors:** GitHub (including Actions and Dependabot),
-    Cloudflare and Squarespace. Reach for these first.
-  - **Any other vendor needs Jim's sign-off.** Propose it in a decision record
-    in `standards/docs/decisions/` (or the PR description for a small
-    change), saying what it costs, why no approved vendor fits, and what a
-    switch would take. Label the PR `needs-human` and don't merge it until Jim
-    approves.
-  - **Approved exceptions:**
-    - PostHog, for real-user session replay (decision 0001).
-    - Auth0, used by `auth_sdk` and `cahokia` for sign-in.
-    - RapidAPI (Zillow data), used by `homer`, **only on its free plan**. It
-      must never cost money: don't add a paid plan, scheduled runs or anything
-      else that could push usage past the free quota.
-    - Anthropic's Claude Code, our AI coding platform (Jim, 2026-11-26).
-      It is the one paid service, with a budget of $25 a month.
-  - **Prefer what Claude supports (Jim, 2026-11-26).** After cost, prefer
-    technologies Claude knows well and vendors with a Claude Code plugin or
-    MCP server, enabled read-only for context. The tech radar notes which
-    have one.
-  - **Cost in every decision question (Jim, 2026-11-26).** "Always include
-    cost in a question like this." Every decision put to Jim (a decision
-    card, an option list, a decision record) gives each option's money cost
-    (usually $0 on the free tier), how close it gets to its free-tier
-    limits ([standards/docs/free-tiers.md](standards/docs/free-tiers.md)
-    and the budgets in the tech radar), and the Claude Code build effort,
-    which counts against the $25 a month budget.
-  - **Tech radar.** [standards/docs/tech-radar.md](standards/docs/tech-radar.md)
-    lists every approved, evaluated and held technology and vendor, with its
-    exemplar projects. A PR that approves, rejects or drops one, or adds the
-    first project to use one, updates `standards/radar/radar.json` in the
-    same PR. Every vendor there says how its billing is checked (Jim,
-    2026-11-27: "the billing check should check every vendor in the tech
-    radar"): a read-only API check in `standards/scripts/billing-check.sh`
-    where the vendor allows it, otherwise a settings check for Jim; the
-    radar check fails an approved vendor with neither (RAD-007).
-- **Free tiers only (Jim, 2026-11-26).** Every service is used on its free
-  plan, except Claude Code (budget $25 a month). Each technology's monthly
-  budget is in the tech radar; only Jim sets or raises one. Never turn on a paid plan, add a payment method or raise a spending
-  or cache limit, and when a limit is near, stop rather than pay. Anything
-  automation creates on demand goes through `standards/scripts/free-tiers.sh`.
-  Limits, budgets and guards are in
-  [standards/docs/free-tiers.md](standards/docs/free-tiers.md), with the
-  numbers in `standards/radar/limits.toml`. Every project keeps its expected
-  usage and money in `docs/cost.toml`, checked by `cost check`
-  ([standards/docs/cost.md](standards/docs/cost.md)); update it in any PR
-  that adds a service, a deploy or a cost.
+- **Vendors and free tiers (Jim, 2026-11-26).** Few vendors, but cost
+  first; any vendor not on the approved list needs Jim's sign-off, every
+  decision question gives each option's cost, and every service stays on
+  its free plan (Claude Code is the one paid service). Read
+  [cost/AGENTS.md](cost/AGENTS.md) before adding a vendor, a service, a
+  deploy or a cost.
 - **Agent commits are clearly an agent's (Jim, 2026-11-29).** On every
   forge, the author and committer of every commit an agent makes is an
   agent identity (the host's agent account, a project bot or the gate's
@@ -201,48 +181,15 @@ repo, rather than in any one agent tool's settings.
   the gate writes into the squash commit (forge decision 0001 point 7).
   Never set `user.name` or `user.email` to Jim's, and never commit or
   merge with his token.
-- **No secrets in git or state (Jim, 2026-11-26).** "Never commit secrets
-  to git or store them in tf state." No secret value (token, password,
-  client secret, key) is ever committed, and none may be in OpenTofu
-  state, not even encrypted. OpenTofu never generates or copies a
-  secret, and the `infra` plan guard IAC-002 fails any plan that would
-  put a sensitive value in state. Secrets are stored only as GitHub or
-  vendor secrets. A person makes only the bootstrap credentials in
-  `infra-credentials`; the Infra Mint workflow makes every other infra
-  secret, piping each value straight into a GitHub secret so no one sees
-  it (Jim, 2026-11-27,
-  [decision 0011](standards/docs/decisions/0011-mint-secrets-by-workflow.md)).
-  A new credential is added to `infra/scripts/mint.sh`, not to a human
-  task. Every long-lived secret has a rotation cadence and owner in
-  [standards/docs/secret-rotation.md](standards/docs/secret-rotation.md)
-  (Jim, 2026-11-27): Infra Mint rotates what it makes every quarter, and
-  a settings check reminds Jim of the rest. A PR that adds a long-lived
-  secret adds its row there.
-  The [secrets domain](secrets/README.md) owns these rules; its
-  [stance](secrets/docs/stance.md) lists them all in one place, and it
-  decides where a job that needs a secret may run (Jim, 2026-11-28).
-- **Second approval for credentials (Jim, 2026-11-26).** A credential
-  change (new or edited Auth0 apps and grants, token scopes, Access
-  policies, GitHub secrets, environments or rulesets) applies only after
-  Jim approves its run in the `infra-credentials` GitHub environment, on
-  top of the PR approval
-  ([decision 0010](standards/docs/decisions/0010-credential-second-approval.md)).
-  Agents never approve a `credential-change` PR, never put a
-  credential-capable token anywhere but that environment, and never ask
-  for admin rights for `jimhillr-agt` or the Claude GitHub App.
-- **Evals are continuous improvement (Jim, 2026-11-27).** "The eval
-  process is a continuous improvement process and should not be considered
-  a one off project. The evals should always be green and a system of
-  feedback to our todo process should be the way in which individual
-  projects improve their eval coverage." So every requirement's verdict
-  should be green; any requirement that is not met, at risk or unknown
-  becomes a `FIX` or `TODO` issue file in its project's `issues/`, and the
-  normal agent loop works it. Each project grows its own eval coverage
-  through those issues: requirements for anything it ships, evals that
-  check real content in production, and an eval coverage figure and badge
-  per project. Agents working on a project add or fix evals as part of the
-  work, not as a separate phase. Details are under "Continuous
-  improvement" in [standards/docs/evals.md](standards/docs/evals.md).
+- **No secrets in git or state, and a second approval for credentials
+  (Jim, 2026-11-26).** No secret value is ever committed or put in
+  OpenTofu state, not even encrypted, and agents never approve a
+  credential change. Read [secrets/AGENTS.md](secrets/AGENTS.md) before
+  adding, minting or changing any secret or credential.
+- **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
+  green; anything not met becomes an issue file in its project, and work
+  on a project adds or fixes its evals as it goes:
+  [evals/AGENTS.md](evals/AGENTS.md).
 - **Code quality ratchet (Jim, 2026-11-27).** "We also need a process for
   ensuring maintainable code base." Each project's quality findings (clippy
   pedantic and the complexity limits) may only go down, never up, and gaps
@@ -254,6 +201,15 @@ repo, rather than in any one agent tool's settings.
   no new findings in files you touch (QUAL-503). Scripts stay Rust-only:
   add no new `.sh` files, and port existing ones into `chores` commands
   over time (QUAL-404).
+- **No Python, everything in Rust (Jim, 2026-11-29).** "Our repo should
+  not include any python. Everything should be rust." All code is Rust
+  unless [standards/docs/README.md](standards/docs/README.md#languages)
+  lists an exception (TypeScript for VS Code extensions, config, docs).
+  Read that list before writing code in any other language. Add no Python file
+  and no inline Python in CI YAML or shell; write it in Rust (a `chores`
+  command or the project's admin CLI). The files left to port are listed
+  in `standards/python-files.toml`, which only shrinks, and the audit fails
+  any other `.py` file (QUAL-408).
 - **Admin CLIs, built once (Jim, 2026-11-28).** "Rust scripts can
   sometimes run slow due to build times, so it's okay if we make a admin
   cli for a project so it can be built once and reused many times." A
@@ -263,26 +219,9 @@ repo, rather than in any one agent tool's settings.
   of a second. One the audit runs over the whole repo builds its
   dependencies optimized. Rules under "Admin CLIs" in
   [standards/docs/rust.md](standards/docs/rust.md#admin-clis).
-- **GAAP books (Jim, 2026-11-27).** "All of our cost software should
-  follow GAP accounting so that everything is double counted on the ledger
-  and also we should have attribution in such a way that if you sum up all
-  service costs/revenue it equals total revenue/costs." Cost, money and
-  ledger code is double-entry (every entry's postings sum to zero), books
-  costs in the months they serve, and attributes every cent to exactly one
-  project by a stated rule, so the projects sum to the totals with no
-  remainder. The rules are under "Accounting rules" in
-  [standards/docs/cost.md](standards/docs/cost.md)
-  ([decision 0016](standards/docs/decisions/0016-holding-and-handling-money.md)).
-- **Actual money only, Jim paid back (Jim, 2026-11-28).** "Until we get
-  the actual financial accounts everything will be paid by me so we should
-  have some accounting of that so I can get paid back eventually. Also, 1%
-  of all revenue should be paid to me as salary with a ceiling of 1
-  million dollars per year. 1% for the planet as well. ... A budget is not
-  actual spend. Our accounting should only count actual spend." The
-  financial ledger books only actual spend and revenue, never a budget or
-  estimate; what Jim pays is owed back to him; 1% of revenue accrues as
-  his salary (capped at $1,000,000 a year) and 1% to 1% for the Planet
-  ([money.md](standards/docs/money.md)).
+- **Money (Jim, 2026-11-27).** The financial ledger is double-entry GAAP
+  books, counts only actual spend, and records what Jim pays as owed back
+  to him: [cost/AGENTS.md](cost/AGENTS.md).
 - **Products are separate companies (Jim, 2026-11-28).** "Assume
   products are owned by different companies during architecture. We
   should have shared technical platform services, just libraries and
@@ -313,6 +252,13 @@ repo, rather than in any one agent tool's settings.
   issue file in its project. The gates and the deck are in
   [standards/docs/product-lifecycle.md](standards/docs/product-lifecycle.md)
   ([decision 0029](standards/docs/decisions/0029-product-promotion-path.md)).
+- **Independent projects (Jim, 2026-11-28).** "In general when making
+  decisions we want every project to be very independent. No centralized
+  directories." Facts, exemptions and documents about a project live in
+  that project (its `docs/project.toml`, `docs/cost.toml`, `issues/` and
+  so on), never in a shared list of projects. A table of every project is
+  generated by a command, not committed
+  ([decision 0022](standards/docs/decisions/0022-project-metadata-and-product-docs.md)).
 - **Files before databases (Jim, 2026-11-26).** Avoid databases for as long
   as possible. Dev work, results and data (eval results, reports, fixtures,
   scraped data) are files committed to the monorepo: Markdown, JSON, JSON
@@ -358,6 +304,15 @@ repo, rather than in any one agent tool's settings.
   ([decision 0028](standards/docs/decisions/0028-web-checks.md)). A PR
   that adds or changes a site's pages keeps it within its rules and its
   baseline in `standards/web.toml`.
+- **Every deploy says what it is (Jim, 2026-11-29).** "All deployments
+  should include the deployed sha and time of deploy somewhere in the
+  app/service so that agents can introspect a live app/service when
+  debugging issues." Every deployed app and service answers
+  `GET /version.json` with its project, commit, deploy time and CI run;
+  the shared deploy tasks write it, a Worker without static assets serves
+  it from its `DEPLOY_*` vars, and the deploy job fails when the live file
+  doesn't name the deployed commit. Rules in
+  [deploy/AGENTS.md](deploy/AGENTS.md).
 - **Cloudflare Pages names (Jim, 2026-11-26).** Every Pages project is
   named `jimhillr-<project>` (served at `jimhillr-<project>.pages.dev`), so
   it never collides with another account's `*.pages.dev` name. The audit
@@ -433,11 +388,21 @@ repo, rather than in any one agent tool's settings.
   as major) release notes with no breaking change that CI wouldn't catch
   (Jim, 2026-11-26). It reads this file for extra pins, so list
   any new pins here.
+- **Multi-vendor agent orchestration and ceilings (Jim, 2026-12-02).** All
+  AI coding agents (Claude, Gemini/Antigravity and future vendors) share
+  common thread-count rules (5-thread floor, at most 8 new threads per
+  burst only with readable telemetry, conservative `<= 5` ceiling without
+  telemetry), hard stops on overage or quota errors, `>= 50%` product
+  share via `chores next-task`, one issue per thread, one forge per PR,
+  clean teardown and clickable links everywhere. Rules in
+  [genai/AGENTS.md](genai/AGENTS.md) and
+  [genai/docs/orchestration.md](genai/docs/orchestration.md).
 - **Pause on Claude overage (Jim, 2026-11-27).** When any agent session
   reports overage usage (`rate_limit_info.isUsingOverage` from the session
   API), the coordinating agent starts no new threads until the usage
   resets, and PR triage reports it to Jim. Running threads finish their
-  current step. This overrides "keep threads working". The tracking
+  current step. This overrides "keep threads working" and applies across
+  every agent vendor per [genai/AGENTS.md](genai/AGENTS.md). The tracking
   process is in
   [standards/docs/plans/2026-11-cost-tracking.md](standards/docs/plans/2026-11-cost-tracking.md).
 - **Incidents (Jim, 2026-11-29).** "We should have a procedure for an
@@ -468,7 +433,31 @@ repo, rather than in any one agent tool's settings.
   still wins. The
   rule is [decision 0013](standards/docs/decisions/0013-credit-window-scheduler.md),
   the prompt is in
-  [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md).
+  [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md),
+  and the multi-vendor generalization lives in
+  [genai/AGENTS.md](genai/AGENTS.md).
+- **Agent actors use spare credits (Jim, 2026-11-29).** "If our PR
+  budget is too slow to use all the credits, we should establish
+  processes that need credits but don't result in significant PR traffic
+  (things such as audits, deep reviews of existing patterns,
+  reconciliation of design flaws, etc...)", and "a set of agent actors
+  that are focused on specific things ... hyper focused on each of the
+  domains, kinds, etc.. so they are constantly checking the state of our
+  projects and ensuring they are continuously improving." The actors
+  (one lens each: a product, a domain, the planes or a kind) are in
+  `standards/actors.toml` ([actors.md](standards/docs/actors.md)). When
+  the credit window asks for threads PR work can't take (the day's MR
+  budget is spent, five threads touch a forge, or no issue is workable),
+  the coordinating agent starts `run-an-actor` threads instead, product
+  actors first while product work is under half, but only with headroom
+  in both the five-hour and the seven-day window (Jim, 2026-11-29:
+  "don't overdo audits unless there is both hourly window and weekly
+  window headroom"), at most 4 per check. A run makes no forge
+  writes: it leaves its issue
+  files and report as a patch in `/mnt/project-files/audits/inbox/`, and
+  one harvest MR a day lands them all. The catalog and rules (AUD IDs)
+  are in [standards/docs/audits.md](standards/docs/audits.md)
+  ([decision 0036](standards/docs/decisions/0036-audits-for-spare-credits.md)).
 - **Product share (Jim, 2026-11-28).** "I'd like to ensure that at least
   50% of all of my claude credits are being used on product work, not to
   let the platform work overwhelm it." A soft heuristic: when new threads
@@ -538,6 +527,8 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 | `write-issue` | Write an issue file or a human task with its runbook through the `chores` command. |
 | `eval-triage` | On demand, for the eval calls the daily triage workflow can't make: rollback advice for a deploy that failed its evals, and an eval Jim disputes. |
 | `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. Run weekly by the "Weekly deep project review" scheduled task. |
+| `run-an-actor` | Run one agent actor's read-only audit (no MR of its own) into the audit inbox, or harvest the inbox into the day's one audits MR. |
+| `start-antigravity-orchestrator` | Turn a Gemini/Antigravity conversation into an isolated multi-worker orchestration thread following `genai/AGENTS.md`. |
 
 New skills go in `.agents/skills/<name>/SKILL.md` and must follow the
 [Agent Skills specification](https://agentskills.io/specification). The

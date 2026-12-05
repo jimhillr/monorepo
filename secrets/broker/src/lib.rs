@@ -12,8 +12,11 @@
 //! It holds two secrets, set by Jim in the dashboard: `AGENT_KEY` and the
 //! App's private key `GITHUB_APP_KEY`. It never logs a token or a key.
 
+pub mod access;
 pub mod github;
 pub mod policy;
+pub mod sessions;
+pub mod ui;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).
 pub fn version_json(var: impl Fn(&str) -> Option<String>) -> String {
@@ -39,3 +42,5 @@ mod tests {
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
+#[cfg(target_arch = "wasm32")]
+mod glue_sessions;

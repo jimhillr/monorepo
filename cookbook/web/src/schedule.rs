@@ -6,7 +6,13 @@
 use chrono::{Datelike, Local, NaiveDate};
 use cookbook_core::calendar;
 use cookbook_core::shopping::ShoppingList;
+use cookbook_core::{Plan, PlanReader};
 use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
+
+/// The plan for ISO `week`, if one exists.
+pub fn get_week_plan(week: u32) -> Option<Plan> {
+    EmbeddedPlanStore::global().get_by_week(week).ok()
+}
 
 /// The recipe day (1-365) the week's plan puts on `date`.
 pub fn recipe_day_for_date(date: NaiveDate) -> u32 {
@@ -151,6 +157,18 @@ mod tests {
             assert_eq!(days.len(), 7, "week {week} should have 7 recipes");
             assert!(days.iter().all(|(_, _, date)| date.is_some()));
             assert!(!get_week_shopping_list(week).is_empty(), "week {week}");
+        }
+    }
+
+    #[test]
+    fn test_every_week_plan_has_theme_and_staples() {
+        for week in 1..=53 {
+            let plan = get_week_plan(week).unwrap_or_else(|| panic!("week {week} should exist"));
+            assert!(
+                plan.theme.as_deref().is_some_and(|t| !t.trim().is_empty()),
+                "week {week} should have a theme"
+            );
+            assert!(!plan.staples.is_empty(), "week {week} should list staples");
         }
     }
 

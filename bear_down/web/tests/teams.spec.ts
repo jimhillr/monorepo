@@ -36,8 +36,8 @@ async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
 const picker = (page: Page) => page.getByLabel('Your team');
 const votes = (page: Page) => page.getByRole('group', { name: 'Does this verdict look right?' });
 
-test.describe('Any team', () => {
-  test('@smoke picking a team shows its guide, in the link and remembered', async ({ page }, info) => {
+test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
+  test('picking a team shows its guide, in the link and remembered', { tag: '@smoke' }, async ({ page }, info) => {
     const events = await stubTelemetry(page);
     const fetched = await stubTeams(page);
     await page.goto('/?arm=a');

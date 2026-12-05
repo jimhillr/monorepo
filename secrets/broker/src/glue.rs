@@ -29,6 +29,7 @@ fn json_err(status: u16, msg: &str) -> Result<Response> {
 #[event(fetch)]
 async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let path = req.path();
+    let now = now_secs();
     match (req.method(), path.as_str()) {
         (Method::Get, "/health") => Response::ok("ok"),
         (Method::Get, "/version.json") => {
@@ -37,17 +38,26 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             r.headers_mut().set("Content-Type", "application/json")?;
             Ok(r)
         }
+        (Method::Post, "/device/start") => crate::glue_sessions::handle_start(req, &env).await,
+        (Method::Post, "/device/poll") => crate::glue_sessions::handle_poll(req, &env).await,
+        (Method::Post, "/device/refresh") => crate::glue_sessions::handle_refresh(req, &env).await,
+        (Method::Get, "/admin/approve") => {
+            crate::glue_sessions::handle_approve_get(req, &env, now).await
+        }
+        (Method::Post, "/admin/approve") => {
+            crate::glue_sessions::handle_approve_post(req, &env, now).await
+        }
+        (Method::Get, "/admin/sessions") => {
+            crate::glue_sessions::handle_sessions_get(req, &env, now).await
+        }
+        (Method::Post, "/admin/sessions/revoke") => {
+            crate::glue_sessions::handle_revoke_post(req, &env, now).await
+        }
         (Method::Post, "/mint") | (Method::Post, "/stop") => {
-            let expected = env
-                .secret("AGENT_KEY")
-                .map(|s| s.to_string())
-                .unwrap_or_default();
-            let auth = req.headers().get("Authorization")?;
-            let key_header = req.headers().get(policy::KEY_HEADER)?;
-            let given = policy::presented_key(key_header.as_deref(), auth.as_deref());
-            if !given.is_some_and(|k| policy::key_matches(k, &expected)) {
-                return json_err(401, "agent key missing or wrong");
-            }
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("{path} authorized for {caller}");
             let body: serde_json::Value = req.json().await.unwrap_or_default();
             if path == "/mint" {
                 mint(body, &env).await
@@ -57,6 +67,27 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         _ => json_err(404, "not found"),
     }
+}
+
+/// Authorize `/mint` or `/stop` via static `AGENT_KEY` (network secret or Bearer)
+/// or an approved 24-hour session Bearer token.
+async fn authorize_agent(req: &Request, env: &Env) -> Result<Option<String>> {
+    let expected = env
+        .secret("AGENT_KEY")
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    let auth = req.headers().get("Authorization")?;
+    let key_header = req.headers().get(policy::KEY_HEADER)?;
+    let given = policy::presented_key(key_header.as_deref(), auth.as_deref());
+    if given.is_some_and(|k| policy::key_matches(k, &expected)) {
+        return Ok(Some("agent-key".to_string()));
+    }
+    if let Some(bearer) = policy::bearer(auth.as_deref())
+        && let Some(session_id) = crate::glue_sessions::verify_session_bearer(bearer, env).await
+    {
+        return Ok(Some(format!("session:{session_id}")));
+    }
+    Ok(None)
 }
 
 /// Ask the host's `Budget` object, then mint.
@@ -293,10 +324,14 @@ impl DurableObject for BudgetObject {
 
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         let storage = self.state.storage();
-        let b: Budget = storage.get("budget").await?.unwrap_or_default();
+        let path = req.path();
         let body: serde_json::Value = req.json().await.unwrap_or_default();
         let now = now_secs();
-        if req.path() == "/stop" {
+        if path.starts_with("/sessions/") {
+            return crate::glue_sessions::handle_do_request(&storage, &path, body, now).await;
+        }
+        let b: Budget = storage.get("budget").await?.unwrap_or_default();
+        if path == "/stop" {
             let reason = body["reason"].as_str().unwrap_or("rate limit");
             let b = policy::stop(b, now, reason);
             storage.put("budget", &b).await?;
