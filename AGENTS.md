@@ -172,6 +172,13 @@ repo, rather than in any one agent tool's settings.
   OpenTofu state, not even encrypted, and agents never approve a
   credential change. Read [secrets/AGENTS.md](secrets/AGENTS.md) before
   adding, minting or changing any secret or credential.
+- **Post-quantum cryptography wherever feasible (Jim, 2026-12-04).** "We
+  should always use post quantum encryption whenever feasible." Hybrid
+  post-quantum TLS (`rustls` on `aws-lc-rs`, not `ring`), ML-KEM and
+  ML-DSA for new crypto we choose, and every classical-only use listed
+  as an exception in the cryptography inventory: rule 6 in
+  [standards/docs/security.md](standards/docs/security.md#rules),
+  [risk decision 0002](risk/docs/decisions/0002-post-quantum-cryptography.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:
