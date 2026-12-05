@@ -60,7 +60,7 @@ the remaining work to build v1 is listed in [issues/](issues/).
 The web page uses the shared design system. Its own "Chicago Bears" theme in
 [design/theme.toml](design/theme.toml) extends the standard colorful theme
 with Bears navy and orange, in light, dark and accessible mode, and the
-page's appearance picker also offers the five standard themes. After
+page's appearance picker also offers the six standard themes. After
 changing `theme.toml`, run `mise run render` in `design_system` to
 regenerate `theme.css`; `design_system`'s CI fails until you do, and also
 fails if any colour pair misses its WCAG contrast minimum.
