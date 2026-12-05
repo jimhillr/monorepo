@@ -6,6 +6,7 @@
 use std::path::Path;
 use std::sync::Mutex;
 
+use anyhow::{Context, anyhow};
 use bear_down_core::Schedule;
 use serde::Serialize;
 
@@ -58,15 +59,14 @@ pub fn past_weeks(schedule: &Schedule) -> Vec<Week> {
 pub fn write(
     dir: &Path,
     schedule: &Schedule,
-    guide: impl Fn(&Schedule) -> Result<String, String> + Sync,
-) -> Result<Vec<Week>, String> {
-    std::fs::create_dir_all(dir)
-        .map_err(|error| format!("couldn't create {}: {error}", dir.display()))?;
+    guide: impl Fn(&Schedule) -> anyhow::Result<String> + Sync,
+) -> anyhow::Result<Vec<Week>> {
+    std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {}", dir.display()))?;
     let weeks = past_weeks(schedule);
     let queue = Mutex::new(weeks.iter().copied());
     let next = || queue.lock().ok().and_then(|mut queue| queue.next());
     let workers = std::thread::available_parallelism().map_or(1, usize::from);
-    let results: Vec<Result<(), String>> = std::thread::scope(|scope| {
+    let results: Vec<anyhow::Result<()>> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..workers.min(weeks.len()))
             .map(|_| {
                 scope.spawn(|| {
@@ -82,18 +82,18 @@ pub fn write(
             .map(|handle| {
                 handle
                     .join()
-                    .unwrap_or_else(|_| Err("an archive worker panicked".to_string()))
+                    .unwrap_or_else(|_| Err(anyhow!("an archive worker panicked")))
             })
             .collect()
     });
-    results.into_iter().collect::<Result<(), String>>()?;
+    results.into_iter().collect::<anyhow::Result<()>>()?;
     let index = Index {
         weeks: weeks.clone(),
     };
-    let json = serde_json::to_string_pretty(&index).map_err(|error| error.to_string())?;
+    let json = serde_json::to_string_pretty(&index)?;
     let path = dir.join("index.json");
     std::fs::write(&path, json + "\n")
-        .map_err(|error| format!("couldn't write {}: {error}", path.display()))?;
+        .with_context(|| format!("couldn't write {}", path.display()))?;
     Ok(weeks)
 }
 
@@ -101,13 +101,12 @@ fn write_week(
     dir: &Path,
     schedule: &Schedule,
     week: Week,
-    guide: &impl Fn(&Schedule) -> Result<String, String>,
-) -> Result<(), String> {
+    guide: &impl Fn(&Schedule) -> anyhow::Result<String>,
+) -> anyhow::Result<()> {
     let before = schedule.as_of(week.season, week.week)?;
-    let json = guide(&before).map_err(|error| format!("week {}: {error}", week.week))?;
+    let json = guide(&before).with_context(|| format!("week {}", week.week))?;
     let path = dir.join(week.file_name());
-    std::fs::write(&path, json)
-        .map_err(|error| format!("couldn't write {}: {error}", path.display()))?;
+    std::fs::write(&path, json).with_context(|| format!("couldn't write {}", path.display()))?;
     eprintln!("bear_down: wrote {}", path.display());
     Ok(())
 }
@@ -145,11 +144,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let schedule = fixture(2024, 4);
         let written = write(&dir, &schedule, |before| {
-            let season = before.latest_season().ok_or("no season")?;
+            let season = before.latest_season().context("no season")?;
             let week = season.current_week().map_or(0, |week| week.number);
             Ok(format!("{{\"week\": {week}}}\n"))
         });
-        assert_eq!(written, Ok(weeks(2024, 1..=3)));
+        assert_eq!(written.ok(), Some(weeks(2024, 1..=3)));
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
         // Each file is that week's guide: the schedule as it stood before it.
         assert_eq!(read("2024-week-01.json"), "{\"week\": 1}\n");
@@ -173,12 +172,12 @@ mod tests {
     fn a_failed_week_fails_the_archive() {
         let dir =
             std::env::temp_dir().join(format!("bear_down_archive_err_{}", std::process::id()));
-        let result = write(&dir, &fixture(2024, 3), |_| Err("boom".to_string()));
+        let result = write(&dir, &fixture(2024, 3), |_| Err(anyhow!("boom")));
         // Either week may fail first, since they run at once.
         assert!(
             result
                 .as_ref()
-                .is_err_and(|error| error.ends_with(": boom")),
+                .is_err_and(|error| format!("{error:#}").ends_with(": boom")),
             "{result:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);

@@ -56,6 +56,20 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/bogan"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/cahokia"
     schedule:
       interval: "weekly"
@@ -454,6 +468,27 @@ updates:
       # perseus 0.4.2 needs sycamore 0.8 (AGENTS.md).
       - dependency-name: "sycamore"
         versions: [">= 0.9"]
+
+  - package-ecosystem: "cargo"
+    directory: "/sparkhill/webapp"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+    ignore:
+      # dioxus moves to 0.7 together with the dx pin in its mise.toml
+      # (sparkhill/issues/webapp-dioxus-0-7-for-design-system.md).
+      - dependency-name: "dioxus"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "dioxus-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: "cargo"
     directory: "/sparkhill/website"

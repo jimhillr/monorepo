@@ -20,3 +20,5 @@ The gate doesn't need GitHub to do this. It lands by pushing to main itself and 
 3. A real push to the PR (new head commit) still needs a new approval.
 
 Done when an approved PR keeps its approval while the gate lands others, and the gate lands it without a second approval.
+
+Measured 2026-12-05 for the [merge gate roadmap](../plans/2026-12-merge-gate-roadmap.md#approval-dismissals-are-mostly-our-own-pushes): of 21 PR timelines, 15 had no dismissal, 4 lost approvals seconds after an agent pushed to the approved branch (usually a merge of main), and only #1131 and #1133 had "The merge-base changed", both built on the commit that bypassed the gate while main was being rewound. So also: (4) carry an approval over to a new head when the change's own diff is identical (the same `git patch-id` against each head's merge base), pending Jim's answer to question 2 in the roadmap; (5) the gate comments once when an agent pushes a merge of main that changed nothing; and step 1 above waits until [forge-only-gate-writes-main](forge-only-gate-writes-main.md) is done.

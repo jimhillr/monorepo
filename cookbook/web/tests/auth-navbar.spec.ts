@@ -24,10 +24,16 @@ test.describe('Authentication in Header', () => {
 
     // The button shows while auth loads too (disabled), and after an error.
     await expect(header.getByRole('button', { name: SIGN_IN })).toBeVisible();
-    await expect(header.locator('.ds-account-sign-in')).toHaveAttribute(
-      'title',
-      'One jimhillr account works in every jimhillr app.',
-    );
+    // Its tooltip is the account hint, or the sign-in error when Auth0 can't
+    // be reached (see account-phone-header.spec.ts).
+    await expect(header.locator('.ds-account-sign-in[aria-busy="true"]')).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    const error = header.locator('.ds-account-error');
+    const title = (await error.count()) > 0
+      ? ((await error.textContent()) ?? '').trim()
+      : 'One jimhillr account works in every jimhillr app.';
+    await expect(header.locator('.ds-account-sign-in')).toHaveAttribute('title', title);
   });
 
   test('should display user-friendly error messages when auth fails', async ({ page }) => {

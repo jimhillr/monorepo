@@ -12,11 +12,11 @@ use worker::{Context, Env, Headers, Method, Request, Response, Result, console_l
 
 use crate::auth;
 use crate::github_glue::GitHubClient;
-use crate::rules::{Decision, evaluate};
+use crate::rules::{Decision, already_approved, evaluate};
 use crate::webhook::{WebhookTarget, parse_event};
 
 /// Minimum subrequests needed to evaluate and optionally approve one PR.
-const CALLS_PER_PR: u32 = 7;
+const CALLS_PER_PR: u32 = 8;
 
 fn json_response(status: u16, value: &Value) -> Result<Response> {
     let mut resp = Response::from_json(value)?;
@@ -256,6 +256,9 @@ async fn evaluate_one(
                     "rule": rule,
                     "commit_id": pr.head_sha,
                 })
+            } else if !still_unapproved(client, number, &pr.head_sha).await {
+                console_log!("PR #{number}: skip (already approved at {})", pr.head_sha);
+                json!({"pr": number, "action": "skip", "reason": "already approved"})
             } else {
                 match client.approve_pr(number, &pr.head_sha, &body).await {
                     Ok(()) => {
@@ -274,5 +277,19 @@ async fn evaluate_one(
                 }
             }
         }
+    }
+}
+
+/// Waits a random 0.5 to 3 seconds, then re-reads the PR's reviews, so that of
+/// two webhooks racing on the same commit only the first one approves. Fails
+/// open to "unapproved" on an API error: a duplicate approval is harmless,
+/// a missed one leaves the PR waiting.
+async fn still_unapproved(client: &mut GitHubClient, number: u64, head_sha: &str) -> bool {
+    let jitter_ms = 500.0 + worker::js_sys::Math::random() * 2500.0;
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    worker::Delay::from(std::time::Duration::from_millis(jitter_ms as u64)).await;
+    match client.fetch_reviews(number).await {
+        Ok(reviews) => !already_approved(&reviews, head_sha),
+        Err(_) => true,
     }
 }

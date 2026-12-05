@@ -6,7 +6,7 @@
 - Vendor: Jim approved RunOnFlux (https://runonflux.com/) as a new vendor on 2026-11-28 at 16:13 UTC, and confirmed it's RunOnFlux, not Flux CD.
 - Number: project-local, like homer/docs/decisions. Drafted in the project thread as repo-wide 0034.
 - Lands in: this project, `forge/`.
-- Related: forge 0001 (provider-agnostic processes, self-hosted Forgejo as the third git host), 0030 (backups), 0010 (credentials), the vendor rule in AGENTS.md.
+- Related: forge 0001 (provider-agnostic processes, self-hosted Forgejo as the third git host), 0030 (backups, now [reliability decision 0003](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md)), 0010 (credentials), the vendor rule in AGENTS.md.
 
 ## Context
 

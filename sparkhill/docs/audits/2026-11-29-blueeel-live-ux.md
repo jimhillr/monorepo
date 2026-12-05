@@ -42,25 +42,25 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
    Portrait to landscape on an iPhone 13 left a 342x446 bitmap shown at
    796x446, running 277 px below the screen, and tracing the letter where
    it was shown got "Try again!". `canvas_js.rs` has no resize handler.
-   [blue-eel-canvas-resize.md](../../issues/blue-eel-canvas-resize.md)
+   `blue-eel-canvas-resize.md` (done)
 2. **The practice page doesn't fit the screen** (fix). Every page scrolls
    (20 px on a phone in portrait); in landscape the writing area is 150 px
    with the beard line cut off; the canvas jumps 7 px when Ready turns
-   into ✓. [blue-eel-fit-practice-to-screen.md](../../issues/blue-eel-fit-practice-to-screen.md)
+   into ✓. `blue-eel-fit-practice-to-screen.md` (done)
 3. **The canvas is blurry on phones and tablets** (fix): no
    `devicePixelRatio` scaling, at ratio 3 on iPhone and 2 on iPad.
-   [blue-eel-sharp-canvas.md](../../issues/blue-eel-sharp-canvas.md)
+   `blue-eel-sharp-canvas.md` (done)
 4. **Text contrast fails WCAG AA** (fix): white on the #18B7BE buttons is
    2.45:1, the practice card's text 3.94:1 and 3.51:1 (axe, every page).
-   [blue-eel-button-contrast.md](../../issues/blue-eel-button-contrast.md)
+   `blue-eel-button-contrast.md` (done)
 5. **The menu and settings panel aren't keyboard-safe** (fix): the menu
    ignores Escape and keeps focus on ☰; Tab leaves the settings panel,
    after which Escape stops working; focus isn't returned.
-   [blue-eel-keyboard-menus.md](../../issues/blue-eel-keyboard-menus.md)
+   `blue-eel-keyboard-menus.md` (done)
 6. **One title, a wrong description, no `h1`** on practice,
    congratulations and wrong-page screens; the ✓ button and the canvas
    have no useful names (WEB-101, WEB-204).
-   [blue-eel-page-titles-headings.md](../../issues/blue-eel-page-titles-headings.md)
+   `blue-eel-page-titles-headings.md` (done)
 7. **None of the web standard's search and agent rules are met**:
    no robots.txt, sitemap, llms.txt, canonical, Open Graph or JSON-LD, and
    a blank body until the wasm runs (WEB-103 to WEB-108, WEB-201 to
@@ -70,7 +70,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
    [blue-eel-cache-headers.md](../../issues/blue-eel-cache-headers.md)
 9. **No axe check in the Playwright tests**, so findings 4 to 6 could
    come back unseen (WEB-204).
-   [blue-eel-axe-smoke-test.md](../../issues/blue-eel-axe-smoke-test.md)
+   `blue-eel-axe-smoke-test.md` (done)
 
 Screenshots are in the audit inbox folder
 (`/mnt/project-files/audits/inbox/2026-11-29-blueeel-live-ux-sparkhill/`),

@@ -34,6 +34,35 @@ stages = ["ci", "cd"]
 kind = "trycmd"
 glob = "tests/cmd/lookup.toml"
 
+[[eval]]
+id = "price-kind"
+requirement = "HOME-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_price_kind_"
+description = "Each homeStatus labels the price (for sale, sold, rent, Zestimate, unstated); a rent is no purchase price."
+
+[[eval]]
+id = "price-rent-transcript"
+requirement = "HOME-001"
+stages = ["ci", "cd"]
+kind = "trycmd"
+glob = "tests/cmd/price-rent.toml"
+
+[[eval]]
+id = "price-sold-transcript"
+requirement = "HOME-001"
+stages = ["ci", "cd"]
+kind = "trycmd"
+glob = "tests/cmd/price-sold.toml"
+
+[[eval]]
+id = "price-zestimate-transcript"
+requirement = "HOME-001"
+stages = ["ci", "cd"]
+kind = "trycmd"
+glob = "tests/cmd/price-zestimate.toml"
+
 # HOME-002: A property is scored against Jim's preferences
 
 [[eval]]

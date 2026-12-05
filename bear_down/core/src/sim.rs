@@ -25,12 +25,12 @@
 
 use std::collections::HashMap;
 
-use crate::NFC_NORTH;
 use crate::elo::{Ratings, win_probability};
 use crate::games::Outcome;
-use crate::games::{Date, Game, GameType, Season};
+use crate::games::{Date, Game, GameType, Kickoff, Season};
 use crate::relevance::{Relevance, relevance};
 use crate::standings::{Conference, Procedure, Record, Standings, Step, Team, wild_cards};
+use crate::{Error, NFC_NORTH};
 
 /// How many seasons a weekly build simulates (decision 0003).
 pub const DEFAULT_SIMULATIONS: u32 = 100_000;
@@ -113,6 +113,9 @@ pub struct SimConfig {
     pub seed: u64,
     /// The team whose odds each game's swing is measured on.
     pub focus: Team,
+    /// Whether to measure this week.s games. Off, only every team.s odds
+    /// are simulated, which is far quicker: the backtest uses it.
+    pub swings: bool,
 }
 
 impl SimConfig {
@@ -124,6 +127,7 @@ impl SimConfig {
             simulations: DEFAULT_SIMULATIONS,
             seed: (u64::from(season) << 8) | u64::from(week),
             focus: Team::BEARS,
+            swings: true,
         }
     }
 }
@@ -217,12 +221,17 @@ pub struct GameImpact {
     pub game_id: String,
     /// The day the game is played.
     pub gameday: Date,
+    /// The kickoff time, US Eastern, if nflverse lists one.
+    pub gametime: Option<Kickoff>,
     /// The home team.
     pub home: Team,
     /// The away team.
     pub away: Team,
     /// The model's chance that the home team wins.
     pub home_win_probability: f64,
+    /// Whether that chance comes from the betting line (`true`) or from Elo
+    /// ratings, for games without a line (BEAR-007).
+    pub from_betting_line: bool,
     /// The swing on the focus team's playoff odds.
     pub playoffs: Swing,
     /// The swing on the focus team's odds of winning the Super Bowl.
@@ -424,6 +433,10 @@ struct Remaining {
     home: Team,
     away: Team,
     home_win_probability: f64,
+    /// For a game without a betting line, the home-field Elo points, so
+    /// each simulated season can play it with that season.s drawn ratings.
+    /// `None` for a game with a line, whose chance is fixed.
+    elo_home_field: Option<f64>,
 }
 
 /// A game whose result a season is played with: a regular-season game, by
@@ -618,10 +631,10 @@ pub fn simulate(
     season: &Season<'_>,
     ratings: &Ratings,
     config: &SimConfig,
-) -> Result<Simulation, String> {
+) -> Result<Simulation, Error> {
     let base = Standings::from_season(season)?;
     let team = |game: &Game, abbr: &str| {
-        Team::from_abbr(abbr).ok_or_else(|| format!("{} has unknown team {abbr:?}", game.id))
+        Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
     };
     let mut remaining = Vec::new();
     for game in season.regular_season().filter(|game| !game.is_played()) {
@@ -632,6 +645,13 @@ pub fn simulate(
                 .spread_line
                 .map(spread_win_probability)
                 .unwrap_or_else(|| ratings.home_win_probability(game)),
+            elo_home_field: game.spread_line.is_none().then(|| {
+                if game.neutral_site {
+                    0.0
+                } else {
+                    ratings.params().home_field
+                }
+            }),
         });
     }
     let mut played_playoffs = HashMap::new();
@@ -663,7 +683,7 @@ pub fn simulate(
         .filter(|game| !game.is_played())
         .enumerate()
     {
-        if Some(game.week) == week_number {
+        if config.swings && Some(game.week) == week_number {
             tracked.push(Tracked {
                 game,
                 fixed: Fixed::Regular(index),
@@ -675,7 +695,7 @@ pub fn simulate(
     }
     for game in season
         .playoffs()
-        .filter(|game| !game.is_played() && Some(game.week) == week_number)
+        .filter(|game| config.swings && !game.is_played() && Some(game.week) == week_number)
     {
         let (home, away) = (team(game, &game.home_team)?, team(game, &game.away_team)?);
         if let Some(&(_, home_win_probability)) = scheduled_playoffs.get(&pair(home, away)) {
@@ -694,6 +714,7 @@ pub fn simulate(
         rating[team.index()] = ratings.rating(team.abbr());
     }
     let home_field = ratings.params().home_field;
+    let rating_sd = ratings.params().rating_sd;
     let playoff_seeds = wild_cards(season.year) + 4;
     let north: Vec<usize> = NFC_NORTH
         .iter()
@@ -707,9 +728,16 @@ pub fn simulate(
     // seasons that differ only in the forced game share everything else.
     let play_season = |seed: u64, forced: Option<(Fixed, bool)>| -> Played {
         let mut rng = Rng::new(seed);
+        let rating = drawn_ratings(&rating, rating_sd, seed);
         let mut standings = base.clone();
         for (index, game) in remaining.iter().enumerate() {
-            let mut home_won = rng.chance(game.home_win_probability);
+            let probability = match game.elo_home_field {
+                Some(home_field) if rating_sd > 0.0 => win_probability(
+                    rating[game.home.index()] - rating[game.away.index()] + home_field,
+                ),
+                _ => game.home_win_probability,
+            };
+            let mut home_won = rng.chance(probability);
             if let Some((Fixed::Regular(forced_index), home_wins)) = forced
                 && forced_index == index
             {
@@ -813,7 +841,7 @@ pub fn simulate(
     let links = relevance(season, &base, config.focus)?;
     let games = tracked
         .iter()
-        .map(|tracked| -> Result<GameImpact, String> {
+        .map(|tracked| -> Result<GameImpact, Error> {
             let game = tracked.game;
             let (home_team, away_team) = (tracked.home, tracked.away);
             let Some(relevance) = links
@@ -821,7 +849,9 @@ pub fn simulate(
                 .find(|relevance| relevance.home == home_team && relevance.away == away_team)
                 .cloned()
             else {
-                return Err(format!("{} is missing from the relevance pass", game.id));
+                return Err(Error::MissingRelevance {
+                    game: game.id.clone(),
+                });
             };
             let mut pairs = [PairedCounts::default(); 5];
             let mut channels: Vec<ChannelCounts> = Vec::new();
@@ -917,9 +947,11 @@ pub fn simulate(
             Ok(GameImpact {
                 game_id: game.id.clone(),
                 gameday: game.gameday,
+                gametime: game.gametime,
                 home: tracked.home,
                 away: tracked.away,
                 home_win_probability: tracked.home_win_probability,
+                from_betting_line: game.spread_line.is_some(),
                 playoffs,
                 champion,
                 nfc_north,
@@ -930,7 +962,7 @@ pub fn simulate(
                 relevance,
             })
         })
-        .collect::<Result<Vec<_>, String>>()?;
+        .collect::<Result<Vec<_>, Error>>()?;
 
     let share = |count: u32| {
         if runs == 0 {
@@ -964,16 +996,25 @@ pub fn simulate(
     })
 }
 
-/// The standard deviation of NFL game margins around the betting line, in
-/// points. With it, a line becomes a win probability.
-pub const SPREAD_SIGMA: f64 = 13.45;
+/// The divisor that turns a betting line into a win probability, in points.
+/// Final margins spread about 13.45 points around the line, but they bunch
+/// at 3 and 7 instead of following a bell curve, so that value read
+/// favorites too cautiously. 11.5 scored best on 2005 to 2014 and is
+/// calibrated on 2015 to 2025 (docs/elo-tuning.md, "Against betting lines").
+pub const SPREAD_SIGMA: f64 = 11.5;
 
 /// The home team's chance of winning from the betting line (nflverse
 /// `spread_line`: the home team's expected margin, positive when it is
 /// favored). Games with a line use it instead of Elo, since the market knows
 /// about injuries, rest and form that Elo can't see.
 pub fn spread_win_probability(spread: f64) -> f64 {
-    normal_cdf(spread / SPREAD_SIGMA)
+    spread_win_probability_with(spread, SPREAD_SIGMA)
+}
+
+/// [`spread_win_probability`] with another spread of margins around the
+/// line than [`SPREAD_SIGMA`], for the backtest to compare values.
+pub fn spread_win_probability_with(spread: f64, sigma: f64) -> f64 {
+    normal_cdf(spread / sigma)
 }
 
 /// The standard normal CDF, from Abramowitz and Stegun 7.1.26 (error under
@@ -1043,6 +1084,24 @@ fn play_round(teams: &[Team], play: &mut impl FnMut(Team, Team, bool) -> Team) -
         .collect()
 }
 
+/// One simulated season.s team strengths: each rating plus a draw of how
+/// wrong it is, `sd` Elo points wide (decision 0013). The draws come from
+/// their own stream of `seed`, so a pair of seasons that differ in one forced
+/// game share the same strengths and the same draws for every other game.
+fn drawn_ratings(rating: &[f64; 32], sd: f64, seed: u64) -> [f64; 32] {
+    let mut drawn = *rating;
+    if sd > 0.0 {
+        let mut rng = Rng::new(seed ^ RATING_STREAM);
+        for rating in &mut drawn {
+            *rating += sd * rng.normal();
+        }
+    }
+    drawn
+}
+
+/// Mixed into a season.s seed for its rating draws.
+const RATING_STREAM: u64 = 0x5DEE_CE66_D1CE_4E5B;
+
 /// An order-free key for two teams' game.
 fn pair(a: Team, b: Team) -> (Team, Team) {
     if a < b { (a, b) } else { (b, a) }
@@ -1075,6 +1134,12 @@ impl Rng {
     /// `true` with probability `p`.
     pub(crate) fn chance(&mut self, p: f64) -> bool {
         self.next_f64() < p
+    }
+
+    /// A draw from the standard normal distribution (Box-Muller).
+    pub(crate) fn normal(&mut self) -> f64 {
+        let radius = (-2.0 * (1.0 - self.next_f64()).ln()).sqrt();
+        radius * (std::f64::consts::TAU * self.next_f64()).cos()
     }
 
     /// A number in `0..n`. `n` must be at least 1.
@@ -1142,6 +1207,7 @@ mod tests {
             simulations,
             seed: 7,
             focus: team(focus),
+            swings: true,
         }
     }
 
@@ -1156,6 +1222,13 @@ mod tests {
             game.score = None;
         }
         Some(game)
+    }
+
+    fn close_to(actual: f64, expected: f64, within: f64) {
+        assert!(
+            (actual - expected).abs() < within,
+            "expected {expected}, got {actual}"
+        );
     }
 
     fn close(actual: f64, expected: f64) {
@@ -1323,6 +1396,91 @@ mod tests {
             assert!(odds.conference_game >= odds.super_bowl);
             assert!(odds.super_bowl >= odds.champion);
         }
+    }
+
+    /// `schedule`.s season `year` simulated with ratings `sd` Elo points
+    /// unsure (decision 0013).
+    fn run_unsure(schedule: &Schedule, year: u16, sd: f64, config: &SimConfig) -> Simulation {
+        let Some(season) = schedule.season(year) else {
+            panic!("schedule should have {year}");
+        };
+        let params = EloParams {
+            rating_sd: sd,
+            ..EloParams::default()
+        };
+        let ratings = Ratings::from_schedule(schedule, params);
+        match simulate(&season, &ratings, config) {
+            Ok(simulation) => simulation,
+            Err(error) => panic!("{year} should simulate: {error}"),
+        }
+    }
+
+    /// The whole 2023 season still to play, with no betting lines.
+    fn before_week_1(game: Game) -> Option<Game> {
+        let mut game = without_playoffs(game)?;
+        game.score = None;
+        game.spread_line = None;
+        Some(game)
+    }
+
+    #[test]
+    fn unsure_ratings_pull_season_odds_toward_the_middle() {
+        let schedule = schedule(2023, before_week_1);
+        let config = SimConfig {
+            swings: false,
+            ..config(1500, "CHI")
+        };
+        let sure = run_unsure(&schedule, 2023, 0.0, &config);
+        let unsure = run_unsure(&schedule, 2023, 100.0, &config);
+        let playoffs = |simulation: &Simulation| {
+            let mut odds: Vec<f64> = Team::all()
+                .map(|team| simulation.odds(team).playoffs)
+                .collect();
+            odds.sort_by(f64::total_cmp);
+            odds
+        };
+        let (sure, unsure) = (playoffs(&sure), playoffs(&unsure));
+        // The same 14 places are handed out either way.
+        close_to(sure.iter().sum::<f64>(), 14.0, 1e-9);
+        close_to(unsure.iter().sum::<f64>(), 14.0, 1e-9);
+        // The best team is less of a lock and the worst less of a write-off.
+        assert!(unsure[31] < sure[31] - 0.02, "{} {}", unsure[31], sure[31]);
+        assert!(unsure[0] > sure[0] + 0.02, "{} {}", unsure[0], sure[0]);
+    }
+
+    #[test]
+    fn sure_ratings_match_the_fixed_win_chances() {
+        // With no uncertainty every game is played with the chance shown.
+        let schedule = schedule(2023, before_week_18);
+        let sure = run_unsure(&schedule, 2023, 0.0, &config(300, "GB"));
+        let again = run_unsure(&schedule, 2023, 0.0, &config(300, "GB"));
+        assert_eq!(sure, again);
+        assert_ne!(sure, run_unsure(&schedule, 2023, 100.0, &config(300, "GB")));
+    }
+
+    #[test]
+    fn a_pair_of_seasons_shares_its_drawn_ratings() {
+        // The draws depend on the seed alone, never on a forced game, so
+        // paired seasons differ only in that game.
+        let rating = [1500.0; 32];
+        let drawn = drawn_ratings(&rating, 100.0, 42);
+        assert_eq!(drawn, drawn_ratings(&rating, 100.0, 42));
+        assert_ne!(drawn, drawn_ratings(&rating, 100.0, 43));
+        assert_eq!(rating, drawn_ratings(&rating, 0.0, 42));
+        let mean = drawn.iter().sum::<f64>() / 32.0;
+        assert!((mean - 1500.0).abs() < 60.0, "{mean}");
+        assert!(drawn.iter().any(|rating| (rating - 1500.0).abs() > 100.0));
+    }
+
+    #[test]
+    fn normal_draws_have_mean_zero_and_spread_one() {
+        let mut rng = Rng::new(9);
+        let draws: Vec<f64> = (0..20_000).map(|_| rng.normal()).collect();
+        let mean = draws.iter().sum::<f64>() / 20_000.0;
+        let variance = draws.iter().map(|draw| (draw - mean).powi(2)).sum::<f64>() / 20_000.0;
+        assert!(mean.abs() < 0.03, "{mean}");
+        assert!((variance - 1.0).abs() < 0.05, "{variance}");
+        assert!(draws.iter().all(|draw| draw.is_finite()));
     }
 
     #[test]
@@ -1550,9 +1708,11 @@ mod tests {
                 month: 11,
                 day: 26,
             },
+            gametime: None,
             home: team("DET"),
             away: team("GB"),
             home_win_probability: 0.5,
+            from_betting_line: false,
             playoffs: swing(1_000, 0, 100_000),
             champion: swing(1_000, 0, 100_000),
             nfc_north: Swing::none(),
@@ -1625,13 +1785,32 @@ mod tests {
     #[test]
     fn betting_lines_become_win_probabilities() {
         close(spread_win_probability(0.0), 0.5);
-        // A 3-point favorite wins about 59% of the time.
-        assert!((spread_win_probability(3.0) - 0.588).abs() < 0.002);
+        // A 3-point favorite wins about 60% of the time.
+        assert!((spread_win_probability(3.0) - 0.603).abs() < 0.002);
         close(
             spread_win_probability(-7.0) + spread_win_probability(7.0),
             1.0,
         );
         assert!(spread_win_probability(14.5) > 0.85);
+    }
+
+    #[test]
+    fn each_game_says_whether_its_chance_comes_from_the_line() {
+        let schedule = schedule(2023, |game| {
+            let mut game = before_week_18(game)?;
+            game.spread_line = (game.id == "2023_18_CHI_GB").then_some(3.0);
+            Some(game)
+        });
+        let simulation = run(&schedule, 2023, &config(200, "CHI"));
+        assert!(!simulation.games.is_empty());
+        for game in &simulation.games {
+            let lined = game.game_id == "2023_18_CHI_GB";
+            assert_eq!(game.from_betting_line, lined, "{}", game.game_id);
+            if lined {
+                close(game.home_win_probability, spread_win_probability(3.0));
+            }
+        }
+        assert!(simulation.games.iter().any(|game| game.from_betting_line));
     }
 
     #[test]
@@ -1643,9 +1822,11 @@ mod tests {
                 month: 11,
                 day: 26,
             },
+            gametime: None,
             home: team("DET"),
             away: team("GB"),
             home_win_probability: 0.5,
+            from_betting_line: false,
             playoffs: Swing::from_pairs(10, 90, 0, 80, 100),
             champion: Swing::from_pairs(90, 10, 80, 0, 100),
             nfc_north: Swing::from_pairs(1, 1, 0, 0, 100),
@@ -1683,7 +1864,10 @@ mod tests {
             panic!("2023 should be in the fixture");
         };
         let error = simulate(&season, &ratings, &config(1, "CHI"));
-        assert!(matches!(error, Err(message) if message.contains("XYZ")));
+        assert!(
+            matches!(error, Err(crate::Error::UnknownTeam { ref team, .. }) if team == "XYZ"),
+            "{error:?}"
+        );
     }
 
     #[test]

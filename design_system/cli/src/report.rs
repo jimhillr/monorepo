@@ -1,10 +1,12 @@
 //! `docs/contrast.md`: every checked pair, readable without running anything.
 
-use design_system_model::Report;
+use design_system_model::{Report, VARIANT_TOKENS};
 
 pub struct ThemeReport<'a> {
     pub title: String,
     pub reports: Vec<&'a Report>,
+    /// A variant of an app theme: show only the pairs its colours are in.
+    pub variant: bool,
 }
 
 fn cell(r: &Report, fg: &str, bg: &str) -> String {
@@ -29,12 +31,21 @@ fn section(out: &mut String, t: &ThemeReport<'_>) {
         out.push_str(" --- |");
     }
     out.push('\n');
-    for p in &first.pairs {
+    let in_variant = |t: &str| VARIANT_TOKENS.contains(&t);
+    for p in first
+        .pairs
+        .iter()
+        .filter(|p| !t.variant || in_variant(&p.fg) || in_variant(&p.bg))
+    {
         out.push_str(&format!("| `{}` on `{}` |", p.fg, p.bg));
         for r in &t.reports {
             out.push_str(&format!(" {} |", cell(r, &p.fg, &p.bg)));
         }
         out.push('\n');
+    }
+    if t.variant {
+        out.push('\n');
+        return;
     }
     out.push_str("| Data palette, closest pair |");
     for r in &t.reports {

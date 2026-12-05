@@ -4,7 +4,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use ci_gate::policy::Policy;
-use forge_reviewer::rules::{Decision, PullRequestInput, ReviewContext, evaluate};
+use forge_reviewer::rules::{
+    Decision, PullRequestInput, ReviewContext, already_approved, evaluate,
+};
 use serde_json::{Value, json};
 
 const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -487,4 +489,23 @@ fn rejects_dependabot_pinned_dependencies_and_protected_domains() {
         ),
         Decision::Skip(_)
     ));
+}
+
+#[test]
+fn already_approved_only_for_own_approval_of_this_head() {
+    let review = |login: &str, state: &str, sha: &str| {
+        json!({"id": 1, "user": {"login": login}, "state": state,
+               "commit_id": sha, "submitted_at": "2026-12-05T17:08:35Z"})
+    };
+    let own = review("jimhillr-reviewer-app[bot]", "APPROVED", SHA);
+    assert!(already_approved(std::slice::from_ref(&own), SHA));
+    assert!(!already_approved(
+        &[own],
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ));
+    assert!(!already_approved(
+        &[review("jimhillr", "APPROVED", SHA)],
+        SHA
+    ));
+    assert!(!already_approved(&[], SHA));
 }
