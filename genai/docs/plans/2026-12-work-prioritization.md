@@ -19,14 +19,18 @@ doing some design work or spikes on lower priority might make sense."
 
 So the framework must:
 
-1. Put the most agent effort on what Jim ranks highest.
-2. Still run several threads across several projects at once, without
+1. Keep half of agent effort on product work and half on other work
+   (Jim, 2026-12-05: "The prioritization should also include something
+   around 50/50 split for product work versus other work."). This is the
+   first cut every pick makes.
+2. Inside each half, put the most agent effort on what Jim ranks highest.
+3. Still run several threads across several projects at once, without
    piling threads onto one project until they collide.
-3. Leave a small, deliberate budget for spikes and design work on
+4. Leave a small, deliberate budget for spikes and design work on
    lower-priority projects.
-4. Let Jim set and change priorities in one place, ideally one tap in
+5. Let Jim set and change priorities in one place, ideally one tap in
    pane, and show him in pane whether effort actually follows them.
-5. Stay imperfect on purpose: cheap, explainable, and easy to override.
+6. Stay imperfect on purpose: cheap, explainable, and easy to override.
 
 ## What exists today
 
@@ -44,9 +48,10 @@ So the framework must:
 ```mermaid
 flowchart LR
   accTitle: How a thread slot is filled
-  accDescr: The pacer says how many threads to start. Each slot goes first to an interrupt, then to the spike budget if it is under target, otherwise to the project furthest below its target share. Inside the project, the usual issue order picks the issue.
+  accDescr: The pacer says how many threads to start. Each slot first picks the half, product or other work, that is further below its 50/50 target. Inside that half it goes to an interrupt, then to the spike budget if it is under target, otherwise to the project furthest below its target share. Inside the project, the usual issue order picks the issue.
   pacer["Weekly pacer: n new threads"] --> slot["For each slot"]
-  slot --> intr{"Interrupt waiting?"}
+  slot --> half["Half further below target: product or other work (50/50)"]
+  half --> intr{"Interrupt waiting?"}
   intr -- yes --> fix["Take it: incident, red main, priority fix"]
   intr -- no --> spike{"Spike budget under 10%?"}
   spike -- yes --> sp["Spike on a low or active project"]
@@ -68,9 +73,9 @@ One small file, owned by `genai`, that Jim (or pane on his behalf) edits:
 updated = 2026-12-05
 review_by = 2026-12-19           # pane flags the file as stale after this
 
-[split]
-product = 0.5                    # the 50/50 rule, now a number Jim owns
-spike = 0.10                     # share of new threads for spikes
+[split]                          # the first cut: product work vs other work
+product = 0.5                    # 50/50 (Jim, 2026-11-28 and 2026-12-05); other work gets the rest
+spike = 0.10                     # share of new threads for spikes, counted in both halves
 
 [[project]]
 name = "bear_down"
@@ -122,7 +127,45 @@ Optional knobs per project, only when needed: `max_threads` (default 2,
 see below) and `until` (a date after which the entry falls back to
 `active`, so "today's priority" expires on its own instead of going stale).
 
-## 2. How capacity is split
+## 2. The product and other work split comes first
+
+Every slot is filled in two steps: first **which half**, then **which
+project** inside it. The halves are:
+
+- **Product work:** issues in product-plane projects (`plane = "product"`,
+  or decision 0019's `product` tier until every project has a
+  `project.toml`), the same test `chores next-task` uses today.
+- **Other work:** everything else: shared-plane and dev-plane projects
+  and the root `issues/` folder (the gate, pane, genai, standards and so
+  on).
+
+`[split] product` is the target product share, 0.5 today. It is the one
+number both the weekly pacer (genai decision 0001,
+[PR 1209](https://github.com/jimhillr/monorepo/pull/1209)) and this
+framework use. The pacer decides how many threads to start and passes
+`--working` as today; next-task reads the split from the file instead of
+its hard-coded 50%, so changing it is one edit Jim approves, never code.
+
+The rules for the split:
+
+1. **Each slot goes to the half that is further below its target.** The
+   share is measured as today (the mean of threads working now and PRs
+   merged in the last 7 days, by half), and each pick counts as soon as
+   it is made, so a burst of eight picks alternates rather than all going
+   one way.
+2. **Spikes and interrupts count toward the half they are in.** A Bear
+   Down spike is product work; a gate incident is other work. Neither can
+   quietly push a half off target for long.
+3. **Soft, never idle.** If the half that is behind has no workable issue,
+   the slot goes to the other half rather than staying empty, and pane
+   shows why ("product 38% vs 50%: no workable product issues"). A half
+   that stays behind for lack of issues gets a planning spike in its top
+   `focus` project (rule 5 in the next section).
+4. **Jim can move the line.** A launch week might be 0.7, a gate rebuild
+   week 0.3. Pane shows the actual split against the target whatever the
+   number is.
+
+## 3. How capacity is split inside each half
 
 Shares are of **effort**, estimated the way next-task already does for
 the product split: the mean of (threads working now) and (PRs merged in
@@ -143,8 +186,8 @@ better effort signals once per-thread usage is readable.
    `low` and `active` projects, oldest spike first, never `hold`. This is
    where "design work on lower priority" happens without stealing focus.
 3. **Everything else goes by weighted deficit.** Each project's target
-   share is its weight over the sum of weights on its side (product or
-   platform), times that side's share from `[split]`. Each slot goes to
+   share is its weight over the sum of weights in its half (product
+   or other work), times that half's share from `[split]`. Each slot goes to
    the project furthest below its target that has a workable issue and is
    under its thread cap. Inside the project the usual order still decides
    (priority, epic, phase, order).
@@ -165,10 +208,10 @@ cahokia, my_lang, psy_ents 1 each (sum 16). Bear Down's target is
 product about 3%. Over a week Bear Down gets about twice Sparkhill's
 threads, every active product still gets the odd thread, homer and
 controlled_chaos get only spikes and fixes, and luggage gets nothing. The
-platform half works the same way over platform weights (all 1 until Jim
+other-work half works the same way over its own weights (all 1 until Jim
 ranks them; open question 3).
 
-## 3. How `chores next-task` picks
+## 4. How `chores next-task` picks
 
 Phase 2 changes [chores/src/next_task.rs](../../../chores/src/next_task.rs)
 and [chores/src/tiers.rs](../../../chores/src/tiers.rs) (split into a new
@@ -187,7 +230,7 @@ and [chores/src/tiers.rs](../../../chores/src/tiers.rs) (split into a new
 The weekly pacer, the credit window check, `start-a-new-task` and the
 coordinator don't change how they call next-task; they get better picks.
 
-## 4. How Jim sets and changes priorities
+## 5. How Jim sets and changes priorities
 
 - **In chat (works from phase 1):** Jim says "Bear Down first this week".
   The coordinator opens a one-file PR editing `genai/priorities.toml`,
@@ -203,10 +246,14 @@ coordinator don't change how they call next-task; they get better picks.
   `review_by` makes pane and the weekly human digest ask Jim to confirm or
   change the file once it is two weeks old.
 
-## 5. What pane shows
+## 6. What pane shows
 
 A **Priorities** page, and one line on Today:
 
+- **Split gauge, at the top of the page and on Today:** "Product 46% /
+  other 54% this week (target 50/50)", one bar with the target marked,
+  for now and for the last 7 days: green within 5 points of the target,
+  amber beyond, with the reason when a half is starved of issues.
 - **Today line:** "Effort follows priorities: 2 of 3 focus projects on
   target" (green), or which focus project is starved and why ("bear_down
   4% vs 19%: no workable issues, planning spike started").
@@ -214,8 +261,8 @@ A **Priorities** page, and one line on Today:
   share (now and last 7 days, as two small bars), threads working now
   against the cap, open PRs, workable issues left, the next issue
   next-task would pick, and `until`.
-- **Split strip:** product vs platform vs spikes vs interrupts this week,
-  against `[split]`.
+- **Breakdown strip:** inside each half, planned work vs spikes vs
+  interrupts this week.
 - **Spike list:** spikes run this week and what each produced (plan,
   decision, issues).
 - **Staleness:** when `review_by` passed, a "Confirm or change
@@ -281,11 +328,11 @@ Approving the PR accepts the recommendation on each.
    independent, but a re-rank edits many files and 30 projects lack one).
 2. **Spike budget size.** 10% of new threads (recommended), or a fixed
    one spike thread a day.
-3. **Platform side.** Weight platform projects the same way, all 1 until
-   you rank them (recommended), or rank only products and leave platform
-   in today's order.
-4. **The 50/50 split.** Keep it as `[split] product = 0.5` that you can
-   change in the file (recommended), or keep it fixed in code.
+3. **Other-work half.** Weight other-work projects the same way, all 1
+   until you rank them (recommended), or rank only products and leave
+   other work in today's order.
+4. **The 50/50 split.** Keep it as `[split] product = 0.5`, shared with
+   the weekly pacer, that you can change in the file (recommended), or keep it fixed in code.
 5. **Who approves a priority change.** Only a human approval
    (recommended: agents can't reprioritize themselves), or the reviewer
    account may approve a PR that quotes your chat message.

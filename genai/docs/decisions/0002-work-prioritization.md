@@ -43,17 +43,25 @@ Option 2, as the plan describes:
   `low`, `hold`), a weight, and optional `until` and `max_threads`. It
   replaces the `# Priority Projects` and `# On Hold Projects` lists in
   `issues/README.md`. Only a human approval lands a change to it.
-- `chores next-task` picks interrupts first, then a spike while spikes
+- The first cut is product work against other work, 50/50 (Jim,
+  2026-11-28 and 2026-12-05: "The prioritization should also include
+  something around 50/50 split for product work versus other work"). The
+  target is `[split] product` in the file, the same number the weekly
+  pacer uses; each slot goes to the half further below it, spikes and
+  interrupts count toward their half, and a half with no workable issue
+  gives its slot to the other rather than leaving it empty.
+- Inside the half, `chores next-task` picks interrupts first, then a spike while spikes
   are under their share of the week's threads, then the project furthest
   below its target share with a workable issue and under its thread cap
   (default 2), then the usual issue order inside it. A starved `focus`
   project gets a planning spike that writes its next issues.
-- Pane gets a Priorities page and a Today line showing target against
-  actual effort, and later edits the file through a `pane-edit` PR.
+- Pane gets a Priorities page and a Today line showing the product and
+  other work split and each project's target against actual effort, and later edits the file through a `pane-edit` PR.
 - The weekly pacer decides how many threads; this decides which.
 
 ## Consequences
 
+- Half of agent effort stays on products by rule, visible in pane.
 - Jim ranks once and sees whether it holds, instead of restating
   priorities in chat.
 - Several projects always move at once, and the top ones move fastest.
