@@ -1,0 +1,156 @@
+# design_system/tokens/themes/stadium.toml: the Stadium theme.
+# Primitives are this theme's palette; [light.color] and [dark.color] give
+# every semantic colour token, as a #hex value, a primitive or another token.
+# [accessible.*.color] overrides only what must change for WCAG AAA.
+#
+# Built for consumer sports, live-data and broadcast-style apps (bear_down
+# first): a night-stadium dark scheme, a bright gameday light scheme, a deep
+# navy hero band in both, condensed display type for scoreboards, generous
+# radii and fast, decelerating motion. Apps extend it with their own accent
+# (a team colour) in their design/theme.toml.
+
+name = "stadium"
+label = "Stadium"
+description = "Broadcast sports, bold and bright: night-navy surfaces, a deep hero band, condensed display numerals, large radii, glassy sticky bars and crisp motion."
+
+[type]
+ratio = 1.25
+
+[fonts]
+# Barlow Condensed (SIL Open Font License), self-hosted from
+# design_system/dioxus/assets/design-system-fonts/ (800 weight only, ~22 KB).
+# The fallbacks are narrow system faces so layout shifts little before it loads.
+display = "'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', system-ui, sans-serif"
+
+[tokens]
+leading-heading = "1.1"
+weight-strong = "700"
+radius-sm = "6px"
+radius-md = "12px"
+radius-lg = "16px"
+radius-xl = "20px"
+shadow-1 = "0 1px 2px rgb(9 13 22 / 0.10), 0 0 0 1px rgb(9 13 22 / 0.04)"
+shadow-2 = "0 4px 12px rgb(9 13 22 / 0.14), 0 1px 2px rgb(9 13 22 / 0.08)"
+shadow-3 = "0 16px 40px rgb(9 13 22 / 0.24), 0 2px 6px rgb(9 13 22 / 0.10)"
+motion-fast = "120ms"
+motion-slow = "260ms"
+ease = "cubic-bezier(0.22, 1, 0.36, 1)"
+
+[primitives]
+white = "#ffffff"
+canvas = "#f4f6fa"
+mist = "#e8edf5"
+ink = "#0d1424"
+slate = "#4f5b70"
+night = "#090d16"
+night-800 = "#111827"
+night-700 = "#1a2438"
+night-600 = "#26324a"
+hero-navy = "#0b1426"
+hero-night = "#14213b"
+cloud = "#eef2f8"
+fog = "#9ba7bb"
+electric = "#1d4ed8"
+electric-light = "#6ea8ff"
+
+[light.color]
+bg = "canvas"
+surface = "white"
+surface-raised = "white"
+border = "#dbe1ea"
+border-strong = "#7a869a"
+text = "ink"
+text-muted = "slate"
+link = "accent"
+accent = "electric"
+accent-hover = "#1740b0"
+accent-soft = "mist"
+on-accent = "white"
+focus = "accent"
+success = "#1f7a3c"
+on-success = "white"
+warning = "#8a5706"
+on-warning = "white"
+danger = "#b8352e"
+on-danger = "white"
+info = "#245f9e"
+on-info = "white"
+hero = "hero-navy"
+on-hero = "white"
+data-1 = "#3562b9"
+data-2 = "#b8650f"
+data-3 = "#2d7d45"
+data-4 = "#b11e26"
+data-5 = "#8a63cf"
+data-6 = "#016065"
+data-7 = "#665400"
+data-8 = "#833e6e"
+
+[dark.color]
+bg = "night"
+surface = "night-800"
+surface-raised = "night-700"
+border = "night-600"
+border-strong = "#6b7a94"
+text = "cloud"
+text-muted = "fog"
+link = "accent"
+accent = "electric-light"
+accent-hover = "#94c0ff"
+accent-soft = "#162544"
+on-accent = "bg"
+focus = "accent"
+success = "#4fb06a"
+on-success = "bg"
+warning = "#d29440"
+on-warning = "bg"
+danger = "#f0736a"
+on-danger = "bg"
+info = "#5aa2e6"
+on-info = "bg"
+hero = "hero-night"
+on-hero = "#f5f7fb"
+data-1 = "#85b0fd"
+data-2 = "#c8730c"
+data-3 = "#4cb369"
+data-4 = "#f55754"
+data-5 = "#9a7fd0"
+data-6 = "#0aa3a9"
+data-7 = "#c5ac45"
+data-8 = "#ef94d1"
+
+[accessible.light.color]
+border-strong = "#626d80"
+text-muted = "#3e4859"
+accent = "#1840b5"
+accent-hover = "#0f2f8f"
+success = "#04602a"
+warning = "#6b4200"
+danger = "#952220"
+info = "#0a4f8a"
+data-1 = "#8b5207"
+data-2 = "#3184a1"
+data-3 = "#2b7b5c"
+data-4 = "#947d06"
+data-5 = "#17469b"
+data-6 = "#9a0416"
+data-7 = "#892b5a"
+data-8 = "#7e7e7e"
+
+[accessible.dark.color]
+border-strong = "#8795ad"
+text-muted = "#b4bdcc"
+accent = "#9cc4ff"
+accent-hover = "#bcd7ff"
+success = "#78cc8c"
+warning = "#ebb066"
+danger = "#ffa097"
+info = "#86c0fb"
+data-1 = "#feb476"
+data-2 = "#86d2fe"
+data-3 = "#4f9a6c"
+data-4 = "#afac03"
+data-5 = "#81b6ff"
+data-6 = "#e0502f"
+data-7 = "#b86fa6"
+data-8 = "#c6c6c6"

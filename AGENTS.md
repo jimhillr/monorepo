@@ -141,6 +141,20 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   not items. Plan:
   [standards/docs/plans/2026-11-docs-in-their-domains.md](standards/docs/plans/2026-11-docs-in-their-domains.md).
 
+- **Small files, so parallel PRs don't collide (Jim, 2026-12-01).**
+  "We should have standards the try to design our software such that
+  this is uncommon. Small files with few functions, etc... Can we design
+  our docs less monolithically?" The gate refuses a landing when a branch
+  and main both changed the same lines of a file, which happened on
+  `chores/src/main.rs`, `chores/README.md`, `standards/settings.toml` and
+  `bear_down/README.md`. So: one file per item for docs, settings and
+  runbooks, never a big file every PR appends to; lists and indexes are
+  generated from a folder, never hand-edited; code files do one job with
+  a few functions, and a CLI registers each subcommand in its own module
+  instead of one big `match`; a README links to a folder instead of
+  keeping an append-only table. Splitting today's offenders is tracked
+  in `chores/issues/` and `standards/issues/`.
+
 ## Project rules and notes
 
 This file is the home for project rules and memory. Keep them here, in the
