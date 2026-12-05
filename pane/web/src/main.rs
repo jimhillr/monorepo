@@ -1,6 +1,7 @@
 //! Pane: one place to review the monorepo. Reads `/data/snapshot.json`
 //! (built by `pane_snapshot` in the release) and shows it.
 
+use design_system_dioxus::{Choice, FooterLink, SchemeToggle, SiteFooter, set_theme, use_theme};
 use dioxus::prelude::*;
 use pane_model::{
     Deliverable, DeliverableKind, HumanIssue, Review, ScorecardRow, Snapshot, WorkItem, WorkKind,
@@ -21,6 +22,8 @@ use view::{Bucket, WorkFilter};
 use visits::Visits;
 
 const MAIN_CSS: Asset = asset!("/assets/main.css");
+/// Pane's design system theme. Its one user picks only light or dark.
+const THEME: &str = "professional";
 const SNAPSHOT_URL: &str = "/data/snapshot.json";
 
 fn main() {
@@ -70,12 +73,14 @@ fn record_visit(snapshot: &Snapshot) -> Option<Visits> {
 
 #[component]
 fn App() -> Element {
+    let choice = use_theme();
+    use_hook(move || reset_retired_choices(choice));
     let snapshot = use_resource(load_snapshot);
     let loaded: Memo<Loaded> = use_memo(move || snapshot.read().clone());
     use_context_provider(|| loaded);
     rsx! {
         document::Title { "Pane" }
-        design_system_dioxus::Stylesheets { default_theme: "professional" }
+        design_system_dioxus::Stylesheets { default_theme: THEME }
         document::Link { rel: "stylesheet", href: MAIN_CSS }
         Router::<Route> {}
     }
@@ -142,7 +147,41 @@ fn nav() -> [(Route, &'static str); 11] {
     ]
 }
 
-/// Left nav, the page, and a footer with the snapshot's commit and age.
+/// Pane's user guide, which the footer's About, Privacy and Help link into.
+const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/pane/docs/user/README.md";
+
+/// The standard footer's links (design_system_dioxus::SiteFooter).
+fn footer_links() -> Vec<FooterLink> {
+    vec![
+        FooterLink::about(format!("{GUIDE}#who-its-for")),
+        FooterLink::privacy(format!("{GUIDE}#privacy")),
+        FooterLink::help(format!("{GUIDE}#getting-help")),
+        FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/pane"),
+    ]
+}
+
+/// The footer's Appearance picker is gone (Jim, 2026-12-05), so a theme or
+/// accessible-mode choice saved from it could no longer be undone. Put them
+/// back to pane's theme and the device's contrast setting, keeping the
+/// light/dark choice the header toggle controls.
+fn reset_retired_choices(choice: Signal<Option<Choice>>) {
+    let Some(saved) = choice.peek().clone() else {
+        return;
+    };
+    if saved.theme != THEME || saved.a11y != "system" {
+        set_theme(
+            choice,
+            Choice {
+                theme: THEME.into(),
+                a11y: "system".into(),
+                ..saved
+            },
+        );
+    }
+}
+
+/// Left nav with the light/dark toggle, the page, and the standard footer
+/// with the snapshot's commit and age.
 #[component]
 fn Shell() -> Element {
     let loaded = use_context::<Memo<Loaded>>();
@@ -154,7 +193,10 @@ fn Shell() -> Element {
     rsx! {
         div { class: "shell",
             nav { class: "nav", "aria-label": "Main",
-                Link { class: "brand", to: Route::Today {}, "Pane" }
+                div { class: "brand-row",
+                    Link { class: "brand", to: Route::Today {}, "Pane" }
+                    SchemeToggle { default_theme: THEME }
+                }
                 ul {
                     for (to, label) in nav() {
                         li {
@@ -164,9 +206,10 @@ fn Shell() -> Element {
                 }
             }
             main { class: "page", Outlet::<Route> {} }
-            footer { class: "footer",
-                p { "data-testid": "snapshot-footer", "{footer}" }
-                design_system_dioxus::ThemePicker {}
+            div { class: "footer",
+                SiteFooter { app: "Pane", links: footer_links(),
+                    p { "data-testid": "snapshot-footer", "{footer}" }
+                }
             }
         }
     }

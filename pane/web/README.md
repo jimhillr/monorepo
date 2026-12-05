@@ -24,10 +24,14 @@ one column under 720 px.
 
 It uses the [design system](../../design_system/README.md)'s professional
 theme: `design_system_dioxus::Stylesheets` loads the tokens, and
-`assets/main.css` uses only `--ds-` tokens, so the theme picker in the footer
-can switch it to any theme, light, dark or accessible mode.
+`assets/main.css` uses only `--ds-` tokens, so accessible mode (which follows
+the device) makes its text bigger. The `SchemeToggle` beside the brand
+switches light and dark; pane offers no other theme, and puts back a theme
+or accessible mode saved by the old Appearance picker.
 
-The footer shows the snapshot's commit and how long ago it was taken. Pure
+The page ends with the standard `SiteFooter`: About, Privacy, Help (into
+the [user guide](../docs/user/README.md)) and Source, with the snapshot's
+commit and how long ago it was taken above them. Pure
 helpers for the pages (dates, ages, sorting, counts, filters, GitHub links)
 are in `src/view.rs` with unit tests.
 
