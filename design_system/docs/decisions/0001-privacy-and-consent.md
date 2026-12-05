@@ -204,7 +204,7 @@ sequenceDiagram
 - **cookbook**: PostHog moves behind consent for `replay`, loaded by the
   component instead of `index.html`. Fewer visitors are recorded, which
   also keeps us further inside PostHog's free 5,000 recordings a month.
-  Whether to keep replay at all is Jim's call (open question 1).
+  Jim chose to keep it behind consent (open question 1).
 - **bear_down**: the A/B id and exposure marks move behind `experiment`
   and `measurement` consent. A browser without consent gets an arm chosen
   per page load, without storage, and sends no exposure events, so the
@@ -239,7 +239,7 @@ sequenceDiagram
    and the app's `privacy.toml`, shown on the preview site.
 4. bear_down: its privacy paragraph and user-guide lines become the link,
    and the A/B id and exposure marks move behind consent.
-5. cookbook: PostHog behind consent (or removed, per Jim), and its
+5. cookbook: PostHog behind consent, and its
    privacy note becomes the link.
 6. The other web apps get the footer link and their `/privacy` page.
 7. GPC and Do Not Track skip the Cloudflare beacon on all five sites.
@@ -249,7 +249,8 @@ Each phase is an issue file in design_system, cookbook or bear_down.
 ## Open questions for Jim
 
 1. Keep session replay on cookbook behind a consent banner, or drop it so
-   no site needs a banner?
+   no site needs a banner? **Answered** (Jim, decision card, 2026-12-05
+   15:13 UTC): "Keep it, ask consent first".
 2. Is the point 6 stance (aggregate cookieless measurement on without a
    banner, with an opt-out) acceptable, or should it wait for consent
    too until the Omnibus is law?
