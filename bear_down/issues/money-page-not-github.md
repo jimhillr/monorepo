@@ -1,0 +1,8 @@
+---
+kind: fix
+priority: priority
+tags: [agent-generated]
+added: 2026-12-05
+---
+
+Replace the "See where the money goes" link with a page Bear Down serves itself (Jim, 2026-12-05: "Applications should never link to GitHub ... We should pre render at build time. Also, it should be a customer facing version that emphasizes that we are free and build user trust that the money is spent on the app and nothing else. Mention that [full] transparency is being worked on and is coming soon. I'd rather [not] expose the full complications of our internal money documentation."). Today `SupportNote` in `web/src/main.rs` links to `LEDGER_URL` in [design_system/dioxus/src/support.rs](../../design_system/dioxus/src/support.rs), which is `cost/docs/money.md` on GitHub. Instead, have `bear_down page` (the build-time prerender from #1197) write a static `/money` page with the design system's styles, in plain words for fans: Bear Down is free and stays free, has no ads and never sells anything about you; any money it costs or receives goes only to running and improving the app, nothing else; full transparency (a public ledger page) is being worked on and coming soon. It must not show or link to the internal money docs (`cost/docs/money.md`, the financial ledger, budgets). Then set `Support`'s `ledger_url` to `/money`, and change the design system default so `Support::new` no longer points at GitHub (the shared wording can live there for other apps). Same rule as [footer pages prerendered, not GitHub](../../design_system/issues/footer-pages-prerendered-not-github.md). Done when no Bear Down page links to github.com, `/money` works without JavaScript, and a test checks both.
