@@ -2,9 +2,21 @@
 
 Repo-wide decisions, one per file: the context, what was decided, and what
 follows from it. Records are numbered and never rewritten. A later record can
-supersede an earlier one. Decisions that belong to one project live in that
-project's own `docs/decisions/` folder (for example
-[bear_down](../../../bear_down/docs/decisions/README.md)).
+supersede an earlier one.
+
+**New decisions go in the project that owns them**, in its own
+`docs/decisions/` folder, numbered within that project from `0001` and cited
+with its name ("deploy 0001"). Don't add them to this table. This log takes a
+new number only for a truly repo-wide standard
+([plan](../plans/2026-11-docs-in-their-domains.md)). Every project with a
+`docs/decisions/` folder has its own log there, for example
+[bear_down](../../../bear_down/docs/decisions/README.md),
+[deploy](../../../deploy/docs/decisions/) and
+[forge](../../../forge/docs/decisions/).
+
+Every new record has a `## Cost at scale` section: the decision's cost as
+implemented across all current projects, and at 5x and 100x as many
+(Jim, 2026-11-28; ["Cost at scale"](../cost.md#cost-at-scale-plans-and-decisions)).
 
 Earlier repo-wide decisions about the move to mise are listed in
 [../mise.md](../mise.md#decisions).
@@ -32,7 +44,9 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0019](0019-review-roles.md) | Review roles: who may approve what, as a matrix of domains (cost, threat, requirements, credentials...) and project tiers, in one file | Accepted |
 | [0020](0020-user-feedback-and-support.md) | User feedback, support and in-app user guides as platform libraries: each product its own endpoint, data and inbox | Accepted |
 | [0021](0021-tenant-scoped-product-data.md) | Product runtime data in one shared D1 database, in tenant-scoped tables with per-tenant budgets and a one-command move out | Accepted |
+| [0022](0022-project-metadata-and-product-docs.md) | Project metadata in one file per project, and a mission, vision and roadmaps in every product | Accepted |
 | [0025](0025-review-deck-demo-videos.md) | Narrated, captioned demo videos in the review decks, recorded from a script with Playwright, Kokoro and ffmpeg | Proposed |
 | [0028](0028-web-checks.md) | Check SEO, agent readiness and web performance with Lighthouse CI on the runner's Chrome, a Rust site check and real-user Core Web Vitals | Proposed |
 | [0029](0029-product-promotion-path.md) | Every project starts on a jimhillr.com subdomain; a product earns its own domain through promotion gates in every domain of concern and a review deck Jim approves | Accepted |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Proposed |
+| 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |

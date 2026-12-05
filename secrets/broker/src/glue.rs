@@ -15,6 +15,8 @@ use worker::{
 /// Overridable by the `GITHUB_API` var, for a local test against a fake.
 const API: &str = "https://api.github.com";
 const UA: &str = "jimhillr-secrets";
+/// Overridable by the `GITLAB_API` var, like `GITHUB_API`.
+const GITLAB_API: &str = "https://gitlab.com/api/v4";
 
 fn now_secs() -> u64 {
     Date::now().as_millis() / 1000
@@ -27,6 +29,7 @@ fn json_err(status: u16, msg: &str) -> Result<Response> {
 #[event(fetch)]
 async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let path = req.path();
+    let now = now_secs();
     match (req.method(), path.as_str()) {
         (Method::Get, "/health") => Response::ok("ok"),
         (Method::Get, "/version.json") => {
@@ -35,15 +38,26 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             r.headers_mut().set("Content-Type", "application/json")?;
             Ok(r)
         }
+        (Method::Post, "/device/start") => crate::glue_sessions::handle_start(req, &env).await,
+        (Method::Post, "/device/poll") => crate::glue_sessions::handle_poll(req, &env).await,
+        (Method::Post, "/device/refresh") => crate::glue_sessions::handle_refresh(req, &env).await,
+        (Method::Get, "/admin/approve") => {
+            crate::glue_sessions::handle_approve_get(req, &env, now).await
+        }
+        (Method::Post, "/admin/approve") => {
+            crate::glue_sessions::handle_approve_post(req, &env, now).await
+        }
+        (Method::Get, "/admin/sessions") => {
+            crate::glue_sessions::handle_sessions_get(req, &env, now).await
+        }
+        (Method::Post, "/admin/sessions/revoke") => {
+            crate::glue_sessions::handle_revoke_post(req, &env, now).await
+        }
         (Method::Post, "/mint") | (Method::Post, "/stop") => {
-            let expected = env
-                .secret("AGENT_KEY")
-                .map(|s| s.to_string())
-                .unwrap_or_default();
-            let auth = req.headers().get("Authorization")?;
-            if !policy::bearer(auth.as_deref()).is_some_and(|k| policy::key_matches(k, &expected)) {
-                return json_err(401, "agent key missing or wrong");
-            }
+            let Some(caller) = authorize_agent(&req, &env).await? else {
+                return json_err(401, "agent key or session token missing or invalid");
+            };
+            console_log!("{path} authorized for {caller}");
             let body: serde_json::Value = req.json().await.unwrap_or_default();
             if path == "/mint" {
                 mint(body, &env).await
@@ -55,17 +69,46 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     }
 }
 
+/// Authorize `/mint` or `/stop` via static `AGENT_KEY` (network secret or Bearer)
+/// or an approved 24-hour session Bearer token.
+async fn authorize_agent(req: &Request, env: &Env) -> Result<Option<String>> {
+    let expected = env
+        .secret("AGENT_KEY")
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    let auth = req.headers().get("Authorization")?;
+    let key_header = req.headers().get(policy::KEY_HEADER)?;
+    let given = policy::presented_key(key_header.as_deref(), auth.as_deref());
+    if given.is_some_and(|k| policy::key_matches(k, &expected)) {
+        return Ok(Some("agent-key".to_string()));
+    }
+    if let Some(bearer) = policy::bearer(auth.as_deref())
+        && let Some(session_id) = crate::glue_sessions::verify_session_bearer(bearer, env).await
+    {
+        return Ok(Some(format!("session:{session_id}")));
+    }
+    Ok(None)
+}
+
 /// Ask the host's `Budget` object, then mint.
 async fn mint(body: serde_json::Value, env: &Env) -> Result<Response> {
     let Ok(want) = serde_json::from_value::<MintRequest>(body.clone()) else {
-        return json_err(400, "body must be {\"host\": \"github.com\"}");
+        return json_err(
+            400,
+            "body must be {\"host\": \"github.com\" or \"gitlab.com\"}",
+        );
     };
     let verdict = budget_call(env, &want.host, "decide", body).await?;
     if let Some(why) = verdict.get("refuse").and_then(|v| v.as_str()) {
         console_log!("refused {} for {}: {why}", want.identity, want.host);
         return json_err(429, why);
     }
-    match mint_github(env).await {
+    let minted = if want.host == policy::GITLAB {
+        gitlab_token(env).await
+    } else {
+        mint_github(env).await
+    };
+    match minted {
         Ok(m) => {
             console_log!(
                 "minted {} for {}, expires {}",
@@ -148,6 +191,68 @@ async fn mint_github(env: &Env) -> std::result::Result<Minted, String> {
     serde_json::from_value(m).map_err(|_| "unexpected token response".to_string())
 }
 
+/// The jimhillr-agt GitLab service account token, held as the Worker secret
+/// `GITLAB_AGT_TOKEN`. GitLab can't mint short-lived tokens for it, so the
+/// broker hands out the one token and checks with GitLab that it is still
+/// active, returning its expiry. A session then holds it only in its token
+/// cache, never in an environment variable.
+async fn gitlab_token(env: &Env) -> std::result::Result<Minted, String> {
+    let token = env
+        .secret("GITLAB_AGT_TOKEN")
+        .map(|s| s.to_string())
+        .map_err(|_| "GITLAB_AGT_TOKEN not set".to_string())?;
+    let api = env
+        .var("GITLAB_API")
+        .map(|v| v.to_string())
+        .unwrap_or_else(|_| GITLAB_API.to_string());
+    let (status, v, why_token) = gitlab_get(&api, "/personal_access_tokens/self", &token).await?;
+    if status == 200 {
+        if v["active"] != serde_json::Value::Bool(true) {
+            return Err("GITLAB_AGT_TOKEN is not active".to_string());
+        }
+        let expires_at = v["expires_at"].as_str().unwrap_or_default().to_string();
+        return Ok(Minted { token, expires_at });
+    }
+    // Some token types (a service account's, a project access token) may not
+    // read /personal_access_tokens/self and get 403 there. Then the token is
+    // live if it can read the monorepo project itself.
+    let path = format!("/projects/{}", github::GITLAB_PROJECT);
+    let (project, _, why_project) = gitlab_get(&api, &path, &token).await?;
+    if project == 200 {
+        return Ok(Minted {
+            token,
+            expires_at: String::new(),
+        });
+    }
+    Err(format!(
+        "GITLAB_AGT_TOKEN is not usable (token record: {why_token}; project: {why_project})"
+    ))
+}
+
+/// GET from the GitLab API with `PRIVATE-TOKEN`. Errors carry no token.
+async fn gitlab_get(
+    api: &str,
+    path: &str,
+    token: &str,
+) -> std::result::Result<(u16, serde_json::Value, String), String> {
+    let run = async {
+        let h = Headers::new();
+        h.set("PRIVATE-TOKEN", token)?;
+        h.set("User-Agent", UA)?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Get).with_headers(h);
+        let req = Request::new_with_init(&format!("{api}{path}"), &init)?;
+        let mut r = Fetch::Request(req).send().await?;
+        let status = r.status_code();
+        let server = r.headers().get("server")?.unwrap_or_default();
+        let text = r.text().await.unwrap_or_default();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        let why = crate::policy::gitlab_why(status, &server, &text);
+        Ok::<_, worker::Error>((status, v, why))
+    };
+    run.await.map_err(|e| format!("gitlab: {e}"))
+}
+
 /// RS256 with the runtime's WebCrypto (`crypto.subtle`): import the PKCS#8
 /// key, not extractable, and sign. Errors carry no key material.
 async fn sign_rs256(pkcs8: &[u8], data: &[u8]) -> std::result::Result<Vec<u8>, JsValue> {
@@ -219,10 +324,14 @@ impl DurableObject for BudgetObject {
 
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         let storage = self.state.storage();
-        let b: Budget = storage.get("budget").await?.unwrap_or_default();
+        let path = req.path();
         let body: serde_json::Value = req.json().await.unwrap_or_default();
         let now = now_secs();
-        if req.path() == "/stop" {
+        if path.starts_with("/sessions/") {
+            return crate::glue_sessions::handle_do_request(&storage, &path, body, now).await;
+        }
+        let b: Budget = storage.get("budget").await?.unwrap_or_default();
+        if path == "/stop" {
             let reason = body["reason"].as_str().unwrap_or("rate limit");
             let b = policy::stop(b, now, reason);
             storage.put("budget", &b).await?;

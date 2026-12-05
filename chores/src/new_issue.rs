@@ -83,6 +83,11 @@ pub fn today() -> String {
     civil_from_days(i64::try_from(secs / 86_400).unwrap_or(0))
 }
 
+/// The YYYY-MM-DD date of a count of days since 1970-01-01.
+pub fn day_string(days: u64) -> String {
+    civil_from_days(i64::try_from(days).unwrap_or(0))
+}
+
 /// Howard Hinnant's days-to-civil algorithm.
 fn civil_from_days(z: i64) -> String {
     let z = z + 719_468;

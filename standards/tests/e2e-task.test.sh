@@ -72,7 +72,14 @@ touch "$work/project/package.json"
 # Everything installs: the tests run.
 run_case all-tools 0 "$work/stubs" && expect all-tools "npm test" "$calls" \
   && expect all-tools "--reporter=list,json" "$calls" \
-  && refuse all-tools "@network" "$calls"
+  && refuse all-tools "@network" "$calls" \
+  && expect all-tools "dx build --platform web" "$calls"
+
+# The app is built before the tests; a build that fails fails the task, in
+# CI or not, and no test runs against a half-built app.
+run_case build-fails 1 "$work/stubs" FAIL_dx=build \
+  && refuse build-fails "npm test" "$calls"
+run_case build-fails-ci 1 "$work/stubs" CI=true FAIL_dx=build
 
 # A failing test fails the task, in CI or not.
 run_case test-fails 1 "$work/stubs" FAIL_npm=test

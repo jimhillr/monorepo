@@ -1,0 +1,65 @@
+# Build `chores` once for each version of chores/ that lands on main, and
+# publish it as a GitHub release asset named by that tree, so jobs such as
+# the gate (gate-land.yml) download it instead of building Rust in CI
+# (Jim, 2026-11-29: "Standard scripts and ci operations in a rust cli should
+# be pre built once and reused every run"). It is the interim store until
+# forge decision 0006's per-forge tool store exists.
+#
+# The release tag is `chores-<tree>`, where <tree> is `git rev-parse
+# HEAD:chores`, so any commit with the same chores/ finds the same binary.
+name: Tools Chores
+
+'on':
+  push:
+    branches:
+      - main
+    paths:
+      - 'chores/**'
+      - '.github/workflows/tools-chores.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tools-chores
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Skip when this chores/ is already released
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse HEAD:chores)
+          echo "tag=chores-$tree" >> "$GITHUB_OUTPUT"
+          if gh release view "chores-$tree" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "have=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        if: steps.tree.outputs.have != '1'
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --manifest-path chores/Cargo.toml
+          mkdir -p out
+          cp chores/target/release/chores out/chores-x86_64-linux
+          (cd out && sha256sum chores-x86_64-linux > chores-x86_64-linux.sha256)
+      - name: Publish
+        if: steps.tree.outputs.have != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tree.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" out/chores-x86_64-linux out/chores-x86_64-linux.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG" --notes "chores built from main $GITHUB_SHA (tree ${TAG#chores-})." \
+            --latest=false

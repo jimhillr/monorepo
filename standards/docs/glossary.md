@@ -14,13 +14,17 @@ Add a term when Jim gives a word a specific meaning, or when two docs use a
 word in different senses. Keep entries short and link the source; the
 source holds the full rule. Terms are in alphabetical order.
 
-## App manager
+## Agent actor
 
-- **Means:** a non-engineer, signed in with Auth0, who sets an app's modes
-  (feature flags) for its users in that project's management app.
-- **Not:** a developer (Jim and the agents, who add modes in code), and not
-  anyone with infrastructure or dashboard rights.
-- **Source:** [decision 0018](decisions/0018-feature-flags.md).
+- **Means:** a standing agent role with one lens (a product, a domain,
+  the planes or a kind), listed in `standards/actors.toml`, that keeps
+  auditing the projects in its scope and files what would improve them.
+  Each run is a fresh thread; its reports are its memory.
+- **Not:** a standing thread or session, a reviewer role
+  (`<domain>-reviewer` approves changes; an actor only files issues), or
+  a machine identity such as `jimhillr-agt`.
+- **Source:** Jim, 2026-11-29; [actors.md](actors.md),
+  [decision 0036](decisions/0036-audits-for-spare-credits.md).
 
 ## App
 
@@ -28,9 +32,19 @@ source holds the full rule. Terms are in alphabetical order.
   web app in `sparkhill/webapp` or a project's management app. One project
   can hold several apps.
 - **Not:** a running service (see **Service**), and not a project or a
-  product. A product usually has at least one app.
+  product. It is also a kind in `docs/project.toml` (Jim, 2026-11-28:
+  "Yes, app is a kind"). A product usually has at least one app.
 - **Source:** Jim, 2026-11-28 ("let's use app to mean a UI, a service to
   mean a running service").
+
+## App manager
+
+- **Means:** a non-engineer, signed in with Auth0, who chooses which
+  features an app has turned on for its users, in that project's
+  management app.
+- **Not:** a developer (Jim and the agents, who add features in code), and not
+  anyone with infrastructure or dashboard rights.
+- **Source:** [decision 0018](decisions/0018-feature-flags.md).
 
 ## athenaeum
 
@@ -54,6 +68,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [pull-requests.md](pull-requests.md) ("Pull request
   descriptions"). The `threat-risk-*` tags are being renamed
   `risk-changed` and `risk-unchanged` (see **Threat**).
+
+## Audit
+
+- **Means:** a deep, read-only review from the catalog in
+  [audits.md](audits.md), run by an agent actor, that leaves issue files and a report in the
+  audit inbox, landed by one harvest MR a day. It uses credits the forge
+  write budgets leave idle.
+- **Not:** `mise run //:audit`, the standards check every commit runs;
+  nor a code review or deep project review, which keep their own skills
+  and MRs.
+- **Source:** Jim, 2026-11-29;
+  [decision 0036](decisions/0036-audits-for-spare-credits.md).
 
 ## Build, deploy, operate
 
@@ -138,6 +164,9 @@ source holds the full rule. Terms are in alphabetical order.
   docs live in its own folder. Review domains (decision 0019) and the
   "domains of concern" a product passes a promotion gate in are this same
   sense.
+- **List:** every domain, its owner and whether pane shows a scorecard
+  for it are in [jimhillr/docs/concepts.md](../../jimhillr/docs/concepts.md),
+  generated from the `Domain` enum (jimhillr decision 0001).
 - **Not:** a DNS name. Always write **DNS domain** (or hostname) for
   something like `jimhillr.com`, as in "a promoted product gets its own
   DNS domain". Not a plane or a kind either: the deploy domain is a
@@ -168,6 +197,30 @@ source holds the full rule. Terms are in alphabetical order.
   write "at risk" for a verdict.
 - **Source:** [evals.md](evals.md),
   [issue](../../issues/risk-term-code-names.md).
+
+## Failure domain
+
+- **Means:** a set of things that go down together: one machine, one data
+  center, one region, one account, one vendor, or us (our own change
+  reaching everything).
+- **Not:** a domain in the glossary's sense (an area of responsibility),
+  and not a DNS domain.
+- **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
+  (REL-204).
+
+## Feature
+
+- **Means:** something an app can do that an app manager can turn on or
+  off (or set to one of a fixed set of choices) for one user or for
+  everyone. This is the word app managers, users and docs about them use.
+- **Not:** "mode" (retired) or "feature flag". A flag is the technical
+  detail of how a feature is switched (the `flags` crate and the
+  `jimhillr-flags` Worker); say "flag" only in engineering text about that
+  mechanism.
+- **Source:** Jim, 2026-11-28 ("an app manager cares about what features
+  are enabled. the flag is a technical detail on how that happens. So use
+  features"), [decision 0018](decisions/0018-feature-flags.md) (still says
+  mode).
 
 ## Financial ledger
 
@@ -214,6 +267,18 @@ source holds the full rule. Terms are in alphabetical order.
   [product-lifecycle.md](product-lifecycle.md),
   [pull-requests.md](pull-requests.md).
 
+## GenAI (domain)
+
+- **Means:** the dev-plane domain that owns multi-vendor AI coding agent
+  orchestration, thread count and concurrency rules, usage ceilings,
+  vendor adapters (Claude, Gemini/Antigravity and future vendors) and
+  agent skills.
+- **Not:** one agent vendor (Claude or Gemini alone), a product-plane
+  feature, or the merge gate's forge write budgets (which `forge` owns,
+  though `genai` obeys them).
+- **Source:** Jim, 2026-12-02; [genai/AGENTS.md](../../genai/AGENTS.md),
+  [genai/docs/orchestration.md](../../genai/docs/orchestration.md).
+
 ## Human review
 
 - **Means:** a PR with a red attention tag or a cost change waits, labelled
@@ -233,6 +298,19 @@ source holds the full rule. Terms are in alphabetical order.
   Agents don't work human tasks.
 - **Source:** [AGENTS.md](../../AGENTS.md),
   [issue-management.md](issue-management.md) ("Human issues").
+
+## Incident
+
+- **Means:** any unplanned event that stops or degrades something jimhillr
+  runs or depends on, for end users or for us: a product outage, an
+  exposure of end users' data, or a platform we build with failing (a
+  forge account suspended, CI minutes gone, deploys stopped). Each one has
+  a severity (SEV1 to SEV3), one commander, a record file in
+  `operate/docs/incidents/`, a postmortem and follow-up issue files.
+- **Not:** an alert (one failing check, which may open an incident), or
+  0023's `incident` forge issue, which is only the page.
+- **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
+  Github was suspended"); operate decision 0001.
 
 ## Incubating and promoted
 
@@ -273,17 +351,19 @@ source holds the full rule. Terms are in alphabetical order.
 ## Kind
 
 - **Means:** what a project (or a part of one) is, separate from its plane:
+  **app** (a UI a person opens, such as a web or mobile app),
   **service** (something running: a Worker API, a scheduled job),
   **library** (code others import) or **tooling** (run by hand or by CI,
   such as `chores`). Set as `kind` in `docs/project.toml`.
 - **Not:** "tool" (Jim: "change tool to tooling"), and not the plane.
-  `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling.
+  `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling;
+  the cookbook web UI is a product-plane app.
 - **Source:** [planes.md](planes.md).
 
 ## Management app
 
-- **Means:** each project's own web app where its app managers set modes
-  and see the change history. Pane is the management app for the
+- **Means:** each project's own web app where its app managers turn
+  features on and off and see the change history. Pane is the management app for the
   dev plane.
 - **Not:** "console" (never use that word), and not one shared app for
   every product.
@@ -317,6 +397,21 @@ source holds the full rule. Terms are in alphabetical order.
   also the dev plane's management app.
 - **Not:** a product.
 - **Source:** [pane/README.md](../../pane/README.md).
+
+## Performance (domain)
+
+- **Means:** the dev-plane domain that owns how fast every service and
+  site is: Worker CPU, startup, bundle size, latency, cold starts, storage
+  queries and page speed (WEB-3xx), their budgets (evals in each
+  project's `evals.toml`), how each is tested and measured, and
+  regressions. Production is never load tested. Its
+  reviewer role is `performance-reviewer` (Jim).
+- **Not:** per-day or per-month quotas such as requests a day (the cost
+  domain), or paging when a service is down (operate).
+- **Source:** Jim, 2026-11-29 ("Do we have a performance domain?", then
+  "Yes"), [performance decision 0001](../../performance/docs/decisions/0001-performance-domain.md).
+  Jim's earlier question, 2026-11-28: "How are we handling performance
+  testing?" ([decision 0002](../../performance/docs/decisions/0002-performance-testing.md)).
 
 ## Plane
 
@@ -403,6 +498,28 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [decision 0014](decisions/0014-faster-pr-approvals.md),
   [pull-requests.md](pull-requests.md) ("The reviewer account").
 
+## Reliability (domain)
+
+- **Means:** the dev-plane domain that owns how everything we run stays
+  up: the reliability classes and their targets (uptime, time to recover,
+  data we may lose), the vendor register with its three seats, the
+  failure-domain map, backups and restores, and drills.
+- **Not:** deploy (making one change live safely) or operate (watching,
+  paging and incidents), which meet its targets. Not "risk", which is only
+  about end users.
+- **Source:** Jim, 2026-11-29 (decision card: "New reliability domain"),
+  [reliability decision 0001](../../reliability/docs/decisions/0001-reliability-domain.md).
+
+## Reliability class
+
+- **Means:** how much a service being down matters: **A** (end users feel
+  it), **B** (our own work stops) or **C** (we lose convenience or
+  history). Each class has an uptime target, a time to recover and a limit
+  on lost data.
+- **Not:** a "tier" (never use that word), a plane or a kind.
+- **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
+  (REL-201).
+
 ## Risk
 
 - **Means:** only the domain that protects **end users**: their privacy and
@@ -426,6 +543,20 @@ source holds the full rule. Terms are in alphabetical order.
   outlive their tasks.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
+
+## Seat
+
+- **Means:** a place for one vendor behind a port. Every vendor
+  dependency (one job an outside vendor does for us) is designed with
+  three: **SaaS A**, **SaaS B** and **self-hosted**. A seat is `named`,
+  `designed`, `ready` or `on`, and is turned on or off by a switch in pane,
+  for every plane and product.
+- **Not:** an approval: a vendor named in a seat still needs Jim's
+  sign-off. Not a "primary" or a "standby" either: seats that are on run
+  in parallel.
+- **Source:** Jim, 2026-11-29 ("2 SaaS and one self-hosted ... They
+  should all work in parallel like the forge design"),
+  [reliability/docs/vendor-redundancy.md](../../reliability/docs/vendor-redundancy.md).
 
 ## Service
 
@@ -461,6 +592,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** the approved vendor list alone; a vendor outside it needs Jim's
   sign-off in a decision record.
 - **Source:** [tech-radar.md](tech-radar.md).
+
+## Technology
+
+- **Means:** the fourth facet, beside plane, kind and domain: what a project
+  (or a part of one) is built on and where it runs. Its values are the
+  tech radar blips, all of them, detected from the project's files into a
+  generated `docs/technology.json`. Domain rules say which technologies
+  they apply to, which makes a domain by technology matrix.
+- **Not:** a domain (a Worker's security is still the risk domain's call),
+  a reviewer role, a "tier" or a "platform".
+- **Source:** Jim, 2026-11-29; [decision 0037](decisions/0037-technology-facet.md).
 
 ## Threat
 

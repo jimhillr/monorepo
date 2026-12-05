@@ -1,0 +1,138 @@
+# Vendor register
+
+Every job an outside vendor does for us, with its three seats ([vendor-redundancy.md](vendor-redundancy.md), REL-101). First edition: 2026-11-29.
+
+How to read it:
+
+- **Seat states** are `named`, `designed`, `ready` and `on` (REL-104). "none" means no candidate yet.
+- **Candidates are not approvals.** Any vendor here that isn't already approved in AGENTS.md needs Jim's sign-off before it is used.
+- **Prices are estimates** unless a source is given. FluxCloud prices are worked out from the price list in [forge decision 0002](../../forge/docs/decisions/0002-hosting-direction-flux-oxide.md). Other vendors' free plans are as last known and are marked "unverified"; the first issue for each row checks them against the vendor's page before anything is built.
+- **Class** is the reliability class in [uptime.md](uptime.md): A (end users feel it), B (our own work stops), C (we lose convenience or history).
+
+## Summary
+
+| # | Dependency | Owner | Class | Port | SaaS A | SaaS B | Self-hosted | Shape |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Git hosting, review and CI runners | forge | B | git, plus `chores` for CI and the gate | GitHub: `on` (agent account being restored) | GitLab: `on` | Forgejo on FluxCloud: `designed` | One decides, all carry |
+| 2 | Static site hosting | deploy | A | A folder of files keyed by commit SHA, plus a headers file | Cloudflare Pages: `on` | GitLab Pages or GitHub Pages: `named` | A static file server on FluxCloud: `named` | All serve |
+| 3 | Compute for our services | deploy | A for product services, B for dev-plane ones | A Rust HTTP service core with a thin adapter per host | Cloudflare Workers: `on` | Fastly Compute, or a container host: `named` | The same service as a container on Flux: `named` | All serve when stateless |
+| 4 | Service data | each service's domain, through `luggage` | A | `luggage` (typed, backend-agnostic persistence), SQL underneath | Cloudflare D1 and Durable Objects: `on` | Turso or Neon: `named` | SQLite with streaming replication on our own nodes: `named` | One decides, all carry |
+| 5 | DNS | infra | A | A zone defined once in `infra` | Cloudflare DNS: `on` | A second DNS host: `named` | Authoritative DNS on our own nodes: `named` | All serve |
+| 6 | DNS name registration | infra | A | None: a name lives at one registrar | Squarespace: `on` | Exception: transfer target only | Exception: not possible | Exception |
+| 7 | Sign-in | `auth_sdk` | A | OIDC | Auth0: `on` | A second OIDC provider: `named` | An OIDC server on our own nodes: `named` | Accept any |
+| 8 | Product analytics and session replay | each product | C | An event call in our own code | PostHog (US): `on` for Cookbook | Cloudflare Web Analytics and our telemetry Worker: `named` | Self-hosted analytics: `named` | All serve |
+| 9 | Logs, metrics and uptime probes | operate | B | OTLP for telemetry, HTTP probes of `/livez` and `/readyz` | Cloudflare (Workers logs, Analytics Engine, the watchdog Worker): `on` | Probes run from forge CI schedules: `named` | A probe and log service on FluxCloud: `named` | All serve |
+| 10 | Paging | operate | B | A "page Jim" call with a message | See operate (its decision isn't in this repo yet) | none | A self-hosted push server: `named` | All serve |
+| 11 | Secret storage and the broker | secrets | B | Names and scopes in `secrets.toml`, values minted by Infra Mint | GitHub secrets and Cloudflare secrets: `on` | GitLab CI variables: `on` | A secrets server on our own hardware only: `named` | All serve (each host holds its own copy) |
+| 12 | OpenTofu state | infra | B | OpenTofu's HTTP backend | `tofu_state` on Cloudflare Workers and D1: `on` | GitLab-managed OpenTofu state: `named` | `tofu_state` as a container: `named` | One decides, all carry |
+| 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock: `designed` (decided 2026-11-28, not yet on) | A second object store: `named` | An S3-compatible store on FluxCloud: `named` | All serve |
+| 14 | AI coding agents | standards | B | `AGENTS.md`, Agent Skills and `chores` | Claude Code: `on` | A second coding agent: `named` | Open-weight models: `named` | Accept any |
+| 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
+| 16 | Payments | cost | A once live | HTTP 402 and a payment receipt we verify | GitHub Sponsors: `designed` (decision 0012) | A second payment processor: `named` | Exception: not possible | Accept any |
+| 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
+
+## Notes on each
+
+### 1. Git hosting, review and CI runners
+
+The model for the rest. Designed in [two forges, no primary](../../forge/docs/plans/2026-11-two-forges-no-primary.md): a coordinator on Cloudflare orders merges, the gate job builds one deterministic commit, and both forges get the same SHA. Forgejo on FluxCloud is the third seat at about $5 to $8 a month (forge decision 0002). Catch-up is a fast-forward push. GitHub-only features (CodeQL, Dependabot) stay on where free, and nothing relies on them (forge decision 0001).
+
+The second seat already paid for itself: when GitHub suspended the agent account on 2026-11-28, work moved to GitLab.
+
+### 2. Static site hosting
+
+The easiest win and the next one to build. A site is a folder of files built once from a commit, so every seat can serve the same artifact.
+
+- **SaaS B:** GitLab Pages or GitHub Pages. Both come with vendors we already use and are free for public projects (limits unverified). Cost: $0 now, at 5x and at 100x for sites of our size.
+- **Self-hosted:** a small static file server in a container on FluxCloud. About $1 a month now by FluxCloud's price list (0.1 core, 100 MB, 1 GB, which is under the $0.99 minimum), about $1 to $3 at 5x, and it moves to our own nodes at 100x.
+- **What has to be solved:** security headers. Our sites set a strict Content Security Policy through Cloudflare's `_headers` file, and as far as we know neither forge's Pages product lets a site set response headers (to be checked). A seat that can't send the headers fails the port's conformance suite, so either the policy moves into a `<meta>` tag where that is allowed, or the forges' Pages are ruled out and a different SaaS B is named.
+- **The switch is DNS** (row 5): which seats a hostname points at.
+
+### 3. Compute for our services
+
+The hardest row, and the one where a Cloudflare account problem would hurt most: pane's API, the telemetry Worker, `tofu_state`, the merger and gate coordinator, the secrets broker and the feature flags service all run on Workers.
+
+- **Port:** write each service as a plain Rust HTTP service (a request in, a response out, with storage and time passed in), and keep the Workers bindings in a thin adapter. The same core then builds for Workers, for another Wasm host and as a native container.
+- **SaaS B candidates:** Fastly Compute, which runs Rust compiled to Wasm, or a container host that runs the same image as the self-hosted seat. Free plans unverified. Any of them is a new vendor.
+- **Self-hosted:** the native build in a container on Flux, behind a tunnel. About $1 to $2 a month for each small service on FluxCloud now.
+- **Limits:** a service that holds secrets (the broker, the gate) can't run on shared FluxCloud nodes (REL-110). The gate coordinator is a serializer, so only one copy may decide at a time. Its second seat is a standby that takes over by a switch, and until then merges fail closed, which the forge plan already accepts.
+
+### 4. Service data
+
+- **Today:** D1 has one primary in one region, with read replicas in every region when a Worker uses the Sessions API. A Durable Object lives in one location chosen when it is created and doesn't move ([Cloudflare docs](https://developers.cloudflare.com/durable-objects/reference/data-location/), checked 2026-11-29).
+- **Port:** `luggage`, which exists to make persistence typed and backend-agnostic. Products use it instead of D1 calls.
+- **SaaS B candidates:** Turso (SQLite-compatible, so the closest fit; on Hold in the tech radar today) or Neon (Postgres; in Assess). Free plans unverified.
+- **Self-hosted:** SQLite with streaming replication, on nodes we own, because it holds end-user data.
+- **Shape:** one writer. The second seat follows the first from an export or a change stream, and a switch promotes it. Until a follower exists, the nightly encrypted export of the backups plan is the catch-up path, so up to a day of writes can be lost.
+
+### 5. DNS
+
+Everything hangs off it, including the switch for rows 2 and 3.
+
+- **Port:** the zone is defined once in `infra` and rendered to each DNS host.
+- **SaaS B candidates:** Squarespace's own DNS (already approved, comes with the name), or a free DNS host such as deSEC or Hurricane Electric (unverified).
+- **Self-hosted:** an authoritative server such as Hickory DNS (Rust) on nodes we own with fixed addresses. Years away.
+- **What has to be solved first:** records that Cloudflare proxies only work while Cloudflare answers for the zone. Running two DNS hosts at once means the second one answers with the other seats' addresses. Whether the free plan allows that setup is the first thing to check ([issue](issues/dns-second-seat-research.md)).
+
+### 6. DNS name registration
+
+A name is registered in one place, so there are no parallel seats. What we do instead: registrar lock and auto-renew on, recovery codes stored (the account recovery runbook in the backups plan), and Cloudflare Registrar named as the transfer target.
+
+### 7. Sign-in
+
+- **Port:** OIDC. `auth_sdk` already verifies tokens; it changes to trust a list of issuers, one per seat that is on.
+- **Our own user id.** Decision 0018 keys modes by Auth0's `sub`. For a second issuer to work, each product keeps its own user id with the issuers' `sub` values linked to it by verified email. That change is worth making before there are many users.
+- **SaaS B candidates:** for the few people who use pane and the management apps, Cloudflare Access (already approved, free for up to 50 users, unverified). For end users, a second OIDC provider with a free plan, such as WorkOS, Clerk or Zitadel Cloud (unverified, all new vendors).
+- **Self-hosted:** an OIDC server such as Rauthy (Rust) or Zitadel, on nodes we own because it holds user accounts.
+- Auth0 is defined in `infra`, so a second issuer is a second stack from the same definition of apps and roles.
+
+### 8. Product analytics and session replay
+
+Class C: if it is down we lose some history and no user notices. Blue Eel has none. SaaS B without a new vendor is Cloudflare Web Analytics plus our own telemetry Worker, with no replay. Self-hosting PostHog needs a machine far above our budget (roughly 4 cores and 16 GB), so the self-hosted seat stays `named`.
+
+### 9. Logs, metrics and uptime probes
+
+The watcher must not fail with what it watches (REL-203). Today the watchdog is a Worker watching Workers. The cheap second seat is a probe that runs from each forge's CI schedule every few minutes, which costs $0 on GitHub's public-repo minutes and is dispatched by the coordinator like any other schedule. Self-hosted: a small probe service such as Gatus, and later a log store such as OpenObserve (Rust), on FluxCloud at about $1 to $5 a month.
+
+### 10. Paging
+
+Operate owns it, and its paging decision (0023) isn't in this repo yet. The row is here so the register is complete; operate fills in the seats.
+
+### 11. Secret storage and the broker
+
+Each forge already holds its own copy of each secret, minted by Infra Mint, so two seats are on. The broker itself runs only on Cloudflare (row 3). A self-hosted secrets server is only ever for hardware we own.
+
+### 12. OpenTofu state
+
+State holds no secrets (IAC-002), which makes a second copy safe. GitLab offers an HTTP state backend for free (unverified), which could follow `tofu_state` after every apply. One writer at a time, under deploy's `infra` lease.
+
+### 13. Backup storage
+
+Backups are age-encrypted before upload, so any seat may hold them, including shared FluxCloud nodes. Writing each backup to every seat that is on is the whole design. Candidates: Backblaze B2 for SaaS B (10 GB free, unverified, a new vendor) and Garage (Rust, S3-compatible) on FluxCloud for self-hosted at about $1 to $2 a month for 40 GB.
+
+### 14. AI coding agents
+
+Almost all work here is done by Claude Code, on one account, and an account-level action on it would stop everything, as GitHub's did. The port is already mostly open: `AGENTS.md`, the Agent Skills format and `chores` are not tied to one agent. What is tied to Claude is the coordination: threads, scheduled tasks and the project memory. The forge plan already moves schedules into our own coordinator. A second agent would cost about $20 a month or more, which is over today's budget, so SaaS B stays `named` with the trigger "the Claude account is limited for more than a day". Self-hosted open-weight models need hardware far beyond the budget.
+
+### 15. Housing data for homer
+
+Homer may only use RapidAPI's free plan. Every alternative found costs money (tech radar, Hold). What we do instead: keep what was fetched as committed files, so homer keeps working on old data.
+
+### 16. Payments
+
+Not live. Decision 0012 pairs HTTP 402 with GitHub Sponsors. When it is built, the port is "a receipt we can verify", so a second processor can be added. Nobody can self-host a card network.
+
+### 17. Rented compute for self-hosted seats
+
+"Self-hosted" on FluxCloud is still rented from one company. It counts as the self-hosted seat because the software is ours to move: the same container runs on a plain VPS (the fallback in forge decision 0002) and on our own FluxNodes. The seat becomes fully ours in years 1 to 3 of that decision.
+
+## What turning seats on would cost
+
+| | Now | 5x | 100x |
+| --- | --- | --- | --- |
+| Every SaaS B seat that uses a vendor we already have (rows 1, 2, 9, 11, 12) | $0 | $0 | $0, with GitLab CI minutes the limit to watch |
+| SaaS B seats that need a new vendor (rows 3, 4, 5, 7, 13) on free plans | $0 if the free plans are as believed | $0 to $25 a month | Needs pricing for each; likely $100 a month or more |
+| Every self-hosted seat that may run on FluxCloud today (rows 1, 2, 9, 13) | About $10 to $15 a month | About $30 to $60 a month | Our own nodes are cheaper than renting at this point (forge decision 0002's $100 a month trigger) |
+| Self-hosted seats that need our own nodes (rows 3, 4, 5, 7, 11) | Not available | Not available | Hardware of $500 to $1,500 a node plus colocation |
+
+All of these are off until Jim turns them on, and none is in the ledger until it is actually paid.
