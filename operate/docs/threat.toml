@@ -1,0 +1,10 @@
+# operate: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-05"
+summary = "Docs, incident records and issue files only so far; nothing deployed, no secrets. The watchdog's threats are in operate decision 0002 and land here in its phase 1."
+
+[[surface]]
+name = "docs"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Files in the repo only."

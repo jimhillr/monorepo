@@ -12,4 +12,4 @@ A software-development-platform project, the third of build, deploy, operate. It
 - User docs: [docs/user/README.md](docs/user/README.md)
 - Works with: [deploy](../deploy/README.md) (freezes and rollbacks), [forge](../forge/README.md) (the hosts we page through and watch), [risk](../risk/README.md) (incidents that touch end users' data), [telemetry](../telemetry/README.md) (events)
 
-The watchdog Worker and paging choice are in repo-wide decision 0023, which is not on main yet; it moves here as operate decision 0002 ([issue](docs/issues/operate-land-decision-0023.md)).
+The watchdog Worker and paging choice are [operate decision 0002](docs/decisions/0002-observability.md), as amended by [operate decision 0001](docs/decisions/0001-incident-process.md) point 7.
