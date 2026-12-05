@@ -53,11 +53,14 @@ fn parse_args() -> Result<Args, String> {
     Ok(Args { command, app, dir })
 }
 
+/// An app theme's variants: `(id, label, combinations)`.
+type Variants = Vec<(String, String, Vec<Resolved>)>;
+
 /// Everything loaded and resolved, with the problems found on the way.
 struct State {
     ds: DesignSystem,
     themes: Vec<(String, String, Vec<Resolved>)>,
-    apps: Vec<(AppTheme, Vec<Resolved>)>,
+    apps: Vec<(AppTheme, Vec<Resolved>, Variants)>,
     reports: Vec<Report>,
     problems: Vec<String>,
 }
@@ -89,7 +92,8 @@ fn load(dir: &Path, repo: &Path, only_app: Option<&str>) -> Result<State, String
         }
         if found.is_empty() {
             let resolved = ds.resolve_all(&a.theme)?;
-            apps.push((a, resolved));
+            let variants = ds.resolve_variants(&a.theme)?;
+            apps.push((a, resolved, variants));
         } else {
             problems.extend(
                 found
@@ -103,6 +107,7 @@ fn load(dir: &Path, repo: &Path, only_app: Option<&str>) -> Result<State, String
         .iter()
         .flat_map(|t| &t.2)
         .chain(apps.iter().flat_map(|a| &a.1))
+        .chain(apps.iter().flat_map(|a| a.2.iter().flat_map(|v| &v.2)))
     {
         let rep = check(&ds, r)?;
         problems.extend(rep.failures());
@@ -144,13 +149,13 @@ fn minimums(ds: &DesignSystem) -> String {
 /// Every generated file and its contents. With `only_app`, just that app's.
 fn outputs(state: &State, dir: &Path, repo: &Path, only_app: bool) -> Vec<(PathBuf, String)> {
     let mut out = Vec::new();
-    for (a, resolved) in &state.apps {
+    for (a, resolved, variants) in &state.apps {
         let t = &a.theme;
         let design = repo.join(&a.app).join("design");
         let extends = t.extends.clone().unwrap_or_default();
         out.push((
             design.join("theme.css"),
-            css::app_css(&a.app, &t.name, &extends, resolved),
+            css::app_css(&a.app, &t.name, &extends, resolved, variants),
         ));
         if t.rust == Some(true) {
             out.push((
@@ -186,12 +191,12 @@ fn outputs(state: &State, dir: &Path, repo: &Path, only_app: bool) -> Vec<(PathB
         .map(|(n, label, _)| report::ThemeReport {
             title: label.clone(),
             reports: reports_for(n),
+            variant: false,
         })
         .collect();
-    let apps: Vec<report::ThemeReport<'_>> = state
-        .apps
-        .iter()
-        .map(|(a, _)| report::ThemeReport {
+    let mut apps: Vec<report::ThemeReport<'_>> = Vec::new();
+    for (a, _, variants) in &state.apps {
+        apps.push(report::ThemeReport {
             title: format!(
                 "{} (`{}`, the {} app theme, extends {})",
                 a.theme.label,
@@ -200,8 +205,16 @@ fn outputs(state: &State, dir: &Path, repo: &Path, only_app: bool) -> Vec<(PathB
                 a.theme.extends.clone().unwrap_or_default()
             ),
             reports: reports_for(&a.theme.name),
-        })
-        .collect();
+            variant: false,
+        });
+        for (id, label, _) in variants {
+            apps.push(report::ThemeReport {
+                title: format!("{label} (`{}` variant `{id}`)", a.theme.name),
+                reports: reports_for(&format!("{}:{id}", a.theme.name)),
+                variant: true,
+            });
+        }
+    }
     out.push((
         dir.join("docs/contrast.md"),
         report::contrast_md(&themes, &apps, &minimums(&state.ds)),

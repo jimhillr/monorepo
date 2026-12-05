@@ -79,8 +79,10 @@ pub fn AccountButton(
                     button { class: "ds-account-sign-out", onclick: move |_| on_sign_out.call(()), {SIGN_OUT_LABEL} }
                 },
                 AccountState::Error(message) => rsx! {
+                    // On a phone the message is only the button's tooltip (and still
+                    // read out), so the button stays on screen.
                     span { class: "ds-account-error error", role: "status", "{message}" }
-                    button { class: "ds-account-sign-in", title: ACCOUNT_HINT, onclick: move |_| on_sign_in.call(()), {SIGN_IN_LABEL} }
+                    button { class: "ds-account-sign-in", title: "{message}", onclick: move |_| on_sign_in.call(()), {SIGN_IN_LABEL} }
                 },
             }
         }

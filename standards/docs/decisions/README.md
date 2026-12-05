@@ -45,9 +45,12 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0020](0020-user-feedback-and-support.md) | User feedback, support and in-app user guides as platform libraries: each product its own endpoint, data and inbox | Accepted |
 | [0021](0021-tenant-scoped-product-data.md) | Product runtime data in one shared D1 database, in tenant-scoped tables with per-tenant budgets and a one-command move out | Accepted |
 | [0022](0022-project-metadata-and-product-docs.md) | Project metadata in one file per project, and a mission, vision and roadmaps in every product | Accepted |
+| 0024 | Internal sign-in: moved before merging to pane as its [decision 0001](../../../pane/docs/decisions/0001-internal-sign-in.md) | Moved |
 | [0025](0025-review-deck-demo-videos.md) | Narrated, captioned demo videos in the review decks, recorded from a script with Playwright, Kokoro and ffmpeg | Proposed |
 | [0027](0027-one-jimhillr-account.md) | One jimhillr account: every product signs in to one shared Auth0 user pool, branded jimhillr | Accepted |
 | [0028](0028-web-checks.md) | Check SEO, agent readiness and web performance with Lighthouse CI on the runner's Chrome, a Rust site check and real-user Core Web Vitals | Proposed |
 | [0029](0029-product-promotion-path.md) | Every project starts on a jimhillr.com subdomain; a product earns its own domain through promotion gates in every domain of concern and a review deck Jim approves | Accepted |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Proposed |
+| 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
 | 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |
+| 0030 | Backups and disaster recovery: moved before merging to the reliability domain as its [decision 0003](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md) | Moved |

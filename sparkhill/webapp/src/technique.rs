@@ -8,8 +8,10 @@
 //!   dots, which stay on the canvas while the learner draws between them.
 //! - **Freeform** shows nothing: the learner writes the letter from memory.
 //!
-//! The choice is kept in this browser's `localStorage` under `TECHNIQUE_KEY`,
-//! with the other settings. Nothing leaves the device.
+//! The choice in Settings is kept in this browser's `localStorage` under
+//! `TECHNIQUE_KEY`, with the other settings, as the technique each level
+//! starts with; the round each learner is on is kept with their place
+//! (`place.rs`). Nothing leaves the device.
 //!
 //! As on the live app (`completedTechnique` in BlueSteel's store), a level
 //! finished with Tracing starts again with Pattern. The live app means to
@@ -79,16 +81,6 @@ impl Technique {
         }
     }
 
-    /// JavaScript that keeps this technique as the learner's choice, so the
-    /// settings panel and a reload show it.
-    pub fn save_js(self) -> String {
-        format!(
-            "try {{ localStorage.setItem({}, {}); }} catch (e) {{}}",
-            crate::progress::js_string(TECHNIQUE_KEY),
-            crate::progress::js_string(self.as_str())
-        )
-    }
-
     /// JavaScript that sets the canvas up for the learner's drawing: a clean
     /// canvas, with the stroke dots put back for Pattern.
     pub fn drawing_canvas_js(self) -> &'static str {
@@ -149,13 +141,6 @@ mod tests {
         assert_eq!(Technique::Tracing.next(), Some(Technique::Pattern));
         assert_eq!(Technique::Pattern.next(), Some(Technique::Freeform));
         assert_eq!(Technique::Freeform.next(), None);
-    }
-
-    #[test]
-    fn saving_a_technique_keeps_it_under_its_key() {
-        let js = Technique::Pattern.save_js();
-        assert!(js.contains(r#"localStorage.setItem("blueeel.technique", "Pattern")"#));
-        assert!(js.starts_with("try {"), "blocked storage must not throw");
     }
 
     #[test]

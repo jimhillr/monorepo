@@ -15,6 +15,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, AddAssign};
 
+use crate::Error;
 use crate::elo::franchise;
 use crate::games::{Game, GameType, Outcome, Season};
 
@@ -381,19 +382,19 @@ impl Standings {
 
     /// The standings from `season`'s played regular-season games. Fails for
     /// seasons before [`FIRST_SEASON`] and for unknown teams.
-    pub fn from_season(season: &Season<'_>) -> Result<Self, String> {
+    pub fn from_season(season: &Season<'_>) -> Result<Self, Error> {
         if season.year < FIRST_SEASON {
-            return Err(format!(
-                "{} is before {FIRST_SEASON}, when today's divisions began",
-                season.year
-            ));
+            return Err(Error::SeasonTooEarly {
+                year: season.year,
+                first: FIRST_SEASON,
+            });
         }
         Standings::from_games(season.regular_season())
     }
 
     /// The standings from the played regular-season games in `games`.
     /// Unplayed and playoff games are skipped. Fails for unknown teams.
-    pub fn from_games<'a>(games: impl IntoIterator<Item = &'a Game>) -> Result<Self, String> {
+    pub fn from_games<'a>(games: impl IntoIterator<Item = &'a Game>) -> Result<Self, Error> {
         let mut standings = Standings::new();
         for game in games {
             let Some(outcome) = game.outcome() else {
@@ -403,8 +404,7 @@ impl Standings {
                 continue;
             }
             let team = |abbr: &str| {
-                Team::from_abbr(abbr)
-                    .ok_or_else(|| format!("{} has unknown team {abbr:?}", game.id))
+                Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
             };
             standings.add_result(team(&game.home_team)?, team(&game.away_team)?, outcome);
         }
@@ -893,7 +893,14 @@ mod tests {
         let Err(error) = Standings::from_season(&season) else {
             panic!("2001 should be rejected");
         };
-        assert!(error.contains("2002"), "{error}");
+        assert_eq!(
+            error,
+            crate::Error::SeasonTooEarly {
+                year: 2001,
+                first: 2002
+            }
+        );
+        assert!(error.to_string().contains("2002"), "{error}");
     }
 
     #[test]
@@ -907,7 +914,10 @@ mod tests {
         let Err(error) = Standings::from_games([&game]) else {
             panic!("XYZ should be rejected");
         };
-        assert!(error.contains("XYZ"), "{error}");
+        assert!(
+            matches!(&error, crate::Error::UnknownTeam { team, .. } if team == "XYZ"),
+            "{error}"
+        );
     }
 
     #[test]

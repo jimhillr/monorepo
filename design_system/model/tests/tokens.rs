@@ -227,3 +227,112 @@ text = "no-such-primitive"
     let err = ds.resolve_all(&t).unwrap_err();
     assert!(err.contains("no-such-primitive"), "{err}");
 }
+
+/// The Bears theme with a Packers variant that sets only the accent family.
+fn with_packers(light_accent: &str) -> String {
+    format!(
+        r##"{BEARS_OK}
+[variants.gb]
+label = "Green Bay Packers"
+
+[variants.gb.primitives]
+packers-green = "#203731"
+
+[variants.gb.light.color]
+accent = "{light_accent}"
+accent-hover = "#7c5600"
+hero = "packers-green"
+on-hero = "#ffffff"
+
+[variants.gb.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc96e"
+hero = "packers-green"
+
+[variants.gb.accessible.light.color]
+accent = "#6d4c03"
+accent-hover = "#5d4003"
+
+[variants.gb.accessible.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc769"
+"##
+    )
+}
+
+fn variant_failures(ds: &DesignSystem, t: &ThemeFile) -> Vec<String> {
+    ds.resolve_variants(t)
+        .unwrap()
+        .iter()
+        .flat_map(|(_, _, all)| all.iter().map(|r| check(ds, r).unwrap().failures()))
+        .flatten()
+        .collect()
+}
+
+#[test]
+fn a_variant_resolves_on_top_of_its_theme_in_every_combination() {
+    let ds = ds();
+    let t = custom(&with_packers("#926602"));
+    assert_eq!(validate(&t), Vec::<String>::new());
+    assert_eq!(variant_failures(&ds, &t), Vec::<String>::new());
+    let variants = ds.resolve_variants(&t).unwrap();
+    let (id, label, all) = &variants[0];
+    assert_eq!((id.as_str(), label.as_str()), ("gb", "Green Bay Packers"));
+    assert_eq!(all.len(), 4);
+    assert!(all.iter().all(|r| r.theme == "bears:gb"));
+    let bears = ds.resolve_all(&t).unwrap();
+    for (v, b) in all.iter().zip(&bears) {
+        assert_eq!(v.combo, b.combo);
+        assert_eq!(v.color("hero").unwrap().to_string(), "#203731");
+        // Everything outside the accent family is the theme's.
+        assert_eq!(v.color("text"), b.color("text"));
+        assert_eq!(v.color("bg"), b.color("bg"));
+        assert_eq!(v.tokens, b.tokens);
+    }
+    // The variant's accessible accent wins over the theme's accessible one,
+    // and link follows the variant's accent.
+    let a_light = all.iter().find(|r| r.combo == Combo::ALL[2]).unwrap();
+    assert_eq!(a_light.color("accent").unwrap().to_string(), "#6d4c03");
+    assert_eq!(a_light.color("link"), a_light.color("accent"));
+}
+
+#[test]
+fn a_variant_that_fails_contrast_fails_the_check() {
+    let ds = ds();
+    // Packers gold is 1.9:1 on the light page.
+    let t = custom(&with_packers("#ffb612"));
+    let f = variant_failures(&ds, &t);
+    assert!(
+        f.iter()
+            .any(|m| m.starts_with("bears:gb light: accent on bg")),
+        "{f:#?}"
+    );
+}
+
+#[test]
+fn a_variant_may_set_only_accent_and_hero_colours() {
+    let t = custom(&format!(
+        "{}\n[variants.gb.dark.color]\nbg = \"#000000\"\n",
+        BEARS_OK.replace(
+            "[accessible.dark.color]",
+            "[variants.gb]\nlabel = \"GB\"\n\n[accessible.dark.color]"
+        )
+    ));
+    let problems = validate(&t);
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.starts_with("[variants.gb] [dark.color] may set only")
+                && p.contains("\"bg\"")),
+        "{problems:?}"
+    );
+    let standard = custom("name = \"plain\"\nlabel = \"P\"\n[variants.x]\nlabel = \"X\"\n");
+    assert!(
+        validate(&standard)
+            .iter()
+            .any(|p| p == "variants are for custom app themes only")
+    );
+    let unknown: Result<ThemeFile, _> =
+        toml::from_str("name = \"a\"\nlabel = \"A\"\n[variants.x]\nlabel = \"X\"\nfonts = {}\n");
+    assert!(unknown.is_err());
+}
