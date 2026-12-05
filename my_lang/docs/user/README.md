@@ -112,7 +112,9 @@ failed:
   number is too big for 64 bits.
 - **`codegen error: ...`**: the program parses, but it can't be compiled.
   The message names the problem, such as `undefined variable: 'y'`,
-  `undefined function: 'foo'`, or
+  `undefined function: 'foo'`,
+  `function 'add' takes 2 arguments, but the call passes 1` (a call inside
+  your program passes the wrong number of arguments), or
   `function 'main' gives no value: add a 'return' or end its body with an expression`.
 - **`no entry function 'main' in the program`**: add a `main`.
 - **`'main' takes 2 arguments, but 1 were given`**: pass one number for

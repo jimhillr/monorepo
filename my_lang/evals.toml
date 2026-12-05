@@ -149,12 +149,28 @@ kind = "cargo"
 filter = "test_argument_count_mismatch_message"
 
 [[eval]]
+id = "call-argument-count"
+requirement = "LANG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_call_argument_count_"
+description = "A call in a program with too few or too many arguments is a codegen error naming the function and both counts; the exact count compiles."
+
+[[eval]]
+id = "jit-wrong-call-arity"
+requirement = "LANG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_jit_wrong_call_arity_"
+description = "The JIT refuses a program whose calls don't match their functions, instead of running invalid IR."
+
+[[eval]]
 id = "cli-reports-mistakes"
 requirement = "LANG-002"
 stages = ["ci", "cd"]
 kind = "trycmd"
 glob = "tests/cmd/LANG-002-*.toml"
-description = "A parse error, an undefined function and a missing file each print one error line and exit 1, with no panic."
+description = "A parse error, an undefined function, a call with too few or too many arguments and a missing file each print one error line and exit 1, with no panic."
 
 # LANG-003: Side effects stay where they are declared
 
