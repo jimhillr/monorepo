@@ -9,8 +9,8 @@ mod feedback;
 mod teams;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, swing_percent,
-    timestamp,
+    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
+    swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{Choice, Stylesheets, ThemePicker, set_theme, use_theme};
 use dioxus::prelude::*;
@@ -528,8 +528,15 @@ fn GameRow(
     let impact = format!("{} {}", swing_percent(s.swing), goal.odds_label());
     // Playoff odds are larger and easier to feel, so the Super Bowl view
     // shows their swing too (decision 0002).
-    let playoffs = (goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
-        .then(|| format!("{} playoff odds", swing_percent(game.playoffs.swing)));
+    // It is signed for the team picked above: on a game where the goals
+    // disagree, the Super Bowl pick costs playoff odds.
+    let playoffs = root
+        .as_deref()
+        .filter(|_| goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
+        .map(|team| {
+            let gain = swing_for(team, &game.home, game.playoffs.swing);
+            format!("{} playoff odds", signed_percent(gain))
+        });
     let pct = if max_swing > 0.0 {
         ((s.swing.abs() / max_swing) * 100.0).clamp(4.0, 100.0)
     } else {

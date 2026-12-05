@@ -59,7 +59,9 @@ Each game in the list shows:
   "+1.8%" means the Bears' Super Bowl chance is 1.8 points higher if your
   team wins than if it loses. On the Super Bowl list, a pick also shows how
   much it moves the Bears' playoff odds, which are bigger numbers and easier
-  to feel.
+  to feel. Now and then the two goals disagree: a pick that helps the Super
+  Bowl chance can cost playoff odds, and then that number has a minus sign,
+  such as "−1.4% playoff odds".
 - **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
@@ -150,7 +152,7 @@ In the top bar, **Dark** / **Light** switches between the night-stadium and dayl
 
 ## Getting help
 
-- **"Loading this week's games…" never goes away, or the page says it
+- **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
 - **The odds don't include last night's game.** The site rebuilds every
