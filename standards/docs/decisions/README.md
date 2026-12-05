@@ -47,6 +47,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0022](0022-project-metadata-and-product-docs.md) | Project metadata in one file per project, and a mission, vision and roadmaps in every product | Accepted |
 | 0024 | Internal sign-in: moved before merging to pane as its [decision 0001](../../../pane/docs/decisions/0001-internal-sign-in.md) | Moved |
 | [0025](0025-review-deck-demo-videos.md) | Narrated, captioned demo videos in the review decks, recorded from a script with Playwright, Kokoro and ffmpeg | Proposed |
+| [0026](0026-project-isolation.md) | Every project is independent; anything live it shares has a migration guide in the project, checked per project | Accepted |
 | [0027](0027-one-jimhillr-account.md) | One jimhillr account: every product signs in to one shared Auth0 user pool, branded jimhillr | Accepted |
 | [0028](0028-web-checks.md) | Check SEO, agent readiness and web performance with Lighthouse CI on the runner's Chrome, a Rust site check and real-user Core Web Vitals | Proposed |
 | [0029](0029-product-promotion-path.md) | Every project starts on a jimhillr.com subdomain; a product earns its own domain through promotion gates in every domain of concern and a review deck Jim approves | Accepted |
