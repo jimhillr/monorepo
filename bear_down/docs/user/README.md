@@ -196,6 +196,17 @@ on. What a vote sends, where it goes and how long it's kept are under
 [How to vote on a verdict](#how-to-vote-on-a-verdict). Cloudflare Web
 Analytics counts visits without cookies or a personal id.
 
+## How to support Bear Down
+
+Bear Down is free and stays free, with no ads, and nothing about you is
+ever sold. Open **Support Bear Down** at the bottom of the page to see how
+it is paid for. We don't take money yet; when we do, it will be through
+GitHub Sponsors, the note will gain a **Sponsor on GitHub** link, and
+sponsoring will unlock nothing that others can't use. Every dollar in and
+out is in the public
+[financial ledger](../../../cost/docs/money.md). Gifts aren't
+tax-deductible: jimhillr is a person, not a charity.
+
 ## Getting help
 
 - **"Loading this week's gamesâ¦" never goes away, or the page says it
