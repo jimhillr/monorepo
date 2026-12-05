@@ -37,7 +37,7 @@ accent variants) to keep its pull requests reviewable.
 
 | Scale | Money | What binds | Build effort |
 | --- | --- | --- | --- |
-| Now (32 teams, about 30 projects) | $0. No service; the colours are CSS inside the page. | Page weight: the theme CSS grows from about 13 KB to 114 KB (about 9 KB more gzipped), on top of a wasm already over WEB-304's budget ([issue](../../issues/wasm-size-release-profile.md)) | This PR |
+| Now (32 teams, about 30 projects) | $0. No service; the colours are CSS inside the page. | Page weight: the theme CSS grows from about 13 KB to 114 KB (about 9 KB more gzipped), on top of a wasm that [#1140](https://github.com/jimhillr/monorepo/pull/1140) shrinks from 598 KB to 261 KB gzipped | This PR |
 | 5x (about 150 projects) | $0. Other apps can add variants the same way. | The same per app that uses them | A variants table per app |
 | 100x (about 3,000 projects) | $0. | Contrast check time grows with variants (152 combinations now, under a second) | None |
 
