@@ -232,10 +232,12 @@ file in [`../../issues/`](../../issues/).
    plan, and tests in `core/src/backtest/` fail if the season odds or
    the line get worse. Nothing else here can be judged, or kept from
    sliding back, without it.
-2. **Let team strength vary inside a simulated season**
-   ([simulate-team-strength-uncertainty](../../issues/simulate-team-strength-uncertainty.md)).
-   The biggest fix for finding 1. Changes decision 0003, so it needs a
-   new decision record and Jim's yes.
+2. **Let team strength vary inside a simulated season.** Done 2026-12-05
+   ([decision 0013](../decisions/0013-uncertain-team-strength.md)): each
+   simulated season draws every team's true strength 100 Elo points
+   around its rating. The playoff slope went from 0.73 to 0.91. It was
+   chosen over the hot simulator tried above because it scores the same
+   and keeps each swing down to the one game.
 3. **Read the line properly**
    ([line-win-probability-calibration](../../issues/line-win-probability-calibration.md)).
    Moneyline when present, a refitted spread curve otherwise. Small and
@@ -260,15 +262,14 @@ file in [`../../issues/`](../../issues/).
 ## Open questions for Jim
 
 - **A requirement for accuracy.** There is none today. Proposed, as a
-  must under the next free BEAR number (the cheapest-way-to-watch plan
-  has claimed BEAR-013): "The odds are calibrated: over past seasons, events given X%
+  must numbered BEAR-015 or later (013 and 014 are taken by the
+  cheapest-way-to-watch and Past weeks requirements): "The odds are calibrated: over past seasons, events given X%
   happen close to X% of the time, the backtest proves it on every build,
   and the page shows the record." Adding it changes requirements, so it
   is not in this PR.
-- **Should a win count as evidence?** With hot simulation, "if the Bears
-  win" also means "the Bears are a bit better than we thought". That makes
-  own-game swings larger. It is the honest answer to "how do my odds look
-  if this happens", and it is what step 2 proposes.
+- **Should a win count as evidence?** Answered no in
+  [decision 0013](../decisions/0013-uncertain-team-strength.md): a swing
+  is what changes if the game goes the other way, nothing more.
 
 ## Cost at scale
 

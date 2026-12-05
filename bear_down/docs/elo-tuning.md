@@ -67,3 +67,23 @@ game, Elo some weeks ahead, the line's divisor, and the simulator's playoff
 and Super Bowl odds for every past week against what happened. Rerun it
 after any change to the Elo parameters, the line or the simulator and
 commit the new scorecard with the change.
+
+## How unsure the ratings are
+
+`EloParams::rating_sd` is how far each simulated season draws a team's
+true strength around its rating
+([decision 0013](decisions/0013-uncertain-team-strength.md)). It doesn't
+change a rating or a single game's chance, so the Brier scores above don't
+see it; it is tuned on the simulator's playoff odds for every team and
+week (`bear_down backtest`, 4,000 seasons a week):
+
+| Points | Brier, 2005 to 2014 (tuned) | Slope | Brier, 2015 to 2025 (checked) | Slope |
+| --- | --- | --- | --- | --- |
+| 0 (ratings exact) | 0.1272 | 0.76 | 0.1334 | 0.72 |
+| 80 | 0.1257 | 0.88 | 0.1309 | 0.84 |
+| 100 | 0.1254 | 0.93 | 0.1302 | 0.90 |
+| 120 | 0.1253 | 0.99 | 0.1297 | 0.95 |
+
+The default is **100**. 120 scores a hair better on playoff odds but
+pushes Super Bowl odds past calibrated on the later seasons (slope 1.24
+against 1.15).
