@@ -166,9 +166,10 @@ stale read; any other stop waits for a person.
 A stop for a main the ledger never landed (someone merged on a forge
 without the gate, such as GitHub auto-merge) clears only by a reviewed
 break-glass deploy: a PR sets `ADOPT_MAIN` in `wrangler.toml` to that exact
-commit, Jim approves it, and it deploys from the PR by the
-[break-glass deploy runbook](../../deploy/docs/runbooks/break-glass-deploy.md),
-since the stopped gate can't land it. The coordinator adopts that commit as
+commit, Jim approves it, and it deploys from the PR, since the stopped
+gate can't land it. The steps are the break-glass runbooks
+[the gate is stopped](../../reliability/docs/runbooks/break-glass-gate-stopped.md) and
+[deploy a commit not on main](../../reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md). The coordinator adopts that commit as
 main, the forge still at the old main gets a catch-up lease, and the gate
 then lands the PR itself. The next merger PR removes `ADOPT_MAIN`. A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
