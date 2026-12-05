@@ -73,10 +73,19 @@ run = "wrangler dev"
 [deploy]
 description = "Deploy the Worker and its assets, creating the Worker only within the free tier Workers budget"
 depends = ["release"]
-run = [
-  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" worker",
-  "wrangler deploy",
-]
+run = '''
+bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
+# version.json: what is live, for agents debugging it (deploy/AGENTS.md).
+root=$(git rev-parse --show-toplevel)
+project=$(realpath --relative-to="$root" .)
+commit=$(git rev-parse HEAD)
+deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
+dir=$(sed -n 's/^directory *= *"\(.*\)"/\1/p' wrangler.toml)
+[ -d "$dir" ] || { echo "deploy: directory $dir from wrangler.toml is not a folder"; exit 1; }
+printf '{"project":"%s","commit":"%s","deployed_at":"%s","run":"%s"}\n' "$project" "$commit" "$deployed_at" "$run" > "$dir/version.json"
+wrangler deploy --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+'''
 
 [evals]
 description = "Turn the reports ci saved into eval results (standards/docs/evals.md)"

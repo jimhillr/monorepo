@@ -2,7 +2,7 @@
 //! with `wrangler dev` over a stand-in assets folder (the real Dioxus build
 //! takes minutes and is checked by pane/web's own CI), and checks that pages
 //! and data come from the assets, client-side routes get index.html, and
-//! only /api/* reaches the Worker.
+//! every `/api/*` route fails closed without a verified Cloudflare Access JWT.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build and wrangler;
 //! `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -80,14 +80,18 @@ fn request(port: u16, method: &str, path: &str, headers: &[&str]) -> Result<(u16
     Ok((status, body.to_owned()))
 }
 
-fn start(port: u16) -> Result<Server> {
-    let assets = std::env::temp_dir().join(format!("pane-e2e-{}", std::process::id()));
+fn start(port: u16, tag: &str, vars: &[(&str, &str)]) -> Result<Server> {
+    let assets = std::env::temp_dir().join(format!("pane-e2e-{}-{tag}", std::process::id()));
     std::fs::create_dir_all(assets.join("data"))?;
     std::fs::write(
         assets.join("index.html"),
         "<!doctype html><title>pane e2e</title>",
     )?;
     std::fs::write(assets.join("data/snapshot.json"), "{\"e2e\":true}")?;
+    std::fs::write(
+        assets.join("version.json"),
+        "{\"project\":\"pane/cloudflare\"}",
+    )?;
 
     let built = Command::new("worker-build").arg("--release").status()?;
     if !built.success() {
@@ -95,10 +99,14 @@ fn start(port: u16) -> Result<Server> {
     }
     let log = assets.with_extension("log");
     let out = std::fs::File::create(&log)?;
-    let child = Command::new("wrangler")
-        .args(["dev", "--ip", "127.0.0.1", "--port", &port.to_string()])
+    let mut cmd = Command::new("wrangler");
+    cmd.args(["dev", "--ip", "127.0.0.1", "--port", &port.to_string()])
         .arg("--assets")
-        .arg(&assets)
+        .arg(&assets);
+    for (k, v) in vars {
+        cmd.arg("--var").arg(format!("{k}:{v}"));
+    }
+    let child = cmd
         .stdin(Stdio::null())
         .stdout(out.try_clone()?)
         .stderr(out)
@@ -119,28 +127,9 @@ fn start(port: u16) -> Result<Server> {
     .into())
 }
 
-#[test]
-#[ignore = "needs worker-build and wrangler; mise run ci runs it"]
-fn worker_serves_assets_and_only_api_runs_rust() -> Result<()> {
-    let port = free_port()?;
-    let _server = start(port)?;
-
-    let cases: [(&str, &str, &[&str], u16, &str); 6] = [
-        ("GET", "/", &[], 200, "pane e2e"),
-        ("GET", "/data/snapshot.json", &[], 200, "\"e2e\":true"),
-        (
-            "GET",
-            "/projects/pane",
-            &["Sec-Fetch-Mode: navigate"],
-            200,
-            "pane e2e",
-        ),
-        ("GET", "/api/health", &[], 200, "{\"status\":\"ok\"}"),
-        ("POST", "/api/health", &[], 405, "use GET"),
-        ("GET", "/api/nope", &[], 404, "no such API route"),
-    ];
+fn check_cases(port: u16, cases: &[(&str, &str, &[&str], u16, &str)]) -> Result<()> {
     let mut failures = Vec::new();
-    for (method, path, headers, want_status, want_body) in cases {
+    for &(method, path, headers, want_status, want_body) in cases {
         let (status, body) = request(port, method, path, headers)?;
         if status != want_status || !body.contains(want_body) {
             failures.push(format!(
@@ -149,5 +138,96 @@ fn worker_serves_assets_and_only_api_runs_rust() -> Result<()> {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs worker-build and wrangler; mise run ci runs it"]
+fn worker_serves_assets_and_api_fails_closed_without_access() -> Result<()> {
+    // 1. Without ACCESS_TEAM / ACCESS_AUD, every /api/* route fails closed 503.
+    let port = free_port()?;
+    {
+        let _server = start(port, "unconfigured", &[])?;
+        check_cases(
+            port,
+            &[
+                ("GET", "/", &[], 200, "pane e2e"),
+                ("GET", "/data/snapshot.json", &[], 200, "\"e2e\":true"),
+                ("GET", "/version.json", &[], 200, "pane/cloudflare"),
+                (
+                    "GET",
+                    "/projects/pane",
+                    &["Sec-Fetch-Mode: navigate"],
+                    200,
+                    "pane e2e",
+                ),
+                (
+                    "GET",
+                    "/api/health",
+                    &[],
+                    503,
+                    "Cloudflare Access is not configured",
+                ),
+                (
+                    "POST",
+                    "/api/health",
+                    &[],
+                    503,
+                    "Cloudflare Access is not configured",
+                ),
+                (
+                    "GET",
+                    "/api/nope",
+                    &[],
+                    503,
+                    "Cloudflare Access is not configured",
+                ),
+            ],
+        )?;
+    }
+
+    // 2. With ACCESS_TEAM / ACCESS_AUD set, missing or invalid assertions fail closed 401.
+    let port2 = free_port()?;
+    {
+        let _server = start(
+            port2,
+            "configured",
+            &[("ACCESS_TEAM", "example"), ("ACCESS_AUD", "test-aud")],
+        )?;
+        check_cases(
+            port2,
+            &[
+                (
+                    "GET",
+                    "/api/health",
+                    &[],
+                    401,
+                    "missing Cloudflare Access JWT",
+                ),
+                (
+                    "GET",
+                    "/api/health",
+                    &["Cf-Access-Jwt-Assertion: not-a-jwt"],
+                    401,
+                    "missing JWT payload",
+                ),
+                (
+                    "POST",
+                    "/api/health",
+                    &[],
+                    401,
+                    "missing Cloudflare Access JWT",
+                ),
+                (
+                    "GET",
+                    "/api/nope",
+                    &[],
+                    401,
+                    "missing Cloudflare Access JWT",
+                ),
+            ],
+        )?;
+    }
+
     Ok(())
 }

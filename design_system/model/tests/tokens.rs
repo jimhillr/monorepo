@@ -53,7 +53,7 @@ accent-hover = "#ffc2a6"
 #[test]
 fn every_standard_theme_is_complete_and_passes() {
     let ds = ds();
-    assert_eq!(ds.themes.len(), 5);
+    assert_eq!(ds.themes.len(), 6);
     for t in &ds.themes {
         assert_eq!(validate(t), Vec::<String>::new(), "{}", t.name);
         let all = ds.resolve_all(t).unwrap();
@@ -81,6 +81,49 @@ fn accessible_mode_changes_more_than_colour() {
     assert!(get(std, "font-heading").contains("Press Start 2P"));
     assert!(get(acc, "font-heading").contains("Atkinson Hyperlegible"));
     assert_eq!(get(acc, "text-base"), "1.125rem");
+}
+
+#[test]
+fn stadium_has_display_type_and_a_hero_band_accessible_mode_keeps_legible() {
+    let ds = ds();
+    let t = ds.theme("stadium").unwrap();
+    let all = ds.resolve_all(t).unwrap();
+    let get = |c: Combo, k: &str| {
+        all.iter()
+            .find(|r| r.combo == c)
+            .and_then(|r| r.token(k))
+            .unwrap()
+            .to_string()
+    };
+    let (std, acc) = (Combo::ALL[0], Combo::ALL[2]);
+    assert!(get(std, "font-display").contains("Barlow Condensed"));
+    assert!(get(acc, "font-display").contains("Atkinson Hyperlegible"));
+    assert_eq!(get(std, "weight-display"), "800");
+    assert_eq!(get(std, "radius-xl"), "20px");
+    assert_eq!(get(std, "blur-glass"), "12px");
+    assert_eq!(get(acc, "blur-glass"), "0px");
+    assert_eq!(get(acc, "ease-spring"), "linear");
+    assert!(get(std, "text-display").starts_with("clamp("));
+    // The hero band is a deep navy in both schemes, not the page colour.
+    for r in &all {
+        let hero = r.colors.iter().find(|(k, _)| k == "hero").unwrap().1;
+        let bg = r.colors.iter().find(|(k, _)| k == "bg").unwrap().1;
+        assert_ne!(hero, bg, "{}", r.combo);
+    }
+}
+
+#[test]
+fn other_themes_default_the_new_colours_to_existing_ones() {
+    let ds = ds();
+    for name in ["earthy", "airy", "professional", "colorful", "gamey"] {
+        let t = ds.theme(name).unwrap();
+        for r in ds.resolve_all(t).unwrap() {
+            let c = |k: &str| r.colors.iter().find(|(n, _)| n == k).unwrap().1;
+            assert_eq!(c("hero"), c("surface-raised"), "{name} {}", r.combo);
+            assert_eq!(c("on-hero"), c("text"), "{name} {}", r.combo);
+            assert_eq!(c("accent-soft"), c("surface"), "{name} {}", r.combo);
+        }
+    }
 }
 
 #[test]

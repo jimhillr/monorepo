@@ -3,8 +3,8 @@
 //! Repo-wide plans are standards' own, in `standards/docs/plans/`
 //! ("Plans" in standards/docs/documentation.md).
 //!
-//!   DOC-009  A plan is outside a top-level project's `docs/plans/` folder.
-//!   DOC-010  A plan in `standards/docs/plans/` is not listed as repo-wide
+//!   DOC-013  A plan is outside a top-level project's `docs/plans/` folder.
+//!   DOC-014  A plan in `standards/docs/plans/` is not listed as repo-wide
 //!            in `standards/plans.toml`, or that file lists one that does
 //!            not exist. A plan about one project belongs in that project.
 //!
@@ -104,7 +104,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-/// DOC-010: standards' plans against the repo-wide list.
+/// DOC-014: standards' plans against the repo-wide list.
 fn check_repo_wide(root: &Path, files: &[String]) -> Result<Vec<Finding>> {
     let path = root.join(REPO_WIDE);
     let list: RepoWide = match fs::read_to_string(&path) {
@@ -121,7 +121,7 @@ fn check_repo_wide(root: &Path, files: &[String]) -> Result<Vec<Finding>> {
             continue;
         }
         findings.push(Finding {
-            rule: "DOC-010",
+            rule: "DOC-014",
             path: rel.clone(),
             message: format!(
                 "{rel} is not listed in {REPO_WIDE}: move it to the {PLANS}/ of the project \
@@ -133,7 +133,7 @@ fn check_repo_wide(root: &Path, files: &[String]) -> Result<Vec<Finding>> {
         let rel = format!("{dir}{name}");
         if !files.contains(&rel) {
             findings.push(Finding {
-                rule: "DOC-010",
+                rule: "DOC-014",
                 message: format!("{REPO_WIDE} lists {rel}, which does not exist"),
                 path: rel,
             });
@@ -142,7 +142,7 @@ fn check_repo_wide(root: &Path, files: &[String]) -> Result<Vec<Finding>> {
     Ok(findings)
 }
 
-/// DOC-009 and DOC-010 over the repo at `root`.
+/// DOC-013 and DOC-014 over the repo at `root`.
 pub fn check(root: &Path) -> Result<Vec<Finding>> {
     let projects = user_docs::projects(root)?;
     let mut files = Vec::new();
@@ -153,7 +153,7 @@ pub fn check(root: &Path) -> Result<Vec<Finding>> {
         let text = fs::read_to_string(root.join(rel)).unwrap_or_default();
         if is_plan(rel, &text) && !well_placed(rel, &projects) {
             findings.push(Finding {
-                rule: "DOC-009",
+                rule: "DOC-013",
                 message: format!(
                     "{rel} is a plan outside a project's {PLANS}/: move it to the {PLANS}/ \
                      of the project it is about (standards/{PLANS}/ for repo-wide plans)"
@@ -271,9 +271,9 @@ mod tests {
         assert_eq!(
             rules(r.path()),
             [
-                ("DOC-010", "standards/docs/plans/2026-11-app.md".to_string()),
+                ("DOC-014", "standards/docs/plans/2026-11-app.md".to_string()),
                 (
-                    "DOC-010",
+                    "DOC-014",
                     "standards/docs/plans/2026-11-gone.md".to_string()
                 ),
             ]

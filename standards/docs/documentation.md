@@ -4,6 +4,29 @@
     - A `Getting Started` section which describes how to install the project's toolchain, how to build, and how to test.
 - `mise run //:audit` checks both for every project (a directory with a `mise.toml`): DOC-001 (no README.md), DOC-002 (no heading with the project's package name, directory name or path, such as `bear_down/cloudflare`, or the name with spaces for `_` and `-`, optionally after `The`, such as `The Psy Ents`), DOC-003 (no CONTRIBUTING.md) and DOC-004 (no `Getting Started` heading). They are errors, so they fail the audit (`standards/scripts/project-check.sh`). Projects in the `# On Hold Projects` list in `issues/README.md` are exempt until they come off hold, and must pass before they do.
 
+## Links and references
+
+Whenever you refer to an item — a pull request, commit, file, issue, runbook,
+decision, plan, workflow run, or live URL — make it a clickable link whenever
+possible (Jim, 2026-12-02) rather than leaving a bare `#1098`, SHA, or plain
+path:
+
+- **In chat replies, PR descriptions, and review comments:** link PRs,
+  commits, workflow runs, and live services with their full HTTPS URL (e.g.
+  `[PR #1098](https://github.com/jimhillr/monorepo/pull/1098)`), and link repo
+  files using whatever clickable link format the chat surface supports.
+- **In committed Markdown docs** (READMEs, plans, decisions, runbooks, retros,
+  issues, and skills): use relative Markdown links (e.g.
+  `[pull-requests.md](pull-requests.md)`) so links work across GitHub, GitLab,
+  and local checkouts.
+
+## Diagrams
+
+Draw diagrams as Mermaid code blocks in the Markdown they explain, with a
+sentence before each that says what it shows. The rules (DIA-1xx to
+DIA-3xx), the exceptions and why Mermaid won are in
+[diagrams.md](diagrams.md).
+
 ## User docs
 
 Every top-level project has a user guide for the people who use what it
@@ -61,30 +84,57 @@ Open the site on a phone or computer...
 If a recipe page is blank, ... Report a problem with the feedback button.
 ```
 
-## Plans
+## Plans and decisions
 
-A plan says what a piece of work will do and in what order, before it is
-done. Pane reads plans to show them next to each project's decisions and
-retros.
+Plans and decision records are Markdown in the project they are about
+(AGENTS.md): `<project>/docs/plans/` and `<project>/docs/decisions/`,
+where `<project>` is a top-level project folder (one with a `mise.toml`),
+never a sub-crate's folder. When a plan is about a platform project such
+as `cost`, `evals` or `chores`, it goes in that project, even if every
+project uses it. Only plans no single project owns go in
+`standards/docs/plans/` ([decisions README](decisions/README.md) for
+decisions), and each one is listed in `standards/plans.toml` with why it
+is repo-wide. One file per plan, `YYYY-MM-<topic>.md`, dated the month it
+is started.
 
-- **Where:** a project's plans in `<project>/docs/plans/`, where
-  `<project>` is a top-level project folder (one with a `mise.toml`), never
-  a sub-crate's folder. Plans no single project owns (a process for every
-  project, a change across every app) go in `standards/docs/plans/`, and
-  each one is listed in `standards/plans.toml` with why it is repo-wide.
-  When a plan is about a platform project such as `cost`, `evals` or
-  `chores`, it goes in that project, even if every project uses it.
-- **Name:** one file per plan, `YYYY-MM-<topic>.md`, dated the month it is
-  started, such as `2026-11-eval-engine.md`.
-- **Check:** `chores plans-check` (run by `mise run //:audit`) fails a plan
-  outside a project's `docs/plans/` (DOC-009), and a plan in
-  `standards/docs/plans/` that `standards/plans.toml` doesn't list, or a
-  listed one that is gone (DOC-010). A plan is a Markdown file in a
-  `plans` folder or one whose first heading starts `# Plan:`. Test
-  fixtures and athenaeum's third-party copies are not checked.
-- **Moving one:** `git mv` it, then fix the links to it in the same PR.
-  When a project that owns a repo-wide plan comes along, the plan moves
-  there and leaves `standards/plans.toml`.
+`chores plans-check` (run by `mise run //:audit`) fails a plan outside a
+project's `docs/plans/` (DOC-013), and a plan in `standards/docs/plans/`
+that `standards/plans.toml` doesn't list, or a listed one that is gone
+(DOC-014). A plan is a Markdown file in a `plans` folder or one whose
+first heading starts `# Plan:`; test fixtures and athenaeum's third-party
+copies are not checked. To move one, `git mv` it and fix the links to it
+in the same PR; when a project that owns a repo-wide plan comes along, the
+plan moves there and leaves `standards/plans.toml`.
+
+Each new one has a `## Cost at scale` section: its cost as implemented across
+all current projects, and at 5x and 100x as many projects, with a row per
+scale for money a month, the tightest free limit and the Claude Code
+effort (Jim, 2026-11-28). "$0" alone is not an estimate. The rules and a
+table to copy are under
+["Cost at scale"](cost.md#cost-at-scale-plans-and-decisions), and the PR
+that adds or edits a plan or decision repeats the three figures in its
+Cost changes section. A decision record's options each carry their own
+cost too ("Cost in every decision question" in AGENTS.md).
+
+```markdown
+# <Plan title>
+
+## Goal
+
+## Design
+
+## Phases
+
+## Cost at scale
+
+| Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- | --- |
+| Now | 27 | | | |
+| 5x | 135 | | | |
+| 100x | 2,700 | | | |
+
+## Questions for Jim
+```
 
 ## Retros
 

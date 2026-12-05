@@ -17,7 +17,7 @@ use the tokens check their own pages.
 - Priority: must
 - Why: Every app in the repo gets its colours from here, so one bad
   contrast pair would make text hard to read across all of them.
-- Accept: all 20 combinations (five themes, light and dark, accessible
+- Accept: all 24 combinations (six themes, light and dark, accessible
   mode off and on) meet WCAG 2.2 AA contrast, and AAA in accessible mode,
   for text, links, controls, focus rings and status colours; accessible
   mode also changes more than colour (larger text and targets); the

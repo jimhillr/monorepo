@@ -59,6 +59,20 @@ bg = ["bg", "surface", "surface-raised"]
 min = 3.0
 accessible = 4.5
 
+[[pair]]
+why = "Text on the hero band (headlines, eyebrows and stats in a page's lead section)"
+fg = ["on-hero"]
+bg = ["hero"]
+min = 4.5
+accessible = 7.0
+
+[[pair]]
+why = "Text on soft accent tiles (highlighted cards, selected segments, pills)"
+fg = ["text", "text-muted"]
+bg = ["accent-soft"]
+min = 4.5
+accessible = 7.0
+
 # The categorical palette for charts, map layers and game categories: each
 # at least 3:1 against the page, and far enough apart to tell from each
 # other. Distance is in OKLab, where about 0.02 is just noticeable. In

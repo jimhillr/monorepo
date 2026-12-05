@@ -1,5 +1,5 @@
 # Repo-wide plans: the only plans allowed in standards/docs/plans/
-# (DOC-010, `chores plans-check`, "Plans" in standards/docs/documentation.md).
+# (DOC-014, `chores plans-check`, "Plans and decisions" in standards/docs/documentation.md).
 # A plan about one project lives in that project's docs/plans/ instead.
 # Each entry is the file name and why no single project owns it.
 
@@ -8,3 +8,7 @@
 "2026-11-deploy-feedback.md" = "Preview deploys, smoke UAT and real-user review across every app (decision 0001)."
 "2026-11-resource-cleanup.md" = "Every live resource on every vendor, and retiring orphans repo-wide."
 "2026-11-user-feedback.md" = "User feedback and support for every product; moves to the feedback project once it exists."
+"2026-11-docs-in-their-domains.md" = "Where every project's docs live; a rule for the whole repo."
+"2026-11-jimhillr-account.md" = "One shared sign-in for every product (decision 0027)."
+"2026-11-jimhillr-com.md" = "Moving every web app onto jimhillr.com subdomains (decision 0031)."
+"2026-11-product-strategy.md" = "A mission, vision and roadmaps for every product, and project metadata (decision 0022)."

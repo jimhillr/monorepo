@@ -12,16 +12,21 @@ node = "24"
 [env]
 # Production URL. CI shows it on the GitHub deployment and in the job summary.
 DEPLOY_URL = "https://jimhillr-bear-down.pages.dev"
+# The deploy job runs this Playwright project's @smoke tests against
+# DEPLOY_URL (standards/scripts/evals.sh smoke).
+SMOKE_DIR = "../web"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-pages.toml"]
 
-# Simulate the season (the CLI downloads nflverse games.csv itself), then
-# bundle the web app, which serves the fresh rooting.json from public/.
+# Simulate the season (the CLI downloads nflverse games.csv itself) for the
+# Bears into rooting.json and for every other team into teams/<team>.json
+# (decision 0011), rebuild every past week into archive/ (the archive plan's
+# phase 3), then bundle the web app, which serves them from public/.
 [tasks.release]
 description = "Run the simulation and build the web app this project deploys"
 dir = "{{config_root}}/.."
 run = [
-  "cargo run --release -p bear_down_cli -- --out web/public/rooting.json",
+  "cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams --archive web/public/archive",
   "cd web && mise run release",
 ]

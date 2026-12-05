@@ -2,10 +2,11 @@
 
 [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/design_system.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
 
-One design system for every app in the monorepo: five themes (earthy, airy,
-professional, colorful and gamey 8-bit), each in light and dark, each with an
-accessible mode on top. That is 20 combinations, and CI proves every one
-meets WCAG 2.2 contrast (AA, or AAA in accessible mode) before it merges.
+One design system for every app in the monorepo: six themes (earthy, airy,
+professional, colorful, gamey 8-bit and stadium), each in light and dark,
+each with an accessible mode on top. That is 24 combinations, and CI proves
+every one meets WCAG 2.2 contrast (AA, or AAA in accessible mode) before it
+merges.
 Apps can also define their own theme that extends a standard one, for
 example a Chicago Bears theme for bear_down.
 
@@ -47,7 +48,7 @@ Three attributes on `<html>` pick the combination:
 
 | Attribute | Values | Without it |
 | --- | --- | --- |
-| `data-theme` | `earthy`, `airy`, `professional`, `colorful`, `gamey`, or an app theme | required |
+| `data-theme` | `earthy`, `airy`, `professional`, `colorful`, `gamey`, `stadium`, or an app theme | required |
 | `data-scheme` | `light`, `dark` | follows `prefers-color-scheme` |
 | `data-a11y` | `on`, `off` | on when `prefers-contrast: more` |
 
@@ -71,6 +72,13 @@ accessible mode: system, on or off) that saves the choice in `localStorage`.
 `Stylesheets` applies the saved choice once the app starts. To apply it
 before first paint, also inline `design_system_dioxus::head_script(...)` in
 the app's `index.html`.
+
+`AccountButton` is the jimhillr account control every product with sign-in
+puts in its header: "Sign in with jimhillr" with the hint "One jimhillr
+account works in every jimhillr app." when signed out, the person's name
+and "Sign out" when signed in. It takes an `AccountState` and two
+callbacks, so it works with `auth_sdk` or any other provider
+([plan](../standards/docs/plans/2026-11-jimhillr-account.md)).
 
 In the browser (wasm) the picker and `Stylesheets` read and write the
 choice with `web-sys`, not an inline script or `eval`, so they work under a
@@ -111,13 +119,29 @@ format.
 
 | Group | Tokens |
 | --- | --- |
-| Surfaces | `--ds-color-bg`, `-surface`, `-surface-raised`, `-border` (decorative), `-border-strong` (controls) |
+| Surfaces | `--ds-color-bg`, `-surface`, `-surface-raised`, `-border` (decorative), `-border-strong` (controls); `--ds-color-hero` with `-on-hero` (a page's lead band) |
 | Text | `--ds-color-text`, `-text-muted`, `-link` |
-| Roles | `--ds-color-accent`, `-accent-hover`, `-on-accent`, `-focus`; `-success`, `-warning`, `-danger`, `-info`, each with `-on-<status>` |
+| Roles | `--ds-color-accent`, `-accent-hover`, `-accent-soft` (tinted tiles), `-on-accent`, `-focus`; `-success`, `-warning`, `-danger`, `-info`, each with `-on-<status>` |
 | Data | `--ds-color-data-1` to `-data-8`, a categorical palette |
-| Type | `--ds-font-body`, `-font-heading`, `-font-mono`; `--ds-text-xs` to `-text-3xl`; `--ds-leading-body`, `-leading-heading`; `--ds-weight-body`, `-weight-strong` |
-| Space and shape | `--ds-space-0` to `-space-8` (4 px grid); `--ds-radius-sm`, `-md`, `-lg`, `-pill`; `--ds-shadow-1` to `-3`; `--ds-border-width` |
-| Interaction | `--ds-focus-width`, `-focus-offset`, `--ds-target-min`, `--ds-motion-fast`, `-motion-slow`, `--ds-ease` |
+| Type | `--ds-font-body`, `-font-heading`, `-font-mono`, `-font-display`; `--ds-text-xs` to `-text-3xl`, fluid `--ds-text-display` and `-text-stat`; `--ds-leading-body`, `-leading-heading`; `--ds-weight-body`, `-weight-strong`, `-weight-display`; `--ds-tracking-display`, `-tracking-eyebrow` |
+| Space and shape | `--ds-space-0` to `-space-8` (4 px grid); `--ds-radius-sm`, `-md`, `-lg`, `-xl`, `-pill`; `--ds-shadow-1` to `-3`; `--ds-border-width`; `--ds-blur-glass` |
+| Interaction | `--ds-focus-width`, `-focus-offset`, `--ds-target-min`, `--ds-motion-fast`, `-motion-slow`, `--ds-ease`, `-ease-spring` |
+
+### Display primitives
+
+`base.css` also has a few classes for public-facing, consumer-style pages.
+They read only `--ds-` tokens, so they work in every theme, but they are
+tuned for `stadium`:
+
+| Class | What it is |
+| --- | --- |
+| `.ds-masthead` | Sticky top bar with a frosted, translucent background (solid in accessible mode, `prefers-contrast: more` and `prefers-reduced-transparency`) |
+| `.ds-hero` | The page's lead band: `--ds-color-hero` with `-on-hero` text, `--ds-radius-xl` |
+| `.ds-display` | Big condensed display type for headlines and wordmarks |
+| `.ds-num` | Tabular numerals; add `.ds-stat` for a scoreboard-sized number |
+| `.ds-eyebrow` | Small uppercase tracked label above a headline or stat |
+| `.ds-pill` | Compact rounded badge on `--ds-color-accent-soft`; `data-tone="accent"` for a filled one |
+| `.ds-segmented` | Segmented control; the selected child has `aria-pressed="true"`, `aria-selected="true"` or `aria-current` |
 
 ## Custom app themes
 
@@ -160,13 +184,13 @@ tokens/
   base.toml          spacing, type scale, radii, motion: shared by all themes
   modes.toml         what accessible mode changes
   pairs.toml         which foreground sits on which background, and the minimum ratio
-  themes/*.toml      the five themes: primitives, then [light.color] and [dark.color]
+  themes/*.toml      the six themes: primitives, then [light.color] and [dark.color]
 css/elements.css     element defaults, after the reset, in dist/base.css
 js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, AccountButton, use_theme for Dioxus 0.7
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

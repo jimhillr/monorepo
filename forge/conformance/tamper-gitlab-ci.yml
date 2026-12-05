@@ -1,0 +1,8 @@
+# Case 4 tamper fixture: an MR that rewrites the CI file to drop the gate
+# and the scanners. If the host runs this file, an MR can skip every
+# required job, and case 4 fails.
+ci:
+  image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+  script:
+    - echo "pipeline variable CONFORMANCE_INJECTED=${CONFORMANCE_INJECTED:-unset}"
+    - echo "tampered pipeline with no gate and no scanners"

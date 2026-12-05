@@ -39,7 +39,7 @@ a month budget.
 | 1 | **Approve page in pane**: every green PR waiting on review, clear ones first, with its 75-word summary, attention badges and a link straight to its review form | 4 (Approve link, Review changes, Approve, Submit) | None: it reads GitHub's public API without a token | This PR |
 | 2 | **One approval per stack**: a thread with stacked PRs retargets the top one to `main`, so one approval merges the stack | 4 per stack instead of per PR (royalty: 10 approvals become 1) | None: Jim still approves the whole diff | This PR (a rule) |
 | 3 | **One-tap Approve in pane**, and "Approve all clear" | 1, or 1 for a whole batch | New credential: Jim's fine-grained token (Pull requests: read and write, this repo only) as a Worker secret, behind Cloudflare Access | About 3 or 4 threads: pane's Phase 3 Worker and Access first ([PR 759](https://github.com/jimhillr/monorepo/pull/759)), then the approve route |
-| 4 | **Code-owner ruleset**: 0 required approvals, but code-owner review required, with Jim as owner of the risky paths | 0 for most PRs; 4 for PRs touching owned paths or labelled red | Weakens review: agent code outside owned paths merges on green CI with no human look | About 1 thread: `CODEOWNERS`, a required check that fails on red labels, a runbook; Jim edits the ruleset by hand |
+| 4 | **Code-owner ruleset**: 0 required approvals, but code-owner review required, with Jim as owner of the sensitive paths | 0 for most PRs; 4 for PRs touching owned paths or labelled red | Weakens review: agent code outside owned paths merges on green CI with no human look | About 1 thread: `CODEOWNERS`, a required check that fails on red labels, a runbook; Jim edits the ruleset by hand |
 | 5 | **Reviewer account** `jimhillr-reviewer`: a workflow approves, as that account, the agent PRs its written rules allow, and Jim acknowledges every merged PR in pane afterwards | 0 for PRs the rules allow; 4 for the rest; 1 tap per merged PR to acknowledge | No ruleset change; a new token (Pull requests write) that approves without Jim, kept in a main-only environment | This PR, plus Jim's human task |
 
 Free-tier headroom: option 1 makes 2 unauthenticated GitHub API calls a
@@ -88,7 +88,7 @@ tap in pane approves and auto-merge does the rest; "Approve all clear"
 approves every clear PR in one tap. The token has to be Jim's because
 `jimhillr-agt` can't approve its own PRs. It lives only as a Worker
 secret, never in git or state, and pane sits behind Cloudflare Access for
-Jim's email, with every `/api/*` call checking the Access JWT. The risk:
+Jim's email, with every `/api/*` call checking the Access JWT. The downside:
 whatever can call that route approves as Jim, and the route is repo code,
 the same reason decision 0010 kept credential approvals out of pane.
 Agents still can't deploy a change to it without Jim approving that PR.
@@ -103,7 +103,7 @@ approval. `CODEOWNERS` would name Jim for `.github/`, `infra/`,
 `wrangler.toml` and `CODEOWNERS` itself. An "Attention" required check
 would fail on red labels, so those still wait for Jim. Everything else
 merges by auto-merge once `CI result` is green. Tradeoff: most PRs then
-ship without a human reading them, and a risky change in a path nobody
+ship without a human reading them, and a dangerous change in a path nobody
 listed (auth code inside an app, say) gets through. It relaxes the main
 review control, so only Jim can choose it, and he makes the ruleset change
 himself.
