@@ -27,19 +27,20 @@ pub const BASE_CSS: &str = include_str!("../../dist/base.css");
 pub const THEME_JS: &str = include_str!("../../js/theme.js");
 
 /// The standard themes, `(name, label)`, in the order the picker lists them.
-pub const STANDARD_THEMES: [(&str, &str); 5] = [
+pub const STANDARD_THEMES: [(&str, &str); 6] = [
     ("earthy", "Earthy"),
     ("airy", "Airy"),
     ("professional", "Professional"),
     ("colorful", "Colorful"),
     ("gamey", "Gamey (8-bit)"),
+    ("stadium", "Stadium"),
 ];
 
-/// The self-hosted fonts (both SIL Open Font License): Atkinson Hyperlegible
-/// for accessible mode and Press Start 2P for gamey headings, as
-/// `(family, file, weight, style)`. Browsers fetch a file only when a page
-/// uses that face.
-const FONTS: [(&str, &str, u16, &str); 4] = [
+/// The self-hosted fonts (all SIL Open Font License): Atkinson Hyperlegible
+/// for accessible mode, Press Start 2P for gamey headings and Barlow
+/// Condensed for stadium display type, as `(family, file, weight, style)`.
+/// Browsers fetch a file only when a page uses that face.
+const FONTS: [(&str, &str, u16, &str); 5] = [
     (
         "Atkinson Hyperlegible",
         "atkinson-hyperlegible-latin-400-normal.woff2",
@@ -62,6 +63,12 @@ const FONTS: [(&str, &str, u16, &str); 4] = [
         "Press Start 2P",
         "press-start-2p-latin-400-normal.woff2",
         400,
+        "normal",
+    ),
+    (
+        "Barlow Condensed",
+        "barlow-condensed-latin-800-normal.woff2",
+        800,
         "normal",
     ),
 ];
@@ -90,11 +97,14 @@ pub fn font_faces() -> String {
         asset!("/assets/design-system-fonts/atkinson-hyperlegible-latin-700-normal.woff2");
     const PRESS_START: Asset =
         asset!("/assets/design-system-fonts/press-start-2p-latin-400-normal.woff2");
+    const BARLOW_CONDENSED_800: Asset =
+        asset!("/assets/design-system-fonts/barlow-condensed-latin-800-normal.woff2");
     faces(|file| {
         let asset = match file {
             "atkinson-hyperlegible-latin-400-normal.woff2" => ATKINSON_400,
             "atkinson-hyperlegible-latin-400-italic.woff2" => ATKINSON_400_ITALIC,
             "atkinson-hyperlegible-latin-700-normal.woff2" => ATKINSON_700,
+            "barlow-condensed-latin-800-normal.woff2" => BARLOW_CONDENSED_800,
             _ => PRESS_START,
         };
         asset.to_string()
@@ -523,10 +533,10 @@ mod tests {
     fn a_custom_theme_comes_first() {
         let bears = Some(("bears".to_string(), "Chicago Bears".to_string()));
         let all = offered(&bears, true);
-        assert_eq!(all.len(), 6);
+        assert_eq!(all.len(), 7);
         assert_eq!(all[0].0, "bears");
         assert_eq!(offered(&bears, false).len(), 1);
-        assert_eq!(offered(&None, false).len(), 5);
+        assert_eq!(offered(&None, false).len(), 6);
     }
 
     #[test]

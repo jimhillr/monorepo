@@ -54,10 +54,10 @@ First run of this actor; there is no earlier report to compare with.
    tall on a Pixel 5 and 8,250 at 320 px, because every game's full
    explanation (up to six lines) is always open. The first game starts at
    the bottom of the first screen, under the banner and four odds tiles.
-   [collapse-game-explanations.md](../../issues/collapse-game-explanations.md)
+   `bear_down/issues/collapse-game-explanations.md` (done)
 6. **Vote boxes don't say which game.** 14 groups share the label "Does
    this verdict look right?" with buttons Yes, No, Confusing (WEB-204).
-   [vote-group-names-game.md](../../issues/vote-group-names-game.md)
+   `bear_down/issues/vote-group-names-game.md` (done)
 7. **BEAR-007's "the page says which" isn't met.** No per-game odds
    source in `rooting.json` or on the page; BEAR-007's only eval is a
    ci test of the conversion.

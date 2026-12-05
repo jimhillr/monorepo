@@ -16,6 +16,7 @@ pub const COLOR_TOKENS: &[&str] = &[
     "link",
     "accent",
     "accent-hover",
+    "accent-soft",
     "on-accent",
     "focus",
     "success",
@@ -26,6 +27,8 @@ pub const COLOR_TOKENS: &[&str] = &[
     "on-danger",
     "info",
     "on-info",
+    "hero",
+    "on-hero",
     "data-1",
     "data-2",
     "data-3",
@@ -43,6 +46,11 @@ pub const OTHER_TOKENS: &[&str] = &[
     "leading-heading",
     "weight-body",
     "weight-strong",
+    "weight-display",
+    "tracking-display",
+    "tracking-eyebrow",
+    "text-display",
+    "text-stat",
     "space-0",
     "space-1",
     "space-2",
@@ -55,17 +63,20 @@ pub const OTHER_TOKENS: &[&str] = &[
     "radius-sm",
     "radius-md",
     "radius-lg",
+    "radius-xl",
     "radius-pill",
     "shadow-1",
     "shadow-2",
     "shadow-3",
     "border-width",
+    "blur-glass",
     "focus-width",
     "focus-offset",
     "target-min",
     "motion-fast",
     "motion-slow",
     "ease",
+    "ease-spring",
 ];
 
 /// The type scale's step names, from two steps below the base to four above.
@@ -90,6 +101,8 @@ pub struct Fonts {
     pub heading: Option<String>,
     pub body: Option<String>,
     pub mono: Option<String>,
+    /// Big display type: scoreboard numbers, hero headlines, wordmarks.
+    pub display: Option<String>,
 }
 
 impl Fonts {
@@ -98,6 +111,7 @@ impl Fonts {
             ("font-heading", &self.heading),
             ("font-body", &self.body),
             ("font-mono", &self.mono),
+            ("font-display", &self.display),
         ]
         .into_iter()
         .filter_map(|(k, v)| v.as_ref().map(|v| (k, v)))
@@ -217,7 +231,7 @@ impl AccessibleColors {
     }
 }
 
-/// A theme file: one of the five standard themes, or an app's custom theme
+/// A theme file: one of the six standard themes, or an app's custom theme
 /// (which names the standard theme it `extends`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

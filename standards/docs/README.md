@@ -21,6 +21,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Planes and kinds](./planes.md) - Dev, shared and product planes, the service, library and tooling kinds, and the rules on what may call what
 - [Plans](./plans/) - Repo-wide plans, such as [feedback on every change](./plans/2026-11-deploy-feedback.md), the [eval engine](./plans/2026-11-eval-engine.md), the [cost check](./plans/2026-11-cost-check.md), [cost tracking](./plans/2026-11-cost-tracking.md), the [threat check](./plans/2026-11-threat-check.md), the [design system](./plans/2026-11-design-system.md), [resource cleanup](./plans/2026-11-resource-cleanup.md), [code quality](./plans/2026-11-code-quality.md), [baked skills](./plans/2026-11-baked-skills.md) and [revenue](./plans/2026-11-revenue-402.md)
 - [Product lifecycle](./product-lifecycle.md) - Every project starts on a jimhillr.com subdomain; the promotion gates and review deck a product needs for its own domain
+- [Performance](../../performance/README.md) - The performance domain's rules (PERF IDs): Worker load evals on a local Worker, production metrics, timed flows, Worker size and queries
 - [Pull Requests](./pull-requests.md) - How every PR is driven to merge or close
 - [Repo health](./repo-health.md) - The README's health badges, and how PR triage checks them and fixes what is red
 - [Scheduled tasks](./scheduled-tasks/) - The exact prompts of the Claude scheduled tasks, such as [PR triage](./scheduled-tasks/pr-triage.md) and the hourly [credit window check](./scheduled-tasks/credit-window.md)

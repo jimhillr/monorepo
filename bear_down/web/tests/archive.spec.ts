@@ -71,7 +71,7 @@ test.describe('Past weeks', () => {
     await expect(page.getByRole('note')).toContainText(`You're looking at ${weekLabel(past1)}, rebuilt with today's model`);
     await expect(page.locator('.bears .week')).toHaveText(weekLabel(past1));
     await expect(page.locator('li.game').first()).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(0);
     await expect(page.locator('.banner')).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
     await expect(page.getByText(/^Rebuilt 2026-11-27 06:00 UTC/)).toBeVisible();
@@ -83,7 +83,7 @@ test.describe('Past weeks', () => {
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await expect(page.locator('.bears .week')).toHaveText(currentHeading);
     if (currentWeek !== null) {
-      await expect(page.getByRole('group', { name: 'Does this verdict look right?' }).first()).toBeVisible();
+      await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ }).first()).toBeVisible();
     }
     await expect(picker(page)).toHaveValue('');
     expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(events.length);

@@ -121,22 +121,18 @@ Mark the PR ready for review once **all** of these hold:
 
 Ready for review hands the PR to a human; it is not approval.
 
-## Turn on auto-merge
+## Never turn on auto-merge
 
-Right after marking it ready, turn on GitHub auto-merge with squash
-(`gh api -X PUT repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge -f merge_method=SQUASH`;
-`gh pr merge --auto` needs GraphQL, which Claude sessions can't use), so the PR lands as soon
-as a reviewer approves it. Skip this when the PR is labelled `needs-human` or
-`credential-change`, or a check is red, even one also failing on `main`.
-A PR labelled `cost` or `human-review`, or whose Attention section has a
-red tag (`must-requirement-changed`) or `cost-changed`, needs a human's
-approval ("Human review" in `standards/docs/pull-requests.md`). That is
-not a check to wait for: mark it ready and turn auto-merge on once its
-checks are green, like any other PR, so his approval merges it (Jim,
-2026-11-28: "Yes, merge on my approval").
-The auto-merge rules are under
-"Auto-merge" in `standards/docs/pull-requests.md`. You still never approve
-your own PR, so it waits for a human's approval either way.
+The merge gate lands every approved PR with green checks, as one commit on
+both forges. Never turn on GitHub auto-merge or press a merge button: a
+forge-side merge writes one forge only and stops the gate (#1130,
+2026-12-05). A PR labelled `cost` or `human-review`, or whose Attention
+section has a red tag (`must-requirement-changed`) or `cost-changed`,
+needs a human's approval ("Human review" in
+`standards/docs/pull-requests.md`). That is not a check to wait for: mark
+it ready once its checks are green, like any other PR, so his approval is
+the last step. "Landing" in `standards/docs/pull-requests.md` has the
+rules. You still never approve your own PR.
 
 ## Stacked PRs: one approval for the stack
 
@@ -153,9 +149,9 @@ top PR ready. Close the step PRs once it merges. The steps are under
 
 Before you start any work on an existing PR (a reviewer's changes, a CI fix,
 a merge from `main`, any push), **convert it back to draft first** (Jim,
-2026-11-26), and turn off its auto-merge
+2026-11-26), and turn off its auto-merge if anyone turned it on
 (`gh api -X DELETE repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge`). Do the work, then mark it ready for review
-and turn auto-merge on again only once it
+only once it
 meets every point of the list above, including green checks on the new head
 commit. Move the PR back to draft too if it stops meeting the list for any
 other reason.

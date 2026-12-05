@@ -468,6 +468,37 @@
     "budget": 0
   },
   {
+    "name": "oha",
+    "ring": "Assess",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Chosen by Jim (2026-11-29) in performance decision 0002: a Rust HTTP load generator (MIT), pinned through mise, that the evals CLI's load eval kind runs against a Worker on the runner (wrangler dev --local with a seeded local D1), never against Cloudflare. Budgets live in evals.toml (performance/docs/rules.md). k6, Goose, Artillery, Locust and hosted load services were compared.",
+    "exemplars": [],
+    "sources": [
+      "performance/docs/decisions/0002-performance-testing.md",
+      "performance/docs/rules.md",
+      "https://github.com/hatoo/oha"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "k6",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Compared in performance decision 0002 and not chosen: its tests are JavaScript (against the repo's languages rule), it is AGPL-3.0 and its thresholds would duplicate the eval engine's budgets. The fallback if a Worker ever needs a scripted multi-step load flow that oha can't express. Grafana Cloud k6 is a separate vendor and not approved.",
+    "exemplars": [],
+    "sources": [
+      "performance/docs/decisions/0002-performance-testing.md",
+      "https://github.com/grafana/k6"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
     "name": "Marp",
     "ring": "Adopt",
     "quadrant": "Tools",
@@ -1134,7 +1165,7 @@
     "quadrant": "Techniques",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "One TOML source of colour, type and spacing tokens for five themes (earthy, airy, professional, colorful, gamey) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
+    "description": "One TOML source of colour, type and spacing tokens for six themes (earthy, airy, professional, colorful, gamey, stadium) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
     "exemplars": [
       "pane/web"
     ],

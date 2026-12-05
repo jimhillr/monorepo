@@ -96,7 +96,10 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
 
 A cron every minute reads one forge, GitLab on even minutes and GitHub on
 odd ones (read only, as the gate App in `GITHUB_CI_APP_ID`), and looks
-closely at 5 changes a run, in turn. **Dry run:** today's merger still lands
+closely at 5 changes a run, in turn. Pull requests the coordinator wants
+(approved, checks not yet green) and any updated in the last 10 minutes
+(an approval moves `updated_at`) are read first, so a fresh approval is
+read within about 2 minutes instead of waiting for the rotation. **Dry run:** today's merger still lands
 GitLab MRs and the mirror copies them, so the coordinator follows that main
 instead of stopping, never hands out a lease and writes to neither forge.
 It logs what it would dispatch. `GET /v1/coordinator` shows its state.
@@ -124,8 +127,14 @@ GitLab: project `jim.hill.r/monorepo`, ref `main`, protected. Anything else
 gets 401.
 
 When live, the coordinator remembers every head it landed, never queues one
-again, and on the bridge's minute closes its still-open PR or MR with a
-note naming the main commit (at most 3 a run).
+again. A landing queues its PR and MR to close at once, and the next even
+minute with anything to close spends its run on that instead of the GitLab
+read: a note naming the main commit and a close, at most 3 a run.
+
+**When merges stop**, the same closing minutes comment once on each
+approved change the stop holds up, with the reason and where to look, so
+the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
+#1130 stopped the gate for over 40 minutes before anyone noticed).
 
 ```json
 {"lease_id": 1, "kind": "Land", "runner": "github",
@@ -208,18 +217,18 @@ A catch-up lease fetches canonical main from a forge that has it (have the
 behind forge's main) and pushes it to the one behind.
 
 Before each push it reads that forge's main from its ref advertisement: at
-the new commit already counts as landed (the GitLab push mirror or an
-earlier run got there). Anywhere else still pushes: right after a push,
-GitHub's ref advertisement can lag by seconds (2026-12-01, lease 111), so
-the forge's own compare-and-swap on the old main decides whether it
-diverged.
+the new commit already counts as landed (an earlier run got there).
+Anywhere else still pushes: right after a push, GitHub's ref
+advertisement can lag by seconds (2026-12-01, lease 111), so the forge's
+own compare-and-swap on the old main decides whether it diverged.
 
 GitHub main's Default ruleset requires pull requests and signed commits,
-and only Jim edits its bypass list (IAC-005). Until he adds the jimhillr-gate
-App there, GitHub refuses the gate's push: the coordinator lands on GitLab
-alone, the GitLab push mirror carries main to GitHub, and the next catch-up
-lease sees GitHub already there. So the mirror stays on until the bypass is
-in place.
+and only Jim edits its bypass list (IAC-005); the jimhillr-gate App is on
+it. The GitLab push mirror to GitHub is gone (Jim deleted it 2026-12-05):
+nothing but the gate may write either main. It had been left on after the
+cutover, and at 06:26 UTC that day it force-pushed GitLab's older main over
+GitHub's, which stopped the gate until both forges read the same main
+again.
 
 GitHub gets a one-hour contents-write token from the jimhillr-gate App,
 once the ruleset bypass above is in place. GitLab gets `MERGE_TOKEN`. A run is about 9

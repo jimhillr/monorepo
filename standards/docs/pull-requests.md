@@ -228,11 +228,10 @@ A PR that needs a human:
    agents never approve it. The `main` ruleset needs one approval and
    dismisses it when commits are pushed, so only a human's approval of the
    head can merge the PR.
-3. **Merges on the human's approval** (Jim, 2026-11-28: "Yes, merge on my
-   approval"). An agent marks it ready and turns auto-merge on as soon as
-   its checks are green, the same as any agent PR, so the approval is the
-   last step. Without auto-merge, that human, PR triage or any agent merges
-   it by hand under the merge rule.
+3. **Lands on the human's approval** (Jim, 2026-11-28: "Yes, merge on my
+   approval"). An agent marks it ready as soon as its checks are green,
+   the same as any agent PR, so the approval is the last step: the gate
+   lands it (see "Landing").
 
 **It is not a CI check** (Jim, 2026-11-28: "this new human review check is
 causing all kinds of problems. It is preventing claude from marking PRs as
@@ -251,13 +250,20 @@ Nothing GitHub itself enforces checks the tags; the hold is the approval
 rule above. The `CI` ruleset in the `github` stack of `infra` requires only
 `CI result`.
 
-## Auto-merge
+## Landing
 
-GitHub auto-merge is on for this repo (squash only). An agent turns it on for
-its own PR when it marks the PR ready for review (Jim, 2026-11-26), with
-`gh api -X PUT repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge -f merge_method=SQUASH`
-(Claude sessions can't use GraphQL, so `gh pr merge --auto` fails there). It does so only when all of
-these hold:
+The merge gate ([forge/merger](../../forge/merger/README.md), forge
+decision 0007) is the only writer of `main`. It lands a PR that is
+approved on its head with green checks as one commit, the same SHA on
+both forges, and closes the PR with a comment naming it. Nobody turns on
+GitHub auto-merge or uses a merge button: a forge-side merge writes one
+forge only, and the gate stops until a break-glass deploy (#1130,
+2026-12-05). The repo setting `allow_auto_merge` is off in the `github`
+stack of `infra`. Turn it off on any PR that has it.
+
+The rest of this section is the old auto-merge rule (Jim, 2026-11-26),
+kept for its readiness conditions, which still decide when an agent marks
+a PR ready:
 
 - The PR meets the `open-pull-request` ready checklist: complete, every check
   finished and green on the head commit, and nothing left for a human to
