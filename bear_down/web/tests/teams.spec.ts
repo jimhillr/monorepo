@@ -37,7 +37,7 @@ const picker = (page: Page) => page.getByLabel('Your team');
 const votes = (page: Page) => page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ });
 
 test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
-  test('picking a team shows its guide, in the link and remembered', { tag: '@smoke' }, async ({ page }, info) => {
+  test('picking a team shows its guide and puts it in the link; a plain visit opens on the Bears', { tag: '@smoke' }, async ({ page }, info) => {
     const events = await stubTelemetry(page);
     const fetched = await stubTeams(page);
     await page.goto('/?arm=a');
@@ -71,12 +71,16 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     expect(events).toHaveLength(1);
 
-    // The link opens on the team, and so does a fresh visit in this browser.
+    // The link opens on the team, but a visit without it always opens on
+    // the Bears (Jim, 2026-12-05), and nothing about the pick is stored.
     await page.reload();
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
-    await page.goto('/');
+    await page.goto('/?arm=a');
+    await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
+    await expect(picker(page)).toHaveValue('CHI');
+    expect(await page.evaluate(() => localStorage.getItem('bear_down.team'))).toBeNull();
+    await page.goto('/?team=KC');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
-    await expect(picker(page)).toHaveValue('KC');
 
     // Back to the Bears: no team in the link, and votes come back.
     await picker(page).selectOption({ label: 'Chicago Bears' });
@@ -123,4 +127,19 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.locator('.bears h2')).toContainText('Green Bay Packers');
     await expect(page.getByLabel('See what the guide says about an earlier week')).toHaveCount(0);
   });
+});
+
+test('a team saved by an older version of the page no longer opens', { tag: '@req:BEAR-012' }, async ({ page }) => {
+  await page.route('**/jimhillr-telemetry.*/event', (route) =>
+    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('bear_down.team', 'GB');
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
+  await page.goto('/?arm=a');
+  await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bear_down.team'))).toBeNull();
 });

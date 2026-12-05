@@ -200,25 +200,25 @@ fn set_team_colors(team: &str) {
     };
 }
 
-/// The team the page opens on: `?team=` if it names one, then the team this
-/// browser picked last, then the Bears.
+/// The team the page opens on: `?team=` if it names one, otherwise always
+/// the Bears (Jim, 2026-12-05: "Lets make sure it always defaults to
+/// bears"). The page no longer remembers a pick, and clears the key it
+/// used to keep one under.
 fn initial_team() -> String {
+    if let Some(storage) = local_storage() {
+        let _ = storage.remove_item(teams::OLD_STORAGE_KEY);
+    }
     let search = web_sys::window()
         .and_then(|window| window.location().search().ok())
         .unwrap_or_default();
     teams::from_query(&search)
-        .or_else(|| {
-            local_storage()
-                .and_then(|storage| storage.get_item(teams::STORAGE_KEY).ok().flatten())
-                .and_then(|team| teams::known(&team))
-        })
         .unwrap_or(bear_down_core::BEARS)
         .to_string()
 }
 
-/// "Your team": a picker of all 32 teams. Choosing one loads its guide,
-/// remembers it in this browser and puts it in the address, so the link
-/// opens on that team (decision 0011).
+/// "Your team": a picker of all 32 teams. Choosing one loads its guide and
+/// puts it in the address, so the link opens on that team (decision 0011).
+/// A visit without `?team=` opens on the Bears.
 #[component]
 fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Element {
     let selected = team();
@@ -230,9 +230,6 @@ fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Ele
                 value: "{selected}",
                 onchange: move |event| {
                     let Some(picked) = teams::known(&event.value()) else { return };
-                    if let Some(storage) = local_storage() {
-                        let _ = storage.set_item(teams::STORAGE_KEY, picked);
-                    }
                     set_address(picked);
                     showing.set(None);
                     team.set(picked.to_string());

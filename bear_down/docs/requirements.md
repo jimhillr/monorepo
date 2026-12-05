@@ -132,5 +132,6 @@ net is, including when the net is close to zero.
 - Accept: the page offers all 32 teams; picking one shows that team's
   guide, built nightly like the Bears', with BEAR-001 to BEAR-008 holding
   for it and every explanation naming that team, never the Bears unless
-  they play in the game. The choice is kept in the link and in the
-  browser.
+  they play in the game. The choice is kept in the link, and a visit
+  without one opens on the Bears (Jim, 2026-12-05: "Lets make sure it
+  always defaults to bears").
