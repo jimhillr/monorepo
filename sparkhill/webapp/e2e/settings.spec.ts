@@ -110,3 +110,31 @@ test('a sequence keeps its own progress, apart from the whole level @req:SPRK-00
   await start(page);
   await expect(page.locator('main b')).toHaveText('f');
 });
+
+test('Escape or a tap outside closes the menu and the settings panel, and focus goes back to its button @smoke @req:SPRK-010', async ({ page }) => {
+  await page.goto('/');
+  const drawers = [
+    { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('navigation', { name: 'Practice' }) },
+    { button: page.getByRole('button', { name: 'Settings' }), drawer: page.getByRole('dialog', { name: 'Settings' }) },
+  ];
+  for (const { button, drawer } of drawers) {
+    await button.click();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await expect(drawer).toBeVisible();
+    // Tap the backdrop on the side away from the drawer: the menu opens on
+    // the left, the settings panel on the right.
+    const box = await drawer.boundingBox();
+    const viewport = page.viewportSize();
+    if (!box || !viewport) throw new Error('no drawer or viewport size');
+    const onTheLeft = box.x + box.width / 2 < viewport.width / 2;
+    const x = onTheLeft ? viewport.width - 10 : 10;
+    await page.mouse.click(x, viewport.height / 2);
+    await expect(drawer).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+});

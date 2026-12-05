@@ -14,6 +14,7 @@ use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
     not_found::NotFound, word::Word,
 };
+use std::rc::Rc;
 
 fn main() {
     dioxus::launch(App);
@@ -97,7 +98,20 @@ const HEADER_BUTTON: &str = "background: none; border: none; color: white; font-
 fn Shell() -> Element {
     let mut menu_open = use_signal(|| false);
     let mut settings_open = use_signal(|| false);
+    // The header buttons, so closing a drawer gives focus back to the
+    // button that opened it (SPRK-010).
+    let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
+    let mut settings_button = use_signal(|| None::<Rc<MountedData>>);
     use_context_provider(|| SettingsSaved(Signal::new(0)));
+
+    let mut close_menu = move || {
+        menu_open.set(false);
+        refocus(menu_button);
+    };
+    let mut close_settings = move || {
+        settings_open.set(false);
+        refocus(settings_button);
+    };
 
     rsx! {
         div {
@@ -110,6 +124,7 @@ fn Shell() -> Element {
                     aria_label: "Menu",
                     aria_expanded: "{menu_open}",
                     style: HEADER_BUTTON,
+                    onmounted: move |e| menu_button.set(Some(e.data())),
                     onclick: move |_| menu_open.toggle(),
                     "☰"
                 }
@@ -124,6 +139,7 @@ fn Shell() -> Element {
                     aria_label: "Settings",
                     aria_expanded: "{settings_open}",
                     style: HEADER_BUTTON,
+                    onmounted: move |e| settings_button.set(Some(e.data())),
                     onclick: move |_| settings_open.toggle(),
                     "⋮"
                 }
@@ -133,10 +149,21 @@ fn Shell() -> Element {
                 div {
                     class: "drawer-backdrop",
                     style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
-                    onclick: move |_| menu_open.set(false),
+                    onclick: move |_| close_menu(),
                 }
                 nav {
                     aria_label: "Practice",
+                    tabindex: "-1",
+                    // Focus the menu, so Escape closes it, as the settings
+                    // panel does.
+                    onmounted: move |e| async move {
+                        let _ = e.set_focus(true).await;
+                    },
+                    onkeydown: move |e| {
+                        if e.key() == Key::Escape {
+                            close_menu();
+                        }
+                    },
                     style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column;",
                     for (route, name, caption) in practice_menu() {
                         Link {
@@ -157,7 +184,7 @@ fn Shell() -> Element {
             }
 
             if settings_open() {
-                SettingsPanel { on_close: move |_| settings_open.set(false) }
+                SettingsPanel { on_close: move |()| close_settings() }
             }
 
             // Page content
@@ -166,6 +193,15 @@ fn Shell() -> Element {
                 Outlet::<Route> {}
             }
         }
+    }
+}
+
+/// Gives focus back to a header button once its drawer has closed.
+fn refocus(button: Signal<Option<Rc<MountedData>>>) {
+    if let Some(button) = button() {
+        spawn(async move {
+            let _ = button.set_focus(true).await;
+        });
     }
 }
 

@@ -24,14 +24,21 @@ window.eelCanvas = (function() {
   let demonstration = [];
   let lastCombined = null;
   let lastTechnique = '';
+  // How far the guide lines are drawn closer together than the canvas's
+  // own (1 = not at all), so that a long word fits the canvas's width: the
+  // word is drawn at the lines' size and checked against them.
+  let lineScale = 1;
 
   function computeBoundary() {
+    // Lines drawn closer together stay centred on the canvas.
+    const mid  = canvas.height / 2;
+    const line = ratio => mid + (canvas.height * ratio - mid) * lineScale;
     return {
       top:      0,
-      capLine:   canvas.height * CAP_RATIO,
-      meanLine:  canvas.height * MEAN_RATIO,
-      baseLine:  canvas.height * BASE_RATIO,
-      beardLine: canvas.height * BEARD_RATIO,
+      capLine:   line(CAP_RATIO),
+      meanLine:  line(MEAN_RATIO),
+      baseLine:  line(BASE_RATIO),
+      beardLine: line(BEARD_RATIO),
       bottom:    canvas.height
     };
   }
@@ -123,13 +130,28 @@ window.eelCanvas = (function() {
     return { boundary: normed[0].boundary, path: combined };
   }
 
+  // The combined patterns in canvas pixels: their cap and base lines on the
+  // canvas's, centred across it.
   function fitToCanvas(combined) {
     const srcH = combined.boundary.baseLine - combined.boundary.capLine;
     const dstH = boundary.baseLine - boundary.capLine;
     const s    = dstH / srcH;
     const scaled = scalePath(combined.path, s);
     const bounds = getBounds(scaled);
-    return translatePath(scaled, {x: canvas.width/2 - bounds.c.x, y: 0});
+    return translatePath(scaled, {
+      x: canvas.width/2 - bounds.c.x,
+      y: boundary.capLine - combined.boundary.capLine * s
+    });
+  }
+
+  // The line scale at which the combined patterns fit the canvas's width
+  // with a margin each side for the start and end dots (at most 1, so a
+  // short word or a letter keeps the canvas's own lines).
+  function lineScaleToFit(combined) {
+    const margin = Math.max(24, canvas.width * 0.05);
+    const room   = canvas.width - 2 * margin;
+    const width  = getBounds(fitToCanvas(combined)).w;
+    return width > room && width > 0 ? room / width : 1;
   }
 
   // --- Animation ---
@@ -260,7 +282,10 @@ window.eelCanvas = (function() {
       const combined = combinePatterns(patterns);
       lastCombined = combined;
       lastTechnique = technique;
+      lineScale = 1;
       clearCanvas();
+      lineScale = lineScaleToFit(combined);
+      if (lineScale < 1) clearCanvas();
       const fitted = fitToCanvas(combined);
       demonstration = fitted.map(p => ({x: p.x, y: p.y, type: p.type}));
       if (!fitted || fitted.length === 0 || technique === 'Freeform') {

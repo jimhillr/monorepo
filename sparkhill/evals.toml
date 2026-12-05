@@ -199,7 +199,7 @@ id = "go-through-every-level"
 requirement = "SPRK-004"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Go leads letters, words, capitals, congratulations, and Start Over goes home."
+description = "Go leads letters, words, capitals, congratulations, and Start Over goes home; on a phone every default word fits the canvas and traces right."
 
 [[eval]]
 id = "techniques-in-order"
@@ -280,7 +280,7 @@ id = "no-request-leaves-the-site"
 requirement = "SPRK-006"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "A session makes requests only to its own site, none naming the learner, and sets no cookies."
+description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no analytics beacon is injected."
 
 [[eval]]
 id = "no-outside-host-in-source"
@@ -411,4 +411,4 @@ id = "menu-and-settings-in-the-browser"
 requirement = "SPRK-010"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again."
+description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, and focus goes back to its button."
