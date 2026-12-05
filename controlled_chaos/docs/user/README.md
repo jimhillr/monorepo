@@ -64,13 +64,17 @@ four steps:
    - If the CPU's card is higher, you lose 1 Life and the CPU gains 5
      Happiness.
    - If they are equal, nothing changes.
+
+   The game then says how the battle went, for example "CPU defends with
+   Flood (2) against Fire (5): Player 1 wins, CPU loses 1 Life and Player
+   1 gains 5 Happiness", until the next card is drawn.
 4. **End turn.** Tap **End turn** (or press **Space**) to pass to the CPU.
 
 Then the CPU takes its turn: while it acts the game shows "CPU is taking
 its turn...". When it attacks, the game shows its card, for example "CPU
 attacks with Ace of Spades (14)", and your hand is marked "defending". Tap
-a card (or press its number) to defend with it. Both cards in a battle are
-used up, whoever wins.
+a card (or press its number) to defend with it. The result stays on screen
+until you draw. Both cards in a battle are used up, whoever wins.
 
 ### How the game ends
 

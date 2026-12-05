@@ -9,7 +9,7 @@ use crate::deck::Deck;
 use crate::input::{
     ActionButton, HAND_SLOTS, PlayerAction, send_button_actions, send_keyboard_actions,
 };
-use crate::rules::{Player, RulesEngine, TurnPhase};
+use crate::rules::{BattleOutcome, BattleReport, Player, RulesEngine, TurnPhase};
 use crate::state::AppState;
 use crate::theme::{self, GameTheme};
 
@@ -962,6 +962,19 @@ fn instructions_text(
         return "CPU is taking its turn...".to_string();
     }
 
+    let next_step = phase_instructions(engine, deck_remaining, attacker);
+    match &engine.last_battle {
+        Some(report) => format!("{}. {next_step}", battle_text(engine, report)),
+        None => next_step,
+    }
+}
+
+/// What the human should do in the current phase.
+fn phase_instructions(
+    engine: &RulesEngine,
+    deck_remaining: usize,
+    attacker: Option<&Card>,
+) -> String {
     let active = &engine.players[engine.active_player];
     match engine.phase {
         TurnPhase::Draw if !active.may_draw() => format!(
@@ -1002,6 +1015,39 @@ fn instructions_text(
             engine.players[engine.inactive_player()].name
         ),
     }
+}
+
+/// Says how the last battle went: what the defender played (or that they had
+/// no cards) against which attacking card, who won and what it cost.
+fn battle_text(engine: &RulesEngine, report: &BattleReport) -> String {
+    let attacker = &engine.players[report.attacker].name;
+    let defender = &engine.players[1 - report.attacker].name;
+    let attack = format!(
+        "{} ({})",
+        report.attacker_card.name, report.attacker_card.value
+    );
+    let defence = if report.defender_card.name == EMPTY_HAND_CARD {
+        format!("{defender} has no card to defend against {attack}")
+    } else {
+        format!(
+            "{defender} defends with {} ({}) against {attack}",
+            report.defender_card.name, report.defender_card.value
+        )
+    };
+    let result = match report.outcome {
+        BattleOutcome::AttackerWins => win_text(attacker, defender),
+        BattleOutcome::DefenderWins => win_text(defender, attacker),
+        BattleOutcome::Draw => "a tie, nobody loses Life".to_string(),
+    };
+    format!("{defence}: {result}")
+}
+
+/// The result of a battle that `winner` won against `loser`.
+fn win_text(winner: &str, loser: &str) -> String {
+    format!(
+        "{winner} wins, {loser} loses 1 Life and {winner} gains {} Happiness",
+        Player::BATTLE_WIN_HAPPINESS
+    )
 }
 
 /// Returns the game-over message: the winner and why, or a draw.
@@ -1919,5 +1965,68 @@ mod tests {
                 attacker.name, attacker.value
             )
         );
+    }
+
+    // ── battle results stay on screen (CHAOS-003) ────────────────────────────
+
+    #[test]
+    fn battle_result_shows_the_cpus_defence_until_the_turn_ends() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        let attack = engine.play_card(2).unwrap();
+        let defence = engine.players[1].play_card(0).unwrap();
+        engine.resolve_battle(&attack, &defence).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 6, None, true),
+            "Bob defends with Queen (12) against Ten (10): Bob wins, Alice loses 1 Life \
+             and Bob gains 5 Happiness. Turn over.  Tap End turn or press SPACE to pass to Bob"
+        );
+    }
+
+    #[test]
+    fn battle_result_of_the_cpus_attack_stays_until_the_player_draws() {
+        let mut engine = make_engine_with_hands();
+        engine.active_player = 1;
+        engine.draw_card(Card::new("Two", 2)).unwrap();
+        let attack = engine.play_card(2).unwrap();
+        let defence = engine.players[0].play_card(0).unwrap();
+        engine.resolve_battle(&attack, &defence).unwrap();
+        engine.end_turn().unwrap();
+        assert_eq!(
+            instructions_text(&engine, 7, None, true),
+            "Alice defends with Ace (14) against Two (2): Alice wins, Bob loses 1 Life \
+             and Alice gains 5 Happiness. Alice: Tap Draw card or press SPACE  (7 cards in deck)"
+        );
+
+        engine.draw_card(Card::new("Nine", 9)).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 6, None, true),
+            "Alice: Tap a card or press 1-2 to play it"
+        );
+    }
+
+    #[test]
+    fn battle_result_of_a_tie() {
+        let mut engine = make_engine_with_hands();
+        engine.draw_card(Card::new("Queen", 12)).unwrap();
+        let attack = engine.play_card(2).unwrap();
+        let defence = engine.players[1].play_card(0).unwrap();
+        engine.resolve_battle(&attack, &defence).unwrap();
+        assert!(instructions_text(&engine, 6, None, false).starts_with(
+            "Bob defends with Queen (12) against Queen (12): a tie, nobody loses Life. "
+        ));
+    }
+
+    #[test]
+    fn battle_result_when_the_defender_has_no_cards() {
+        let mut engine = make_engine_with_hands();
+        engine.players[1].hand.clear();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        let attack = engine.play_card(2).unwrap();
+        assert!(defend_with_empty_hand(&mut engine, &attack));
+        assert!(instructions_text(&engine, 6, None, false).starts_with(
+            "Bob has no card to defend against Ten (10): Alice wins, Bob loses 1 Life \
+                 and Alice gains 5 Happiness. Turn over."
+        ));
     }
 }

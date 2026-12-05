@@ -24,6 +24,20 @@ pub enum BattleOutcome {
     Draw,
 }
 
+/// One resolved battle, kept until the next draw so the screen can say who
+/// defended with what and who won (CHAOS-003).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BattleReport {
+    /// Index of the attacking player.
+    pub attacker: usize,
+    /// The card the attacker played.
+    pub attacker_card: Card,
+    /// The card the defender played.
+    pub defender_card: Card,
+    /// Who won.
+    pub outcome: BattleOutcome,
+}
+
 /// A player in the game.
 #[derive(Debug, Clone)]
 pub struct Player {
@@ -199,6 +213,9 @@ pub struct RulesEngine {
     /// [`is_game_over`]: RulesEngine::is_game_over
     /// [`winner`]: RulesEngine::winner
     pub deck_exhausted: bool,
+    /// The last battle, from when it is resolved until the next player's
+    /// draw, so it stays on screen until the next action.
+    pub last_battle: Option<BattleReport>,
 }
 
 impl RulesEngine {
@@ -210,6 +227,7 @@ impl RulesEngine {
             phase: TurnPhase::Draw,
             round: 1,
             deck_exhausted: false,
+            last_battle: None,
         }
     }
 
@@ -234,6 +252,7 @@ impl RulesEngine {
             return Err(RulesError::HandFull(player.hand.len()));
         }
         player.receive_card(card);
+        self.last_battle = None;
         self.phase = TurnPhase::Play;
         Ok(())
     }
@@ -248,6 +267,7 @@ impl RulesEngine {
         if self.players[self.active_player].may_draw() {
             return Err(RulesError::MustDraw);
         }
+        self.last_battle = None;
         self.phase = TurnPhase::Play;
         Ok(())
     }
@@ -312,6 +332,13 @@ impl RulesEngine {
             }
             BattleOutcome::Draw => {}
         }
+
+        self.last_battle = Some(BattleReport {
+            attacker: self.active_player,
+            attacker_card: attacker.clone(),
+            defender_card: defender.clone(),
+            outcome: outcome.clone(),
+        });
 
         self.phase = TurnPhase::End;
         Ok(outcome)
@@ -937,5 +964,45 @@ mod tests {
 
         assert_eq!(engine.round, 3);
         assert!(engine.winner().is_none());
+    }
+
+    #[test]
+    fn resolve_battle_keeps_a_report_of_the_battle() {
+        let mut engine = make_engine();
+        advance_to_battle(&mut engine, ace());
+        engine.resolve_battle(&ace(), &two()).unwrap();
+        assert_eq!(
+            engine.last_battle,
+            Some(BattleReport {
+                attacker: 0,
+                attacker_card: ace(),
+                defender_card: two(),
+                outcome: BattleOutcome::AttackerWins,
+            })
+        );
+    }
+
+    #[test]
+    fn the_battle_report_lasts_until_the_next_draw() {
+        let mut engine = make_engine();
+        advance_to_battle(&mut engine, ace());
+        engine.resolve_battle(&ace(), &two()).unwrap();
+        engine.end_turn().unwrap();
+        assert!(engine.last_battle.is_some());
+        engine.draw_card(two()).unwrap();
+        assert!(engine.last_battle.is_none());
+    }
+
+    #[test]
+    fn skipping_the_draw_also_clears_the_battle_report() {
+        let mut engine = engine_with_hand_of(6);
+        engine.last_battle = Some(BattleReport {
+            attacker: 1,
+            attacker_card: ace(),
+            defender_card: two(),
+            outcome: BattleOutcome::AttackerWins,
+        });
+        engine.skip_draw().unwrap();
+        assert!(engine.last_battle.is_none());
     }
 }

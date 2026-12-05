@@ -196,6 +196,14 @@ stages = ["ci"]
 kind = "cargo"
 filter = "instructions_"
 
+[[eval]]
+id = "screen-says-who-won-the-battle"
+requirement = "CHAOS-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "battle_result_"
+description = "After a battle the screen names both cards and who won, until the next draw, whichever side attacked."
+
 # CHAOS-004: Everything on screen is easy to read, in any colour setting
 
 [[eval]]
