@@ -73,6 +73,7 @@ Whys, each marked measured or estimated.
 - **Burst of agent PR work after the usage reset.** Several threads were marking PRs ready and turning auto-merge on in the same hour; one more thread did it after the stop (measured: #1047, #1055, #1016, #1073).
 - **No declared incident.** A stop that holds an approved PR is delivery stopped on every forge, a SEV2 by decision 0001, but no thread watches for it (measured).
 - **Break-glass is improvised.** The only written break-glass procedure ([break-glass deploy](../../../deploy/docs/runbooks/break-glass-deploy.md)) is about rolling back Cloudflare deploys. Deploying a merger fix from a PR was done twice (#1095, #1131) without a written procedure, and push-main accepts any ref, so a live service can run a commit that isn't on main (measured).
+- **Approvals dropped as main moves.** Once the gate resumed, GitHub dismissed Jim's 06:34 approval of #1133 a second later because its merge base changed, so each restart or landing burst costs him re-approvals (measured).
 - **A second writer nobody remembered.** The old GitLab-to-GitHub push mirror was still on. It pushes GitLab's main over GitHub's, force included, with a deploy key that GitHub credits to Jim, so its 06:26 rewind looked like misuse of his account (measured).
 
 ## What went well
@@ -109,6 +110,7 @@ Epic `Incident 2026-12-05 auto-merge-bypassed-gate`.
 | Never auto-merge: AGENTS.md, the `open-pull-request` skill and the PR standard, and infra turns repo auto-merge off ([#1132](https://github.com/jimhillr/monorepo/pull/1132)) | forge, standards | PR open |
 | [forge-only-gate-writes-main](../../../forge/docs/issues/forge-only-gate-writes-main.md): rulesets so only the gate can write main on both forges, no force-push | forge | open |
 | Comment on each approved PR a stop holds up ([#1133](https://github.com/jimhillr/monorepo/pull/1133)) | forge | PR open |
+| [forge-approve-once-per-change](../../../forge/docs/issues/forge-approve-once-per-change.md): GitHub dismisses Jim's approvals when main moves under a PR (#1133 at 06:34); the gate counts approvals on the head commit so he approves once per change | forge | open |
 | [forge-gate-stop-pages-jim](../../../forge/docs/issues/forge-gate-stop-pages-jim.md): page Jim within 5 minutes of a stop; a watchdog polls `/v1/parity` | forge | open |
 | [forge-gate-clear-stop](../../../forge/docs/issues/forge-gate-clear-stop.md): a standing, reviewed way to clear a stop without a deploy | forge | open |
 | [forge-remove-adopt-main](../../../forge/docs/issues/forge-remove-adopt-main.md): remove the one-off `ADOPT_MAIN` after recovery | forge | open |
