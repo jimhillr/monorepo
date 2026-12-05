@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T17:07:16.685923272Z",
+  "generated_at": "2026-12-05T17:11:56.792086081Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 12,
@@ -1034,7 +1034,7 @@
           "verdict": "at-risk",
           "reasons": [
             "first-session-judged has no judge results yet",
-            "home-page-live failed 3 of its last 7 cd runs"
+            "home-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1043,7 +1043,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed 3 of its last 7 cd runs",
+            "app-loads-live failed 2 of its last 7 cd runs",
             "demonstrations-judged has no judge results yet"
           ]
         },
@@ -1054,7 +1054,7 @@
           "verdict": "at-risk",
           "reasons": [
             "tracing-judged has no judge results yet",
-            "tracing-page-live failed 3 of its last 7 cd runs"
+            "tracing-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1063,7 +1063,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed 3 of its last 7 cd runs"
+            "capital-level-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1072,7 +1072,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed 3 of its last 7 cd runs",
+            "home-page-live-for-progress failed 2 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
         },
@@ -1082,7 +1082,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed 3 of its last 7 cd runs"
+            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1091,9 +1091,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed 3 of its last 7 cd runs",
-            "manifest-live failed 3 of its last 7 cd runs",
-            "no-zoom-live failed 3 of its last 7 cd runs"
+            "home-screen-icon-live failed 2 of its last 7 cd runs",
+            "manifest-live failed 2 of its last 7 cd runs",
+            "no-zoom-live failed 2 of its last 7 cd runs"
           ]
         },
         {
