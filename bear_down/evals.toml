@@ -252,4 +252,7 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "http"
 path = "/teams/KC.json"
-body_contains = "\"team\": \"KC\""
+# The CLI writes pretty JSON, but `dx bundle` minifies JSON assets, so the
+# live file has `"team":"KC"` with no space (28,099 bytes live; the
+# committed rooting.json shrinks from 42,239 to 30,280 bytes minified).
+body_contains = "\"team\":\"KC\""
