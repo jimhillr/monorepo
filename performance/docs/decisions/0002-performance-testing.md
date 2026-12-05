@@ -26,7 +26,7 @@ This record is about the tools and where they run.
 
 We run three Workers today (`jimhillr-pane`, `jimhillr-telemetry`,
 `jimhillr-tofu-state`, the last on D1), and decisions 0018, 0020, 0021 and
-0023 add a flags Worker, feedback endpoints, a shared product D1 and a
+operate decision 0002 add a flags Worker, feedback endpoints, a shared product D1 and a
 watchdog. So the gap that grows fastest is the backend.
 
 ### What a slow backend costs us here

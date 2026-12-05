@@ -1,8 +1,10 @@
-//! A week's plan page: the weekly theme, kitchen staples, shopping list and recipes by date.
+//! A week's plan page: the weekly theme (once curated), kitchen staples,
+//! shopping list and recipes by date.
 
 use chrono::Local;
+use cookbook_core::Plan as WeekPlan;
 use cookbook_core::calendar::format_recipe_day;
-use cookbook_core::shopping::ShoppingList;
+use cookbook_core::shopping::{ShoppingList, staples_on_hand};
 use dioxus::prelude::*;
 
 use crate::route::Route;
@@ -22,8 +24,9 @@ pub fn Plan(week: u32) -> Element {
     }
 
     let plan = get_week_plan(week);
-    let theme = plan.as_ref().and_then(|p| p.theme.as_deref());
-    let staples: &[String] = plan.as_ref().map_or(&[], |p| p.staples.as_slice());
+    // A generated placeholder theme is left off until a curator sets one.
+    let theme = plan.as_ref().and_then(WeekPlan::curated_theme);
+    let plan_staples: &[String] = plan.as_ref().map_or(&[], |p| p.staples.as_slice());
     let recipes: Vec<(u32, String, String)> = get_week_plan_days(week, Local::now().date_naive())
         .into_iter()
         .map(|(day, title, date)| {
@@ -32,6 +35,9 @@ pub fn Plan(week: u32) -> Element {
         })
         .collect();
     let shopping_list = get_week_shopping_list(week);
+    // One staples list: the amounts the recipes use, then anything else the
+    // plan assumes. The shopping list then holds only what to buy.
+    let staples = staples_on_hand(plan_staples, &shopping_list.staples);
 
     rsx! {
         div {
@@ -46,7 +52,7 @@ pub fn Plan(week: u32) -> Element {
                 }
             }
 
-            {render_plan_staples(staples)}
+            {render_plan_staples(&staples)}
             {render_shopping_list(&shopping_list)}
             {render_plan_recipes(&recipes)}
 
@@ -66,7 +72,7 @@ fn render_plan_staples(staples: &[String]) -> Element {
             h2 { "Kitchen Staples" }
             p {
                 class: "plan-staples-note",
-                "Assumed on hand for this week's recipes."
+                "Assumed on hand. Check you have enough for this week's recipes."
             }
             ul {
                 class: "staples-list",
@@ -87,7 +93,7 @@ fn render_shopping_list(shopping_list: &ShoppingList) -> Element {
             class: "plan-shopping-list",
             h2 { "Shopping List" }
 
-            if shopping_list.is_empty() {
+            if shopping_list.items.is_empty() {
                 p { "No ingredients needed for this week." }
             } else {
                 ul {
@@ -96,22 +102,6 @@ fn render_shopping_list(shopping_list: &ShoppingList) -> Element {
                         li {
                             class: "shopping-item",
                             "{line}"
-                        }
-                    }
-                }
-                if !shopping_list.staples.is_empty() {
-                    h3 { "Staples" }
-                    p {
-                        class: "shopping-staples-note",
-                        "You may already have these."
-                    }
-                    ul {
-                        class: "shopping-list shopping-staples",
-                        for line in shopping_list.staples.iter() {
-                            li {
-                                class: "shopping-item",
-                                "{line}"
-                            }
                         }
                     }
                 }

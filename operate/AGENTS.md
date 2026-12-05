@@ -26,3 +26,9 @@ Rules for agents working on incidents or in `operate/`. The root
   `Incident <date> <slug>`, linked from the record's follow-up table.
 - **Never put user data, request bodies or secrets in a record or a page.**
   The repository is public.
+- **Every deploy target is watched (operate decision 0002).** Monitoring,
+  alert rules and paging live in `operate/` and follow
+  [operate decision 0002](docs/decisions/0002-observability.md) as
+  amended by decision 0001 point 7. A new production site or Worker adds
+  its watchdog check in the same PR. The watchdog's `incident` forge
+  issues are pages, not work; work stays in issue files.

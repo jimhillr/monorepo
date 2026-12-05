@@ -18,7 +18,9 @@ mod new_issue;
 mod next_task;
 mod plans;
 mod pr_body;
+mod quality;
 mod retire;
+mod retire_approved;
 mod shell_scripts;
 mod sweep;
 mod tiers;
@@ -219,6 +221,26 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Which `[[retired]]` entries in standards/resources.toml are due for
+    /// deletion and pass every guard (not claimed on `main`, no production
+    /// deploy in 7 days, no open human task naming them). Reads the live
+    /// list the `all-retire-resources.yml` workflow writes, prints the run
+    /// summary and never deletes anything itself.
+    RetireApproved {
+        /// The live list as JSON: `pages_listed` and `pages` (name,
+        /// deployments).
+        #[arg(long)]
+        live: PathBuf,
+        /// The claims, `kind<TAB>name` per line, from `resources.sh claims`.
+        #[arg(long)]
+        claims: PathBuf,
+        /// Also write the plan as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+        /// Today's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<String>,
+    },
     /// Check every project's user guide, <project>/docs/user/README.md
     /// (DOC-005 to DOC-008, "User docs" in standards/docs/documentation.md),
     /// against the baseline in standards/user-docs.toml. Exits 1 on any
@@ -226,6 +248,41 @@ enum Command {
     UserDocs {
         /// Print JSON instead of text.
         #[arg(long)]
+        json: bool,
+    },
+    /// The code quality ratchet (QUAL-501): run clippy with the Rust strict
+    /// profile in standards/quality/ and the 800-line file check, and
+    /// compare the counts per lint with each project's docs/quality.toml.
+    /// --check exits 1 when a count rose; --update writes the baseline;
+    /// --report lists every project's totals and worst lints and files.
+    #[command(group(clap::ArgGroup::new("mode").required(true).args(["check", "update", "report"])))]
+    Quality {
+        /// Fail when any project's findings rose above its baseline.
+        #[arg(long)]
+        check: bool,
+        /// Write each project's baseline (refuses a rise).
+        #[arg(long)]
+        update: bool,
+        /// Print each project's totals, worst lints and worst files.
+        #[arg(long)]
+        report: bool,
+        /// Project folders (`cookbook`, `pane`). Comma separated or
+        /// repeated. Defaults to every top-level folder with Rust code.
+        #[arg(long, value_delimiter = ',')]
+        project: Vec<String>,
+        /// With --update, let a count rise: only for a toolchain or profile
+        /// change, said in the PR.
+        #[arg(long, requires = "update")]
+        accept_rise: bool,
+        /// With --update, the baseline's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long, requires = "update")]
+        date: Option<String>,
+        /// With --check, the branch the change merges into: a risen lint
+        /// lists only its findings in files changed since the merge base.
+        #[arg(long, requires = "check")]
+        base: Option<String>,
+        /// With --report, print every finding as JSON instead.
+        #[arg(long, requires = "report")]
         json: bool,
     },
     /// The weekly resource sweep: sort what `resources.sh sweep` listed as
@@ -760,6 +817,16 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::RetireApproved {
+            live,
+            claims,
+            json,
+            today,
+        } => {
+            let plan =
+                retire_approved::run(&root, &live, &claims, today.as_deref(), json.as_deref())?;
+            print!("{}", retire_approved::render(&plan));
+        }
         Command::UserDocs { json } => {
             let report = user_docs::check(&root)?;
             if json {
@@ -768,6 +835,37 @@ fn run() -> Result<ExitCode> {
                 print!("{}", user_docs::render(&report));
             }
             if !report.errors.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Quality {
+            check,
+            update,
+            report: _,
+            project,
+            accept_rise,
+            date,
+            base,
+            json,
+        } => {
+            if json {
+                let measured = quality::measure_all(&root, &project)?;
+                println!("{}", serde_json::to_string_pretty(&measured)?);
+                return Ok(ExitCode::SUCCESS);
+            }
+            let mode = match (check, update) {
+                (true, _) => quality::Mode::Check,
+                (_, true) => quality::Mode::Update,
+                _ => quality::Mode::Report,
+            };
+            let options = quality::Options {
+                projects: project,
+                mode,
+                accept_rise,
+                date,
+                base,
+            };
+            if !quality::run(&root, &options)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

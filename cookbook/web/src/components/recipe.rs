@@ -1,11 +1,13 @@
 //! A recipe page, by recipe day (1-365).
 
+use chrono::Local;
 use cookbook_core::RecipeReader;
 use cookbook_core::calendar::adjacent_recipe_days;
 use cookbook_data_md::embedded::EmbeddedRecipeStore;
 use dioxus::prelude::*;
 
 use crate::route::Route;
+use crate::schedule::recipe_day_in_plan;
 
 #[component]
 pub fn Recipe(day: u32) -> Element {
@@ -21,6 +23,9 @@ pub fn Recipe(day: u32) -> Element {
     } else {
         let store = EmbeddedRecipeStore::global();
         let (previous_day, next_day) = adjacent_recipe_days(day);
+        // The day and week the plan puts this recipe on, so a shared link
+        // says when it's for and leads to the week's shopping list.
+        let in_plan = recipe_day_in_plan(day, Local::now().date_naive());
 
         // Use get_by_id with legacy day-based ID format
         match store.get_by_id(&format!("day-{}", day)) {
@@ -29,6 +34,15 @@ pub fn Recipe(day: u32) -> Element {
                     div {
                         class: "recipe-container",
                         h1 { "{recipe.title}" }
+
+                        if let Some((week, date)) = in_plan {
+                            p {
+                                class: "recipe-when",
+                                time { datetime: "{date}", {date.format("%A %-d %B").to_string()} }
+                                " · "
+                                Link { to: Route::Plan { week }, "Week {week}'s plan and shopping list" }
+                            }
+                        }
 
                         if let Some(description) = &recipe.description {
                             p { class: "recipe-description", "{description}" }
@@ -73,10 +87,11 @@ pub fn Recipe(day: u32) -> Element {
                             }
                         }
 
-                        if !recipe.tags.is_empty() {
+                        if recipe.tags.iter().any(|tag| !tag.starts_with("day-")) {
                             div {
                                 class: "recipe-tags",
-                                for tag in &recipe.tags {
+                                // `day-N` is an internal ID, not a tag for readers.
+                                for tag in recipe.tags.iter().filter(|tag| !tag.starts_with("day-")) {
                                     span { class: "tag", "{tag}" }
                                 }
                             }

@@ -68,8 +68,8 @@ copy (QUAL-211, third copy).
    bear_down's `style.css` each have 15 raw `rem` font sizes and no
    `--ds-text` use (cookbook uses `--ds-text` on 21 lines; cahokia has no raw sizes). Issues:
    [check-raw-type-sizes](../../issues/check-raw-type-sizes.md),
-   [pane type-sizes-from-tokens](../../../pane/issues/type-sizes-from-tokens.md),
-   `bear_down/issues/type-sizes-from-tokens.md` (done).
+   `pane/issues/type-sizes-from-tokens.md` and
+   `bear_down/issues/type-sizes-from-tokens.md` (both done).
 4. **bear_down still inlines its CSS.** `app_css: Some(THEME_CSS.into())`
    and `style { {STYLE} }` in `web/src/main.rs:93-94`, so its CSP keeps
    `style-src 'unsafe-inline'`; it also has no `index.html` with

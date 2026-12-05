@@ -53,9 +53,11 @@ one this week's plan puts on today.
 There is no search yet, so to find a dish by name, look through a week's
 plan or step through the days.
 
-Each recipe shows its prep and cook times and how many it serves, then the
-**Ingredients** and numbered **Instructions**, and tags such as the meal and
-the cuisine at the end.
+Each recipe names the day its week's plan puts it on, with a link to that
+week's plan and shopping list, so a recipe someone shares with you leads to
+the rest of the week. Then it shows its prep and cook times and how many it
+serves, the **Ingredients** and numbered **Instructions**, and tags such as
+the meal and the cuisine at the end.
 
 ![A recipe on a phone: its times, servings and ingredients](phone-recipe.png)
 
@@ -64,9 +66,9 @@ the cuisine at the end.
 1. Press **Plans** (or **View Meal Plans** on the home page) to open this
    week's plan. Weeks run Monday to Sunday and are numbered the standard
    way, so a year has 52 or 53 of them.
-2. Each week's plan opens with its **Theme** and **Kitchen Staples** (items
-   the week assumes you already have on hand), followed by the **Shopping
-   List**.
+2. Each week's plan opens with its **Theme**, once the curators have chosen
+   one, and **Kitchen Staples** (items the week assumes you already have on
+   hand, with how much its recipes use), followed by the **Shopping List**.
 3. Under **Recipes This Week**, each of the seven recipes is listed with its
    date. Press one to open it.
 4. To plan ahead, open the sidebar: **Weekly Plans** lists this week and the
@@ -75,17 +77,18 @@ the cuisine at the end.
 
 ## How to use the shopping list on a phone
 
-Each week's plan starts with its theme and kitchen staples, followed by the
-shopping list.
+Each week's plan starts with its kitchen staples, followed by the shopping
+list.
 
 1. Open the week's plan on your phone (press ☰, then **Plans**, or a week
    under **Weekly Plans**).
-2. **Shopping List** lists every ingredient for the week's seven recipes
+2. **Kitchen Staples** lists what you may already have in the kitchen,
+   such as oils, salt and pepper, and garlic, with how much the week's
+   recipes use in all. Check your cupboard before you shop.
+3. **Shopping List** lists everything else the week's seven recipes need,
    once, with the amounts added up. An ingredient measured two ways has
    both on its line, such as "1 cup + 2 tablespoons butter", and "(and more
    to taste)" means a recipe adds some without a measure.
-3. **Staples** lists what you may already have in the kitchen, such as oils,
-   salt and pepper, and garlic. Check your cupboard before buying them.
 
 The boxes beside each item are only a guide for your eye: pressing one
 doesn't tick it, and the site doesn't remember what you've bought. To keep
