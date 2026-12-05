@@ -1,0 +1,59 @@
+# forge merger (README.md). Free plan only: no usage_model, no [limits]
+# (standards/docs/free-tiers.md, FT-005).
+
+name = "jimhillr-forge-merger"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+[triggers]
+# The merger every 2 minutes; the gate coordinator (dry run) every minute,
+# reading GitLab on even minutes and GitHub on odd ones. Each run gets its
+# own 50 subrequests.
+crons = ["*/2 * * * *", "* * * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+GITLAB_API = "https://gitlab.com/api/v4"
+PROJECT_ID = "89598212"
+# The project's root namespace, a person: holds every review role (reviewers.toml).
+PROJECT_OWNER = "jim.hill.r"
+# GitHub reads (src/github_glue.rs), read only, as the jimhillr-gate App
+# with the secret GITHUB_GATE_APP_KEY. It never merges through GitHub's API.
+GITHUB_API = "https://api.github.com"
+GITHUB_REPO = "jimhillr/monorepo"
+# The jimhillr-gate App, used only to read: green GitHub Actions on an MR's
+# commit count as its GitLab checks (interim), and the coordinator reads PRs.
+# Empty turns GitHub reads off.
+GITHUB_CI_APP_ID = "5981137"
+# GitLab's project path, pinned in a GitLab gate job's OIDC token (src/oidc.rs).
+GITLAB_PROJECT_PATH = "jim.hill.r/monorepo"
+# Phase 3 switch: "1" hands leases to the gate job, stops this Worker's own
+# GitLab merges, rebases and GitHub bridge, and closes landed PRs and MRs.
+# Anything else is the dry run. Flip it only in the cutover MR.
+COORD_LIVE = "1"
+# Forge decision 0007: "1" (with COORD_LIVE) makes the coordinator land each
+# lease itself, pushing the commit to both forges over git's HTTP protocol
+# (src/land_glue.rs), instead of handing it to a gate job on CI.
+COORD_PUSH = "1"
+# "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
+DRY_RUN = "0"
+
+# Secret MERGE_TOKEN, set by Jim only in the dashboard (Worker > Settings >
+# Variables and Secrets, type Secret): GitLab project access token
+# forge-gate-merge, role Maintainer, scope api. Deploys keep it.
+# Runbook: forge/docs/runbooks/forge-merger-token.md.
+
+# The gate coordinator (src/coord.rs): one SQLite-backed Durable Object,
+# free on Workers Free.
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "Coordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coordinator"]

@@ -1,6 +1,6 @@
 ---
 added: 2026-11-28
-unblocks: recovering any account after a lost phone or a lockout (decision 0030)
+unblocks: recovering any account after a lost phone or a lockout (reliability decision 0003)
 runbook: standards/docs/runbooks/account-recovery-codes.md
 ---
 

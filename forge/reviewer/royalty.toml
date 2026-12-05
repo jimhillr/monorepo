@@ -1,0 +1,3 @@
+[project]
+name = "reviewer"
+description = "Webhook-driven GitHub App 3 reviewer Worker (jimhillr-reviewer-app): auto-approves eligible product-plane and green patch/minor Dependabot PRs under forge decision 0008."

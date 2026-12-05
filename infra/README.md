@@ -26,8 +26,8 @@ How it works:
 
 | Stack | Manages | Credentials |
 | --- | --- | --- |
-| `auth0` | The cookbook and cahokia Auth0 applications: callback, web origin and logout URLs for production, Pages previews (`https://*.<pages project>.pages.dev`) and localhost, and the Single Page Application type | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` from the environment |
-| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, beacon auto-installed); wrangler still creates and deploys the Pages projects | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
+| `auth0` | The cookbook and cahokia Auth0 applications (callback, web origin and logout URLs for production, Pages previews `https://*.<pages project>.pages.dev` and localhost, Single Page Application type), plus each management app's API (`auth0_resource_server`), permission (`auth0_resource_server_scope`), manager role (`auth0_role`, `auth0_role_permission`) and the Post-Login Action (`auth0_action`, `auth0_trigger_action`) requiring MFA for manager roles (decision 0018, item 6) | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` from the environment |
+| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, not auto-installed: Cloudflare allows that only on proxied zone hostnames, so each app adds the beacon script with its site token); wrangler still creates and deploys the Pages projects | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
 | `github` | This repository (imported, with every setting written out), secret scanning and push protection, Dependabot alerts and security updates, and a `CI` ruleset that requires `CI result` from GitHub Actions on `main`. Never the `Default` ruleset (provider 6.13.0 can't express its unattributed-changes rule, so an update would drop it), any bypass list or the `infra-credentials` environment | `GITHUB_TOKEN` from the environment: a token minted per run from the read-only infra GitHub App for plans, and from the infra GitHub App for applies |
 
 Every resource that already exists is brought in with an `import` block, and
@@ -57,8 +57,8 @@ uses a type that isn't listed. The guards are tested on fixture plans in
 
 The guard also lists every **credential change** in the plan, without
 failing it: a create or update of an Auth0 client grant, resource server,
-connection or role, a new Auth0 client, an `auth0_client` change to
-anything but its names and URLs, a Cloudflare API token or Access
+connection, role, action or trigger binding, a new Auth0 client, an
+`auth0_client` change to anything but its names and URLs, a Cloudflare API token or Access
 resource, or anything in the `github` stack. `--report report.json` writes
 `{"credential_change": true, "changes": [...]}` for the workflows: a stack
 with a credential change applies only in the `infra-credentials` GitHub

@@ -44,7 +44,6 @@ row here before a project's first `docs/requirements.md`.
 | --- | --- |
 | athenaeum | `ATHN` |
 | auth_sdk | `AUTH` |
-| backups | `BACK` |
 | bear_down | `BEAR` |
 | blueeel | `BEEL` |
 | bogan | `BOGN` |
@@ -60,6 +59,7 @@ row here before a project's first `docs/requirements.md`.
 | pane | `PANE` |
 | profiles | `PROF` |
 | psy_ents | `PSYE` |
+| reliability | `RELY` |
 | royalty | `ROYL` |
 | sparkhill | `SPRK` |
 | standards | `STND` |

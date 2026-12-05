@@ -1,3 +1,0 @@
-# backups: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-11-28"
-summary = "Docs and issue files only so far; nothing deployed. $0 a month. Phase 1 adds a nightly GitHub Actions job (about 2 minutes, free on a public repo) and 90-day artifacts (decision 0030)."

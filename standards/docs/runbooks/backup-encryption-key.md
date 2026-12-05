@@ -10,7 +10,7 @@
 The nightly backup job encrypts every D1 export with
 [age](https://age-encryption.org) before uploading it, because the repo is
 public and so are its workflow artifacts
-([decision 0030](../decisions/0030-backups-and-disaster-recovery.md),
+([decision 0030](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md),
 part 3). The public key encrypts; only the private key decrypts. Without
 it, backups phase 1 can't start.
 
@@ -37,7 +37,7 @@ pipes every secret it makes straight into GitHub, where no one sees it.
    into a new password manager entry named "jimhillr backup key", and
    print or write it on the same sheet as your recovery codes.
 3. Send the **public key** (`age1...`, safe to share) to any thread and
-   ask it to commit it as `backups/keys/backups.age.pub`.
+   ask it to commit it as `reliability/keys/backups.age.pub`.
 4. github.com/jimhillr/monorepo > Settings > Environments > `backups` >
    Add environment secret: name `BACKUP_AGE_KEY`, value the
    `AGE-SECRET-KEY-` line.

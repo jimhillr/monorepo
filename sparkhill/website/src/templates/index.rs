@@ -8,7 +8,38 @@ pub(crate) const CONTACT_URL: &str =
     "https://nextdoor.com/pages/private-reading-tutor-oceanside-ca/";
 
 fn index_page<G: Html>(cx: Scope) -> View<G> {
+    #[cfg(client)]
+    on_mount(cx, scroll_to_url_section);
     page(cx, t!(cx, "tagline"), link!(cx, ""))
+}
+
+/// Scrolls to the section the URL's `#id` names, if the browser hasn't.
+///
+/// Perseus 0.4.2 doesn't hydrate the exported page: it builds the page's
+/// view before it enters its hydration context, so the client renders new
+/// nodes and replaces every exported one. The browser scrolls to a `#id` on
+/// the exported node, and when the Wasm replaced the page before that
+/// scroll began (a fast load, or a section link clicked just then) the
+/// node was gone and the browser never scrolled. This runs once the new
+/// page is in, and leaves alone a page that is already scrolled, so it
+/// never moves a visitor who has scrolled since.
+#[cfg(client)]
+fn scroll_to_url_section() {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    if window.scroll_y().unwrap_or(0.0) > 0.0 {
+        return;
+    }
+    let Ok(hash) = window.location().hash() else {
+        return;
+    };
+    let Some(id) = hash.strip_prefix('#').filter(|id| !id.is_empty()) else {
+        return;
+    };
+    if let Some(section) = window.document().and_then(|doc| doc.get_element_by_id(id)) {
+        section.scroll_into_view();
+    }
 }
 
 /// A link to one of the page's sections, from `home`, the page's own URL
@@ -59,7 +90,7 @@ fn page<G: Html>(cx: Scope, tagline: String, home: String) -> View<G> {
             div(class="w-full bg-white pt-10") {
                 div(class="container max-w-screen-2xl flex flex-wrap justify-around items-center") {
                     h1(class="text-7xl text-sky-700 text-center font-medium lg:w-1/2") { (tagline) }
-                    img(src=".perseus/static/images/reading.382e285b.svg", alt="Person reading", class="lg:w-1/2")
+                    img(src=".perseus/static/images/reading.382e285b.svg", alt="Person reading", width="649", height="600", class="lg:w-1/2")
                 }
             }
             div(class="w-full bg-white pt-10") {
@@ -81,7 +112,7 @@ fn page<G: Html>(cx: Scope, tagline: String, home: String) -> View<G> {
             div(class="w-full bg-white pt-10") {
                 div(class="container max-w-screen-2xl flex flex-wrap justify-around items-center prose prose-stone") {
                     div(class="p-4 xl:w-1/4") {
-                        img(src=".perseus/static/images/Classroom.e9004107.jpg", alt="Classroom")
+                        img(src=".perseus/static/images/Classroom.e9004107.jpg", alt="Classroom", width="300", height="300")
                     }
                     div(class="xl:w-3/4") {
                         h2(id="who-we-are", class="section-heading text-sky-700") { "Who we are" }
@@ -178,10 +209,37 @@ fn head(cx: Scope) -> View<SsrNode> {
         meta(property="og:description", content=DESCRIPTION)
         meta(property="og:url", content=url)
         meta(property="og:image", content=image)
-        link(rel = "icon", type = "image/x-icon", href = ".perseus/static/favicon.ico")
-        link(rel = "stylesheet", href = ".perseus/static/css/reset.css")
-        link(rel = "stylesheet", href = ".perseus/static/css/theme.css")
-        link(rel = "stylesheet", href = ".perseus/static/css/index.css")
+    }
+}
+
+/// The HTML shell every page is exported into, with the icon and the
+/// stylesheets in its `<head>`.
+///
+/// They live here, not in `head` above, because Perseus swaps a page's own
+/// head for a fresh copy whenever it draws the page again (on load, and
+/// when a section link changes the address). Stylesheets in that head were
+/// removed and loaded again each time, so the page went unstyled for a
+/// moment, came out shorter, and a section link scrolled short of its
+/// section. The shell's head is never swapped.
+pub fn shell(cx: Scope) -> View<SsrNode> {
+    view! { cx,
+        html {
+            head {
+                meta(charset = "UTF-8")
+                meta(name = "viewport", content = "width=device-width, initial-scale=1.0")
+                link(rel = "icon", type = "image/x-icon", href = ".perseus/static/favicon.ico")
+                // The page's font, fetched at once rather than once theme.css
+                // asks for it, so the text rarely reflows after the page has
+                // scrolled to a section.
+                link(rel = "preload", href = ".perseus/static/fonts/Niramit-Regular.ttf", as = "font", type = "font/ttf", crossorigin = "")
+                link(rel = "stylesheet", href = ".perseus/static/css/reset.css")
+                link(rel = "stylesheet", href = ".perseus/static/css/theme.css")
+                link(rel = "stylesheet", href = ".perseus/static/css/index.css")
+            }
+            body {
+                div(id = "root")
+            }
+        }
     }
 }
 
@@ -191,7 +249,7 @@ pub fn get_template<G: Html>() -> Template<G> {
 
 #[cfg(test)]
 mod tests {
-    use super::{head, page, CONTACT_URL, SITE_URL};
+    use super::{head, page, shell, CONTACT_URL, SITE_URL};
     use std::collections::HashSet;
     use std::path::Path;
 
@@ -278,6 +336,28 @@ mod tests {
             .strip_prefix(&format!("{SITE_URL}/.perseus/static/"))
             .unwrap_or_else(|| panic!("{image} isn't an absolute static URL"));
         assert!(Path::new("static").join(file).exists(), "{image} missing");
+    }
+
+    #[test]
+    fn the_shell_loads_the_icon_and_stylesheets() {
+        let html = sycamore::render_to_string(shell);
+        for href in [
+            "favicon.ico",
+            "css/reset.css",
+            "css/theme.css",
+            "css/index.css",
+        ] {
+            let href = format!("href=\".perseus/static/{href}\"");
+            assert!(html.contains(&href), "no {href} in {html}");
+        }
+        assert!(html.contains("id=\"root\""), "{html}");
+    }
+
+    #[test]
+    fn the_page_head_loads_no_stylesheets() {
+        // Perseus swaps the page's head on every redraw; see `shell`.
+        let html = sycamore::render_to_string(head);
+        assert!(!html.contains("<link"), "{html}");
     }
 
     #[test]
@@ -371,6 +451,12 @@ mod tests {
         assert_eq!(images.len(), 2);
         for img in images {
             assert!(img.contains(" alt=\""), "{img} has no alt text");
+            // Its size, so the page keeps its layout while the image loads
+            // and a section link doesn't land short of its section.
+            assert!(
+                img.contains(" width=\"") && img.contains(" height=\""),
+                "{img} has no size"
+            );
         }
         for src in attr_values(&html, "src") {
             let file = src

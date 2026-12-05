@@ -16,6 +16,7 @@ base = 1.125
 # the system sans stack is used.
 heading = "'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
 body = "'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
+display = "'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
 
 [accessible.tokens]
 leading-body = "1.6"
@@ -29,3 +30,8 @@ motion-slow = "0ms"
 shadow-1 = "none"
 shadow-2 = "none"
 shadow-3 = "none"
+# No translucency or springy overshoot: solid bars, plain easing.
+blur-glass = "0px"
+ease-spring = "linear"
+# Display type keeps normal tracking for legibility.
+tracking-display = "0"

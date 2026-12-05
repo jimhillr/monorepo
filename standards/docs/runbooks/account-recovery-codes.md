@@ -7,7 +7,7 @@
 
 ## What it's for
 
-Every backup in [decision 0030](../decisions/0030-backups-and-disaster-recovery.md)
+Every backup in [decision 0030](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md)
 sits inside an account. If a phone is lost or a sign-in is locked, these
 codes are how you get the account back. Without them, losing the GitHub
 account loses the repo's home, and losing Cloudflare loses the backups and
