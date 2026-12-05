@@ -110,6 +110,11 @@ impl Coordinator {
         st.push_self = live(&self.env) && push_self(&self.env);
         let now = now_ms();
         let mut notes: Vec<String> = vec![];
+        // Break-glass (forge merger README): a reviewed deploy names the one
+        // hand-written main to adopt.
+        if let Ok(a) = self.env.var("ADOPT_MAIN") {
+            notes.extend(st.adopt(&a.to_string()));
+        }
         let mut out = json!({});
         let v = body.unwrap_or(Value::Null);
         // A failed landing waits for the cron to retry, so a forge that
