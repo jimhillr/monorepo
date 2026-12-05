@@ -106,7 +106,7 @@ button, and who is signed in picks what it does:
   SPRK-006 holds. The production builds of strict products can leave the
   module out entirely and rely on the browser extension (Phase 8).
 - **Staff sign-in** is split by who signs in
-  ([decision 0024](../decisions/0024-internal-sign-in.md)). App managers use
+  ([pane decision 0001](../../../pane/docs/decisions/0001-internal-sign-in.md)). App managers use
   the product's Auth0 sign-in, as the management apps do (decision 0018),
   so one product's managers can't send as another's. Product owners and
   engineers are internal: they sign in through pane's Cloudflare Access

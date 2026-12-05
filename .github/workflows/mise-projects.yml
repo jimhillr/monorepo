@@ -260,6 +260,37 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "deployed=true" >> "$GITHUB_OUTPUT"
 
+      # The live app says what it runs (deploy/AGENTS.md): its
+      # /version.json must name this commit within two minutes of the
+      # deploy. An app behind Cloudflare Access (pane) answers with a
+      # sign-in redirect, so it is only noted.
+      - name: Check live version.json
+        if: ${{ !cancelled() && steps.deploy.outputs.deployed == 'true' }}
+        env:
+          DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
+        shell: python3 {0}
+        run: |
+          import json, os, subprocess, time, urllib.request
+          url = os.environ["DEPLOY_URL"].rstrip("/") + "/version.json"
+          want = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          got = ""
+          for attempt in range(12):
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "jimhillr-deploy", "Cache-Control": "no-cache"})
+                  with urllib.request.urlopen(req, timeout=15) as r:
+                      if "cloudflareaccess.com" in r.url:
+                          print(f"::notice::{url} is behind Cloudflare Access, so its version can't be checked here")
+                          raise SystemExit(0)
+                      got = json.loads(r.read()).get("commit", "")
+              except (OSError, ValueError) as e:
+                  got = f"unreadable ({e})"
+              if got == want:
+                  print(f"{url} names {want}")
+                  raise SystemExit(0)
+              time.sleep(10)
+          print(f"::error::{url} names {got!r}, not the deployed commit {want}")
+          raise SystemExit(1)
+
       # Stage cd: right after a deploy, run the project's `@smoke`
       # Playwright tests against the live site (`evals.sh smoke`;
       # nothing when it sets no SMOKE_DIR), check the live site (the `http`

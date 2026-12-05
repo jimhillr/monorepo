@@ -8,6 +8,20 @@
 
 pub mod backend;
 
+/// The body of `GET /version.json`: what is deployed, for agents debugging
+/// the live Worker (`deploy/AGENTS.md`). `var` reads the `DEPLOY_*` vars that
+/// `mise run deploy` passes to `wrangler deploy`; a missing one is empty.
+pub fn version_json(var: impl Fn(&str) -> Option<String>) -> String {
+    let field = |name: &str| serde_json::Value::String(var(name).unwrap_or_default());
+    serde_json::json!({
+        "project": field("DEPLOY_PROJECT"),
+        "commit": field("DEPLOY_COMMIT"),
+        "deployed_at": field("DEPLOY_TIME"),
+        "run": field("DEPLOY_RUN"),
+    })
+    .to_string()
+}
+
 #[cfg(target_arch = "wasm32")]
 mod worker_entry {
     use crate::backend::{self, KEEP_VERSIONS, Passwords, StoreError};
@@ -132,6 +146,15 @@ mod worker_entry {
         // GET, so read the raw one.
         let method = req.inner().method();
         let url = req.url()?;
+        // What is deployed, without a password: it names only a public
+        // commit (deploy/AGENTS.md).
+        if method == "GET" && url.path() == "/version.json" {
+            let body = crate::version_json(|name| env.var(name).ok().map(|v| v.to_string()));
+            let mut out = Response::ok(body)?;
+            out.headers_mut().set("Content-Type", "application/json")?;
+            out.headers_mut().set("Cache-Control", "no-store")?;
+            return Ok(out);
+        }
         let authorization = req.headers().get("Authorization")?;
         let body = req.bytes().await?;
         let read = secret(&env, "TOFU_STATE_READ_PASSWORD");
@@ -169,5 +192,16 @@ mod worker_entry {
         out.headers_mut().set("Content-Type", content_type)?;
         out.headers_mut().set("Cache-Control", "no-store")?;
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn version_json_reports_the_deploy_vars() {
+        let body = super::version_json(|name| (name == "DEPLOY_COMMIT").then(|| "abc123".into()));
+        let value: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        assert_eq!(value["commit"], "abc123");
+        assert_eq!(value["deployed_at"], "");
     }
 }

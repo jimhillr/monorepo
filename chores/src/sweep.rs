@@ -18,6 +18,16 @@
 //! | `temporary` | A branch of a closed PR, or a cache of a closed PR or a deleted branch (phase 2 deletes them) | no |
 //! | `no-pr` | A branch with no PR, last changed more than 14 days ago: the digest asks Jim | no |
 //! | `orphan` | Anything else live | yes |
+//!
+//! It then adds the infra-as-code findings ("Part 6" of the plan), one list beside
+//! the rows:
+//!
+//! | Finding | Meaning | Fails the sweep |
+//! | --- | --- | --- |
+//! | `unmanaged` | A claimed or kept resource no `wrangler.toml` or infra stack defines | only for a kind in `[iac] managed` |
+//! | `drift` | A stack's newest Infra Drift run failed: its live settings differ from infra-as-code | only when the stack holds a kind in `[iac] managed` |
+//! | `drift-unchecked` | A stack's newest Infra Drift run was cancelled or timed out | no |
+//! | `exempt-overdue` | An `[[iac.exempt]]` entry past its `review` date | no |
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -42,6 +52,23 @@ pub struct Live {
     pub unlisted: Vec<Unlisted>,
     #[serde(default)]
     pub resources: Vec<LiveResource>,
+    /// Each stack's result in the newest finished Infra Drift run.
+    #[serde(default)]
+    pub drift: Vec<Drift>,
+}
+
+/// One stack's job in the Infra Drift workflow (decision 0007).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Drift {
+    pub stack: String,
+    /// The job's conclusion: `success`, `failure`, `cancelled`, ...
+    #[serde(default)]
+    pub conclusion: String,
+    #[serde(default)]
+    pub url: String,
+    /// When the job finished, YYYY-MM-DD.
+    #[serde(default)]
+    pub date: String,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -72,6 +99,28 @@ struct Entries {
     keep: Vec<Entry>,
     #[serde(default)]
     retired: Vec<Entry>,
+    #[serde(default)]
+    iac: Iac,
+}
+
+/// The `[iac]` table: kinds whose resources must be defined in infra-as-code, and
+/// kinds exempt from it with a reason.
+#[derive(Debug, Default, Deserialize)]
+struct Iac {
+    #[serde(default)]
+    managed: Vec<String>,
+    #[serde(default)]
+    exempt: Vec<Exempt>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct Exempt {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    why: String,
+    #[serde(default)]
+    review: String,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -98,6 +147,7 @@ pub struct Claims {
     pub hosts: BTreeSet<String>,
     keep: Vec<Entry>,
     retired: Vec<Entry>,
+    iac: Iac,
 }
 
 /// One row of the report.
@@ -115,12 +165,36 @@ pub struct Report {
     pub today: String,
     pub rows: Vec<Row>,
     pub unlisted: Vec<Unlisted>,
+    /// Unmanaged, drift and exemption findings.
+    pub iac: Vec<IacFinding>,
+}
+
+/// One infra-as-code finding. `name` is the resource, or the stack for drift, or
+/// empty for a kind-wide finding.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct IacFinding {
+    pub kind: String,
+    pub name: String,
+    pub finding: &'static str,
+    /// `error` fails the sweep, `warning` only reports.
+    pub level: &'static str,
+    pub note: String,
 }
 
 impl Report {
     /// Rows that fail the sweep: orphans, overdue keeps and failed deletions.
     pub fn failures(&self) -> impl Iterator<Item = &Row> {
         self.rows.iter().filter(|r| fails(r.status))
+    }
+
+    /// Infra-as-code findings that fail the sweep: those of a kind in `[iac] managed`.
+    pub fn iac_errors(&self) -> impl Iterator<Item = &IacFinding> {
+        self.iac.iter().filter(|f| f.level == "error")
+    }
+
+    /// Whether the sweep fails.
+    pub fn failed(&self) -> bool {
+        self.failures().next().is_some() || self.iac_errors().next().is_some()
     }
 }
 
@@ -161,6 +235,7 @@ pub fn load_claims(root: &Path, claims_tsv: &str) -> Result<Claims> {
         hosts,
         keep: entries.keep,
         retired: entries.retired,
+        iac: entries.iac,
     })
 }
 
@@ -213,6 +288,8 @@ pub fn sweep(live: &Live, claims: &Claims, today: &str) -> Report {
         .iter()
         .map(|r| classify(r, claims, today))
         .collect();
+    // Before sorting, while rows[i] is live.resources[i].
+    let iac = iac_findings(live, claims, &rows, today);
     let seen: BTreeSet<(&str, &str)> = live
         .resources
         .iter()
@@ -243,7 +320,129 @@ pub fn sweep(live: &Live, claims: &Claims, today: &str) -> Report {
         today: today.to_string(),
         rows,
         unlisted: live.unlisted.clone(),
+        iac,
     }
+}
+
+/// The kinds each infra stack (`infra/out/<stack>`) can hold, so drift in a
+/// stack is an error once one of them is managed.
+pub const STACK_KINDS: [(&str, &[&str]); 3] = [
+    (
+        "cloudflare",
+        &["pages", "worker", "d1", "kv", "queue", "cron", "dns"],
+    ),
+    ("auth0", &["auth0-url"]),
+    // Repo settings, which the sweep doesn't list as kinds yet.
+    ("github", &[]),
+];
+
+fn level(managed: bool) -> &'static str {
+    if managed { "error" } else { "warning" }
+}
+
+/// Unmanaged findings for every wanted resource no infra-as-code defines, drift
+/// findings from the Infra Drift run, and overdue exemptions.
+fn iac_findings(live: &Live, claims: &Claims, rows: &[Row], today: &str) -> Vec<IacFinding> {
+    let managed = |kind: &str| claims.iac.managed.iter().any(|k| k == kind);
+    let exempt = |kind: &str| claims.iac.exempt.iter().any(|e| e.kind == kind);
+    let mut out = Vec::new();
+    for (r, row) in live.resources.iter().zip(rows) {
+        if !matches!(row.status, "claimed" | "kept") || exempt(&r.kind) || defined_in_iac(r, claims)
+        {
+            continue;
+        }
+        let by = if row.status == "kept" {
+            "a [[keep]] entry".to_string()
+        } else if row.note.is_empty() {
+            "a file".to_string()
+        } else {
+            row.note.clone()
+        };
+        out.push(IacFinding {
+            kind: r.kind.clone(),
+            name: r.name.clone(),
+            finding: "unmanaged",
+            level: level(managed(&r.kind)),
+            note: format!(
+                "wanted ({by}) but no wrangler.toml or infra stack defines it: onboard it to infra"
+            ),
+        });
+    }
+    for d in &live.drift {
+        let stack_managed = STACK_KINDS
+            .iter()
+            .find(|(s, _)| *s == d.stack)
+            .is_some_and(|(_, kinds)| kinds.iter().any(|k| managed(k)));
+        let when = if d.date.is_empty() {
+            String::new()
+        } else {
+            format!(" on {}", d.date)
+        };
+        let (finding, lvl, what) = match d.conclusion.as_str() {
+            "success" | "skipped" => continue,
+            "failure" => (
+                "drift",
+                level(stack_managed),
+                "live settings differ from IaC",
+            ),
+            _ => (
+                "drift-unchecked",
+                "warning",
+                "the drift check didn't finish",
+            ),
+        };
+        out.push(IacFinding {
+            kind: "stack".into(),
+            name: d.stack.clone(),
+            finding,
+            level: lvl,
+            note: format!("Infra Drift{when} ({}): {what} {}", d.conclusion, d.url)
+                .trim_end()
+                .to_string(),
+        });
+    }
+    for e in &claims.iac.exempt {
+        if !e.review.is_empty() && e.review.as_str() < today {
+            out.push(IacFinding {
+                kind: e.kind.clone(),
+                name: String::new(),
+                finding: "exempt-overdue",
+                level: "warning",
+                note: format!(
+                    "exempt from IaC until review {} ({}): look again and move the date, or onboard it",
+                    e.review, e.why
+                ),
+            });
+        }
+    }
+    out.sort_by(|a, b| {
+        (a.level != "error", a.kind.as_str(), a.name.as_str()).cmp(&(
+            b.level != "error",
+            b.kind.as_str(),
+            b.name.as_str(),
+        ))
+    });
+    out
+}
+
+/// Whether a `wrangler.toml` or an infra stack defines it: a claim from
+/// `resources.sh claims` of any kind but a release tag, which a mise.toml
+/// names and a workflow makes.
+fn defined_in_iac(r: &LiveResource, claims: &Claims) -> bool {
+    r.kind != "release" && in_claims(r, claims)
+}
+
+fn in_claims(r: &LiveResource, claims: &Claims) -> bool {
+    if claims.claimed.contains(&(r.kind.clone(), r.name.clone())) {
+        return true;
+    }
+    // wrangler names a KV namespace `<worker>-<binding>`; the claim is
+    // `<worker>/<binding>`.
+    r.kind == "kv"
+        && claims
+            .claimed
+            .iter()
+            .any(|(k, n)| k == "kv" && n.replace('/', "-") == r.name)
 }
 
 /// The kinds `resources.sh sweep` lists. A retired entry of any other kind
@@ -352,7 +551,7 @@ fn classify(r: &LiveResource, claims: &Claims, today: &str) -> Row {
 }
 
 fn claimed_by(r: &LiveResource, claims: &Claims) -> Option<String> {
-    if claims.claimed.contains(&(r.kind.clone(), r.name.clone())) {
+    if in_claims(r, claims) {
         return Some(String::new());
     }
     match r.kind.as_str() {
@@ -362,13 +561,6 @@ fn claimed_by(r: &LiveResource, claims: &Claims) -> Option<String> {
         "dns" if claims.hosts.contains(&r.name.to_lowercase()) => {
             Some("a threat.toml surface url".to_string())
         }
-        // wrangler names a KV namespace `<worker>-<binding>`; the claim is
-        // `<worker>/<binding>`.
-        "kv" => claims
-            .claimed
-            .iter()
-            .any(|(k, n)| k == "kv" && n.replace('/', "-") == r.name)
-            .then(String::new),
         _ => None,
     }
 }
@@ -396,18 +588,54 @@ fn days(date: &str) -> Option<i64> {
     Some(era * 146_097 + doe - 719_468)
 }
 
+fn iac_line(f: &IacFinding) -> String {
+    if f.name.is_empty() {
+        format!("{}: {}", f.kind, f.note)
+    } else {
+        format!("{} `{}`: {}", f.kind, f.name, f.note)
+    }
+}
+
+/// The infra-as-code warnings, counted by finding and kind, so a long gap
+/// stays short.
+fn render_iac(out: &mut String, report: &Report) {
+    let warnings: Vec<&IacFinding> = report.iac.iter().filter(|f| f.level != "error").collect();
+    if warnings.is_empty() {
+        return;
+    }
+    let mut counts: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+    for f in &warnings {
+        *counts.entry((f.finding, f.kind.as_str())).or_default() += 1;
+    }
+    let summary: Vec<String> = counts
+        .iter()
+        .map(|((finding, kind), n)| format!("{n} {finding} {kind}"))
+        .collect();
+    let _ = writeln!(
+        out,
+        "### Infrastructure as code\n\n{} warning(s), not failures until the kind is in `[iac] managed`: {}.\n",
+        warnings.len(),
+        summary.join(", ")
+    );
+    for f in &warnings {
+        let _ = writeln!(out, "- warning: {} {}", f.finding, iac_line(f));
+    }
+    out.push('\n');
+}
+
 /// The report as Markdown, for the run summary: failures first, then a
 /// count per status and the full table.
 pub fn render(report: &Report) -> String {
     let mut out = String::from("## Resource sweep\n\n");
     let failures: Vec<&Row> = report.failures().collect();
-    if failures.is_empty() {
-        out.push_str("No orphans, overdue keeps or failed deletions.\n\n");
+    let iac_errors: Vec<&IacFinding> = report.iac_errors().collect();
+    if failures.is_empty() && iac_errors.is_empty() {
+        out.push_str("No orphans, overdue keeps, failed deletions or IaC errors.\n\n");
     } else {
         let _ = writeln!(
             out,
             "{} finding(s) to act on (standards/docs/resources.md):\n",
-            failures.len()
+            failures.len() + iac_errors.len()
         );
         for r in &failures {
             let _ = writeln!(
@@ -415,6 +643,9 @@ pub fn render(report: &Report) -> String {
                 "- **{}** {} `{}`: {}",
                 r.status, r.kind, r.name, r.note
             );
+        }
+        for f in &iac_errors {
+            let _ = writeln!(out, "- **{}** {}", f.finding, iac_line(f));
         }
         out.push('\n');
     }
@@ -429,6 +660,7 @@ pub fn render(report: &Report) -> String {
         *counts.entry(r.status).or_default() += 1;
     }
     let summary: Vec<String> = counts.iter().map(|(s, n)| format!("{n} {s}")).collect();
+    render_iac(&mut out, report);
     if summary.is_empty() {
         out.push_str("Nothing listed.\n");
         return out;
@@ -476,7 +708,154 @@ mod tests {
             hosts: hosts.iter().map(|h| (*h).to_string()).collect(),
             keep: e.keep,
             retired: e.retired,
+            iac: e.iac,
         }
+    }
+
+    fn finding<'a>(report: &'a Report, kind: &str, name: &str) -> Option<&'a IacFinding> {
+        report.iac.iter().find(|f| f.kind == kind && f.name == name)
+    }
+
+    const IAC: &str = r#"
+[iac]
+managed = ["worker"]
+
+[[iac.exempt]]
+kind = "branch"
+why = "Made by git, rebuilt from it."
+review = "2027-05-26"
+
+[[iac.exempt]]
+kind = "cache"
+why = "Made by Actions."
+review = "2026-11-01"
+
+[[keep]]
+kind = "worker"
+name = "hand-made"
+why = "Jim's"
+review = "2027-01-01"
+
+[[keep]]
+kind = "pages"
+name = "landing"
+why = "Jim's"
+review = "2027-01-01"
+"#;
+
+    #[test]
+    fn wanted_resources_no_iac_defines_are_unmanaged() {
+        let live = Live {
+            resources: vec![
+                live("pages", "jimhillr-cookbook"),
+                live("pages", "landing"),
+                live("worker", "hand-made"),
+                live("kv", "jimhillr-pane-FLAGS"),
+                live("dns", "cook.example.com"),
+                live("release", "game-nightly"),
+                LiveResource {
+                    pr: Some("open".into()),
+                    ..live("branch", "claude/open")
+                },
+                live("pages", "stray"),
+            ],
+            ..Live::default()
+        };
+        let c = claims(
+            "pages\tjimhillr-cookbook\nkv\tjimhillr-pane/FLAGS\nrelease\tgame-nightly\n",
+            IAC,
+            &["cook.example.com"],
+        );
+        let r = sweep(&live, &c, "2026-11-30");
+        // A wrangler.toml or infra stack defines it.
+        assert!(finding(&r, "pages", "jimhillr-cookbook").is_none());
+        assert!(finding(&r, "kv", "jimhillr-pane-FLAGS").is_none());
+        // Kept or claimed only by a threat model: unmanaged, a warning
+        // while the kind isn't managed.
+        let landing = finding(&r, "pages", "landing").unwrap();
+        assert_eq!((landing.finding, landing.level), ("unmanaged", "warning"));
+        assert!(landing.note.contains("[[keep]]"), "{}", landing.note);
+        let dns = finding(&r, "dns", "cook.example.com").unwrap();
+        assert!(dns.note.contains("threat.toml"), "{}", dns.note);
+        // A release tag is a claim, but a workflow makes it.
+        assert_eq!(
+            finding(&r, "release", "game-nightly").unwrap().finding,
+            "unmanaged"
+        );
+        // An error for a managed kind.
+        let w = finding(&r, "worker", "hand-made").unwrap();
+        assert_eq!((w.finding, w.level), ("unmanaged", "error"));
+        // Exempt kinds and orphans get no IaC finding.
+        assert!(finding(&r, "branch", "claude/open").is_none());
+        assert!(finding(&r, "pages", "stray").is_none());
+        assert!(r.failed());
+        assert_eq!(r.iac_errors().count(), 1);
+    }
+
+    #[test]
+    fn unmanaged_warnings_alone_pass_the_sweep() {
+        let live = Live {
+            resources: vec![live("pages", "landing")],
+            ..Live::default()
+        };
+        let r = sweep(&live, &claims("", IAC, &[]), "2026-11-30");
+        assert_eq!(r.iac.len(), 2, "{:?}", r.iac);
+        assert!(!r.failed());
+        let md = render(&r);
+        assert!(
+            md.contains("No orphans, overdue keeps, failed deletions or IaC errors."),
+            "{md}"
+        );
+        assert!(md.contains("### Infrastructure as code"), "{md}");
+        assert!(
+            md.contains("1 exempt-overdue cache, 1 unmanaged pages"),
+            "{md}"
+        );
+        assert!(md.contains("- warning: unmanaged pages `landing`"), "{md}");
+    }
+
+    #[test]
+    fn an_overdue_exemption_is_a_warning() {
+        let r = sweep(&Live::default(), &claims("", IAC, &[]), "2026-11-30");
+        let f = finding(&r, "cache", "").unwrap();
+        assert_eq!((f.finding, f.level), ("exempt-overdue", "warning"));
+        assert!(finding(&r, "branch", "").is_none());
+        assert!(!r.failed());
+    }
+
+    #[test]
+    fn drift_comes_from_the_infra_drift_run() {
+        let drift = |stack: &str, conclusion: &str| Drift {
+            stack: stack.into(),
+            conclusion: conclusion.into(),
+            url: format!("https://github.com/x/actions/runs/1/{stack}"),
+            date: "2026-11-23".into(),
+        };
+        let live = Live {
+            drift: vec![
+                drift("cloudflare", "failure"),
+                drift("auth0", "failure"),
+                drift("github", "success"),
+                drift("posthog", "cancelled"),
+            ],
+            ..Live::default()
+        };
+        let r = sweep(&live, &claims("", IAC, &[]), "2026-11-30");
+        // The cloudflare stack holds workers, which are managed.
+        let cf = finding(&r, "stack", "cloudflare").unwrap();
+        assert_eq!((cf.finding, cf.level), ("drift", "error"));
+        assert!(cf.note.contains("on 2026-11-23"), "{}", cf.note);
+        assert!(cf.note.ends_with("/cloudflare"), "{}", cf.note);
+        let a = finding(&r, "stack", "auth0").unwrap();
+        assert_eq!((a.finding, a.level), ("drift", "warning"));
+        assert!(finding(&r, "stack", "github").is_none());
+        assert_eq!(
+            finding(&r, "stack", "posthog").unwrap().finding,
+            "drift-unchecked"
+        );
+        assert!(r.failed());
+        let md = render(&r);
+        assert!(md.contains("- **drift** stack `cloudflare`"), "{md}");
     }
 
     fn status(report: &Report, kind: &str, name: &str) -> &'static str {
@@ -544,7 +923,6 @@ deleted = ""
     #[test]
     fn sorts_every_kind_of_status() {
         let live = Live {
-            unlisted: vec![],
             resources: vec![
                 live("pages", "jimhillr-cookbook"),
                 live("pages", "landing"),
@@ -553,6 +931,7 @@ deleted = ""
                 live("pages", "pane"),
                 live("pages", "stray"),
             ],
+            ..Live::default()
         };
         let c = claims("pages\tjimhillr-cookbook\n", ENTRIES, &[]);
         let report = sweep(&live, &c, "2026-11-30");
@@ -610,7 +989,7 @@ deleted = ""
                 kind: "pages".into(),
                 why: "token can't read Pages".into(),
             }],
-            resources: vec![],
+            ..Live::default()
         };
         let r = sweep(&live, &claims("", ENTRIES, &[]), "2026-11-30");
         assert!(r.rows.is_empty(), "{:?}", r.rows);

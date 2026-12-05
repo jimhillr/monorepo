@@ -217,8 +217,8 @@ pub fn validate_shared(ds: &DesignSystem) -> Vec<String> {
     if ds.base.type_scale.base.is_none() || ds.base.type_scale.ratio.is_none() {
         out.push("base.toml [type] must set base and ratio".into());
     }
-    if ds.base.fonts.tokens().count() != 3 {
-        out.push("base.toml [fonts] must set heading, body and mono".into());
+    if ds.base.fonts.tokens().count() != 4 {
+        out.push("base.toml [fonts] must set heading, body, mono and display".into());
     }
     for k in ds.modes.accessible.tokens.keys() {
         if !OTHER_TOKENS.contains(&k.as_str()) {
@@ -310,7 +310,7 @@ pub fn resolve(
         ratio = a.type_scale.ratio.unwrap_or(ratio);
     }
     let mut tokens = Vec::new();
-    for k in ["font-body", "font-heading", "font-mono"] {
+    for k in ["font-body", "font-heading", "font-mono", "font-display"] {
         let v = fonts
             .get(k)
             .ok_or_else(|| format!("{} {combo}: {k} is not defined", theme.name))?;

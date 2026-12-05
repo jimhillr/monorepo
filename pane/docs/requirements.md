@@ -111,7 +111,7 @@ later phases and have no evals until they are built.
 
 - Priority: must
 - Why: Jim, 2026-11-27: "auto approve plus pane acknowledgements of every
-  pr". Low-risk PRs merge without his approval, so he still reads each one
+  pr". Low-impact PRs merge without his approval, so he still reads each one
   after it lands
   ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)).
 - Accept: the Acknowledge page lists every pull request merged since he

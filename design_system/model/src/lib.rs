@@ -19,7 +19,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The standard themes, in the order every output lists them.
-pub const STANDARD_THEMES: [&str; 5] = ["earthy", "airy", "professional", "colorful", "gamey"];
+pub const STANDARD_THEMES: [&str; 6] = [
+    "earthy",
+    "airy",
+    "professional",
+    "colorful",
+    "gamey",
+    "stadium",
+];
 
 /// Where an app keeps its custom theme, relative to the app's directory.
 pub const APP_THEME_FILE: &str = "design/theme.toml";

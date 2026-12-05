@@ -1,0 +1,679 @@
+//! The coordinator lands a lease itself (forge decision 0007): it builds the
+//! landing commit from the lease and pushes the same bytes to main on every
+//! forge that is up, with no CI runner.
+//!
+//! Pure: [`crate::land_glue`] fetches, pushes and reports. The steps are:
+//!
+//! 1. Fetch the approved head's history, commits only (`tree:0`), up to
+//!    [`WALK_DEPTH`] deep, from any forge, and check that the lease's main
+//!    is the head or one of its ancestors ([`base`]). Then the squash's
+//!    tree is the head's tree, which both forges already have because
+//!    agents push branches to both. If main moved since the branch's base,
+//!    the glue fetches main's history too, finds the [`merge_base`], and
+//!    merges the three trees path by path (`crate::trees`), holding the
+//!    change when both sides changed the same file.
+//! 2. Build the commit with [`landing_commit`]: tree, parent main, the
+//!    lease's author, committer, dates and message, through `forge_commit`
+//!    so `chores land` makes the same bytes.
+//! 3. Push a pack of that one commit to each forge's main, naming the old
+//!    main ([`update`]). A forge missing objects gets them fetched from
+//!    another forge (want the head, have main) in the same pack.
+//! 4. Read each answer with [`outcome`]: landed, missing objects, diverged
+//!    (stop everything) or failed (try again on the next run).
+
+use crate::coord::{Lease, Report as LeaseReport};
+use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
+use std::collections::{HashMap, HashSet};
+
+/// The ref every landing moves.
+pub const MAIN: &str = "refs/heads/main";
+
+/// How many commits of the head's history a land fetches to find main.
+/// A branch further from main than this goes to the CI fallback.
+pub const WALK_DEPTH: u32 = 100;
+
+/// The agent string in every git request.
+pub const AGENT: &str = "jimhillr-gate";
+
+/// A commit's tree and parents.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Header {
+    pub tree: String,
+    pub parents: Vec<String>,
+}
+
+/// Reads the `tree` and `parent` lines of a commit object.
+#[must_use]
+pub fn header(data: &[u8]) -> Option<Header> {
+    let text = std::str::from_utf8(data.split(|b| *b == 0).next()?).ok()?;
+    let mut tree = None;
+    let mut parents = vec![];
+    for line in text.lines() {
+        if line.is_empty() {
+            break;
+        }
+        if let Some(t) = line.strip_prefix("tree ") {
+            tree = Some(t.to_string());
+        } else if let Some(p) = line.strip_prefix("parent ") {
+            parents.push(p.to_string());
+        }
+    }
+    Some(Header {
+        tree: tree?,
+        parents,
+    })
+}
+
+/// Leases one run may land, one after another, while its subrequests
+/// last: a failed or quick lease no longer costs the next one a run.
+pub const LEASES_PER_RUN: u32 = 3;
+/// The most one lease can use: lease and report, two forges' main reads
+/// and pushes, the head's history, a swap (main's history and 8 tree
+/// rounds) and objects for a forge missing them.
+pub const LEASE_WORST: u32 = 24;
+/// Workers Free allows 50 subrequests an invocation.
+pub const SUBREQUESTS: u32 = 50;
+
+/// Whether another lease fits this run: under [`LEASES_PER_RUN`], with
+/// room left for a worst-case lease.
+#[must_use]
+pub fn another(done: u32, used: u32) -> bool {
+    done < LEASES_PER_RUN && used + LEASE_WORST <= SUBREQUESTS
+}
+
+/// Where the head stands against the lease's main.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Base {
+    /// Main is the head or an ancestor of it: the squash's tree is the
+    /// head's.
+    OnMain { tree: String },
+    /// The whole history was read and main isn't in it: main moved.
+    Moved,
+    /// The walk reached commits the fetch didn't send (deeper than
+    /// [`WALK_DEPTH`]) without finding main.
+    TooDeep,
+    /// The fetch didn't send the head commit itself.
+    NoHead,
+}
+
+/// Walks the head's history in `commits` (a depth-limited fetch) looking
+/// for `main`.
+#[must_use]
+pub fn base(commits: &[Object], head: &str, main: &str) -> Base {
+    let by_id: HashMap<String, Header> = commits
+        .iter()
+        .filter(|o| o.kind == Kind::Commit)
+        .filter_map(|o| Some((hex(&o.id()), header(&o.data)?)))
+        .collect();
+    let Some(top) = by_id.get(head) else {
+        return Base::NoHead;
+    };
+    let mut seen = HashSet::new();
+    let mut todo = vec![head.to_string()];
+    let mut cut = false;
+    while let Some(id) = todo.pop() {
+        if id == main {
+            return Base::OnMain {
+                tree: top.tree.clone(),
+            };
+        }
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        match by_id.get(&id) {
+            Some(h) => todo.extend(h.parents.iter().cloned()),
+            None => cut = true,
+        }
+    }
+    if cut { Base::TooDeep } else { Base::Moved }
+}
+
+/// The newest commit in the head's history that is also in main's, from
+/// two depth-limited fetches: the base a tree swap merges from. `None`
+/// when neither history reaches the other within the fetched depth.
+#[must_use]
+pub fn merge_base(
+    head_commits: &[Object],
+    main_commits: &[Object],
+    head: &str,
+    main: &str,
+) -> Option<String> {
+    let graph: HashMap<String, Header> = head_commits
+        .iter()
+        .chain(main_commits)
+        .filter(|o| o.kind == Kind::Commit)
+        .filter_map(|o| Some((hex(&o.id()), header(&o.data)?)))
+        .collect();
+    let ancestors = |start: &str| -> Vec<String> {
+        // Breadth first, so nearer commits come first.
+        let mut order = vec![];
+        let mut seen = HashSet::new();
+        let mut queue = std::collections::VecDeque::from([start.to_string()]);
+        while let Some(id) = queue.pop_front() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            if let Some(h) = graph.get(&id) {
+                queue.extend(h.parents.iter().cloned());
+            }
+            order.push(id);
+        }
+        order
+    };
+    let of_main: HashSet<String> = ancestors(main).into_iter().collect();
+    ancestors(head)
+        .into_iter()
+        .find(|id| of_main.contains(id) && graph.contains_key(id))
+}
+
+/// A commit's tree, from the fetched commits.
+#[must_use]
+pub fn tree_of(commits: &[Object], id: &str) -> Option<String> {
+    commits
+        .iter()
+        .filter(|o| o.kind == Kind::Commit && hex(&o.id()) == id)
+        .find_map(|o| header(&o.data).map(|h| h.tree))
+}
+
+/// The landing commit for `lease` with `tree`: parent the lease's main.
+///
+/// # Errors
+///
+/// A bad SHA, date, name or email in the lease, which `forge_commit`
+/// refuses.
+pub fn landing_commit(lease: &Lease, tree: &str) -> Result<Object, String> {
+    let person = |name: &str, email: &str, date: &str| -> Result<forge_commit::Person, String> {
+        Ok(forge_commit::Person {
+            name: name.to_string(),
+            email: email.to_string(),
+            when: forge_commit::parse_date(date).map_err(|e| e.to_string())?,
+        })
+    };
+    let c = forge_commit::Commit {
+        tree: tree.to_string(),
+        parents: vec![lease.main_sha.clone()],
+        author: person(&lease.author_name, &lease.author_email, &lease.author_date)?,
+        committer: person(
+            &lease.committer_name,
+            &lease.committer_email,
+            &lease.committer_date,
+        )?,
+        message: lease.message.clone(),
+    };
+    let data = forge_commit::commit_bytes(&c).map_err(|e| e.to_string())?;
+    Ok(Object {
+        kind: Kind::Commit,
+        data,
+    })
+}
+
+/// The ref update that moves main from `old` to `new`, refused by the
+/// forge unless its main is still `old`.
+///
+/// # Errors
+///
+/// `old` or `new` isn't a full SHA.
+pub fn update(old: &str, new: &str) -> Result<Update, WireError> {
+    Ok(Update {
+        old: parse_id(old)?,
+        new: parse_id(new)?,
+        name: MAIN.to_string(),
+    })
+}
+
+/// What one forge did with a push.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    /// Main is the new commit.
+    Landed,
+    /// The forge lacks objects the commit needs: send them and push again.
+    Missing(String),
+    /// Main isn't the old commit: never push over it, stop all landings.
+    Diverged(String),
+    /// Anything else (refused, an outage, an answer we can't read): try
+    /// again on the next run.
+    Failed(String),
+}
+
+/// Reads a forge's answer to a push of `u`.
+#[must_use]
+pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
+    let r = match answer {
+        Ok(r) => r,
+        Err(e) => return Outcome::Failed(e.to_string()),
+    };
+    if r.all_ok(std::slice::from_ref(u)) {
+        return Outcome::Landed;
+    }
+    let why = r
+        .refusal()
+        .unwrap_or_else(|| format!("{} not in the report", u.name));
+    let lower = why.to_ascii_lowercase();
+    // A forge that checks objects as it unpacks (GitLab) dies in
+    // index-pack when the pack names a blob it lacks, such as a GitHub-only
+    // branch's new files: "unpack index-pack abnormal exit". Sending the
+    // missing objects is the cure; a pack still refused after that fails.
+    if lower.contains("missing")
+        || lower.contains("connectivity")
+        || lower.contains("bad object")
+        || lower.contains("index-pack")
+    {
+        Outcome::Missing(why)
+    } else if [
+        "fetch first",
+        "non-fast-forward",
+        "stale info",
+        "failed to update ref",
+        "cannot lock ref",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
+    {
+        Outcome::Diverged(why)
+    } else {
+        Outcome::Failed(why)
+    }
+}
+
+/// What a forge's main, read just before the push, already says: `Landed`
+/// when it is the new commit (the GitLab push mirror or an earlier run got
+/// there first), and `None` otherwise, so the push goes ahead.
+///
+/// A main that is neither the old nor the new commit is not trusted: right
+/// after a push, GitHub's ref advertisement can lag by seconds and still
+/// show an older landing (2026-12-01, lease 111 stopped the gate on a split
+/// that wasn't there). The push names the old main, so the forge itself
+/// refuses it when main really moved, and [`outcome`] calls that diverged.
+#[must_use]
+pub fn before_push(now: Option<&str>, _old: &str, new: &str) -> Option<Outcome> {
+    (now == Some(new)).then_some(Outcome::Landed)
+}
+
+/// The objects to push: the landing commit first, then any the forge was
+/// missing, without repeats.
+#[must_use]
+pub fn objects(commit: Object, extra: Vec<Object>) -> Vec<Object> {
+    let mut seen: HashSet<Id> = HashSet::new();
+    let mut out = Vec::with_capacity(extra.len() + 1);
+    for o in std::iter::once(commit).chain(extra) {
+        if seen.insert(o.id()) {
+            out.push(o);
+        }
+    }
+    out
+}
+
+/// An `Authorization: Basic` value for git over HTTPS: GitHub takes
+/// `x-access-token` and an App token, GitLab `oauth2` and a project token.
+#[must_use]
+pub fn basic_auth(user: &str, password: &str) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let raw = format!("{user}:{password}").into_bytes();
+    let mut out = String::from("Basic ");
+    for chunk in raw.chunks(3) {
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(char::from(ABC[((n >> (18 - 6 * i)) & 63) as usize]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// The report for a landing or catch-up of `new`: the forges it landed on,
+/// and a stop if any diverged. `None` when nothing landed, so the lease runs
+/// out and a later run tries again (a forge that was down is caught up
+/// then).
+#[must_use]
+pub fn summary(
+    lease: &Lease,
+    new: String,
+    landed: Vec<String>,
+    diverged: &[String],
+) -> Option<LeaseReport> {
+    if !diverged.is_empty() {
+        return Some(LeaseReport {
+            lease_id: lease.lease_id,
+            new_sha: (!landed.is_empty()).then_some(new),
+            forges: landed,
+            error: Some(format!("diverged: {}", diverged.join(", "))),
+        });
+    }
+    if landed.is_empty() {
+        return None;
+    }
+    // A forge that failed is behind now: the next run catches it up.
+    Some(LeaseReport {
+        lease_id: lease.lease_id,
+        new_sha: Some(new),
+        forges: landed,
+        error: None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+
+    #[test]
+    fn a_run_takes_leases_while_a_worst_case_one_fits() {
+        assert!(another(0, 3));
+        assert!(another(1, 26));
+        assert!(!another(1, 27));
+        assert!(!another(LEASES_PER_RUN, 0));
+    }
+    use super::*;
+    use crate::coord::{COMMITTER_EMAIL, COMMITTER_NAME, LeaseKind};
+    use crate::wire::parse_report;
+
+    const MAIN_SHA: &str = "d6df0a28abea92f8469aa84f43f649386d678d67";
+    const TREE: &str = "d2af11f7adf3b490a0b55100b9d931094e57ad55";
+
+    fn lease() -> Lease {
+        Lease {
+            lease_id: 7,
+            kind: LeaseKind::Land,
+            runner: "coordinator".into(),
+            head_sha: "1111111111111111111111111111111111111111".into(),
+            main_sha: MAIN_SHA.into(),
+            author_name: "Claude".into(),
+            author_email: "noreply@anthropic.com".into(),
+            author_date: "2025-11-30T01:00:00Z".into(),
+            committer_name: COMMITTER_NAME.into(),
+            committer_email: COMMITTER_EMAIL.into(),
+            committer_date: "2025-11-30T01:00:00Z".into(),
+            message: "forge: a change (!1)\n\nApproved-by: Jim\n".into(),
+            forges: vec!["github".into(), "gitlab".into()],
+            forge_main: std::collections::BTreeMap::new(),
+            taken_at: 0,
+            expires_at: 0,
+        }
+    }
+
+    fn commit(tree: &str, parents: &[&str], n: u32) -> Object {
+        let parents = parents
+            .iter()
+            .map(|p| ["parent ", p, "\n"].concat())
+            .collect::<String>();
+        let s = format!(
+            "tree {tree}\n{parents}author A <a@b> {n} +0000\ncommitter A <a@b> {n} +0000\n\nc{n}\n"
+        );
+        Object {
+            kind: Kind::Commit,
+            data: s.into_bytes(),
+        }
+    }
+
+    fn id(o: &Object) -> String {
+        hex(&o.id())
+    }
+
+    #[test]
+    fn reads_headers() {
+        let c = commit(TREE, &[MAIN_SHA, TREE], 1);
+        let h = header(&c.data).unwrap();
+        assert_eq!(h.tree, TREE);
+        assert_eq!(h.parents, [MAIN_SHA, TREE]);
+        // A message line that looks like a header is not one.
+        let tricky = Object {
+            kind: Kind::Commit,
+            data: format!("tree {TREE}\nauthor A <a@b> 1 +0000\n\nparent {MAIN_SHA}\n")
+                .into_bytes(),
+        };
+        assert!(header(&tricky.data).unwrap().parents.is_empty());
+        assert!(header(b"parent x\n").is_none());
+    }
+
+    #[test]
+    fn finds_main_in_the_history() {
+        let root = commit(TREE, &[], 1);
+        let main = commit(TREE, &[&id(&root)], 2);
+        let a = commit(TREE, &[&id(&main)], 3);
+        let b = commit("4b825dc642cb6eb9a060e54bf8d69288fbee4904", &[&id(&a)], 4);
+        let all = [root.clone(), main.clone(), a.clone(), b.clone()];
+        assert_eq!(
+            base(&all, &id(&b), &id(&main)),
+            Base::OnMain {
+                tree: "4b825dc642cb6eb9a060e54bf8d69288fbee4904".into()
+            }
+        );
+        // The head is main itself (nothing to squash, but well defined).
+        assert_eq!(
+            base(&all, &id(&main), &id(&main)),
+            Base::OnMain { tree: TREE.into() }
+        );
+        // Main moved: another commit no one's history has.
+        let other = commit(TREE, &[&id(&main)], 5);
+        assert_eq!(base(&all, &id(&b), &id(&other)), Base::Moved);
+        // Shallow: the fetch stopped before main.
+        assert_eq!(
+            base(&[a.clone(), b.clone()], &id(&b), &id(&root)),
+            Base::TooDeep
+        );
+        assert_eq!(base(&[a], &id(&b), &id(&main)), Base::NoHead);
+    }
+
+    #[test]
+    fn finds_the_merge_base_when_main_moved() {
+        let root = commit(TREE, &[], 1);
+        let base = commit(TREE, &[&id(&root)], 2);
+        let b1 = commit(TREE, &[&id(&base)], 3);
+        let b2 = commit(MAIN_SHA, &[&id(&b1)], 4);
+        let m1 = commit(TREE, &[&id(&base)], 5);
+        let m2 = commit(TREE, &[&id(&m1)], 6);
+        let heads = [b2.clone(), b1, base.clone(), root.clone()];
+        let mains = [m2.clone(), m1, base.clone(), root];
+        assert_eq!(base_of(&heads, &mains, &b2, &m2), Some(id(&base)));
+        assert_eq!(tree_of(&heads, &id(&b2)).as_deref(), Some(MAIN_SHA));
+        // Histories that never meet within what was fetched.
+        assert_eq!(base_of(&heads[..2], &mains[..2], &b2, &m2), None);
+    }
+
+    fn base_of(h: &[Object], m: &[Object], head: &Object, main: &Object) -> Option<String> {
+        merge_base(h, m, &id(head), &id(main))
+    }
+
+    #[test]
+    fn walks_merges_from_main() {
+        // The branch merged main in: main is reachable through the second parent.
+        let root = commit(TREE, &[], 1);
+        let side = commit(TREE, &[&id(&root)], 2);
+        let main = commit(TREE, &[&id(&root)], 3);
+        let merge = commit(TREE, &[&id(&side), &id(&main)], 4);
+        let all = [root, side, main.clone(), merge.clone()];
+        assert!(matches!(
+            base(&all, &id(&merge), &id(&main)),
+            Base::OnMain { .. }
+        ));
+    }
+
+    #[test]
+    fn builds_the_commit_from_the_lease() {
+        let c = landing_commit(&lease(), TREE).unwrap();
+        let want = format!(
+            "tree {TREE}\nparent {MAIN_SHA}\nauthor Claude <noreply@anthropic.com> 1764464400 +0000\n\
+             committer {COMMITTER_NAME} <{COMMITTER_EMAIL}> 1764464400 +0000\n\nforge: a change (!1)\n\nApproved-by: Jim\n"
+        );
+        assert_eq!(String::from_utf8(c.data.clone()).unwrap(), want);
+        // Same lease, same bytes.
+        assert_eq!(landing_commit(&lease(), TREE).unwrap(), c);
+        let mut bad = lease();
+        bad.author_date = "yesterday".into();
+        assert!(landing_commit(&bad, TREE).is_err());
+        assert!(landing_commit(&lease(), "abc").is_err());
+    }
+
+    /// The commit matches `git commit-tree` byte for byte. Skipped where git
+    /// isn't installed.
+    #[test]
+    fn git_makes_the_same_commit() {
+        use std::process::Command;
+        if Command::new("git").arg("--version").output().is_err() {
+            return;
+        }
+        let c = landing_commit(&lease(), TREE).unwrap();
+        let dir = std::env::temp_dir().join(format!("jimhillr-land-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(
+            Command::new("git")
+                .args(["init", "-q"])
+                .current_dir(&dir)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let out = Command::new("git")
+            .args(["hash-object", "-t", "commit", "--literally", "--stdin"])
+            .current_dir(&dir)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .and_then(|mut child| {
+                use std::io::Write;
+                child.stdin.take().unwrap().write_all(&c.data)?;
+                child.wait_with_output()
+            })
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), id(&c));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn report(lines: &[&str]) -> Result<Report, WireError> {
+        let mut out: Vec<u8> = lines
+            .iter()
+            .flat_map(|l| crate::wire::pkt_line(l.as_bytes()).unwrap())
+            .collect();
+        out.extend_from_slice(crate::wire::FLUSH);
+        parse_report(&out)
+    }
+
+    #[test]
+    fn reads_outcomes() {
+        let u = update(MAIN_SHA, TREE).unwrap();
+        assert_eq!(
+            outcome(&report(&["unpack ok\n", "ok refs/heads/main\n"]), &u),
+            Outcome::Landed
+        );
+        for (lines, want) in [
+            (
+                vec!["unpack ok\n", "ng refs/heads/main fetch first\n"],
+                "diverged",
+            ),
+            (
+                vec!["unpack ok\n", "ng refs/heads/main non-fast-forward\n"],
+                "diverged",
+            ),
+            (
+                vec!["unpack ok\n", "ng refs/heads/main stale info\n"],
+                "diverged",
+            ),
+            (
+                vec![
+                    "unpack ok\n",
+                    "ng refs/heads/main missing necessary objects\n",
+                ],
+                "missing",
+            ),
+            (
+                vec![
+                    "unpack index-pack abnormal exit\n",
+                    "ng refs/heads/main unpacker error\n",
+                ],
+                "missing",
+            ),
+            (
+                vec![
+                    "unpack ok\n",
+                    "ng refs/heads/main protected branch hook declined\n",
+                ],
+                "failed",
+            ),
+            (vec!["unpack ok\n"], "failed"),
+        ] {
+            let got = match outcome(&report(&lines), &u) {
+                Outcome::Landed => "landed",
+                Outcome::Missing(_) => "missing",
+                Outcome::Diverged(_) => "diverged",
+                Outcome::Failed(_) => "failed",
+            };
+            assert_eq!(got, want, "{lines:?}");
+        }
+        let refused = parse_report(b"ERR branch deletion is not allowed\n");
+        assert!(matches!(outcome(&refused, &u), Outcome::Failed(_)));
+    }
+
+    #[test]
+    fn objects_are_deduplicated_commit_first() {
+        let c = commit(TREE, &[], 1);
+        let t = Object {
+            kind: Kind::Tree,
+            data: vec![],
+        };
+        let all = objects(c.clone(), vec![t.clone(), c.clone(), t.clone()]);
+        assert_eq!(all, vec![c, t]);
+    }
+
+    #[test]
+    fn reads_main_before_pushing() {
+        assert_eq!(before_push(Some("c1"), "m0", "c1"), Some(Outcome::Landed));
+        // A stale or moved main is left to the forge's own compare-and-swap.
+        assert_eq!(before_push(Some("x"), "m0", "c1"), None);
+        assert_eq!(before_push(Some("m0"), "m0", "c1"), None);
+        assert_eq!(before_push(None, "m0", "c1"), None);
+    }
+
+    #[test]
+    fn summaries() {
+        let l = lease();
+        let both = vec!["github".to_string(), "gitlab".to_string()];
+        let r = summary(&l, "c1".into(), both.clone(), &[]).unwrap();
+        assert_eq!(
+            (r.new_sha.as_deref(), r.forges, r.error),
+            (Some("c1"), both, None)
+        );
+        // One forge down: report the other; the ledger catches the first up.
+        let r = summary(&l, "c1".into(), vec!["gitlab".into()], &[]).unwrap();
+        assert_eq!(r.forges, ["gitlab"]);
+        // Nothing landed: no report, the lease runs out.
+        assert!(summary(&l, "c1".into(), vec![], &[]).is_none());
+        // Diverged: a stop, with what did land.
+        let r = summary(
+            &l,
+            "c1".into(),
+            vec!["gitlab".into()],
+            &["github (fetch first)".into()],
+        )
+        .unwrap();
+        assert_eq!(r.new_sha.as_deref(), Some("c1"));
+        assert!(r.error.unwrap().starts_with("diverged: github"));
+        let r = summary(&l, "c1".into(), vec![], &["github (stale info)".into()]).unwrap();
+        assert_eq!(r.new_sha, None);
+    }
+
+    #[test]
+    fn basic_auth_is_base64() {
+        assert_eq!(
+            basic_auth("Aladdin", "open sesame"),
+            "Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
+        );
+        assert_eq!(basic_auth("a", "b"), "Basic YTpi");
+        assert_eq!(basic_auth("ab", "c"), "Basic YWI6Yw==");
+        assert_eq!(basic_auth("ab", "cd"), "Basic YWI6Y2Q=");
+    }
+
+    #[test]
+    fn updates_name_main() {
+        let u = update(MAIN_SHA, TREE).unwrap();
+        assert_eq!(u.name, MAIN);
+        assert_eq!(hex(&u.old), MAIN_SHA);
+        assert!(update("main", TREE).is_err());
+    }
+}
