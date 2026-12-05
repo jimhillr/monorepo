@@ -45,6 +45,9 @@ pub enum Event {
         season: u16,
         week: u8,
         tab: String,
+        /// The team whose guide was showing (`KC`); missing means the Bears.
+        #[serde(default)]
+        team: Option<String>,
     },
     /// A fan voted on a verdict.
     Feedback {
@@ -60,6 +63,9 @@ pub enum Event {
         vote: String,
         #[serde(default)]
         note: Option<String>,
+        /// The team whose guide was showing (`KC`); missing means the Bears.
+        #[serde(default)]
+        team: Option<String>,
     },
     /// An uncaught error or panic in a web app or game.
     Error {
@@ -167,10 +173,14 @@ impl Event {
                 season,
                 week,
                 tab,
+                team,
                 ..
             } => {
                 blobs.push(one_of("arm", arm, ARMS)?);
                 blobs.push(one_of("tab", tab, TABS)?);
+                // blob6 to blob9 are the vote's; team is blob10 for both kinds.
+                blobs.extend(std::iter::repeat_n(String::new(), 4));
+                blobs.push(team_code(team.as_deref())?);
                 doubles.extend([f64::from(*season), f64::from(week_number(*week)?)]);
             }
             Event::Feedback {
@@ -182,6 +192,7 @@ impl Event {
                 verdict,
                 vote,
                 note,
+                team,
                 ..
             } => {
                 blobs.push(one_of("arm", arm, ARMS)?);
@@ -194,6 +205,7 @@ impl Event {
                         .map(|note| clean(note, MAX_NOTE))
                         .unwrap_or_default(),
                 );
+                blobs.push(team_code(team.as_deref())?);
                 doubles.extend([f64::from(*season), f64::from(week_number(*week)?)]);
             }
             Event::Error { page, message, .. } => {
@@ -257,6 +269,20 @@ fn name(field: &str, value: &str, max: usize) -> Result<String, String> {
         Err(format!(
             "{field} must be 1 to {max} letters, digits, '_', '-' or '.'"
         ))
+    }
+}
+
+/// A team code such as `KC` (two or three capital letters), or empty when
+/// the event names none.
+fn team_code(team: Option<&str>) -> Result<String, String> {
+    match team {
+        None => Ok(String::new()),
+        Some(code)
+            if (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_uppercase()) =>
+        {
+            Ok(code.to_string())
+        }
+        Some(_) => Err("team must be two or three capital letters".to_string()),
     }
 }
 
@@ -375,6 +401,7 @@ mod tests {
                 "doesnt_matter",
                 "no",
                 "Feels like it matters, call me [number]",
+                "",
             ]
         );
         assert_eq!(point.doubles, [2026.0, 12.0]);
@@ -387,9 +414,35 @@ mod tests {
         );
         assert_eq!(
             point.blobs,
-            ["exposure", "bear_down", "4ca9b3d", "a", "playoffs"]
+            [
+                "exposure",
+                "bear_down",
+                "4ca9b3d",
+                "a",
+                "playoffs",
+                "",
+                "",
+                "",
+                "",
+                ""
+            ]
         );
         assert_eq!(point.doubles, [2026.0, 12.0]);
+    }
+
+    #[test]
+    fn votes_and_exposures_name_the_team_whose_guide_showed() {
+        let vote = point(
+            r#"{"kind":"feedback","project":"bear_down","arm":"a","season":2026,"week":13,
+                "tab":"playoffs","game":"2026_13_KC_LV","verdict":"KC","vote":"yes","team":"KC"}"#,
+        );
+        assert_eq!(vote.blobs[9], "KC");
+        let seen = point(
+            r#"{"kind":"exposure","project":"bear_down","arm":"b","season":2026,"week":13,"tab":"playoffs","team":"DET"}"#,
+        );
+        assert_eq!(seen.blobs[9], "DET");
+        assert!(error(r#"{"kind":"exposure","project":"bear_down","arm":"b","season":2026,"week":13,"tab":"playoffs","team":"kc"}"#).contains("team"));
+        assert!(error(r#"{"kind":"exposure","project":"bear_down","arm":"b","season":2026,"week":13,"tab":"playoffs","team":"CHIX"}"#).contains("team"));
     }
 
     #[test]

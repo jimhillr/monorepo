@@ -455,9 +455,9 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 
 /// A week's guide. `archived` is a past week from the archive: it has no
 /// banner and no voting, and reports no exposures, since votes on old weeks
-/// would mix into the A/B test's results. Another team's guide than the
-/// Bears' has no voting or exposures either, for the same reason (decision
-/// 0011), and the NFC North goal only for an NFC North team.
+/// would mix into the A/B test's results. Votes and exposures name the team
+/// whose guide showed, so each team's results stay apart (decision 0011). The
+/// NFC North goal is only for an NFC North team.
 #[component]
 fn Guide(rooting: Rooting, archived: bool) -> Element {
     let mut goal = use_signal(Goal::default);
@@ -466,19 +466,20 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
         Goal::NfcNorth if !nfc_north => Goal::default(),
         goal => goal,
     };
-    let bears = rooting.team == bear_down_core::BEARS;
     let nick = teams::nickname(&rooting.team).to_string();
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
-    // The week votes and exposures are for; none for a past week.
-    let week_now = rooting.week.filter(|_| !archived && bears);
+    // The week votes and exposures are for; none for a past week. Every
+    // team's guide takes votes, each kept apart by its team.
+    let week_now = rooting.week.filter(|_| !archived);
+    let team_now = rooting.team.clone();
     use_effect(move || {
         let goal = goal();
         if let Some(week) = week_now.filter(|_| voting_allowed()) {
-            let key = exposure_key(arm, season, week, goal);
+            let key = exposure_key(&team_now, arm, season, week, goal);
             if mark_once(session_storage(), &key) {
-                post(exposure(arm, season, week, goal));
+                post(exposure(&team_now, arm, season, week, goal));
             }
         }
     });
@@ -558,6 +559,11 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
                     Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.".to_string(),
                 }
             }
+            if week_now.is_some() && !voting_allowed() {
+                p { class: "votes-off", role: "note",
+                    "Voting on these verdicts is off because your browser asks sites not to track you (Do Not Track or Global Privacy Control), so nothing is sent. To vote, turn that setting off or use another browser."
+                }
+            }
             if rooting.eliminated() {
                 p { class: "status", "The {nick} have been eliminated from the playoffs, so there is nothing left to root for this season." }
             } else if games.is_empty() {
@@ -574,6 +580,7 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
                             season: rooting.season,
                             week: week_now,
                             arm,
+                            team: rooting.team.clone(),
                             live: !archived,
                         }
                     }
@@ -584,7 +591,7 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
         footer {
             if voting_allowed() && week_now.is_some() {
                 p { class: "privacy",
-                    "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
+                    "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, the team whose guide you are reading, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
                 }
             }
             p {
@@ -621,6 +628,8 @@ fn GameRow(
     season: u16,
     week: Option<u8>,
     arm: Arm,
+    /// The team whose guide this is.
+    team: String,
     /// This week's guide, not a past week's: says whether a game has
     /// kicked off.
     live: bool,
@@ -651,6 +660,7 @@ fn GameRow(
     };
     let pick = root.as_deref().map(teams::name);
     let ballot = week.filter(|_| voting_allowed()).map(|week| Ballot {
+        team: team.clone(),
         arm: arm.name().to_string(),
         season,
         week,
@@ -798,7 +808,13 @@ enum Voting {
 /// matchup so screen reader users can tell the games apart (WEB-204).
 #[component]
 fn VoteBox(ballot: Ballot, matchup: String) -> Element {
-    let key = vote_key(ballot.season, ballot.week, ballot.goal, &ballot.game);
+    let key = vote_key(
+        &ballot.team,
+        ballot.season,
+        ballot.week,
+        ballot.goal,
+        &ballot.game,
+    );
     let mut state = use_signal({
         let key = key.clone();
         move || {

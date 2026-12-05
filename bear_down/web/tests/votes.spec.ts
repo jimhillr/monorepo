@@ -61,7 +61,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ }).first()).toBeVisible();
   });
 
-  test('Do Not Track turns voting off', { tag: '@smoke' }, async ({ page }) => {
+  test('Do Not Track turns voting off and says so', { tag: '@smoke' }, async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' });
     });
@@ -70,5 +70,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await expect(page.locator('li.game').first()).toBeVisible();
     await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
+    // It says why, so a fan doesn't think voting is missing.
+    await expect(page.locator('.votes-off')).toContainText('Do Not Track or Global Privacy Control');
   });
 });

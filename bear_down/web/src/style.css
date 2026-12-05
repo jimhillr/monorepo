@@ -457,6 +457,12 @@ footer {
 }
 footer p { margin: var(--ds-space-1) 0; }
 .privacy { font-size: var(--ds-text-xs); }
+.votes-off {
+  border-left: 3px solid var(--ds-color-border);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  padding-left: var(--ds-space-2);
+}
 
 @media (max-width: 560px) {
   .hero-body { padding: var(--ds-space-4); }

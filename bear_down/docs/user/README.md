@@ -49,7 +49,7 @@ with every explanation written for that team.
   text stays easy to read in light, dark and accessible mode.
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- Vote buttons and **Past weeks** are on the Bears' guide only for now.
+- **Past weeks** is on the Bears' guide only for now; vote buttons are on every team's.
 
 ## How to read this week's rooting list
 
@@ -160,7 +160,9 @@ visit (only the version, A or B, is ever sent) and which games you already
 voted on. If your browser has Do
 Not Track or Global Privacy Control turned on, the vote buttons don't
 appear and nothing is sent to the telemetry service (Web Analytics still
-counts the visit). Votes are on the Bears' guide only for now.
+counts the visit), and the page says above the games that voting is off and
+why. Every team's guide takes votes, and each vote says which team's guide
+it was on, so each team's results are counted apart.
 
 ## How to look back at a past week
 
