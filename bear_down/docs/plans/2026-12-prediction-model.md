@@ -260,8 +260,9 @@ file in [`../../issues/`](../../issues/).
 
 ## Open questions for Jim
 
-- **A requirement for accuracy.** There is none today. Proposed BEAR-013
-  (must): "The odds are calibrated: over past seasons, events given X%
+- **A requirement for accuracy.** There is none today. Proposed, as a
+  must under the next free BEAR number (the cheapest-way-to-watch plan
+  has claimed BEAR-013): "The odds are calibrated: over past seasons, events given X%
   happen close to X% of the time, the backtest proves it on every build,
   and the page shows the record." Adding it changes requirements, so it
   is not in this PR.
