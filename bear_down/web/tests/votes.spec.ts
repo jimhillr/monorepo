@@ -22,7 +22,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     const games = page.locator('li.game');
     await expect(games.first()).toBeVisible();
     const count = await games.count();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' })).toHaveCount(count);
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(count);
     await expect(page.locator('.privacy')).toContainText('Do Not Track turns voting off');
   });
 
@@ -46,7 +46,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await expect(page.locator('li.game').first().getByText('Thanks for your vote.')).toBeVisible();
     // Another tab is a separate vote.
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' }).first()).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ }).first()).toBeVisible();
   });
 
   test('Do Not Track turns voting off', { tag: '@smoke' }, async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await stubTelemetry(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
   });
 });
