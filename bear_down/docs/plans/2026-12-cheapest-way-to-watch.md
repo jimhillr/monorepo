@@ -175,6 +175,70 @@ section to each team's JSON ([rooting-json.md](../rooting-json.md)).
 The page only shows the result; nothing runs in the browser but the
 choice of which of the four answers to show.
 
+## Flexed games
+
+Jim, 2026-12-05: "some games can flex so our cost calculator should have
+some way to assess that risk..maybe see what games were flexed in the
+last to build a model of if games would flex and build that into the
+cost estimator."
+
+The league can move a game to another window late in the season, and so
+to another outlet. The rules as published for recent seasons (checked
+2026-12-05 on the [NFL's flexible scheduling page](https://www.nfl.com/news/flexible-scheduling-procedures)
+and [NBC Sports' 2025 explainer](https://www.nbcsports.com/news/nfl-flex-schedule-2025-when-can-the-nfl-start-flexing-games-snf-mnf-and-tnf-flex-rules-explained)):
+Sunday night (NBC) in weeks 5 to 17, at most two in weeks 5 to 10,
+announced at least 12 days ahead (6 days late in the season); Monday
+night (ESPN) in weeks 12 to 17, 12 days ahead; Thursday night (Prime
+Video) at most twice in weeks 13 to 17, about 21 days ahead; and week 18
+set only after week 17. Phase 5 rechecks them for the season.
+
+What a flex costs a fan depends on where the game goes:
+
+- **Into or out of Sunday night** moves a game between CBS or FOX and
+  NBC. With an antenna that costs nothing either way. Out of market it
+  can only save money (a Sunday Ticket game becomes a free NBC game).
+- **Into Monday or Thursday night** can add a subscription: ESPN or Prime
+  Video for that game, unless the plan already covers that day.
+- **Week 18** is unknown until a week ahead; any outlet is possible.
+
+### The model
+
+1. **History.** `bear_down/data/flex/history.csv` lists every flexed game
+   since Sunday night flexing began in 2006: season, week, nflverse
+   `game_id`, the window it left and the one it went to, the announcement
+   date and a source. nflverse's `games.csv` keeps only the final slot,
+   so the rows come from the league's announcements, entered by an agent
+   and checked the same way as the broadcast file.
+2. **Chance of a flex.** For each remaining game and each window it could
+   move to, a probability from that history: the base rate for its week
+   and window, adjusted by how much the game matters. Flexed-in games are
+   ones with playoff stakes, and our simulator already knows each team's
+   playoff odds, so the stakes come from it for free. Start with base
+   rates by week and window times a stakes factor fitted on past seasons;
+   move to a logistic model only if it scores better.
+3. **Checked like the Elo model.** The model is fitted on seasons up to
+   one year and scored on the next, with a Brier score against "always
+   the base rate", the same way [elo-tuning.md](../elo-tuning.md) checks
+   win probabilities. An eval keeps it from getting worse.
+4. **Into the estimate.** Flexes are announced 6 to 21 days ahead, and
+   monthly plans can be bought on the day, so a fan can react. The
+   estimate is therefore the cheapest plan for the schedule as it stands,
+   plus the expected cost of reacting: for each game and window,
+   chance of the flex times what it would add to that plan (zero when an
+   outlet already in the plan covers it). The page shows both, for
+   example "$47.97 for the schedule today, about $3 more expected from
+   flexes", and names any game with a real chance (over 10%) of moving
+   to an outlet the plan lacks: "Bears at Packers, week 16: 30% chance it
+   moves to Thursday on Prime Video (+$8.99)".
+5. **Robust option.** When the expected flex cost is close to a
+   subscription's price, the solver also reports the plan that covers
+   the likely flexes up front, so a fan can pick certainty over the
+   lowest expected cost.
+
+Once a flex is announced it is just the schedule: the season file and
+the ESPN cross-check pick it up, and the chance for that game drops to
+zero.
+
 ## Keeping it right
 
 A wrong answer costs a fan real money, so:
@@ -205,17 +269,25 @@ its `gametime`.
    Playwright tests and phone screenshots; the user guide gains a "How to
    find the cheapest way to watch" section.
 4. **Freshness evals** and the ESPN cross-check.
+5. **Flex risk.** The flex history file, the flex model in
+   `bear_down_core` with its held-out Brier score eval, the expected flex
+   cost and robust option in the solver, and the per-game flex warnings
+   on the page.
 
 ## Cost at scale
 
 | Scale | Money | What binds | Build effort |
 | --- | --- | --- | --- |
-| Now (32 teams, about 30 projects) | $0. No service; the answer is computed in the nightly build and shipped in the team JSON files. | About 2 KB more per team file; 128 solves add well under a second to the build | 4 PRs, then about one short agent run a month in season to recheck prices and flexes |
+| Now (32 teams, about 30 projects) | $0. No service; the answer is computed in the nightly build and shipped in the team JSON files. | About 2 KB more per team file; 128 solves add well under a second to the build | 5 PRs, then about one short agent run a month in season to recheck prices and flexes, and one a season to add the year's flexes to the history |
 | 5x (about 150 projects) | $0. Nothing here is shared with other projects. | The same | The same |
 | 100x (about 3,000 projects) | $0. | The same; Pages serves the same static files to any number of fans | The same |
 
 ## Downsides
 
+- **Flex history is thin.** Sunday night flexes go back to 2006, but
+  Monday and Thursday flexes only to 2023, a handful a season. Those
+  windows start from the base rate alone and the page words their
+  chances as rough ("about 1 in 10"), not precise.
 - **Prices and deals change often**, and promotions (Sunday Ticket drops
   late in the season) aren't modelled, so the total can be a little high.
   The page says the date and links the source.
