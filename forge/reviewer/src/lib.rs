@@ -11,7 +11,6 @@
 pub mod app;
 pub mod auth;
 pub mod checks;
-pub mod dependabot;
 pub mod rules;
 pub mod webhook;
 
