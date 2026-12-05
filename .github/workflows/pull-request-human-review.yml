@@ -1,27 +1,24 @@
 ---
-# PR-004, the `Human review` check (Jim, 2026-11-27: "Lets make sure no prs
+# PR-004, the `human-review` label (Jim, 2026-11-27: "Lets make sure no prs
 # with red attention flags get auto merged. Cost changes must be reviewed by
 # jim", then "Lets make it needs human review"). A PR with a red attention
 # tag (`must-requirement-changed`) or a cost change, from its diff, its
-# description or the `cost` label, fails this check until a human approves
-# its head commit. Only human collaborators count (owner, member or
-# collaborator; Jim: "Any human collaborator is fine"): agent `-agt`
-# accounts, jimhillr-reviewer and bots never do. A PR a human collaborator
-# opened passes. While it waits, such a PR is labelled `human-review`
-# (taken off again on approval); jimhillr-reviewer and agents never approve
-# it, but its auto-merge stays on, so the human's approval merges it (Jim,
-# 2026-11-28: "Yes, merge on my approval"). Every other PR passes. Runs again on every review, so a human's approval turns it green.
+# description or the `cost` label, is labelled `human-review` until a human
+# collaborator approves its head commit, and the label comes off then. Only
+# human collaborators count (owner, member or collaborator; Jim: "Any human
+# collaborator is fine"): agent `-agt` accounts, jimhillr-reviewer and bots
+# never do. A PR a human collaborator opened is never labelled.
 #
-# The verdict is the `Human review` commit status, not this job's result
-# (Jim, 2026-11-28: "I don't think that should block the merge once I
-# approve"): `pending` (yellow) while it waits, `success` once a human
-# approves, `failure` only when a human asks for changes. Each event runs
-# this workflow again, and a failed check run from an earlier event would
-# stay on the commit beside the passing one, so the PR looked red even
-# after Jim approved it (PR 916). One status context replaces itself
-# instead. The job is called `Human review gate` so its own check run never
-# satisfies the required `Human review` context; it fails only when the
-# gate itself breaks.
+# This is not a CI check (Jim, 2026-11-28: the pending status "is
+# preventing claude from marking PRs as ready for review and it shows CI as
+# red which makes it hard for me to happily approve/rubber stamp a PR"). It
+# posts no status and its job is green whenever it ran, so CI shows only
+# real results. The label is what holds the PR: jimhillr-reviewer refuses
+# it (and every protected path, such as cost.toml and requirements.md),
+# agents never approve, so only a human's approval can merge it, and auto-
+# merge stays on so that approval does. On a commit that still carries the
+# `Human review` status an earlier version posted, it posts `success` once
+# so the old pending status stops holding the PR.
 # The rules are under "Human review" in standards/docs/pull-requests.md and
 # the logic is `chores gate` (chores/src/gate.rs), built from the base
 # branch so a PR can't change the rules it is judged by.
@@ -42,33 +39,32 @@ concurrency:
 
 jobs:
   gate:
-    name: Human review gate
+    name: Human review label
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
       issues: write         # create the human-review label the first time
       pull-requests: write  # label and unlabel the PR
-      statuses: write       # post the Human review commit status
-    env:
-      STATUS_CONTEXT: Human review
+      statuses: write       # clear a Human review status an older version posted
     steps:
-      # A fork's token can't post statuses; the last step then fails the job.
-      - name: Mark as checking
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh api "repos/$GH_REPO/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT" \
-            -f description="Checking for red attention tags and cost changes" -f target_url="$RUN_URL" >/dev/null
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # The admin CLIs' build that main saves (the audit cache in
+      # mise-projects.yml), so chores isn't built from cold on every event.
+      # The workspaces must match it to restore.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            evals
+            cost
+            chores
+            threat
+          shared-key: audit
+          save-if: false
 
       - name: Decide
         id: decide
@@ -80,6 +76,8 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
           AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # Build the base branch's chores into the restored target.
+          CARGO_TARGET_DIR: ${{ github.workspace }}/chores/target
         run: |
           # The rules come from the base branch. Only until chores gate
           # first reaches it (the PR that adds it) is the PR's own copy used.
@@ -101,7 +99,7 @@ jobs:
             --json "$RUNNER_TEMP/gate.json" | tee -a "$GITHUB_STEP_SUMMARY"
           code=${PIPESTATUS[0]}
           set -e
-          # Exit 1 is a verdict (pending or failure), not a broken gate.
+          # Exit 1 is a verdict (waiting for a human), not a broken gate.
           [ -f "$RUNNER_TEMP/gate.json" ] || exit "${code:-1}"
           echo "needs-human=$(jq -r .needs_human "$RUNNER_TEMP/gate.json")" >>"$GITHUB_OUTPUT"
           echo "pass=$(jq -r .pass "$RUNNER_TEMP/gate.json")" >>"$GITHUB_OUTPUT"
@@ -111,7 +109,8 @@ jobs:
       # approval is what merges a held PR.
       - name: Label for a human
         if: steps.decide.outputs.needs-human == 'true'
-        # A fork's or Dependabot's token can't label; the status still holds it.
+        # A fork's or Dependabot's token can't label; the step summary says so,
+        # and jimhillr-reviewer never approves those PRs anyway.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -129,31 +128,19 @@ jobs:
             echo "Labelled human-review"
           fi
 
-      # The verdict. A pending status is the approval it waits for, not a
-      # failure, so the job itself stays green.
-      - name: Post the Human review status
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          # A base branch whose chores gate predates `state` (only the PR
-          # that adds it) gives just `pass`: waiting, not failed.
-          state=$(jq -r '.state // (if .pass then "success" else "pending" end)' "$RUNNER_TEMP/gate.json")
-          description=$(jq -r '.description // .line | .[0:140]' "$RUNNER_TEMP/gate.json")
-          gh api "repos/$GH_REPO/statuses/$HEAD_SHA" -f state="$state" -f context="$STATUS_CONTEXT" \
-            -f description="$description" -f target_url="$RUN_URL" >/dev/null
-          echo "Posted $STATUS_CONTEXT: $state ($description)" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Report a broken gate
-        if: failure()
+      # Until 2026-11-28 the gate posted a `Human review` commit status, and
+      # a pending one would keep holding a PR. Overwrite it once; post
+      # nothing on a commit that never had one.
+      - name: Clear the old Human review status
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh api "repos/$GH_REPO/statuses/$HEAD_SHA" -f state=error -f context="$STATUS_CONTEXT" \
-            -f description="The Human review gate failed; see the run" -f target_url="$RUN_URL" >/dev/null
+          old=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/status" --jq '[.statuses[] | select(.context == "Human review")][0].state // ""')
+          if [ -n "$old" ] && [ "$old" != success ]; then
+            gh api "repos/$GH_REPO/statuses/$HEAD_SHA" -f state=success -f context="Human review" \
+              -f description="Retired: the human-review label holds this PR instead" >/dev/null
+            echo "Cleared the old Human review status ($old)"
+          fi

@@ -1,0 +1,31 @@
+# jimhillr/gate, the merge gate (forge decision 0001). PHASE 0: LOCAL ONLY.
+# Run it with `mise run dev` (wrangler dev with a local D1). Never deploy it
+# before forge phase 2, which needs Jim's approval as a credential change
+# (decision 0010): `mise run deploy` refuses. Free plan only: no
+# usage_model, no [limits], no logpush (standards/docs/free-tiers.md).
+
+name = "jimhillr-gate"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "worker-build --release"
+
+[vars]
+GITLAB_API = "https://gitlab.com/api/v4"
+# Phase 0 serves only the throwaway sandbox project.
+GATE_PROJECTS = "jim.hill.r/forge-sandbox"
+GATE_POST_STATUS = "true"
+
+# Under `wrangler dev` this is a SQLite file in .wrangler/state.
+[[d1_databases]]
+binding = "DB"
+database_name = "jimhillr-gate"
+database_id = "local-only"
+migrations_dir = "migrations"
+
+# `wrangler dev --test-scheduled` runs the poll on GET /__scheduled.
+[triggers]
+crons = ["*/5 * * * *"]

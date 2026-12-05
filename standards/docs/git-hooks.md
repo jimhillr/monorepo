@@ -80,16 +80,27 @@ mise's version service. Follow these steps there; each one is safe to repeat.
    - **dx:** compiling `cargo:dioxus-cli` through mise fails there, because
      mise first installs `cargo-binstall` and can't verify its attestation
      (sigstore's TUF host is blocked). Download the prebuilt binary instead,
-     with the version from the project's `mise.toml`, then tell mise not to
-     install either tool:
+     then tell mise not to install either tool. Use the release that matches
+     the project's `"cargo:dioxus-cli"` in its `mise.toml` (0.6.3, the latest
+     0.6.x, for `sparkhill/webapp`): another minor version
+     builds the app differently and fails its tests. dx 0.7 serves `public/`
+     at the site root, for example, so a 0.6 app's
+     `/assets/manifest.webmanifest` answers with `index.html`. 0.6 releases
+     name the archive with the version (`...-gnu-v0.6.3.tar.gz`) and 0.7
+     releases don't, so the snippet tries both:
 
      ```sh
      v=0.7.3
      d=$(mktemp -d)
-     curl -sSL "https://github.com/DioxusLabs/dioxus/releases/download/v$v/dx-x86_64-unknown-linux-gnu.tar.gz" | tar xz -C "$d"
+     u="https://github.com/DioxusLabs/dioxus/releases/download/v$v/dx-x86_64-unknown-linux-gnu"
+     { curl -fsSL "$u-v$v.tar.gz" || curl -fsSL "$u.tar.gz"; } | tar xz -C "$d"
      install -m755 "$d/dx" ~/.cargo/bin/dx
+     dx --version  # check it says $v
      export MISE_DISABLE_TOOLS=cargo-binstall,cargo:dioxus-cli
      ```
+
+     After switching dx versions, delete the project's `target/dx` so no
+     files from the other version's build are served.
 
    - **Chromium:** when Playwright can't download its own browser build, the
      task uses the Chromium in `PLAYWRIGHT_CHROMIUM_PATH`, else the cloud
@@ -97,7 +108,8 @@ mise's version service. Follow these steps there; each one is safe to repeat.
      `playwright.config.ts` launches `PLAYWRIGHT_CHROMIUM_PATH` when it is
      set, and then runs only its Chromium projects (no Firefox or WebKit).
      An app opts in by reading `PLAYWRIGHT_CHROMIUM_PATH` in that config
-     (pane, cahokia, cookbook and bear_down do); other apps still skip.
+     (pane, cahokia, cookbook, bear_down and sparkhill/webapp do); other
+     apps still skip.
      The task also skips tests tagged `@network`, which need a service the
      sandbox can't reach (cahokia's Auth0 sign-in); tag any such test that
      way. PR CI runs every browser and every test.
@@ -134,6 +146,36 @@ mise's version service. Follow these steps there; each one is safe to repeat.
    checks still run and the Playwright step skips itself (step 5). Add a
    `ci:check-tools` task to any other project with the same problem, rather
    than skipping the hooks.
+
+8. **What the sandbox can reach (seen 2026-11-26 to 2026-11-29):** the
+   agent proxy refuses `*.pages.dev`, `*.jim-hill-r.workers.dev` (except
+   the `jimhillr-secrets` broker), `*.jimhillr.com`, `*.auth0.com`,
+   `blue.eel.education`, `registry.opentofu.org`, `mise.run`, mise's
+   version service and sigstore's TUF host. The npm registry, crates.io and
+   public S3 buckets work; GitHub release downloads usually do. So:
+   - Check a deploy from its CI job log, or for a Worker through the
+     Cloudflare MCP server (scripts list, observability), not by fetching
+     the site. Live-site audits serve a local build instead.
+   - OpenTofu providers: put the provider zip from its GitHub release in a
+     packed `filesystem_mirror` (`~/.tofurc`), at
+     `<mirror>/registry.opentofu.org/<ns>/<type>/terraform-provider-<type>_<ver>_linux_amd64.zip`
+     with no version folder. Regenerating terrars bindings needs
+     `terrars-generate` built from the pinned crate source with
+     `infra/upstream/terrars-generate-opentofu-schema-key.patch` applied.
+   - dx's own downloads (esbuild, wasm-bindgen, wasm-opt) fail with
+     `invalid peer certificate: UnknownIssuer`, because its HTTP client
+     doesn't trust the proxy's CA. Build with `NO_DOWNLOADS=1`, esbuild
+     from npm on `PATH`, and `cargo install wasm-bindgen-cli --version
+     <the Cargo.lock version>`; `dx bundle --release` also needs wasm-opt,
+     so a debug `dx build` is what usually works here.
+   - Playwright's pinned headless shell may be missing: symlink the
+     sandbox's `/opt/pw-browsers/chromium_headless_shell-<rev>` under the
+     revision Playwright asks for in a folder of your own, and point
+     `PLAYWRIGHT_BROWSERS_PATH` at it.
+   - The proxy refuses git ref deletes on github.com, and auto mode blocks
+     force pushes: delete branches through the API or the
+     `all-delete-branches.yml` workflow, and add commits instead of
+     rewriting a pushed branch.
 
 With these steps an agent needs no `LEFTHOOK=0` for a missing tool. If a
 check still fails only because the sandbox lacks something (a "command not

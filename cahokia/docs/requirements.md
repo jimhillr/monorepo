@@ -37,7 +37,8 @@ the current earthy palette.
 
 - Priority: must
 - Why: A family's own tree will be private to the people signed in.
-- Accept: every page shows a Login button and never "Authentication Error";
+- Accept: every page shows a "Sign in with jimhillr" button and never a
+  sign-in error;
   signing in from any page sends Auth0 the site root as the redirect URL,
   which is one of the Cahokia application's Allowed Callback URLs.
 
@@ -72,3 +73,27 @@ the current earthy palette.
 - Why: In a large family, people want to follow one line.
 - Accept: the tree can be panned and zoomed, and picking a person
   highlights their ancestors and descendants.
+
+## CAHO-008: The desktop app signs in through the browser
+
+- Priority: should
+- Why: A family's own tree will be private on desktop too, and a native
+  app must never ask for a password itself (RFC 8252).
+- Accept: Login opens the system browser at Auth0 and waits on a loopback
+  port; while it waits the button is disabled and says to finish in the
+  browser; afterwards the navbar shows the user's name (never their Auth0
+  ID) and a Sign out button, or a short message and Login again when
+  sign-in failed; the session lives only in memory.
+
+## CAHO-009: The iOS app signs in through the browser
+
+- Priority: should
+- Why: A family's own tree will be private on phones too, and a native
+  app must never ask for a password itself (RFC 8252).
+- Accept: Login opens Auth0 in the system browser with PKCE and the
+  redirect URI `com.jimhillr.cahokia://callback`, which the iOS app
+  registers; while it waits the navbar says to finish in the browser and
+  offers Cancel; a callback with the wrong `state` is refused; afterwards
+  the navbar shows the user's name (never their Auth0 ID) and Sign out, or
+  a short message and Login again; on Android, Login says sign-in isn't
+  available yet; the session lives only in memory.

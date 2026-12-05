@@ -1,0 +1,9 @@
+# Project metadata (decision 0022).
+name = "genai"
+tier = "software-development-platform"
+# Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
+plane = "dev"
+kind = "tooling"
+mission = "Give every AI coding agent vendor one clear set of orchestration, thread-budget, usage-ceiling and handoff rules so multi-agent work stays safe, predictable and within free or budgeted limits."
+owner = "jimhillr"
+status = "phase-0"

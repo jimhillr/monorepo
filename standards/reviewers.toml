@@ -1,0 +1,158 @@
+# Who may approve what (decision 0019's matrix: review domains x planes).
+# Read from main by the GitLab merge gate (forge/ci/gate.py, forge decision
+# 0004), never from the change being checked. `chores gate` and the gate
+# Worker (forge/gate) read it too once they land.
+#
+# A change touches cells: (domain, project). Every file is in the `change`
+# domain of its project; a file that matches a domain's `paths` is also in
+# that domain. A change may merge when, for every cell, someone who holds that
+# domain's role over a scope containing the project approved its head commit
+# (or, being a human holding the role, opened it). One approval counts for
+# every role its author holds, so today one tap from Jim covers every cell.
+#
+# Fixed rules in code, whatever this file says (decision 0019):
+# - machine accounts (`never`) hold no role;
+# - the repo owner (the host namespace that owns the repo) holds every role;
+# - a change to this file is in the `minting` domain too, because deciding who
+#   approves is the power to approve anything.
+
+# Logins that never count for any human role, matched whole or as a prefix
+# ending in `*`. GitLab project and group access tokens are bot users named
+# project_<id>_bot_<hash> and group_<id>_bot_<hash>. Every GitHub App acts as
+# NAME[bot] and never holds a human role either (jimhillr-agt-app[bot],
+# jimhillr-gate[bot]); only the narrow [auto_reviewer] section below may
+# satisfy the code-enforced auto-review scope (forge decision 0008).
+never = ["jimhillr-agt", "jimhillr-agt-app", "jimhillr-reviewer", "jimhillr-reviewer-app", "jimhillr-gate", "project_*", "group_*"]
+
+# People and their login on each host. Grants name people, not logins.
+[people.jim]
+github = "jimhillr"
+gitlab = "jim.hill.r"
+
+# The write budgets Jim chose on 2026-11-28 (forge decision 0001 point 6).
+# The gate keeps its own writes under `gate_writes_per_hour`, its share of
+# the 150 an hour, and stops on any rate-limit response.
+[budgets]
+threads = 5
+# Per host. Jim, 2026-11-29: GitLab raised to 30.
+prs_per_day = 20
+gitlab_prs_per_day = 30
+writes_per_hour = 150
+gate_writes_per_hour = 20
+
+# Every top-level folder is in exactly one plane (glossary: planes and
+# kinds). Root files and dot folders are in the dev plane. The gate fails
+# closed on a folder that is in no plane.
+[planes.dev]
+protection = "strict"
+root = true
+projects = ["athenaeum", "chores", "cost", "deploy", "docs", "evals", "forge",
+  "genai", "infra", "issues", "jimhillr", "operate", "pane", "performance",
+  "reliability", "risk", "secrets", "standards", "threat", "tofu_state"]
+
+[planes.shared]
+protection = "reviewed"
+projects = ["auth_sdk", "design_system", "royalty", "telemetry"]
+
+[planes.product]
+protection = "fast"
+projects = ["bear_down", "blueeel", "bogan", "cahokia", "controlled_chaos",
+  "cookbook", "homer", "luggage", "my_lang", "profiles", "psy_ents",
+  "sparkhill", "starcraft"]
+
+# Domains a gate can see from paths. `change` needs no paths: every file is
+# in it. `docs` applies when every changed file is docs (*.md or a docs/
+# folder), the docs-only tag.
+[domains.requirements]
+paths = ["**/requirements.md"]
+
+[domains.cost]
+paths = ["**/cost.toml", "**/royalty.toml", "**/detectors.toml",
+  "standards/radar/limits.toml", "standards/radar/radar.json",
+  "**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]
+
+# Jim, 2026-11-28: "risk" is the end-user protection domain; threat is an
+# item inside it (decision 0019's threat-reviewer is risk-reviewer).
+[domains.risk]
+paths = ["risk/**", "threat/**", "**/threat.toml", "auth_sdk/**", "SECURITY.md"]
+
+[domains.quality]
+paths = ["**/quality.toml"]
+
+# Performance decision 0001: budgets only loosen with a human.
+[domains.performance]
+paths = ["performance/**", "standards/perf.toml"]
+
+[domains.credential]
+paths = ["infra/**", "tofu_state/**", "**/secrets.toml"]
+
+[domains.minting]
+paths = ["infra/scripts/mint.sh", ".github/workflows/infra-mint.yml",
+  "standards/reviewers.toml"]
+
+# Grants: who holds each domain's role, and over what scope: "repo",
+# "plane:<name>" or "project:<name>". `collaborators` means every human
+# member of the repo on that host with write access (GitHub collaborator,
+# GitLab Developer or above).
+[[grants]]
+role = "change-reviewer"
+members = ["jim"]
+scope = "plane:dev"
+
+[[grants]]
+role = "change-reviewer"
+members = ["jim"]
+scope = "plane:shared"
+
+[[grants]]
+role = "change-reviewer"
+members = ["jim", "collaborators"]
+scope = "plane:product"
+
+[[grants]]
+role = "requirements-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "cost-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "risk-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "quality-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "performance-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "credential-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "minting-reviewer"
+members = ["jim"]
+scope = "repo"
+
+[[grants]]
+role = "docs-reviewer"
+members = ["jim"]
+scope = "repo"
+
+# Narrow auto-reviewer identities (forge decision 0008). These accounts never
+# hold any role in [[grants]] above; forge/ci/gate counts an approval from one
+# only when the PR itself passes every code-enforced auto-review check
+# (product-plane agent change PRs, or safe patch/minor Dependabot bumps outside
+# protected domains and pinned dependencies).
+[auto_reviewer]
+github = ["jimhillr-reviewer-app[bot]"]

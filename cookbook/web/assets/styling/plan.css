@@ -10,7 +10,44 @@
 
 .plan-container h1 {
     font-size: 2.5rem;
-    margin-bottom: var(--ds-space-5);
+    margin-bottom: var(--ds-space-3);
+    color: var(--ds-color-text);
+}
+
+.plan-theme {
+    margin: 0 0 var(--ds-space-5);
+    font-size: var(--ds-text-lg);
+    color: var(--ds-color-text-muted);
+}
+
+.plan-theme-label {
+    font-weight: 600;
+    color: var(--ds-color-text);
+}
+
+.plan-staples {
+    margin-bottom: var(--ds-space-6);
+}
+
+.plan-staples .plan-staples-note {
+    margin: 0 0 var(--ds-space-3);
+    color: var(--ds-color-text-muted);
+}
+
+.plan-staples .staples-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-2);
+}
+
+.plan-staples .staple-item {
+    padding: var(--ds-space-2) var(--ds-space-3);
+    background-color: var(--ds-color-surface);
+    border-radius: var(--ds-radius-sm);
+    border: var(--ds-border-width) solid var(--ds-color-border);
     color: var(--ds-color-text);
 }
 
@@ -26,12 +63,13 @@
     margin-bottom: var(--ds-space-6);
 }
 
+.plan-staples h2,
 .plan-shopping-list h2,
 .plan-recipes h2 {
     font-size: 1.8rem;
     margin-bottom: var(--ds-space-4);
     color: var(--ds-color-text);
-    border-bottom: 2px solid var(--ds-color-accent);
+    border-bottom: var(--ds-border-width) solid var(--ds-color-border);
     padding-bottom: var(--ds-space-2);
 }
 
@@ -85,14 +123,13 @@
     background-color: var(--ds-color-surface);
     border-radius: var(--ds-radius-sm);
     border: var(--ds-border-width) solid var(--ds-color-border);
-    transition: background-color var(--ds-motion-slow), transform var(--ds-motion-fast);
+    transition: background-color var(--ds-motion-slow);
     position: relative;
     z-index: auto;
 }
 
 .plan-recipes .recipe-item:hover {
     background-color: var(--ds-color-surface-raised);
-    transform: translateX(5px);
 }
 
 .plan-recipes .recipe-item a {
@@ -144,10 +181,6 @@
 
     .plan-recipes .recipe-item {
         margin-bottom: var(--ds-space-4);
-    }
-
-    .plan-recipes .recipe-item:hover {
-        transform: none;
     }
 
     .back-link {

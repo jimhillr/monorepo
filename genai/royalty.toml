@@ -1,0 +1,3 @@
+[project]
+name = "genai"
+description = "The genai domain: multi-vendor AI coding agent orchestration, thread budgets, usage ceilings and skills."

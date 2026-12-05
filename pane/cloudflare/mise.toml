@@ -22,9 +22,6 @@ description = "Build the web app whose bundle the Worker serves"
 dir = "{{config_root}}/../web"
 run = "mise run release"
 
-# Cloud sandboxes often can't install wrangler or worker-build, which the
-# e2e test (tests/e2e.rs) needs; the git hooks then skip this project
-# (standards/docs/git-hooks.md).
 [tasks."ci:check-tools"]
 description = "Fail, naming what is missing, when ci can't run here"
 run = '''

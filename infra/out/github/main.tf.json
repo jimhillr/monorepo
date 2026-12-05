@@ -29,7 +29,7 @@
   "resource": {
     "github_repository": {
       "jimhillr": {
-        "allow_auto_merge": true,
+        "allow_auto_merge": false,
         "allow_merge_commit": false,
         "allow_rebase_merge": false,
         "allow_squash_merge": true,
@@ -156,10 +156,6 @@
                 "required_check": [
                   {
                     "context": "CI result",
-                    "integration_id": 15368.0
-                  },
-                  {
-                    "context": "Human review",
                     "integration_id": 15368.0
                   }
                 ],

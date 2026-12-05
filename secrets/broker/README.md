@@ -1,0 +1,72 @@
+# secrets/broker
+
+`jimhillr-secrets`, the first slice of the secrets broker
+([decision 0001](../docs/decisions/0001-secrets-domain.md)). It swaps an
+agent session's `JIMHILLR_AGENT_KEY` for a 1-hour `jimhillr-agt` GitHub App
+installation token ([forge decision 0005](../../forge/docs/decisions/0005-machine-identities.md),
+[plan section 3](../../forge/docs/plans/2026-11-machine-identities.md#3-how-a-session-gets-a-token)).
+Sessions call it through `chores creds`, never by hand.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `POST /mint` `{"host":"github.com"}` | agent key or session token | `{"token","expires_at"}`, limited to `jimhillr/monorepo` and the agent's permissions |
+| `POST /stop` `{"host","reason"}` | agent key or session token | No mints for that host for an hour (stop on any rate limit) |
+| `POST /device/start` `{"label":"..."}` | anyone (30/hr cap) | Starts device-code login (`device_code`, `user_code`, `verification_url`) |
+| `POST /device/poll` `{"device_code":"..."}` | caller holding `device_code` | One-time claim of a 24h `access_token` + rotating `refresh_token` (5-day max) |
+| `POST /device/refresh` `{"refresh_token":"..."}` | caller holding `refresh_token` | Rotates refresh token and issues a new 24h `access_token` (clamped to 5-day cap) |
+| `GET`/`POST /admin/approve` | Cloudflare Access JWT | Browser approval UI for pending device codes (fails closed unless `ACCESS_TEAM` and `ACCESS_AUD` are set) |
+| `GET /admin/sessions`, `POST /admin/sessions/revoke` | Cloudflare Access JWT | Lists sessions and revokes individual sessions immediately |
+| `GET /health`, `GET /version.json` | anyone | Liveness and the deployed commit |
+
+## Safety
+
+- The token is limited to one repository and to Contents, Pull requests and
+  Issues write, plus reads. No Administration, Workflows, Secrets or
+  Environments, so it can't change settings or CI.
+- At most `MINTS_PER_HOUR` (30) mints an hour per host, counted in a Durable
+  Object, and a stop refuses every mint for an hour.
+- Fails closed: with no `AGENT_KEY`, `GITHUB_APP_KEY` or `GITHUB_APP_ID`,
+  nothing mints; with no `ACCESS_TEAM` or `ACCESS_AUD`, `/admin/*` returns `503`.
+- Browser-approved session tokens last 24 hours per access token and rotate a
+  single-use refresh token capped at 5 days total; only SHA-256 hashes remain
+  in Durable Object storage after claim, and replaying an old refresh token
+  revokes the entire session.
+- State-changing `/admin/*` POSTs check `Sec-Fetch-Site` and `Origin` to block
+  cross-site CSRF.
+- Logs say who minted for which host and when it expires, never a token or
+  a key.
+- GitLab can't mint short-lived tokens for a service account, so for
+  `gitlab.com` the broker hands out the `jimhillr-agt` token it holds as
+  `GITLAB_AGT_TOKEN`, after checking with GitLab that it is still active.
+  Sessions then hold no GitLab token in an environment variable. Forgejo
+  comes later.
+
+## Secrets and vars
+
+Set by Jim in the dashboard only (Worker > Settings > Variables and Secrets,
+type Secret): `AGENT_KEY`, `GITHUB_APP_KEY` (the App's `.pem`) and
+`GITLAB_AGT_TOKEN` (the `jimhillr-agt` service account token). Non-secret vars:
+`GITHUB_APP_ID` in `wrangler.toml`, plus `ACCESS_TEAM`, `ACCESS_AUD`, and
+optional `ACCESS_EMAIL` to enable Cloudflare Access verification on `/admin/*`. Runbooks:
+[github-apps.md](../../forge/docs/runbooks/github-apps.md),
+[gitlab-service-accounts.md](../../forge/docs/runbooks/gitlab-service-accounts.md),
+and [broker-browser-approval.md](../docs/runbooks/broker-browser-approval.md).
+
+## Code
+
+[`src/policy.rs`](src/policy.rs) (key check, hourly cap, stop),
+[`src/github.rs`](src/github.rs) (App JWT, token request),
+[`src/access.rs`](src/access.rs) (Cloudflare Access JWT parsing and claim checks),
+[`src/sessions.rs`](src/sessions.rs) (24h/5d session state machine and replay detection), and
+[`src/ui.rs`](src/ui.rs) (HTML-escaped approval and revocation pages) are pure and
+tested with `cargo test`. [`src/glue.rs`](src/glue.rs) and
+[`src/glue_sessions.rs`](src/glue_sessions.rs) are the workers-rs glue, built
+only for wasm.
+
+## Try it locally
+
+```bash
+printf 'AGENT_KEY=testkey\nGITHUB_APP_KEY=x\n' > .dev.vars   # git ignores it
+wrangler dev --var MINTS_PER_HOUR:1
+curl -X POST -H 'Authorization: Bearer testkey' localhost:8787/mint -d '{"host":"github.com"}'
+```
