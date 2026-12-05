@@ -6,7 +6,7 @@ runbook: standards/docs/runbooks/set-up-github-sponsors.md
 
 ## Requirement
 
-Turn on GitHub Sponsors on your personal GitHub account, paying out to the separate project account from open-project-bank-account-and-ein, with one monthly tier per product (Bear Down first) so the financial ledger can credit each product's own revenue (promotion gate G4). Then tell the thread the sponsor page address; an agent sets it as Bear Down's SPONSOR_URL so its footer's Support note gains a sponsor link. Unblocks revenue phase 2 of decision 0012.
+Turn on GitHub Sponsors on your personal GitHub account, paying out to your personal account for now (Jim, 2026-12-05: "Sponsors now, personal account"; the ledger books payouts as received by you, so they reconcile once the EIN exists), with one monthly tier per product (Bear Down first) so the financial ledger can credit each product's own revenue (promotion gate G4). Then tell the thread the sponsor page address; an agent sets it as Bear Down's SPONSOR_URL so its footer's Support note gains a sponsor link. Unblocks revenue phase 2 of decision 0012.
 
 ## Why it can't be automated
 

@@ -29,10 +29,11 @@ may hold a credential that can receive or move money.
 
 ## Before you start
 
-- Done first: [Get a free EIN and open a separate free account for
-  project money](open-project-bank-account-and-ein.md), so payouts land in
-  the project account and the W-9 carries the EIN, not your SSN
-  ([decision 0016](../decisions/0016-holding-and-handling-money.md)).
+- Your own bank account for payouts. Jim, 2026-12-05: "Sponsors now,
+  personal account" ([decision 0016](../decisions/0016-holding-and-handling-money.md),
+  amended). The ledger keeps the payouts apart (below). When the project's
+  own account exists ([runbook](open-project-bank-account-and-ein.md)),
+  switch the payout account and W-9 to it.
 - Two-factor sign-in on your GitHub account (GitHub requires it).
 - Signed in to github.com as your personal account.
 
@@ -51,9 +52,9 @@ may hold a credential that can receive or move money.
    access that locks others out, ad space, or anything that ties sponsoring
    to sponsoring back (the Sponsors terms forbid "donation for donation").
 4. **Payouts.** Choose **Stripe Connect** (not a fiscal host) and connect
-   the project checking account from the bank runbook. Region must match
-   where you live.
-5. **Tax.** Fill in the **W-9** with the EIN and your trade or own name.
+   your personal checking account. Region must match where you live.
+5. **Tax.** Fill in the **W-9** with your SSN for now; it moves to the EIN
+   when the project account opens.
 6. Submit for review. Leave "Feature me on github.com/sponsors" off for now.
 7. When GitHub approves, tell the thread "done" with only the sponsor page
    address (`https://github.com/sponsors/<your login>`). Nothing else.
@@ -72,9 +73,17 @@ The sponsor page address is public and goes in the code.
   adds a settings check for the payout account to `standards/settings.toml`,
   and deletes `issues/human/set-up-github-sponsors.md`.
 - Each month's payout is entered through the pane form (decision 0012,
-  answer 5) as `[[revenue]]` in the product's `docs/cost.toml`.
+  answer 5) as `[[revenue]]` in the product's `docs/cost.toml`
+  with `received_by = "jim"`, so the ledger holds it for the project
+  ([Money Jim holds](../../../cost/docs/money.md#money-jim-holds)). Until
+  the pane form exists, tell the thread the month and amount and an agent
+  adds it.
 
 ## Undo or rotate
+
+When the project account opens, change the payout account and W-9 under
+**Sponsors dashboard > Settings**, and tell the thread so later payouts are
+booked to the bank and an `[[offset]]` settles what you held.
 
 Unpublish the profile under **Sponsors dashboard > Settings**, and tell the
 thread so an agent sets `SPONSOR_URL` back to `None` (the note goes back to
