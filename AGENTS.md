@@ -139,6 +139,20 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   not items. Plan:
   [standards/docs/plans/2026-11-docs-in-their-domains.md](standards/docs/plans/2026-11-docs-in-their-domains.md).
 
+- **Small files, so parallel PRs don't collide (Jim, 2026-12-01).**
+  "We should have standards the try to design our software such that
+  this is uncommon. Small files with few functions, etc... Can we design
+  our docs less monolithically?" The gate refuses a landing when a branch
+  and main both changed the same lines of a file, which happened on
+  `chores/src/main.rs`, `chores/README.md`, `standards/settings.toml` and
+  `bear_down/README.md`. So: one file per item for docs, settings and
+  runbooks, never a big file every PR appends to; lists and indexes are
+  generated from a folder, never hand-edited; code files do one job with
+  a few functions, and a CLI registers each subcommand in its own module
+  instead of one big `match`; a README links to a folder instead of
+  keeping an append-only table. Splitting today's offenders is tracked
+  in `chores/issues/` and `standards/issues/`.
+
 ## Project rules and notes
 
 This file is the home for project rules and memory. Keep them here, in the
@@ -172,6 +186,13 @@ repo, rather than in any one agent tool's settings.
   OpenTofu state, not even encrypted, and agents never approve a
   credential change. Read [secrets/AGENTS.md](secrets/AGENTS.md) before
   adding, minting or changing any secret or credential.
+- **Post-quantum cryptography wherever feasible (Jim, 2026-12-04).** "We
+  should always use post quantum encryption whenever feasible." Hybrid
+  post-quantum TLS (`rustls` on `aws-lc-rs`, not `ring`), ML-KEM and
+  ML-DSA for new crypto we choose, and every classical-only use listed
+  as an exception in the cryptography inventory: rule 6 in
+  [standards/docs/security.md](standards/docs/security.md#rules),
+  [risk decision 0002](risk/docs/decisions/0002-post-quantum-cryptography.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:

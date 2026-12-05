@@ -74,7 +74,9 @@ exports bear_down's votes and exposures each week into the repo's
 `feedback-data` branch as JSON Lines files, with a summary per A/B arm
 (`standards/scripts/feedback.sh`). Free-text `note` values are omitted from
 the public `feedback-data` branch (only per-arm note counts are exported);
-raw notes stay in Analytics Engine for about 90 days.
+raw notes stay in Analytics Engine for about 90 days. Agent and management-app
+read queries against this dataset are planned in `operate`'s
+[Zero-Trust Agent Observability & Telemetry Query Design](../operate/docs/plans/2026-12-agent-observability-zero-trust.md).
 
 ## Free tier
 

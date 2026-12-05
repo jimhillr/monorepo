@@ -35,6 +35,19 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    comment (Dependabot's `github-actions` entry bumps both), and
    `actions/checkout` sets `persist-credentials: false` unless the job
    pushes. See [Workflows](#workflows).
+6. **Post-quantum cryptography wherever it is feasible (Jim, 2026-12-04).**
+   "We should always use post quantum encryption whenever feasible." TLS
+   we control negotiates TLS 1.3 with a hybrid post-quantum group
+   (X25519MLKEM768): Rust uses `rustls` with the `aws-lc-rs` provider and
+   `prefer-post-quantum`, not `ring`. New signing, encryption and hashing
+   we choose uses ML-DSA, ML-KEM, 256-bit symmetric keys and SHA-384 or
+   stronger. A classical-only use that can't move yet (a vendor such as
+   Auth0 or GitHub picks the algorithm) is recorded as an exception with a
+   reason and review date in the cryptography inventory, and the count of
+   classical uses only goes down. Owned by the risk domain:
+   [risk decision 0002](../../risk/docs/decisions/0002-post-quantum-cryptography.md),
+   with the bill of materials and inventory tooling in its
+   [plan](../../risk/docs/plans/2026-12-sbom-and-crypto-inventory.md).
 
 ## Checks
 

@@ -21,6 +21,11 @@ the owner's issues rather than copying them.
   [roadmap](../../secrets/docs/roadmap.md#broker-hardening)). A leaked
   agent key could mint tokens that push code toward products, so it
   matters to end users. Owner: secrets. Not urgent (Jim, 2026-11-29).
+- **Post-quantum cryptography and inventories.** Hybrid post-quantum TLS
+  wherever we control it, a software bill of materials and a
+  cryptography inventory from `chores`, and a ratchet on classical
+  public-key uses ([decision 0002](decisions/0002-post-quantum-cryptography.md),
+  [plan](plans/2026-12-sbom-and-crypto-inventory.md)). Owner: risk.
 
 ### Next
 
