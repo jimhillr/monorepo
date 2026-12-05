@@ -370,11 +370,11 @@ the experts see the new check in both front ends.
 
 ## Questions for Jim
 
-1. **Where should the mode switch live first?** Recommended: on the
-   device, by link, now ($0, 1 PR), moving to the management app when it
-   exists. The other way is to build decision 0018's flags service, a
-   sign-in for Blue Eel and its management app first (about 8 PRs, $0,
-   and a decision on sign-in beside SPRK-006).
+1. **Where should the mode switch live first?** Answered by Jim,
+   2026-12-05: "On the device, by link, now", moving to the management
+   app when it exists. The other way was to build decision 0018's flags
+   service, a sign-in for Blue Eel and its management app first (about 8
+   PRs, $0, and a decision on sign-in beside SPRK-006).
 2. **Whose tracings may be saved into this public repo?** Recommended:
    the experts' own and other adults', with no names, and no children's
    tracings until a decision record covers consent.
