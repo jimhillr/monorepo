@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["model", "cli", "palette", "dioxus", "preview"]
+members = ["model", "cli", "palette", "dioxus", "preview", "privacy"]
 
 [workspace.package]
 version = "0.1.0"
