@@ -13,7 +13,7 @@ use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
     swing_for, swing_percent, timestamp,
 };
-use design_system_dioxus::{Choice, Stylesheets, ThemePicker, set_theme, use_theme};
+use design_system_dioxus::{Choice, FooterLink, SiteFooter, Stylesheets, set_theme, use_theme};
 use dioxus::prelude::*;
 use feedback::{
     ARM_ID_KEY, Arm, Ballot, MAX_NOTE, TELEMETRY_URL, Vote, exposure, exposure_key, verdict,
@@ -26,9 +26,44 @@ const STYLE: Asset = asset!("/src/style.css");
 /// The generated "bears" theme and its team variants (`design_system_cli render`).
 const THEME_CSS: Asset = asset!("/design/theme.css");
 
-/// bear_down's own theme, offered first in the picker.
+/// bear_down's own theme, the only one it shows.
 fn bears() -> Option<(String, String)> {
     Some(("bears".into(), "Chicago Bears".into()))
+}
+
+/// The user guide, which holds the About and Privacy pages until the app
+/// serves its own `/privacy` (design_system decision 0001).
+const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/bear_down/docs/user/README.md";
+
+/// The standard footer's links (Jim, 2026-12-05: "a more standard footer
+/// with about, privacy etc..").
+fn footer_links() -> Vec<FooterLink> {
+    vec![
+        FooterLink::about(format!("{GUIDE}#who-its-for")),
+        FooterLink::privacy(format!("{GUIDE}#privacy")),
+        FooterLink::help(format!("{GUIDE}#getting-help")),
+        FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/bear_down"),
+    ]
+}
+
+/// The footer's Appearance picker is gone (Jim, 2026-12-05), so a theme or
+/// accessible-mode choice saved from it could no longer be undone. Put
+/// them back to the Bears theme and the device's contrast setting, keeping
+/// the light/dark choice the header toggle still controls.
+fn reset_retired_choices(choice: Signal<Option<Choice>>) {
+    let Some(saved) = choice.peek().clone() else {
+        return;
+    };
+    if saved.theme != "bears" || saved.a11y != "system" {
+        set_theme(
+            choice,
+            Choice {
+                theme: "bears".into(),
+                a11y: "system".into(),
+                ..saved
+            },
+        );
+    }
 }
 
 fn main() {
@@ -37,6 +72,8 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+    let choice = use_theme();
+    use_hook(move || reset_retired_choices(choice));
     let team = use_signal(initial_team);
     // The picked team's colours (decision 0012).
     use_effect(move || set_team_colors(&team()));
@@ -137,7 +174,7 @@ fn App() -> Element {
             if !weeks.is_empty() {
                 WeekPicker { weeks, showing }
             }
-            footer { class: "appearance", ThemePicker { custom: bears() } }
+            SiteFooter { app: "Bear Down", links: footer_links() }
         }
     }
 }
@@ -192,8 +229,7 @@ fn system_prefers_dark() -> bool {
 }
 
 /// Shows `team`'s colours: sets `data-variant` on `<html>` to its variant of
-/// the "bears" theme, or removes it for the Bears. Another theme picked under
-/// "Appearance" ignores it.
+/// the "bears" theme, or removes it for the Bears.
 fn set_team_colors(team: &str) {
     let Some(html) = web_sys::window()
         .and_then(|w| w.document())
