@@ -64,9 +64,9 @@ Everything else waits for Jim.
 - If `GITHUB_APP_KEY` or `GITHUB_WEBHOOK_SECRET` is not set, webhook and sweep
   endpoints fail closed with HTTP `503` JSON so the Worker can deploy safely
   before secrets are added.
-- `DRY_RUN = "1"` (the initial default in [`wrangler.toml`](wrangler.toml))
-  evaluates PRs and logs decisions without posting GitHub approvals. Switch to
-  `"0"` after verifying a clean dry run.
+- `DRY_RUN = "1"` in [`wrangler.toml`](wrangler.toml) evaluates PRs and logs
+  decisions without posting GitHub approvals. It is `"0"` (live) since
+  2026-12-05, after a clean dry run; set it back to `"1"` to stop approvals.
 - Signs App JWTs with WebCrypto (`crypto.subtle` RS256) so no Rust `rsa` crate
   is needed. Never logs keys, webhook secrets, or installation tokens.
 
