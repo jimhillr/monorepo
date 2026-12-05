@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T16:05:56.505744487Z",
+  "generated_at": "2026-12-05T16:06:57.133499534Z",
   "coverage": {
-    "projects": 35,
-    "projects_with_requirements": 13,
-    "percent": 10.5,
-    "musts_percent": 32.1,
-    "judged_percent": 13.0,
+    "projects": 34,
+    "projects_with_requirements": 12,
+    "percent": 9.9,
+    "musts_percent": 27.5,
+    "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -839,126 +839,6 @@
         "warning": true
       },
       "requirements": []
-    },
-    {
-      "project": "pane",
-      "musts": 5,
-      "musts_in_production": 4,
-      "coverage": {
-        "requirements": 13,
-        "met": 4,
-        "percent": 30.8,
-        "musts_met": 4,
-        "musts_percent": 80.0,
-        "warning": false
-      },
-      "requirements": [
-        {
-          "requirement": "PANE-001",
-          "title": "Today shows what needs Jim",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "PANE-002",
-          "title": "Pane shows the repo as it is on main",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "PANE-003",
-          "title": "All open work can be found and filtered",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "PANE-004",
-          "title": "Every deliverable is a click away",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "PANE-005",
-          "title": "Each project has one page with everything about it",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "PANE-006",
-          "title": "Pane is easy and safe to use on a phone",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "PANE-007",
-          "title": "Every project and system has a traffic light",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no evals"
-          ]
-        },
-        {
-          "requirement": "PANE-008",
-          "title": "Executive reviews are read in pane",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "PANE-009",
-          "title": "Jim can add a TODO and close a human issue from pane",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no evals"
-          ]
-        },
-        {
-          "requirement": "PANE-010",
-          "title": "Each project's revenue and cost is shown by month",
-          "priority": "could",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "PANE-011",
-          "title": "Jim can approve the waiting pull requests in a row",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "PANE-012",
-          "title": "Jim reviews every merged pull request after the fact",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "PANE-013",
-          "title": "Project money adds up to the totals",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        }
-      ]
     },
     {
       "project": "performance",
