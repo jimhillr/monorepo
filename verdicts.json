@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T17:05:22.355601854Z",
+  "generated_at": "2026-12-05T17:07:16.685923272Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 12,
-    "percent": 10.2,
+    "percent": 9.9,
     "musts_percent": 27.5,
     "judged_percent": 11.0,
     "warn_below": 80.0,
@@ -42,8 +42,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 13,
-        "met": 9,
-        "percent": 69.2,
+        "met": 8,
+        "percent": 61.5,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -92,7 +92,10 @@
           "requirement": "BEAR-007",
           "title": "Win chances use the best available odds",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "betting-line-beats-elo has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-008",
@@ -1031,7 +1034,7 @@
           "verdict": "at-risk",
           "reasons": [
             "first-session-judged has no judge results yet",
-            "home-page-live failed 4 of its last 7 cd runs"
+            "home-page-live failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1040,7 +1043,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed 4 of its last 7 cd runs",
+            "app-loads-live failed 3 of its last 7 cd runs",
             "demonstrations-judged has no judge results yet"
           ]
         },
@@ -1051,7 +1054,7 @@
           "verdict": "at-risk",
           "reasons": [
             "tracing-judged has no judge results yet",
-            "tracing-page-live failed 4 of its last 7 cd runs"
+            "tracing-page-live failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1060,7 +1063,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed 4 of its last 7 cd runs"
+            "capital-level-live failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1069,7 +1072,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed 4 of its last 7 cd runs",
+            "home-page-live-for-progress failed 3 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
         },
@@ -1079,7 +1082,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed 4 of its last 7 cd runs"
+            "connects-only-to-itself-live failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1088,9 +1091,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed 4 of its last 7 cd runs",
-            "manifest-live failed 4 of its last 7 cd runs",
-            "no-zoom-live failed 4 of its last 7 cd runs"
+            "home-screen-icon-live failed 3 of its last 7 cd runs",
+            "manifest-live failed 3 of its last 7 cd runs",
+            "no-zoom-live failed 3 of its last 7 cd runs"
           ]
         },
         {
