@@ -158,6 +158,23 @@ pub fn recipe_day_for_date(
         .map_or_else(|| date.ordinal().min(RECIPE_DAYS), |(day, _title)| *day)
 }
 
+/// The ISO week whose plan has recipe `day`, and the date that plan puts it
+/// on, seen from `today` (see [`plan_week_dates`]). `None` when no plan has
+/// it.
+pub fn recipe_day_in_plan(
+    plans: &impl PlanReader,
+    recipes: &impl RecipeReader,
+    day: u32,
+    today: NaiveDate,
+) -> Option<(u32, NaiveDate)> {
+    (1..=PLAN_WEEKS).find_map(|week| {
+        let index = week_recipes(plans, recipes, week)
+            .iter()
+            .position(|(planned, _title)| *planned == day)?;
+        Some((week, plan_week_dates(week, today)?[index]))
+    })
+}
+
 /// The shopping list for ISO `week`: every ingredient of its plan's recipes,
 /// summed per item and unit, with staples apart (see [`crate::shopping`]).
 /// Empty when the week has no plan.
@@ -302,6 +319,21 @@ mod tests {
             assert!((1..=RECIPE_DAYS).contains(&previous), "before {day}");
             assert!((1..=RECIPE_DAYS).contains(&next), "after {day}");
         }
+    }
+
+    #[test]
+    fn recipe_day_in_plan_finds_its_week_and_date() {
+        // Day 339 is week 49's Wednesday (49 * 7 - 6 = 337 is its Monday).
+        let today = date(2026, 12, 5);
+        assert_eq!(
+            recipe_day_in_plan(&Plans, &Recipes::new(), 339, today),
+            Some((49, date(2026, 12, 2)))
+        );
+        // Day 365 is in no plan (week 53 has none, week 52 ends at 364).
+        assert_eq!(
+            recipe_day_in_plan(&Plans, &Recipes::new(), 365, today),
+            None
+        );
     }
 
     #[test]

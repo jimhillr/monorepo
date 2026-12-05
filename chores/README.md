@@ -6,9 +6,10 @@ in `standards/docs/` and is called from a skill in `.agents/skills/`, which
 leaves only the judgment to the model. Why and what comes next is in the
 [baked skills plan](../standards/docs/plans/2026-11-baked-skills.md).
 
-It reads and writes only files in the working tree. It never uses the
-network and never calls GitHub: agents do that with their own GitHub tools,
-and workflows list what they need into a file first.
+It reads and writes only files in the working tree. It never calls
+GitHub: agents do that with their own GitHub tools, and workflows list
+what they need into a file first. Only `quality` uses the network, through
+cargo, which may fetch crates.
 
 ## Commands
 
@@ -87,11 +88,22 @@ c new-human-task --slug make-state-passwords --title "Make the OpenTofu state pa
 # deletes anything itself.
 c retire-temporary --live live.json --json plan.json
 
+# Which approved [[retired]] entries in standards/resources.toml are due and
+# pass every guard (not claimed on main, replacement claimed, no production
+# deploy in 7 days, no open human task naming them). Prints the run summary;
+# never deletes anything itself.
+c retire-approved --live live.json --claims claims.tsv --json approved.json
+
 # Every project's user guide (DOC-005 to DOC-008) against the baseline in
 # standards/user-docs.toml; run by `mise run //:audit`. Exit 1 on an error.
 c user-docs
 c user-docs --json
 
+# Every project's isolation guide (ISO-001 to ISO-005): how it moves out
+# and a migration guide per shared live resource its files use. Warnings
+# only, so the audit passes; --strict exits 1 on any finding.
+c isolation
+c isolation --strict --json
 # Claude memory is short-term (Jim, 2026-11-29): sort the memory files
 # against main (harvest, pending, covered, kept), record which repo files
 # cover one, and shrink the covered ones to a pointer. The memory-harvest skill runs it.
@@ -154,6 +166,21 @@ a file or a URL. The budget ledger is `~/.local/state/jimhillr/forge-budget.json
 that host until it resets (an hour if it doesn't say) and runs
 `chores creds stop <host>` so the broker stops every session too. There is no
 merge command: the gate is main's only writer (forge decision 0001).
+# The code quality ratchet (QUAL-501, standards/docs/code-quality.md): clippy
+# with the Rust strict profile in standards/quality/ (--all-targets), plus a
+# finding per Rust file over 800 lines, counted per lint against each
+# project's docs/quality.toml. Generated code (infra/src/tfschema/) is left out.
+c quality --check --project cookbook      # exit 1 when a count rose, naming that lint's findings
+c quality --check --project cookbook --base origin/main   # list only the risen lint's findings in changed files
+c quality --update --project cookbook     # write the baseline; refuses a rise
+c quality --update --project cookbook --accept-rise   # only for a toolchain or profile change
+c quality --report                        # every project with Rust code: totals, worst lints and files
+c quality --report --project cost --json  # every finding, for triage
+```
+
+`quality` runs `cargo metadata` and `cargo clippy` in each of the
+project's cargo workspaces (so cargo may fetch crates), and passes a
+project with no baseline yet, saying how to write one.
 
 `new-human-task` starts the runbook from
 `standards/docs/runbooks/TEMPLATE.md` (title and status filled in) unless
@@ -165,8 +192,11 @@ merge command: the gate is main's only writer (forge decision 0001).
 | `pr-body`, `badges` | `open-pull-request` | Rebuilding the description shape, fixing PR-001 warnings after the fact, and Jim judging from the file list how closely to look |
 | `gate` | none (the `Human review` workflow) | Judging by hand whether a PR's red or cost tags let anyone but a human approve or auto-merge it |
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
+| `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
+| `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
+| `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |

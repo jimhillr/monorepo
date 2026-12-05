@@ -64,6 +64,11 @@ four steps:
    - If the CPU's card is higher, you lose 1 Life and the CPU gains 5
      Happiness.
    - If they are equal, nothing changes.
+
+   The line under your hand shows both cards and who won, for example
+   "CPU defends with Flood (2) against Ace of Spades (14): Player 1 wins,
+   CPU loses 1 Life and Player 1 gains 5 Happiness.", until the next card
+   is drawn.
 4. **End turn.** Tap **End turn** (or press **Space**) to pass to the CPU.
 
 Then the CPU takes its turn: while it acts the game shows "CPU is taking

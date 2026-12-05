@@ -1,4 +1,6 @@
 use crate::SettingsSaved;
+use crate::components::focus_trap;
+use crate::place;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
 use dioxus::document::eval;
@@ -17,6 +19,8 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut student = use_signal(String::new);
     let mut sequence = use_signal(String::new);
     let mut technique = use_signal(Technique::default);
+    // The technique as saved, to tell when the teacher picks a new one.
+    let mut was = use_signal(Technique::default);
     let mut saved = use_context::<SettingsSaved>().0;
 
     // Fill in what was saved last time on this device.
@@ -26,6 +30,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             student.set(loaded.student);
             sequence.set(loaded.sequence);
             technique.set(loaded.technique);
+            was.set(loaded.technique);
         }
     });
 
@@ -37,6 +42,12 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             technique: technique(),
         };
         eval(&chosen.save_js());
+        // A new technique applies now, in place of the learner's round.
+        if chosen.technique != was() {
+            eval(&place::reset_round_js(&place::key(&settings::learner(
+                &chosen,
+            ))));
+        }
         saved += 1;
         on_close.call(());
     };
@@ -47,9 +58,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
             onclick: move |_| on_close.call(()),
         }
-        aside {
+        div {
             role: "dialog",
+            aria_modal: "true",
             aria_label: "Settings",
+            "data-trap": "settings",
             tabindex: "-1",
             // Focus the panel, so Escape closes it, without opening a
             // phone's keyboard.
@@ -57,11 +70,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 let _ = e.set_focus(true).await;
             },
             style: "position: fixed; top: 0; right: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: -2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 20px 16px; box-sizing: border-box; overflow-y: auto;",
-            onkeydown: move |e| {
-                if e.key() == Key::Escape {
-                    on_close.call(());
-                }
-            },
+            onkeydown: move |e| focus_trap::on_key(&e, "settings", || on_close.call(())),
             h2 { style: "margin: 0 0 16px; color: #178CA4; font-size: 1.3rem;", "Settings" }
             form {
                 style: "display: flex; flex-direction: column; gap: 18px;",
@@ -114,7 +123,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 }
                 button {
                     r#type: "submit",
-                    style: "background-color: #18B7BE; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
+                    style: "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
                     "Save"
                 }
             }

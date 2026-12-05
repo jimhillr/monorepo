@@ -18,7 +18,7 @@ As of 2026-11-28. This page gathers rules that already exist. It adds none; the 
 | 10 | **Fewer copies, not more.** Deploy and infra tokens move off every forge into the deploy domain's own Worker secrets. GitLab doesn't get Cloudflare tokens as a stopgap. | deploy decision 0001 (GitLab MR !17), deploy plan section 7 |
 | 11 | **Credential jobs stay on GitHub for now.** `infra-mint` and the credential level of `infra-apply` stay GitHub-only behind `infra-credentials` until forge phase 4's OIDC broker, because GitLab Free has no protected environments with required approvers. | Jim, 2026-11-28, forge inventory question 2 |
 | 12 | **Hand-made settings are listed by name only** in `standards/settings.toml`, never with a value. | AGENTS.md "Settings made by hand" |
-| 13 | **Agents' own tokens** (git-host tokens in the Claude cloud environment) move to a dedicated environment's secret store when one is offered. Agents never put a token in a git remote URL, because git can print it; they use a credential helper that reads the variable. | forge human tasks `dedicated-cloud-environment-and-secret-store.md` and `rotate-gitlab-monorepo-token.md` (MR !21) |
+| 13 | **Agents' own tokens** (git-host tokens in the Claude cloud environment) move to a dedicated environment's secret store when one is offered. Agents never put a token in a git remote URL, because git can print it; they use a credential helper that reads the variable. | done by the jimhillr environment and the broker ([jimhillr-environment.md](../../forge/docs/runbooks/jimhillr-environment.md)); forge human task `rotate-gitlab-monorepo-token.md` (MR !21) |
 
 ## Terms
 

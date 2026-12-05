@@ -308,7 +308,7 @@ source holds the full rule. Terms are in alphabetical order.
   a severity (SEV1 to SEV3), one commander, a record file in
   `operate/docs/incidents/`, a postmortem and follow-up issue files.
 - **Not:** an alert (one failing check, which may open an incident), or
-  0023's `incident` forge issue, which is only the page.
+  operate decision 0002's `incident` forge issue, which is only the page.
 - **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
   Github was suspended"); operate decision 0001.
 
@@ -388,7 +388,7 @@ source holds the full rule. Terms are in alphabetical order.
   or the evals that check requirements. Its reviewer role is
   `operate-reviewer` (was `observability-reviewer`).
 - **Source:** Jim, 2026-11-28; the watchdog Worker and paging choice are
-  in decision 0023, not yet in this repo.
+  in [operate decision 0002](../../operate/docs/decisions/0002-observability.md).
 
 ## Pane
 

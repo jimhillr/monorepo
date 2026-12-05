@@ -1,3 +1,4 @@
+use crate::components::page_head::{self, PageHead};
 use crate::components::practice::Practice;
 use crate::state::AppState;
 use dioxus::prelude::*;
@@ -7,6 +8,7 @@ use dioxus::prelude::*;
 pub fn Capital() -> Element {
     let state = use_signal(|| AppState::new("capital"));
     rsx! {
+        PageHead { head: page_head::CAPITAL }
         Practice { state, level: "capital".to_string() }
     }
 }
