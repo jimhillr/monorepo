@@ -44,7 +44,8 @@ pub struct Args {
     guide: String,
     /// The `index.html` to write it into.
     index: String,
-    /// Where to write `robots.txt`, `sitemap.xml` and `llms.txt`, if anywhere.
+    /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt` and the money
+    /// page (`money.html`, `pages.css`), if anywhere.
     site: Option<String>,
 }
 
@@ -90,12 +91,14 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             ("robots.txt", robots()),
             ("sitemap.xml", sitemap(&guide)),
             ("llms.txt", llms()),
+            ("money.html", crate::money::page()),
+            ("pages.css", crate::money::STYLESHEET.to_string()),
         ] {
             let path = Path::new(dir).join(name);
             std::fs::write(&path, text)
                 .with_context(|| format!("couldn't write {}", path.display()))?;
         }
-        eprintln!("bear_down: wrote robots.txt, sitemap.xml and llms.txt to {dir}");
+        eprintln!("bear_down: wrote robots.txt, sitemap.xml, llms.txt and the money page to {dir}");
     }
     Ok(())
 }
@@ -111,13 +114,14 @@ pub fn robots() -> String {
     text
 }
 
-/// `sitemap.xml`: the one public page, last changed when the guide was
-/// built (WEB-105).
+/// `sitemap.xml`: the guide, last changed when it was built, and the money
+/// page (WEB-105).
 pub fn sitemap(guide: &Guide) -> String {
     let lastmod = guide.generated_at.get(..10).unwrap_or(&guide.generated_at);
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n</urlset>\n",
-        escape(lastmod)
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
+        escape(lastmod),
+        crate::money::PATH,
     )
 }
 
@@ -379,6 +383,7 @@ mod tests {
         let sitemap = sitemap(&sample());
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/</loc>")));
         assert!(sitemap.contains("<lastmod>2026-11-26</lastmod>"));
+        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/money</loc>")));
         let llms = llms();
         assert!(llms.starts_with("# Bear Down\n\n> "));
         assert!(llms.contains("\n## Optional\n"));

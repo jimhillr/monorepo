@@ -21,10 +21,12 @@
 
 use dioxus::prelude::*;
 
-/// The public financial ledger: every dollar in and out, in the public repo
-/// (`cost/docs/money.md`). The public ledger page replaces it when it ships
-/// (revenue phase 3).
-pub const LEDGER_URL: &str = "https://github.com/jimhillr/monorepo/blob/main/cost/docs/money.md";
+/// Where every app serves its own "where the money goes" page, on its own
+/// origin and prerendered at build time (Jim, 2026-12-05: applications
+/// never link to GitHub). It says in plain words that the app is free and
+/// its money goes only to the app, never the internal money docs; the
+/// public ledger page joins it when it ships (revenue phase 3).
+pub const MONEY_PATH: &str = "/money";
 
 /// Said wherever we ask for money (decision 0012: we are not a charity).
 pub const NOT_DEDUCTIBLE: &str =
@@ -44,18 +46,18 @@ pub struct Support {
     /// The sponsor page, once one exists (GitHub Sponsors first). `None`
     /// means we don't take money yet, and nothing asks for it.
     pub sponsor_url: Option<String>,
-    /// The public financial ledger.
+    /// The app's "where the money goes" page ([`MONEY_PATH`] by default).
     pub ledger_url: String,
 }
 
 impl Support {
-    /// An app that doesn't take money yet, pointing at the public ledger.
+    /// An app that doesn't take money yet, pointing at its own money page.
     #[must_use]
     pub fn new(app: impl Into<String>) -> Self {
         Support {
             app: app.into(),
             sponsor_url: None,
-            ledger_url: LEDGER_URL.to_string(),
+            ledger_url: MONEY_PATH.to_string(),
         }
     }
 
@@ -215,6 +217,12 @@ mod tests {
         assert!(s.ask().contains("don't take money yet"));
         assert_eq!(Runway::Out.message(&s), None);
         assert_eq!(Runway::Low { months: 2.0 }.message(&s), None);
+    }
+
+    #[test]
+    fn the_money_link_stays_on_the_apps_own_origin() {
+        assert_eq!(Support::new("A").ledger_url, "/money");
+        assert!(!sponsored().ledger_url.contains("github"));
     }
 
     #[test]
