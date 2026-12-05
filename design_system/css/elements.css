@@ -195,6 +195,28 @@ textarea {
   padding: 0 var(--ds-space-1);
 }
 
+/* design_system_dioxus::SchemeToggle: the one-tap light/dark switch an app
+ * puts in its header. */
+.ds-scheme-toggle {
+  align-items: center;
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  gap: var(--ds-space-1);
+  min-height: max(var(--ds-target-min), 40px);
+  padding: 0 var(--ds-space-3);
+  transition: border-color var(--ds-motion-fast) var(--ds-ease);
+}
+
+.ds-scheme-toggle:hover {
+  border-color: var(--ds-color-accent);
+}
+
 /* The standard site footer (SiteFooter): a row of links and who runs the
  * app, quiet and small. */
 .ds-site-footer {

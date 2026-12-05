@@ -21,10 +21,12 @@ use serde::{Deserialize, Serialize};
 
 mod account;
 mod footer;
+mod scheme;
 pub use account::{
     ACCOUNT_HINT, AccountButton, AccountState, SIGN_IN_LABEL, SIGN_OUT_LABEL, SIGNED_IN_TITLE,
 };
 pub use footer::{FooterLink, OPERATOR, SiteFooter};
+pub use scheme::SchemeToggle;
 mod support;
 pub use support::{
     FundingBanner, LEDGER_LABEL, LEDGER_URL, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
