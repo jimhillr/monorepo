@@ -577,6 +577,10 @@ mod tests {
         );
         let game = &json["games"][0];
         assert!(
+            game.get("gametime").is_some(),
+            "each game has its kickoff time, or null"
+        );
+        assert!(
             matches!(game["odds_source"].as_str(), Some("line" | "elo")),
             "each game says where its win chance comes from (BEAR-007)"
         );
