@@ -134,3 +134,20 @@ net is, including when the net is close to zero.
   for it and every explanation naming that team, never the Bears unless
   they play in the game. The choice is kept in the link and in the
   browser.
+
+## BEAR-013: The cheapest way to watch every game
+
+- Priority: should
+- Why: Jim, 2026-12-05: "calculates the minimum cost to watch all of your
+  teams games at home. With games being on different stations and
+  streaming etc..., we should calculate the minimum cost to watch them all
+  via minimal subscriptions"
+  ([plan](plans/2026-12-cheapest-way-to-watch.md)).
+- Accept: for the team picked, and for whether the fan lives in its home
+  TV market and has an antenna, the page shows the least total cost to
+  watch every remaining regular-season game at home, with the plan that
+  reaches it (what to subscribe to, from when, and when to cancel) and the
+  outlet for each game. The total is the true minimum over the listed
+  offers, every price and hand-entered broadcast shows its source and the
+  date it was checked, and the page asks for nothing beyond those two
+  answers.
