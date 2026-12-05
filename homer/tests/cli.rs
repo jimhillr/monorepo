@@ -29,7 +29,8 @@ fn cli_transcripts() {
                     "state": "WA",
                     "zipcode": "98101"
                 },
-                "price": 750000,
+                                "homeStatus": "FOR_SALE",
+"price": 750000,
                 "bedrooms": 3,
                 "bathrooms": 2.5,
                 "livingArea": 1850,
@@ -75,6 +76,38 @@ fn cli_transcripts() {
         .with_header("content-type", "application/json")
         .with_body(r#"{"message": "No property found for this address"}"#)
         .create();
+
+    // One home for each kind of price: a rental, a sold home and one with
+    // only a Zestimate.
+    let _kinds: Vec<mockito::Mock> = [
+        (
+            "1 Rent Rd, Seattle, WA 98101",
+            r#"{"zpid": 1, "homeStatus": "FOR_RENT", "price": 2500, "bedrooms": 2}"#,
+        ),
+        (
+            "2 Sold St, Seattle, WA 98101",
+            r#"{"zpid": 2, "homeStatus": "SOLD", "price": 610000, "dateSold": 1563321600000}"#,
+        ),
+        (
+            "3 Estimate Ave, Seattle, WA 98101",
+            r#"{"zpid": 3, "homeStatus": "OFF_MARKET", "zestimate": 600000}"#,
+        ),
+    ]
+    .into_iter()
+    .map(|(address, body)| {
+        server
+            .mock("GET", "/property")
+            .match_query(mockito::Matcher::UrlEncoded(
+                "address".into(),
+                address.into(),
+            ))
+            .match_header("x-rapidapi-key", "test-key")
+            .with_status(200)
+            .with_header("content-type", "application/json")
+            .with_body(body)
+            .create()
+    })
+    .collect();
 
     trycmd::TestCases::new()
         .env("HOMER_BASE_URL", server.url())

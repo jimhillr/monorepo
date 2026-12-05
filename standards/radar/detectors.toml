@@ -221,6 +221,10 @@ host = "api.cloudflare.com"
 why = "Cloudflare's API, for the free-tier guards and deploys."
 
 [[allow]]
+host = "cloudflareinsights.com"
+why = "Cloudflare Web Analytics' beacon and endpoint, free with Pages; the apps' CSPs name it."
+
+[[allow]]
 host = "developers.cloudflare.com"
 why = "Docs."
 

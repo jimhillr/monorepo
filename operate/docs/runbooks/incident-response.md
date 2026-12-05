@@ -9,7 +9,7 @@ Cost: $0. Permissions: none beyond what the commander already has. Secrets: none
 
 Declare an incident as soon as any of these is true. Don't wait to be sure.
 
-- A watchdog alert (decision 0023) fires at high urgency.
+- A watchdog alert ([operate decision 0002](../decisions/0002-observability.md)) fires at high urgency.
 - A forge answers with a suspension, a revoked token, a quota error (`ci_quota_exceeded`) or a rate-limit response.
 - Deploys, merges or CI stop on every host, or a product site is down.
 - Anyone suspects end users' data, accounts or privacy are exposed (also follow `risk/`).

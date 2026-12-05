@@ -72,6 +72,17 @@ pub fn get_sidebar_plan_weeks() -> Vec<(u32, String)> {
     calendar::upcoming_plan_weeks(Local::now().date_naive())
 }
 
+/// The ISO week whose plan has recipe `day` and the date it falls on, seen
+/// from `today`; `None` when no plan has it.
+pub fn recipe_day_in_plan(day: u32, today: NaiveDate) -> Option<(u32, NaiveDate)> {
+    calendar::recipe_day_in_plan(
+        EmbeddedPlanStore::global(),
+        EmbeddedRecipeStore::global(),
+        day,
+        today,
+    )
+}
+
 /// The shopping list for ISO `week`; empty when the week has no plan.
 pub fn get_week_shopping_list(week: u32) -> ShoppingList {
     calendar::week_shopping_list(
@@ -234,6 +245,58 @@ mod tests {
             day,
             MAX_DAY_OF_YEAR
         );
+    }
+
+    #[test]
+    fn test_every_recipe_day_is_in_a_plan_on_the_date_the_plan_shows() {
+        // A recipe page names its day and week from the plan, so it must
+        // agree with the plan page for every recipe (COOK-006).
+        let today = test_date(2026, 12, 5);
+        assert_eq!(
+            recipe_day_in_plan(339, today),
+            Some((49, test_date(2026, 12, 2)))
+        );
+        for day in 1..=MAX_DAY_OF_YEAR {
+            let (week, date) =
+                recipe_day_in_plan(day, today).unwrap_or_else(|| panic!("day {day} in no plan"));
+            let on_plan = get_week_plan_days(week, today)
+                .into_iter()
+                .find(|(planned, _, _)| *planned == day)
+                .and_then(|(_, _, date)| date);
+            assert_eq!(on_plan, Some(date), "day {day}");
+        }
+    }
+
+    #[test]
+    fn test_every_plan_shows_its_staples_once() {
+        // The plan page lists the staples once (with the amounts the week's
+        // recipes use), and the shopping list doesn't repeat them.
+        for week in 1..=53 {
+            let plan = get_week_plan(week).unwrap_or_else(|| panic!("week {week}"));
+            let list = get_week_shopping_list(week);
+            let staples = cookbook_core::shopping::staples_on_hand(&plan.staples, &list.staples);
+            assert!(!staples.is_empty(), "week {week} lists no staples");
+            let unique: std::collections::HashSet<_> = staples.iter().collect();
+            assert_eq!(unique.len(), staples.len(), "week {week} repeats a staple");
+            for line in &list.items {
+                assert!(
+                    !staples.contains(&line.to_string()),
+                    "week {week}: {line} is a staple and an item to buy"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_placeholder_themes_are_not_shown() {
+        // Until a curator sets one, a week's theme is the generator's
+        // placeholder, which the plan page leaves off.
+        for week in 1..=53 {
+            let plan = get_week_plan(week).unwrap_or_else(|| panic!("week {week}"));
+            if let Some(theme) = plan.curated_theme() {
+                assert!(!theme.contains("placeholder"), "week {week}: {theme}");
+            }
+        }
     }
 
     #[test]

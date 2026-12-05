@@ -9,11 +9,15 @@ pub const ALL: [&str; 32] = [
     "SF", "SEA", "TB", "TEN", "WAS",
 ];
 
-/// Where this browser remembers the team it picked.
-pub const STORAGE_KEY: &str = "bear_down.team";
+/// Where this browser used to remember every team it picked; the page now
+/// only clears it.
+pub const OLD_STORAGE_KEY: &str = "bear_down.team";
+
+/// Where this browser keeps the team the fan starred to open on.
+pub const STAR_KEY: &str = "bear_down.star";
 
 /// The team a value names, as one of [`ALL`]: an abbreviation in any case,
-/// such as `det` from `?team=det` or a remembered choice. `None` for
+/// such as `det` from `?team=det`. `None` for
 /// anything else.
 pub fn known(value: &str) -> Option<&'static str> {
     let value = value.trim();
@@ -48,6 +52,13 @@ pub fn query(team: &str) -> String {
     } else {
         format!("?team={team}")
     }
+}
+
+/// The team's colour variant of the "bears" theme, set as `data-variant` on
+/// `<html>`: the lowercase abbreviation, or `None` for the Bears, whose
+/// colours are the theme itself (`design/theme.toml`, decision 0012).
+pub fn variant(team: &str) -> Option<String> {
+    (team != bear_down_core::BEARS).then(|| team.to_ascii_lowercase())
 }
 
 /// The team's full name, or the abbreviation itself if it is unknown.
@@ -130,6 +141,19 @@ mod tests {
         assert_eq!(guide_path("DET"), "/teams/DET.json");
         assert_eq!(query("CHI"), "");
         assert_eq!(query("SF"), "?team=SF");
+    }
+
+    #[test]
+    fn every_other_team_has_its_own_colours() {
+        let theme = include_str!("../design/theme.toml");
+        assert_eq!(variant("CHI"), None);
+        for team in ALL.into_iter().filter(|t| *t != bear_down_core::BEARS) {
+            let id = variant(team).unwrap();
+            assert!(
+                theme.contains(&format!("[variants.{id}]\nlabel = \"{}\"", name(team))),
+                "{team} has no [variants.{id}] in design/theme.toml"
+            );
+        }
     }
 
     #[test]

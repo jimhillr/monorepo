@@ -40,9 +40,11 @@
     {
       "id": "2026_12_KC_BUF",
       "gameday": "2026-11-26",
+      "gametime": "20:20",
       "away": "KC",
       "home": "BUF",
       "home_win_probability": 0.5882510122416368,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.10925,
         "if_away_wins": 0.11119,
@@ -122,9 +124,11 @@
     {
       "id": "2026_12_PHI_DAL",
       "gameday": "2026-11-26",
+      "gametime": "16:30",
       "away": "PHI",
       "home": "DAL",
       "home_win_probability": 0.7362969027047115,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.11024,
         "if_away_wins": 0.11029,
@@ -194,9 +198,11 @@
     {
       "id": "2026_12_DEN_PIT",
       "gameday": "2026-11-27",
+      "gametime": "15:00",
       "away": "DEN",
       "home": "PIT",
       "home_win_probability": 0.36897386735571674,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.1090525,
         "if_away_wins": 0.10856,
@@ -258,9 +264,11 @@
     {
       "id": "2026_12_ATL_MIN",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "ATL",
       "home": "MIN",
       "home_win_probability": 0.6986236680328497,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.10917,
         "if_away_wins": 0.11332,
@@ -366,9 +374,11 @@
     {
       "id": "2026_12_BAL_HOU",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "BAL",
       "home": "HOU",
       "home_win_probability": 0.6855484615246431,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.11028,
         "if_away_wins": 0.11019,
@@ -411,9 +421,11 @@
     {
       "id": "2026_12_LV_CLE",
       "gameday": "2026-11-29",
+      "gametime": "20:20",
       "away": "LV",
       "home": "CLE",
       "home_win_probability": 0.6310261326442832,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.11023,
         "if_away_wins": 0.11018,
@@ -465,9 +477,11 @@
     {
       "id": "2026_12_NE_LAC",
       "gameday": "2026-11-29",
+      "gametime": "16:05",
       "away": "NE",
       "home": "LAC",
       "home_win_probability": 0.4262719541747083,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.10932,
         "if_away_wins": 0.10985,
@@ -547,9 +561,11 @@
     {
       "id": "2026_12_NO_CIN",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "NO",
       "home": "CIN",
       "home_win_probability": 0.7714088703117442,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.11033,
         "if_away_wins": 0.11025,
@@ -629,9 +645,11 @@
     {
       "id": "2026_12_NYG_IND",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "NYG",
       "home": "IND",
       "home_win_probability": 0.32776374218264587,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.109585,
         "if_away_wins": 0.109475,
@@ -718,9 +736,11 @@
     {
       "id": "2026_12_NYJ_MIA",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "NYJ",
       "home": "MIA",
       "home_win_probability": 0.36897386735571674,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.11015,
         "if_away_wins": 0.11032,
@@ -781,9 +801,11 @@
     {
       "id": "2026_12_SEA_SF",
       "gameday": "2026-11-29",
+      "gametime": "16:25",
       "away": "SEA",
       "home": "SF",
       "home_win_probability": 0.5882510122416368,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.1042,
         "if_away_wins": 0.11896,
@@ -931,9 +953,11 @@
     {
       "id": "2026_12_TEN_JAX",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "TEN",
       "home": "JAX",
       "home_win_probability": 0.859498014650663,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.109605,
         "if_away_wins": 0.10945,
@@ -976,9 +1000,11 @@
     {
       "id": "2026_12_WAS_ARI",
       "gameday": "2026-11-29",
+      "gametime": "16:25",
       "away": "WAS",
       "home": "ARI",
       "home_win_probability": 0.3144515384753569,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.109345,
         "if_away_wins": 0.10969,
@@ -1048,9 +1074,11 @@
     {
       "id": "2026_12_CAR_TB",
       "gameday": "2026-11-30",
+      "gametime": "20:15",
       "away": "CAR",
       "home": "TB",
       "home_win_probability": 0.5882510122416368,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.10862333333333334,
         "if_away_wins": 0.10893333333333333,

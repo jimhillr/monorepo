@@ -266,6 +266,9 @@ pub struct ThemeFile {
     pub dark: SchemeColors,
     #[serde(default)]
     pub accessible: AccessibleColors,
+    /// App themes only: variants such as one per team, keyed by id.
+    #[serde(default)]
+    pub variants: BTreeMap<String, Variant>,
 }
 
 impl ThemeFile {
@@ -278,5 +281,64 @@ impl ThemeFile {
 
     pub fn schemes(&self) -> Vec<Scheme> {
         self.schemes.clone().unwrap_or_else(|| Scheme::ALL.to_vec())
+    }
+}
+
+/// The colour tokens a team (or brand) variant of an app theme may set: the
+/// accent family and the hero band, nothing that changes the page itself.
+pub const VARIANT_TOKENS: &[&str] = &[
+    "accent",
+    "accent-hover",
+    "accent-soft",
+    "on-accent",
+    "focus",
+    "link",
+    "hero",
+    "on-hero",
+];
+
+/// One `[variants.<id>]` table of an app theme: a second accent, such as a
+/// team's colours, switched with `data-variant="<id>"` on `<html>`.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Variant {
+    pub label: String,
+    #[serde(default)]
+    pub primitives: BTreeMap<String, String>,
+    #[serde(default)]
+    pub light: SchemeColors,
+    #[serde(default)]
+    pub dark: SchemeColors,
+    #[serde(default)]
+    pub accessible: AccessibleColors,
+}
+
+impl Variant {
+    pub fn scheme(&self, s: Scheme) -> &SchemeColors {
+        match s {
+            Scheme::Light => &self.light,
+            Scheme::Dark => &self.dark,
+        }
+    }
+
+    /// The variant as a theme layer that resolves on top of its theme.
+    pub fn layer(&self, theme: &ThemeFile, id: &str) -> ThemeFile {
+        ThemeFile {
+            name: format!("{}:{id}", theme.name),
+            label: self.label.clone(),
+            description: None,
+            extends: None,
+            schemes: None,
+            offer_standard: None,
+            rust: None,
+            type_scale: TypeScale::default(),
+            fonts: Fonts::default(),
+            tokens: BTreeMap::new(),
+            primitives: self.primitives.clone(),
+            light: self.light.clone(),
+            dark: self.dark.clone(),
+            accessible: self.accessible.clone(),
+            variants: BTreeMap::new(),
+        }
     }
 }

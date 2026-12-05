@@ -42,7 +42,7 @@ async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
 
 const picker = (page: Page) => page.getByLabel('See what the guide says about an earlier week');
 
-test.describe('Past weeks', () => {
+test.describe('Past weeks @req:BEAR-014', () => {
   test('the picker shows a past week without votes, and goes back', { tag: '@smoke' }, async ({ page, request }, info) => {
     const live = await (await request.get('/rooting.json')).json();
     const season: number = live.season;

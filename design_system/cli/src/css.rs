@@ -1,6 +1,6 @@
 //! `dist/tokens.css` and an app's `design/theme.css`.
 
-use design_system_model::spec::COLOR_TOKENS;
+use design_system_model::spec::{COLOR_TOKENS, VARIANT_TOKENS};
 use design_system_model::{Combo, Resolved, Scheme};
 
 pub const HEADER: &str =
@@ -59,6 +59,59 @@ fn rule(out: &mut String, media: Option<&str>, selector: &str, body: &str) {
 const DARK: &str = "(prefers-color-scheme: dark)";
 const MORE: &str = "(prefers-contrast: more)";
 
+/// The CSS bodies of each combination a theme has, written by `write_rules`.
+#[derive(Default)]
+struct Bodies {
+    light: Option<String>,
+    dark: Option<String>,
+    a_light: Option<String>,
+    a_dark: Option<String>,
+}
+
+/// Write each combination's body under selectors that start with `t` (the
+/// theme's attribute selector), with media query defaults for pages that
+/// haven't chosen a scheme or mode.
+fn write_rules(out: &mut String, t: &str, b: &Bodies) {
+    if let Some(body) = &b.light {
+        rule(out, None, t, body);
+    }
+    if let Some(body) = &b.dark {
+        rule(out, None, &format!("{t}[data-scheme=\"dark\"]"), body);
+        rule(
+            out,
+            Some(DARK),
+            &format!("{t}:not([data-scheme=\"light\"])"),
+            body,
+        );
+    }
+    if let Some(body) = &b.a_light {
+        rule(out, None, &format!("{t}[data-a11y=\"on\"]"), body);
+        rule(
+            out,
+            Some(MORE),
+            &format!("{t}:not([data-a11y=\"off\"])"),
+            body,
+        );
+    }
+    if let Some(body) = &b.a_dark {
+        let (on, off_light, dark, off_a11y) = (
+            "[data-a11y=\"on\"]",
+            ":not([data-scheme=\"light\"])",
+            "[data-scheme=\"dark\"]",
+            ":not([data-a11y=\"off\"])",
+        );
+        rule(out, None, &format!("{t}{dark}{on}"), body);
+        rule(out, Some(DARK), &format!("{t}{on}{off_light}"), body);
+        rule(out, Some(MORE), &format!("{t}{dark}{off_a11y}"), body);
+        rule(
+            out,
+            Some(&format!("{DARK} and {MORE}")),
+            &format!("{t}{off_light}{off_a11y}"),
+            body,
+        );
+    }
+}
+
 /// The rules for one theme: every combination it has, keyed on the `<html>`
 /// attributes, with media query defaults for pages that haven't chosen.
 pub fn theme_css(name: &str, all: &[Resolved]) -> String {
@@ -67,35 +120,24 @@ pub fn theme_css(name: &str, all: &[Resolved]) -> String {
     let Some(light) = find(all, Scheme::Light, false) else {
         return out;
     };
+    let mut b = Bodies::default();
 
     let mut body = String::from("  color-scheme: light;\n");
     others(&mut body, light, None);
     colors(&mut body, light, None);
-    rule(&mut out, None, &t, &body);
+    b.light = Some(body);
 
     if let Some(dark) = find(all, Scheme::Dark, false) {
         let mut body = String::from("  color-scheme: dark;\n");
         colors(&mut body, dark, Some(light));
-        rule(&mut out, None, &format!("{t}[data-scheme=\"dark\"]"), &body);
-        rule(
-            &mut out,
-            Some(DARK),
-            &format!("{t}:not([data-scheme=\"light\"])"),
-            &body,
-        );
+        b.dark = Some(body);
     }
 
     if let Some(a_light) = find(all, Scheme::Light, true) {
         let mut body = String::new();
         others(&mut body, a_light, Some(light));
         colors(&mut body, a_light, Some(light));
-        rule(&mut out, None, &format!("{t}[data-a11y=\"on\"]"), &body);
-        rule(
-            &mut out,
-            Some(MORE),
-            &format!("{t}:not([data-a11y=\"off\"])"),
-            &body,
-        );
+        b.a_light = Some(body);
     }
 
     if let Some(a_dark) = find(all, Scheme::Dark, true) {
@@ -103,22 +145,33 @@ pub fn theme_css(name: &str, all: &[Resolved]) -> String {
         // accessible light blocks, which also match.
         let mut body = String::from("  color-scheme: dark;\n");
         colors(&mut body, a_dark, None);
-        let (on, off_light, dark, off_a11y) = (
-            "[data-a11y=\"on\"]",
-            ":not([data-scheme=\"light\"])",
-            "[data-scheme=\"dark\"]",
-            ":not([data-a11y=\"off\"])",
-        );
-        rule(&mut out, None, &format!("{t}{dark}{on}"), &body);
-        rule(&mut out, Some(DARK), &format!("{t}{on}{off_light}"), &body);
-        rule(&mut out, Some(MORE), &format!("{t}{dark}{off_a11y}"), &body);
-        rule(
-            &mut out,
-            Some(&format!("{DARK} and {MORE}")),
-            &format!("{t}{off_light}{off_a11y}"),
-            &body,
-        );
+        b.a_dark = Some(body);
     }
+    write_rules(&mut out, &t, &b);
+    out
+}
+
+/// The rules for one variant of an app theme. Each block sets every variant
+/// colour, and its selector has one more attribute than the theme's block for
+/// the same combination, so the variant's colours win in every combination.
+pub fn variant_css(name: &str, id: &str, all: &[Resolved]) -> String {
+    let t = format!("[data-theme=\"{name}\"][data-variant=\"{id}\"]");
+    let body = |scheme, accessible| {
+        find(all, scheme, accessible).map(|r| {
+            VARIANT_TOKENS
+                .iter()
+                .filter_map(|k| r.color(k).map(|v| format!("  --ds-color-{k}: {v};\n")))
+                .collect::<String>()
+        })
+    };
+    let b = Bodies {
+        light: body(Scheme::Light, false),
+        dark: body(Scheme::Dark, false),
+        a_light: body(Scheme::Light, true),
+        a_dark: body(Scheme::Dark, true),
+    };
+    let mut out = String::new();
+    write_rules(&mut out, &t, &b);
     out
 }
 
@@ -169,9 +222,26 @@ pub fn tokens_css(themes: &[(String, Vec<Resolved>)]) -> String {
 }
 
 /// `<app>/design/theme.css`: one custom theme, loaded after `tokens.css`.
-pub fn app_css(app: &str, name: &str, extends: &str, all: &[Resolved]) -> String {
-    format!(
-        "/* {HEADER}\n * Source: {app}/design/theme.toml. Load after design_system/dist/tokens.css.\n * Custom theme {name:?}, extending {extends:?}: set data-theme=\"{name}\" on <html>.\n */\n\n{}",
-        theme_css(name, all)
-    )
+pub fn app_css(
+    app: &str,
+    name: &str,
+    extends: &str,
+    all: &[Resolved],
+    variants: &[(String, String, Vec<Resolved>)],
+) -> String {
+    let mut out = format!(
+        "/* {HEADER}\n * Source: {app}/design/theme.toml. Load after design_system/dist/tokens.css.\n * Custom theme {name:?}, extending {extends:?}: set data-theme=\"{name}\" on <html>.\n",
+    );
+    if !variants.is_empty() {
+        out.push_str(
+            " * Variants: also set data-variant=\"<id>\" on <html> to one of the ids below.\n",
+        );
+    }
+    out.push_str(" */\n\n");
+    out.push_str(&theme_css(name, all));
+    for (id, label, resolved) in variants {
+        out.push_str(&format!("\n/* variant {id}: {label} */\n"));
+        out.push_str(&variant_css(name, id, resolved));
+    }
+    out
 }

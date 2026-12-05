@@ -37,7 +37,7 @@ const picker = (page: Page) => page.getByLabel('Your team');
 const votes = (page: Page) => page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ });
 
 test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
-  test('picking a team shows its guide, in the link and remembered', { tag: '@smoke' }, async ({ page }, info) => {
+  test('picking a team shows its guide and puts it in the link; a plain visit opens on the Bears', { tag: '@smoke' }, async ({ page }, info) => {
     const events = await stubTelemetry(page);
     const fetched = await stubTeams(page);
     await page.goto('/?arm=a');
@@ -49,6 +49,12 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await picker(page).selectOption({ label: 'Kansas City Chiefs' });
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page).toHaveURL(/\?arm=a&team=KC$/);
+    // The Chiefs' colours (decision 0012): a variant of the bears theme.
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-variant', 'kc');
+    await expect(html).toHaveAttribute('data-theme', 'bears');
+    const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ds-color-accent').trim());
+    await expect.poll(accent).not.toBe('#c83803');
     expect(fetched).toEqual(['KC']);
     await expect(page.locator('.tagline')).toHaveText('Which NFL games to root for this week, for Chiefs fans.');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
@@ -65,17 +71,22 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     expect(events).toHaveLength(1);
 
-    // The link opens on the team, and so does a fresh visit in this browser.
+    // The link opens on the team, but a visit without it always opens on
+    // the Bears (Jim, 2026-12-05), and nothing about the pick is stored.
     await page.reload();
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
-    await page.goto('/');
+    await page.goto('/?arm=a');
+    await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
+    await expect(picker(page)).toHaveValue('CHI');
+    expect(await page.evaluate(() => localStorage.getItem('bear_down.team'))).toBeNull();
+    await page.goto('/?team=KC');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
-    await expect(picker(page)).toHaveValue('KC');
 
     // Back to the Bears: no team in the link, and votes come back.
     await picker(page).selectOption({ label: 'Chicago Bears' });
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
     await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('html')).not.toHaveAttribute('data-variant', /.*/);
     await expect(votes(page).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
   });
@@ -116,4 +127,61 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.locator('.bears h2')).toContainText('Green Bay Packers');
     await expect(page.getByLabel('See what the guide says about an earlier week')).toHaveCount(0);
   });
+});
+
+test('a team saved by an older version of the page no longer opens', { tag: '@req:BEAR-012' }, async ({ page }) => {
+  await page.route('**/jimhillr-telemetry.*/event', (route) =>
+    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('bear_down.team', 'GB');
+      sessionStorage.setItem('seeded', '1');
+    }
+  });
+  await page.goto('/?arm=a');
+  await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bear_down.team'))).toBeNull();
+});
+
+test('a star makes the page open on that team, and taking it off goes back to the Bears', { tag: '@req:BEAR-012' }, async ({ page }) => {
+  await page.route('**/jimhillr-telemetry.*/event', (route) =>
+    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await page.route(/\/teams\/([A-Z]+)\.json$/, async (route) => {
+    const team = /teams\/([A-Z]+)\.json$/.exec(route.request().url())?.[1] ?? '';
+    const guide = await (await page.request.get('/rooting.json')).json();
+    return route.fulfill({ json: { ...guide, team } });
+  });
+  const heading = page.locator('.bears h2');
+  const star = page.locator('button.team-star');
+  await page.goto('/?arm=a');
+  await page.getByLabel('Your team').selectOption({ label: 'Green Bay Packers' });
+  await expect(heading).toContainText('Green Bay Packers');
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await expect(star).toHaveAccessibleName('Always open on the Packers');
+
+  // Browsing alone doesn't stick.
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Chicago Bears');
+
+  // A star does.
+  await page.getByLabel('Your team').selectOption({ label: 'Green Bay Packers' });
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(star).toHaveAccessibleName('Stop opening on the Packers');
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Green Bay Packers');
+  // A link that names a team still wins.
+  await page.goto('/?arm=a&team=KC');
+  await expect(heading).toContainText('Kansas City Chiefs');
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+
+  // Taking the star off goes back to the Bears.
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Green Bay Packers');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Chicago Bears');
 });

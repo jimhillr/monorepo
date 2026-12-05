@@ -18,12 +18,18 @@ so it needs no Functions, Worker or outside host
   `standards/scripts/evals.sh smoke`), and the `cd` evals in `../evals.toml` read
   their report.
 - `mise run ci` checks this config (`tests/config.rs`): the Pages name, the
-  output directory and free-plan settings only.
+  output directory, free-plan settings only and a page copy for every
+  route.
 
 The Pages name is `jimhillr-sparkhill-webapp` rather than
 `jimhillr-sparkhill` because that one already serves the sparkhill website
-(`../cloudflare`). The app's routes (`/letter`, `/word`, ...) load directly
-because the bundle has no `404.html`, so Pages serves `index.html` for them.
+(`../cloudflare`). `release` also copies the page to
+`letter.html`, `word.html`, `capital.html` and `congratulations.html`, so
+each of the app's routes loads directly with 200, and to `404.html`, so
+any other address answers a real 404 (web standard WEB-106) and the app
+shows its wrong-page screen. Without a `404.html` Pages would serve
+`index.html` with 200 for every path. `tests/config.rs` checks the copies
+match the routes in `../webapp/src/main.rs`; add a new route to both.
 
 CI deploys on every push to `main` that touches this project or the web app
 (`# affected-by: ../webapp` in `mise.toml`), and Nightly CD rebuilds it every

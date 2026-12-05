@@ -4,10 +4,12 @@ This directory contains development standards and guidelines for the monorepo.
 
 ## Quick Links
 
+- [User trust comes first](./user-trust.md) - User trust, privacy and safety outrank every other standard, cost and speed included
 - [Code quality](./code-quality.md) - The QUAL rules for design, code, APIs and each language, and the ratchet that keeps them green
 - [Configuration](./configuration.md) - Configuration file standards
 - [Decisions](./decisions/README.md) - Repo-wide decision records
 - [Documentation](./documentation.md) - Documentation standards
+- [Project isolation](./project-isolation.md) - Every project independent; shared live resources documented with migration guides
 - [Cost](./cost.md) - Each project's cost analysis (`docs/cost.toml`), the cost check and how an expense is approved
 - [Evals](./evals.md) - Product requirements (`docs/requirements.md`) and the evals that check them (`evals.toml`)
 - [Money](./money.md) - The financial ledger's monthly statements and the runway, written by `cost money`
