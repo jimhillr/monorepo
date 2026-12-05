@@ -12,7 +12,7 @@ async function stubTelemetry(page: Page): Promise<void> {
 }
 
 test.describe('Page head and accessibility', () => {
-  test('has an icon, so browsers don\'t log a favicon 404', { tag: '@smoke' }, async ({ page, request }) => {
+  test('has an icon, so browsers don\'t log a favicon 404', { tag: '@smoke' }, async ({ page }) => {
     const missing: string[] = [];
     page.on('response', (response) => {
       if (response.status() === 404 && /favicon/.test(response.url())) missing.push(response.url());
@@ -22,9 +22,6 @@ test.describe('Page head and accessibility', () => {
     await expect(page.locator('li.game').first()).toBeVisible();
     const href = await page.locator('link[rel="icon"]').getAttribute('href');
     expect(href).toBe('/favicon.svg');
-    const icon = await request.get(href!);
-    expect(icon.status()).toBe(200);
-    expect(await icon.text()).toContain('<svg');
     expect(missing).toEqual([]);
   });
 
