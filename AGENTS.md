@@ -348,6 +348,13 @@ repo, rather than in any one agent tool's settings.
   [athenaeum/resources/code_quality/](athenaeum/resources/code_quality/README.md),
   and when a source changes how we write code here, add a note for it
   there. The standards still hold the rules; the notes explain them.
+- **Applications never link to GitHub (Jim, 2026-12-05).** "Applications
+  should never link to GitHub." No page, footer, note or button in an app
+  people use sends them to github.com (or any forge). Content an app
+  shows from the repo (user guide, privacy, where the money goes) is
+  prerendered at build time into static pages the app serves on its own
+  origin, written for its users rather than copied from internal docs.
+  Gaps are issue files in the owning project.
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
   "We should add some standards around seo, agent optimization, and
   website performance." Every site we deploy follows
