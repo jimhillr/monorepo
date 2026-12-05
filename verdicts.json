@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T21:15:20.535322471Z",
+  "generated_at": "2026-12-05T21:32:45.956762924Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.6,
-    "musts_percent": 24.1,
-    "judged_percent": 10.0,
+    "percent": 9.4,
+    "musts_percent": 23.7,
+    "judged_percent": 9.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -503,15 +503,15 @@
     },
     {
       "project": "cookbook",
-      "musts": 3,
+      "musts": 4,
       "musts_in_production": 3,
       "coverage": {
-        "requirements": 10,
+        "requirements": 12,
         "met": 4,
-        "percent": 40.0,
+        "percent": 33.3,
         "musts_met": 3,
-        "musts_percent": 100.0,
-        "warning": false
+        "musts_percent": 75.0,
+        "warning": true
       },
       "requirements": [
         {
@@ -586,6 +586,24 @@
         {
           "requirement": "COOK-010",
           "title": "Every recipe says how close it is to the book",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "COOK-011",
+          "title": "Only the curators can use the management app",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "COOK-012",
+          "title": "The curators can see how far the book has come",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
