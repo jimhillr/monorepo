@@ -198,6 +198,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [evals.md](evals.md),
   [issue](../../issues/risk-term-code-names.md).
 
+## Failure domain
+
+- **Means:** a set of things that go down together: one machine, one data
+  center, one region, one account, one vendor, or us (our own change
+  reaching everything).
+- **Not:** a domain in the glossary's sense (an area of responsibility),
+  and not a DNS domain.
+- **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
+  (REL-204).
+
 ## Feature
 
 - **Means:** something an app can do that an app manager can turn on or
@@ -473,6 +483,28 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [decision 0014](decisions/0014-faster-pr-approvals.md),
   [pull-requests.md](pull-requests.md) ("The reviewer account").
 
+## Reliability (domain)
+
+- **Means:** the dev-plane domain that owns how everything we run stays
+  up: the reliability classes and their targets (uptime, time to recover,
+  data we may lose), the vendor register with its three seats, the
+  failure-domain map, backups and restores, and drills.
+- **Not:** deploy (making one change live safely) or operate (watching,
+  paging and incidents), which meet its targets. Not "risk", which is only
+  about end users.
+- **Source:** Jim, 2026-11-29 (decision card: "New reliability domain"),
+  [reliability decision 0001](../../reliability/docs/decisions/0001-reliability-domain.md).
+
+## Reliability class
+
+- **Means:** how much a service being down matters: **A** (end users feel
+  it), **B** (our own work stops) or **C** (we lose convenience or
+  history). Each class has an uptime target, a time to recover and a limit
+  on lost data.
+- **Not:** a "tier" (never use that word), a plane or a kind.
+- **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
+  (REL-201).
+
 ## Risk
 
 - **Means:** only the domain that protects **end users**: their privacy and
@@ -496,6 +528,20 @@ source holds the full rule. Terms are in alphabetical order.
   outlive their tasks.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
+
+## Seat
+
+- **Means:** a place for one vendor behind a port. Every vendor
+  dependency (one job an outside vendor does for us) is designed with
+  three: **SaaS A**, **SaaS B** and **self-hosted**. A seat is `named`,
+  `designed`, `ready` or `on`, and is turned on or off by a switch in pane,
+  for every plane and product.
+- **Not:** an approval: a vendor named in a seat still needs Jim's
+  sign-off. Not a "primary" or a "standby" either: seats that are on run
+  in parallel.
+- **Source:** Jim, 2026-11-29 ("2 SaaS and one self-hosted ... They
+  should all work in parallel like the forge design"),
+  [reliability/docs/vendor-redundancy.md](../../reliability/docs/vendor-redundancy.md).
 
 ## Service
 

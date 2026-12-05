@@ -248,6 +248,20 @@ repo, rather than in any one agent tool's settings.
   independent as possible; and "Dev-plane services should never ever be
   called by shared-plane services or product-plane services." Details in
   [standards/docs/planes.md](standards/docs/planes.md).
+- **Two SaaS seats and one self-hosted seat (Jim, 2026-11-29).** "Every
+  domain requiring a SaaS vendor should be designed to work with multiple
+  vendors (2 SaaS and one self-hosted) and then pane should have the
+  ability to activate or de-activate vendors. They should all work in
+  parallel like the forge design. This is aspirational and cost is a
+  significant consideration." A design that adds a vendor dependency
+  fills in its row in the
+  [vendor register](reliability/docs/vendors.md) with three seats behind
+  one port, and prices each now, at 5x and at 100x. The self-hosted seat
+  is designed and off until a trigger fires; a candidate vendor is not
+  approved until Jim signs it off. The reliability domain owns the rules
+  ([vendor redundancy](reliability/docs/vendor-redundancy.md), REL-1xx)
+  and the uptime targets, failure domains and recovery
+  ([uptime](reliability/docs/uptime.md), REL-2xx).
 - **Product promotion path (Jim, 2026-11-28).** "All projects will start
   out as a subdomain of jimhillr.com with a promotion path to a fully
   fledged product of its own with its own domain." Every project is served
