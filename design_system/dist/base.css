@@ -253,6 +253,36 @@ textarea {
   padding: 0 var(--ds-space-1);
 }
 
+/* The standard site footer (SiteFooter): a row of links and who runs the
+ * app, quiet and small. */
+.ds-site-footer {
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin-top: var(--ds-space-5);
+  padding-top: var(--ds-space-4);
+}
+
+.ds-site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  list-style: none;
+  margin: var(--ds-space-2) 0;
+  padding: 0;
+}
+
+.ds-site-footer-links a {
+  color: var(--ds-color-link);
+  display: inline-block;
+  min-height: max(var(--ds-target-min), 24px);
+  padding: var(--ds-space-1) 0;
+}
+
+.ds-site-footer-by {
+  margin: var(--ds-space-2) 0 0;
+}
+
 /* Consumer display primitives: classes for public-facing apps (built for the
  * stadium theme, but they read only --ds- tokens, so they work in every
  * theme). See README "Display primitives". */
