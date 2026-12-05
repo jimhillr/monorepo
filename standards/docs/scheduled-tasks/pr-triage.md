@@ -1,4 +1,20 @@
+---
+name: PR triage
+runner: claude
+schedule: "50 7,12,17 * * *"
+timezone: America/New_York
+state: off
+trigger: trig_01D1vk2mAqjFETSwwsVbZPMH
+---
+
 # PR triage scheduled task
+
+**Off (2026-12-05):** the task (`trig_01D1vk2mAqjFETSwwsVbZPMH`) has
+been disabled since 2026-11-28, when its last run hit the usage limit.
+Don't re-enable it as it is: its prompt turns on GitHub auto-merge, which
+the gate now forbids ("The gate lands every PR; never auto-merge" in
+`AGENTS.md`). Rewriting it is tracked in
+[an issue](../../../jimhillr/issues/scheduled-tasks-off-or-stale.md).
 
 The prompt of the "PR triage" scheduled task in the Claude project
 (7:50, 12:50 and 17:50 America/New_York, run as `jimhillr-agt`, a fresh

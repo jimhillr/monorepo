@@ -83,3 +83,11 @@ coordinator's own session runs without tools, so never bind one there.
 
 The old credit window triggers `trig_01PYbUoxdB6U3S7eQ4K8BRM3` and
 `trig_016CuF4voHSJ7JxyxFkqfUoo` are disabled; don't re-enable them.
+
+The table above is being replaced by the generated inventory of every
+scheduled process, agent tasks, workflow crons and Worker crons alike
+(`chores schedules`; rules in
+[scheduled-tasks/README.md](../../standards/docs/scheduled-tasks/README.md)).
+Each agent task has a doc with front matter there; when you create,
+change or delete one, update its doc and run `chores schedules --live`
+on a `list_triggers` export.

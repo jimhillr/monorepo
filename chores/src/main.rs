@@ -22,6 +22,7 @@ mod pr_body;
 mod quality;
 mod retire;
 mod retire_approved;
+mod schedules;
 mod shell_scripts;
 mod sweep;
 mod tiers;
@@ -365,6 +366,22 @@ enum Command {
     /// //:audit`.
     PythonFiles {
         /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The inventory of every scheduled process (agent scheduled tasks,
+    /// GitHub workflow crons, Cloudflare Worker crons), read from the repo:
+    /// no hidden crons (Jim, 2026-12-01). Exits 1 on a SCH-001 problem in
+    /// a task doc, or with --live on a SCH-002 mismatch.
+    Schedules {
+        /// Only check the task docs, printing problems but no table.
+        #[arg(long)]
+        check: bool,
+        /// Compare with this export of the agent vendor's scheduled tasks
+        /// (the JSON of a `list_triggers` call; `-` for stdin).
+        #[arg(long)]
+        live: Option<PathBuf>,
+        /// Print JSON instead of a Markdown table.
         #[arg(long)]
         json: bool,
     },
@@ -942,6 +959,10 @@ fn run() -> Result<ExitCode> {
         }
         Command::PythonFiles { json } => {
             return only_shrinks(&root, shell_scripts::PYTHON, json);
+        }
+        Command::Schedules { check, live, json } => {
+            let live = live.map(|p| read_input(&p)).transpose()?;
+            return schedules::run(&root, check, live.as_deref(), json);
         }
         Command::NewIssue {
             folder,

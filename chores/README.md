@@ -126,6 +126,14 @@ c conflict-markers
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
 
+# Every scheduled process (agent scheduled tasks, GitHub workflow crons,
+# Cloudflare Worker crons) as one table, read from the repo: no hidden
+# crons. --check (run by the audit) fails a task doc without valid front
+# matter (SCH-001); --live compares a list_triggers export with the docs
+# (SCH-002). standards/docs/scheduled-tasks/README.md has the rules.
+c schedules
+c schedules --live triggers.json
+
 # Warnings-only audit checks that run another project's CLI and always exit
 # 0: EVL-* (evals check, once a project has requirements or evals) and THR-*
 # (threat check; COST_PROJECTS or THREAT_PROJECTS picks the projects).
