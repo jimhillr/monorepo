@@ -129,6 +129,19 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 - **Plans, decisions and retros live in the repo**, not in chat tools or
   hosted docs. Write them as Markdown next to what they are about and commit
   them with the related PR.
+- **Claude memory is short-term (Jim, 2026-11-29).** "We can use claude
+  memory for temporary memory through a working day, but we should try
+  very hard to commit those ideas to our monorepo for long term storage.
+  Then remove memory if it is present in the monorepo documentation. The
+  internal claude memory should be considered short term memory to be
+  pushed to the monorepo at least once per day." So anything learned that
+  a later thread needs goes into the owning doc (this file for rules, a
+  project's docs otherwise) in the same PR as the work where possible.
+  Each memory file names the repo files that cover it (`metadata.repo`)
+  or why it stays (`metadata.keep`), and the daily "Memory harvest"
+  scheduled task runs the `memory-harvest` skill (`chores memory`) to move
+  the rest into one PR and prune what the repo covers. Coordinator notes
+  are in [jimhillr/docs/agent-operations.md](jimhillr/docs/agent-operations.md).
 - **Docs live in their domains (Jim, 2026-11-28).** "We should have things
   stored in their domains and standards should just reference them."
   Decisions, plans, runbooks and agent rules go in the project that owns
@@ -567,6 +580,7 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 | `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. Run weekly by the "Weekly deep project review" scheduled task. |
 | `run-an-actor` | Run one agent actor's read-only audit (no MR of its own) into the audit inbox, or harvest the inbox into the day's one audits MR. |
 | `start-antigravity-orchestrator` | Turn a Gemini/Antigravity conversation into an isolated multi-worker orchestration thread following `genai/AGENTS.md`. |
+| `memory-harvest` | Move Claude memory into the repo docs in one PR a day and prune what the repo covers. Run daily by the "Memory harvest" scheduled task. |
 
 New skills go in `.agents/skills/<name>/SKILL.md` and must follow the
 [Agent Skills specification](https://agentskills.io/specification). The
