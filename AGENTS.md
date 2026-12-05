@@ -6,6 +6,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 
 ## Ground rules
 
+- **User trust, privacy and safety come first (Jim, 2026-12-05).** "We
+  should [put] somewhere in our standards that user trust, privacy and
+  safety are top priorities over all else." They outrank speed, cost,
+  features and every other rule in this file: never trade them away to
+  save money, credits or time, and stop and ask Jim when a change puts
+  users at hazard. Details in
+  [standards/docs/user-trust.md](standards/docs/user-trust.md).
 - **No local clone required.** The repo is meant to be fully automated. Do
   maintenance through a GitHub workflow in `.github/workflows/` or an agent skill
   in `.agents/skills/`, never through a script someone has to run locally.
