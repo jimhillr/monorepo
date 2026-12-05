@@ -1134,7 +1134,7 @@
     "quadrant": "Techniques",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "One TOML source of colour, type and spacing tokens for five themes (earthy, airy, professional, colorful, gamey) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
+    "description": "One TOML source of colour, type and spacing tokens for six themes (earthy, airy, professional, colorful, gamey, stadium) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
     "exemplars": [
       "pane/web"
     ],
