@@ -7,10 +7,12 @@ order: 50
 added: 2026-12-05
 ---
 
-Incident: [2026-12-05 auto-merge bypassed the gate](../../../operate/docs/incidents/2026-12-05-auto-merge-bypassed-gate.md).
+Incident: [2026-12-05 auto-merge bypassed the gate](../../operate/docs/incidents/2026-12-05-auto-merge-bypassed-gate.md). Plan: [break-glass DR plan](../../reliability/docs/plans/2026-12-break-glass-dr.md).
 
-AGENTS.md says live deploys come only from commits on main, apart from a documented break-glass procedure. Twice now a merger fix was deployed from a PR branch by a manual run of push-main: #1095 (run https://github.com/jimhillr/monorepo/actions/runs/46684669393) and #1131 (run https://github.com/jimhillr/monorepo/actions/runs/47488452114). The workflow accepts any `ref`, so a live service can run a commit that is on no main, and nothing records it or checks that it lands later.
+AGENTS.md says live deploys come only from commits on main, apart from a documented break-glass procedure. Twice a merger fix was deployed from a PR branch by a manual run of push-main: #1095 (run https://github.com/jimhillr/monorepo/actions/runs/46684669393) and #1131 (run https://github.com/jimhillr/monorepo/actions/runs/47488452114).
 
-Close the gap in push-main: refuse a `ref` that isn't on main on both forges unless a `break_glass` input is set; with it, require a reason and the approving PR, run `chores deploy record-break-glass`, and open a follow-up that stays open until that commit is on main. A daily check compares each live /version.json commit with main and opens a FIX issue for any commit not on main for more than a day.
+Push-main now has a `guard` job (`chores deploy-ref`): a ref not on main is refused unless `break_glass` is set with a reason and a PR whose head is that commit, approved by Jim (only his approval counts), and the job summary records it ([procedure 3](../../reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md)). Closing the branch-dispatch hole is [deploy-production-env-main-only](deploy-production-env-main-only.md).
 
-Done when a manual run with a PR ref and no break_glass input fails, and a break-glass run leaves a record and a follow-up.
+What is left: nothing notices a live commit that never reaches main. Add a daily check that reads each deployed project's live /version.json, compares its commit with main, and opens a FIX issue (or fails a scheduled run that the evals triage reports) for any commit not on main for more than a day, naming the break-glass run that put it there.
+
+Done when a live commit off main for a day shows up as an issue without anyone looking.

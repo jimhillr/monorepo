@@ -11,6 +11,10 @@ name: Push Main CI/CD
       - main
   # Run by hand with no inputs to check and deploy every project. To roll
   # back, give one project and the ref (commit SHA or tag) to redeploy.
+  # Only commits on main go live (AGENTS.md): a ref that isn't on main is
+  # refused unless break_glass is set with a reason and the PR whose head
+  # it is, approved by Jim (the `guard` job, `chores deploy-ref`;
+  # reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md).
   workflow_dispatch:
     inputs:
       project:
@@ -18,7 +22,19 @@ name: Push Main CI/CD
         type: string
         default: ''
       ref:
-        description: Commit SHA, tag or branch to deploy. Empty deploys the branch the run is on.
+        description: Commit SHA, tag or branch to deploy. Empty deploys the branch the run is on. Must be on main unless break_glass.
+        type: string
+        default: ''
+      break_glass:
+        description: BREAK-GLASS. Deploy a ref that is not on main (Jim's approval on the PR is checked).
+        type: boolean
+        default: false
+      reason:
+        description: Break-glass only. Why this can't wait for the gate, for the record.
+        type: string
+        default: ''
+      pr:
+        description: Break-glass only. Number of the PR whose head commit is the ref, approved by Jim (jimhillr).
         type: string
         default: ''
 
@@ -31,7 +47,70 @@ permissions:
 # changed.
 
 jobs:
+  # A hand-run deploy checks its ref first; a push to main has none.
+  guard:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            evals
+            cost
+            chores
+            threat
+          shared-key: audit
+          save-if: false
+
+      - name: Check the ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ inputs.ref }}
+          RUN_REF: ${{ github.ref }}
+          BREAK_GLASS: ${{ inputs.break_glass }}
+          REASON: ${{ inputs.reason }}
+          PR: ${{ inputs.pr }}
+          ACTOR: ${{ github.actor }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/chores/target
+        run: |
+          args=(--ref "$REF" --run-ref "$RUN_REF" --reason "$REASON" --actor "$ACTOR")
+          if [ -n "$REF" ]; then
+            # A SHA only a PR holds isn't in a plain clone.
+            git fetch --quiet --no-tags origin "$REF" 2>/dev/null || true
+          fi
+          if [ "$BREAK_GLASS" = "true" ]; then
+            args+=(--break-glass)
+            if [[ "$PR" =~ ^[0-9]+$ ]]; then
+              gh api "repos/$GH_REPO/pulls/$PR" >"$RUNNER_TEMP/pr.json"
+              gh api "repos/$GH_REPO/pulls/$PR/reviews?per_page=100" >"$RUNNER_TEMP/reviews.json"
+              git fetch --quiet --no-tags origin "$(jq -r .head.sha "$RUNNER_TEMP/pr.json")"
+              args+=(--pr "$RUNNER_TEMP/pr.json" --reviews "$RUNNER_TEMP/reviews.json")
+            fi
+          fi
+          cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
+            deploy-ref "${args[@]}" --json "$RUNNER_TEMP/deploy-ref.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "::error::Deploy refused: the ref is not on main and this is not an approved break-glass. See the job summary."
+            exit "$code"
+          fi
+          if [ "$(jq -r .kind "$RUNNER_TEMP/deploy-ref.json")" = "break-glass" ]; then
+            echo "::warning::BREAK-GLASS deploy of $REF (PR #$PR) by $ACTOR, not on main. Record it in the incident and land the PR through the gate."
+          fi
+
   ci-cd:
+    needs: guard
+    # Runs after the guard passed, or with no guard (a push to main).
+    if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') }}
     uses: ./.github/workflows/mise-projects.yml
     with:
       base: ${{ github.event_name == 'push' && github.event.before || '' }}
@@ -46,7 +125,7 @@ jobs:
   # project failed, so failing evals are kept too.
   store-evals:
     needs: ci-cd
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.ci-cd.result != 'skipped' }}
     uses: ./.github/workflows/evals-store.yml
     permissions:
       contents: write

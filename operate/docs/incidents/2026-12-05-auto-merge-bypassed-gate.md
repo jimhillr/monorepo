@@ -114,6 +114,7 @@ Epic `Incident 2026-12-05 auto-merge-bypassed-gate`.
 | [forge-gate-stop-pages-jim](../../../forge/docs/issues/forge-gate-stop-pages-jim.md): page Jim within 5 minutes of a stop; a watchdog polls `/v1/parity` | forge | open |
 | [forge-gate-clear-stop](../../../forge/docs/issues/forge-gate-clear-stop.md): a standing, reviewed way to clear a stop without a deploy | forge | open |
 | [forge-remove-adopt-main](../../../forge/docs/issues/forge-remove-adopt-main.md): remove the one-off `ADOPT_MAIN` after recovery | forge | open |
-| [deploy-only-main-shas](../../../deploy/issues/deploy-only-main-shas.md): push-main refuses a ref not on main unless break-glass, which records it (the #1095 and #1131 gap) | deploy | open |
-| [operate-break-glass-dr-plan](../issues/operate-break-glass-dr-plan.md): the reliability DR plan with a break-glass procedure for each gate and main failure | operate, reliability | open |
+| [deploy-only-main-shas](../../../deploy/issues/deploy-only-main-shas.md): push-main refuses a ref not on main unless break-glass, which records it (the #1095 and #1131 gap); the guard (`chores deploy-ref`) is done, the daily live-vs-main check stays open | deploy | guard done; check open |
+| [deploy-production-env-main-only](../../../deploy/issues/deploy-production-env-main-only.md): deploy secrets only for runs from main, so a branch's workflow copy can't skip the guard | deploy | open |
+| [operate-break-glass-dr-plan](../issues/operate-break-glass-dr-plan.md): the [reliability DR plan](../../../reliability/docs/plans/2026-12-break-glass-dr.md) with a break-glass procedure for each gate and main failure | operate, reliability | plan proposed; drills open |
 | [operate-declare-gate-stops](../issues/operate-declare-gate-stops.md): a stop that holds an approved PR for 15 minutes is a SEV2 | operate | open |
