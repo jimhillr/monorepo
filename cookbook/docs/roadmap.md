@@ -39,7 +39,7 @@ Most of the review's quick fixes have landed since 2026-11-25:
 | Sign-in code left in the URL | Fixed in `auth_sdk` |
 | **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); replacing them is the content epic below |
 | **Sign-in with no purpose** (`todo!()` in `auth_sdk/src/web.rs`) | Open: given a purpose by the management app, then removed from the public site |
-| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan names a placeholder `Theme:` and `## Staples` list, shown on the plan page |
+| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan has a `## Staples` list, shown once on the plan page with the amounts its recipes use; its `Theme:` is still a placeholder, which the page leaves off until the curators set one |
 | Rearranging plans (COOK-009) | Open |
 | 2,100-line `web/src/main.rs` | Fixed: split into modules, calendar moved into `core` (#923) |
 | 404 page prints a debug dump; emoji-only labels | Open, backlog |
