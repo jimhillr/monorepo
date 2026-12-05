@@ -45,6 +45,11 @@ Exceptions:
 - Configuration files (TOML, YAML, JSON, etc.)
 - Documentation (Markdown, etc.)
 
+Python is never an exception (Jim, 2026-11-29). The audit fails a new
+`.py` file (QUAL-408), and the ones left to port are in
+`standards/python-files.toml`. Shell scripts are being ported into `chores`
+(QUAL-404).
+
 No shell scripts (bash, sh, etc.) should be used. All scripting and automation must be done in Rust.
 
 For detailed Rust coding standards, see [rust.md](./rust.md).

@@ -22,6 +22,7 @@ concept! {
         Docs = "docs": "User docs, standards, decisions, plans and runbooks, and where each one lives.",
         Data = "data": "The data our products and tools keep: tenant-scoped tables, exports and feedback data.",
         Work = "work": "Issue files, human tasks, and the threads and PRs that work them.",
+        Genai = "genai": "Agent orchestration, multi-vendor agent rules, thread budgets, usage ceilings and skills.",
     }
 }
 
@@ -42,6 +43,7 @@ impl Domain {
             Self::Requirements => "evals",
             Self::Quality | Self::Docs | Self::Data => "standards",
             Self::Work => "issues",
+            Self::Genai => "genai",
         }
     }
 
@@ -135,6 +137,13 @@ mod tests {
     fn review_roles_are_named_after_their_review_domain() {
         assert_eq!(ReviewDomain::Cost.role(), "cost-reviewer");
         assert_eq!(ReviewDomain::Minting.domain(), Domain::Secrets);
+    }
+
+    #[test]
+    fn genai_domain_owner_and_scorecard() {
+        assert_eq!(Domain::Genai.id(), "genai");
+        assert_eq!(Domain::Genai.owner(), "genai");
+        assert!(!Domain::Genai.has_scorecard());
     }
 
     #[test]

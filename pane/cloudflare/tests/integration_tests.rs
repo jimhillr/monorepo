@@ -30,6 +30,12 @@ fn test_worker_is_named_for_the_repo() -> Result {
     assert_eq!(config["main"].as_str(), Some("build/worker/shim.mjs"));
     assert!(config.contains_key("compatibility_date"));
     assert_eq!(config["workers_dev"].as_bool(), Some(true));
+    assert_eq!(config["preview_urls"].as_bool(), Some(false));
+    assert_eq!(
+        config["keep_vars"].as_bool(),
+        Some(true),
+        "keep_vars = true preserves ACCESS_TEAM and ACCESS_AUD across deploys"
+    );
     Ok(())
 }
 

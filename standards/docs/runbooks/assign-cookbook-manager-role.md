@@ -1,0 +1,66 @@
+# Assign the cookbook-manager Auth0 role to Jim and his wife
+
+- **Kind:** one-time (and on demand if curators change; confirmed every 90 days by `auth0-cookbook-managers` in `standards/settings.toml`)
+- **Status:** open ([issues/human/assign-cookbook-manager-role.md](../../../issues/human/assign-cookbook-manager-role.md))
+- **Time:** about 10 minutes
+- **Cost:** $0 on the Auth0 Free plan (RBAC roles, permissions, Actions, and One-time Password / WebAuthn MFA are included in the Free plan; each curator counts as 1 of the free 25,000 monthly active users). Never turn on SMS MFA or any paid add-on.
+
+## What it's for
+
+Grants Jim and his wife — the cookbook's curators — the `cookbook-manager` Auth0 role (carrying the `manage:cookbook` permission for the `cookbook-manage` API, `https://jimhillr-cookbook-manage.pages.dev/api`), with multi-factor sign-in enforced by the `require-mfa-for-managers` Post-Login Action ([decision 0018](../decisions/0018-feature-flags.md), item 6; [cookbook roadmap](../../../cookbook/docs/roadmap.md)). Without this, nobody holds `manage:cookbook`, so the cookbook management app (Phases 2+) cannot be used.
+
+## Why a person
+
+1. **No personal data in git:** Who holds an app manager role names real people (names, emails, or Auth0 user IDs), so role assignments stay in the Auth0 dashboard and are never committed to this public repository (decision 0018, item 6).
+2. **Bootstrap credential and second approval:** Adding Management API scopes to the bootstrap `infra-credentials` Auth0 app and approving the `infra-credentials` deployment on **Infra Apply** both require Jim's signed-in admin accounts ([decision 0010](../decisions/0010-credential-second-approval.md)).
+
+## Before you start
+
+- Signed in to `manage.auth0.com` (tenant `dev-jdadpn4pckxevrv5.us.auth0.com`) as tenant admin.
+- Signed in to GitHub as `jimhillr` (with passkey / security key).
+- [Set up the infra environments and bootstrap credentials](infra-credentials-environment.md) is already done.
+- Both Jim and his wife have signed in to the Auth0 tenant at least once (or have accounts under **User Management > Users**).
+
+## Steps
+
+1. **Add the Management API scopes to `infra-credentials`.** In `manage.auth0.com` > **Applications > Applications > `infra-credentials` > APIs > Auth0 Management API** (expand the dropdown), make sure these scopes are enabled alongside the existing client and client-grant scopes, then click **Update**:
+   - `read:resource_servers`, `create:resource_servers`, `update:resource_servers`
+   - `read:roles`, `create:roles`, `update:roles`
+   - `read:actions`, `create:actions`, `update:actions`
+
+   (No `delete:*` scopes: IaC never destroys, decision 0007.)
+
+2. **Refresh `infra-read` through Infra Mint.** In GitHub > **Actions > Infra Mint > Run workflow** on `main`, set `what` to `auth0` and `rotate` to `AUTH0_INFRA_READ_CLIENT_SECRET`, then approve the `infra-credentials` deployment. This adds `read:resource_servers`, `read:roles` and `read:actions` to `infra-read` so future `Infra Plan` and `Infra Drift` runs can read the new Auth0 resources.
+
+3. **Approve the `infra-credentials` apply run.** After the PR that adds `cookbook-manage` to the `auth0` stack merges to `main`, follow [Approve a credential change run](approve-credential-run.md) on the **Infra Apply** run so OpenTofu creates:
+   - API `cookbook-manage` (`https://jimhillr-cookbook-manage.pages.dev/api`) with RS256 signing, 1-hour access tokens, RBAC enabled and permissions included in access tokens
+   - Permission `manage:cookbook` on `cookbook-manage`
+   - Role `cookbook-manager` with permission `manage:cookbook`
+   - Post-Login Action `require-mfa-for-managers` bound to the `post-login` trigger
+
+4. **Confirm a free MFA factor is enabled on the tenant.** In `manage.auth0.com` > **Security > Multi-factor Auth**:
+   - Enable **One-time Password** (authenticator app, free) and/or **WebAuthn with Device Biometrics** (free). Do **not** enable Phone Message / SMS or any paid factor.
+   - Under **Define policies > Require Multi-factor Auth**, keep **Never** selected so ordinary users are not prompted while the `require-mfa-for-managers` Post-Login Action enforces MFA for anyone holding `cookbook-manager`.
+
+5. **Assign the `cookbook-manager` role to Jim and his wife.** In `manage.auth0.com` > **User Management > Roles > `cookbook-manager` > Users**:
+   - Click **Assign Users**.
+   - Select Jim's user account and his wife's user account, then click **Assign**.
+   - Never copy user IDs, names or email addresses into git, an issue, or a chat thread.
+
+## Where secrets go
+
+None. Role assignments and MFA settings live only in Auth0. `Infra Mint` updates `AUTH0_INFRA_READ_*` directly in GitHub repository secrets with no value shown.
+
+## Verify
+
+- **User Management > Roles > `cookbook-manager` > Permissions** lists `manage:cookbook` on `cookbook-manage`.
+- **User Management > Roles > `cookbook-manager` > Users** lists only Jim and his wife.
+- **Actions > Triggers > post-login** shows `require-mfa-for-managers` deployed and attached.
+- **Security > Multi-factor Auth** shows at least one free factor enabled (One-time Password or WebAuthn) and **Require Multi-factor Auth: Never** at the tenant level.
+- Signing in as a `cookbook-manager` prompts for MFA, and requesting an access token for audience `https://jimhillr-cookbook-manage.pages.dev/api` returns `"permissions": ["manage:cookbook"]`; signing in as any other user does not.
+- Tell any agent thread "done" so it deletes `issues/human/assign-cookbook-manager-role.md` and marks this runbook done. The settings check `auth0-cookbook-managers` in `standards/settings.toml` then asks you to re-confirm the list every 90 days.
+
+## Undo or rotate
+
+- **Revoke a curator:** In `manage.auth0.com` > **User Management > Roles > `cookbook-manager` > Users**, remove the user from the role. They lose `manage:cookbook` on the next token issuance (existing access tokens expire within 1 hour).
+- **Reset a lost MFA device:** In `manage.auth0.com` > **User Management > Users > `<user>` > Actions > Reset Multi-factor**, so the curator re-enrolls on next sign-in.

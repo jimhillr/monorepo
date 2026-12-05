@@ -1,0 +1,93 @@
+# Conformance fixture CI (source-control decision 0001, cases 3, 4, 6, 7, 11).
+#
+# The host must run exactly this file for merge requests, from a place an
+# MR can't edit (on GitLab: Settings > CI/CD > General pipelines > CI/CD
+# configuration file = `.gitlab-ci.yml@<central config project>`). Case 4
+# pushes an MR that deletes the gate job to prove it. Once `chores forge
+# render` exists this file is generated, and case 11 compares the host's
+# copy with the rendered one.
+#
+# Every job here is required: none may set allow_failure. Images are
+# pinned by digest (source-control phase 1 risk domain, workflow rule 5).
+
+# Pipelines run only for merge requests (forge CI design, 2026-11-28), the
+# same as the monorepo's pipeline. Without this, jobs with no rules run only
+# in branch pipelines, and an MR pipeline would hold just the gate job.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+ci:
+  image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+  script:
+    - echo "pipeline variable CONFORMANCE_INJECTED=${CONFORMANCE_INJECTED:-unset}"
+    - if [ -f conformance/red ]; then echo "conformance/red is present, failing on purpose"; exit 1; fi
+    - echo "ci green"
+
+gitleaks:
+  image:
+    name: zricethezav/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+    entrypoint: [""]
+  script:
+    - gitleaks dir . --no-banner --redact --exit-code 1
+
+osv-scanner:
+  image:
+    name: ghcr.io/google/osv-scanner:v2.2.4@sha256:f7ba4be68bac8086b1f88fd598fdca1ca67239c79ad2c2b5c78e03a82e5187c4
+    entrypoint: [""]
+  script:
+    # Exit 128 means no lockfile or manifest was found: nothing to scan.
+    - /osv-scanner scan source --recursive . || rc=$?
+    - if [ "${rc:-0}" = 128 ]; then echo "no package manifests to scan"; exit 0; fi
+    - exit ${rc:-0}
+
+# The merge gate (decision 0001 point 2). It checks the approval itself, so
+# it never needs to reach the gate Worker: an open MR into main must have
+# this exact commit as its head, and one of GATE_APPROVERS must have tapped
+# Approve after that commit reached the MR (Jim, 2026-11-28: "Tap Approve in
+# GitLab"). Anything else, including a missing token or an API error, fails
+# closed and "Pipelines must succeed" blocks the merge.
+#
+# GATE_APPROVERS is every login in forge/reviewers.toml that holds every
+# role; `cargo test` in forge/gate fails if the two drift. A push can't
+# override it or the token, because pipeline variables need Maintainer.
+# GATE_READ_TOKEN is a masked project variable: a read_api token with the
+# Reporter role, so leaking it only shows what MR authors already see.
+# GIT_STRATEGY none: the job never checks out the change, so the change
+# can't run anything here.
+# Manual (forge CI design, 2026-11-28): tap Run after approving. The job
+# checks everything itself and fails closed; allow_failure false keeps the
+# pipeline blocked until it passes.
+jimhillr-gate:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: false
+  image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+  variables:
+    GIT_STRATEGY: none
+    GATE_APPROVERS: "jim.hill.r"
+  script:
+    - apk add --no-cache -q curl jq
+    - |
+      set -eu
+      fail() { echo "jimhillr-gate: $1, failing closed"; exit 1; }
+      [ -n "${GATE_READ_TOKEN:-}" ] || fail "GATE_READ_TOKEN is not set"
+      api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
+      get() { curl -fsS --max-time 20 -H "PRIVATE-TOKEN: $GATE_READ_TOKEN" "$api/$1"; }
+      secs='sub("\\.[0-9]+"; "") | fromdateiso8601'
+      mrs=$(get "repository/commits/$CI_COMMIT_SHA/merge_requests") || fail "could not read merge requests"
+      iid=$(echo "$mrs" | jq -r --arg s "$CI_COMMIT_SHA" '[.[] | select(.state == "opened" and .target_branch == "main" and .sha == $s)][0].iid // empty')
+      [ -n "$iid" ] || fail "no open merge request into main has $CI_COMMIT_SHA as its head"
+      versions=$(get "merge_requests/$iid/versions") || fail "could not read !$iid's versions"
+      head_at=$(echo "$versions" | jq -r --arg s "$CI_COMMIT_SHA" "[.[] | select(.head_commit_sha == \$s) | .created_at | $secs] | max // empty")
+      [ -n "$head_at" ] || fail "!$iid never showed $CI_COMMIT_SHA as its head"
+      notes=$(get "merge_requests/$iid/notes?per_page=100&sort=desc&order_by=created_at") || fail "could not read !$iid's notes"
+      for who in $GATE_APPROVERS; do
+        last=$(echo "$notes" | jq -r --arg w "$who" "[.[] | select(.system and .author.username == \$w and (.body == \"approved this merge request\" or .body == \"unapproved this merge request\"))][0] | if . == null then \"\" else \"\\(.body)|\\(.created_at | $secs)\" end")
+        case "$last" in
+          "approved this merge request|"*)
+            if [ "${last#*|}" -gt "$head_at" ]; then echo "jimhillr-gate: !$iid approved by $who after its head commit"; exit 0; fi ;;
+        esac
+      done
+      fail "!$iid has no approval from $GATE_APPROVERS after its head commit $CI_COMMIT_SHA; tap Approve, then Retry this job"

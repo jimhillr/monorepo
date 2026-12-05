@@ -6,7 +6,8 @@ added: 2026-11-27
 ---
 
 Propose how Bogan takes money in a decision record in
-`standards/docs/decisions/`, before any payment code is written. The
+`bogan/docs/decisions/` (it is Bogan's own decision; see
+`standards/docs/decisions/README.md`), before any payment code is written. The
 README's note ("use existing currencies or consider this as the front for
 bringing money into a more centralized socialist currency") is an open
 question, and no approved vendor (GitHub, Cloudflare, Squarespace) processes

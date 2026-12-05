@@ -49,6 +49,7 @@ An area of responsibility with its own owners, rules and docs; never a DNS name.
 | `docs` | `standards/` | no | User docs, standards, decisions, plans and runbooks, and where each one lives. |
 | `data` | `standards/` | yes | The data our products and tools keep: tenant-scoped tables, exports and feedback data. |
 | `work` | `issues/` | yes | Issue files, human tasks, and the threads and PRs that work them. |
+| `genai` | `genai/` | no | Agent orchestration, multi-vendor agent rules, thread budgets, usage ceilings and skills. |
 
 ## ReviewDomain
 

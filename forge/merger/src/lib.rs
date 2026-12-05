@@ -23,6 +23,7 @@ pub mod decide;
 pub mod fetch;
 pub mod hub;
 pub mod land;
+pub mod lines;
 pub mod oidc;
 pub mod trees;
 pub mod wire;
@@ -744,6 +745,9 @@ mod glue {
         }
         if r.path() == "/v1/coordinator" {
             return crate::coord_glue::state(&env).await;
+        }
+        if r.path() == "/v1/parity" {
+            return crate::coord_glue::parity(&env).await;
         }
         if r.method() == Method::Post && r.path() == "/v1/lease" {
             return crate::coord_glue::lease(&env, r).await;

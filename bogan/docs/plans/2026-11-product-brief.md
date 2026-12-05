@@ -166,8 +166,9 @@ What a buyer sees:
 - **Sell on Bogan.** The rule, what evidence helps, and how to apply.
 
 What a seller does in the first version: applies by a short form through
-the platform's support requests once they exist (decision 0020 phase 5),
-and until then by a link to contact Jim. An agent turns an accepted
+the platform's support requests (decision 0020 phase 5), which phase 3
+waits for (Jim, 2026-11-28, answering the executive review: no contact
+link first). An agent turns an accepted
 application into listing files in a pull request; Jim's review of that
 pull request is the curation, and merging publishes it. Sellers edit a
 listing the same way, by asking. Seller self-service (accounts and a

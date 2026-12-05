@@ -21,7 +21,7 @@ use ci_gate::policy::Policy;
 use crate::coord::{self, Approval, Next, Seen, Snapshot};
 use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
 use crate::github_glue::Hub;
-use crate::hub::human_approvals;
+use crate::hub::{counted_approvals, has_candidate_approval, human_approvals};
 
 /// Changes read closely per run on each forge; the rest wait for a later
 /// run (rotated by the minute).
@@ -141,6 +141,18 @@ impl Coordinator {
                     }
                 }
             }
+            (Method::Get, "/parity") => {
+                let problems = st.parity(now);
+                out["parity"] = if problems.is_empty() {
+                    "ok"
+                } else {
+                    "diverged"
+                }
+                .into();
+                out["problems"] = problems.into();
+                out["ledger"] = st.main.clone().into();
+                out["forge_main"] = serde_json::to_value(&st.forge_main).map_err(err)?;
+            }
             (Method::Get, "/wanted") => {
                 out["wanted"] = st.wanted().into();
             }
@@ -221,6 +233,19 @@ pub async fn state(env: &Env) -> Result<Response> {
     h.set("Content-Type", "application/json")?;
     h.set("Cache-Control", "no-store")?;
     Ok(Response::ok(body)?.with_headers(h))
+}
+
+/// `GET /v1/parity`: 200 when both forges' mains match the ledger (or
+/// trail it only briefly), 503 with the problems otherwise, for an uptime
+/// or eval check to alert on. Reads only the coordinator's state.
+pub async fn parity(env: &Env) -> Result<Response> {
+    let mut r = call_do(env, Method::Get, "/parity", None).await?;
+    let v: Value = r.json().await?;
+    let status = if s(&v, "parity") == "ok" { 200 } else { 503 };
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    h.set("Cache-Control", "no-store")?;
+    Ok(Response::from_json(&v)?.with_status(status).with_headers(h))
 }
 
 /// One cron run: read one forge and hand the snapshot to the coordinator.
@@ -499,7 +524,13 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
             .and_then(Value::as_str)
             .is_some_and(|h| wanted.iter().any(|w| w == h))
     };
-    for p in coord::pick(&pulls, first, minute / 2, READ_PER_RUN) {
+    // Drafts never land, so reads go to the pull requests that can.
+    let ready: Vec<Value> = pulls
+        .iter()
+        .filter(|p| !p.get("draft").and_then(Value::as_bool).unwrap_or(false))
+        .cloned()
+        .collect();
+    for p in coord::pick(&ready, first, minute / 2, READ_PER_RUN) {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
         match github_change(&mut hub, &mut policy, &mut collaborators, &p).await {
             Ok(c) => changes.push(c),
@@ -529,6 +560,16 @@ pub(crate) async fn github_change(
         .to_string();
     let checks_ok = hub.checks_on(&sha).await?.is_ok();
     let reviews = hub.pages(&format!("pulls/{number}/reviews"), 2).await?;
+    let to_approvals = |list: Vec<(String, String, String)>| -> Vec<Approval> {
+        list.into_iter()
+            .map(|(name, login, at)| Approval {
+                forge: "github".into(),
+                login,
+                name,
+                at,
+            })
+            .collect()
+    };
     let approvals = human_approvals(&reviews, &sha);
     let mut seen = Seen {
         forge: "github".into(),
@@ -538,20 +579,12 @@ pub(crate) async fn github_change(
         head_sha: sha.clone(),
         author_name: String::new(),
         author_email: String::new(),
-        approvals: approvals
-            .iter()
-            .map(|(name, login, at)| Approval {
-                forge: "github".into(),
-                login: login.clone(),
-                name: name.clone(),
-                at: at.clone(),
-            })
-            .collect(),
+        approvals: to_approvals(approvals),
         checks_ok,
-        verdict: Err("no human approval on the head".into()),
+        verdict: Err("no approval on the head".into()),
         co_authors: vec![],
     };
-    if approvals.is_empty() {
+    if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
         return Ok(seen);
     }
     if policy.is_none() {
@@ -561,6 +594,9 @@ pub(crate) async fn github_change(
         let bytes = crate::app::b64_decode(s(&f, "content")).map_err(err)?;
         let text = String::from_utf8(bytes).map_err(err)?;
         *policy = Some(Policy::parse(&text).map_err(|e| err(e.0))?);
+    }
+    if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
+        return Ok(seen);
     }
     if collaborators.is_none() {
         let c = hub
@@ -601,6 +637,9 @@ pub(crate) async fn github_change(
             collaborators.as_deref().unwrap_or(&[]),
         )
         .map_err(|e| e.0);
+        let include_auto = seen.verdict.is_ok()
+            && ci_gate::github::is_auto_review_eligible(pol, &detail, &reviews, &files);
+        seen.approvals = to_approvals(counted_approvals(&reviews, &sha, pol, include_auto));
     }
     Ok(seen)
 }
