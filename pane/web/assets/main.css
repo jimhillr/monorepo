@@ -105,6 +105,18 @@ h1 {
   color: var(--ds-color-text);
 }
 
+/* The Acknowledge page's view switch: the pressed tile is the list shown. */
+.stats button.stat {
+  font: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.stats button.stat[aria-pressed="true"] {
+  border-color: var(--ds-color-text);
+  border-width: 2px;
+}
+
 .stats strong {
   font-size: 1.4rem;
   margin-right: 0.25rem;
