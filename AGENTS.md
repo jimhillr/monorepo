@@ -6,6 +6,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 
 ## Ground rules
 
+- **User trust, privacy and safety come first (Jim, 2026-12-05).** "We
+  should [put] somewhere in our standards that user trust, privacy and
+  safety are top priorities over all else." They outrank speed, cost,
+  features and every other rule in this file: never trade them away to
+  save money, credits or time, and stop and ask Jim when a change puts
+  users at hazard. Details in
+  [standards/docs/user-trust.md](standards/docs/user-trust.md).
 - **No local clone required.** The repo is meant to be fully automated. Do
   maintenance through a GitHub workflow in `.github/workflows/` or an agent skill
   in `.agents/skills/`, never through a script someone has to run locally.
@@ -556,6 +563,9 @@ and the PR must say which checks didn't run.
 - List the project's tasks: `mise tasks`
 - List the open issues: `mise run //:issues` (`-- --human` for human tasks)
 - Check the repo standards: `mise run //:audit`
+- Check the code quality ratchet (QUAL-501) for a Rust project:
+  `cargo run --quiet --manifest-path chores/Cargo.toml -- quality --check
+  --project <project>` (`--update` lowers its `docs/quality.toml`)
 - Routine agent work (pick the next issue, write a PR description, write
   an issue file): `cargo run --quiet --manifest-path chores/Cargo.toml --
   <command>`; the commands are in [chores/README.md](chores/README.md).

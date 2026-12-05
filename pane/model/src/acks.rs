@@ -6,7 +6,7 @@
 //! Which ones Jim has acknowledged is kept in the browser's `localStorage`
 //! as an [`AckStore`]. This module does no I/O.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +38,10 @@ pub struct AckStore {
     pub since: String,
     #[serde(default)]
     pub acked: BTreeSet<u64>,
+    /// The rule that approved each auto-approved PR, read once from its
+    /// reviews (`crate::approvals`), since it never changes.
+    #[serde(default)]
+    pub rules: BTreeMap<u64, String>,
 }
 
 impl AckStore {
@@ -50,6 +54,7 @@ impl AckStore {
             .unwrap_or_else(|| AckStore {
                 since: today.to_owned(),
                 acked: BTreeSet::new(),
+                rules: BTreeMap::new(),
             })
     }
 }
@@ -197,6 +202,7 @@ mod tests {
         let store = AckStore {
             since: "2026-11-26".to_owned(),
             acked: [5].into(),
+            rules: BTreeMap::new(),
         };
         let left = unacknowledged(&merged, &store);
         assert_eq!(

@@ -14,7 +14,7 @@ mod requirements;
 mod view;
 mod visits;
 
-use acknowledge::Acknowledge;
+use acknowledge::{Acknowledge, AutoApprovedStat};
 use approve::Approve;
 use money::Money;
 use view::{Bucket, WorkFilter};
@@ -273,6 +273,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                     " human issues"
                 }
             }
+            AutoApprovedStat {}
             if let Some(n) = new_count {
                 li {
                     a { href: "#new",

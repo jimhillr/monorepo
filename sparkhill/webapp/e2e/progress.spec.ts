@@ -20,7 +20,7 @@ async function traceRight(page: Page): Promise<void> {
     if (p.type === 'start') await page.mouse.down();
     if (p.type === 'end') await page.mouse.up();
   }
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 async function beginAs(page: Page, name: string): Promise<void> {

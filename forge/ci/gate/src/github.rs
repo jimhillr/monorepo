@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use crate::dependabot;
 use crate::policy::{Cell, Policy, describe, parse_time};
 use crate::{Result, no};
 
@@ -36,16 +37,6 @@ const BLOCKING_ATTENTION_TAGS: [&str; 3] = [
     "must-requirement-changed",
     "cost-changed",
     "threat-risk-changed",
-];
-
-/// Pinned dependencies (AGENTS.md + forge decision 0008): `(dep, path_prefix)`.
-/// A Dependabot bump matching `dep` (exact, `<dep>-*`, or `<dep>_*`) touching
-/// any file under `path_prefix` is never auto-reviewable.
-const PINNED_DEPS: [(&str, &str); 4] = [
-    ("dioxus", "cahokia/"),
-    ("sycamore", "sparkhill/website/"),
-    ("sycamore", "profiles/jimhillr/"),
-    ("terrars", "infra/"),
 ];
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
@@ -155,101 +146,6 @@ fn has_blocking_attention_tag(pr: &Value) -> bool {
     false
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct SemVer {
-    major: u64,
-    minor: u64,
-    patch: u64,
-}
-
-/// Parses `v?MAJOR(.MINOR(.PATCH)?)?(+build)?`. Rejects pre-releases (`-`)
-/// and non-numeric segments so ambiguous versions fail closed.
-fn parse_semver(raw: &str) -> Option<SemVer> {
-    let no_v = raw.strip_prefix('v').unwrap_or(raw);
-    let core = no_v.split('+').next()?;
-    if core.is_empty() || core.contains('-') {
-        return None;
-    }
-    let mut parts = core.split('.');
-    let major = parts.next()?.parse::<u64>().ok()?;
-    let minor = match parts.next() {
-        Some(m) => m.parse::<u64>().ok()?,
-        None => 0,
-    };
-    let patch = match parts.next() {
-        Some(p) => p.parse::<u64>().ok()?,
-        None => 0,
-    };
-    if parts.next().is_some() {
-        return None;
-    }
-    Some(SemVer {
-        major,
-        minor,
-        patch,
-    })
-}
-
-/// True only for a strictly forward patch or minor bump (`0.x` minor and
-/// `0.0.x` patch bumps count as major/breaking and return `false`).
-fn is_safe_bump(old: SemVer, new: SemVer) -> bool {
-    if new <= old || old.major != new.major {
-        return false;
-    }
-    if old.major == 0 {
-        old.minor > 0 && old.minor == new.minor
-    } else {
-        true
-    }
-}
-
-/// Parses a single-dependency Dependabot PR title (`Bump <dep> from <old> to
-/// <new>` with optional conventional-commit prefix and `in <dir>` suffix).
-/// Fails closed (`None`) on group PRs with multiple updates or unknown shapes.
-fn parse_dependabot_bump(title: &str) -> Option<(&str, SemVer, SemVer)> {
-    let trimmed = title.trim();
-    let body = match trimmed.find(": ") {
-        Some(idx) if !trimmed[..idx].contains(' ') => trimmed[idx + 2..].trim(),
-        _ => trimmed,
-    };
-    let tokens: Vec<&str> = body.split_whitespace().collect();
-    if tokens.len() < 6 {
-        return None;
-    }
-    if !tokens[0].eq_ignore_ascii_case("bump")
-        || !tokens[2].eq_ignore_ascii_case("from")
-        || !tokens[4].eq_ignore_ascii_case("to")
-    {
-        return None;
-    }
-    let rest = &tokens[6..];
-    if !rest.is_empty()
-        && (!rest[0].eq_ignore_ascii_case("in")
-            || rest
-                .iter()
-                .any(|t| t.eq_ignore_ascii_case("from") || t.eq_ignore_ascii_case("with")))
-    {
-        return None;
-    }
-    Some((
-        tokens[1],
-        parse_semver(tokens[3])?,
-        parse_semver(tokens[5])?,
-    ))
-}
-
-fn matches_dep(dep: &str, pin: &str) -> bool {
-    let dep = dep.to_ascii_lowercase();
-    let pin = pin.to_ascii_lowercase();
-    dep == pin || dep.starts_with(&format!("{pin}-")) || dep.starts_with(&format!("{pin}_"))
-}
-
-fn touches_pinned_dep(dep: &str, file_paths: &[String]) -> bool {
-    PINNED_DEPS.iter().any(|(pin, dir_prefix)| {
-        matches_dep(dep, pin) && file_paths.iter().any(|p| p.starts_with(dir_prefix))
-    })
-}
-
 /// Whether `pr` satisfies the narrow auto-reviewer scope (forge decision 0008):
 /// - not a draft, no blocking label or red/orange attention tag, no outstanding
 ///   `CHANGES_REQUESTED`,
@@ -258,7 +154,8 @@ fn touches_pinned_dep(dep: &str, file_paths: &[String]) -> bool {
 /// - Case 1: agent PR (`jimhillr-agt-app[bot]` or `jimhillr-agt`) touching
 ///   only `planes.product`, OR
 /// - Case 2: Dependabot PR (`dependabot[bot]`) across `product`/`shared`/`dev`
-///   whose title is a single safe patch/minor bump touching no pinned dep.
+///   whose bumps (the title, or a group's table and `Updates` lines) are all
+///   safe patch/minor bumps of no pinned dep ([`dependabot::check_bumps`]).
 #[must_use]
 pub fn auto_review_eligible(
     policy: &Policy,
@@ -300,10 +197,8 @@ pub fn auto_review_eligible(
         let Some(title) = s(pr, "title") else {
             return false;
         };
-        let Some((dep, old, new)) = parse_dependabot_bump(title) else {
-            return false;
-        };
-        return is_safe_bump(old, new) && !touches_pinned_dep(dep, file_paths);
+        let body = s(pr, "body").unwrap_or_default();
+        return dependabot::check_bumps(title, body, file_paths).is_ok();
     }
     false
 }
@@ -895,6 +790,38 @@ mod tests {
                 "should approve safe dependabot PR: {title} ({path}): {res:?}"
             );
         }
+    }
+
+    #[test]
+    fn auto_reviewer_counts_grouped_dependabot_prs_only_when_every_bump_is_safe() {
+        let title =
+            "build(deps): bump the rust-dependencies group across 1 directory with 2 updates";
+        let safe = "Bumps the rust-dependencies group with 2 updates in the /pane directory.\n\n\
+                    Updates `serde` from 1.0.228 to 1.0.229\n\
+                    Updates `toml` from 1.2.2+spec-1.1.0 to 1.2.3+spec-1.1.0\n";
+        let pulls = pr_full(DEPENDABOT_AUTHOR, title, 1, &[], false, Some(safe));
+        let res = decide(
+            &real(),
+            SHA,
+            &pulls,
+            &[ok(AUTO_REV)],
+            &files(&["pane/Cargo.lock"]),
+            &[],
+        );
+        assert!(res.is_ok(), "safe group should count: {res:?}");
+
+        let unsafe_body = "Updates `serde` from 1.0.228 to 1.0.229\n\
+                           Updates `toml` from 0.8.23 to 1.2.3+spec-1.1.0\n";
+        let pulls = pr_full(DEPENDABOT_AUTHOR, title, 1, &[], false, Some(unsafe_body));
+        let res = decide(
+            &real(),
+            SHA,
+            &pulls,
+            &[ok(AUTO_REV)],
+            &files(&["pane/Cargo.lock"]),
+            &[],
+        );
+        assert!(res.is_err(), "a major bump in a group needs a human");
     }
 
     #[test]

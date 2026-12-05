@@ -209,10 +209,20 @@ textarea {
   font-size: var(--ds-text-sm);
 }
 
-/* On a phone the hint is the button's tooltip instead. */
+/* On a phone the hint and a sign-in error are the button's tooltip instead.
+   The error stays for screen readers, as it is a status. */
 @media (max-width: 40rem) {
   .ds-account-hint {
     display: none;
+  }
+
+  .ds-account-error {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
   }
 }
 
@@ -241,6 +251,80 @@ textarea {
 
 .ds-theme-picker select {
   padding: 0 var(--ds-space-1);
+}
+
+/* The standard site footer (SiteFooter): a row of links and who runs the
+ * app, quiet and small. */
+.ds-site-footer {
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin-top: var(--ds-space-5);
+  padding-top: var(--ds-space-4);
+}
+
+.ds-site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  list-style: none;
+  margin: var(--ds-space-2) 0;
+  padding: 0;
+}
+
+.ds-site-footer-links a {
+  color: var(--ds-color-link);
+  display: inline-block;
+  min-height: max(var(--ds-target-min), 24px);
+  padding: var(--ds-space-1) 0;
+}
+
+.ds-site-footer-by {
+  margin: var(--ds-space-2) 0 0;
+}
+
+/* Support note and funding banner (support.rs): quiet, never blocking. */
+.ds-support summary {
+  color: var(--ds-color-link);
+  cursor: pointer;
+  display: inline-block;
+  min-height: max(var(--ds-target-min), 24px);
+  padding: var(--ds-space-1) 0;
+}
+.ds-support p { margin: var(--ds-space-1) 0; max-width: 60ch; }
+.ds-support-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  list-style: none;
+  margin: var(--ds-space-2) 0;
+  padding: 0;
+}
+.ds-support-links a { color: var(--ds-color-link); }
+.ds-support-fine { font-size: var(--ds-text-xs); }
+.ds-funding {
+  align-items: center;
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-sm);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--ds-text-sm);
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin: var(--ds-space-3) 0;
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+.ds-funding p { flex: 1 1 20ch; margin: 0; }
+.ds-funding a { color: var(--ds-color-link); }
+.ds-funding-dismiss {
+  background: none;
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  font: inherit;
+  min-height: max(var(--ds-target-min), 24px);
+  padding: 0 var(--ds-space-3);
 }
 
 /* Consumer display primitives: classes for public-facing apps (built for the
