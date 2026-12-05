@@ -28,7 +28,7 @@ use std::collections::HashMap;
 use crate::NFC_NORTH;
 use crate::elo::{Ratings, win_probability};
 use crate::games::Outcome;
-use crate::games::{Date, Game, GameType, Season};
+use crate::games::{Date, Game, GameType, Kickoff, Season};
 use crate::relevance::{Relevance, relevance};
 use crate::standings::{Conference, Procedure, Record, Standings, Step, Team, wild_cards};
 
@@ -217,6 +217,8 @@ pub struct GameImpact {
     pub game_id: String,
     /// The day the game is played.
     pub gameday: Date,
+    /// The kickoff time, US Eastern, if nflverse lists one.
+    pub gametime: Option<Kickoff>,
     /// The home team.
     pub home: Team,
     /// The away team.
@@ -920,6 +922,7 @@ pub fn simulate(
             Ok(GameImpact {
                 game_id: game.id.clone(),
                 gameday: game.gameday,
+                gametime: game.gametime,
                 home: tracked.home,
                 away: tracked.away,
                 home_win_probability: tracked.home_win_probability,
@@ -1554,6 +1557,7 @@ mod tests {
                 month: 11,
                 day: 26,
             },
+            gametime: None,
             home: team("DET"),
             away: team("GB"),
             home_win_probability: 0.5,
@@ -1667,6 +1671,7 @@ mod tests {
                 month: 11,
                 day: 26,
             },
+            gametime: None,
             home: team("DET"),
             away: team("GB"),
             home_win_probability: 0.5,

@@ -89,6 +89,41 @@ impl fmt::Display for Date {
     }
 }
 
+/// A kickoff time, from the `gametime` column (`HH:MM`, US Eastern time).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Kickoff {
+    /// The hour, 0 to 23, Eastern time.
+    pub hour: u8,
+    /// The minute, 0 to 59.
+    pub minute: u8,
+}
+
+impl FromStr for Kickoff {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let invalid = || format!("invalid kickoff time {text:?}, expected HH:MM");
+        let (hour, minute) = text.split_once(':').ok_or_else(invalid)?;
+        if hour.len() != 2 || minute.len() != 2 {
+            return Err(invalid());
+        }
+        let kickoff = Kickoff {
+            hour: hour.parse().map_err(|_| invalid())?,
+            minute: minute.parse().map_err(|_| invalid())?,
+        };
+        if kickoff.hour > 23 || kickoff.minute > 59 {
+            return Err(invalid());
+        }
+        Ok(kickoff)
+    }
+}
+
+impl fmt::Display for Kickoff {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:02}:{:02}", self.hour, self.minute)
+    }
+}
+
 /// A final score.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Score {
@@ -123,6 +158,8 @@ pub struct Game {
     pub week: u8,
     /// The date the game is or was played.
     pub gameday: Date,
+    /// The kickoff time in US Eastern time, if nflverse lists one.
+    pub gametime: Option<Kickoff>,
     /// The away team's nflverse abbreviation.
     pub away_team: String,
     /// The home team's nflverse abbreviation.
@@ -230,6 +267,8 @@ struct Row {
     game_type: String,
     week: u8,
     gameday: String,
+    #[serde(default)]
+    gametime: Option<String>,
     away_team: String,
     away_score: Option<u16>,
     home_team: String,
@@ -271,6 +310,10 @@ impl Row {
         Ok(Game {
             game_type: self.game_type.parse()?,
             gameday: self.gameday.parse()?,
+            gametime: match self.gametime.as_deref().map(str::trim) {
+                None | Some("") => None,
+                Some(text) => Some(text.parse()?),
+            },
             id: self.game_id,
             season: self.season,
             week: self.week,
@@ -623,6 +666,10 @@ mod tests {
                 neutral_site: false,
                 division_game: false,
                 score: Some(Score { away: 13, home: 21 }),
+                gametime: Some(Kickoff {
+                    hour: 13,
+                    minute: 0
+                }),
                 spread_line: Some(11.5),
             }
         );
@@ -641,6 +688,28 @@ mod tests {
         assert_eq!(game.winner(), None);
         assert!(game.division_game);
         assert_eq!(game.spread_line, Some(-1.5));
+    }
+
+    #[test]
+    fn parses_kickoff_times_in_eastern_time() {
+        let schedule = fixture();
+        let london = game(&schedule, "2022_04_MIN_NO").gametime;
+        assert_eq!(
+            london.map(|kickoff| kickoff.to_string()).as_deref(),
+            Some("09:30")
+        );
+        // Older rows have no kickoff time.
+        assert_eq!(game(&schedule, "1999_01_MIN_ATL").gametime, None);
+        assert_eq!(
+            "20:15".parse(),
+            Ok(Kickoff {
+                hour: 20,
+                minute: 15
+            })
+        );
+        for bad in ["8:15", "24:00", "12:60", "noon", "12:00:00"] {
+            assert!(bad.parse::<Kickoff>().is_err(), "{bad}");
+        }
     }
 
     #[test]

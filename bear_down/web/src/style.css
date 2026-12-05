@@ -236,6 +236,11 @@ main {
   background: var(--ds-color-surface);
   box-shadow: none;
 }
+/* A game kicked off more than four hours ago: the verdict no longer helps. */
+.game.played {
+  background: var(--ds-color-surface);
+  box-shadow: none;
+}
 .game-main {
   align-items: flex-start;
   display: flex;
@@ -252,6 +257,11 @@ main {
 .rank-badge {
   color: var(--ds-color-text-muted);
   margin-right: var(--ds-space-2);
+}
+.live {
+  font-size: var(--ds-text-xs);
+  margin-left: var(--ds-space-2);
+  vertical-align: middle;
 }
 .teams {
   font-family: var(--ds-font-heading);
@@ -271,6 +281,7 @@ main {
   text-align: right;
 }
 .root { text-transform: uppercase; letter-spacing: 0.03em; }
+.played .root,
 .neutral .root {
   background: var(--ds-color-surface-raised);
   border: var(--ds-border-width) solid var(--ds-color-border);

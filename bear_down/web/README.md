@@ -12,7 +12,7 @@ there), once the deploy builds one
 ([archive plan](../docs/plans/2026-11-archive.md)).
 
 The page uses the shared [design system](../../design_system/README.md) with
-bear_down's own "Chicago Bears" theme (`../design/theme.css`).
+bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so `asset!` can link it as a file; the CSP allows no inline styles).
 
 - `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags).
 - `src/main.rs`: the page and its tabs.

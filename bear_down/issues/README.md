@@ -11,3 +11,10 @@ shown on the page. Plan and findings:
 `model-backtest-command` comes first: the others are judged with it.
 `simulate-team-strength-uncertainty` changes decision 0003 and needs Jim's
 approval of its decision record.
+
+## Cheapest way to watch
+
+Goal: BEAR-013, the least a fan pays to watch every remaining game at
+home, per team, home market and antenna. The design is in
+[the plan](../docs/plans/2026-12-cheapest-way-to-watch.md). Phase 1 needs
+the kickoff times from #1146 on `main`; each phase needs the one before.

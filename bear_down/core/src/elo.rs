@@ -285,6 +285,7 @@ mod tests {
             neutral_site: false,
             division_game: false,
             score: score.map(|(away, home)| Score { away, home }),
+            gametime: None,
             spread_line: None,
         }
     }

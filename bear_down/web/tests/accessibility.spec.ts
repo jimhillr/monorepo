@@ -71,6 +71,8 @@ test.describe('Page head and accessibility', () => {
 
   test('broadcast masthead toggles scheme, collapses lower why lists, and scales text in accessible mode', async ({ page }) => {
     await stubTelemetry(page);
+    // Before the week's kickoffs, so no game is marked played and closed.
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
 
