@@ -464,7 +464,7 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
         footer {
             if voting_allowed() && week_now.is_some() {
                 p { class: "privacy",
-                    "A vote sends the game, the verdict shown, your answer and any note to this site's own server. No cookies, no sign-in, and Do Not Track turns voting off."
+                    "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
                 }
             }
             p {
