@@ -996,9 +996,12 @@ pub fn simulate(
     })
 }
 
-/// The standard deviation of NFL game margins around the betting line, in
-/// points. With it, a line becomes a win probability.
-pub const SPREAD_SIGMA: f64 = 13.45;
+/// The divisor that turns a betting line into a win probability, in points.
+/// Final margins spread about 13.45 points around the line, but they bunch
+/// at 3 and 7 instead of following a bell curve, so that value read
+/// favorites too cautiously. 11.5 scored best on 2005 to 2014 and is
+/// calibrated on 2015 to 2025 (docs/elo-tuning.md, "Against betting lines").
+pub const SPREAD_SIGMA: f64 = 11.5;
 
 /// The home team's chance of winning from the betting line (nflverse
 /// `spread_line`: the home team's expected margin, positive when it is
@@ -1782,8 +1785,8 @@ mod tests {
     #[test]
     fn betting_lines_become_win_probabilities() {
         close(spread_win_probability(0.0), 0.5);
-        // A 3-point favorite wins about 59% of the time.
-        assert!((spread_win_probability(3.0) - 0.588).abs() < 0.002);
+        // A 3-point favorite wins about 60% of the time.
+        assert!((spread_win_probability(3.0) - 0.603).abs() < 0.002);
         close(
             spread_win_probability(-7.0) + spread_win_probability(7.0),
             1.0,
