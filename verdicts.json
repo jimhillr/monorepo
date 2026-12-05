@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T20:40:15.442525614Z",
+  "generated_at": "2026-12-05T20:41:33.417015459Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.6,
-    "musts_percent": 24.1,
-    "judged_percent": 10.0,
+    "percent": 9.9,
+    "musts_percent": 25.9,
+    "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -276,14 +276,14 @@
     },
     {
       "project": "cahokia",
-      "musts": 6,
+      "musts": 2,
       "musts_in_production": 2,
       "coverage": {
-        "requirements": 13,
+        "requirements": 9,
         "met": 3,
-        "percent": 23.1,
+        "percent": 33.3,
         "musts_met": 1,
-        "musts_percent": 16.7,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -308,7 +308,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-05 20:08:20.390563151 UTC"
+            "home-page-live failed in cd at 2026-12-05 20:24:21.042762948 UTC"
           ]
         },
         {
@@ -354,42 +354,6 @@
           "requirement": "CAHO-009",
           "title": "The iOS app signs in through the browser",
           "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-010",
-          "title": "A family's tree is seen only by the people its owner invites",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-011",
-          "title": "Living relatives are protected",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-012",
-          "title": "A family can take its tree away and delete everything",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-013",
-          "title": "Family data never leaves Cahokia's own store",
-          "priority": "must",
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
@@ -489,7 +453,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh has no cd results yet"
+            "nightly-downloads-are-fresh failed in cd at 2026-12-05 20:37:16.677243830 UTC"
           ]
         },
         {
@@ -1111,54 +1075,58 @@
           "requirement": "SPRK-001",
           "title": "A learner can start practising straight away",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "first-session-judged has no judge results yet",
+            "home-page-live failed 3 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-002",
           "title": "Every letter is shown being written before the learner tries it",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "app-loads-live failed 3 of its last 7 cd runs",
+            "demonstrations-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-003",
           "title": "A tracing is checked fairly",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "tracing-page-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "tracing-judged has no judge results yet",
+            "tracing-page-live failed 3 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "capital-level-live failed 3 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "home-page-live-for-progress failed 3 of its last 7 cd runs",
+            "progress-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "connects-only-to-itself-live failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1167,9 +1135,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed in cd at 2026-12-05 20:08:24.435382516 UTC",
-            "manifest-live failed in cd at 2026-12-05 20:08:24.435382516 UTC",
-            "no-zoom-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
+            "home-screen-icon-live failed 3 of its last 7 cd runs",
+            "manifest-live failed 3 of its last 7 cd runs",
+            "no-zoom-live failed 3 of its last 7 cd runs"
           ]
         },
         {
