@@ -1,5 +1,5 @@
 //! How people can support an app, the same way in every jimhillr app
-//! ([revenue plan](../../../standards/docs/plans/2026-11-revenue-402.md), phase 2,
+//! ([revenue plan](../../../cost/docs/plans/2026-11-revenue-402.md), phase 2,
 //! [decision 0012](../../../standards/docs/decisions/0012-revenue-and-http-402.md)).
 //!
 //! ```ignore

@@ -4,7 +4,7 @@ Deterministic commands for routine agent work, so agents spend tokens only
 on novel work (Jim, 2026-11-27). Each command applies rules already written
 in `standards/docs/` and is called from a skill in `.agents/skills/`, which
 leaves only the judgment to the model. Why and what comes next is in the
-[baked skills plan](../standards/docs/plans/2026-11-baked-skills.md).
+[baked skills plan](docs/plans/2026-11-baked-skills.md).
 
 It reads and writes only files in the working tree. It never calls
 GitHub: agents do that with their own GitHub tools, and workflows list
@@ -99,11 +99,17 @@ c retire-approved --live live.json --claims claims.tsv --json approved.json
 c user-docs
 c user-docs --json
 
+# DOC-013, DOC-014: fail on a plan outside a project's docs/plans/, or a
+# standards plan not listed in standards/plans.toml; run by `mise run //:audit`.
+c plans-check
+c plans-check --json
+
 # Every project's isolation guide (ISO-001 to ISO-005): how it moves out
 # and a migration guide per shared live resource its files use. Warnings
 # only, so the audit passes; --strict exits 1 on any finding.
 c isolation
 c isolation --strict --json
+
 # Claude memory is short-term (Jim, 2026-11-29): sort the memory files
 # against main (harvest, pending, covered, kept), record which repo files
 # cover one, and shrink the covered ones to a pointer. The memory-harvest skill runs it.
@@ -186,6 +192,7 @@ project with no baseline yet, saying how to write one.
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
 | `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
+| `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
 | `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |

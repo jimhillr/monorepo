@@ -5,7 +5,7 @@
 - **Time:** about 30 minutes, then GitHub's review (usually days)
 - **Cost:** $0. GitHub takes no fee from sponsorships paid by personal
   accounts and up to 6% from those paid by organizations
-  ([revenue plan](../plans/2026-11-revenue-402.md#donation-platforms)).
+  ([revenue plan](../../../cost/docs/plans/2026-11-revenue-402.md#donation-platforms)).
   No payment method is added anywhere: Stripe Connect is a payout
   account, not a card on file.
 

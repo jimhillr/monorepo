@@ -15,7 +15,7 @@ project grows its own coverage, shown as an eval coverage figure and badge;
 triage is a free workflow; and the in-app feedback toolbar stays.
 
 The design is still the
-[eval engine plan](../../standards/docs/plans/2026-11-eval-engine.md) and
+[eval engine plan](plans/2026-11-eval-engine.md) and
 [decision 0003](../../standards/docs/decisions/0003-eval-engine.md). This
 roadmap replaces the plan's phase order for the work that is left: the
 phases there are history, and the work is now ordered by what makes the

@@ -134,8 +134,12 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   my approval"). Details are under
   "Human review" in `standards/docs/pull-requests.md`.
 - **Plans, decisions and retros live in the repo**, not in chat tools or
-  hosted docs. Write them as Markdown next to what they are about and commit
-  them with the related PR.
+  hosted docs. Write them as Markdown in the project they are about
+  (`<project>/docs/plans/`, `docs/decisions/`, `docs/retros/`) and commit
+  them with the related PR (Jim, 2026-11-28: "I saw a lot of plans in
+  standards..."). A plan in `standards/docs/plans/` must be listed, with
+  why no project owns it, in `standards/plans.toml`; the audit fails any
+  other (`chores plans-check`, DOC-013 and DOC-014).
 - **Claude memory is short-term (Jim, 2026-11-29).** "We can use claude
   memory for temporary memory through a working day, but we should try
   very hard to commit those ideas to our monorepo for long term storage.
@@ -468,7 +472,7 @@ repo, rather than in any one agent tool's settings.
   current step. This overrides "keep threads working" and applies across
   every agent vendor per [genai/AGENTS.md](genai/AGENTS.md). The tracking
   process is in
-  [standards/docs/plans/2026-11-cost-tracking.md](standards/docs/plans/2026-11-cost-tracking.md).
+  [cost/docs/plans/2026-11-cost-tracking.md](cost/docs/plans/2026-11-cost-tracking.md).
 - **Incidents (Jim, 2026-11-29).** "We should have a procedure for an
   incident including open, identify root cause remediation, postmortem,
   and follow-up actions." Anything that stops or degrades what we run or
@@ -571,7 +575,7 @@ and the PR must say which checks didn't run.
   <command>`; the commands are in [chores/README.md](chores/README.md).
   When you notice routine work a script could do, add a command there
   rather than repeating it by hand
-  ([baked skills plan](standards/docs/plans/2026-11-baked-skills.md)).
+  ([baked skills plan](chores/docs/plans/2026-11-baked-skills.md)).
 
 Skills refer to this section instead of naming commands directly, so when the
 task runner changes, only this section needs updating.

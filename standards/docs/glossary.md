@@ -100,7 +100,7 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a place for one-off scripts or new `.sh` files; routine work you
   notice gets a new `chores` command.
 - **Source:** [chores/README.md](../../chores/README.md),
-  [baked skills plan](plans/2026-11-baked-skills.md).
+  [baked skills plan](../../chores/docs/plans/2026-11-baked-skills.md).
 
 ## Credit window
 

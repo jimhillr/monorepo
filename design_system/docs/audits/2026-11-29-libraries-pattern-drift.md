@@ -18,7 +18,7 @@ quality actor covered error types across the repo today
 ## Scope
 
 - `design_system/`: README, plan
-  (`standards/docs/plans/2026-11-design-system.md`), `dioxus/src/lib.rs`,
+  (`design_system/docs/plans/2026-11-design-system.md`), `dioxus/src/lib.rs`,
   `palette/src/lib.rs`, `js/theme.js`, `css/elements.css`,
   `tokens/modes.toml`, `dist/tokens.css`, `mise.toml`, `Cargo.toml`s and
   issues.

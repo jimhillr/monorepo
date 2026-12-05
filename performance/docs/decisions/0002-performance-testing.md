@@ -20,7 +20,7 @@ This record is about the tools and where they run.
 | --- | --- | --- |
 | Page loads on our sites | Lighthouse CI and Core Web Vitals (decision 0028, [web.md](../../../standards/docs/web.md) WEB-3xx), being rolled out | None for loads; nothing times what happens after the page is up (search, saving, a game turn) |
 | User flows | Playwright e2e and `@smoke` tests (decision 0005, [testing.md](../../../standards/docs/testing.md)) | They check that a flow works, never how long it takes |
-| Faults | The eval plan's chaos stage, with `slow-3g` and `api-slow` faults ([eval engine plan](../../../standards/docs/plans/2026-11-eval-engine.md#chaos-testing-in-production)), not built yet | Single-user by design: the plan says "no load testing, ever" against production |
+| Faults | The eval plan's chaos stage, with `slow-3g` and `api-slow` faults ([eval engine plan](../../../evals/docs/plans/2026-11-eval-engine.md#chaos-testing-in-production)), not built yet | Single-user by design: the plan says "no load testing, ever" against production |
 | Our Workers and D1 | `tofu_state`'s end-to-end test against `wrangler dev` with a local D1; `http` evals can carry a `max_ms` | Nothing measures latency under concurrency, CPU time against the 10 ms free limit, or D1 rows read per request |
 | Hot library code and games | Nothing (royalty's counter plans a 2 ns benchmark gate) | No benchmarks, no frame-time budget |
 

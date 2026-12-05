@@ -24,7 +24,7 @@ it to be monetized or we can afford it."
   served by a backend that re-simulates as scores come in, behind
   HTTP 402 for paying callers.
 - **Gates, all of them:** x402 works end to end (revenue phases 4 and 5 in
-  the [revenue plan](../../standards/docs/plans/2026-11-revenue-402.md)),
+  the [revenue plan](../../cost/docs/plans/2026-11-revenue-402.md)),
   the API's revenue covers its running cost, and the nflverse and score
   sources allow serving their data this way.
 - **Not before the gates:** the daily static build stays, since live

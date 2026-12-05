@@ -1,6 +1,6 @@
 //! `chores`: deterministic commands for routine agent work, so agents spend
 //! tokens only on novel work. See `chores/README.md` and the plan in
-//! `standards/docs/plans/2026-11-baked-skills.md`.
+//! `chores/docs/plans/2026-11-baked-skills.md`.
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
@@ -17,6 +17,7 @@ mod memory;
 mod mr_budget;
 mod new_issue;
 mod next_task;
+mod plans;
 mod pr_body;
 mod quality;
 mod retire;
@@ -212,6 +213,14 @@ enum Command {
         /// Today's date, YYYY-MM-DD. Defaults to today (UTC).
         #[arg(long)]
         today: Option<String>,
+    },
+    /// Check that every plan is in a top-level project's docs/plans/
+    /// (DOC-013 and DOC-014, "Plans and decisions" in standards/docs/documentation.md). Exits 1 on
+    /// any error. Run by `mise run //:audit`.
+    PlansCheck {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
     },
     /// Which `[[retired]]` entries in standards/resources.toml are due for
     /// deletion and pass every guard (not claimed on `main`, no production
@@ -809,6 +818,17 @@ fn run() -> Result<ExitCode> {
         Command::RetireTemporary { live, json, today } => {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;
             print!("{}", retire::render(&plan));
+        }
+        Command::PlansCheck { json } => {
+            let findings = plans::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&findings)?);
+            } else {
+                print!("{}", plans::render(&findings));
+            }
+            if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::RetireApproved {
             live,
