@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T06:45:15.209924897Z",
+  "generated_at": "2026-12-05T06:58:18.310430522Z",
   "coverage": {
     "projects": 33,
     "projects_with_requirements": 13,
@@ -133,7 +133,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-05 06:41:24.022262220 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-05 06:57:32.077068373 UTC"
           ]
         }
       ]
