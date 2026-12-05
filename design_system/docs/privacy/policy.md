@@ -9,15 +9,15 @@ never writes its own policy and never keeps a privacy paragraph of its
 own. A change to this text is a change to every app's policy, so it goes
 through a PR Jim approves.
 
-This is a draft for Jim's review, not legal advice. Before it ships, Jim
-names the operator and the contact address (open question 3 in the
-decision).
+This is a draft for Jim's review, not legal advice. The operator
+("jimhillr") and the contact (privacy@jimhillr.com) are Jim's answer to
+open question 3 in the decision.
 
 ---
 
 ## Privacy at {app name}
 
-{app name} is run by {operator}. We built it to collect as little as
+{app name} is run by jimhillr. We built it to collect as little as
 possible: no advertising, no selling or sharing of your data, no tracking
 across other sites, and no account unless a feature needs one.
 
@@ -85,7 +85,7 @@ Wherever you live, you can ask us to tell you what we hold about you,
 correct it, delete it, or stop using it, and you can take back any
 consent you gave. You won't be treated differently for asking. In the EU
 and UK you can also complain to your data protection authority. Write to
-{contact}; we answer within 30 days.
+privacy@jimhillr.com; we answer within 30 days.
 
 Most of what {app name} keeps is in your own browser. You can delete it
 yourself by clearing this site's data in your browser's settings.

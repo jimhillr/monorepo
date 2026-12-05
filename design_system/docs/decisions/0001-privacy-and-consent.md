@@ -258,7 +258,10 @@ Each phase is an issue file in design_system, cookbook or bear_down.
 3. Who is named as the operator in the policy, and which contact address
    it gives for privacy requests? A role address on a jimhillr.com domain
    (such as privacy@) would keep a personal address off every page; it
-   needs Email Routing, which is free on Cloudflare.
+   needs Email Routing, which is free on Cloudflare. **Answered** (Jim, 2026-12-05
+   15:26 UTC: "The privacy email plan seems okay."): the operator is
+   "jimhillr" and the contact is privacy@jimhillr.com, forwarded by
+   Cloudflare Email Routing.
 
 ## Cost at scale
 
