@@ -32,17 +32,19 @@ Grants Jim and his wife — the cookbook's curators — the `cookbook-manager` A
 
 2. **Refresh `infra-read` through Infra Mint.** In GitHub > **Actions > Infra Mint > Run workflow** on `main`, set `what` to `auth0` and `rotate` to `AUTH0_INFRA_READ_CLIENT_SECRET`, then approve the `infra-credentials` deployment. This adds `read:resource_servers`, `read:roles` and `read:actions` to `infra-read` so future `Infra Plan` and `Infra Drift` runs can read the new Auth0 resources.
 
-3. **Approve the `infra-credentials` apply run.** After the PR that adds `cookbook-manage` to the `auth0` stack merges to `main`, follow [Approve a credential change run](approve-credential-run.md) on the **Infra Apply** run so OpenTofu creates:
+3. **Give credential applies the state write password.** Once the fix in [infra/issues/state-write-password-in-credentials-env.md](../../../infra/issues/state-write-password-in-credentials-env.md) has landed, run **Actions > Infra Mint > Run workflow** on `main` with `what` set to `state` and `rotate` set to `TOFU_STATE_WRITE_PASSWORD`, then approve the `infra-credentials` deployment. Without it the apply stops with "missing: TF_HTTP_PASSWORD" (that is why the Dec 4 approval of run [47233849407](https://github.com/jimhillr/monorepo/actions/runs/47233849407) failed). You can't copy the value from the `infra` environment, because GitHub secrets are write-only.
+
+4. **Approve the `infra-credentials` apply run.** The run waiting since 2026-12-05 is [Infra Apply 47490408399](https://github.com/jimhillr/monorepo/actions/runs/47490408399); if it has expired, re-run Infra Apply on `main`. (It was queued after [#1121](https://github.com/jimhillr/monorepo/pull/1121), which adds `cookbook-manage` to the `auth0` stack, merged to `main`.) Then follow [Approve a credential change run](approve-credential-run.md) on the **Infra Apply** run so OpenTofu creates:
    - API `cookbook-manage` (`https://jimhillr-cookbook-manage.pages.dev/api`) with RS256 signing, 1-hour access tokens, RBAC enabled and permissions included in access tokens
    - Permission `manage:cookbook` on `cookbook-manage`
    - Role `cookbook-manager` with permission `manage:cookbook`
    - Post-Login Action `require-mfa-for-managers` bound to the `post-login` trigger
 
-4. **Confirm a free MFA factor is enabled on the tenant.** In `manage.auth0.com` > **Security > Multi-factor Auth**:
+5. **Confirm a free MFA factor is enabled on the tenant.** In `manage.auth0.com` > **Security > Multi-factor Auth**:
    - Enable **One-time Password** (authenticator app, free) and/or **WebAuthn with Device Biometrics** (free). Do **not** enable Phone Message / SMS or any paid factor.
    - Under **Define policies > Require Multi-factor Auth**, keep **Never** selected so ordinary users are not prompted while the `require-mfa-for-managers` Post-Login Action enforces MFA for anyone holding `cookbook-manager`.
 
-5. **Assign the `cookbook-manager` role to Jim and his wife.** In `manage.auth0.com` > **User Management > Roles > `cookbook-manager` > Users**:
+6. **Assign the `cookbook-manager` role to Jim and his wife.** In `manage.auth0.com` > **User Management > Roles > `cookbook-manager` > Users**:
    - Click **Assign Users**.
    - Select Jim's user account and his wife's user account, then click **Assign**.
    - Never copy user IDs, names or email addresses into git, an issue, or a chat thread.
