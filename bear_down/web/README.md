@@ -23,3 +23,23 @@ bear_down's own "Chicago Bears" theme (`../design/theme.css`).
 
 It is deployed by [bear_down/cloudflare](../cloudflare/README.md).
 How to build and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Release size
+
+The workspace `[profile.release]` in `../Cargo.toml` keeps the deployed page
+small (WEB-304, WEB-307): `lto`, `codegen-units = 1`, `strip = "debuginfo"`,
+and `opt-level = "z"` for this crate and every dependency. The simulator in
+`bear_down_core` keeps `opt-level = 3`, so the nightly build stays fast.
+`strip` is not `true`: that drops the `target_features` section and
+wasm-bindgen then refuses the wasm. `tests/release_profile.rs` checks it.
+
+Measured on 2026-12-05 with `dx bundle --platform web --release` (dx 0.7.10,
+after wasm-opt):
+
+| Build | wasm | wasm gzipped | JS gzipped |
+| --- | --- | --- | --- |
+| No release profile | 2,409,444 | 597,616 | 14,002 |
+| Size-tuned profile | 694,514 | 260,589 | 13,999 |
+
+The same profile makes a 100,000-season Bears run of the CLI about 15%
+faster (41 s to 34 s), from `lto`.
