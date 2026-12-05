@@ -40,10 +40,6 @@ COORD_LIVE = "1"
 # lease itself, pushing the commit to both forges over git's HTTP protocol
 # (src/land_glue.rs), instead of handing it to a gate job on CI.
 COORD_PUSH = "1"
-# Break-glass (README, "Clearing a stop"): the one commit a stopped gate may
-# adopt as main when a forge wrote it without the gate. 2026-12-05: #1130
-# merged by GitHub auto-merge. Remove in the next merger PR.
-ADOPT_MAIN = "2cb74530d8eeb4f007d3f8cf7cca57d52184689d"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
 
