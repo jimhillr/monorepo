@@ -370,6 +370,13 @@ kind = "cargo"
 filter = "begin_opens_the_level_the_learner_reached"
 
 [[eval]]
+id = "technique-round-per-learner"
+requirement = "SPRK-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "two_learners_on_one_device_keep_their_own_technique_round"
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]

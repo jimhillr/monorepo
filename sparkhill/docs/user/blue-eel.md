@@ -78,6 +78,12 @@ Press **⋮** at the top right to open **Settings**:
     ends (orange). The dots stay while the learner writes.
   - **Freeform** shows nothing: the learner writes from memory.
 
+  A learner starts with this technique. As they move on to Pattern
+  and Freeform (below), Blue Eel keeps their round under their name, so
+  learners sharing a tablet each keep their own and this setting stays as
+  the teacher chose it. Picking a new technique here puts the learner on
+  it straight away.
+
 Press **Save**. Blue Eel remembers these on this device and starts the open
 level again with them. Press outside the panel or Escape to close it
 without saving.

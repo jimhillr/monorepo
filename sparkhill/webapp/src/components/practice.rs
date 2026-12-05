@@ -71,11 +71,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 .await
                 .unwrap_or_default(),
         );
+        // The query's technique, else the one chosen in Settings; a learner
+        // on a later round of this level carries on with theirs (below).
         match again {
-            Some(next) => {
-                eval(&next.save_js());
-                technique.set(next);
-            }
+            Some(next) => technique.set(next),
             None => technique.set(Technique::choose(&query, chosen.technique.as_str())),
         }
         let level = level_name.read().clone();
@@ -93,21 +92,27 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             let key = progress::progress_key(&learner, &level, sequence.as_deref());
             let here = place::key(&learner);
             place_key.set(Some(here.clone()));
-            // A level finished with this technique, before Go was pressed,
-            // still says the learner is ready for the next level.
             if again.is_none() {
                 let saved_place = eval(&progress::load_js(&here))
                     .join::<String>()
                     .await
                     .unwrap_or_default();
-                if Place::parse(&saved_place) == Some(Place::finished(&level)) {
-                    progress_key.set(Some(key));
-                    phase.set(PracticePhase::BatchComplete);
-                    feedback.set("Amazing!".to_string());
-                    return;
+                if let Some(saved_place) = Place::parse(&saved_place) {
+                    // This learner's own round of the level, if they are on one.
+                    if let Some(round) = saved_place.technique_in(&level) {
+                        technique.set(round);
+                    }
+                    // A level finished with this technique, before Go was
+                    // pressed, still says the learner is ready for the next.
+                    if saved_place.finished && saved_place.level == level {
+                        progress_key.set(Some(key));
+                        phase.set(PracticePhase::BatchComplete);
+                        feedback.set("Amazing!".to_string());
+                        return;
+                    }
                 }
             }
-            eval(&Place::at(&level).save_js(&here));
+            eval(&Place::round(&level, technique()).save_js(&here));
             let saved = if again.is_some() {
                 String::new()
             } else {
@@ -188,7 +193,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
 
         if is_done {
             if let Some(key) = place_key.read().as_deref() {
-                eval(&Place::finished(&level_name.peek()).save_js(key));
+                eval(&Place::finished(&level_name.peek(), technique()).save_js(key));
             }
             phase.set(PracticePhase::BatchComplete);
             feedback.set("Amazing!".to_string());
@@ -217,17 +222,18 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
 
     let on_go = move |_| async move {
         // A level finished with Tracing starts again with Pattern, then
-        // Freeform; after Freeform "Go" opens the next level, with Tracing.
+        // Freeform; after Freeform "Go" opens the next level, back with
+        // Tracing (SPRK-004). The round is the learner's own (`place.rs`),
+        // so Settings keeps the teacher's choice.
         eval("window.eelCanvas.clear();");
         match technique().next() {
             Some(next) => begin(Some(next)).await,
             None => {
-                eval(&Technique::Tracing.save_js());
                 // The next level is where Begin goes from now on; after the
                 // last, the course starts again.
                 if let Some(key) = place_key.read().as_deref() {
                     eval(&match next_level(&level_name.peek()) {
-                        Some(next) => Place::at(next).save_js(key),
+                        Some(next) => Place::round(next, Technique::Tracing).save_js(key),
                         None => place::clear_js(key),
                     });
                 }

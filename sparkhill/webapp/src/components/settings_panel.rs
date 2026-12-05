@@ -1,5 +1,6 @@
 use crate::SettingsSaved;
 use crate::components::focus_trap;
+use crate::place;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
 use dioxus::document::eval;
@@ -18,6 +19,8 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut student = use_signal(String::new);
     let mut sequence = use_signal(String::new);
     let mut technique = use_signal(Technique::default);
+    // The technique as saved, to tell when the teacher picks a new one.
+    let mut was = use_signal(Technique::default);
     let mut saved = use_context::<SettingsSaved>().0;
 
     // Fill in what was saved last time on this device.
@@ -27,6 +30,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             student.set(loaded.student);
             sequence.set(loaded.sequence);
             technique.set(loaded.technique);
+            was.set(loaded.technique);
         }
     });
 
@@ -38,6 +42,12 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             technique: technique(),
         };
         eval(&chosen.save_js());
+        // A new technique applies now, in place of the learner's round.
+        if chosen.technique != was() {
+            eval(&place::reset_round_js(&place::key(&settings::learner(
+                &chosen,
+            ))));
+        }
         saved += 1;
         on_close.call(());
     };

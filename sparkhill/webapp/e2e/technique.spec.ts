@@ -133,12 +133,31 @@ test('"Go" after a level done with Tracing starts it again with Pattern, then Fr
   await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
 });
 
-test('the technique a level moved on to is kept, so the settings panel shows it @req:SPRK-009', async ({ page }) => {
-  await page.goto('/letter?practice=b');
+test('each learner on a shared tablet keeps their own technique round, and Settings keeps the teacher\'s choice @req:SPRK-009 @req:SPRK-005', async ({ page }) => {
+  await page.goto('/');
+  await saveSettings(page, { student: 'Ada', sequence: 'b' });
+  await page.getByRole('link', { name: 'Begin' }).click();
   await start(page);
   await finishWith(page, 'Tracing', 3);
   await page.getByRole('button', { name: 'Go' }).click();
   await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Pattern');
+
+  // Settings still shows the technique levels start with.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByLabel('Technique')).toHaveValue('Pattern');
+  await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
+  await page.keyboard.press('Escape');
+
+  // Ada comes back to Pattern after a reload; Bo starts with Tracing.
+  await page.reload();
+  await start(page);
+  expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Pattern');
+  await saveSettings(page, { student: 'Bo' });
+  await start(page);
+  expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Tracing');
+
+  // A teacher who picks Freeform for Ada puts her on it straight away.
+  await saveSettings(page, { student: 'Ada', technique: 'Freeform' });
+  await start(page);
+  expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Freeform');
 });
