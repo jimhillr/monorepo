@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T17:15:44.835857493Z",
+  "generated_at": "2026-12-05T17:27:54.840743660Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 12,
-    "percent": 9.9,
+    "percent": 9.8,
     "musts_percent": 27.5,
     "judged_percent": 11.0,
     "warn_below": 80.0,
@@ -41,9 +41,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 13,
+        "requirements": 14,
         "met": 8,
-        "percent": 61.5,
+        "percent": 57.1,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -140,6 +140,15 @@
           "verdict": "unknown",
           "reasons": [
             "no evals"
+          ]
+        },
+        {
+          "requirement": "BEAR-014",
+          "title": "A fan can look back at past weeks",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
