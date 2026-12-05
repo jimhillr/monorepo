@@ -38,10 +38,10 @@ fn bears() -> Option<(String, String)> {
 /// serves its own `/privacy` (design_system decision 0001).
 const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/bear_down/docs/user/README.md";
 
-/// Bear Down's sponsor page. `None` until Jim opens one (revenue phase 2,
-/// issues/human/set-up-github-sponsors.md): until then the footer's support note
-/// says we don't take money yet, and nothing asks for any.
-const SPONSOR_URL: Option<&str> = None;
+/// Bear Down's sponsor page (Jim, 2026-12-05), on his personal account
+/// until the project account opens. `None` would turn the ask off: the
+/// footer note then says we don't take money yet.
+const SPONSOR_URL: Option<&str> = Some("https://github.com/sponsors/jimhillr");
 
 /// How people can support Bear Down, for the footer note and the banner.
 fn support() -> Support {

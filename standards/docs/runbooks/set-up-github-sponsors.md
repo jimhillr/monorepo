@@ -1,7 +1,7 @@
 # Set up GitHub Sponsors for the jimhillr apps
 
 - **Kind:** one-time
-- **Status:** open (issues/human/set-up-github-sponsors.md)
+- **Status:** done 2026-12-05: <https://github.com/sponsors/jimhillr>, checked by the `github-sponsors-payouts` setting
 - **Time:** about 30 minutes, then GitHub's review (usually days)
 - **Cost:** $0. GitHub takes no fee from sponsorships paid by personal
   accounts and up to 6% from those paid by organizations
@@ -71,7 +71,7 @@ The sponsor page address is public and goes in the code.
 - An agent sets `SPONSOR_URL` in `bear_down/web/src/main.rs`, its PR's
   Playwright test sees the **Sponsor on GitHub** link in the footer note,
   adds a settings check for the payout account to `standards/settings.toml`,
-  and deletes `issues/human/set-up-github-sponsors.md`.
+  and deletes the human task.
 - Each month's payout is entered through the pane form (decision 0012,
   answer 5) as `[[revenue]]` in the product's `docs/cost.toml`
   with `received_by = "jim"`, so the ledger holds it for the project
