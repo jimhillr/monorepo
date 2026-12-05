@@ -81,12 +81,6 @@ Exports that copy product data back into the repo.
 | Fan feedback export | [![Telemetry feedback export](https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml) | Weekly | bear_down's fan votes and A/B exposures from Analytics Engine to the [`feedback-data`](https://github.com/jimhillr/monorepo/tree/feedback-data) branch, with a summary per arm |
 
 <!-- repo-health:end -->
-=======
-| tofu_state | [![tofu_state deploy](https://github.com/jimhillr/monorepo/actions/workflows/tofu-state-deploy.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/tofu-state-deploy.yml) | Push to `main` | Deploy of the OpenTofu state Worker (decision 0009) |
-| Pane redeploy | [![Pane redeploy](https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.yml) | After each eval run on `main` | Redeploys pane so its Requirements section shows the eval results just stored |
-| Gate land | [![Gate land](https://github.com/jimhillr/monorepo/actions/workflows/gate-land.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/gate-land.yml) | Every 5 minutes | Takes a lease from the gate coordinator and lands it on both forges with `chores land` ([runbook](forge/docs/runbooks/gate-land.md)) |
-| Tools chores | [![Tools chores](https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml) | Push to `main` that changes `chores/` | Builds `chores` once per version and publishes it as a release, so jobs download it instead of building it |
->>>>>>> theirs
 
 # Getting Started
 
