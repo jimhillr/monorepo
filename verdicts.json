@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T16:57:02.042603794Z",
+  "generated_at": "2026-12-05T17:03:45.737593226Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 12,
@@ -1072,6 +1072,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
+            "begin-opens-the-learners-level has no cd results yet",
             "home-page-live-for-progress failed 4 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
@@ -1093,7 +1094,12 @@
           "reasons": [
             "home-screen-icon-live failed 4 of its last 7 cd runs",
             "manifest-live failed 4 of its last 7 cd runs",
-            "no-zoom-live failed 4 of its last 7 cd runs"
+            "no-serious-axe-findings has no cd results yet",
+            "no-zoom-live failed 4 of its last 7 cd runs",
+            "page-titles-and-headings has no cd results yet",
+            "practice-fits-the-screen has no cd results yet",
+            "sharp-canvas-on-dense-screens has no cd results yet",
+            "turning-the-phone-refits-the-canvas has no cd results yet"
           ]
         },
         {
