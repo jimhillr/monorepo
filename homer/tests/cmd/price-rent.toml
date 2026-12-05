@@ -1,0 +1,8 @@
+# A rental: the price is a monthly rent, so --max-price counts it as unknown.
+bin.name = "homer"
+args = [
+  "--address", "1 Rent Rd, Seattle, WA 98101",
+  "--api-key", "test-key", "--quota-file", "quota.json",
+  "--max-price", "800000",
+]
+fs.sandbox = true

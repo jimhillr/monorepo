@@ -114,3 +114,11 @@ every sign-in says "jimhillr account" and every product shares one Auth0
 user pool. Jim accepted decision 0027 on 2026-11-28. Phases 2 and 3 are in
 `infra/issues/`; phase 3's apply waits for his approval in
 `infra-credentials`.
+
+## Project isolation
+
+See [decision 0026](../standards/docs/decisions/0026-project-isolation.md)
+and [standards/docs/project-isolation.md](../standards/docs/project-isolation.md).
+One `issues/write-isolation-guide.md` per project, in any order (products first);
+`telemetry/docs/isolation.md` is the example. The last issue,
+`standards/issues/project-isolation-strict-audit.md`, makes the check fail instead of warn.

@@ -3,6 +3,9 @@
 # days: the weekly human issues digest writes a due check as a human task,
 # issues/human/settings-check-<id>.md, and his answer is recorded in
 # settings-checks.jsonl.
+#
+# isolation-check: names only (standards/docs/project-isolation.md): this
+# file lists settings, so the isolation check does not count its names as use.
 # Format and process: "Human checks" in standards/docs/evals.md.
 #
 # Never put a secret's value here: only that it exists and what it is for.
@@ -223,7 +226,7 @@ every = "90d"
 id = "rapidapi-free-plan"
 vendor = "RapidAPI"
 where = "rapidapi.com > My Apps > Billing"
-expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan."
+expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan. Tell an agent the plan's monthly request quota and whether it stops or bills past it, so it goes into standards/radar/limits.toml (free) and homer's lookup cap."
 why = "homer may use RapidAPI only on its free plan; it must never cost money (AGENTS.md)."
 every = "30d"
 
@@ -417,4 +420,22 @@ vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
 expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
 why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
+every = "365d"
+
+# Backups and disaster recovery (reliability decision 0003).
+
+[[setting]]
+id = "account-recovery-codes"
+vendor = "GitHub"
+where = "Your password manager and the paper sheet, for GitHub, GitLab, Cloudflare, Auth0, PostHog, Squarespace, Claude and your email"
+expect = "Every account in standards/docs/runbooks/account-recovery-codes.md has 2FA on and saved, unused recovery codes or a second passkey."
+why = "Losing an account is the one disaster no backup undoes."
+every = "365d"
+
+[[setting]]
+id = "disaster-recovery-tabletop"
+vendor = "GitHub"
+where = "A thread with an agent, reading reliability/docs/runbooks/disaster-recovery.md"
+expect = "You and an agent walked through restoring after losing a forge account and the Cloudflare account within the last 365 days, and the agent's PR fixed every wrong step."
+why = "A restore plan that has never been read against today's setup is out of date when it is needed."
 every = "365d"

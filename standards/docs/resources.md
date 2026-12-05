@@ -217,7 +217,7 @@ in `jimhillr/workflow_tests/tests/resources_tests.rs`.
 | RES-003 artifact retention of 7 days or less | `mise run //:audit` | Every `actions/upload-artifact` step sets `retention-days` of 7 or less, or has a `# RES-003:` comment in the step saying why it keeps longer |
 | RES-004 entries are well formed | `mise run //:audit` | Known `kind`, the required fields, dates as `YYYY-MM-DD`, `delete_after` at least 7 days after `retired`; the `[iac]` table names only kinds the sweep lists, each exemption has `why` and `review`, and no kind is both managed and exempt |
 | `needs-human` on new entries | PR CI, **Resource entries** job | `resources.sh new-entries BASE` lists the `[[retired]]` and `[[keep]]` entries a PR adds; the job lists them in its summary and labels the PR `needs-human` |
-| Weekly sweep for orphans, overdue keeps, failed deletions, unmanaged resources and drift | [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), first step of the `threat-live` job, Mondays | `resources.sh sweep` lists what is live and `chores sweep` sorts it (below); the report is in the run summary and the `threat-live` artifact (`report.json`, kept 7 days) |
+| Weekly sweep for orphans, overdue keeps, failed deletions, unmanaged resources and drift | [All Security Scans](../../.github/workflows/all-security-scans.yml), first step of the `threat-live` job, Mondays | `resources.sh sweep` lists what is live and `chores sweep` sorts it (below); the report is in the run summary and the `threat-live` artifact (`report.json`, kept 7 days) |
 
 What the claims are, per kind: a `wrangler.toml` gives `pages` or `worker`
 by its `name`, `d1` by `database_name`, `kv` as `<worker>/<binding>`, `r2`

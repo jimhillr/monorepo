@@ -36,7 +36,7 @@ set the property meets) and each criterion it misses:
 Address:    123 Main St, Seattle, WA 98101
 ZPID:       48749425
 Type:       SINGLE_FAMILY
-Price:      $750,000
+Price:      $750,000 (for sale)
 Bedrooms:   3
 Bathrooms:  2.5
 Sqft:       1850
@@ -57,7 +57,13 @@ Address:    1230 Main St, Seattle, WA 98102
 Searched:   123 Main, Seattle, WA (Zillow matched a different address)
 ```
 
-Prices print with thousands separators. A value Zillow doesn't report counts
+Prices print with thousands separators and say what they are, from Zillow's
+`homeStatus`: `(for sale)` for an asking price, `(sold 2019)` (or `(last sold)`)
+for the last sale of a sold or off-market home, `(rent per month)` for a
+rental, and `(Zestimate)` when Zillow has no price. JSON names it in
+`price_kind` (`for_sale`, `sold`, `rent`, `zestimate`, or `unstated` when
+Zillow gave no status) and `sold_year`. `--max-price` counts a monthly rent
+as unknown, since it is not a price to buy the home. A value Zillow doesn't report counts
 as not met. With no criteria set, it leaves the score out.
 
 If Zillow has no property for the address (RapidAPI answers with no property
@@ -80,6 +86,8 @@ homer --address "123 Main St, Seattle, WA 98101" --min-bedrooms 3 --json
     "matched_address": "123 Main St, Seattle, WA 98101",
     "zpid": 48749425,
     "price": 750000,
+    "price_kind": "for_sale",
+    "sold_year": null,
     "bedrooms": 3,
     "bathrooms": 2.5,
     "living_area": 1850,
@@ -109,7 +117,7 @@ quota, go to stderr, so stdout is always just the JSON.
 | `--min-bedrooms` | Minimum number of bedrooms |
 | `--max-bedrooms` | Maximum number of bedrooms |
 | `--min-bathrooms` | Minimum number of bathrooms (a non-negative number, such as 1.5) |
-| `--max-price` | Maximum listing price |
+| `--max-price` | Maximum price (a monthly rent counts as unknown) |
 | `--min-sqft` | Minimum square footage |
 | `--json` | Print the details and evaluation as one JSON object instead of the text report |
 
