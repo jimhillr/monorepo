@@ -18,6 +18,8 @@ bear_down_core = { path = "core" }
 csv = "1.4.0"
 dioxus = { version = "0.7.2" }
 serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2"
+anyhow = "1"
 toml = "1.0"
 
 [profile]

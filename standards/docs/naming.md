@@ -59,6 +59,7 @@ row here before a project's first `docs/requirements.md`.
 | pane | `PANE` |
 | profiles | `PROF` |
 | psy_ents | `PSYE` |
+| reliability | `RELY` |
 | royalty | `ROYL` |
 | sparkhill | `SPRK` |
 | standards | `STND` |

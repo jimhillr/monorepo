@@ -19,7 +19,7 @@ mod render;
 mod rules;
 mod summary;
 
-pub use cost_file::{Cost, CostFile, Every, Plan, Revenue, Service, parse_cost_file};
+pub use cost_file::{Cost, CostFile, Every, Plan, ReceivedBy, Revenue, Service, parse_cost_file};
 pub use detectors::{
     Allow, Detection, Detector, Detectors, DetectorsFile, Exempt, Hit, Scan, SourceFile,
     ThreatHint, UNKNOWN_HOST, UnknownHost, check_drift, parse_detectors,
@@ -27,11 +27,11 @@ pub use detectors::{
 pub use finding::{Code, Finding};
 pub use limits::{Limit, LimitsFile, Scope, parse_limits};
 pub use money::{
-    ACTUALS_FILE, Actuals, BANK, Books, Line, OWED_JIM, OWED_LOANS, OWED_PLANET, OWED_SALARY,
-    PLANET, PaidBy, Payee, Payment, Position, REPO_WIDE, RUNWAY_FILE, Runway, RunwayFile, SALARY,
-    SALARY_CAP_CENTS, SHARE_PERCENT, Spend, Statement, Status, Totals, expense_account, ledger,
-    month_lines, parse_actuals, parse_runway_file, revenue_account, runway, split_shared_costs,
-    totals,
+    ACTUALS_FILE, Actuals, BANK, Books, Deposit, HELD_BY_JIM, Line, OWED_JIM, OWED_LOANS,
+    OWED_PLANET, OWED_SALARY, Offset, PLANET, PaidBy, Payee, Payment, Position, REPO_WIDE,
+    RUNWAY_FILE, Runway, RunwayFile, SALARY, SALARY_CAP_CENTS, SHARE_PERCENT, Spend, Statement,
+    Status, Totals, expense_account, ledger, month_lines, parse_actuals, parse_runway_file,
+    revenue_account, runway, split_shared_costs, totals,
 };
 pub use month::Month;
 pub use radar::{Blip, Radar, parse_radar};

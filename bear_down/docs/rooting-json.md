@@ -155,7 +155,15 @@ cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-di
 Bears', and `--teams-dir <dir>` writes every team but that one to
 `<dir>/<team>.json`, on as many threads as the machine has cores.
 
-It downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
+`bear_down page --guide web/public/rooting.json --index web/index.html
+--site web/public` then writes that guide into `index.html` as plain HTML
+(between its `prerender` markers), so the page is readable before the app
+runs or with JavaScript off (WEB-201), and writes `robots.txt`,
+`sitemap.xml` and `llms.txt` beside it. The app removes the plain guide
+once it starts. The committed `index.html` holds the committed sample's;
+run the command again when the sample changes (a test checks).
+
+The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
 four times as many. A weekly build takes under a minute in a release build

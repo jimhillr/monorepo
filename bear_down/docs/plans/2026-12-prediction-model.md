@@ -39,7 +39,7 @@ the three and then shows fans the track record.
 | --- | --- | --- |
 | Data | nflverse `games.csv`: schedule, scores and closing point spreads, downloaded each night | [decision 0006](../decisions/0006-nflverse-data.md), `cli/src/main.rs` |
 | Ratings | Elo from every game since 2002: K = 20, home field 30, one third back to the mean each season, margin multiplier | `core/src/elo.rs` |
-| One game | The betting line as `Φ(spread / 13.45)` when the game has one (this week and next); otherwise the Elo chance | `spread_win_probability` in `core/src/sim.rs` |
+| One game | The betting line as `Φ(spread / 11.5)` (13.45 when this was written) when the game has one (this week and next); otherwise the Elo chance | `spread_win_probability` in `core/src/sim.rs` |
 | Season | 100,000 simulated seasons: play each game left with its chance, seed with the NFL tiebreakers, play the bracket with Elo | `simulate` in `core/src/sim.rs` |
 | Swing | Each game this week is forced each way in paired seasons that share every other random draw; the swing is the difference in the team's odds | same |
 | Verdict | A pick when the swing is over two standard errors of the simulation and over the 0.05-point line | `Tier`, `GameImpact::root_for` |
@@ -169,7 +169,8 @@ week, and a 77% that should read 82% is visible. Better still, nflverse's
 file already carries each game's moneylines (`home_moneyline`,
 `away_moneyline`), which are the market's win chance directly once the
 bookmaker's margin is taken out. We don't read those columns yet, so that
-wasn't scored.
+wasn't scored. (Scored since: it did not beat a divisor of 11.5, see
+[elo-tuning.md](../elo-tuning.md#against-betting-lines).)
 
 Blending Elo into the line made every score worse, so "line when there is
 one" (BEAR-007) is right.
@@ -227,20 +228,22 @@ model", so nobody, including us, can check what we actually published.
 Ranked by how much each buys in trust for its effort. Each is an issue
 file in [`../../issues/`](../../issues/).
 
-1. **Commit the backtest**
-   ([model-backtest-command](../../issues/model-backtest-command.md)).
-   Everything above came from a scratch harness. Make it a `bear_down
-   backtest` command that writes the tables in this plan, with evals that
-   fail if calibration gets worse. Nothing else here can be judged, or
-   kept from sliding back, without it.
-2. **Let team strength vary inside a simulated season**
-   ([simulate-team-strength-uncertainty](../../issues/simulate-team-strength-uncertainty.md)).
-   The biggest fix for finding 1. Changes decision 0003, so it needs a
-   new decision record and Jim's yes.
-3. **Read the line properly**
-   ([line-win-probability-calibration](../../issues/line-win-probability-calibration.md)).
-   Moneyline when present, a refitted spread curve otherwise. Small and
-   safe.
+1. **Commit the backtest.** Done 2026-12-05: `bear_down backtest` writes
+   [model-scorecard.md](../model-scorecard.md) with the tables in this
+   plan, and tests in `core/src/backtest/` fail if the season odds or
+   the line get worse. Nothing else here can be judged, or kept from
+   sliding back, without it.
+2. **Let team strength vary inside a simulated season.** Done 2026-12-05
+   ([decision 0013](../decisions/0013-uncertain-team-strength.md)): each
+   simulated season draws every team's true strength 100 Elo points
+   around its rating. The playoff slope went from 0.73 to 0.91. It was
+   chosen over the hot simulator tried above because it scores the same
+   and keeps each swing down to the one game.
+3. **Read the line properly.** Done 2026-12-05: the divisor is 11.5
+   instead of 13.45, picked on 2005 to 2014 and checked on 2015 to 2025
+   (slope 1.03, from 1.21). The moneyline was scored too and did not
+   beat it, so we don't read those columns
+   ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).
 4. **Show the track record and the method on the page**
    ([model-track-record-page](../../issues/model-track-record-page.md)).
    Save what we publish each week as a file, score it when results come
@@ -261,15 +264,14 @@ file in [`../../issues/`](../../issues/).
 ## Open questions for Jim
 
 - **A requirement for accuracy.** There is none today. Proposed, as a
-  must under the next free BEAR number (the cheapest-way-to-watch plan
-  has claimed BEAR-013): "The odds are calibrated: over past seasons, events given X%
+  must numbered BEAR-015 or later (013 and 014 are taken by the
+  cheapest-way-to-watch and Past weeks requirements): "The odds are calibrated: over past seasons, events given X%
   happen close to X% of the time, the backtest proves it on every build,
   and the page shows the record." Adding it changes requirements, so it
   is not in this PR.
-- **Should a win count as evidence?** With hot simulation, "if the Bears
-  win" also means "the Bears are a bit better than we thought". That makes
-  own-game swings larger. It is the honest answer to "how do my odds look
-  if this happens", and it is what step 2 proposes.
+- **Should a win count as evidence?** Answered no in
+  [decision 0013](../decisions/0013-uncertain-team-strength.md): a swing
+  is what changes if the game goes the other way, nothing more.
 
 ## Cost at scale
 
@@ -301,6 +303,6 @@ A scratch Rust harness against `core/fixtures/seasons.csv` (every 2002 to
 2025 game), with 2002 to 2004 as warm-up: per-game scores from
 `Ratings` and `spread_win_probability`; season scores from
 `Schedule::as_of` and `simulate` at 3,000 to 4,000 seasons per week; and
-the variants from a patched copy of `sim.rs`. It is not in the repo;
-step 1 replaces it with a tested command. Until then, treat the third
-decimal of every score as soft.
+the variants from a patched copy of `sim.rs`. The "today" rows are now reproduced by `bear_down backtest` in
+[model-scorecard.md](../model-scorecard.md); the trial fixes and the pick
+comparison are not in the repo, so treat their third decimal as soft.

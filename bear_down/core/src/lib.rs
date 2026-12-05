@@ -4,7 +4,9 @@
 //! This crate does no I/O beyond parsing. The `bear_down_cli` binary downloads
 //! the data and writes the results; see `docs/decisions/0001`.
 
+pub mod backtest;
 pub mod elo;
+pub mod error;
 pub mod games;
 pub mod relevance;
 pub mod sim;
@@ -12,6 +14,7 @@ pub mod standings;
 pub mod watch;
 
 pub use elo::{EloParams, Ratings};
+pub use error::Error;
 pub use games::{Date, Game, GameType, Kickoff, Outcome, Schedule, Score, Season, Week};
 pub use relevance::{Link, Relevance, relevance};
 pub use sim::{

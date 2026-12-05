@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
  */
 test('links a manifest with icons that load @smoke @req:SPRK-007', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Blue Eel');
+  await expect(page).toHaveTitle('Blue Eel · Learn to write by tracing');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#178CA4');
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /user-scalable=no/);
 

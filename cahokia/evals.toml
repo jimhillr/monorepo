@@ -110,7 +110,7 @@ id = "issuer-trailing-slash"
 requirement = "CAHO-003"
 stages = ["ci"]
 kind = "cargo"
-filter = "test_auth0_domain_has_trailing_slash"
+filter = "test_auth0_urls_built_from_domain"
 
 [[eval]]
 id = "redirect-url-is-a-callback"
@@ -132,7 +132,8 @@ requirement = "CAHO-003"
 stages = ["cd"]
 kind = "http"
 path = "/"
-asset_contains = "dev-jdadpn4pckxevrv5.us.auth0.com/authorize"
+# auth_sdk builds the /authorize URL at runtime, so match the tenant.
+asset_contains = "dev-jdadpn4pckxevrv5.us.auth0.com"
 description = "The app shell loads, and the bundle it ships signs in with cahokia's Auth0 tenant."
 
 [[eval]]

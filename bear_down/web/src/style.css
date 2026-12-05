@@ -457,11 +457,6 @@ footer {
 }
 footer p { margin: var(--ds-space-1) 0; }
 .privacy { font-size: var(--ds-text-xs); }
-footer.appearance {
-  border-top: var(--ds-border-width) solid var(--ds-color-border);
-  margin-top: var(--ds-space-5);
-  padding-top: var(--ds-space-4);
-}
 
 @media (max-width: 560px) {
   .hero-body { padding: var(--ds-space-4); }

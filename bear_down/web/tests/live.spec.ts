@@ -86,7 +86,7 @@ test.describe('Generated files on the deployed site', () => {
     await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of winning the Super Bowl");
   });
 
-  test('the real archive opens its newest past week', { tag: ['@req:BEAR-012', '@smoke'] }, async ({ page, request }) => {
+  test('the real archive opens its newest past week', { tag: ['@req:BEAR-012', '@req:BEAR-014', '@smoke'] }, async ({ page, request }) => {
     const index = await request.get('/archive/index.json');
     expect(index.ok(), '/archive/index.json').toBe(true);
     const current: { season: number; week: number | null } = await (await request.get('/rooting.json')).json();

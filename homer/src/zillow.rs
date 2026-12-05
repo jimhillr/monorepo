@@ -12,6 +12,7 @@ use anyhow::{Context, Result};
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 
+use crate::price::{Price, PriceKind, read_price};
 use crate::quota::{self, QuotaState};
 
 /// Property details returned by the Zillow API
@@ -24,7 +25,13 @@ pub struct PropertyDetails {
     pub matched_address: Option<String>,
     /// Zillow's property id.
     pub zpid: Option<u64>,
+    /// Zillow's `price`, or its `zestimate` when there is no price.
     pub price: Option<u64>,
+    /// What `price` is (asking price, last sale, monthly rent or Zestimate),
+    /// from `homeStatus`. `None` when there is no price.
+    pub price_kind: Option<PriceKind>,
+    /// The year of the last sale, for a `sold` price, from `dateSold`.
+    pub sold_year: Option<i32>,
     pub bedrooms: Option<u32>,
     pub bathrooms: Option<f32>,
     pub living_area: Option<u32>,
@@ -32,6 +39,26 @@ pub struct PropertyDetails {
     pub home_type: Option<String>,
     pub description: Option<String>,
     pub zillow_url: Option<String>,
+}
+
+impl PropertyDetails {
+    /// The price with its kind, or `None` when Zillow reported no price.
+    #[must_use]
+    pub fn price_with_kind(&self) -> Option<Price> {
+        Some(Price {
+            amount: self.price?,
+            kind: self.price_kind.unwrap_or(PriceKind::Unstated),
+            sold_year: self.sold_year,
+        })
+    }
+
+    /// The price to compare with `--max-price`: `None` when there is no
+    /// price or it is a monthly rent.
+    #[must_use]
+    pub fn purchase_price(&self) -> Option<u64> {
+        self.price_with_kind()
+            .and_then(|price| price.purchase_amount())
+    }
 }
 
 /// RapidAPI host for the Zillow API, sent as the `x-rapidapi-host` header.
@@ -279,10 +306,7 @@ pub fn same_address(a: &str, b: &str) -> bool {
 pub fn parse_property_details(raw: &serde_json::Value, address: &str) -> Result<PropertyDetails> {
     ensure_property_found(raw, address)?;
 
-    let price = raw
-        .get("price")
-        .and_then(json_whole_number)
-        .or_else(|| raw.get("zestimate").and_then(json_whole_number));
+    let price = read_price(raw, json_whole_number);
 
     let bedrooms = raw.get("bedrooms").and_then(json_u32);
 
@@ -314,7 +338,9 @@ pub fn parse_property_details(raw: &serde_json::Value, address: &str) -> Result<
         address: address.to_string(),
         matched_address: matched_address(raw),
         zpid: zpid(raw),
-        price,
+        price: price.map(|p| p.amount),
+        price_kind: price.map(|p| p.kind),
+        sold_year: price.and_then(|p| p.sold_year),
         bedrooms,
         bathrooms,
         living_area,

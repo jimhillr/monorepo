@@ -20,8 +20,15 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 mod account;
+mod footer;
 pub use account::{
     ACCOUNT_HINT, AccountButton, AccountState, SIGN_IN_LABEL, SIGN_OUT_LABEL, SIGNED_IN_TITLE,
+};
+pub use footer::{FooterLink, OPERATOR, SiteFooter};
+mod support;
+pub use support::{
+    FundingBanner, LEDGER_LABEL, LEDGER_URL, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
+    SupportNote,
 };
 
 /// `dist/tokens.css`: every standard theme in every combination.

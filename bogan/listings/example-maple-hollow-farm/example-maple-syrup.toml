@@ -1,0 +1,37 @@
+# A made-up sample listing: every name, place and link here is invented.
+id = "example-maple-syrup"
+seller = "example-maple-hollow-farm"
+title = "Dark maple syrup, 1 quart (example)"
+example = true
+price = { amount = 24_00, currency = "USD" }
+buy_url = "mailto:orders@maplehollow.example"
+
+[[hop]]
+stage = "material"
+what = "Sap from the farm's own sugar maples"
+who = "Maple Hollow Farm (example)"
+where = "Montpelier, Vermont, US"
+evidence = "declared"
+
+[[hop]]
+stage = "making"
+what = "Boiled down in the farm's sugarhouse"
+who = "Maple Hollow Farm (the Lee family, example)"
+where = "Montpelier, Vermont, US"
+evidence = "documented"
+proof = "Photos of the sugarhouse and a dated batch label"
+checked = { by = "jim", on = "2026-12-05" }
+
+[[hop]]
+stage = "packing"
+what = "Bottled in glass"
+who = "Maple Hollow Farm (example)"
+where = "Montpelier, Vermont, US"
+evidence = "declared"
+
+[[hop]]
+stage = "selling"
+what = "Sold and picked up at the farm stand, or mailed on request"
+who = "Maple Hollow Farm (example)"
+where = "Montpelier, Vermont, US"
+evidence = "declared"

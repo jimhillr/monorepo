@@ -28,6 +28,11 @@ pub struct EloParams {
     /// [`margin_multiplier`]. Off, every result moves ratings by `k` times
     /// the surprise alone.
     pub margin: bool,
+    /// How unsure the simulator is of each rating, as a standard deviation in
+    /// Elo points: every simulated season draws each team.s true strength
+    /// this far around its rating (decision 0013). It changes no rating and
+    /// no single-game win chance, only how far simulated seasons spread.
+    pub rating_sd: f64,
 }
 
 impl Default for EloParams {
@@ -38,6 +43,7 @@ impl Default for EloParams {
             mean: 1505.0,
             season_regression: 1.0 / 3.0,
             margin: true,
+            rating_sd: 100.0,
         }
     }
 }
@@ -303,6 +309,7 @@ mod tests {
         close(params.mean, 1505.0);
         close(params.season_regression, 1.0 / 3.0);
         assert!(params.margin);
+        close(params.rating_sd, 100.0);
     }
 
     #[test]
@@ -622,6 +629,7 @@ mod tests {
             mean: 1500.0,
             season_regression: 1.0,
             margin: true,
+            rating_sd: 0.0,
         };
         let mut ratings = Ratings::new(params);
         assert_eq!(ratings.params(), params);

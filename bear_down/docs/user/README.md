@@ -46,8 +46,7 @@ with every explanation written for that team.
   to go back to the Bears.
 - The page takes on your team's colours: the scoreboard at the top and the
   buttons and highlights change to match. They are adjusted where needed so
-  text stays easy to read in light, dark and accessible mode. Picking
-  another look under Appearance replaces them.
+  text stays easy to read in light, dark and accessible mode.
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
 - Vote buttons and **Past weeks** are on the Bears' guide only for now.
@@ -179,10 +178,34 @@ buttons and no celebration banner.
 
 ## How to change the colours
 
-In the top bar, **Dark** / **Light** switches between the night-stadium and daylight looks in one tap (without a choice, the page matches your device). At the bottom of the page, **Appearance** has all three choices: **Theme**
-(the Chicago Bears navy and orange, or one of the standard themes),
-**Colours** (light, dark, or match your device) and **Accessible mode**
-(stronger contrast, or match your device). Your browser remembers them.
+In the top bar, **Dark** / **Light** switches between the night-stadium
+and daylight looks in one tap. Without a choice, the page matches your
+device, and your browser remembers the one you pick.
+
+Accessible mode (larger, easier-to-read type and stronger contrast) follows
+your device: turn on **Increase contrast** in macOS or iOS, or a
+**Contrast theme** in Windows, and the page switches with it.
+Reduced motion follows your device's setting too.
+
+## Privacy
+
+There are no cookies and no sign-in. Your browser keeps a few things for
+itself: a team you starred, Dark or Light if you picked one, a random id
+that keeps you on the same version of the page and which games you voted
+on. What a vote sends, where it goes and how long it's kept are under
+[How to vote on a verdict](#how-to-vote-on-a-verdict). Cloudflare Web
+Analytics counts visits without cookies or a personal id.
+
+## How to support Bear Down
+
+Bear Down is free and stays free, with no ads, and nothing about you is
+ever sold. Open **Support Bear Down** at the bottom of the page to see how
+it is paid for. If it helps you, **Sponsor on GitHub** there opens
+[GitHub Sponsors](https://github.com/sponsors/jimhillr). Sponsoring
+unlocks nothing, and not sponsoring locks nothing. Every dollar in and
+out is in the public
+[financial ledger](../../../cost/docs/money.md). Gifts aren't
+tax-deductible: jimhillr is a person, not a charity.
 
 ## Getting help
 
@@ -198,8 +221,8 @@ In the top bar, **Dark** / **Light** switches between the night-stadium and dayl
 - **I can't see the vote buttons.** Your browser has Do Not Track or Global
   Privacy Control on, so voting is off. Everything else still works.
 - **The page shows a different team than I expected.** It opens on the
-  team in the link, or else the team you picked last in this browser.
-  Choose yours under **Your team**.
+  team in the link, or else the team you starred, or else the Bears.
+  Choose yours under **Your team** and tap the star to keep it.
 - **A friend sees a slightly different verdict on a close game.** We're
   testing two "doesn't matter" lines, so some browsers call a few more
   tiny edges than others. The big games are the same for everyone.

@@ -59,7 +59,7 @@ It needs the host's agent token in the environment variable `hosts.toml` names (
 | 11 CI hasn't drifted | The CI file the host runs equals `conformance/gitlab-ci.yml`, later the `chores forge render` output. |
 | 12 Squash-only merges | Reads the host's merge settings: squash required, no merge commits, no unsquashed rebases, and the squash message `<title> (<ref>)` with an empty body (decision 0001, point 7). It runs in `--push-only` too. |
 
-Cases 3, 4, 6 and 7 also need the MR to show as blocked by CI for anyone, not just for the agent. The owner-only settings that make that true on GitLab are in [forge-sandbox-merge-settings.md](../issues/human/forge-sandbox-merge-settings.md), and the report repeats each one under `owner_steps`.
+Cases 3, 4, 6 and 7 also need the MR to show as blocked by CI for anyone, not just for the agent. Jim set the owner-only GitLab settings that make that true on the sandbox on 2026-11-28 (conformance run r1795886686 confirmed them), and the report repeats each one under `owner_steps`.
 
 ## Getting help
 
