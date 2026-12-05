@@ -8,6 +8,8 @@ mod settings;
 mod state;
 mod technique;
 mod tracing_check;
+#[cfg(test)]
+mod tracing_scorecard;
 
 use components::focus_trap;
 use components::settings_panel::SettingsPanel;
