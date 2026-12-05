@@ -52,7 +52,9 @@ with every explanation written for that team.
 Each game in the list shows:
 
 - **The matchup**, written "away team at home team", with the game day and
-  the home team's chance of winning.
+  the home team's chance of winning. That chance comes from the betting line
+  when the game has one ("from the betting line") and from team ratings
+  built from past results otherwise ("Elo estimate, no betting line yet").
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so

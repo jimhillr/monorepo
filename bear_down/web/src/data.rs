@@ -91,6 +91,10 @@ pub struct Game {
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,
+    /// `line` (the betting line) or `elo` (Elo ratings); absent in guides
+    /// written before BEAR-007 showed it.
+    #[serde(default)]
+    pub odds_source: Option<String>,
     pub champion: Swing,
     pub playoffs: Swing,
     pub nfc_north: Swing,
@@ -116,6 +120,18 @@ pub struct Swing {
     /// The plain-language explanation of the verdict. Missing in older files.
     #[serde(default)]
     pub why: Vec<String>,
+}
+
+impl Game {
+    /// Where the win chance comes from, as the page says it (BEAR-007), or
+    /// `None` for an older guide that doesn't say.
+    pub fn odds_source_label(&self) -> Option<&'static str> {
+        match self.odds_source.as_deref() {
+            Some("line") => Some("from the betting line"),
+            Some("elo") => Some("Elo estimate, no betting line yet"),
+            _ => None,
+        }
+    }
 }
 
 impl Swing {
@@ -501,6 +517,22 @@ mod tests {
         let mut closed = game(0.0, 0.0);
         closed.champion.tier = "none".to_string();
         assert_eq!(closed.champion.verdict_at(&closed, 0.0), (None, Tier::None));
+    }
+
+    #[test]
+    fn each_game_says_where_its_win_chance_comes_from() {
+        let mut game = match Rooting::parse(SAMPLE) {
+            Ok(rooting) => rooting.games[0].clone(),
+            Err(error) => panic!("sample should parse: {error}"),
+        };
+        assert_eq!(game.odds_source_label(), Some("from the betting line"));
+        game.odds_source = Some("elo".to_string());
+        assert_eq!(
+            game.odds_source_label(),
+            Some("Elo estimate, no betting line yet")
+        );
+        game.odds_source = None;
+        assert_eq!(game.odds_source_label(), None);
     }
 
     #[test]

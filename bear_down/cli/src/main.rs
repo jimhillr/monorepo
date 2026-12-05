@@ -576,6 +576,10 @@ mod tests {
             Some(10)
         );
         let game = &json["games"][0];
+        assert!(
+            matches!(game["odds_source"].as_str(), Some("line" | "elo")),
+            "each game says where its win chance comes from (BEAR-007)"
+        );
         for goal in ["champion", "playoffs", "nfc_north"] {
             for key in [
                 "if_home_wins",

@@ -108,6 +108,9 @@ pub struct GameEntry {
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,
+    /// Where `home_win_probability` comes from: `line` (the betting line) or
+    /// `elo` (Elo ratings, for games without a line), BEAR-007.
+    pub odds_source: &'static str,
     /// The swing on the team winning the Super Bowl (the default goal).
     pub champion: SwingEntry,
     /// The swing on the team making the playoffs.
@@ -259,6 +262,11 @@ impl GameEntry {
             away: team(impact.away),
             home: team(impact.home),
             home_win_probability: impact.home_win_probability,
+            odds_source: if impact.from_betting_line {
+                "line"
+            } else {
+                "elo"
+            },
             champion: swing(&impact.champion, Goal::Champion),
             playoffs: swing(&impact.playoffs, Goal::Playoffs),
             nfc_north: swing(&impact.nfc_north, Goal::NfcNorth),

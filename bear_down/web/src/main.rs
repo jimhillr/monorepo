@@ -507,6 +507,10 @@ fn GameRow(
     let home = teams::nickname(&game.home);
     let matchup_label = format!("{away} at {home}");
     let home_p = percent(game.home_win_probability);
+    let chance = match game.odds_source_label() {
+        Some(source) => format!("{home} {home_p} to win, {source}"),
+        None => format!("{home} {home_p} to win"),
+    };
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
@@ -554,7 +558,7 @@ fn GameRow(
                         span { class: "ds-num ds-eyebrow rank-badge", "#{rank}" }
                         "{away} at {home}"
                     }
-                    span { class: "ds-num meta", "{game.gameday} · {home} {home_p} to win" }
+                    span { class: "ds-num meta", "{game.gameday} · {chance}" }
                 }
                 div { class: "pick",
                     match pick {

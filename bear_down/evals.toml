@@ -146,6 +146,20 @@ stages = ["ci"]
 kind = "cargo"
 filter = "betting_lines_become_win_probabilities"
 
+[[eval]]
+id = "each-game-names-its-odds-source"
+requirement = "BEAR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_game_says_whether_its_chance_comes_from_the_line"
+
+[[eval]]
+id = "guide-page-odds-source"
+requirement = "BEAR-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Each game on the page says whether its win chance is from the betting line or an Elo estimate."
+
 # BEAR-008: The page says how fresh it is
 
 [[eval]]
