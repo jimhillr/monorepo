@@ -152,4 +152,4 @@ net is, including when the net is close to zero.
   outlet for each game. The total is the true minimum over the listed
   offers, every price and hand-entered broadcast shows its source and the
   date it was checked, and the page asks for nothing beyond those two
-  answers.
+  choices: never an address, ZIP code or location.
