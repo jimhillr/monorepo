@@ -33,11 +33,20 @@ agent or a test sends (`jimhillr-evals` user agent, or the
 
 ## Before you start
 
-- A browser with Do Not Track and Global Privacy Control both off, such as
-  Chrome or Safari with default settings. In Brave, turn off "Global
-  Privacy Control" under Settings, Privacy and security; in Firefox, untick
-  "Tell websites not to sell or share my data" and "Send websites a Do Not
-  Track request" under Settings, Privacy & Security.
+- A browser with Do Not Track and Global Privacy Control both off. Jim's two
+  setups (2026-12-05):
+  - **Chrome on Android:** votes should show with default settings. Check
+    Chrome, three-dot menu, Settings, Privacy and security, **Do Not Track**
+    is off. Votes are near the bottom of each game card; scroll past
+    "Why it matters".
+  - **Brave on the computer:** Brave sends Global Privacy Control on every
+    site, so the page shows the "voting is off" note instead of buttons.
+    That is the expected result there: check the note appears (step 2),
+    then do the vote steps in Chrome or Firefox on the computer, or on the
+    phone.
+  - In Firefox, untick "Tell websites not to sell or share my data" and
+    "Send websites a Do Not Track request" under Settings, Privacy &
+    Security.
 - Not a private window if that browser turns GPC on in private windows.
 - The change you are testing is deployed: open
   <https://jimhillr-bear-down.pages.dev/version.json> and check its
