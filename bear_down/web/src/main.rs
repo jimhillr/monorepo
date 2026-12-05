@@ -74,6 +74,9 @@ fn main() {
 fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
+    // The guide the deploy wrote into index.html for before the app runs
+    // (`bear_down page`, WEB-201): the app shows the live one instead.
+    use_effect(remove_prerender);
     let team = use_signal(initial_team);
     // The picked team's colours (decision 0012).
     use_effect(move || set_team_colors(&team()));
@@ -978,5 +981,16 @@ mod tests {
             Some("https://jimhillr-bear-down.pages.dev/")
         );
         assert!(INDEX_HTML.contains(r#"<div id="main"></div>"#));
+    }
+}
+
+/// Removes the plain-HTML guide that `bear_down page` writes into
+/// `index.html`, once the app has drawn its own.
+fn remove_prerender() {
+    if let Some(prerender) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("prerender"))
+    {
+        prerender.remove();
     }
 }
