@@ -12,6 +12,29 @@
     <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
     <title>{app_title}</title>
+    <style>
+      body { margin: 0; }
+      /* The practice page fills the screen below the 56 px header and
+         main's 16 px padding, so it never scrolls (dvh: the space a phone's
+         toolbars leave; vh where dvh isn't known). */
+      .practice {
+        display: flex; flex-direction: column; max-width: 800px; margin: 0 auto;
+        height: calc(100vh - 88px); height: calc(100dvh - 88px);
+      }
+      .practice-card { border-radius: 8px 8px 0 0; }
+      .practice-canvas { flex: 1; min-height: 0; min-width: 0; width: 100%; border-radius: 0 0 8px 8px; }
+      /* A phone in landscape is too short to stack them: the card and
+         buttons go on the left, the canvas takes the full height. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        .practice {
+          display: grid; max-width: none;
+          grid-template-columns: minmax(180px, 32%) 1fr; grid-template-rows: auto 1fr;
+        }
+        .practice-card { grid-column: 1; grid-row: 1; border-radius: 8px 0 0 0; }
+        .practice-actions { grid-column: 1; grid-row: 2; align-self: start; }
+        .practice-canvas { grid-column: 2; grid-row: 1 / span 2; height: 100%; border-radius: 0 8px 8px 0; }
+      }
+    </style>
 </head>
 <body>
     <div id="main"></div>

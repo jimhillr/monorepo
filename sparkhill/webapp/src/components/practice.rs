@@ -204,12 +204,16 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     };
 
     rsx! {
+        // Laid out by the `practice` classes in index.html: it fills the
+        // screen below the header, with the canvas beside the card and
+        // buttons on a phone in landscape.
         div {
-            style: "display: flex; flex-direction: column; height: calc(100vh - 80px); max-width: 800px; margin: 0 auto;",
+            class: "practice",
 
             // Header card
             div {
-                style: "background-color: #178CA4; color: white; padding: 16px; text-align: center; border-radius: 8px 8px 0 0;",
+                class: "practice-card",
+                style: "background-color: #178CA4; color: white; padding: 16px; text-align: center;",
                 div {
                     style: "font-size: 1.3rem; font-weight: 600; margin-bottom: 4px;",
                     if *phase.read() == PracticePhase::Start {
@@ -237,6 +241,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // larger text would otherwise shrink the canvas as drawing starts,
             // and the canvas refits (dropping strokes) when its box changes.
             div {
+                class: "practice-actions",
                 style: "display: flex; justify-content: center; align-items: center; box-sizing: border-box; height: 64px; flex-shrink: 0; padding: 8px; background-color: #f5f5f5;",
                 if *phase.read() == PracticePhase::Start {
                     button {
@@ -265,12 +270,13 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 }
             }
 
-            // Canvas. `min-height: 0` lets it shrink with the page when a phone
-            // turns, instead of keeping its bitmap's height (canvas_js.rs refits
-            // the bitmap to the new box).
+            // Canvas. Its box comes from the layout, not its bitmap
+            // (`min-height: 0` in index.html), and canvas_js.rs refits the
+            // bitmap whenever the box changes.
             canvas {
                 id: CANVAS_ID,
-                style: "flex: 1; min-height: 0; touch-action: none; width: 100%; background-color: #F9F7F0; border-radius: 0 0 8px 8px;",
+                class: "practice-canvas",
+                style: "touch-action: none; background-color: #F9F7F0;",
                 onmounted: move |_| {
                     eval(&format!("window.eelCanvas && window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }});"));
                 }

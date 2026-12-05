@@ -46,7 +46,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
 2. **The practice page doesn't fit the screen** (fix). Every page scrolls
    (20 px on a phone in portrait); in landscape the writing area is 150 px
    with the beard line cut off; the canvas jumps 7 px when Ready turns
-   into ✓. [blue-eel-fit-practice-to-screen.md](../../issues/blue-eel-fit-practice-to-screen.md)
+   into ✓. `blue-eel-fit-practice-to-screen.md` (done)
 3. **The canvas is blurry on phones and tablets** (fix): no
    `devicePixelRatio` scaling, at ratio 3 on iPhone and 2 on iPad.
    [blue-eel-sharp-canvas.md](../../issues/blue-eel-sharp-canvas.md)

@@ -321,6 +321,13 @@ kind = "playwright"
 description = "Turning a phone mid-letter or during the demonstration refits the canvas to its new box, and a right tracing still passes."
 
 [[eval]]
+id = "practice-fits-the-screen"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "At phone, tablet and desktop sizes in both orientations the practice page does not scroll and the whole canvas, at least 250 px tall, is on screen."
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]

@@ -118,7 +118,9 @@ fn Shell() -> Element {
             style: "font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; background-color: #f9f9f9;",
 
             header {
-                style: "background-color: #178CA4; padding: 8px 12px; display: flex; align-items: center; gap: 8px;",
+                // One fixed height, which the practice page's height in
+                // index.html counts on.
+                style: "background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
                 button {
                     r#type: "button",
                     aria_label: "Menu",
