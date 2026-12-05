@@ -8,6 +8,7 @@ mod badges;
 mod conflict_markers;
 mod creds;
 mod creds_session;
+mod deploy_ref;
 mod forge;
 mod gate;
 mod issues;
@@ -154,6 +155,10 @@ enum Command {
     /// exactly the fields of the coordinator's lease, so every runner makes
     /// the same SHA, and fast-forward each forge's main to it. Prints the
     /// report as JSON; exits 1 on a conflict or a diverged forge.
+    /// The guard in front of a hand-run deploy: allow a ref on main, refuse
+    /// any other unless it is an approved break-glass. Prints the record for
+    /// the job summary; exits 1 when it refuses.
+    DeployRef(deploy_ref::Args),
     Land {
         /// The lease from the coordinator, as a JSON file.
         #[arg(long)]
@@ -780,6 +785,11 @@ fn run() -> Result<ExitCode> {
                 json,
             };
             if !gate::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::DeployRef(args) => {
+            if !deploy_ref::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
