@@ -41,8 +41,10 @@ with every explanation written for that team.
 - The address changes to include the team (for example `?team=DET` for
   the Lions), so you can bookmark it or send the link to a friend and it
   opens on that team.
-- The look stays the Bears' navy and orange for every team (you can change
-  the colours under Appearance).
+- The page takes on your team's colours: the scoreboard at the top and the
+  buttons and highlights change to match. They are adjusted where needed so
+  text stays easy to read in light, dark and accessible mode. Picking
+  another look under Appearance replaces them.
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
 - Vote buttons and **Past weeks** are on the Bears' guide only for now.
@@ -53,17 +55,22 @@ Each game in the list shows:
 
 - **The matchup**, written "away team at home team", with the day and
   kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and the home
-  team's chance of winning. A game that has kicked off says **In
-  progress**; about four hours after kickoff it says **Played: the guide
-  updates overnight** instead of a pick, because rooting for a finished
-  game no longer helps. The nightly rebuild then drops it.
+  team's chance of winning. That chance comes from the betting line when the
+  game has one ("from the betting line") and from team ratings built from
+  past results otherwise ("Elo estimate, no betting line yet"). A game that
+  has kicked off says **In progress**; about four hours after kickoff it
+  says **Played: the guide updates overnight** instead of a pick, because
+  rooting for a finished game no longer helps. The nightly rebuild then
+  drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
   "+1.8%" means the Bears' Super Bowl chance is 1.8 points higher if your
   team wins than if it loses. On the Super Bowl list, a pick also shows how
   much it moves the Bears' playoff odds, which are bigger numbers and easier
-  to feel.
+  to feel. Now and then the two goals disagree: a pick that helps the Super
+  Bowl chance can cost playoff odds, and then that number has a minus sign,
+  such as "−1.4% playoff odds".
 - **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
@@ -125,11 +132,33 @@ Under each game is "Does this verdict look right?" with three buttons:
 3. The game then says "Thanks for your vote." Your browser remembers that
    you voted, so you vote once per game, per week and per ranking.
 
-Votes help us find verdicts that are wrong or badly explained. A vote sends
-the game, the verdict shown, your answer and any note to this site's own
-server: no cookies, no sign-in and nothing about who you are. If your
-browser has Do Not Track or Global Privacy Control turned on, the vote
-buttons don't appear at all.
+Votes help us find verdicts that are wrong or badly explained. Here is
+exactly what the page sends and where it goes:
+
+- **A vote** sends the game, the verdict shown, your answer (yes, no or
+  confusing) and any note to our telemetry service at
+  `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate address from
+  the page, run on Cloudflare.
+- **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
+  also sends which ranking and which version of the page (A or B) you saw,
+  once per visit, even if you never vote. It carries no id, so views can't
+  be tied to you or to each other.
+- **Your IP address** is read by the telemetry service only to stop one
+  device from sending too many events at once. It is never stored.
+- **Where it ends up:** events are kept in Cloudflare Analytics Engine for
+  about 90 days. Each week the counts (votes per answer and views per
+  version) are published in this project's public repository; note text
+  never is, and stays private until it expires.
+- **Page views:** Cloudflare Web Analytics, which hosts the site, counts
+  visits without cookies or a personal id.
+
+There are no cookies and no sign-in. Your browser keeps two things for
+itself: a random id that keeps you on the same version of the page each
+visit (only the version, A or B, is ever sent) and which games you already
+voted on. If your browser has Do
+Not Track or Global Privacy Control turned on, the vote buttons don't
+appear and nothing is sent to the telemetry service (Web Analytics still
+counts the visit). Votes are on the Bears' guide only for now.
 
 ## How to look back at a past week
 
@@ -154,7 +183,7 @@ In the top bar, **Dark** / **Light** switches between the night-stadium and dayl
 
 ## Getting help
 
-- **"Loading this week's games…" never goes away, or the page says it
+- **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
 - **The odds don't include last night's game.** The site rebuilds every

@@ -10,8 +10,8 @@ mod kickoff;
 mod teams;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, swing_percent,
-    timestamp,
+    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
+    swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{Choice, Stylesheets, ThemePicker, set_theme, use_theme};
 use dioxus::prelude::*;
@@ -21,7 +21,7 @@ use feedback::{
 };
 
 const STYLE: &str = include_str!("style.css");
-/// The generated "bears" theme (`design_system_cli render`).
+/// The generated "bears" theme and its team variants (`design_system_cli render`).
 const THEME_CSS: &str = include_str!("../../design/theme.css");
 
 /// bear_down's own theme, offered first in the picker.
@@ -36,6 +36,8 @@ fn main() {
 #[component]
 fn App() -> Element {
     let team = use_signal(initial_team);
+    // The picked team's colours (decision 0012).
+    use_effect(move || set_team_colors(&team()));
     let rooting = use_resource(move || load(team()));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
@@ -181,6 +183,22 @@ fn system_prefers_dark() -> bool {
         .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
         .map(|m| m.matches())
         .unwrap_or(false)
+}
+
+/// Shows `team`'s colours: sets `data-variant` on `<html>` to its variant of
+/// the "bears" theme, or removes it for the Bears. Another theme picked under
+/// "Appearance" ignores it.
+fn set_team_colors(team: &str) {
+    let Some(html) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+    else {
+        return;
+    };
+    let _ = match teams::variant(team) {
+        Some(id) => html.set_attribute("data-variant", &id),
+        None => html.remove_attribute("data-variant"),
+    };
 }
 
 /// The team the page opens on: `?team=` if it names one, then the team this
@@ -466,7 +484,7 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
         footer {
             if voting_allowed() && week_now.is_some() {
                 p { class: "privacy",
-                    "A vote sends the game, the verdict shown, your answer and any note to this site's own server. No cookies, no sign-in, and Do Not Track turns voting off."
+                    "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
                 }
             }
             p {
@@ -518,6 +536,10 @@ fn GameRow(
     let home = teams::nickname(&game.home);
     let matchup_label = format!("{away} at {home}");
     let home_p = percent(game.home_win_probability);
+    let chance = match game.odds_source_label() {
+        Some(source) => format!("{home} {home_p} to win, {source}"),
+        None => format!("{home} {home_p} to win"),
+    };
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
@@ -539,8 +561,15 @@ fn GameRow(
     let impact = format!("{} {}", swing_percent(s.swing), goal.odds_label());
     // Playoff odds are larger and easier to feel, so the Super Bowl view
     // shows their swing too (decision 0002).
-    let playoffs = (goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
-        .then(|| format!("{} playoff odds", swing_percent(game.playoffs.swing)));
+    // It is signed for the team picked above: on a game where the goals
+    // disagree, the Super Bowl pick costs playoff odds.
+    let playoffs = root
+        .as_deref()
+        .filter(|_| goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
+        .map(|team| {
+            let gain = swing_for(team, &game.home, game.playoffs.swing);
+            format!("{} playoff odds", signed_percent(gain))
+        });
     let pct = if max_swing > 0.0 {
         ((s.swing.abs() / max_swing) * 100.0).clamp(4.0, 100.0)
     } else {
@@ -554,9 +583,9 @@ fn GameRow(
         (true, false) => "game",
     };
     let why_summary = if why.len() == 1 {
-        "Why it matters (1 channel)".to_string()
+        "Why it matters: 1 reason".to_string()
     } else {
-        format!("Why it matters ({} channels)", why.len())
+        format!("Why it matters: {} reasons", why.len())
     };
 
     rsx! {
@@ -570,7 +599,7 @@ fn GameRow(
                             span { class: "ds-pill live", "In progress" }
                         }
                     }
-                    span { class: "ds-num meta", "{when} · {home} {home_p} to win" }
+                    span { class: "ds-num meta", "{when} · {chance}" }
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {

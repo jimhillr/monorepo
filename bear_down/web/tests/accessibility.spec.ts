@@ -12,6 +12,19 @@ async function stubTelemetry(page: Page): Promise<void> {
 }
 
 test.describe('Page head and accessibility', () => {
+  test('has an icon, so browsers don\'t log a favicon 404', { tag: '@smoke' }, async ({ page }) => {
+    const missing: string[] = [];
+    page.on('response', (response) => {
+      if (response.status() === 404 && /favicon/.test(response.url())) missing.push(response.url());
+    });
+    await stubTelemetry(page);
+    await page.goto('/');
+    await expect(page.locator('li.game').first()).toBeVisible();
+    const href = await page.locator('link[rel="icon"]').getAttribute('href');
+    expect(href).toBe('/favicon.svg');
+    expect(missing).toEqual([]);
+  });
+
   test('sets lang, title, description and Open Graph tags', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/');

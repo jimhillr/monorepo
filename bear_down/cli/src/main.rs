@@ -580,6 +580,10 @@ mod tests {
             game.get("gametime").is_some(),
             "each game has its kickoff time, or null"
         );
+        assert!(
+            matches!(game["odds_source"].as_str(), Some("line" | "elo")),
+            "each game says where its win chance comes from (BEAR-007)"
+        );
         for goal in ["champion", "playoffs", "nfc_north"] {
             for key in [
                 "if_home_wins",

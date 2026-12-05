@@ -146,6 +146,20 @@ stages = ["ci"]
 kind = "cargo"
 filter = "betting_lines_become_win_probabilities"
 
+[[eval]]
+id = "each-game-names-its-odds-source"
+requirement = "BEAR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_game_says_whether_its_chance_comes_from_the_line"
+
+[[eval]]
+id = "guide-page-odds-source"
+requirement = "BEAR-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Each game on the page says whether its win chance is from the betting line or an Elo estimate."
+
 # BEAR-008: The page says how fresh it is
 
 [[eval]]
@@ -252,4 +266,7 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "http"
 path = "/teams/KC.json"
-body_contains = "\"team\": \"KC\""
+# The CLI writes pretty JSON, but `dx bundle` minifies JSON assets, so the
+# live file has `"team":"KC"` with no space (28,099 bytes live; the
+# committed rooting.json shrinks from 42,239 to 30,280 bytes minified).
+body_contains = "\"team\":\"KC\""
