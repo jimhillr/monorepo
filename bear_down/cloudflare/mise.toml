@@ -23,7 +23,8 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # Bears into rooting.json and for every other team into teams/<team>.json
 # (decision 0011), rebuild every past week into archive/ (the archive plan's
 # phase 3), write the Bears' guide into index.html as plain HTML with
-# robots.txt, sitemap.xml and llms.txt (`bear_down page`, WEB-201), then
+# robots.txt, sitemap.xml, llms.txt and the /money page (`bear_down page`,
+# WEB-201), then
 # bundle the web app, which serves them from public/.
 [tasks.release]
 description = "Run the simulation and build the web app this project deploys"

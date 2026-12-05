@@ -29,6 +29,7 @@ use bear_down_core::{
 mod archive;
 mod backtest;
 mod banner;
+mod money;
 mod page;
 mod rooting;
 mod scorecard;

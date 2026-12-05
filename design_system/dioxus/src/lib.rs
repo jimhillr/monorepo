@@ -29,7 +29,7 @@ pub use footer::{FooterLink, OPERATOR, SiteFooter};
 pub use scheme::SchemeToggle;
 mod support;
 pub use support::{
-    FundingBanner, LEDGER_LABEL, LEDGER_URL, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
+    FundingBanner, LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
     SupportNote,
 };
 

@@ -35,3 +35,10 @@
 
 /version.json
   Cache-Control: public, max-age=0, must-revalidate
+
+# The money page and its stylesheet (`bear_down page --site`).
+/money
+  Cache-Control: public, max-age=0, must-revalidate
+
+/pages.css
+  Cache-Control: public, max-age=0, must-revalidate
