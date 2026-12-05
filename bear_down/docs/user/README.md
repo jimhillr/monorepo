@@ -39,8 +39,11 @@ with every explanation written for that team.
 
 - The address changes to include the team (for example `?team=DET` for
   the Lions), so you can bookmark it or send the link to a friend and it
-  opens on that team. Without `?team=` in the address, the page always
-  opens on the Bears.
+  opens on that team.
+- Picking a team doesn't stick: next time the page opens on the Bears. To
+  make it open on your team every time, tap the star (☆) beside the
+  picker; it fills in (★) and your browser remembers it. Tap it again
+  to go back to the Bears.
 - The page takes on your team's colours: the scoreboard at the top and the
   buttons and highlights change to match. They are adjusted where needed so
   text stays easy to read in light, dark and accessible mode. Picking

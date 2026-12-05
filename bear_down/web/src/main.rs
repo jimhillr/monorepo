@@ -207,10 +207,11 @@ fn set_team_colors(team: &str) {
     };
 }
 
-/// The team the page opens on: `?team=` if it names one, otherwise always
-/// the Bears (Jim, 2026-12-05: "Lets make sure it always defaults to
-/// bears"). The page no longer remembers a pick, and clears the key it
-/// used to keep one under.
+/// The team the page opens on: `?team=` if it names one, then the team the
+/// fan starred, then the Bears. Picking a team is only browsing; a star opts
+/// in to opening on it (Jim, 2026-12-05: "Lets make sure it always
+/// defaults to bears", then "Put a star on a team and it will always load
+/// that team"). The key an older page kept every pick under is cleared.
 fn initial_team() -> String {
     if let Some(storage) = local_storage() {
         let _ = storage.remove_item(teams::OLD_STORAGE_KEY);
@@ -219,16 +220,42 @@ fn initial_team() -> String {
         .and_then(|window| window.location().search().ok())
         .unwrap_or_default();
     teams::from_query(&search)
+        .or_else(|| starred_team().as_deref().and_then(teams::known))
         .unwrap_or(bear_down_core::BEARS)
         .to_string()
 }
 
+/// The team this browser starred, if any.
+fn starred_team() -> Option<String> {
+    local_storage()?.get_item(teams::STAR_KEY).ok().flatten()
+}
+
+/// Stars `team` (the page opens on it) or, with `None`, clears the star.
+fn set_starred_team(team: Option<&str>) {
+    let Some(storage) = local_storage() else {
+        return;
+    };
+    let _ = match team {
+        Some(team) => storage.set_item(teams::STAR_KEY, team),
+        None => storage.remove_item(teams::STAR_KEY),
+    };
+}
+
 /// "Your team": a picker of all 32 teams. Choosing one loads its guide and
 /// puts it in the address, so the link opens on that team (decision 0011).
-/// A visit without `?team=` opens on the Bears.
+/// The star beside it makes the page open on that team; without one it
+/// opens on the Bears.
 #[component]
 fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Element {
     let selected = team();
+    let mut starred = use_signal(starred_team);
+    let is_starred = starred().as_deref() == Some(selected.as_str());
+    let nickname = teams::nickname(&selected);
+    let (star, star_label) = if is_starred {
+        ("\u{2605}", format!("Stop opening on the {nickname}"))
+    } else {
+        ("\u{2606}", format!("Always open on the {nickname}"))
+    };
     rsx! {
         label { class: "team-picker",
             span { class: "team-monogram", aria_hidden: "true", "{selected}" }
@@ -250,6 +277,20 @@ fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Ele
                     }
                 }
             }
+        }
+        button {
+            r#type: "button",
+            class: "team-star",
+            aria_pressed: "{is_starred}",
+            aria_label: "{star_label}",
+            title: "{star_label}",
+            onclick: move |_| {
+                let team = team();
+                let next = (!is_starred).then_some(team);
+                set_starred_team(next.as_deref());
+                starred.set(next);
+            },
+            "{star}"
         }
     }
 }

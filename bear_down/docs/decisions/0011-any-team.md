@@ -25,10 +25,13 @@ pick.
   `bears`); the page still reads older files.
 - **A team picker on the page.** "Your team" in the header lists all 32
   teams. The choice is kept in the address (`?team=DET`, nothing for the
-  Bears) so a link opens on that team. A visit without one opens on the
-  Bears: the page first also kept it in `localStorage`, until Jim found
-  it opening on the Packers (2026-12-05: "Lets make sure it always
-  defaults to bears").
+  Bears) so a link opens on that team. Picking is only browsing: a visit
+  without `?team=` opens on the Bears unless the fan starred a team with
+  the star beside the picker, kept in `localStorage`. The page first kept
+  every pick there, until Jim found it opening on the Packers (2026-12-05:
+  "Lets make sure it always defaults to bears", then "Maybe we make
+  picking a team opt in. Put a star on a team and it will always load that
+  team?").
 - **Every text names the team.** The explanations, the banner and the page
   say "the Chiefs" and "AFC West title" for a Chiefs fan, the same way they
   say "the Bears" and "NFC North title" for a Bears fan.

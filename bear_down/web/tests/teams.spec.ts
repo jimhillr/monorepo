@@ -143,3 +143,45 @@ test('a team saved by an older version of the page no longer opens', { tag: '@re
   await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bear_down.team'))).toBeNull();
 });
+
+test('a star makes the page open on that team, and taking it off goes back to the Bears', { tag: '@req:BEAR-012' }, async ({ page }) => {
+  await page.route('**/jimhillr-telemetry.*/event', (route) =>
+    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await page.route(/\/teams\/([A-Z]+)\.json$/, async (route) => {
+    const team = /teams\/([A-Z]+)\.json$/.exec(route.request().url())?.[1] ?? '';
+    const guide = await (await page.request.get('/rooting.json')).json();
+    return route.fulfill({ json: { ...guide, team } });
+  });
+  const heading = page.locator('.bears h2');
+  const star = page.locator('button.team-star');
+  await page.goto('/?arm=a');
+  await page.getByLabel('Your team').selectOption({ label: 'Green Bay Packers' });
+  await expect(heading).toContainText('Green Bay Packers');
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await expect(star).toHaveAccessibleName('Always open on the Packers');
+
+  // Browsing alone doesn't stick.
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Chicago Bears');
+
+  // A star does.
+  await page.getByLabel('Your team').selectOption({ label: 'Green Bay Packers' });
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(star).toHaveAccessibleName('Stop opening on the Packers');
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Green Bay Packers');
+  // A link that names a team still wins.
+  await page.goto('/?arm=a&team=KC');
+  await expect(heading).toContainText('Kansas City Chiefs');
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+
+  // Taking the star off goes back to the Bears.
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Green Bay Packers');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('/?arm=a');
+  await expect(heading).toContainText('Chicago Bears');
+});

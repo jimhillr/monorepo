@@ -9,9 +9,12 @@ pub const ALL: [&str; 32] = [
     "SF", "SEA", "TB", "TEN", "WAS",
 ];
 
-/// Where this browser used to remember the team it picked; the page now
+/// Where this browser used to remember every team it picked; the page now
 /// only clears it.
 pub const OLD_STORAGE_KEY: &str = "bear_down.team";
+
+/// Where this browser keeps the team the fan starred to open on.
+pub const STAR_KEY: &str = "bear_down.star";
 
 /// The team a value names, as one of [`ALL`]: an abbreviation in any case,
 /// such as `det` from `?team=det`. `None` for

@@ -266,7 +266,7 @@ requirement = "BEAR-012"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Any team"
-description = "Picking a team shows its guide, puts it in the link, opens on the Bears without one, and keeps votes and the archive to the Bears."
+description = "Picking a team shows its guide, puts it in the link, opens on the starred team or the Bears without one, and keeps votes and the archive to the Bears."
 
 [[eval]]
 id = "live-guide-for-another-team"
