@@ -159,7 +159,8 @@ Bears', and `--teams-dir <dir>` writes every team but that one to
 --site web/public` then writes that guide into `index.html` as plain HTML
 (between its `prerender` markers), so the page is readable before the app
 runs or with JavaScript off (WEB-201), and writes `robots.txt`,
-`sitemap.xml` and `llms.txt` beside it. The app removes the plain guide
+`sitemap.xml`, `llms.txt` and the money page (`money.html`, served at
+`/money`, with `pages.css`) beside it. The app removes the plain guide
 once it starts. The committed `index.html` holds the committed sample's;
 run the command again when the sample changes (a test checks).
 

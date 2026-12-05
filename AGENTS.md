@@ -503,19 +503,21 @@ repo, rather than in any one agent tool's settings.
   `standards/docs/scheduled-tasks/`, updated whenever the task is
   created, changed or deleted. `chores schedules` prints the inventory
   (SCH rules in that folder's README).
-- **Credit window (Jim, 2026-11-27).** "Kick off work as our credit
-  window begins to close to maximize our use of the 5 hr credits. Have
-  that process run all the time." The hourly "Credit window check"
-  scheduled task (Jim, 2026-11-28: a scheduled task, not a standing
-  thread) starts a short run each hour that reads the
-  five-hour and seven-day usage from the sessions' rate-limit events and
-  asks the coordinating agent to start extra threads when the five-hour window would otherwise end under 85%
-  used, aiming at 95% without running the seven-day window out early.
-  Keeping at least 5 threads working is its floor, and the overage pause
-  still wins. The
-  rule is [decision 0013](standards/docs/decisions/0013-credit-window-scheduler.md),
+- **Weekly credit pacing (Jim, 2026-12-05).** "Lets build a pacing
+  system that uses up our weekly credits in about 6 days. I wouldn't
+  worry too much about the hourly credits. With the goal being a 50/50
+  split between product work and other work." The hourly "Weekly credit
+  pacer" scheduled task (a fresh run each hour, never bound to the
+  coordinator's session) reads the seven-day usage from the sessions'
+  rate-limit events and asks the coordinating agent to start threads
+  only while the week is behind a straight line to 100% at day 6, with
+  at least 5 working then; ahead of the line it starts nothing. The
+  five-hour window is only a hard stop, and the overage pause still
+  wins. It replaced the five-hour "Credit window check" (decision 0013).
+  The rule is
+  [genai decision 0001](genai/docs/decisions/0001-weekly-credit-pacing.md),
   the prompt is in
-  [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md),
+  [standards/docs/scheduled-tasks/weekly-credit-pacer.md](standards/docs/scheduled-tasks/weekly-credit-pacer.md),
   and the multi-vendor generalization lives in
   [genai/AGENTS.md](genai/AGENTS.md).
 - **Agent actors use spare credits (Jim, 2026-11-29).** "If our PR

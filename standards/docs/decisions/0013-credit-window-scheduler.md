@@ -1,9 +1,9 @@
 # 0013: Start work by the Claude usage window, checked every hour
 
-- Status: Accepted (Jim asked for it, 2026-11-27)
+- Status: Superseded in part (2026-12-05) by [genai decision 0001](../../../genai/docs/decisions/0001-weekly-credit-pacing.md): the five-hour rule below is replaced by weekly pacing. The fresh hourly run, product share and audits-as-overflow parts still hold. Accepted (Jim asked for it, 2026-11-27)
 - Date: 2026-11-27
 - Related: [cost tracking plan](../../../cost/docs/plans/2026-11-cost-tracking.md),
-  [scheduled task prompt](../scheduled-tasks/credit-window.md)
+  [scheduled task prompt](../scheduled-tasks/weekly-credit-pacer.md)
 
 ## Context
 
@@ -69,7 +69,7 @@ short project thread with the project's own tools: the session API
 (option B) failed because it was bound to the coordinator's session.
 Option A worked but kept a standing thread open all the time, which Jim
 didn't want (2026-11-28). Its exact prompt is in
-[scheduled-tasks/credit-window.md](../scheduled-tasks/credit-window.md).
+[scheduled-tasks/weekly-credit-pacer.md](../scheduled-tasks/weekly-credit-pacer.md).
 Each run:
 
 1. Reads the newest `rate_limit_event`s of the coordinator's session (its

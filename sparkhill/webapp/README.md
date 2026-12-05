@@ -139,6 +139,12 @@ To run Rust unit tests:
 cargo test
 ```
 
+The tests in `src/tracing_scorecard/` score the tracing check on made-up
+tracings (each letter moved, resized, wobbled, reversed, reordered and
+scrubbed) and fail when [`../docs/tracing-scorecard.md`](../docs/tracing-scorecard.md)
+is out of date. Rewrite it with
+`UPDATE_TRACING_SCORECARD=1 cargo test tracing_scorecard`.
+
 The Playwright tests in `e2e/` drive the app in a browser: Begin, tracing a
 letter right and a scribble ("Try again!"), the Pattern and Freeform
 techniques (`e2e/technique.spec.ts`, which reads the canvas's pixels, and

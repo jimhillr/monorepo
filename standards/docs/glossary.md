@@ -104,11 +104,14 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Credit window
 
-- **Means:** the five-hour Claude usage window. The hourly "Credit window
-  check" starts extra threads so a window doesn't end under 85% used.
+- **Means:** a Claude usage window: the five-hour window or the seven-day
+  window. The hourly "Weekly credit pacer" starts threads so the
+  seven-day window is used up in about 6 days; the five-hour window is
+  only a hard stop.
 - **Not:** a budget in money; the money budget for Claude Code is $25 a
   month. The overage pause always wins over the credit window.
-- **Source:** [decision 0013](decisions/0013-credit-window-scheduler.md).
+- **Source:** [genai decision 0001](../../genai/docs/decisions/0001-weekly-credit-pacing.md),
+  which replaced [decision 0013](decisions/0013-credit-window-scheduler.md)'s five-hour rule.
 
 ## Credential level
 
