@@ -207,12 +207,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             let r = &written.status;
             println!(
-                "cost money: wrote {}: {} after {}, net {} cents (bank {}, owed to Jim {}), burn {} cents a month",
+                "cost money: wrote {}: {} after {}, net {} cents (bank {}, held by Jim {}, owed to Jim {}), burn {} cents a month",
                 written.runway.display(),
                 serde_json::to_string(&r.status)?.trim_matches('"'),
                 r.month,
                 r.position.net_cents,
                 r.position.bank_cents,
+                r.position.held_by_jim_cents,
                 r.position.owed_to_jim_cents,
                 r.burn_cents
             );

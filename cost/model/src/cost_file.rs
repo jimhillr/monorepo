@@ -85,6 +85,23 @@ pub struct Revenue {
     pub month: Month,
     pub cents: u64,
     pub source: String,
+    /// Where the money landed: the project's bank account (the default), or
+    /// Jim's personal account while the project has none (Jim, 2026-12-05:
+    /// "Sponsors now, personal account, but our ledger should record the
+    /// revenue so that when an EIN is created we can reconcile").
+    #[serde(default)]
+    pub received_by: ReceivedBy,
+}
+
+/// Whose account a `[[revenue]]` entry's money reached.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReceivedBy {
+    /// The project's own bank account.
+    #[default]
+    Bank,
+    /// Jim's personal account: project money he holds for the project.
+    Jim,
 }
 
 fn date<'de, D: Deserializer<'de>>(deserializer: D) -> Result<NaiveDate, D::Error> {
