@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T20:56:25.961505017Z",
+  "generated_at": "2026-12-05T20:59:32.826304721Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.6,
-    "musts_percent": 24.1,
-    "judged_percent": 10.0,
+    "percent": 9.9,
+    "musts_percent": 25.9,
+    "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -276,14 +276,14 @@
     },
     {
       "project": "cahokia",
-      "musts": 6,
+      "musts": 2,
       "musts_in_production": 2,
       "coverage": {
-        "requirements": 13,
+        "requirements": 9,
         "met": 3,
-        "percent": 23.1,
+        "percent": 33.3,
         "musts_met": 1,
-        "musts_percent": 16.7,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -306,9 +306,10 @@
           "requirement": "CAHO-003",
           "title": "Anyone can sign in from any page",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-05 20:24:21.042762948 UTC"
+            "home-page-live failed 6 of its last 7 cd runs",
+            "setting auth0-cahokia-app has never been checked"
           ]
         },
         {
@@ -354,42 +355,6 @@
           "requirement": "CAHO-009",
           "title": "The iOS app signs in through the browser",
           "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-010",
-          "title": "A family's tree is seen only by the people its owner invites",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-011",
-          "title": "Living relatives are protected",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-012",
-          "title": "A family can take its tree away and delete everything",
-          "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "CAHO-013",
-          "title": "Family data never leaves Cahokia's own store",
-          "priority": "must",
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
