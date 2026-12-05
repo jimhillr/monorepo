@@ -117,6 +117,14 @@ expect = "GitLab has no push mirror to github.com, and GitHub has no deploy key 
 why = "A mirror left on after the gate's cutover force-pushed GitHub main on 2026-12-05 and stopped the gate; a stale key with write access to main must not outlive it."
 every = "90d"
 
+[[setting]]
+id = "github-sponsors-payouts"
+vendor = "GitHub"
+where = "github.com/sponsors/jimhillr/dashboard > Settings (payout account and tax form), and the public page github.com/sponsors/jimhillr"
+expect = "The sponsor page is published with one tier per product (Bear Down first) and no perks beyond a thank-you; payouts go to Jim's personal account through Stripe Connect until the project account from decision 0016 opens, and every payout so far is a `[[revenue]]` with `received_by = \"jim\"` in its product's docs/cost.toml."
+why = "Bear Down's footer links this page, and the financial ledger can only reconcile what Jim holds against what he is owed if every payout is booked (cost/docs/money.md, Money Jim holds)."
+every = "30d"
+
 # Cloudflare.
 
 [[setting]]

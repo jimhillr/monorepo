@@ -13,7 +13,10 @@ use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
     swing_for, swing_percent, timestamp,
 };
-use design_system_dioxus::{Choice, FooterLink, SiteFooter, Stylesheets, set_theme, use_theme};
+use design_system_dioxus::{
+    Choice, FooterLink, FundingBanner, Runway, SiteFooter, Stylesheets, Support, SupportNote,
+    set_theme, use_theme,
+};
 use dioxus::prelude::*;
 use feedback::{
     ARM_ID_KEY, Arm, Ballot, MAX_NOTE, TELEMETRY_URL, Vote, exposure, exposure_key, verdict,
@@ -34,6 +37,16 @@ fn bears() -> Option<(String, String)> {
 /// The user guide, which holds the About and Privacy pages until the app
 /// serves its own `/privacy` (design_system decision 0001).
 const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/bear_down/docs/user/README.md";
+
+/// Bear Down's sponsor page (Jim, 2026-12-05), on his personal account
+/// until the project account opens. `None` would turn the ask off: the
+/// footer note then says we don't take money yet.
+const SPONSOR_URL: Option<&str> = Some("https://github.com/sponsors/jimhillr");
+
+/// How people can support Bear Down, for the footer note and the banner.
+fn support() -> Support {
+    Support::new("Bear Down").with_sponsor(SPONSOR_URL)
+}
 
 /// The standard footer's links (Jim, 2026-12-05: "a more standard footer
 /// with about, privacy etc..").
@@ -74,6 +87,9 @@ fn main() {
 fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
+    // The guide the deploy wrote into index.html for before the app runs
+    // (`bear_down page`, WEB-201): the app shows the live one instead.
+    use_effect(remove_prerender);
     let team = use_signal(initial_team);
     // The picked team's colours (decision 0012).
     use_effect(move || set_team_colors(&team()));
@@ -169,12 +185,16 @@ fn App() -> Element {
             }
         }
         main {
+            // Shows nothing until the build ships the ledger's runway (revenue phase 2).
+            FundingBanner { support: support(), runway: Runway::Unknown }
             p { class: "tagline", "Which NFL games to root for this week, for {fans} fans." }
             {body}
             if !weeks.is_empty() {
                 WeekPicker { weeks, showing }
             }
-            SiteFooter { app: "Bear Down", links: footer_links() }
+            SiteFooter { app: "Bear Down", links: footer_links(),
+                SupportNote { support: support() }
+            }
         }
     }
 }
@@ -978,5 +998,16 @@ mod tests {
             Some("https://jimhillr-bear-down.pages.dev/")
         );
         assert!(INDEX_HTML.contains(r#"<div id="main"></div>"#));
+    }
+}
+
+/// Removes the plain-HTML guide that `bear_down page` writes into
+/// `index.html`, once the app has drawn its own.
+fn remove_prerender() {
+    if let Some(prerender) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("prerender"))
+    {
+        prerender.remove();
     }
 }

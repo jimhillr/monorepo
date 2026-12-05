@@ -128,13 +128,17 @@ mod tests {
         assert_eq!(line_scores(&schedule, 1990..=1991, SPREAD_SIGMA), None);
     }
 
-    /// The finding behind issues/line-win-probability-calibration.md: the
-    /// line is read too cautiously. When that issue is done this slope
-    /// should be near 1 and this test should say so.
+    /// The divisor was picked on 2005 to 2014 (docs/elo-tuning.md), so the
+    /// later seasons are the check: a line read as 80% should win about
+    /// 80% of the time there, which is a calibration slope near 1.
     #[test]
-    fn the_line_is_not_overconfident() {
-        let found = single_games(&schedule(), EloParams::default(), 2005..=2025);
-        let slope = scores(&found.line).slope.unwrap_or(f64::NAN);
-        assert!(slope > 0.95, "the line's calibration slope fell to {slope}");
+    fn the_line_is_calibrated_on_held_out_seasons() {
+        let held_out = line_scores(&schedule(), 2015..=2025, SPREAD_SIGMA)
+            .unwrap_or_else(|| panic!("no lines"));
+        let slope = held_out.slope.unwrap_or(f64::NAN);
+        assert!(
+            (0.95..=1.05).contains(&slope),
+            "the line's calibration slope on 2015 to 2025 is {slope}"
+        );
     }
 }

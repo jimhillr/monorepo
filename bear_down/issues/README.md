@@ -10,8 +10,6 @@ shown on the page. Plan and findings:
 [docs/plans/2026-12-prediction-model.md](../docs/plans/2026-12-prediction-model.md).
 Judge each one with `bear_down backtest` and the
 [model scorecard](../docs/model-scorecard.md) it writes.
-`simulate-team-strength-uncertainty` changes decision 0003 and needs Jim's
-approval of its decision record.
 
 ## Cheapest way to watch
 

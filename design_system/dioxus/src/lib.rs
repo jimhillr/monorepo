@@ -27,6 +27,11 @@ pub use account::{
 };
 pub use footer::{FooterLink, OPERATOR, SiteFooter};
 pub use scheme::SchemeToggle;
+mod support;
+pub use support::{
+    FundingBanner, LEDGER_LABEL, LEDGER_URL, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
+    SupportNote,
+};
 
 /// `dist/tokens.css`: every standard theme in every combination.
 pub const TOKENS_CSS: &str = include_str!("../../dist/tokens.css");
