@@ -143,8 +143,10 @@ net is, including when the net is close to zero.
   streaming etc..., we should calculate the minimum cost to watch them all
   via minimal subscriptions"
   ([plan](plans/2026-12-cheapest-way-to-watch.md)).
-- Accept: for the team picked, and for whether the fan lives in its home
-  TV market and has an antenna, the page shows the least total cost to
+- Accept: for the team picked, and for the fan's choice of in market or
+  out of market (with the team's home TV market described beside the
+  choice; Jim, 2026-12-05: "I don't want users putting in their
+  address") and of antenna or not, the page shows the least total cost to
   watch every remaining regular-season game at home, with the plan that
   reaches it (what to subscribe to, from when, and when to cancel) and the
   outlet for each game. The total is the true minimum over the listed

@@ -31,11 +31,24 @@ Monday games on ABC or a local station, and so on). Sunday afternoon CBS
 and FOX games are regional, and the home team's market always gets its
 team's game.
 
-So the page asks a fan two things and nothing else (no ZIP code, no
-location, nothing stored but the two answers in the browser):
+So the page asks a fan two things and nothing else. Jim, 2026-12-05: "We
+should have a selector for in-market out-of-market which a description for
+each team where that market resides. I don't want users putting in their
+address." No address, ZIP code or location is ever asked for or detected,
+and nothing is stored but the two answers, in the browser:
 
-1. **Do you live in the team's home TV market?** (Chicago for the Bears.)
-2. **Do you have a TV antenna?**
+1. **In market or out of market:** a two-way selector. Beside it, the
+   team's market in plain words, so a fan can tell which they are, for
+   example "The Bears' home market is the Chicago TV area: Chicago and its
+   suburbs, northwest Indiana and the Illinois counties around it. If your
+   local CBS and FOX stations are Chicago's, you're in market." A team
+   with a wider home territory says so (the Packers' covers both Green
+   Bay and Milwaukee).
+2. **Antenna or not:** a second two-way selector.
+
+The 32 descriptions live in `bear_down/data/watch/markets.toml`, one
+entry per team with its market's name, the plain description and a dated
+source, checked with the prices.
 
 | Fan | Typical answer |
 | --- | --- |
@@ -87,7 +100,7 @@ with no vendor to pay:
 | Seat | Source | Cost now, 5x, 100x | State |
 | --- | --- | --- | --- |
 | Self-hosted | The rule plus the committed season file | $0 | `designed` (this plan) |
-| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`), which lists each game's broadcasts. Free, no key, but undocumented, which is why decision 0006 didn't use it for scores. Used only as a nightly cross-check that fails an eval when it disagrees with the file. | $0 | `named`, needs Jim's sign-off as a data source |
+| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`), which lists each game's broadcasts. Free, no key, but undocumented, which is why decision 0006 didn't use it for scores. Used only as a nightly cross-check that fails an eval when it disagrees with the file. | $0 | `designed`; Jim signed it off as a cross-check only, 2026-12-05 |
 | SaaS B | NFL.com's published schedule pages | $0 | `named` |
 
 Paid listing feeds (Gracenote, SportsDataIO) were left out: they cost
@@ -171,7 +184,7 @@ A wrong answer costs a fan real money, so:
 - An eval fails when any offer's `checked` date is over 45 days old in
   season, or when a game on the schedule has no outlet. A failing eval
   becomes an issue an agent works: no hidden scheduled job.
-- The ESPN cross-check (once Jim signs it off) fails an eval when the
+- The ESPN cross-check (Jim, 2026-12-05: "Yes, as a cross-check only") fails an eval when the
   network for a game differs from the file, which catches flexed games.
 
 ## Phases
@@ -181,16 +194,17 @@ its `gametime`.
 
 1. **Broadcast data.** `Outlet` and `Reach` in `bear_down_core`, the
    Sunday rule, the 2026 season file for the rest of the regular season,
-   and `services.toml` with prices checked against each vendor's own
-   page. No visible change.
+   `services.toml` with prices checked against each vendor's own page,
+   and `markets.toml` with every team's market description. No visible
+   change.
 2. **The solver.** In `bear_down_core`, with tests; the CLI writes the
    `watch` section for every team.
-3. **The page.** A "Watch every game" section under the guide: the two
-   questions, the total, the dated plan and each game's channel, in the
+3. **The page.** A "Watch every game" section under the guide: the in-market and
+   antenna selectors with the team's market description, the total, the dated plan and each game's channel, in the
    team's colours from [0012](../decisions/0012-team-colours.md).
    Playwright tests and phone screenshots; the user guide gains a "How to
    find the cheapest way to watch" section.
-4. **Freshness evals,** and the ESPN cross-check if Jim approves it.
+4. **Freshness evals** and the ESPN cross-check.
 
 ## Cost at scale
 
