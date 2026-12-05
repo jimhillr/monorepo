@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T06:58:18.310430522Z",
+  "generated_at": "2026-12-05T07:03:26.950813398Z",
   "coverage": {
-    "projects": 33,
+    "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 11.1,
+    "percent": 10.8,
     "musts_percent": 32.1,
-    "judged_percent": 13.8,
+    "judged_percent": 13.4,
     "warn_below": 80.0,
     "warning": true
   },
@@ -969,6 +969,19 @@
     },
     {
       "project": "psy_ents",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "reliability",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
