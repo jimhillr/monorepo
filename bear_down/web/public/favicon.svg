@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Bear Down's icon: the masthead's football crest in the bears theme's navy and orange (design/theme.toml). No team marks. -->
+  <rect width="32" height="32" rx="7" fill="#0b162a"/>
+  <g transform="translate(4 4)" fill="none" stroke="#ff8f5c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17.5 6.5c2.6 2.6 2.2 7.2-1.1 10.5S8.5 20.7 5.9 18.1 3.7 10.9 7 7.6 14.9 3.9 17.5 6.5Z"/>
+    <path d="M9.5 14.5l5-5M10.2 11.2l2.6 2.6"/>
+  </g>
+</svg>
