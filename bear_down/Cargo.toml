@@ -18,8 +18,28 @@ bear_down_core = { path = "core" }
 csv = "1.4.0"
 dioxus = { version = "0.7.2" }
 serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2"
+anyhow = "1"
+toml = "1.0"
 
 [profile]
+
+# Small wasm for `dx bundle --release` (the deployed page), WEB-307. Size
+# settings apply to the web crate and its dependencies only: the simulator in
+# bear_down_core (and the nightly CLI) stays at opt-level 3 for speed. Not
+# `strip = true`: it removes the wasm's `target_features` section and
+# wasm-bindgen then fails (see cookbook's profile). No `panic = "abort"`:
+# the CLI's tests need unwinding.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.bear_down_web]
+opt-level = "z"
+
+[profile.release.package."*"]
+opt-level = "z"
 
 [profile.wasm-dev]
 inherits = "dev"

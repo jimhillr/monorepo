@@ -1,6 +1,6 @@
 //! `chores`: deterministic commands for routine agent work, so agents spend
 //! tokens only on novel work. See `chores/README.md` and the plan in
-//! `standards/docs/plans/2026-11-baked-skills.md`.
+//! `chores/docs/plans/2026-11-baked-skills.md`.
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
@@ -11,14 +11,19 @@ mod creds_session;
 mod deploy_ref;
 mod forge;
 mod gate;
+mod isolation;
 mod issues;
 mod land;
 mod memory;
 mod mr_budget;
 mod new_issue;
 mod next_task;
+mod plans;
 mod pr_body;
+mod quality;
 mod retire;
+mod retire_approved;
+mod schedules;
 mod shell_scripts;
 mod sweep;
 mod tiers;
@@ -215,6 +220,34 @@ enum Command {
         #[arg(long)]
         today: Option<String>,
     },
+    /// Check that every plan is in a top-level project's docs/plans/
+    /// (DOC-013 and DOC-014, "Plans and decisions" in standards/docs/documentation.md). Exits 1 on
+    /// any error. Run by `mise run //:audit`.
+    PlansCheck {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Which `[[retired]]` entries in standards/resources.toml are due for
+    /// deletion and pass every guard (not claimed on `main`, no production
+    /// deploy in 7 days, no open human task naming them). Reads the live
+    /// list the `all-retire-resources.yml` workflow writes, prints the run
+    /// summary and never deletes anything itself.
+    RetireApproved {
+        /// The live list as JSON: `pages_listed` and `pages` (name,
+        /// deployments).
+        #[arg(long)]
+        live: PathBuf,
+        /// The claims, `kind<TAB>name` per line, from `resources.sh claims`.
+        #[arg(long)]
+        claims: PathBuf,
+        /// Also write the plan as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+        /// Today's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<String>,
+    },
     /// Check every project's user guide, <project>/docs/user/README.md
     /// (DOC-005 to DOC-008, "User docs" in standards/docs/documentation.md),
     /// against the baseline in standards/user-docs.toml. Exits 1 on any
@@ -222,6 +255,53 @@ enum Command {
     UserDocs {
         /// Print JSON instead of text.
         #[arg(long)]
+        json: bool,
+    },
+    /// Check every project's isolation guide, <project>/docs/isolation.md
+    /// (ISO-001 to ISO-005, standards/docs/project-isolation.md): how it moves out
+    /// and a migration guide for each shared live resource its files use.
+    /// Warnings only unless --strict. Run by `mise run //:audit`.
+    Isolation {
+        /// Exit 1 on any finding.
+        #[arg(long)]
+        strict: bool,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The code quality ratchet (QUAL-501): run clippy with the Rust strict
+    /// profile in standards/quality/ and the 800-line file check, and
+    /// compare the counts per lint with each project's docs/quality.toml.
+    /// --check exits 1 when a count rose; --update writes the baseline;
+    /// --report lists every project's totals and worst lints and files.
+    #[command(group(clap::ArgGroup::new("mode").required(true).args(["check", "update", "report"])))]
+    Quality {
+        /// Fail when any project's findings rose above its baseline.
+        #[arg(long)]
+        check: bool,
+        /// Write each project's baseline (refuses a rise).
+        #[arg(long)]
+        update: bool,
+        /// Print each project's totals, worst lints and worst files.
+        #[arg(long)]
+        report: bool,
+        /// Project folders (`cookbook`, `pane`). Comma separated or
+        /// repeated. Defaults to every top-level folder with Rust code.
+        #[arg(long, value_delimiter = ',')]
+        project: Vec<String>,
+        /// With --update, let a count rise: only for a toolchain or profile
+        /// change, said in the PR.
+        #[arg(long, requires = "update")]
+        accept_rise: bool,
+        /// With --update, the baseline's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long, requires = "update")]
+        date: Option<String>,
+        /// With --check, the branch the change merges into: a risen lint
+        /// lists only its findings in files changed since the merge base.
+        #[arg(long, requires = "check")]
+        base: Option<String>,
+        /// With --report, print every finding as JSON instead.
+        #[arg(long, requires = "report")]
         json: bool,
     },
     /// The weekly resource sweep: sort what `resources.sh sweep` listed as
@@ -291,6 +371,22 @@ enum Command {
     /// //:audit`.
     PythonFiles {
         /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The inventory of every scheduled process (agent scheduled tasks,
+    /// GitHub workflow crons, Cloudflare Worker crons), read from the repo:
+    /// no hidden crons (Jim, 2026-12-01). Exits 1 on a SCH-001 problem in
+    /// a task doc, or with --live on a SCH-002 mismatch.
+    Schedules {
+        /// Only check the task docs, printing problems but no table.
+        #[arg(long)]
+        check: bool,
+        /// Compare with this export of the agent vendor's scheduled tasks
+        /// (the JSON of a `list_triggers` call; `-` for stdin).
+        #[arg(long)]
+        live: Option<PathBuf>,
+        /// Print JSON instead of a Markdown table.
         #[arg(long)]
         json: bool,
     },
@@ -750,6 +846,27 @@ fn run() -> Result<ExitCode> {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;
             print!("{}", retire::render(&plan));
         }
+        Command::PlansCheck { json } => {
+            let findings = plans::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&findings)?);
+            } else {
+                print!("{}", plans::render(&findings));
+            }
+            if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::RetireApproved {
+            live,
+            claims,
+            json,
+            today,
+        } => {
+            let plan =
+                retire_approved::run(&root, &live, &claims, today.as_deref(), json.as_deref())?;
+            print!("{}", retire_approved::render(&plan));
+        }
         Command::UserDocs { json } => {
             let report = user_docs::check(&root)?;
             if json {
@@ -758,6 +875,48 @@ fn run() -> Result<ExitCode> {
                 print!("{}", user_docs::render(&report));
             }
             if !report.errors.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Isolation { strict, json } => {
+            let report = isolation::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", isolation::render(&report, strict));
+            }
+            if strict && !report.findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Quality {
+            check,
+            update,
+            report: _,
+            project,
+            accept_rise,
+            date,
+            base,
+            json,
+        } => {
+            if json {
+                let measured = quality::measure_all(&root, &project)?;
+                println!("{}", serde_json::to_string_pretty(&measured)?);
+                return Ok(ExitCode::SUCCESS);
+            }
+            let mode = match (check, update) {
+                (true, _) => quality::Mode::Check,
+                (_, true) => quality::Mode::Update,
+                _ => quality::Mode::Report,
+            };
+            let options = quality::Options {
+                projects: project,
+                mode,
+                accept_rise,
+                date,
+                base,
+            };
+            if !quality::run(&root, &options)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -810,6 +969,10 @@ fn run() -> Result<ExitCode> {
         }
         Command::PythonFiles { json } => {
             return only_shrinks(&root, shell_scripts::PYTHON, json);
+        }
+        Command::Schedules { check, live, json } => {
+            let live = live.map(|p| read_input(&p)).transpose()?;
+            return schedules::run(&root, check, live.as_deref(), json);
         }
         Command::NewIssue {
             folder,

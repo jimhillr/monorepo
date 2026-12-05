@@ -114,25 +114,73 @@ const merged = {
   ],
 };
 
+/** `main`'s landing commits: the gate's trailers say who approved each PR. */
+const commits = [
+  {
+    commit: {
+      message: `pane: a merged change (#21)\n\nMerge-request: ${repo}/pull/21\nApproved-by: jimhillr-reviewer-app[bot] <github:jimhillr-reviewer-app[bot]> at 2026-11-27T11:00:00Z`,
+    },
+  },
+  {
+    commit: {
+      message: `Tidy the docs (#22)\n\nMerge-request: ${repo}/pull/22\nApproved-by: jimhillr <github:jimhillr> at 2026-11-27T12:30:00Z`,
+    },
+  },
+];
+
+const reviews = [
+  {
+    state: 'APPROVED',
+    body: 'Approved by `jimhillr-reviewer-app` (rule: `product-plane-agent`, v1): all checks green.',
+    user: { login: 'jimhillr-reviewer-app[bot]' },
+  },
+];
+
+function fakeGithub(url: string) {
+  if (url.includes('/search/')) return merged;
+  if (url.includes('/commits')) return commits;
+  if (url.includes('/reviews')) return reviews;
+  return [];
+}
+
 test('merged PRs are acknowledged after the fact or flagged @req:PANE-012', async ({ page }) => {
-  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: merged }));
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: fakeGithub(route.request().url()) }));
   await page.goto('/acknowledge');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acknowledge');
+  // It opens on the second pass: only #21, which no person approved, with its rule.
   const rows = page.getByTestId('ack-list').locator('li');
-  await expect(rows).toHaveCount(2);
-  // Newest merge first; the security label is orange.
-  await expect(rows.first()).toHaveAttribute('data-attention', 'look');
-  await expect(rows.nth(1).getByRole('link', { name: 'Flag for follow-up' })).toHaveAttribute(
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('#21');
+  await expect(rows.first().getByTestId('ack-approval')).toHaveText(
+    'Auto-approved by jimhillr-reviewer-app[bot], rule product-plane-agent',
+  );
+  await expect(rows.first().getByRole('link', { name: 'Flag for follow-up' })).toHaveAttribute(
     'href',
     /^https:\/\/github\.com\/jimhillr\/monorepo\/new\/main\?filename=pane%2Fissues%2Ffollow-up-pr-21\.md&value=/,
   );
+
+  // Every merged PR, newest first; the security label is orange.
+  await page.getByRole('button', { name: /merged to acknowledge/ }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toHaveAttribute('data-attention', 'look');
 
   await rows.first().getByRole('button', { name: 'Acknowledge' }).click();
   await expect(rows).toHaveCount(1);
   await page.reload();
   await expect(page.getByTestId('ack-list').locator('li')).toHaveCount(1);
+  await expect(page.getByTestId('ack-approval')).toBeVisible();
 
   await page.getByRole('button', { name: 'Acknowledge all 1' }).click();
-  await expect(page.getByText('Every merged pull request is acknowledged.')).toBeVisible();
+  await expect(page.getByText('Every auto-approved pull request is reviewed.')).toBeVisible();
+});
+
+test('Today counts the auto-approved PRs left to review @req:PANE-012', async ({ page }) => {
+  await page.route('https://api.github.com/**', (route) => route.fulfill({ json: fakeGithub(route.request().url()) }));
+  await page.goto('/');
+
+  const tile = page.getByTestId('today-auto-approved');
+  await expect(tile).toHaveText('1 auto-approved to review');
+  await tile.getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acknowledge');
 });

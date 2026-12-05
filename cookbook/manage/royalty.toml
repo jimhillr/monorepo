@@ -1,0 +1,3 @@
+[project]
+name = "cookbook_manage"
+description = "The cookbook management app, where the curators look after the content on its way to the book."

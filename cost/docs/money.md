@@ -3,7 +3,7 @@
 The repo keeps a public **financial ledger** of every money movement, and a
 **runway** that says how long the money lasts
 ([decision 0012](../../standards/docs/decisions/0012-revenue-and-http-402.md), revenue phase 1 of
-the [revenue plan](../../standards/docs/plans/2026-11-revenue-402.md)). It is kept double-entry
+the [revenue plan](plans/2026-11-revenue-402.md)). It is kept double-entry
 under the [accounting rules](cost.md#accounting-rules)
 ([decision 0016](../../standards/docs/decisions/0016-holding-and-handling-money.md)). The
 `cost money` command (the [`cost`](../README.md) project) writes
@@ -57,6 +57,9 @@ twelve monthly entries), `vendor` (a radar vendor), `cents`, `paid_by`
 `jim-salary` or `planet`), `cents` and `source` (the bank record): money
 the project's account paid against what it owes.
 
+`[[offset]]` has the same fields as `[[payment]]`, and `[[deposit]]` has
+`month`, `cents` and `source`: see [Money Jim holds](#money-jim-holds).
+
 `<out>` is `target/money` unless `--out` says otherwise, so a local run
 leaves nothing to commit. The monthly statement PR writes to
 `standards/money`.
@@ -78,8 +81,9 @@ with an error rather than guess.
 
 A statement has the month's `opening` position, its `lines`, the `totals`
 (`income_cents`, `expense_cents`) and the `closing` position, which is the
-next month's opening. A position has `bank_cents`, `owed_to_jim_cents`,
-`owed_to_planet_cents` and `net_cents` (the bank less what is owed). Each
+next month's opening. A position has `bank_cents`, `held_by_jim_cents`,
+`owed_to_jim_cents`, `owed_to_planet_cents` and `net_cents` (the bank and
+what Jim holds, less what is owed). Each
 line moves whole `cents` `from` one account `to` another, is booked to one
 `project`, and names its `source`, so every statement balances and every
 number links to where it came from.
@@ -87,12 +91,15 @@ number links to where it came from.
 | Money | From | To | Project |
 | --- | --- | --- | --- |
 | `[[revenue]]` (source `sponsors:…`, `x402:…`, `royalty:…`, `gift:…`) | `income:<stream>` (`income:other` without a stream) | `asset:bank` | The file's project |
+| `[[revenue]]` with `received_by = "jim"` | `income:<stream>` | `asset:held-by-jim` | The file's project |
 | `[[revenue]]` with source `owner:…` (Jim's cash) | `liability:owed-to-jim:loans` | `asset:bank` | The file's project |
 | `[[spend]]` Jim paid | `liability:owed-to-jim:expenses` | `expense:<vendor>` (`expense:claude-code`) | Its `project`, or split by merged PRs |
 | `[[spend]]` the bank paid | `asset:bank` | `expense:<vendor>` | Its `project`, or split by merged PRs |
 | Jim's salary | `liability:owed-to-jim:salary` | `expense:salary` | Split by the month's revenue |
 | 1% for the Planet | `liability:one-percent-for-the-planet` | `expense:one-percent-for-the-planet` | Split by the month's revenue |
 | `[[payment]]` | `asset:bank` | The payee's liability | `standards` |
+| `[[offset]]` | `asset:held-by-jim` | The payee's liability | `standards` |
+| `[[deposit]]` | `asset:held-by-jim` | `asset:bank` | `standards` |
 
 The merged-PR split is the same rule as pane's Money page: a merged PR (a
 first-parent commit whose subject ends `(#N)` or starts `Merge pull request
@@ -104,6 +111,31 @@ the projects add up to the total to the cent.
 The check that the closing bank line matches the real balance Jim enters,
 and that each statement's lines add up per project, is the next step
 ([issue](../issues/ledger-double-entry-balance-check.md)).
+
+## Money Jim holds
+
+Jim, 2026-12-05: "Sponsors now, personal account, but our ledger should
+record the revenue so that when an EIN is created we can reconcile revenue
+paid to personal with costs incurred by personal." Until the project has
+its own account ([decision 0016](../../standards/docs/decisions/0016-holding-and-handling-money.md)),
+GitHub Sponsors pays into Jim's personal account. So:
+
+1. Each payout is a `[[revenue]]` in the product's `docs/cost.toml` with
+   `received_by = "jim"`. It is still the project's revenue (salary and
+   1% for the Planet accrue on it), but it lands in `asset:held-by-jim`,
+   not the bank.
+2. Spend Jim pays keeps going to `liability:owed-to-jim:expenses`.
+3. Every statement shows both: `held_by_jim_cents` (project money in
+   Jim's hands) and `owed_to_jim_cents` (what the project owes him). The
+   difference is what one of them owes the other, so the reconciliation
+   is already done the day the account opens.
+4. Then, in `actuals.toml`, an `[[offset]]` (`payee = "jim-expenses"`,
+   or another of Jim's liabilities) sets held money against what he is
+   owed, and a `[[deposit]]` moves anything left into `asset:bank`. Both
+   are transfers: neither income nor expense.
+
+The net position counts what Jim holds, so sponsorship moves the runway
+the same wherever the money landed.
 
 ## Runway
 

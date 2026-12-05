@@ -54,7 +54,8 @@ rows=$(CLOUDFLARE_API_TOKEN=tok CLOUDFLARE_ACCOUNT_ID=acct FEEDBACK_CF_API="http
 expect "query reads every row" "$(grep -c . <<<"$rows")" "4"
 expect "query keeps vote fields without note" "$(sed -n 2p <<<"$rows")" '"game":"2026_12_PHI_DAL","verdict":"doesnt_matter","vote":"no"}'
 expect "query turns season and week into numbers" "$(sed -n 2p <<<"$rows")" '"season":2026,"week":12'
-expect "an exposure has no vote fields" "$(sed -n 1p <<<"$rows")" '"tab":"super_bowl"}'
+expect "an exposure has no vote fields" "$(sed -n 1p <<<"$rows")" '"tab":"super_bowl","team":"CHI"}'
+expect "a row with no team is the Bears'" "$(sed -n 2p <<<"$rows")" '"team":"CHI"'
 expect "a note row keeps its vote kind for counting" "$(sed -n 3p <<<"$rows")" '"vote":"note"}'
 reject "query drops raw note text on note rows" "$rows" "Felt like it"
 reject "query drops raw note text on vote rows" "$rows" "Private detail"
@@ -64,6 +65,7 @@ expect "query filters on the project index" "$sent" "index1 = 'bear_down'"
 expect "query asks for the last N days" "$sent" "INTERVAL '8' DAY"
 expect "query sends the token" "$sent" "Bearer tok"
 reject "query does not select blob9 (free-text note)" "$sent" "blob9"
+expect "query reads the team (blob10)" "$sent" "blob10 AS team"
 
 out=$(CLOUDFLARE_API_TOKEN=tok CLOUDFLARE_ACCOUNT_ID=acct FEEDBACK_CF_API="http://127.0.0.1:$port" \
   bash "$script" query "x' OR 1=1" 2>&1)
@@ -89,6 +91,20 @@ JSONL
 raw_summary=$(bash "$script" summarize "$work/raw-note.jsonl")
 expect "summarize counts notes from raw input" "$raw_summary" "| B | 0 | 1 | 1 | 0 | 0 | 100% | 1 |"
 reject "summarize never prints note text from raw input" "$raw_summary" "Jane Doe"
+
+# Every team's guide takes votes; the A/B tables count only the Bears' guide.
+cat >"$work/teams.jsonl" <<'JSONL'
+{"ts":"2026-12-02 01:00:00","kind":"exposure","arm":"a","season":2026,"week":13,"tab":"super_bowl"}
+{"ts":"2026-12-02 01:00:01","kind":"feedback","arm":"a","season":2026,"week":13,"tab":"super_bowl","game":"g","verdict":"CHI","vote":"yes"}
+{"ts":"2026-12-02 01:00:02","kind":"exposure","arm":"b","season":2026,"week":13,"tab":"super_bowl","team":"KC"}
+{"ts":"2026-12-02 01:00:03","kind":"feedback","arm":"b","season":2026,"week":13,"tab":"super_bowl","game":"g","verdict":"KC","vote":"no","team":"KC"}
+{"ts":"2026-12-02 01:00:04","kind":"feedback","arm":"b","season":2026,"week":13,"tab":"super_bowl","game":"g","verdict":"KC","vote":"note","team":"KC"}
+JSONL
+teams_summary=$(bash "$script" summarize "$work/teams.jsonl")
+expect "arm A counts the Bears' guide" "$teams_summary" "| A | 1 | 1 | 1 | 0 | 0 | 100% | 0 |"
+expect "arm B leaves the Chiefs' guide out" "$teams_summary" "| B | 0 | 0 | 0 | 0 | 0 | - | 0 |"
+expect "By team counts the Bears" "$teams_summary" "| CHI | 1 | 1 | 1 | 0 | 0 | 0 |"
+expect "By team counts the Chiefs" "$teams_summary" "| KC | 1 | 1 | 0 | 1 | 0 | 1 |"
 
 # store: twice into a throwaway origin; the second run adds week 13 rows (including a raw note field).
 git init -q --bare "$work/origin.git"

@@ -1,0 +1,3 @@
+[project]
+name = "cookbook_manage_worker"
+description = "The cookbook management app's Worker: static assets, and the curator check on every /api call."

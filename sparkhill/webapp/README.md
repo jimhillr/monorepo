@@ -25,7 +25,9 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 - **Wrong page**: any other address, such as a mistyped or old link, shows
   the live app's "Sorry, you appear to have turned to the wrong page...
   (404)" with a sad face and Go back, which goes home
-  (`src/pages/not_found.rs`), instead of a blank page
+  (`src/pages/not_found.rs`), instead of a blank page. The deployed site
+  answers such an address with a real 404 (`../webapp_cloudflare`'s
+  release adds a `404.html`)
 - **Each learner's progress**: the learner's name is typed as Student in the
   settings panel ("Standard" when blank, as in the live app), and `src/progress.rs` saves
   each level's progress under it in the browser's `localStorage` after every
@@ -136,6 +138,12 @@ To run Rust unit tests:
 ```bash
 cargo test
 ```
+
+The tests in `src/tracing_scorecard/` score the tracing check on made-up
+tracings (each letter moved, resized, wobbled, reversed, reordered and
+scrubbed) and fail when [`../docs/tracing-scorecard.md`](../docs/tracing-scorecard.md)
+is out of date. Rewrite it with
+`UPDATE_TRACING_SCORECARD=1 cargo test tracing_scorecard`.
 
 The Playwright tests in `e2e/` drive the app in a browser: Begin, tracing a
 letter right and a scribble ("Try again!"), the Pattern and Freeform

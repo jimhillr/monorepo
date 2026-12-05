@@ -100,15 +100,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a place for one-off scripts or new `.sh` files; routine work you
   notice gets a new `chores` command.
 - **Source:** [chores/README.md](../../chores/README.md),
-  [baked skills plan](plans/2026-11-baked-skills.md).
+  [baked skills plan](../../chores/docs/plans/2026-11-baked-skills.md).
 
 ## Credit window
 
-- **Means:** the five-hour Claude usage window. The hourly "Credit window
-  check" starts extra threads so a window doesn't end under 85% used.
+- **Means:** a Claude usage window: the five-hour window or the seven-day
+  window. The hourly "Weekly credit pacer" starts threads so the
+  seven-day window is used up in about 6 days; the five-hour window is
+  only a hard stop.
 - **Not:** a budget in money; the money budget for Claude Code is $25 a
   month. The overage pause always wins over the credit window.
-- **Source:** [decision 0013](decisions/0013-credit-window-scheduler.md).
+- **Source:** [genai decision 0001](../../genai/docs/decisions/0001-weekly-credit-pacing.md),
+  which replaced [decision 0013](decisions/0013-credit-window-scheduler.md)'s five-hour rule.
 
 ## Credential level
 
@@ -308,7 +311,7 @@ source holds the full rule. Terms are in alphabetical order.
   a severity (SEV1 to SEV3), one commander, a record file in
   `operate/docs/incidents/`, a postmortem and follow-up issue files.
 - **Not:** an alert (one failing check, which may open an incident), or
-  0023's `incident` forge issue, which is only the page.
+  operate decision 0002's `incident` forge issue, which is only the page.
 - **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
   Github was suspended"); operate decision 0001.
 
@@ -388,7 +391,7 @@ source holds the full rule. Terms are in alphabetical order.
   or the evals that check requirements. Its reviewer role is
   `operate-reviewer` (was `observability-reviewer`).
 - **Source:** Jim, 2026-11-28; the watchdog Worker and paging choice are
-  in decision 0023, not yet in this repo.
+  in [operate decision 0002](../../operate/docs/decisions/0002-observability.md).
 
 ## Pane
 

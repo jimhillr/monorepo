@@ -33,7 +33,7 @@ or by CI") and the admin CLIs AGENTS.md names:
   shell.
 - Rules: "Admin CLIs" in [rust.md](../rust.md#admin-clis), QUAL-404 in
   [code-quality.md](../code-quality.md), the
-  [baked skills plan](../plans/2026-11-baked-skills.md),
+  [baked skills plan](../../../chores/docs/plans/2026-11-baked-skills.md),
   [chores/README.md](../../../chores/README.md), and Dev commands in
   AGENTS.md.
 
@@ -148,7 +148,7 @@ move toward:
 - Step 1 of `deep-project-review` (picking the next project from the
   rotation table) is deterministic and could be a `chores next-review`
   command like `next-task`; worth adding to the
-  [baked skills plan](../plans/2026-11-baked-skills.md) ranking.
+  [baked skills plan](../../../chores/docs/plans/2026-11-baked-skills.md) ranking.
 - `chores` takes `--root` globally and also on `new-issue`; one should go
   (part of finding 3).
 - AGENTS.md names `chores site-check`, which doesn't exist yet; already

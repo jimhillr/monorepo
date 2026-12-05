@@ -1,14 +1,16 @@
-/* Colours, fonts and spacing come from the design system's professional
- * theme (design_system/dist/tokens.css, loaded by design_system_dioxus).
- * This file uses only --ds- tokens. */
+/* Colours, type, spacing, radii and borders come from the design system's
+ * professional theme (design_system/dist/tokens.css and base.css, loaded by
+ * design_system_dioxus). This file uses only --ds- tokens, so accessible mode
+ * (data-a11y="on") makes pane's text bigger too. The only raw lengths left
+ * are layout widths and the phone breakpoint, which have no tokens. */
 
 body {
   margin: 0;
 }
 
 h1 {
-  font-size: 1.6rem;
-  margin: 0 0 1rem;
+  font-size: var(--ds-text-xl);
+  margin: 0 0 var(--ds-space-4);
 }
 
 .shell {
@@ -24,17 +26,26 @@ h1 {
 .nav {
   grid-area: nav;
   background: var(--ds-color-surface);
-  border-right: 1px solid var(--ds-color-border);
-  padding: 1rem;
+  border-right: var(--ds-border-width) solid var(--ds-color-border);
+  padding: var(--ds-space-4);
+}
+
+/* The brand and the light/dark toggle (design_system_dioxus::SchemeToggle). */
+.nav .brand-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  justify-content: space-between;
+  margin-bottom: var(--ds-space-4);
 }
 
 .nav .brand {
   display: block;
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-weight: var(--ds-weight-strong);
+  font-size: var(--ds-text-lg);
   color: var(--ds-color-text);
   text-decoration: none;
-  margin-bottom: 1rem;
 }
 
 .nav ul {
@@ -45,8 +56,8 @@ h1 {
 
 .nav li a {
   display: block;
-  padding: 0.4rem 0.6rem;
-  border-radius: 6px;
+  padding: var(--ds-space-2);
+  border-radius: var(--ds-radius-sm);
   color: var(--ds-color-text);
   text-decoration: none;
 }
@@ -62,17 +73,20 @@ h1 {
 
 .page {
   grid-area: page;
-  padding: 1.5rem;
+  padding: var(--ds-space-5);
   max-width: 60rem;
   min-width: 0;
 }
 
+/* The grid cell for the standard footer (design_system_dioxus::SiteFooter),
+ * which brings its own border, type and links. */
 .footer {
   grid-area: footer;
-  padding: 0.75rem 1.5rem;
-  border-top: 1px solid var(--ds-color-border);
-  color: var(--ds-color-text-muted);
-  font-size: 0.875rem;
+  padding: 0 var(--ds-space-5) var(--ds-space-3);
+}
+
+.footer .ds-site-footer {
+  margin-top: 0;
 }
 
 .muted {
@@ -80,34 +94,46 @@ h1 {
 }
 
 .error {
-  border: 1px solid var(--ds-color-danger);
-  border-radius: 6px;
-  padding: 0.75rem 1rem;
+  border: var(--ds-border-width) solid var(--ds-color-danger);
+  border-radius: var(--ds-radius-sm);
+  padding: var(--ds-space-3) var(--ds-space-4);
   color: var(--ds-color-danger);
 }
 
 .stats {
   list-style: none;
   padding: 0;
-  margin: 0 0 1rem;
+  margin: 0 0 var(--ds-space-4);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 .stats a,
 .stats .stat {
   display: block;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--ds-color-border);
-  border-radius: 8px;
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
   text-decoration: none;
   color: var(--ds-color-text);
 }
 
+/* The Acknowledge page's view switch: the pressed tile is the list shown. */
+.stats button.stat {
+  font: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.stats button.stat[aria-pressed="true"] {
+  border-color: var(--ds-color-text);
+  border-width: calc(2 * var(--ds-border-width));
+}
+
 .stats strong {
-  font-size: 1.4rem;
-  margin-right: 0.25rem;
+  font-size: var(--ds-text-lg);
+  margin-right: var(--ds-space-1);
 }
 
 .projects {
@@ -117,17 +143,17 @@ h1 {
 }
 
 .projects li {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--ds-color-border);
+  padding: var(--ds-space-3) 0;
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
 }
 
 .projects p {
-  margin: 0.25rem 0 0;
+  margin: var(--ds-space-1) 0 0;
 }
 
 .project-name {
-  font-weight: 600;
-  margin-right: 0.5rem;
+  font-weight: var(--ds-weight-strong);
+  margin-right: var(--ds-space-2);
 }
 
 .summary {
@@ -136,10 +162,10 @@ h1 {
 
 .badge {
   display: inline-block;
-  font-size: 0.75rem;
-  padding: 0.05rem 0.45rem;
-  border: 1px solid var(--ds-color-border);
-  border-radius: 999px;
+  font-size: var(--ds-text-sm);
+  padding: 0 var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-pill);
 }
 
 .badge.status-priority {
@@ -160,8 +186,8 @@ h1 {
 }
 
 .rows li {
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--ds-color-border);
+  padding: var(--ds-space-2) 0;
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
 }
 
 .row-text {
@@ -170,16 +196,16 @@ h1 {
 }
 
 .row-title {
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
   overflow-wrap: anywhere;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.2rem;
-  font-size: 0.85rem;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  margin-top: var(--ds-space-1);
+  font-size: var(--ds-text-sm);
   color: var(--ds-color-text-muted);
 }
 
@@ -188,8 +214,8 @@ h1 {
 }
 
 .unblocks {
-  margin: 0.2rem 0 0;
-  font-size: 0.9rem;
+  margin: var(--ds-space-1) 0 0;
+  font-size: var(--ds-text-sm);
 }
 
 .badge.kind-fix {
@@ -198,14 +224,14 @@ h1 {
 }
 
 .tag {
-  font-family: ui-monospace, monospace;
+  font-family: var(--ds-font-mono);
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin-bottom: var(--ds-space-2);
 }
 
 .filters select {
@@ -214,21 +240,21 @@ h1 {
 }
 
 .group h2 {
-  font-size: 1.15rem;
-  margin: 1.5rem 0 0.25rem;
+  font-size: var(--ds-text-lg);
+  margin: var(--ds-space-5) 0 var(--ds-space-1);
 }
 
 .count {
-  font-weight: 400;
-  font-size: 0.9rem;
+  font-weight: var(--ds-weight-body);
+  font-size: var(--ds-text-sm);
 }
 
 .download {
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
 }
 
 .doc-path {
-  font-size: 0.85rem;
+  font-size: var(--ds-text-sm);
   color: var(--ds-color-text-muted);
   overflow-wrap: anywhere;
 }
@@ -245,20 +271,20 @@ h1 {
 
 .doc th,
 .doc td {
-  border: 1px solid var(--ds-color-border);
-  padding: 0.3rem 0.5rem;
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  padding: var(--ds-space-1) var(--ds-space-2);
   vertical-align: top;
 }
 
 .doc pre {
   overflow-x: auto;
   background: var(--ds-color-surface);
-  padding: 0.75rem;
-  border-radius: 6px;
+  padding: var(--ds-space-3);
+  border-radius: var(--ds-radius-sm);
 }
 
 .doc code {
-  font-size: 0.9em;
+  font-size: var(--ds-text-sm);
 }
 
 /* Phone: one column, nav across the top. */
@@ -274,32 +300,32 @@ h1 {
 
   .nav {
     border-right: none;
-    border-bottom: 1px solid var(--ds-color-border);
-    padding: 0.75rem 1rem;
+    border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+    padding: var(--ds-space-3) var(--ds-space-4);
   }
 
-  .nav .brand {
-    margin-bottom: 0.5rem;
+  .nav .brand-row {
+    margin-bottom: var(--ds-space-2);
   }
 
   .nav ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: var(--ds-space-1);
   }
 
   .page {
-    padding: 1rem;
+    padding: var(--ds-space-4);
   }
 
   .footer {
-    padding: 0.75rem 1rem;
+    padding: 0 var(--ds-space-4) var(--ds-space-3);
   }
 }
 
 .group h3 {
-  font-size: 1rem;
-  margin: 1rem 0 0.25rem;
+  font-size: var(--ds-text-base);
+  margin: var(--ds-space-4) 0 var(--ds-space-1);
 }
 
 .inline-list {
@@ -308,15 +334,7 @@ h1 {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-
-.footer {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-2) var(--ds-space-5);
-  justify-content: space-between;
+  gap: var(--ds-space-2) var(--ds-space-4);
 }
 
 /* The reset in design_system/dist/base.css removes default margins; give
@@ -343,7 +361,7 @@ h1 {
 
 .rotation th,
 .rotation td {
-  border-bottom: 1px solid var(--ds-color-border);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
   padding: var(--ds-space-2) var(--ds-space-3);
   text-align: left;
 }
@@ -360,7 +378,7 @@ h1 {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--ds-color-border);
+  border: var(--ds-border-width) solid var(--ds-color-border);
   border-radius: var(--ds-radius-md);
   background: var(--ds-color-surface);
 }
@@ -382,7 +400,7 @@ h1 {
 }
 
 .scorecard th[scope="row"] {
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
 }
 
 .scorecard td:last-child {
@@ -390,8 +408,8 @@ h1 {
 }
 
 .scorecard-line {
-  margin: 0.4rem 0 0;
-  font-size: 0.9rem;
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-sm);
 }
 
 /* The Approve page (decision 0014): attention badges and the approve link. */
@@ -414,16 +432,16 @@ h1 {
 .badge.human-review {
   color: var(--ds-color-danger);
   border-color: var(--ds-color-danger);
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
 }
 
 .meta a.approve {
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
 }
 
 /* The Acknowledge page's per-row button sits in the meta line. */
 .meta button.ack {
-  font-size: 0.85rem;
+  font-size: var(--ds-text-sm);
 }
 
 /* The Money page: figures right-aligned in tabular digits, the net chart. */
@@ -435,7 +453,7 @@ h1 {
 
 .money tfoot th,
 .money tfoot td {
-  border-top: 2px solid var(--ds-color-border);
+  border-top: calc(2 * var(--ds-border-width)) solid var(--ds-color-border);
   border-bottom: none;
 }
 
@@ -463,7 +481,7 @@ h1 {
 
 .money-chart .tick {
   fill: var(--ds-color-text-muted);
-  font-size: 11px;
+  font-size: var(--ds-text-xs);
 }
 
 @media (max-width: 720px) {
@@ -495,34 +513,34 @@ h1 {
 }
 
 .reasons {
-  margin: 0.2rem 0 0;
-  padding-left: 1.2rem;
-  font-size: 0.9rem;
+  margin: var(--ds-space-1) 0 0;
+  padding-left: var(--ds-space-5);
+  font-size: var(--ds-text-sm);
 }
 
 .eval-name {
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
 }
 
 .run-status.run-fail,
 .run-status.run-error {
   color: var(--ds-color-danger);
-  font-weight: 600;
+  font-weight: var(--ds-weight-strong);
 }
 
 .history {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.2rem;
+  gap: var(--ds-space-1);
   align-items: center;
 }
 
 .run {
   display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
+  width: var(--ds-space-3);
+  height: var(--ds-space-3);
   border-radius: 50%;
-  border: 1px solid var(--ds-color-border);
+  border: var(--ds-border-width) solid var(--ds-color-border);
 }
 
 .run.run-pass {

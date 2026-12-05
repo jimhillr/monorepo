@@ -20,6 +20,10 @@
 //!    another forge (want the head, have main) in the same pack.
 //! 4. Read each answer with [`outcome`]: landed, missing objects, diverged
 //!    (stop everything) or failed (try again on the next run).
+//! 5. With `SHOW_MERGED` on, the push to the change's own forge also moves
+//!    its source branch to the landing commit, atomically with main
+//!    ([`branch_update`]), so the forge shows the pull request merged. If
+//!    that push is refused, main is pushed alone, as before.
 
 use crate::coord::{Lease, Report as LeaseReport};
 use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
@@ -221,6 +225,25 @@ pub fn update(old: &str, new: &str) -> Result<Update, WireError> {
     })
 }
 
+/// The update that moves the change's source branch on `forge` from the
+/// approved head to the landing commit `new`, sent in the same atomic push
+/// as main (`SHOW_MERGED`). The forge then finds the pull request's head on
+/// main and shows it merged, not closed. `None` when the lease names no
+/// branch there or the branch is main itself.
+#[must_use]
+pub fn branch_update(lease: &Lease, forge: &str, new: &str) -> Option<Update> {
+    let branch = lease.branches.get(forge)?;
+    let name = format!("refs/heads/{branch}");
+    if name == MAIN {
+        return None;
+    }
+    Some(Update {
+        old: parse_id(&lease.head_sha).ok()?,
+        new: parse_id(new).ok()?,
+        name,
+    })
+}
+
 /// What one forge did with a push.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -392,6 +415,7 @@ mod tests {
             message: "forge: a change (!1)\n\nApproved-by: Jim\n".into(),
             forges: vec!["github".into(), "gitlab".into()],
             forge_main: std::collections::BTreeMap::new(),
+            branches: std::collections::BTreeMap::new(),
             taken_at: 0,
             expires_at: 0,
         }
@@ -553,6 +577,41 @@ mod tests {
             .collect();
         out.extend_from_slice(crate::wire::FLUSH);
         parse_report(&out)
+    }
+
+    #[test]
+    fn the_branch_moves_from_the_approved_head_to_the_landing_commit() {
+        let mut l = lease();
+        let new = "2222222222222222222222222222222222222222";
+        assert_eq!(branch_update(&l, "github", new), None, "no branch named");
+        l.branches.insert("github".into(), "claude/fix-it".into());
+        let u = branch_update(&l, "github", new).unwrap();
+        assert_eq!(u.name, "refs/heads/claude/fix-it");
+        assert_eq!(hex(&u.old), l.head_sha);
+        assert_eq!(hex(&u.new), new);
+        assert_eq!(branch_update(&l, "gitlab", new), None, "other forge");
+        l.branches.insert("github".into(), "main".into());
+        assert_eq!(branch_update(&l, "github", new), None, "never main");
+    }
+
+    #[test]
+    fn main_taken_in_an_atomic_push_is_a_landing_even_if_the_branch_was_not() {
+        let new = "2222222222222222222222222222222222222222";
+        let u = update(MAIN_SHA, new).unwrap();
+        // An atomic forge refuses both; the glue then pushes main alone.
+        let both = report(&[
+            "unpack ok\n",
+            "ng refs/heads/main atomic push failure\n",
+            "ng refs/heads/claude/x stale info\n",
+        ]);
+        assert_ne!(outcome(&both, &u), Outcome::Landed);
+        // A forge that took main but not the branch still landed.
+        let main_only = report(&[
+            "unpack ok\n",
+            "ok refs/heads/main\n",
+            "ng refs/heads/claude/x stale info\n",
+        ]);
+        assert_eq!(outcome(&main_only, &u), Outcome::Landed);
     }
 
     #[test]

@@ -41,8 +41,8 @@ pub fn format_property(evaluation: &PropertyEvaluation) -> String {
     if let Some(home_type) = &details.home_type {
         lines.push(format!("Type:       {}", home_type));
     }
-    if let Some(price) = details.price {
-        lines.push(format!("Price:      {}", format_dollars(price)));
+    if let Some(price) = details.price_with_kind() {
+        lines.push(format!("Price:      {}", price.label()));
     }
     if let Some(beds) = details.bedrooms {
         lines.push(format!("Bedrooms:   {}", beds));
@@ -178,6 +178,8 @@ mod tests {
                     "matched_address": null,
                     "zpid": null,
                     "price": 900_000,
+                    "price_kind": "unstated",
+                    "sold_year": null,
                     "bedrooms": 3,
                     "bathrooms": 2.5,
                     "living_area": 1500,
@@ -228,6 +230,28 @@ mod tests {
         let details = make_property(Some(750_000), None, None, None);
         let output = format_property(&evaluate_property(&details, &HomePreferences::default()));
         assert!(output.contains("Price:      $750,000"), "{output}");
+    }
+
+    #[test]
+    fn test_format_property_price_says_its_kind() {
+        let raw = json!({ "price": 2_500, "homeStatus": "FOR_RENT" });
+        let details = parse_property_details(&raw, "1 Rental Rd").expect("found");
+        let output = format_property(&evaluate_property(&details, &HomePreferences::default()));
+        assert!(
+            output.contains("Price:      $2,500 (rent per month)"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn test_format_json_has_price_kind() {
+        let raw = json!({ "zestimate": 600_000, "homeStatus": "OFF_MARKET" });
+        let details = parse_property_details(&raw, "2 Quiet Ln").expect("found");
+        let output = format_json(&evaluate_property(&details, &HomePreferences::default()))
+            .expect("serializes");
+        let value: serde_json::Value = serde_json::from_str(&output).expect("valid JSON");
+        assert_eq!(value["details"]["price"], 600_000);
+        assert_eq!(value["details"]["price_kind"], "zestimate");
     }
 
     #[test]

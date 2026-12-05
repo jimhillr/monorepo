@@ -23,7 +23,19 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await expect(games.first()).toBeVisible();
     const count = await games.count();
     await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(count);
-    await expect(page.locator('.privacy')).toContainText('Do Not Track turns voting off');
+    // The note says what really happens to a fan's data (risk audit 2026-11-29, finding 2).
+    const privacy = page.locator('.privacy');
+    for (const fact of [
+      'jimhillr-telemetry.jim-hill-r.workers.dev',
+      'which ranking and page version you saw, with no id',
+      'IP address only to limit how fast events arrive and never stores it',
+      'kept about 90 days; only counts are published',
+      'Cloudflare Web Analytics',
+      'Do Not Track or Global Privacy Control turns votes and ranking views off',
+    ]) {
+      await expect(privacy).toContainText(fact);
+    }
+    await expect(privacy).not.toContainText("this site's own server");
   });
 
   test('a vote says thanks, takes an optional note and is remembered', { tag: '@smoke' }, async ({ page }) => {
@@ -49,7 +61,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ }).first()).toBeVisible();
   });
 
-  test('Do Not Track turns voting off', { tag: '@smoke' }, async ({ page }) => {
+  test('Do Not Track turns voting off and says so', { tag: '@smoke' }, async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' });
     });
@@ -58,5 +70,7 @@ test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
     await expect(page.locator('li.game').first()).toBeVisible();
     await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
+    // It says why, so a fan doesn't think voting is missing.
+    await expect(page.locator('.votes-off')).toContainText('Do Not Track or Global Privacy Control');
   });
 });

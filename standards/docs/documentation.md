@@ -86,10 +86,25 @@ If a recipe page is blank, ... Report a problem with the feedback button.
 
 ## Plans and decisions
 
-Plans and decision records are Markdown next to what they are about
-(AGENTS.md): repo-wide ones in `standards/docs/plans/` and
-`standards/docs/decisions/` ([decisions README](decisions/README.md)), a
-project's in `<project>/docs/plans/` and `<project>/docs/decisions/`.
+Plans and decision records are Markdown in the project they are about
+(AGENTS.md): `<project>/docs/plans/` and `<project>/docs/decisions/`,
+where `<project>` is a top-level project folder (one with a `mise.toml`),
+never a sub-crate's folder. When a plan is about a platform project such
+as `cost`, `evals` or `chores`, it goes in that project, even if every
+project uses it. Only plans no single project owns go in
+`standards/docs/plans/` ([decisions README](decisions/README.md) for
+decisions), and each one is listed in `standards/plans.toml` with why it
+is repo-wide. One file per plan, `YYYY-MM-<topic>.md`, dated the month it
+is started.
+
+`chores plans-check` (run by `mise run //:audit`) fails a plan outside a
+project's `docs/plans/` (DOC-013), and a plan in `standards/docs/plans/`
+that `standards/plans.toml` doesn't list, or a listed one that is gone
+(DOC-014). A plan is a Markdown file in a `plans` folder or one whose
+first heading starts `# Plan:`; test fixtures and athenaeum's third-party
+copies are not checked. To move one, `git mv` it and fix the links to it
+in the same PR; when a project that owns a repo-wide plan comes along, the
+plan moves there and leaves `standards/plans.toml`.
 
 Each new one has a `## Cost at scale` section: its cost as implemented across
 all current projects, and at 5x and 100x as many projects, with a row per

@@ -20,7 +20,13 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 [tasks.release]
 description = "Build the web app this project deploys, with its security headers"
 dir = "{{config_root}}/../webapp"
+# Each of the app's routes gets its own copy of the page, so it loads with
+# 200, and 404.html, the same page, makes Pages answer any other address
+# with a real 404 (WEB-106). The app itself then shows its wrong-page
+# screen. tests/config.rs checks the list matches the app's routes.
 run = [
   "mise run release",
   "cp \"{{config_root}}/_headers\" dist/public/_headers",
+  "for route in letter word capital congratulations; do cp dist/public/index.html dist/public/$route.html; done",
+  "cp dist/public/index.html dist/public/404.html",
 ]

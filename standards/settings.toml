@@ -3,6 +3,9 @@
 # days: the weekly human issues digest writes a due check as a human task,
 # issues/human/settings-check-<id>.md, and his answer is recorded in
 # settings-checks.jsonl.
+#
+# isolation-check: names only (standards/docs/project-isolation.md): this
+# file lists settings, so the isolation check does not count its names as use.
 # Format and process: "Human checks" in standards/docs/evals.md.
 #
 # Never put a secret's value here: only that it exists and what it is for.
@@ -31,7 +34,7 @@ every = "30d"
 id = "claude-scheduled-tasks"
 vendor = "Claude"
 where = "claude.ai > the Monorepo project > Scheduled tasks"
-expect = "PR triage (7:50, 12:50 and 17:50 New York), Credit window check (hourly), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
+expect = "PR triage (7:50, 12:50 and 17:50 New York), Weekly credit pacer (hourly), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
 why = "PRs stop merging and human tasks stop reaching Jim when a task is paused or failing."
 every = "30d"
 
@@ -116,6 +119,14 @@ where = "gitlab.com/jim.hill.r/monorepo > Settings > Repository > Mirroring repo
 expect = "GitLab has no push mirror to github.com, and GitHub has no deploy key gitlab-mirror (both removed 2026-12-05; standards/docs/runbooks/gitlab-to-github-deploy-mirror.md). The merge gate is the only writer of main on both forges."
 why = "A mirror left on after the gate's cutover force-pushed GitHub main on 2026-12-05 and stopped the gate; a stale key with write access to main must not outlive it."
 every = "90d"
+
+[[setting]]
+id = "github-sponsors-payouts"
+vendor = "GitHub"
+where = "github.com/sponsors/jimhillr/dashboard > Settings (payout account and tax form), and the public page github.com/sponsors/jimhillr"
+expect = "The sponsor page is published with one tier per product (Bear Down first) and no perks beyond a thank-you; payouts go to Jim's personal account through Stripe Connect until the project account from decision 0016 opens, and every payout so far is a `[[revenue]]` with `received_by = \"jim\"` in its product's docs/cost.toml."
+why = "Bear Down's footer links this page, and the financial ledger can only reconcile what Jim holds against what he is owed if every payout is booked (cost/docs/money.md, Money Jim holds)."
+every = "30d"
 
 # Cloudflare.
 
@@ -215,7 +226,7 @@ every = "90d"
 id = "rapidapi-free-plan"
 vendor = "RapidAPI"
 where = "rapidapi.com > My Apps > Billing"
-expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan."
+expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan. Tell an agent the plan's monthly request quota and whether it stops or bills past it, so it goes into standards/radar/limits.toml (free) and homer's lookup cap."
 why = "homer may use RapidAPI only on its free plan; it must never cost money (AGENTS.md)."
 every = "30d"
 
@@ -224,7 +235,7 @@ id = "squarespace-billing"
 vendor = "Squarespace"
 where = "account.squarespace.com > Billing"
 expect = "Squarespace bills only the domain renewals you already pay for (Jim, 2026-11-27: several domains), with no new domain, paid plan or add-on since the last check, and each renewal's date and price match what the cost framework records once it tracks them."
-why = "Squarespace is an approved vendor with no billing API, so only you can check it. Its domains are real money outside the free-tier rule, and bringing them into the cost framework (docs/cost.toml and the radar budget) is issues/cost-tracking-phase-4-domains-as-costs.md (plan: standards/docs/plans/2026-11-cost-tracking.md, Phase 4). See standards/docs/free-tiers.md#billing-checks."
+why = "Squarespace is an approved vendor with no billing API, so only you can check it. Its domains are real money outside the free-tier rule, and bringing them into the cost framework (docs/cost.toml and the radar budget) is issues/cost-tracking-phase-4-domains-as-costs.md (plan: cost/docs/plans/2026-11-cost-tracking.md, Phase 4). See standards/docs/free-tiers.md#billing-checks."
 every = "90d"
 
 # Read-only billing credentials for the weekly Billing check
@@ -409,4 +420,22 @@ vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
 expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
 why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
+every = "365d"
+
+# Backups and disaster recovery (reliability decision 0003).
+
+[[setting]]
+id = "account-recovery-codes"
+vendor = "GitHub"
+where = "Your password manager and the paper sheet, for GitHub, GitLab, Cloudflare, Auth0, PostHog, Squarespace, Claude and your email"
+expect = "Every account in standards/docs/runbooks/account-recovery-codes.md has 2FA on and saved, unused recovery codes or a second passkey."
+why = "Losing an account is the one disaster no backup undoes."
+every = "365d"
+
+[[setting]]
+id = "disaster-recovery-tabletop"
+vendor = "GitHub"
+where = "A thread with an agent, reading reliability/docs/runbooks/disaster-recovery.md"
+expect = "You and an agent walked through restoring after losing a forge account and the Cloudflare account within the last 365 days, and the agent's PR fixed every wrong step."
+why = "A restore plan that has never been read against today's setup is out of date when it is needed."
 every = "365d"

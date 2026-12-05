@@ -119,6 +119,14 @@ later phases and have no evals until they are built.
   acknowledges it (one at a time or all shown), and remembers that across
   reloads; "Flag for follow-up" opens GitHub's editor with a `fix` issue
   file for that PR in its project's `issues/`.
+- Second pass (Jim, 2026-12-05): "We should update pane to show all of the
+  PRs that are auto-approved so that I can review them as a second pass. I
+  don't want to stop merges but still need a process to review them." The
+  page opens on the merged PRs no person approved (every `Approved-by:`
+  trailer the gate wrote on `main` is a machine: the reviewer, an agent or
+  a bot), each with who approved it and the rule its review names, and
+  Today counts the ones left with a link to them. Pane only reads, so it
+  never holds up a merge.
 
 ## PANE-013: Project money adds up to the totals
 

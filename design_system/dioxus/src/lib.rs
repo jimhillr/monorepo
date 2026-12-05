@@ -20,8 +20,17 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 mod account;
+mod footer;
+mod scheme;
 pub use account::{
     ACCOUNT_HINT, AccountButton, AccountState, SIGN_IN_LABEL, SIGN_OUT_LABEL, SIGNED_IN_TITLE,
+};
+pub use footer::{FooterLink, OPERATOR, SiteFooter};
+pub use scheme::SchemeToggle;
+mod support;
+pub use support::{
+    FundingBanner, LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
+    SupportNote,
 };
 
 /// `dist/tokens.css`: every standard theme in every combination.
@@ -296,17 +305,31 @@ for (let i = 0; i < 40 && !window.dsTheme; i++) {
 return window.dsTheme ? window.dsTheme.get() : null;
 "#;
 
-/// The current choice, read from the page.
+/// The page's one current choice. Every `use_theme` shares it, so two
+/// controls (a masthead toggle and the `ThemePicker`, say) always agree.
+static CHOICE: GlobalSignal<Option<Choice>> = Signal::global(initial_choice);
+
+#[cfg(target_arch = "wasm32")]
+fn initial_choice() -> Option<Choice> {
+    Some(web::get())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn initial_choice() -> Option<Choice> {
+    None
+}
+
+/// The current choice, read from the page and shared by every caller.
 #[cfg(target_arch = "wasm32")]
 pub fn use_theme() -> Signal<Option<Choice>> {
-    use_signal(|| Some(web::get()))
+    CHOICE.signal()
 }
 
 /// The current choice, read from the page once the theme script has run.
-/// `None` until then.
+/// `None` until then. Shared by every caller.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn use_theme() -> Signal<Option<Choice>> {
-    let mut choice = use_signal(|| None::<Choice>);
+    let mut choice = CHOICE.signal();
     use_future(move || async move {
         let read = document::eval(READ_CHOICE).join::<Option<Choice>>().await;
         if let Ok(Some(c)) = read {

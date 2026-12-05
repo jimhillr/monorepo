@@ -4,6 +4,7 @@
 
 use std::time::{Duration, Instant};
 
+use chrono::{DateTime, Utc};
 use evals_model::{Kind, ResultStatus};
 
 /// The largest body read, so a wrong URL can't fill the runner's memory.
@@ -130,6 +131,8 @@ pub struct Expect {
     pub body_contains: Option<String>,
     pub asset_contains: Option<String>,
     pub max_ms: Option<u64>,
+    /// A JSON key, and how many hours old its times may be.
+    pub fresh: Option<(String, u64)>,
 }
 
 impl Expect {
@@ -146,6 +149,8 @@ impl Expect {
             body_contains,
             asset_contains,
             max_ms,
+            fresh_key,
+            max_age_hours,
         } = kind
         else {
             return Err(format!("not an http eval: {}", kind.name()));
@@ -170,6 +175,7 @@ impl Expect {
             body_contains: body_contains.clone(),
             asset_contains: asset_contains.clone(),
             max_ms: *max_ms,
+            fresh: fresh_key.clone().zip(*max_age_hours),
         })
     }
 
@@ -185,6 +191,11 @@ impl Expect {
 
     /// Checks one response: `Pass`, or `Fail` with every check that missed.
     pub fn judge(&self, response: &Response) -> (ResultStatus, String) {
+        self.judge_at(response, Utc::now())
+    }
+
+    /// [`Expect::judge`], with `now` for the `fresh_key` check.
+    pub fn judge_at(&self, response: &Response, now: DateTime<Utc>) -> (ResultStatus, String) {
         let mut misses = Vec::new();
         if response.status != self.status {
             misses.push(format!(
@@ -219,6 +230,11 @@ impl Expect {
                 "body ({} bytes) doesn't contain `{needle}`",
                 response.body.len()
             ));
+        }
+        if let Some((key, hours)) = &self.fresh
+            && let Err(miss) = fresh(&response.body, key, *hours, now)
+        {
+            misses.push(miss);
         }
         if let Some(max) = self.max_ms
             && response.elapsed_ms > max
@@ -515,6 +531,60 @@ fn normalize(origin: &str, path: &str) -> String {
     format!("{origin}/{}{query}", segments.join("/"))
 }
 
+/// Checks that every value of `key` in the JSON `body`, at any depth, is an
+/// RFC 3339 time at most `hours` before `now`. `Err` says what missed.
+fn fresh(body: &[u8], key: &str, hours: u64, now: DateTime<Utc>) -> Result<(), String> {
+    let json: serde_json::Value =
+        serde_json::from_slice(body).map_err(|e| format!("body is not JSON ({e})"))?;
+    let mut values = Vec::new();
+    collect(&json, key, &mut values);
+    if values.is_empty() {
+        return Err(format!("body has no `{key}`"));
+    }
+    let limit = chrono::Duration::hours(i64::try_from(hours).unwrap_or(i64::MAX / 3600));
+    let mut misses = Vec::new();
+    for value in values {
+        match value.as_str().map(DateTime::parse_from_rfc3339) {
+            Some(Ok(time)) => {
+                let age = now.signed_duration_since(time.with_timezone(&Utc));
+                if age > limit {
+                    misses.push(format!(
+                        "`{key}` {} is {} hours old (limit {hours})",
+                        value.as_str().unwrap_or_default(),
+                        age.num_hours()
+                    ));
+                }
+            }
+            _ => misses.push(format!("`{key}` {value} is not an RFC 3339 time")),
+        }
+    }
+    if misses.is_empty() {
+        Ok(())
+    } else {
+        Err(misses.join("; "))
+    }
+}
+
+/// Every value of `key` in `json`, at any depth.
+fn collect<'a>(json: &'a serde_json::Value, key: &str, found: &mut Vec<&'a serde_json::Value>) {
+    match json {
+        serde_json::Value::Object(map) => {
+            for (name, value) in map {
+                if name == key {
+                    found.push(value);
+                }
+                collect(value, key, found);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect(item, key, found);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {
     needle.is_empty() || haystack.windows(needle.len()).any(|w| w == needle)
 }
@@ -644,6 +714,55 @@ mod tests {
         response.headers.clear();
         let (_, note) = expect.judge(&response);
         assert!(note.contains("no `content-type` header"), "{note}");
+        Ok(())
+    }
+
+    /// A release as the GitHub API returns it, cut down.
+    const RELEASE: &str = r#"{"tag_name":"x-nightly","updated_at":"2026-12-04T19:50:02Z",
+"assets":[{"name":"x.zip","updated_at":"2026-12-04T19:49:40Z"},
+{"name":"x.apk","updated_at":"2026-12-01T10:00:00Z"}]}"#;
+
+    fn at(time: &str) -> Result<DateTime<Utc>, String> {
+        DateTime::parse_from_rfc3339(time)
+            .map(|t| t.with_timezone(&Utc))
+            .map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn fresh_key_checks_every_time_in_a_json_body() -> Result<(), String> {
+        let expect = Expect::from_kind(
+            &http("url = \"https://api/r\"\nfresh_key = \"updated_at\"\nmax_age_hours = 48"),
+            None,
+        )?;
+        let response = ok_page(RELEASE);
+        let (status, note) = expect.judge_at(&response, at("2026-12-02T12:00:00Z")?);
+        assert_eq!(status, ResultStatus::Pass, "{note}");
+
+        let (status, note) = expect.judge_at(&response, at("2026-12-05T12:00:00Z")?);
+        assert_eq!(status, ResultStatus::Fail);
+        assert_eq!(
+            note,
+            "GET https://api/r: `updated_at` 2026-12-01T10:00:00Z is 98 hours old (limit 48)"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn fresh_key_fails_without_json_or_the_key() -> Result<(), String> {
+        let expect = Expect::from_kind(
+            &http("url = \"https://api/r\"\nfresh_key = \"published\"\nmax_age_hours = 1"),
+            None,
+        )?;
+        let now = at("2026-12-05T12:00:00Z")?;
+        let (_, note) = expect.judge_at(&ok_page(RELEASE), now);
+        assert!(note.ends_with("body has no `published`"), "{note}");
+        let (_, note) = expect.judge_at(&ok_page("<html>"), now);
+        assert!(note.contains("body is not JSON"), "{note}");
+        let (_, note) = expect.judge_at(&ok_page(r#"{"published":"last night"}"#), now);
+        assert!(
+            note.ends_with("`published` \"last night\" is not an RFC 3339 time"),
+            "{note}"
+        );
         Ok(())
     }
 

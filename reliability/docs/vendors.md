@@ -96,7 +96,7 @@ The watcher must not fail with what it watches (REL-203). Today the watchdog is 
 
 ### 10. Paging
 
-Operate owns it, and its paging decision (0023) isn't in this repo yet. The row is here so the register is complete; operate fills in the seats.
+Operate owns it, and its paging choice is [operate decision 0002](../../operate/docs/decisions/0002-observability.md). The row is here so the register is complete; operate fills in the seats.
 
 ### 11. Secret storage and the broker
 

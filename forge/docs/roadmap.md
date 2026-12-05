@@ -129,3 +129,11 @@ jobs for a change on either forge and post results to both
 
 - Entire (agent-native forge from the former GitHub CEO, launched Oct 2026): a candidate fourth public host once its pricing and bot terms are clear.
 - Forgejo federation (ForgeFed), Radicle, Tangled: revisit yearly.
+
+## The merge gate
+
+The merge gate's own roadmap, six phases from "only the gate writes main"
+to a third forge and batching, is in
+[plans/2026-12-merge-gate-roadmap.md](plans/2026-12-merge-gate-roadmap.md),
+after a [review of other merge queues](research/2026-12-merge-queues-compared.md).
+It moves `Land safety` above from long term to its phase 4.

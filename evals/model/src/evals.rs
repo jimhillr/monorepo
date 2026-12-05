@@ -93,6 +93,15 @@ pub enum Kind {
         /// The slowest acceptable response, in milliseconds.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_ms: Option<u64>,
+        /// A key in a JSON body, such as `updated_at`: every value it has,
+        /// at any depth, must be an RFC 3339 time no older than
+        /// `max_age_hours`, and there must be at least one. It checks that
+        /// something published on a schedule is still being published.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fresh_key: Option<String>,
+        /// How old a `fresh_key` time may be, in hours.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_age_hours: Option<u64>,
     },
     /// A threshold on observability data over a window.
     Metric {
@@ -153,6 +162,8 @@ impl Kind {
                 "body_contains",
                 "asset_contains",
                 "max_ms",
+                "fresh_key",
+                "max_age_hours",
             ],
             "metric" => &["source", "metric", "min", "max", "window"],
             "fault" => &["fault", "grep"],
@@ -360,6 +371,8 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
             header,
             asset_contains,
             max_ms,
+            fresh_key,
+            max_age_hours,
             ..
         } => {
             match (url, path) {
@@ -397,6 +410,13 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
             }
             if asset_contains.as_deref() == Some("") {
                 problems.push("asset_contains must not be empty".into());
+            }
+            match (fresh_key.as_deref(), max_age_hours) {
+                (Some(""), _) => problems.push("fresh_key must not be empty".into()),
+                (Some(_), None) => problems.push("fresh_key needs max_age_hours".into()),
+                (None, Some(_)) => problems.push("max_age_hours needs fresh_key".into()),
+                (_, Some(0)) => problems.push("max_age_hours must be more than 0".into()),
+                _ => {}
             }
         }
         Kind::Metric {
@@ -730,6 +750,19 @@ body_contains = "Cookbook"
             ("path = \"/\"\nheader = \"text/html\"", "\"name: value\""),
             ("path = \"/\"\nmax_ms = 0", "max_ms must be more than 0"),
             ("path = \"/\"\nasset_contains = \"\"", "must not be empty"),
+            (
+                "path = \"/\"\nfresh_key = \"updated_at\"",
+                "needs max_age_hours",
+            ),
+            ("path = \"/\"\nmax_age_hours = 48", "needs fresh_key"),
+            (
+                "path = \"/\"\nfresh_key = \"\"\nmax_age_hours = 48",
+                "fresh_key must not be empty",
+            ),
+            (
+                "path = \"/\"\nfresh_key = \"t\"\nmax_age_hours = 0",
+                "max_age_hours must be more than 0",
+            ),
         ];
         for (fields, expected) in cases {
             let found = errors(&one_eval(&format!(

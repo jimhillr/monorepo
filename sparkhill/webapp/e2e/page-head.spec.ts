@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * Every page has its own title and description (WEB-101), one `h1`
+ * (WEB-204), and the practice page names its ✓ button and canvas
+ * (src/components/page_head.rs).
+ */
+
+const PAGES = [
+  { path: '/', title: 'Blue Eel · Learn to write by tracing' },
+  { path: '/letter', title: 'Letter practice · Blue Eel' },
+  { path: '/word', title: 'Word practice · Blue Eel' },
+  { path: '/capital', title: 'Capital practice · Blue Eel' },
+  { path: '/congratulations', title: 'Congratulations · Blue Eel' },
+  { path: '/no-such-page', title: 'Page not found · Blue Eel' },
+];
+
+test('each page has its own title, description and one heading @smoke @req:SPRK-007', async ({ page }) => {
+  const descriptions = new Set<string>();
+  for (const { path, title } of PAGES) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator('h1')).toHaveCount(1);
+    const description = page.locator('meta[name="description"]');
+    await expect(description).toHaveCount(1);
+    await expect
+      .poll(async () => ((await description.getAttribute('content')) ?? '').length, { message: path })
+      .toBeGreaterThanOrEqual(70);
+    const content = (await description.getAttribute('content')) ?? '';
+    expect(content.length, path).toBeLessThanOrEqual(160);
+    expect(descriptions.has(content), `${path} repeats a description`).toBe(false);
+    descriptions.add(content);
+  }
+});
+
+test('the practice page names its Done button and writing area @req:SPRK-007', async ({ page }) => {
+  await page.goto('/letter?practice=b');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: "I'm Ready to Try" }).click();
+  await expect(page.getByRole('button', { name: 'Done' })).toHaveText('✓');
+  await expect(page.getByLabel('Writing area')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Try b');
+});

@@ -14,8 +14,10 @@ project money in its own account, so every transaction in it belongs to the
 public financial ledger and the monthly statement can be checked against
 its balance without showing your personal spending. The EIN goes on the
 GitHub Sponsors W-9 and the account application in place of your SSN.
-Without it, Sponsors payouts (decision 0012 phase 2) land in your personal
-account and the history is mixed for good.
+Until it exists, Sponsors payouts (decision 0012 phase 2) land in your
+personal account (Jim, 2026-12-05); the ledger books them as held by you
+([Money Jim holds](../../../cost/docs/money.md#money-jim-holds)), and
+this account is where they move once it opens.
 
 ## Why a person
 
@@ -62,8 +64,9 @@ a chat or a note in the repo. The ledger refers to the account only as
 - An agent adds the `project-bank-account` settings check to
   `standards/settings.toml` (payout destination still this account, no
   overdraft or card added) and deletes the issue file.
-- When you set up GitHub Sponsors (0012 phase 2), its payout account is
-  this one and the W-9 uses the EIN.
+- Switch the GitHub Sponsors payout account and W-9 to this account and
+  the EIN, and tell the thread so an agent books the `[[offset]]` and
+  `[[deposit]]` that settle what you held.
 
 ## Undo or rotate
 

@@ -2,7 +2,7 @@
 
 How a project writes down its product requirements and the evals that check
 them. The why and the full design are in the
-[eval engine plan](./plans/2026-11-eval-engine.md) and
+[eval engine plan](../../evals/docs/plans/2026-11-eval-engine.md) and
 [decision 0003](./decisions/0003-eval-engine.md). This page is the
 convention: the two file formats every project uses and the rules
 `evals check` enforces.
@@ -44,7 +44,7 @@ their eval coverage."
   checks what the response says (`body_contains`), not only that it
   answered: a single-page app answers every path.
 
-The phases in the [plan](./plans/2026-11-eval-engine.md) are the order the
+The phases in the [plan](../../evals/docs/plans/2026-11-eval-engine.md) are the order the
 engine's *capabilities* arrive (metrics, chaos, ratings, in-app feedback,
 judge); the improvement loop above runs all the time, from today.
 
@@ -158,7 +158,7 @@ Each kind adds its own fields. The engine doesn't run `cargo`, `playwright`,
 | `playwright` | Playwright JSON reporter results | `grep` (optional, defaults to `@req:<ID>`) | `@req:COOK-001` in the test title, alongside tags such as `@smoke` |
 | `trycmd` | CLI transcript tests, from the `Testing <case> ... ok` lines trycmd prints inside the saved `cargo test` output | `glob` (optional, defaults to `tests/cmd/<ID>-*.toml`; `*` matches within one path segment) | Case file named `tests/cmd/COOK-001-<what>.toml` |
 | `script` | A Bevy scripted run | `script`, `check` | A named check in the script file |
-| `http` | One request | `url` (or `path`, joined to `DEPLOY_URL`), `method` (default `GET`; a `HEAD` reply's body is never read, so pair it with `status` or `header`, not `body_contains`), `status` (default 200), optional `header` (`"name: value"`: the value contains it, ignoring case), `body_contains`, `asset_contains` (see [Checking a live page](#checking-a-live-page)) and `max_ms` (the slowest acceptable response, body included) | Declared inline |
+| `http` | One request | `url` (or `path`, joined to `DEPLOY_URL`), `method` (default `GET`; a `HEAD` reply's body is never read, so pair it with `status` or `header`, not `body_contains`), `status` (default 200), optional `header` (`"name: value"`: the value contains it, ignoring case), `body_contains`, `asset_contains` (see [Checking a live page](#checking-a-live-page)) `max_ms` (the slowest acceptable response, body included), and `fresh_key` with `max_age_hours` (every value of that key in a JSON body, at any depth, is an RFC 3339 time no older than that, such as a nightly release's `updated_at`) | Declared inline |
 | `metric` | A query against observability data | `source` (`web-analytics`, `analytics-engine`, `posthog`, `github`), `metric`, `min` and/or `max`, `window` (`1h`, `7d`, ...) | Declared inline |
 | `fault` | A Playwright test run with a fault injected | `fault` (a name from the plan's fault catalogue), `grep` | `@req:<ID>` in the test title |
 | `judge` | An agent grades the live product | `rubric`: what passes and what fails, in plain words | Declared inline |
@@ -351,7 +351,7 @@ can read: Claude connectors and scheduled tasks, repo secrets, Auth0
 applications, Cloudflare token scopes, free-plan billing. They break
 silently (an expired connector sign-in, a token missing a scope, a dropped
 callback URL), so Jim checks each one on a schedule. The design is in the
-plan's [Human checks](./plans/2026-11-eval-engine.md#human-checks-settings-made-by-hand)
+plan's [Human checks](../../evals/docs/plans/2026-11-eval-engine.md#human-checks-settings-made-by-hand)
 section.
 
 ### The manifest
@@ -466,8 +466,8 @@ run creates the branch.
 Each requirement gets one verdict (met, at risk, not met, unknown) computed
 by the `evals/model` crate, with thresholds in `evals/verdicts.toml`. The
 rules are in the plan's
-[Results](./plans/2026-11-eval-engine.md#results) and
-[Verdicts](./plans/2026-11-eval-engine.md#verdicts) sections, plus the
+[Results](../../evals/docs/plans/2026-11-eval-engine.md#results) and
+[Verdicts](../../evals/docs/plans/2026-11-eval-engine.md#verdicts) sections, plus the
 human-check rules above. `verdicts.json` lists each project's requirements
 with their verdict and reasons, how many active `must` requirements it
 has and how many have a stored result from a production stage (an eval

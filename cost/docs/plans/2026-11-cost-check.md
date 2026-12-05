@@ -1,5 +1,6 @@
 # Plan: a cost check on every PR
 
+<<<<<<<< HEAD:cost/docs/plans/2026-11-cost-check.md
 Started 2026-11-26 from Jim's request:
 
 > Can we create a ci/left hook action for cost analysis? Not sure how we can
@@ -352,3 +353,7 @@ Jim, 2026-11-26: "Yes to all, use default guesses."
   record does that maths when it is needed.
 - Costing Claude Code per PR. It is a flat $25 budget; pane splits it by
   merged PRs.
+========
+Moved to [cost/docs/plans/2026-11-cost-check.md](../../../cost/docs/plans/2026-11-cost-check.md): the `cost` project owns it
+(see "Docs live in their domains" in the root `AGENTS.md`).
+>>>>>>>> origin/main:cost/docs/plans/2026-11-cost-check.md

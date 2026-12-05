@@ -19,3 +19,5 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0009](0009-cloudflare-pages-nightly-cd.md) | Cloudflare Pages through the repo's deploy, rebuilt nightly | Accepted |
 | [0010](0010-custom-domain.md) | Custom domain for the site | Superseded by repo decision 0031 |
 | [0011](0011-any-team.md) | Any team's guide, picked on the same site | Accepted |
+| [0012](0012-team-colours.md) | Each team's own colours, as variants of the Bears theme | Accepted |
+| [0013](0013-uncertain-team-strength.md) | Team strength is uncertain inside a simulated season | Accepted |

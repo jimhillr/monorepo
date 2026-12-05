@@ -246,7 +246,9 @@ pub struct Update {
 ///
 /// The first line carries the capabilities: `report-status`, so the forge
 /// says what happened to each ref, `delete-refs` when a ref is deleted, and
-/// the agent. No side band, so the report comes back as plain pkt-lines.
+/// `atomic` when there is more than one update, so the forge takes all of
+/// them or none, and the agent. No side band, so the report comes back as
+/// plain pkt-lines.
 /// The pack is left out when every update is a delete, as git does.
 ///
 /// # Errors
@@ -272,6 +274,9 @@ pub fn push_request(
             line.extend_from_slice(b"report-status");
             if deletes {
                 line.extend_from_slice(b" delete-refs");
+            }
+            if updates.len() > 1 {
+                line.extend_from_slice(b" atomic");
             }
             line.extend_from_slice(b" agent=");
             line.extend_from_slice(agent.as_bytes());
@@ -613,6 +618,7 @@ mod tests {
         };
         let body = push_request(&[del], &[], "a").unwrap();
         assert!(body.ends_with(b"delete-refs agent=a\n0000"));
+        assert!(!String::from_utf8_lossy(&body).contains("atomic"));
     }
 
     #[test]
@@ -625,6 +631,7 @@ mod tests {
         .unwrap();
         let text = String::from_utf8_lossy(&body);
         assert_eq!(text.matches("report-status").count(), 1);
+        assert_eq!(text.matches(" atomic").count(), 1, "two refs: all or none");
         assert!(text.contains(" refs/heads/b\n0000PACK"));
     }
 
