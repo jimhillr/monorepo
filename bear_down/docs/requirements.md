@@ -154,4 +154,8 @@ net is, including when the net is close to zero.
   outlet for each game. The total is the true minimum over the listed
   offers, every price and hand-entered broadcast shows its source and the
   date it was checked, and the page asks for nothing beyond those two
-  choices: never an address, ZIP code or location.
+  choices: never an address, ZIP code or location. The estimate also
+  shows the expected extra cost of games the league may flex to another
+  outlet, from a model fitted on past seasons' flexes, and names each
+  game with a real chance of moving to an outlet the plan lacks (Jim,
+  2026-12-05).
