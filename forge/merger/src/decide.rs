@@ -99,7 +99,11 @@ const UNAPPROVED: &str = "unapproved this merge request";
 pub fn is_machine(login: &str) -> bool {
     matches!(
         login,
-        "jimhillr-agt" | "jimhillr-agt-app" | "jimhillr-reviewer" | "jimhillr-gate"
+        "jimhillr-agt"
+            | "jimhillr-agt-app"
+            | "jimhillr-reviewer"
+            | "jimhillr-reviewer-app"
+            | "jimhillr-gate"
     ) || login.ends_with("[bot]")
         || login.starts_with("project_")
         || login.starts_with("group_")

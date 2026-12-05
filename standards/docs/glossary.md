@@ -14,6 +14,18 @@ Add a term when Jim gives a word a specific meaning, or when two docs use a
 word in different senses. Keep entries short and link the source; the
 source holds the full rule. Terms are in alphabetical order.
 
+## Agent actor
+
+- **Means:** a standing agent role with one lens (a product, a domain,
+  the planes or a kind), listed in `standards/actors.toml`, that keeps
+  auditing the projects in its scope and files what would improve them.
+  Each run is a fresh thread; its reports are its memory.
+- **Not:** a standing thread or session, a reviewer role
+  (`<domain>-reviewer` approves changes; an actor only files issues), or
+  a machine identity such as `jimhillr-agt`.
+- **Source:** Jim, 2026-11-29; [actors.md](actors.md),
+  [decision 0036](decisions/0036-audits-for-spare-credits.md).
+
 ## App
 
 - **Means:** a UI: something a person opens and uses, such as the Blue Eel
@@ -56,6 +68,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [pull-requests.md](pull-requests.md) ("Pull request
   descriptions"). The `threat-risk-*` tags are being renamed
   `risk-changed` and `risk-unchanged` (see **Threat**).
+
+## Audit
+
+- **Means:** a deep, read-only review from the catalog in
+  [audits.md](audits.md), run by an agent actor, that leaves issue files and a report in the
+  audit inbox, landed by one harvest MR a day. It uses credits the forge
+  write budgets leave idle.
+- **Not:** `mise run //:audit`, the standards check every commit runs;
+  nor a code review or deep project review, which keep their own skills
+  and MRs.
+- **Source:** Jim, 2026-11-29;
+  [decision 0036](decisions/0036-audits-for-spare-credits.md).
 
 ## Build, deploy, operate
 
@@ -140,6 +164,9 @@ source holds the full rule. Terms are in alphabetical order.
   docs live in its own folder. Review domains (decision 0019) and the
   "domains of concern" a product passes a promotion gate in are this same
   sense.
+- **List:** every domain, its owner and whether pane shows a scorecard
+  for it are in [jimhillr/docs/concepts.md](../../jimhillr/docs/concepts.md),
+  generated from the `Domain` enum (jimhillr decision 0001).
 - **Not:** a DNS name. Always write **DNS domain** (or hostname) for
   something like `jimhillr.com`, as in "a promoted product gets its own
   DNS domain". Not a plane or a kind either: the deploy domain is a
@@ -229,6 +256,18 @@ source holds the full rule. Terms are in alphabetical order.
   check"), [forge decision 0001](../../forge/docs/decisions/0001-provider-agnostic-processes.md),
   [product-lifecycle.md](product-lifecycle.md),
   [pull-requests.md](pull-requests.md).
+
+## GenAI (domain)
+
+- **Means:** the dev-plane domain that owns multi-vendor AI coding agent
+  orchestration, thread count and concurrency rules, usage ceilings,
+  vendor adapters (Claude, Gemini/Antigravity and future vendors) and
+  agent skills.
+- **Not:** one agent vendor (Claude or Gemini alone), a product-plane
+  feature, or the merge gate's forge write budgets (which `forge` owns,
+  though `genai` obeys them).
+- **Source:** Jim, 2026-12-02; [genai/AGENTS.md](../../genai/AGENTS.md),
+  [genai/docs/orchestration.md](../../genai/docs/orchestration.md).
 
 ## Human review
 
@@ -492,6 +531,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** the approved vendor list alone; a vendor outside it needs Jim's
   sign-off in a decision record.
 - **Source:** [tech-radar.md](tech-radar.md).
+
+## Technology
+
+- **Means:** the fourth facet, beside plane, kind and domain: what a project
+  (or a part of one) is built on and where it runs. Its values are the
+  tech radar blips, all of them, detected from the project's files into a
+  generated `docs/technology.json`. Domain rules say which technologies
+  they apply to, which makes a domain by technology matrix.
+- **Not:** a domain (a Worker's security is still the risk domain's call),
+  a reviewer role, a "tier" or a "platform".
+- **Source:** Jim, 2026-11-29; [decision 0037](decisions/0037-technology-facet.md).
 
 ## Threat
 

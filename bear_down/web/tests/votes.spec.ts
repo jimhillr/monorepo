@@ -15,8 +15,8 @@ async function stubTelemetry(page: Page): Promise<unknown[]> {
   return events;
 }
 
-test.describe('Verdict votes', () => {
-  test('@smoke every game asks whether its verdict looks right', async ({ page }) => {
+test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
+  test('every game asks whether its verdict looks right', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/?arm=a');
     const games = page.locator('li.game');
@@ -26,7 +26,7 @@ test.describe('Verdict votes', () => {
     await expect(page.locator('.privacy')).toContainText('Do Not Track turns voting off');
   });
 
-  test('@smoke a vote says thanks, takes an optional note and is remembered', async ({ page }) => {
+  test('a vote says thanks, takes an optional note and is remembered', { tag: '@smoke' }, async ({ page }) => {
     const events = await stubTelemetry(page);
     await page.goto('/?arm=a');
     const game = page.locator('li.game').first();
@@ -49,7 +49,7 @@ test.describe('Verdict votes', () => {
     await expect(page.getByRole('group', { name: 'Does this verdict look right?' }).first()).toBeVisible();
   });
 
-  test('Do Not Track turns voting off', async ({ page }) => {
+  test('Do Not Track turns voting off', { tag: '@smoke' }, async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' });
     });

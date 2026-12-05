@@ -1,0 +1,58 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Page head metadata (WEB-101, WEB-102, WEB-108) and WCAG 2 A/AA
+ * accessibility checks for the bear_down page.
+ */
+async function stubTelemetry(page: Page): Promise<void> {
+  await page.route('**/jimhillr-telemetry.*/event', (route) =>
+    route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+  );
+}
+
+test.describe('Page head and accessibility', () => {
+  test('sets lang, title, description and Open Graph tags', { tag: '@smoke' }, async ({ page }) => {
+    await stubTelemetry(page);
+    await page.goto('/');
+    await expect(page.locator('li.game').first()).toBeVisible();
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page).toHaveTitle('Bear Down: which NFL games to root for this week');
+
+    const title = await page.title();
+    expect(title.length).toBeLessThanOrEqual(60);
+
+    const description = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(description).toBeTruthy();
+    expect(description!.length).toBeGreaterThanOrEqual(70);
+    expect(description!.length).toBeLessThanOrEqual(160);
+
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      'content',
+      /width=device-width/,
+    );
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+      'content',
+      description!,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      'https://jimhillr-bear-down.pages.dev/',
+    );
+  });
+
+  test('home page has no WCAG 2 A/AA accessibility violations', { tag: '@smoke' }, async ({ page }) => {
+    await stubTelemetry(page);
+    await page.goto('/?arm=a');
+    await expect(page.locator('li.game').first()).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+
+    expect(results.violations).toEqual([]);
+  });
+});

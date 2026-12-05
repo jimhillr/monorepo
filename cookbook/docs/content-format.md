@@ -94,6 +94,13 @@ An unknown status fails the build
 never hides a recipe from the count. Outside `content/`, a file without a
 `Status:` line is read as `draft`.
 
+Recipe titles in `content/` are also ratcheted toward zero duplicates for
+COOK-007 (`test_duplicate_recipe_titles_do_not_increase` in
+[`data_md/tests/integration_test.rs`](../data_md/tests/integration_test.rs)):
+adding a duplicate title fails CI, and replacing duplicate placeholder
+recipes requires lowering `DUPLICATE_TITLE_BASELINE` so the count strictly
+shrinks to zero.
+
 ## Plan files
 
 A plan lives in `content/week-<n>.md` and puts seven recipes on the days of
@@ -105,19 +112,31 @@ ISO week `<n>`, Monday to Sunday.
 Meal plan for ISO 8601 week 1.
 
 Week: 1
+Theme: Cozy winter weeknights
 Recipe UUIDs: <monday>, <tuesday>, <wednesday>, <thursday>, <friday>, <saturday>, <sunday>
+
+## Staples
+
+- Olive oil
+- Kosher salt
+- Black pepper
+- Garlic
 ```
 
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `Recipe UUIDs:` | yes | Exactly seven recipe UUIDs, comma-separated, Monday first. |
-| `Week:` | no | The ISO week, which the file name already gives. |
+| Field / Section | Required | Format | Meaning |
+| --- | --- | --- | --- |
+| `Recipe UUIDs:` | yes | comma-separated UUIDs | Exactly seven recipe UUIDs, Monday first. |
+| `Theme:` | yes in `content/` | text | Free-text weekly theme (season, cuisine, or cooking focus), shown at the top of the plan page. |
+| `Week:` | no | a whole number | The ISO week, which the file name already gives. |
+| `## Staples` | yes in `content/` | `- ` list | Kitchen staples the week's recipes assume are already on hand, shown above the shopping list. |
+
+Every plan file in `content/` states a `Theme:` and a `## Staples` list
+(`test_every_plan_file_has_a_theme` in `data_md`). All 53 plans started with
+placeholder themes and staples until curated.
 
 The `Year:` and `Days:` lines and the `## Recipe Days` list in today's plan
 files are left from the day-numbered layout and aren't read. The plan's
-dates are always the current year's ISO week. The weekly theme and staples
-(COOK-008) will be added as `Theme:` and `## Staples` by the
-[next issue](../issues/plan-themes-and-staples.md).
+dates are always the current year's ISO week.
 
 ## Other files
 

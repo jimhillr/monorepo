@@ -30,6 +30,8 @@ Make the Apps one at a time, each only once a thread says its holder Worker is d
 
 ## App 1: jimhillr-agt
 
+Made 2026-11-29 as `jimhillr-agt-app`, because the suspended `jimhillr-agt` user still holds the name. If you remake it, use that name too.
+
 1. Open [this link](https://github.com/settings/apps/new?name=jimhillr-agt&description=jimhillr+agents%3A+push+claude%2F%2A+branches+and+open+PRs+%28forge+decision+0005%29&url=https%3A%2F%2Fgithub.com%2Fjimhillr%2Fmonorepo&public=false&webhook_active=false&contents=write&pull_requests=write&issues=write&checks=read&statuses=read&actions=read). It fills in the name, the description, "no webhook" and the permissions (Contents, Pull requests and Issues write; Checks, Commit statuses and Actions read). Check that "Only on this account" is selected, then tap **Create GitHub App**.
 2. On the App's page, note the **App ID** near the top. Under **Private keys**, tap **Generate a private key**. Your browser downloads a `.pem` file.
 3. Tap **Install App > jimhillr > Only select repositories > jimhillr/monorepo > Install**.
@@ -52,7 +54,26 @@ Make the Apps one at a time, each only once a thread says its holder Worker is d
 
 ## App 3: jimhillr-reviewer
 
-When a thread says the reviewer Worker is deployed, open [this link](https://github.com/settings/apps/new?name=jimhillr-reviewer&description=jimhillr+reviewer%3A+approves+only+what+its+written+rules+allow+%28forge+decision+0005%29&url=https%3A%2F%2Fgithub.com%2Fjimhillr%2Fmonorepo&public=false&webhook_active=false&pull_requests=write&contents=read&checks=read&statuses=read) and follow App 1's steps 2, 3 and 6. Put the key in the reviewer Worker's `GITHUB_APP_KEY` secret.
+Created as **`jimhillr-reviewer-app`** (App ID **`6036432`**, configured as `GITHUB_APP_ID = "6036432"` in [`forge/reviewer/wrangler.toml`](../../reviewer/wrangler.toml)) and held by the **`jimhillr-forge-reviewer`** Cloudflare Worker (`forge/reviewer`, [forge decision 0008](../decisions/0008-reviewer-runner-and-private-github.md) Option A, 0 new Cron Triggers).
+
+Once `jimhillr-forge-reviewer` is deployed (verify `https://jimhillr-forge-reviewer.jim-hill-r.workers.dev/version.json` matches `main`):
+
+1. Make a random webhook secret in your password manager (40+ characters), named "jimhillr reviewer webhook secret".
+2. On the **`jimhillr-reviewer-app`** GitHub App settings page (**General > Webhook**):
+   - Check **Active**.
+   - Set **Webhook URL** to `https://jimhillr-forge-reviewer.jim-hill-r.workers.dev/v1/webhooks/github`.
+   - Paste the webhook secret into **Webhook secret**.
+   - Under **Permissions & events > Subscribe to events**, enable **Pull request** (`pull_request`), **Check suite** (`check_suite`), and **Check run** (`check_run`).
+   - Confirm permissions are Pull requests (Read & write), Contents (Read-only), Checks (Read-only), Commit statuses (Read-only), and Metadata (Read-only), installed on `jimhillr/monorepo` only, then save.
+3. Under **Private keys**, generate a private key (`.pem` download) if one is not already stored.
+4. Cloudflare dashboard > **Workers & Pages > jimhillr-forge-reviewer > Settings > Variables and Secrets**: add two secrets (each of type **Secret**), then **Deploy**:
+   - `GITHUB_APP_KEY`: the `.pem` private key text.
+   - `GITHUB_WEBHOOK_SECRET`: the webhook secret from step 1.
+   - *(Optional)* `SWEEP_SECRET`: a separate bearer secret for `POST /v1/sweep` fallback sweeps; when unset, `POST /v1/sweep` accepts `GITHUB_WEBHOOK_SECRET`.
+5. Delete the `.pem` file from your downloads and empty the trash.
+6. Verify a clean dry run (`DRY_RUN = "1"` is the initial default in `forge/reviewer/wrangler.toml`; Cloudflare Worker logs show `DRY_RUN would approve ...` or `skip (...)` without posting approvals). Once verified, flip `DRY_RUN` to `"0"` in a one-line PR to enable live approvals.
+
+If you ever need to recreate App 3 from scratch, use [this link](https://github.com/settings/apps/new?name=jimhillr-reviewer-app&description=jimhillr+reviewer%3A+approves+only+what+its+written+rules+allow+%28forge+decision+0008%29&url=https%3A%2F%2Fgithub.com%2Fjimhillr%2Fmonorepo&public=false&webhook_active=true&webhook_url=https%3A%2F%2Fjimhillr-forge-reviewer.jim-hill-r.workers.dev%2Fv1%2Fwebhooks%2Fgithub&pull_requests=write&contents=read&checks=read&statuses=read&events[]=pull_request&events[]=check_suite&events[]=check_run).
 
 After the gate App, the thread opens the ruleset MR (main requires `jimhillr/gate` from the gate App, and approvals are counted by the gate). Approve it as a credential change.
 
