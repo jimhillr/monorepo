@@ -162,6 +162,14 @@ kind = "cargo"
 filter = "each_game_says_whether_its_chance_comes_from_the_line"
 
 [[eval]]
+id = "betting-line-beats-elo"
+requirement = "BEAR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_line_beats_elo_on_the_same_games"
+description = "On every 2005 to 2025 game the betting line scores better than Elo, so using it first is the best available odds."
+
+[[eval]]
 id = "guide-page-odds-source"
 requirement = "BEAR-007"
 stages = ["ci", "cd"]
