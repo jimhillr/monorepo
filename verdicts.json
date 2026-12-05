@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T22:09:41.305067146Z",
+  "generated_at": "2026-12-05T22:20:04.156833262Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
@@ -308,7 +308,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed 5 of its last 7 cd runs",
+            "home-page-live failed 4 of its last 7 cd runs",
             "setting auth0-cahokia-app has never been checked"
           ]
         },
