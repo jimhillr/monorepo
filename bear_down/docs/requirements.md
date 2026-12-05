@@ -159,3 +159,16 @@ net is, including when the net is close to zero.
   outlet, from a model fitted on past seasons' flexes, and names each
   game with a real chance of moving to an outlet the plan lacks (Jim,
   2026-12-05).
+
+## BEAR-014: A fan can look back at past weeks
+
+- Priority: should
+- Why: a fan wants to check what the page said about a week that's been
+  played, and how the picks look with today's model
+  ([archive plan](plans/2026-11-archive.md)).
+- Accept: the Bears' guide offers **Past weeks**, listing every played
+  regular-season week of the current season, newest first. Picking one
+  shows that week's guide, rebuilt from the results known before it,
+  with a note that says so and a way back to this week; a past week sends
+  no votes or telemetry. The deployed site serves `/archive/index.json`
+  naming those weeks and a guide file for each.
