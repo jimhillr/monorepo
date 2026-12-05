@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T20:16:53.524457619Z",
+  "generated_at": "2026-12-05T20:17:09.614650421Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.9,
+    "percent": 10.2,
     "musts_percent": 25.9,
     "judged_percent": 11.0,
     "warn_below": 80.0,
@@ -269,7 +269,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no production-stage results yet"
+            "no evals"
           ]
         }
       ]
@@ -308,7 +308,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-05 19:12:00.003582017 UTC"
+            "home-page-live failed in cd at 2026-12-05 20:08:20.390563151 UTC"
           ]
         },
         {
@@ -380,8 +380,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 2,
-        "percent": 22.2,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -451,10 +451,7 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "nightly-downloads-are-fresh has no cd results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "CHAOS-009",
@@ -1075,58 +1072,54 @@
           "requirement": "SPRK-001",
           "title": "A learner can start practising straight away",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "first-session-judged has no judge results yet",
-            "home-page-live failed 2 of its last 7 cd runs"
+            "home-page-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
           "requirement": "SPRK-002",
           "title": "Every letter is shown being written before the learner tries it",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "app-loads-live failed 2 of its last 7 cd runs",
-            "demonstrations-judged has no judge results yet"
+            "app-loads-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
           "requirement": "SPRK-003",
           "title": "A tracing is checked fairly",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "tracing-judged has no judge results yet",
-            "tracing-page-live failed 2 of its last 7 cd runs"
+            "tracing-page-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "capital-level-live failed 2 of its last 7 cd runs"
+            "capital-level-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "home-page-live-for-progress failed 2 of its last 7 cd runs",
-            "progress-judged has no judge results yet"
+            "home-page-live-for-progress failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
+            "connects-only-to-itself-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
@@ -1135,9 +1128,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed 2 of its last 7 cd runs",
-            "manifest-live failed 2 of its last 7 cd runs",
-            "no-zoom-live failed 2 of its last 7 cd runs"
+            "home-screen-icon-live failed in cd at 2026-12-05 20:08:24.435382516 UTC",
+            "manifest-live failed in cd at 2026-12-05 20:08:24.435382516 UTC",
+            "no-zoom-live failed in cd at 2026-12-05 20:08:24.435382516 UTC"
           ]
         },
         {
