@@ -26,7 +26,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Performance](../../performance/README.md) - The performance domain's rules (PERF IDs): Worker load evals on a local Worker, production metrics, timed flows, Worker size and queries
 - [Pull Requests](./pull-requests.md) - How every PR is driven to merge or close
 - [Repo health](./repo-health.md) - The README's health badges, and how PR triage checks them and fixes what is red
-- [Scheduled tasks](./scheduled-tasks/) - The exact prompts of the Claude scheduled tasks, such as [PR triage](./scheduled-tasks/pr-triage.md) and the hourly [credit window check](./scheduled-tasks/credit-window.md)
+- [Scheduled tasks](./scheduled-tasks/) - The exact prompts of the Claude scheduled tasks, such as [PR triage](./scheduled-tasks/pr-triage.md) and the hourly [weekly credit pacer](./scheduled-tasks/weekly-credit-pacer.md)
 - [Resources](./resources.md) - Every live resource is claimed, and a renamed or removed one is retired and deleted safely
 - [Rust](./rust.md) - Rust coding standards
 - [Security](./security.md) - Security rules and the checks that enforce them (secret scanning, ignored secret files, Dependabot coverage)
