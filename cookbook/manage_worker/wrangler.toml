@@ -1,0 +1,32 @@
+# The cookbook management app's Worker (README.md). Free plan only: no
+# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+
+name = "jimhillr-cookbook-manage"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "worker-build --release"
+
+# The Dioxus build, made by `mise run release` in ../manage. Static asset
+# requests are free and unlimited; only /api/* runs the Worker and counts
+# against the free plan's 100,000 requests a day.
+[assets]
+directory = "../manage/dist/public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Public values, not secrets: the Auth0 tenant (as it writes `iss`, with
+# the trailing slash) and the API the curators' tokens must be for. They
+# match AUTH0_DOMAIN and AUDIENCE in ../manage/src/main.rs.
+[vars]
+AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
+AUTH0_AUDIENCE = "https://jimhillr-cookbook-manage.pages.dev/api"
+
+# Workers Logs, inside the free plan's daily log allowance. The Worker logs
+# why it refused a call, never the token.
+[observability]
+enabled = true

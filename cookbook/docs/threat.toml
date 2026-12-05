@@ -1,6 +1,6 @@
 # cookbook: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Public recipe site on Pages; Auth0 sign-in in the browser, no server code, no stored user data."
+reviewed = "2026-12-05"
+summary = "Public recipe site on Pages, and the curators' management app on a Worker whose /api/* checks an Auth0 token and the manage:cookbook permission. No stored user data."
 
 [[surface]]
 name = "site"
@@ -11,6 +11,15 @@ data = "public"
 previews = "public"
 headers = "cookbook/web/public/_headers"
 notes = "Static Dioxus build. Sign-in happens in the browser only; nothing is sent to our own server."
+
+[[surface]]
+name = "manage"
+kind = "worker"
+url = "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev"
+access = "auth0"
+data = "public"
+headers = "cookbook/manage/public/_headers"
+notes = "The management app (cookbook/manage, served by cookbook/manage_worker). Its pages are static assets anyone can load, built from content that is already public; only /api/* runs code, and every route but /api/health needs an Auth0 access token for the cookbook-manage API carrying manage:cookbook, which only the two curators' role holds. Its own Auth0 application (callbacks on this host and localhost) is not made yet (cookbook/issues/manage-auth0-spa-client.md), so nobody can sign in until it is. preview_urls = false."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -59,3 +68,17 @@ stride = "information-disclosure"
 what = "Session replay (PostHog, decision 0001) records something a visitor typed, or a sign-in code from the address bar."
 mitigation = "public/posthog.js loads only on the production host and not for Do Not Track, Global Privacy Control or automation; it masks every input, records no request headers or bodies, drops code and state from captured URLs, and the home page has a privacy note. The phc_ project key is public and ingest-only; no PostHog secret is in the site."
 surface = "site"
+
+[[threat]]
+id = "COOK-T5"
+stride = "elevation-of-privilege"
+what = "Someone who isn't a curator uses the management app's API, today to learn they are let in and later to change the book's content."
+mitigation = "The Worker, not the page, decides: every /api route but health checks the token's RS256 signature with WebCrypto against the keys the Auth0 tenant publishes (only RS256 with a key ID; none and HMAC refused), then the issuer, the audience, the expiry (60 s leeway) and the manage:cookbook permission, refusing with 401 or 403 and logging only the reason. Only the cookbook-manager role holds the permission, given to the two curators by Jim in the Auth0 dashboard (runbook assign-cookbook-manager-role), and a post-login Action makes them use multi-factor sign-in. Tests: manage_worker/src/token.rs, and tests/e2e.rs with real signed tokens under wrangler dev. RS256 is classical-only because Auth0 picks it and offers no post-quantum signing: an exception for the cryptography inventory (security rule 6) once its [[crypto]] table exists (risk/docs/issues/crypto-inventory-command.md)."
+surface = "manage"
+
+[[threat]]
+id = "COOK-T6"
+stride = "information-disclosure"
+what = "A curator's access token leaks from the management app, through injected script or a log."
+mitigation = "The same strict CSP as the public site (scripts and styles from self only, connect-src self and the Auth0 tenant, no PostHog or other third party), frame-ancestors 'none', no-referrer, the token kept in memory only, and the Worker never logs or echoes it."
+surface = "manage"

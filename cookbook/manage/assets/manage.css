@@ -1,0 +1,188 @@
+/* The management app, in the design system's earthy theme (the brand).
+   Only tokens: the redesigned earthy palette carries over for free. */
+
+.manage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  background: var(--ds-color-surface);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+.manage-title {
+  margin: 0;
+  font-family: var(--ds-font-heading);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-strong);
+  color: var(--ds-color-text);
+}
+
+.manage-subtitle {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+}
+
+.manage-user {
+  margin: 0 0 0 auto;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.manage-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-8);
+}
+
+.manage-loading {
+  text-align: center;
+  color: var(--ds-color-text-muted);
+  padding: var(--ds-space-8) var(--ds-space-4);
+}
+
+.manage-card {
+  max-width: 34rem;
+  margin: var(--ds-space-7) auto;
+  padding: var(--ds-space-6);
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-1);
+}
+
+.manage-card h1 {
+  margin-top: 0;
+}
+
+.manage-button {
+  min-height: var(--ds-target-min);
+  padding: var(--ds-space-2) var(--ds-space-5);
+  border: none;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+  font: inherit;
+  font-weight: var(--ds-weight-strong);
+  cursor: pointer;
+}
+
+.manage-button:hover {
+  background: var(--ds-color-accent-hover);
+}
+
+.manage-progress-summary {
+  font-size: var(--ds-text-lg);
+}
+
+.manage-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--ds-space-3);
+  padding: 0;
+  margin: var(--ds-space-4) 0 var(--ds-space-6);
+  list-style: none;
+}
+
+.manage-tile {
+  display: flex;
+  flex-direction: column;
+  padding: var(--ds-space-4);
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-top: 4px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+}
+
+.manage-tile-count {
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-strong);
+}
+
+.manage-tile-label {
+  color: var(--ds-color-text-muted);
+}
+
+.manage-tile.status-draft { border-top-color: var(--ds-color-info); }
+.manage-tile.status-tested { border-top-color: var(--ds-color-warning); }
+.manage-tile.status-book-ready { border-top-color: var(--ds-color-success); }
+
+.manage-tabs,
+.manage-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+}
+
+.manage-tab,
+.manage-filter {
+  min-height: var(--ds-target-min);
+  padding: var(--ds-space-1) var(--ds-space-4);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.manage-tab[aria-pressed="true"],
+.manage-filter[aria-pressed="true"] {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.manage-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--ds-color-surface-raised);
+}
+
+.manage-table caption {
+  text-align: left;
+  font-weight: var(--ds-weight-strong);
+  padding-bottom: var(--ds-space-2);
+}
+
+.manage-table th,
+.manage-table td {
+  text-align: left;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+.manage-status {
+  display: inline-block;
+  padding: 0 var(--ds-space-2);
+  border-radius: var(--ds-radius-pill);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  font-size: var(--ds-text-sm);
+  white-space: nowrap;
+}
+
+.manage-status.status-book-ready {
+  background: var(--ds-color-success);
+  border-color: var(--ds-color-success);
+  color: var(--ds-color-on-success);
+}
+
+/* Phones: the source column goes, so a row fits without scrolling sideways. */
+@media (max-width: 600px) {
+  .manage-table th:nth-child(4),
+  .manage-table td:nth-child(4) {
+    display: none;
+  }
+}
+
+.manage-account-id {
+  padding: var(--ds-space-1) var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface-raised);
+  overflow-wrap: anywhere;
+  font-family: var(--ds-font-mono);
+  user-select: all;
+}

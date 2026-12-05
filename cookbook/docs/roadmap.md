@@ -70,11 +70,18 @@ Make the content model fit a book before building the tools that edit it.
 The management app (epic "Management app"). Phase 1 (who can sign in) is
 defined in the `infra` `auth0` stack, waiting for Jim's second approval and
 [the role-assignment runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md);
-the next priority phases are [the app shell](../issues/manage-app-shell.md)
-and [the server check](../issues/manage-api-token-check.md).
+phases 2 (the app shell, `cookbook/manage`) and 3 (the server check,
+`cookbook/manage_worker`) are built; the app's own Auth0 application is
+[manage-auth0-spa-client](../issues/manage-auth0-spa-client.md), and the
+next phase is [saving as content PRs](../issues/manage-content-prs.md).
 
-A separate Dioxus app at `cookbook/manage`, deployed as the Pages project
-`jimhillr-cookbook-manage`, named and built the way
+A separate Dioxus app at `cookbook/manage`, served as Workers static assets
+by the Worker `jimhillr-cookbook-manage` (`cookbook/manage_worker`, the
+same pattern as pane), which runs only for `/api/*`. A Worker rather than
+the Pages project decision 0018 sketches, because `workers-rs` builds a Worker, not a
+Pages Function, and the server check is Rust; the Auth0 API keeps the
+identifier 0018's naming gives it (`https://jimhillr-cookbook-manage.pages.dev/api`,
+a name, not an address anything calls). Named and built the way
 [decision 0018](../../standards/docs/decisions/0018-feature-flags.md)
 describes a project's management app (always "management app", never
 "console"). In 0018's terms, the two curators are the cookbook's **app
@@ -92,8 +99,8 @@ In the order it is built:
 2. **The app shell**: sign-in through `auth_sdk`, a "you can't use this
    app" page for anyone without the permission, and a read-only list of
    recipes and plans with each recipe's status and counts toward the book.
-3. **The server check**: a Pages Function on the management app's own
-   origin that verifies the Auth0 access token and the `manage:cookbook`
+3. **The server check**: the management app's Worker, on the app's own
+   origin, that verifies the Auth0 access token and the `manage:cookbook`
    permission on every call. This, not the app's pages, is what keeps
    everyone else out.
 4. **Saving as content PRs**: the management app's server saves a
@@ -156,8 +163,8 @@ management app uses the same theme, so it picks up the redesign for free.
 
 ### Next
 
-- **Token checks on Cloudflare.** The management app's Pages Function
-  verifies Auth0 tokens in Rust (`workers-rs`). It is the first such
+- **Token checks on Cloudflare.** The management app's Worker verifies
+  Auth0 tokens in Rust (`workers-rs`, RS256 through WebCrypto). It is the first such
   server check in the repo; decision 0018's flags Worker can reuse it.
 - **Evals**: each phase adds its requirements to
   [`requirements.md`](requirements.md) and their evals to
@@ -178,8 +185,9 @@ management app uses the same theme, so it picks up the redesign for free.
 $0 a month, all on free tiers and approved vendors (Cloudflare, GitHub,
 Auth0 as an approved exception):
 
-- One more Pages project, `jimhillr-cookbook-manage` (budget 25).
-- Pages Functions requests from two curators, far under the free 100,000
+- One more Worker, `jimhillr-cookbook-manage` (budget 25); its static
+  asset requests are free and unlimited.
+- Worker requests (`/api/*` only) from two curators, far under the free 100,000
   a day.
 - Two Auth0 monthly active users once the public site drops sign-in, down
   from today's estimate of 5.
