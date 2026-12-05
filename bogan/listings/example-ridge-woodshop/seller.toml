@@ -1,0 +1,7 @@
+# An example seller, not a real business: it shows the format and is not
+# for sale. Format: bogan/docs/curation.md.
+id = "example-ridge-woodshop"
+name = "Ridge Woodshop (example)"
+where = "Bloomington, Indiana, US"
+example = true
+consent_on = "2026-12-05"

@@ -1,0 +1,7 @@
+# An example seller, not a real farm: it shows the format and is not for
+# sale. Format: bogan/docs/curation.md.
+id = "example-hollow-farm"
+name = "Hollow Farm (example)"
+where = "Nashville, Indiana, US"
+example = true
+consent_on = "2026-12-05"

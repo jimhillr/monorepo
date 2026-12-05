@@ -1,0 +1,33 @@
+# An example listing, not for sale: a farm selling at its own stand, with a
+# hop the seller doesn't know written as unknown. Format:
+# bogan/docs/curation.md.
+id = "example-wildflower-honey"
+seller = "example-hollow-farm"
+title = "Example: wildflower honey, 12 oz jar"
+example = true
+price = { amount = 1200, currency = "USD" }
+buy_url = "https://hollowfarm.example/stand"
+photos = []
+
+[[hop]]
+stage = "component"
+what = "Glass jars"
+who = "unknown"
+where = "unknown"
+evidence = "declared"
+
+[[hop]]
+stage = "making"
+what = "Kept the bees and extracted the honey"
+who = "Hollow Farm (Rae Hollow)"
+where = "Nashville, Indiana, US"
+evidence = "documented"
+proof = "State apiary registration and a photo of the extraction room"
+checked = { by = "jim", on = "2026-12-04" }
+
+[[hop]]
+stage = "selling"
+what = "Sold at the farm stand"
+who = "Hollow Farm (Rae Hollow)"
+where = "Nashville, Indiana, US"
+evidence = "declared"

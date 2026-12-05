@@ -23,8 +23,12 @@ Market**, part of a larger Bristlecone project still to be introduced (Jim,
 2026-11-28). Keep the `bogan` folder, prefix `BOGN` and
 `jimhillr-bogan` names until that project is set up.
 
-Bogan is in early design and has no code yet. The first version is a
-curated catalog that links out to where sellers already sell.
+Bogan is in phase 1 of its first version, a curated catalog that links
+out to where sellers already sell. [`core/`](core/README.md) is the
+listing schema and its rules, [`listings/`](listings/) holds one folder
+per seller (only examples so far), and the
+[curator's checklist](docs/curation.md) says how a listing is written and
+reviewed. `mise run ci` checks every listing. The catalog site is phase 2.
 
 # Notes
 

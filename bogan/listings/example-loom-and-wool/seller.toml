@@ -1,0 +1,7 @@
+# An example seller, not a real shop: it shows the format and is not for
+# sale. Format: bogan/docs/curation.md.
+id = "example-loom-and-wool"
+name = "Loom and Wool (example)"
+where = "Taos, New Mexico, US"
+example = true
+consent_on = "2026-12-05"

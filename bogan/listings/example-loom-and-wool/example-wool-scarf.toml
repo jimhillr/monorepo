@@ -1,0 +1,32 @@
+# An example listing, not for sale: a shop reselling a named weaver's work,
+# so the maker is the weaver, not the shop. Format: bogan/docs/curation.md.
+id = "example-wool-scarf"
+seller = "example-loom-and-wool"
+title = "Example: hand-woven Churro wool scarf"
+example = true
+price = { amount = 14000, currency = "USD" }
+buy_url = "mailto:orders@loomandwool.example"
+photos = []
+
+[[hop]]
+stage = "material"
+what = "Churro sheep wool, hand spun"
+who = "Mesa Flock (Luis Baca)"
+where = "Chimayó, New Mexico, US"
+evidence = "declared"
+
+[[hop]]
+stage = "making"
+what = "Woven on a floor loom"
+who = "Ana Ortiz, weaver"
+where = "Chimayó, New Mexico, US"
+evidence = "documented"
+proof = "Signed consignment agreement between the shop and the weaver"
+checked = { by = "jim", on = "2026-12-04" }
+
+[[hop]]
+stage = "shipping"
+what = "Shipped by the shop"
+who = "Loom and Wool"
+where = "Taos, New Mexico, US"
+evidence = "declared"

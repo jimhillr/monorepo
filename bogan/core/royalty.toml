@@ -1,0 +1,3 @@
+[project]
+name = "bogan_core"
+description = "Bogan's listing schema: validates each listing's supply chain and evidence, and derives its transparency summary."

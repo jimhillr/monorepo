@@ -1,10 +1,31 @@
 # bogan: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Marketplace project in early design; nothing deployed, no secrets."
+reviewed = "2026-12-05"
+summary = "Marketplace in phase 1: a Rust library that validates committed listing files. Nothing deployed, no secrets. Seller and maker names and towns are published on purpose, by consent."
 
 [[surface]]
-name = "design"
+name = "listings"
 kind = "library"
 access = "none"
 data = "public"
-notes = "Nothing runs yet. Write the real model before the first deploy or sign-in."
+notes = "bogan_core validates bogan/listings/ in CI. The files are public on purpose once the catalog ships (phase 2): each seller consents to publishing the names and places in them (consent_on, BOGN-011). Proof files never enter the repo (BOGN-007)."
+
+[[threat]]
+id = "BOGN-T1"
+stride = "information-disclosure"
+what = "An invoice, certificate or other proof file, holding a seller's or supplier's private details, is committed to the public repo, where git keeps it for good."
+mitigation = "bogan_core's folder check fails CI when a seller folder holds anything but listing and seller TOML files and the photos a listing names (BOGN-007); the curator's checklist (docs/curation.md) records only a description of the proof."
+surface = "listings"
+
+[[threat]]
+id = "BOGN-T2"
+stride = "information-disclosure"
+what = "A seller or maker's name or town is published without their agreement."
+mitigation = "Every seller folder needs seller.toml with a consent_on date or CI fails; the curator confirms written consent before merging (docs/curation.md)."
+surface = "listings"
+
+[[threat]]
+id = "BOGN-T3"
+stride = "spoofing"
+what = "A seller claims evidence they don't have, such as a verified making hop."
+mitigation = "documented and verified hops must name the curator and date (BOGN-003); only a merged, curator-reviewed pull request publishes a listing."
+surface = "listings"
