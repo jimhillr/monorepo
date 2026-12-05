@@ -168,7 +168,7 @@ fn bogn_006_no_checkout_fields() {
 }
 
 #[test]
-fn seller_needs_consent_date() {
+fn bogn_011_seller_without_consent_is_rejected() {
     let seller = |consent: &str| {
         Seller::from_toml(&format!(
             "id = \"ridge\"\nname = \"Ridge Woodshop\"\ntown = \"Bloomington, Indiana\"\nconsent_on = \"{consent}\""

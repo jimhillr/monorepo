@@ -143,3 +143,12 @@ id = "runs-free"
 requirement = "BOGN-008"
 stages = ["ci", "observe"]
 kind = "cost"
+
+# BOGN-011: Sellers publish their names by consent and can be removed
+
+[[eval]]
+id = "seller-without-consent-is-rejected"
+requirement = "BOGN-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "bogn_011_"
