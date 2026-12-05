@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T20:41:33.417015459Z",
+  "generated_at": "2026-12-05T20:51:20.224695444Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.9,
-    "musts_percent": 25.9,
-    "judged_percent": 11.0,
+    "percent": 9.6,
+    "musts_percent": 24.1,
+    "judged_percent": 10.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -276,14 +276,14 @@
     },
     {
       "project": "cahokia",
-      "musts": 2,
+      "musts": 6,
       "musts_in_production": 2,
       "coverage": {
-        "requirements": 9,
+        "requirements": 13,
         "met": 3,
-        "percent": 33.3,
+        "percent": 23.1,
         "musts_met": 1,
-        "musts_percent": 50.0,
+        "musts_percent": 16.7,
         "warning": true
       },
       "requirements": [
@@ -354,6 +354,42 @@
           "requirement": "CAHO-009",
           "title": "The iOS app signs in through the browser",
           "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CAHO-010",
+          "title": "A family's tree is seen only by the people its owner invites",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CAHO-011",
+          "title": "Living relatives are protected",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CAHO-012",
+          "title": "A family can take its tree away and delete everything",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CAHO-013",
+          "title": "Family data never leaves Cahokia's own store",
+          "priority": "must",
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
