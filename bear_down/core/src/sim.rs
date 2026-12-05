@@ -223,6 +223,9 @@ pub struct GameImpact {
     pub away: Team,
     /// The model's chance that the home team wins.
     pub home_win_probability: f64,
+    /// Whether that chance comes from the betting line (`true`) or from Elo
+    /// ratings, for games without a line (BEAR-007).
+    pub from_betting_line: bool,
     /// The swing on the focus team's playoff odds.
     pub playoffs: Swing,
     /// The swing on the focus team's odds of winning the Super Bowl.
@@ -920,6 +923,7 @@ pub fn simulate(
                 home: tracked.home,
                 away: tracked.away,
                 home_win_probability: tracked.home_win_probability,
+                from_betting_line: game.spread_line.is_some(),
                 playoffs,
                 champion,
                 nfc_north,
@@ -1553,6 +1557,7 @@ mod tests {
             home: team("DET"),
             away: team("GB"),
             home_win_probability: 0.5,
+            from_betting_line: false,
             playoffs: swing(1_000, 0, 100_000),
             champion: swing(1_000, 0, 100_000),
             nfc_north: Swing::none(),
@@ -1635,6 +1640,25 @@ mod tests {
     }
 
     #[test]
+    fn each_game_says_whether_its_chance_comes_from_the_line() {
+        let schedule = schedule(2023, |game| {
+            let mut game = before_week_18(game)?;
+            game.spread_line = (game.id == "2023_18_CHI_GB").then_some(3.0);
+            Some(game)
+        });
+        let simulation = run(&schedule, 2023, &config(200, "CHI"));
+        assert!(!simulation.games.is_empty());
+        for game in &simulation.games {
+            let lined = game.game_id == "2023_18_CHI_GB";
+            assert_eq!(game.from_betting_line, lined, "{}", game.game_id);
+            if lined {
+                close(game.home_win_probability, spread_win_probability(3.0));
+            }
+        }
+        assert!(simulation.games.iter().any(|game| game.from_betting_line));
+    }
+
+    #[test]
     fn root_for_follows_the_sign() {
         let game = GameImpact {
             game_id: "x".to_owned(),
@@ -1646,6 +1670,7 @@ mod tests {
             home: team("DET"),
             away: team("GB"),
             home_win_probability: 0.5,
+            from_betting_line: false,
             playoffs: Swing::from_pairs(10, 90, 0, 80, 100),
             champion: Swing::from_pairs(90, 10, 80, 0, 100),
             nfc_north: Swing::from_pairs(1, 1, 0, 0, 100),
