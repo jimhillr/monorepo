@@ -35,6 +35,8 @@ test('the page is styled under the deployed CSP with no inline styles', { tag: '
     if (msg.text().includes('Content Security Policy')) violations.push(msg.text());
   });
 
+  // Before the week's kickoffs, so games still show their picks and meters.
+  await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
   await page.goto('/?arm=a');
   await expect(page.locator('li.game').first()).toBeVisible();
 
