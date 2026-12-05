@@ -49,8 +49,13 @@ on any error or unknown path:
    pinned dependencies listed in [`AGENTS.md`](../../AGENTS.md) (`dioxus` in
    `cahokia`, `sycamore` in `sparkhill/website` and `profiles/jimhillr`,
    `terrars` in `infra`); allows **patch and minor bumps only** (rejecting
-   major bumps and `0.x` minor bumps, and failing closed when bumps cannot be
-   parsed).
+   major bumps, `0.x` minor bumps and `0.0.x` bumps, and failing closed when
+   bumps cannot be parsed). Bumps come from the title, a grouped PR's
+   `| Package | From | To |` table and Dependabot's own `Updates ...` lines;
+   build metadata such as `+spec-1.1.0` is ignored. The parsing lives in
+   [`ci_gate::dependabot`](../ci/gate/src/dependabot.rs), which the gate
+   also calls, so every Dependabot PR this Worker approves is one the gate
+   counts.
 
 Everything else waits for Jim.
 
