@@ -2,6 +2,9 @@
 //! writes `rooting.json` for the web app (decision 0001). The file's format
 //! is described in `docs/rooting-json.md`.
 //!
+//! `bear_down backtest` scores the model against past seasons instead; see
+//! `backtest.rs`.
+//!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
 //! [--archive <dir>]`. `--week` rebuilds a past week's guide from the results
@@ -21,8 +24,10 @@ use bear_down_core::{
 };
 
 mod archive;
+mod backtest;
 mod banner;
 mod rooting;
+mod scorecard;
 mod why;
 
 /// Where nflverse publishes `games.csv` (decision 0006).
@@ -120,7 +125,13 @@ fn usage() -> String {
 }
 
 fn main() -> ExitCode {
-    match parse_args(std::env::args().skip(1)).and_then(|args| run(&args)) {
+    let mut args = std::env::args().skip(1).peekable();
+    let result = if args.peek().map(String::as_str) == Some("backtest") {
+        backtest::parse_args(args.skip(1)).and_then(|args| backtest::run(&args))
+    } else {
+        parse_args(args).and_then(|args| run(&args))
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("bear_down: {error}");
