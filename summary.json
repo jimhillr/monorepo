@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 69332,
-    "covered": 51315,
-    "percent": 74.01
+    "count": 74108,
+    "covered": 55245,
+    "percent": 74.55
   },
   "projects": [
     {
@@ -11,11 +11,11 @@
     },
     {
       "project": "auth_sdk",
-      "percent": 93.14
+      "percent": 93.06
     },
     {
       "project": "bear_down",
-      "percent": 89.33
+      "percent": 88.68
     },
     {
       "project": "blueeel",
@@ -27,7 +27,7 @@
     },
     {
       "project": "chores",
-      "percent": 81.86
+      "percent": 82.65
     },
     {
       "project": "controlled_chaos",
@@ -35,15 +35,15 @@
     },
     {
       "project": "cookbook",
-      "percent": 94.67
+      "percent": 94.61
     },
     {
       "project": "cost",
-      "percent": 92.32
+      "percent": 92.48
     },
     {
       "project": "design_system",
-      "percent": 50.38
+      "percent": 58.67
     },
     {
       "project": "evals",
@@ -67,11 +67,11 @@
     },
     {
       "project": "infra",
-      "percent": 22.94
+      "percent": 23.01
     },
     {
       "project": "jimhillr",
-      "percent": 85.17
+      "percent": 85.2
     },
     {
       "project": "luggage",
@@ -83,11 +83,11 @@
     },
     {
       "project": "my_lang",
-      "percent": 93.68
+      "percent": 93.82
     },
     {
       "project": "pane",
-      "percent": 46.5
+      "percent": 44.57
     },
     {
       "project": "profiles/content_provider",
@@ -111,7 +111,7 @@
     },
     {
       "project": "sparkhill/webapp",
-      "percent": 83.22
+      "percent": 79.65
     },
     {
       "project": "sparkhill/webapp_cloudflare",
