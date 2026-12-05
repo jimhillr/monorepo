@@ -3,7 +3,8 @@
 //! is described in `docs/rooting-json.md`.
 //!
 //! `bear_down backtest` scores the model against past seasons instead; see
-//! `backtest.rs`.
+//! `backtest.rs`. `bear_down page` writes a guide into `index.html` as plain
+//! HTML; see `page.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -28,6 +29,7 @@ use bear_down_core::{
 mod archive;
 mod backtest;
 mod banner;
+mod page;
 mod rooting;
 mod scorecard;
 mod why;
@@ -128,10 +130,12 @@ fn usage() -> String {
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1).peekable();
-    let result = if args.peek().map(String::as_str) == Some("backtest") {
-        backtest::parse_args(args.skip(1)).and_then(|args| backtest::run(&args))
-    } else {
-        parse_args(args).and_then(|args| run(&args))
+    let result = match args.peek().map(String::as_str) {
+        Some("backtest") => {
+            backtest::parse_args(args.skip(1)).and_then(|args| backtest::run(&args))
+        }
+        Some("page") => page::parse_args(args.skip(1)).and_then(|args| page::run(&args)),
+        _ => parse_args(args).and_then(|args| run(&args)),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -710,7 +714,7 @@ mod tests {
                     "{} {goal} has no explanation",
                     game.id
                 );
-                match swing.tier {
+                match swing.tier.as_str() {
                     "matters" => assert!(swing.root_for.is_some(), "{} {goal}", game.id),
                     "negligible" | "none" => {
                         assert!(swing.root_for.is_none(), "{} {goal}", game.id)
@@ -912,7 +916,7 @@ mod tests {
             Err(error) => panic!("build should succeed: {error}"),
         };
         assert_eq!((guide.season, guide.week), (2020, Some(18)));
-        assert_eq!(guide.round, Some("wild_card"));
+        assert_eq!(guide.round.as_deref(), Some("wild_card"));
         assert_eq!(guide.games.len(), 6);
         assert!((guide.focus.odds.playoffs - 1.0).abs() < 1e-12);
         let game = |away: &str, home: &str| match guide
@@ -963,7 +967,7 @@ mod tests {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
-        assert_eq!(guide.round, Some("divisional"));
+        assert_eq!(guide.round.as_deref(), Some("divisional"));
         assert_eq!(guide.games.len(), 4);
         assert_eq!(guide.focus.odds.champion, 0.0);
         for game in &guide.games {
