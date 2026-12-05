@@ -1,0 +1,13 @@
+[package]
+name = "bogan_core"
+version = "0.1.0"
+edition = "2024"
+description = "Bogan's listing schema, the chain rules and the transparency summary"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1.0.228", features = ["derive"] }
+toml = "1.2.3"

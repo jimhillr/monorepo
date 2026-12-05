@@ -1,0 +1,6 @@
+# A made-up sample seller, not a real business.
+id = "example-ridge-woodshop"
+name = "Ridge Woodshop (example)"
+town = "Bloomington, Indiana, US"
+example = true
+consent_on = "2026-12-05"
