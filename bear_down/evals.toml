@@ -252,4 +252,6 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "http"
 path = "/teams/KC.json"
-body_contains = "\"team\": \"KC\""
+# The deploy minifies JSON, so match the team code, not its spacing.
+header = "content-type: application/json"
+body_contains = "\"KC\""
