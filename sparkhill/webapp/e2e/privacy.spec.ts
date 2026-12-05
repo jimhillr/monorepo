@@ -31,7 +31,7 @@ async function traceRight(page: Page): Promise<void> {
     if (p.type === 'start') await page.mouse.down();
     if (p.type === 'end') await page.mouse.up();
   }
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006', async ({ page, baseURL }) => {
@@ -60,4 +60,21 @@ test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006
   }
   const cookies = await page.context().cookies();
   expect(cookies, 'the app sets no cookies').toEqual([]);
+});
+
+test('every script on the page is the app\'s own, so no analytics beacon is injected @smoke @req:SPRK-006', async ({ page, baseURL }) => {
+  // Cloudflare Web Analytics would add a static.cloudflareinsights.com
+  // beacon to the HTML. The CSP would block it, so no request would show
+  // it; this looks at the page itself.
+  const site = new URL(baseURL!).origin;
+  for (const path of ['/', '/letter', '/word']) {
+    await page.goto(path);
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+    const sources = await page.locator('script[src]').evaluateAll((scripts) =>
+      scripts.map((s) => (s as HTMLScriptElement).src),
+    );
+    for (const src of sources) {
+      expect(new URL(src).origin, `${path} loads a script from elsewhere`).toBe(site);
+    }
+  }
 });

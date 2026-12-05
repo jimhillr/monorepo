@@ -28,8 +28,12 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 
-Each game has `id`, `gameday`, `away`, `home`, `home_win_probability`,
-`odds_source` and one swing object per goal. `odds_source` says where
+Each game has `id`, `gameday`, `gametime`, `away`, `home`,
+`home_win_probability`, `odds_source` and one swing object per goal.
+`gametime` is the kickoff, `HH:MM` in US Eastern time as nflverse lists it,
+or `null` when it has none; the page shows "Sun, Nov 29 · 4:25 PM ET" and
+marks a game that has kicked off. Guides written before it was added don't
+have it. `odds_source` says where
 `home_win_probability` comes from: `line` (the betting line in nflverse's
 `spread_line`) or `elo` (Elo ratings, for a game with no line yet), and the
 page shows it beside the win chance (BEAR-007). Guides written before it was
@@ -100,7 +104,7 @@ A swing object has:
   "nfc_north_divisional": 0.0006,
   "games": [
     {
-      "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "away": "CHI", "home": "DET",
+      "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "gametime": "13:00", "away": "CHI", "home": "DET",
       "home_win_probability": 0.569,
       "odds_source": "line",
       "champion": {
@@ -151,7 +155,15 @@ cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-di
 Bears', and `--teams-dir <dir>` writes every team but that one to
 `<dir>/<team>.json`, on as many threads as the machine has cores.
 
-It downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
+`bear_down page --guide web/public/rooting.json --index web/index.html
+--site web/public` then writes that guide into `index.html` as plain HTML
+(between its `prerender` markers), so the page is readable before the app
+runs or with JavaScript off (WEB-201), and writes `robots.txt`,
+`sitemap.xml` and `llms.txt` beside it. The app removes the plain guide
+once it starts. The committed `index.html` holds the committed sample's;
+run the command again when the sample changes (a test checks).
+
+The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
 four times as many. A weekly build takes under a minute in a release build

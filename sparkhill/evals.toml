@@ -199,7 +199,7 @@ id = "go-through-every-level"
 requirement = "SPRK-004"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Go leads letters, words, capitals, congratulations, and Start Over goes home."
+description = "Go leads letters, words, capitals, congratulations, and Start Over goes home; on a phone every default word fits the canvas and traces right."
 
 [[eval]]
 id = "techniques-in-order"
@@ -280,7 +280,7 @@ id = "no-request-leaves-the-site"
 requirement = "SPRK-006"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "A session makes requests only to its own site, none naming the learner, and sets no cookies."
+description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no analytics beacon is injected."
 
 [[eval]]
 id = "no-outside-host-in-source"
@@ -312,6 +312,69 @@ requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
 description = "Title, theme colour, no-zoom viewport, a full-screen manifest and icons that load."
+
+[[eval]]
+id = "turning-the-phone-refits-the-canvas"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Turning a phone mid-letter or during the demonstration refits the canvas to its new box, and a right tracing still passes."
+
+[[eval]]
+id = "practice-fits-the-screen"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "At phone, tablet and desktop sizes in both orientations the practice page does not scroll and the whole canvas, at least 250 px tall, is on screen."
+
+[[eval]]
+id = "sharp-canvas-on-dense-screens"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "On a screen with devicePixelRatio 3 the canvas bitmap has a pixel per screen pixel and a right tracing still passes."
+
+[[eval]]
+id = "page-titles-and-headings"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Each page has its own title and a 70 to 160 character description, one h1, and the practice page names its Done button and writing area."
+
+[[eval]]
+id = "page-heads-are-unique"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_has_its_own_title_and_description"
+
+[[eval]]
+id = "no-serious-axe-findings"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations and the wrong page."
+
+[[eval]]
+id = "begin-opens-the-learners-level"
+requirement = "SPRK-005"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "A learner past the letters who comes back and presses Begin lands on the words; a level finished before Go still shows Go after a reload."
+
+[[eval]]
+id = "place-kept-per-learner"
+requirement = "SPRK-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "begin_opens_the_level_the_learner_reached"
+
+[[eval]]
+id = "technique-round-per-learner"
+requirement = "SPRK-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "two_learners_on_one_device_keep_their_own_technique_round"
 
 [[eval]]
 id = "manifest-live"
@@ -411,4 +474,4 @@ id = "menu-and-settings-in-the-browser"
 requirement = "SPRK-010"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again."
+description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button."

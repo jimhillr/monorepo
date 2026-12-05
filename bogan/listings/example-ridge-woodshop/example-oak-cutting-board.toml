@@ -1,0 +1,31 @@
+# A made-up sample listing: every name, place and link here is invented.
+id = "example-oak-cutting-board"
+seller = "example-ridge-woodshop"
+title = "White oak cutting board (example)"
+example = true
+price = { amount = 85_00, currency = "USD" }
+buy_url = "https://ridgewoodshop.example/boards/oak"
+
+[[hop]]
+stage = "material"
+what = "Kiln-dried white oak boards"
+who = "Hollow Creek Sawmill (example)"
+where = "Brown County, Indiana, US"
+evidence = "documented"
+proof = "Mill invoice, October 2026"
+checked = { by = "jim", on = "2026-12-05" }
+
+[[hop]]
+stage = "making"
+what = "Cut, glued, planed and shaped"
+who = "Ridge Woodshop (Sam Ridge, example)"
+where = "Bloomington, Indiana, US"
+evidence = "verified"
+verified = { by = "jim", on = "2026-12-05", note = "Video call of the workshop and a board in progress" }
+
+[[hop]]
+stage = "shipping"
+what = "Shipped by the maker"
+who = "USPS"
+where = "Bloomington, Indiana, US"
+evidence = "declared"

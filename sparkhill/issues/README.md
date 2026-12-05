@@ -30,3 +30,19 @@ name in its settings panel and the app then asked on the home page. The
 app now has the same settings panel, Student, Sequence and Technique,
 though the live app's Sequence is a code for a few hard-coded learners'
 lists, where ours takes the letters and words themselves.
+
+## Tracing accuracy
+
+Jim (2026-12-05): Blue Eel should "do a lot better at ensure the shape is
+exactly right and then measuring that a learner drew it correctly", with
+the comparison mode switchable "via a feature flag in the app so our
+domain experts can test the difference". The findings, design and phases
+are in
+[docs/plans/2026-12-tracing-accuracy.md](../docs/plans/2026-12-tracing-accuracy.md).
+Work the issues by `order`; 10, 20 and 30 don't depend on each other.
+The last, a Bevy build of the practice screen behind a mode, is an
+experiment Jim asked for the same day, with an end and a decision record.
+Judge each change by the scorecard that issue 10 adds. Tracings never
+leave the device (SPRK-006), and the live app's uploaded practice files
+are never read. Phases that reword SPRK-002 or SPRK-003 need Jim's
+approval.

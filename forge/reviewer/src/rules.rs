@@ -10,12 +10,10 @@ use ci_gate::policy::{Policy, project_of};
 use serde_json::Value;
 
 use crate::checks::{CI_RESULT_CHECK, PR_SUMMARY_CHECK, checks_green};
-use crate::dependabot::{
-    expected_group_update_count, matches_pinned_dependency, parse_bumps, validate_safe_semver_bump,
-};
+use ci_gate::dependabot::check_bumps;
 
 /// Rules version written into every approval review body.
-pub const RULES_VERSION: &str = "v3-decision-0008";
+pub const RULES_VERSION: &str = "v4-decision-0008";
 
 /// Size caps for Agent PRs, matching `standards/scripts/auto-review.sh`.
 pub const MAX_AGENT_FILES: usize = 100;
@@ -252,6 +250,15 @@ fn check_reviews(reviews: &[Value], head_sha: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether this App's own latest review on the PR already approves `head_sha`.
+/// The glue checks again just before posting, because two webhooks for the
+/// same commit (a `check_run` and its `check_suite`) can both pass
+/// [`evaluate`] before either approval exists.
+#[must_use]
+pub fn already_approved(reviews: &[Value], head_sha: &str) -> bool {
+    check_reviews(reviews, head_sha).is_err_and(|e| e.starts_with("already approved"))
+}
+
 /// Ensures `standards/reviewers.toml` recognizes every top-level folder and
 /// that the change touches ONLY the `change` domain (never `requirements`,
 /// `cost`, `risk`, `quality`, `credential`, `minting`, or `docs`-only).
@@ -345,27 +352,10 @@ fn evaluate_dependabot(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
         }
     }
 
-    let bumps = parse_bumps(&pr.title, &pr.body);
-    if bumps.is_empty() {
-        return Decision::Skip("could not parse version bump(s) from Dependabot PR".into());
-    }
-    if let Some(expected) = expected_group_update_count(&pr.title)
-        && bumps.len() < expected
-    {
-        return Decision::Skip(format!(
-            "Dependabot group PR lists {expected} updates but only {} version bumps were parsed",
-            bumps.len()
-        ));
-    }
-
-    for bump in &bumps {
-        if let Some(pin) = matches_pinned_dependency(&bump.package, ctx.files) {
-            return Decision::Skip(format!("bumps pinned dependency '{pin}' (AGENTS.md)"));
-        }
-        if let Err(reason) = validate_safe_semver_bump(bump) {
-            return Decision::Skip(reason);
-        }
-    }
+    let bump_count = match check_bumps(&pr.title, &pr.body, ctx.files) {
+        Ok(n) => n,
+        Err(reason) => return Decision::Skip(reason),
+    };
 
     if let Err(reason) = checks_green(ctx.check_runs, ctx.combined_status, &[CI_RESULT_CHECK]) {
         return Decision::Skip(reason);
@@ -377,7 +367,7 @@ fn evaluate_dependabot(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
         "Approved by `jimhillr-reviewer-app` (rule: `dependabot-patch-minor`, {RULES_VERSION}): \
          all checks green on `{short}`, {} patch/minor bump(s) in [{}], no protected domain/path \
          or pinned dependency. Post-merge review on pane's Acknowledge page.",
-        bumps.len(),
+        bump_count,
         plane_list.join(", ")
     );
     Decision::Approve {

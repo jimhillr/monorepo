@@ -1,6 +1,7 @@
 # 0001. A static web UI that looks houses up with one shared, capped key
 
-- Status: Accepted (Jim chose option B, 2026-11-29)
+- Status: Accepted (Jim chose option B, 2026-11-29); amended 2026-12-05
+  to drop Turnstile from the lookup cap, pending Jim's review
 - Date: 2026-11-28, accepted 2026-11-29
 - Asked by: Jim
 - Roadmap: [roadmap.md](../roadmap.md)
@@ -94,11 +95,28 @@ Rules that come with it:
   it automatically, and only Jim sets it. This keeps the AGENTS.md rule
   that homer "must never cost money" even if the plan were to bill for
   overage.
-- **A fair share per visitor.** Each visitor gets a small number of
-  lookups a day (start at 3), counted by a hash of their IP that is kept
-  only for that day, and the lookup asks for a Cloudflare Turnstile check
-  so scripts can't drain the quota. When either limit is hit, the page says
-  so and offers manual entry.
+- **The cap's number comes from RapidAPI.** The quota is whatever
+  `x-ratelimit-requests-limit` last said; until the counter has seen that
+  header in a month it allows one lookup, which reads it. A checked-in
+  file that only Jim changes may set a lower cap, never a higher one.
+- **A fair share, without Turnstile.** Standards
+  [decision 0020](../../../standards/docs/decisions/0020-user-feedback-and-support.md)
+  turned Turnstile down ("loads a script from another site; rate limits
+  and tenant budgets first"), so the same Durable Object enforces three
+  limits instead (amended 2026-12-05, see below):
+  1. **Per visitor:** a few lookups a day (start at 3), counted by a
+     salted hash of their IP that is kept only for that day.
+  2. **Per day for everyone:** the month's remaining cap divided by the
+     days left in the month. A script that rotates IPs can spend at most
+     one day's share, and lookups come back the next day instead of being
+     gone for the month.
+  3. **Same site only:** the Function answers only a `POST` whose
+     `Origin` is homer's own origin, with no CORS headers, so other sites
+     can't spend the quota from their visitors' browsers.
+
+  When any limit is hit, the page says when lookups come back and offers
+  manual entry. Nothing loads from another site, and no vendor or radar
+  blip is added.
 - **The Function is not a proxy.** It takes only an address, calls only
   `zillow-com1.p.rapidapi.com`'s property endpoint, and returns only the
   fields `homer_core` reads. It stores and logs no address and no listing.
@@ -116,9 +134,9 @@ Rules that come with it:
   the account's 100,000 Worker requests a day, and a Durable Object on
   SQLite storage is included in Workers Free.
 - **Lookups don't scale with users.** At 1x there is plenty of quota. At
-  5x the monthly cap is likely reached part way through some months, and
-  at 100x within the first days of each month; after that the site is
-  manual entry only until the quota resets. Raising that ceiling needs a
+  5x the daily share is likely reached on busy days, and at 100x early on
+  most days; after that the site is manual entry only until the next day
+  (or, once the month's cap is spent, until the quota resets). Raising that ceiling needs a
   new decision (for example option A as a second path), since a paid plan
   is forbidden.
 - **Jim is the RapidAPI subscriber for every visitor's lookup**, so the
@@ -130,3 +148,33 @@ Rules that come with it:
 - CLI use by Jim and the site share one quota. The CLI's quota file and
   the site's counter both read RapidAPI's headers, so each sees what the
   other spent.
+
+## Amendment 2026-12-05: no Turnstile
+
+The homer actor's cost-drift audit found that the lookup cap as accepted
+asked for a Cloudflare Turnstile check, which standards decision 0020
+rejected and which has no blip on the tech radar, so the cost check
+couldn't hold it and it isn't on the approved vendor list
+([cost/AGENTS.md](../../../cost/AGENTS.md)). Decision 0020's own answer is
+"rate limits and tenant budgets first", so the cap now does that alone: a
+per-visitor daily share, a daily share for everyone that spreads the
+month's cap over its days, and a same-origin `POST` check, all in the one
+Durable Object the decision already has. Bots that rotate IPs can still
+spend a day's share, which costs nothing and leaves manual entry working;
+Turnstile would come back only as an exception to decision 0020 that Jim
+signs off, with its blip and limits added. The cap's number now comes from
+RapidAPI's `x-ratelimit-requests-limit` header, since the free plan's
+quota isn't recorded in the repo yet.
+
+## Cost at scale
+
+Projects now: 30 (`ls */docs/cost.toml | wc -l`, 2026-12-05), so 5x is
+150 and 100x is 3,000. Option B, as if every project ran one capped,
+shared-key lookup like homer's. The users table under Options answers a
+different question (more homer visitors) and still holds.
+
+| Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- | --- |
+| Now | 30 | $0: the cap stops lookups rather than paying, and Pages, Workers and SQLite Durable Objects are on Workers Free | RapidAPI's free quota, per key, so it grows with visitors, not projects; on Cloudflare, about 3 Worker requests a lookup, well under 1% of the account's 100,000 a day | 6 web UI issues, about 6 to 8 small PRs once (a few dollars of the $25 a month), then about $0 a month |
+| 5x | 150 | $0, for the same reasons | Each project's own RapidAPI key and quota; Worker requests stay under 5% of 100,000 a day even if each project's cap is reached daily | Same build once per project that adopts it; about $0 a month |
+| 100x | 3,000 | $0 while Workers requests stay under 100,000 a day; past that, Workers Paid at $5 a month, which the free tiers rule forbids, so lookups would stop instead | Workers requests: 3,000 capped lookups each using its daily share could pass 100,000 a day; the Durable Object free limits (not yet in `limits.toml`) next | Over the $25 a month budget if every project built one; this stays homer-only unless another decision says otherwise |

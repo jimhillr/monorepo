@@ -74,7 +74,7 @@ rules (`performance/docs/rules.md`, on branch
    of "have" spans x = -181 to 523, and tracing exactly along it gets "Try
    again!" for "have" and "fun"; at desktop width they pass.
    `fitToCanvas` scales only by height.
-   [blue-eel-words-fit-the-canvas.md](../../issues/blue-eel-words-fit-the-canvas.md)
+   `blue-eel-words-fit-the-canvas.md` (done)
 3. **No size profile** (todo). No `[profile.release]`, so PERF-703 and
    WEB-307 are unmet; adding it cuts the wasm 30% raw and 18% brotli and
    brings LCP to 2.40-2.56 s.

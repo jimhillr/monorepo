@@ -32,6 +32,10 @@ requires running the season ourselves.
 - The random seed is fixed per season and week, so the same input always
   produces the same page.
 - Elo ratings are not updated inside a simulated season (no "hot hand").
+  - Amended 2026-12-05 by [0013](0013-uncertain-team-strength.md): they
+    still aren't updated, but each simulated season draws every team's
+    true strength around its rating, so the ratings are no longer treated
+    as exact.
 
 ## Consequences
 

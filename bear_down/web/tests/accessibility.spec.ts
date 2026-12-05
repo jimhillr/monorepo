@@ -71,6 +71,8 @@ test.describe('Page head and accessibility', () => {
 
   test('broadcast masthead toggles scheme, collapses lower why lists, and scales text in accessible mode', async ({ page }) => {
     await stubTelemetry(page);
+    // Before the week's kickoffs, so no game is marked played and closed.
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
 
@@ -85,13 +87,12 @@ test.describe('Page head and accessibility', () => {
     await page.locator('button.scheme-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('data-scheme', /^(light|dark)$/);
 
-    // Token-driven type grows when accessible mode turns on (type-sizes-from-tokens).
+    // Token-driven type grows when the device asks for more contrast
+    // (type-sizes-from-tokens); accessible mode follows the device setting.
     const sizeOf = () =>
       page.locator('li.game .teams').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     const stdPx = await sizeOf();
-    await page.locator('.ds-theme-picker').getByLabel('Accessible mode').selectOption('on');
-    await expect(page.locator('html')).toHaveAttribute('data-a11y', 'on');
-    const a11yPx = await sizeOf();
-    expect(a11yPx).toBeGreaterThan(stdPx);
+    await page.emulateMedia({ contrast: 'more' });
+    await expect.poll(sizeOf).toBeGreaterThan(stdPx);
   });
 });

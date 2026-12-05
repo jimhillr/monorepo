@@ -9,11 +9,15 @@ pub const ALL: [&str; 32] = [
     "SF", "SEA", "TB", "TEN", "WAS",
 ];
 
-/// Where this browser remembers the team it picked.
-pub const STORAGE_KEY: &str = "bear_down.team";
+/// Where this browser used to remember every team it picked; the page now
+/// only clears it.
+pub const OLD_STORAGE_KEY: &str = "bear_down.team";
+
+/// Where this browser keeps the team the fan starred to open on.
+pub const STAR_KEY: &str = "bear_down.star";
 
 /// The team a value names, as one of [`ALL`]: an abbreviation in any case,
-/// such as `det` from `?team=det` or a remembered choice. `None` for
+/// such as `det` from `?team=det`. `None` for
 /// anything else.
 pub fn known(value: &str) -> Option<&'static str> {
     let value = value.trim();
@@ -141,7 +145,7 @@ mod tests {
 
     #[test]
     fn every_other_team_has_its_own_colours() {
-        let theme = include_str!("../../design/theme.toml");
+        let theme = include_str!("../design/theme.toml");
         assert_eq!(variant("CHI"), None);
         for team in ALL.into_iter().filter(|t| *t != bear_down_core::BEARS) {
             let id = variant(team).unwrap();
