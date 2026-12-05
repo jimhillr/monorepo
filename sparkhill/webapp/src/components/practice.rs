@@ -233,9 +233,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 }
             }
 
-            // Action buttons
+            // Action buttons, in a row of one fixed height: the ✓ button's
+            // larger text would otherwise shrink the canvas as drawing starts,
+            // and the canvas refits (dropping strokes) when its box changes.
             div {
-                style: "display: flex; justify-content: center; padding: 8px; background-color: #f5f5f5;",
+                style: "display: flex; justify-content: center; align-items: center; box-sizing: border-box; height: 64px; flex-shrink: 0; padding: 8px; background-color: #f5f5f5;",
                 if *phase.read() == PracticePhase::Start {
                     button {
                         style: "background-color: #18B7BE; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
