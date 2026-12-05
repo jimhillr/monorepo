@@ -56,7 +56,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
 5. **The menu and settings panel aren't keyboard-safe** (fix): the menu
    ignores Escape and keeps focus on ☰; Tab leaves the settings panel,
    after which Escape stops working; focus isn't returned.
-   [blue-eel-keyboard-menus.md](../../issues/blue-eel-keyboard-menus.md)
+   `blue-eel-keyboard-menus.md` (done)
 6. **One title, a wrong description, no `h1`** on practice,
    congratulations and wrong-page screens; the ✓ button and the canvas
    have no useful names (WEB-101, WEB-204).

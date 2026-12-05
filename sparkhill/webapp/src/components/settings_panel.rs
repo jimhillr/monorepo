@@ -1,4 +1,5 @@
 use crate::SettingsSaved;
+use crate::components::focus_trap;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
 use dioxus::document::eval;
@@ -47,9 +48,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
             onclick: move |_| on_close.call(()),
         }
-        aside {
+        div {
             role: "dialog",
+            aria_modal: "true",
             aria_label: "Settings",
+            "data-trap": "settings",
             tabindex: "-1",
             // Focus the panel, so Escape closes it, without opening a
             // phone's keyboard.
@@ -57,11 +60,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 let _ = e.set_focus(true).await;
             },
             style: "position: fixed; top: 0; right: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: -2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 20px 16px; box-sizing: border-box; overflow-y: auto;",
-            onkeydown: move |e| {
-                if e.key() == Key::Escape {
-                    on_close.call(());
-                }
-            },
+            onkeydown: move |e| focus_trap::on_key(&e, "settings", || on_close.call(())),
             h2 { style: "margin: 0 0 16px; color: #178CA4; font-size: 1.3rem;", "Settings" }
             form {
                 style: "display: flex; flex-direction: column; gap: 18px;",

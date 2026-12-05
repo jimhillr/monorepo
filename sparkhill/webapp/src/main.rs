@@ -9,6 +9,7 @@ mod state;
 mod technique;
 mod tracing_check;
 
+use components::focus_trap;
 use components::settings_panel::SettingsPanel;
 use dioxus::prelude::*;
 use pages::{
@@ -154,20 +155,22 @@ fn Shell() -> Element {
                     style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
                     onclick: move |_| close_menu(),
                 }
-                nav {
-                    aria_label: "Practice",
+                // A modal dialog, as the settings panel is: it takes focus
+                // when it opens, keeps Tab inside and closes on Escape.
+                div {
+                    role: "dialog",
+                    aria_modal: "true",
+                    aria_label: "Menu",
+                    "data-trap": "menu",
                     tabindex: "-1",
-                    // Focus the menu, so Escape closes it, as the settings
-                    // panel does.
                     onmounted: move |e| async move {
                         let _ = e.set_focus(true).await;
                     },
-                    onkeydown: move |e| {
-                        if e.key() == Key::Escape {
-                            close_menu();
-                        }
-                    },
+                    onkeydown: move |e| focus_trap::on_key(&e, "menu", close_menu),
                     style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column;",
+                nav {
+                    aria_label: "Practice",
+                    style: "display: flex; flex-direction: column; flex: 1;",
                     for (route, name, caption) in practice_menu() {
                         Link {
                             to: route,
@@ -183,6 +186,7 @@ fn Shell() -> Element {
                         span { "v{VERSION}" }
                         span { "© 2020" }
                     }
+                }
                 }
             }
 

@@ -138,3 +138,24 @@ test('Escape or a tap outside closes the menu and the settings panel, and focus 
     await expect(button).toBeFocused();
   }
 });
+
+test('Tab stays inside the open menu or settings panel, and Escape still closes it @req:SPRK-010', async ({ page }) => {
+  await page.goto('/');
+  const drawers = [
+    { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('dialog', { name: 'Menu' }) },
+    { button: page.getByRole('button', { name: 'Settings' }), drawer: page.getByRole('dialog', { name: 'Settings' }) },
+  ];
+  for (const { button, drawer } of drawers) {
+    await button.click();
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveAttribute('aria-modal', 'true');
+    for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      const inside = await drawer.evaluate((d) => d.contains(document.activeElement) && d !== document.activeElement);
+      expect(inside, `focus left the drawer after ${key}`).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+});

@@ -467,4 +467,4 @@ id = "menu-and-settings-in-the-browser"
 requirement = "SPRK-010"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, and focus goes back to its button."
+description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button."
