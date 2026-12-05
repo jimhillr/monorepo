@@ -28,8 +28,13 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 
-Each game has `id`, `gameday`, `away`, `home`, `home_win_probability` and one
-swing object per goal:
+Each game has `id`, `gameday`, `gametime`, `away`, `home`,
+`home_win_probability` and one swing object per goal. `gametime` is the
+kickoff, `HH:MM` in US Eastern time as nflverse lists it, or `null` when it
+has none; the page shows "Sun, Nov 29 · 4:25 PM ET" and marks a game that
+has kicked off. Guides written before it was added don't have it.
+
+The swing objects:
 
 - `champion`: the Bears winning the Super Bowl, the default goal (decision 0002).
 - `playoffs`: the Bears making the playoffs.
@@ -94,7 +99,7 @@ A swing object has:
   "nfc_north_divisional": 0.0006,
   "games": [
     {
-      "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "away": "CHI", "home": "DET",
+      "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "gametime": "13:00", "away": "CHI", "home": "DET",
       "home_win_probability": 0.569,
       "champion": {
         "if_home_wins": 0.055, "if_away_wins": 0.083, "swing": -0.028, "std_error": 0.001, "root_for": "CHI", "tier": "matters",

@@ -88,6 +88,9 @@ pub struct Odds {
 pub struct Game {
     pub id: String,
     pub gameday: String,
+    /// Kickoff, `HH:MM` US Eastern; absent in older guides.
+    #[serde(default)]
+    pub gametime: Option<String>,
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,

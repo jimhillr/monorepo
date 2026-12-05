@@ -40,6 +40,7 @@
     {
       "id": "2026_12_KC_BUF",
       "gameday": "2026-11-26",
+      "gametime": "20:20",
       "away": "KC",
       "home": "BUF",
       "home_win_probability": 0.5882510122416368,
@@ -122,6 +123,7 @@
     {
       "id": "2026_12_PHI_DAL",
       "gameday": "2026-11-26",
+      "gametime": "16:30",
       "away": "PHI",
       "home": "DAL",
       "home_win_probability": 0.7362969027047115,
@@ -194,6 +196,7 @@
     {
       "id": "2026_12_DEN_PIT",
       "gameday": "2026-11-27",
+      "gametime": "15:00",
       "away": "DEN",
       "home": "PIT",
       "home_win_probability": 0.36897386735571674,
@@ -258,6 +261,7 @@
     {
       "id": "2026_12_ATL_MIN",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "ATL",
       "home": "MIN",
       "home_win_probability": 0.6986236680328497,
@@ -366,6 +370,7 @@
     {
       "id": "2026_12_BAL_HOU",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "BAL",
       "home": "HOU",
       "home_win_probability": 0.6855484615246431,
@@ -411,6 +416,7 @@
     {
       "id": "2026_12_LV_CLE",
       "gameday": "2026-11-29",
+      "gametime": "20:20",
       "away": "LV",
       "home": "CLE",
       "home_win_probability": 0.6310261326442832,
@@ -465,6 +471,7 @@
     {
       "id": "2026_12_NE_LAC",
       "gameday": "2026-11-29",
+      "gametime": "16:05",
       "away": "NE",
       "home": "LAC",
       "home_win_probability": 0.4262719541747083,
@@ -547,6 +554,7 @@
     {
       "id": "2026_12_NO_CIN",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "NO",
       "home": "CIN",
       "home_win_probability": 0.7714088703117442,
@@ -629,6 +637,7 @@
     {
       "id": "2026_12_NYG_IND",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "NYG",
       "home": "IND",
       "home_win_probability": 0.32776374218264587,
@@ -718,6 +727,7 @@
     {
       "id": "2026_12_NYJ_MIA",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "NYJ",
       "home": "MIA",
       "home_win_probability": 0.36897386735571674,
@@ -781,6 +791,7 @@
     {
       "id": "2026_12_SEA_SF",
       "gameday": "2026-11-29",
+      "gametime": "16:25",
       "away": "SEA",
       "home": "SF",
       "home_win_probability": 0.5882510122416368,
@@ -931,6 +942,7 @@
     {
       "id": "2026_12_TEN_JAX",
       "gameday": "2026-11-29",
+      "gametime": "13:00",
       "away": "TEN",
       "home": "JAX",
       "home_win_probability": 0.859498014650663,
@@ -976,6 +988,7 @@
     {
       "id": "2026_12_WAS_ARI",
       "gameday": "2026-11-29",
+      "gametime": "16:25",
       "away": "WAS",
       "home": "ARI",
       "home_win_probability": 0.3144515384753569,
@@ -1048,6 +1061,7 @@
     {
       "id": "2026_12_CAR_TB",
       "gameday": "2026-11-30",
+      "gametime": "20:15",
       "away": "CAR",
       "home": "TB",
       "home_win_probability": 0.5882510122416368,

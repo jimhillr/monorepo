@@ -576,6 +576,10 @@ mod tests {
             Some(10)
         );
         let game = &json["games"][0];
+        assert!(
+            game.get("gametime").is_some(),
+            "each game has its kickoff time, or null"
+        );
         for goal in ["champion", "playoffs", "nfc_north"] {
             for key in [
                 "if_home_wins",

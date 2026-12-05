@@ -6,6 +6,7 @@
 
 mod data;
 mod feedback;
+mod kickoff;
 mod teams;
 
 use data::{
@@ -455,6 +456,7 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
                             season: rooting.season,
                             week: week_now,
                             arm,
+                            live: !archived,
                         }
                     }
                 }
@@ -501,8 +503,17 @@ fn GameRow(
     season: u16,
     week: Option<u8>,
     arm: Arm,
+    /// This week's guide, not a past week's: says whether a game has
+    /// kicked off.
+    live: bool,
 ) -> Element {
     let s = goal.swing(&game);
+    let when = kickoff::label(&game.gameday, game.gametime.as_deref());
+    let status = if live {
+        kickoff::status(&game.gameday, game.gametime.as_deref(), js_sys::Date::now())
+    } else {
+        kickoff::Status::Upcoming
+    };
     let away = teams::nickname(&game.away);
     let home = teams::nickname(&game.home);
     let matchup_label = format!("{away} at {home}");
@@ -535,7 +546,9 @@ fn GameRow(
     } else {
         0.0
     };
-    let card_class = match (pick.is_some(), rank <= 2) {
+    let played = status == kickoff::Status::Played;
+    let card_class = match (pick.is_some() && !played, rank <= 2) {
+        _ if played => "game played",
         (false, _) => "game neutral",
         (true, true) => "game top-pick",
         (true, false) => "game",
@@ -553,11 +566,14 @@ fn GameRow(
                     span { class: "teams",
                         span { class: "ds-num ds-eyebrow rank-badge", "#{rank}" }
                         "{away} at {home}"
+                        if status == kickoff::Status::InProgress {
+                            span { class: "ds-pill live", "In progress" }
+                        }
                     }
-                    span { class: "ds-num meta", "{game.gameday} · {home} {home_p} to win" }
+                    span { class: "ds-num meta", "{when} · {home} {home_p} to win" }
                 }
                 div { class: "pick",
-                    match pick {
+                    match pick.filter(|_| !played) {
                         Some(team) => rsx! {
                             span { class: "ds-pill root", "data-tone": "accent", "Root for the {team}" }
                             span { class: "ds-num impact", "{impact}" }
@@ -568,12 +584,13 @@ fn GameRow(
                                 span { class: "meter-fill", style: "width: {pct:.0}%" }
                             }
                         },
+                        None if played => rsx! { span { class: "ds-pill root", "Played: the guide updates overnight" } },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }
             }
             if !why.is_empty() {
-                details { class: "why-disclosure", open: rank <= 2,
+                details { class: "why-disclosure", open: rank <= 2 && !played,
                     summary { "{why_summary}" }
                     ul { class: "why",
                         for reason in why.iter() {
