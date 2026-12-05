@@ -31,7 +31,7 @@ async function traceRight(page: Page): Promise<void> {
     if (p.type === 'start') await page.mouse.down();
     if (p.type === 'end') await page.mouse.up();
   }
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006', async ({ page, baseURL }) => {

@@ -25,7 +25,7 @@ async function traceRight(page: Page): Promise<void> {
     if (p.type === 'start') await page.mouse.down();
     if (p.type === 'end') await page.mouse.up();
   }
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 test('the menu opens Letter Practice and Word Practice @smoke @req:SPRK-010', async ({ page }) => {

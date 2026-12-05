@@ -44,7 +44,7 @@ async function traceRight(page: Page): Promise<void> {
     if (p.type === 'start') await page.mouse.down();
     if (p.type === 'end') await page.mouse.up();
   }
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 test('turning the phone mid-letter refits the canvas and a right tracing still passes @smoke @req:SPRK-003 @req:SPRK-007', async ({ page }) => {
@@ -79,6 +79,6 @@ test('the canvas keeps its size from the demonstration to drawing, so no stroke 
   await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
   const before = await size();
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
-  await expect(page.getByRole('button', { name: '✓' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
   expect(await size()).toBe(before);
 });

@@ -60,7 +60,7 @@ is small (265 KB of compressed wasm, 11 KB of JavaScript).
 6. **One title, a wrong description, no `h1`** on practice,
    congratulations and wrong-page screens; the ✓ button and the canvas
    have no useful names (WEB-101, WEB-204).
-   [blue-eel-page-titles-headings.md](../../issues/blue-eel-page-titles-headings.md)
+   `blue-eel-page-titles-headings.md` (done)
 7. **None of the web standard's search and agent rules are met**:
    no robots.txt, sitemap, llms.txt, canonical, Open Graph or JSON-LD, and
    a blank body until the wasm runs (WEB-103 to WEB-108, WEB-201 to

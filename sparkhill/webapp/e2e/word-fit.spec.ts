@@ -34,7 +34,7 @@ for (const word of DEFAULT_WORDS) {
       if (p.type === 'start') await page.mouse.down();
       if (p.type === 'end') await page.mouse.up();
     }
-    await page.getByRole('button', { name: '✓' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('Great job!')).toBeVisible();
   });
 }

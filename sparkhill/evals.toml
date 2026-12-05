@@ -335,6 +335,20 @@ kind = "playwright"
 description = "On a screen with devicePixelRatio 3 the canvas bitmap has a pixel per screen pixel and a right tracing still passes."
 
 [[eval]]
+id = "page-titles-and-headings"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Each page has its own title and a 70 to 160 character description, one h1, and the practice page names its Done button and writing area."
+
+[[eval]]
+id = "page-heads-are-unique"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_has_its_own_title_and_description"
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]

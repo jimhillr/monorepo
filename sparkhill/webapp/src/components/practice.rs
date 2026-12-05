@@ -214,8 +214,8 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             div {
                 class: "practice-card",
                 style: "background-color: #178CA4; color: white; padding: 16px; text-align: center;",
-                div {
-                    style: "font-size: 1.3rem; font-weight: 600; margin-bottom: 4px;",
+                h1 {
+                    style: "font-size: 1.3rem; font-weight: 600; margin: 0 0 4px;",
                     if *phase.read() == PracticePhase::Start {
                         span { "Welcome!" }
                     } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
@@ -258,6 +258,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 } else if *phase.read() == PracticePhase::Drawing {
                     button {
                         style: "background-color: #18B7BE; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
+                        aria_label: "Done",
                         onclick: on_done,
                         "✓"
                     }
@@ -276,6 +277,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             canvas {
                 id: CANVAS_ID,
                 class: "practice-canvas",
+                aria_label: "Writing area",
                 style: "touch-action: none; background-color: #F9F7F0;",
                 onmounted: move |_| {
                     eval(&format!("window.eelCanvas && window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }});"));

@@ -52,7 +52,7 @@ async function traceRight(page: Page): Promise<void> {
   const path = await page.evaluate(() => (window as any).eelCanvas.demonstrationPath() as Point[]);
   expect(path.length).toBeGreaterThan(0);
   await draw(page, path);
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 /** Traces the expression on show right until the level is done. */
@@ -97,11 +97,11 @@ test('a scribble says "Try again!" until the retry limit, then moves on @smoke @
       { x: 40, y: 30 },
       { x: 60, y: 20, type: 'end' },
     ]);
-    await page.getByRole('button', { name: '✓' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('Try again!')).toBeVisible();
     await expectTry(page, 'b');
   }
-  await page.getByRole('button', { name: '✓' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText("Let's try another one.")).toBeVisible();
   await expectTry(page, 'c');
 });

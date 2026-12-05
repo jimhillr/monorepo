@@ -1,4 +1,5 @@
 use crate::Route;
+use crate::components::page_head::{self, PageHead};
 use dioxus::prelude::*;
 
 /// Home page - matches blue.eel.education's opening screen. The learner's
@@ -7,6 +8,7 @@ use dioxus::prelude::*;
 #[component]
 pub fn Home() -> Element {
     rsx! {
+        PageHead { head: page_head::HOME }
         div {
             class: "page",
             style: "display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; gap: 24px;",
