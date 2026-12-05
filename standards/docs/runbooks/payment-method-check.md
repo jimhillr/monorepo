@@ -1,9 +1,12 @@
 # Check there is no payment method
 
 - **Kind:** recurring, every 30 days
-- **Status:** open (`issues/human/check-there-still-no-payment-method.md`);
+- **Status:** fallback runbook — the standalone human task was replaced on
+  2026-12-03 by the automation TODO
+  ([`cost/issues/vendor-billing-automation-in-pane.md`](../../../cost/issues/vendor-billing-automation-in-pane.md));
   the `*-billing` and `*-budget` settings checks in
-  `standards/settings.toml` ask the same each period
+  `standards/settings.toml` remain the manual fallback for vendors with no
+  billing read API
 - **Time:** about 4 minutes
 - **Cost:** $0; it's what keeps everything at $0
 

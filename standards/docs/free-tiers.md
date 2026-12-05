@@ -234,8 +234,11 @@ the run summary shows that vendor as "not checked".
 | GitHub | This month's billing usage nets to $0 (`GET /users/{user}/settings/billing/usage`) | `GITHUB_BILLING_READ_TOKEN`, a fine-grained token with only the Plan account permission (read) | Jim, yearly ([runbook](runbooks/billing-read-credentials.md)) |
 | PostHog | No active subscription and $0 this period (`GET /api/billing/`). Adding a card is what starts a PostHog subscription | `POSTHOG_BILLING_READ_KEY`, a personal API key with only `billing:read` | Jim, at sign-up ([runbook](runbooks/posthog-sign-up.md)) |
 
-What no API shows stays on Jim's 30-day check
-([issues/human/check-there-still-no-payment-method.md](../../issues/human/check-there-still-no-payment-method.md)):
+What no API shows is tracked for automated collection and explicit
+`no-api` / `unverified` surfacing in pane
+([`cost/issues/vendor-billing-automation-in-pane.md`](../../cost/issues/vendor-billing-automation-in-pane.md)),
+with the [payment method check runbook](runbooks/payment-method-check.md) and
+[`standards/settings.toml`](../settings.toml) checks as fallback:
 
 | Vendor | Why it can't be checked by API |
 | --- | --- |
