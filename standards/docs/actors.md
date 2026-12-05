@@ -49,14 +49,13 @@ committed reports, not a session.
 
 ## Who starts runs
 
-The coordinator starts actor runs whenever the credit window rule
-(decision 0013) asks for threads that PR work can't take: the day's MR
-budget is spent, five threads already touch a forge, or no issue is
-workable. Runs also need headroom in both the five-hour and the
-seven-day window (Jim, 2026-11-29: "don't overdo audits unless there is
-both hourly window and weekly window headroom"): the rule is bursting,
-and the week is behind an even pace. Then at most 4 start per check.
-The exact test is under "Audits as overflow" in decision 0013. It picks
+The coordinator starts actor runs whenever the weekly credit pacer
+([genai decision 0001](../../genai/docs/decisions/0001-weekly-credit-pacing.md))
+asks for threads that PR work can't take: the day's MR budget is spent,
+five threads already touch a forge, or no issue is workable. Runs need
+weekly headroom (Jim, 2026-11-29: "don't overdo audits unless there is
+both hourly window and weekly window headroom"): the week is behind its
+pace line. Then at most 4 start per check. It picks
 actors in this order:
 
 1. While product work is under half of the working threads, a product

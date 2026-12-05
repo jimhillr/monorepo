@@ -12,7 +12,7 @@ There is nothing to install for `genai` itself beyond the standard repo tooling 
 2. Confirm your agent session credentials are active (`chores creds setup` and, when no agent key is present, `chores creds login --label <vendor>`; see [chores/README.md](../../../chores/README.md)).
 3. Pick the vendor adapter for your tool:
    - **Gemini/Antigravity:** follow the [start-antigravity-orchestrator](../../../.agents/skills/start-antigravity-orchestrator/SKILL.md) skill and [docs/antigravity-orchestration.md](../antigravity-orchestration.md).
-   - **Claude Code:** follow [standards/docs/runbooks/claude-setup.md](../../../standards/docs/runbooks/claude-setup.md) and [standards/docs/scheduled-tasks/credit-window.md](../../../standards/docs/scheduled-tasks/credit-window.md).
+   - **Claude Code:** follow [standards/docs/runbooks/claude-setup.md](../../../standards/docs/runbooks/claude-setup.md) and [standards/docs/scheduled-tasks/weekly-credit-pacer.md](../../../standards/docs/scheduled-tasks/weekly-credit-pacer.md).
 
 ## How to start an Antigravity orchestration thread
 
@@ -25,7 +25,7 @@ There is nothing to install for `genai` itself beyond the standard repo tooling 
 ## How to check concurrency and usage ceilings
 
 - Follow the **Common Thread Creation Protocol** in [docs/orchestration.md](../orchestration.md): pre-flight usage gate, active inventory, count decision `n`, `chores next-task` selection, vendor-adapter spawn, and clean teardown.
-- On vendors with readable rolling-window telemetry (Claude today), use the credit-window math from [decision 0013](../../../standards/docs/decisions/0013-credit-window-scheduler.md) (5-thread floor, bursts up to 8 new threads per run when projected usage is below 85%, targeting 95%, with the weekly pace guard).
+- On vendors with readable rolling-window telemetry (Claude today), use the weekly pacing rule from [genai decision 0001](../decisions/0001-weekly-credit-pacing.md) (start threads only while the seven-day window is behind a straight line to 100% at day 6, at most 8 a run, 5-thread floor while behind; the five-hour window is only a hard stop).
 - On vendors without programmatic rate-limit telemetry (Gemini/Antigravity today), never exceed **5 working threads** and never burst blindly.
 - On any overage flag, quota error, or HTTP 429 rate-limit response on any vendor or forge, immediately start 0 new threads and report the stop to Jim.
 

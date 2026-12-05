@@ -44,14 +44,12 @@ Collect the current working state so parallel threads never collide on the same 
 
 Compute how many new threads `n` to start:
 
-- **In Metered mode** ([decision 0013](../../standards/docs/decisions/0013-credit-window-scheduler.md)):
-  - Let `u5` and `u7` be five-hour and seven-day utilization (`0..1`), `h` hours until the five-hour reset, `d` days until the seven-day reset, and `r` the burn rate per hour from two events 10–30 minutes apart in the same window (fallback `r = 0.04 * W`).
-  - Per-thread burn `t = r / W` (or `0.04` when `W = 0`).
-  - Projected end-of-window usage `p = u5 + r * h`.
-  - **Hold:** if `(p > 1.0 and h > 1.0)` or `u5 + r * (h - 1.0) > 1.0` (would hit 100% more than 1 hour early), set `n = 0` (skip floor threads too).
-  - **Weekly guard:** let elapsed week share `e = 1 - d / 7`. If `u7 > e + 0.15` and `d > 0.5`, suppress bursts and use the floor only: `n = max(0, 5 - W)`.
-  - **Burst:** otherwise if `p < 0.85`, compute `n = min(8, ceil((0.95 - p) / (t * max(h, 0.5))))`.
-  - **Floor:** otherwise `n = max(0, 5 - W)`.
+- **In Metered mode** ([genai decision 0001](decisions/0001-weekly-credit-pacing.md)):
+  - Let `u7` and `u5` be seven-day and five-hour utilization (`0..1`), `d` days until the seven-day reset, and `W` the working threads.
+  - **Five-hour hard stop:** if the five-hour status is `rejected` or `u5 >= 0.90`, set `n = 0` (skip floor threads too) until its reset. Otherwise ignore the five-hour window.
+  - **Pace line:** `L = min(1, (7 - d) / 6)`, gap `g = L - u7`.
+  - **Ahead:** if `g < 0`, set `n = 0` (skip floor threads too).
+  - **Behind:** per-thread weekly cost `t7` = rise in `u7` per hour over 2 to 6 hours divided by `W` (default `0.0015`); `W* = ceil((1/144 + g/12) / t7)`; `n = max(0, min(8, max(5, W*) - W))`.
 - **In Conservative mode** (no programmatic rate-limit telemetry):
   - Never burst blindly.
   - Enforce a strict ceiling of **at most 5 working threads**: `n = max(0, 5 - W)`.
@@ -109,7 +107,7 @@ Each agent vendor implements the same protocol through its own native primitives
 
 | Capability | Anthropic Claude | Google Gemini / Antigravity |
 | --- | --- | --- |
-| **Start orchestration** | Dedicated Claude project ("Monorepo") coordinator session + hourly "Credit window check" scheduled task ([claude-setup.md](../../standards/docs/runbooks/claude-setup.md), [credit-window.md](../../standards/docs/scheduled-tasks/credit-window.md)) | Any Antigravity conversation converted via the [start-antigravity-orchestrator](../../.agents/skills/start-antigravity-orchestrator/SKILL.md) skill ([antigravity-orchestration.md](antigravity-orchestration.md)) |
+| **Start orchestration** | Dedicated Claude project ("Monorepo") coordinator session + hourly "Weekly credit pacer" scheduled task ([claude-setup.md](../../standards/docs/runbooks/claude-setup.md), [weekly-credit-pacer.md](../../standards/docs/scheduled-tasks/weekly-credit-pacer.md)) | Any Antigravity conversation converted via the [start-antigravity-orchestrator](../../.agents/skills/start-antigravity-orchestrator/SKILL.md) skill ([antigravity-orchestration.md](antigravity-orchestration.md)) |
 | **Read usage & rate limits** | Programmatic via `list_events` (`kinds: ["rate_limit_event"]`) reading `unifiedWindows.five_hour`, `seven_day`, `isUsingOverage`, `status` | Not programmatically readable today; watch for inline quota/rate-limit/429 notices and stop immediately |
 | **Thread ceiling & bursts** | **Metered mode:** floor 5 working threads; burst up to 8 new threads/run when `p < 0.85` (target 95%); hold if 100% > 1h early; weekly guard `u7 > e + 0.15` when `d > 0.5`; hard stop on `isUsingOverage` or `rejected` | **Conservative mode:** strict ceiling of `<= 5` working threads; no blind bursts; hard stop on any quota/rate-limit warning |
 | **Workspace isolation** | Each Claude session gets its own sandboxed repo clone | Subagents inherit the shared VM filesystem (`Workspace: "inherit"`), so the orchestrator creates an isolated `git worktree` under `~/worktrees/<slug>` per worker |
