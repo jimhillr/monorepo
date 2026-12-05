@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T15:38:31.234678653Z",
+  "generated_at": "2026-12-05T15:39:25.132090806Z",
   "coverage": {
     "projects": 35,
     "projects_with_requirements": 13,
-    "percent": 10.7,
+    "percent": 10.5,
     "musts_percent": 32.1,
     "judged_percent": 13.0,
     "warn_below": 80.0,
@@ -41,9 +41,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 12,
+        "requirements": 13,
         "met": 8,
-        "percent": 66.7,
+        "percent": 61.5,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -130,7 +130,16 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed 4 of its last 7 cd runs"
+            "live-guide-for-another-team failed 3 of its last 7 cd runs"
+          ]
+        },
+        {
+          "requirement": "BEAR-013",
+          "title": "The cheapest way to watch every game",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
           ]
         }
       ]
