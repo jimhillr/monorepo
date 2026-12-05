@@ -346,3 +346,18 @@ test('an unknown review shows a message @req:PANE-008', async ({ page }) => {
   await page.getByRole('link', { name: 'All reviews' }).click();
   await expect(page).toHaveURL('/reviews');
 });
+
+test('accessible mode makes pane text bigger', async ({ page }) => {
+  // pane's CSS reads the design system's --ds-text-* tokens, which accessible
+  // mode raises, so its headings and labels grow with it
+  // (pane/web/assets/main.css, design_system/README.md).
+  await page.goto('/');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('Today');
+  const size = () => heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+
+  await page.evaluate(() => document.documentElement.setAttribute('data-a11y', 'off'));
+  const normal = await size();
+  await page.evaluate(() => document.documentElement.setAttribute('data-a11y', 'on'));
+  expect(await size()).toBeGreaterThan(normal);
+});

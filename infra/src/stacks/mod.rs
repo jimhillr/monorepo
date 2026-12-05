@@ -34,8 +34,8 @@ pub fn web_apps() -> Vec<WebApp> {
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
         WebApp::new("sparkhill").web_analytics(),
-        // Blue Eel. Web Analytics isn't on yet; that adds a Cloudflare
-        // resource, so it waits for its own PR.
+        // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
+        // Analytics on for it, as Pages would inject Cloudflare's beacon.
         WebApp::new("sparkhill_webapp"),
     ]
 }
@@ -120,6 +120,20 @@ mod tests {
             .collect();
         ours.sort();
         assert_eq!(ours, pages_projects_in_repo()?);
+        Ok(())
+    }
+
+    /// Blue Eel is analytics-free (sparkhill/docs/requirements.md, SPRK-006):
+    /// Web Analytics would make Pages inject Cloudflare's beacon script.
+    #[test]
+    fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
+        let blue_eel = web_apps()
+            .into_iter()
+            .find(|a| a.project == "sparkhill_webapp");
+        assert!(blue_eel.is_some_and(|a| !a.web_analytics));
+        let cloudflare = cloudflare::synth(&web_apps())?;
+        let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
+        assert!(sites.get("sparkhill_webapp").is_none());
         Ok(())
     }
 }

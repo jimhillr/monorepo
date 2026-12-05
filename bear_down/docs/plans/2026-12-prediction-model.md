@@ -227,12 +227,11 @@ model", so nobody, including us, can check what we actually published.
 Ranked by how much each buys in trust for its effort. Each is an issue
 file in [`../../issues/`](../../issues/).
 
-1. **Commit the backtest**
-   ([model-backtest-command](../../issues/model-backtest-command.md)).
-   Everything above came from a scratch harness. Make it a `bear_down
-   backtest` command that writes the tables in this plan, with evals that
-   fail if calibration gets worse. Nothing else here can be judged, or
-   kept from sliding back, without it.
+1. **Commit the backtest.** Done 2026-12-05: `bear_down backtest` writes
+   [model-scorecard.md](../model-scorecard.md) with the tables in this
+   plan, and tests in `core/src/backtest/` fail if the season odds or
+   the line get worse. Nothing else here can be judged, or kept from
+   sliding back, without it.
 2. **Let team strength vary inside a simulated season**
    ([simulate-team-strength-uncertainty](../../issues/simulate-team-strength-uncertainty.md)).
    The biggest fix for finding 1. Changes decision 0003, so it needs a
@@ -301,6 +300,6 @@ A scratch Rust harness against `core/fixtures/seasons.csv` (every 2002 to
 2025 game), with 2002 to 2004 as warm-up: per-game scores from
 `Ratings` and `spread_win_probability`; season scores from
 `Schedule::as_of` and `simulate` at 3,000 to 4,000 seasons per week; and
-the variants from a patched copy of `sim.rs`. It is not in the repo;
-step 1 replaces it with a tested command. Until then, treat the third
-decimal of every score as soft.
+the variants from a patched copy of `sim.rs`. The "today" rows are now reproduced by `bear_down backtest` in
+[model-scorecard.md](../model-scorecard.md); the trial fixes and the pick
+comparison are not in the repo, so treat their third decimal as soft.

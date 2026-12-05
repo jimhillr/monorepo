@@ -71,3 +71,41 @@ fn release_adds_the_security_headers() {
         );
     }
 }
+
+#[test]
+fn every_route_loads_and_other_addresses_are_404() {
+    // WEB-106: with 404.html in the bundle Pages answers unknown addresses
+    // with 404, and stops serving index.html for every path, so each of the
+    // app's routes needs its own copy of the page.
+    let mise = read("mise.toml");
+    assert!(mise.contains("cp dist/public/index.html dist/public/404.html"));
+    let copies = mise
+        .lines()
+        .find_map(|line| {
+            line.trim()
+                .strip_prefix("\"for route in ")?
+                .split_once("; do")
+                .map(|(routes, _)| routes.to_string())
+        })
+        .unwrap_or_else(|| panic!("release copies the page for each route"));
+    let copies: Vec<&str> = copies.split_whitespace().collect();
+
+    let app = read("../webapp/src/main.rs");
+    let routes: Vec<&str> = app
+        .lines()
+        .filter_map(|line| {
+            line.trim()
+                .strip_prefix("#[route(\"/")?
+                .strip_suffix("\")]")
+        })
+        .filter(|path| !path.is_empty() && !path.starts_with(':'))
+        .collect();
+    assert!(
+        !routes.is_empty(),
+        "no routes found in ../webapp/src/main.rs"
+    );
+    assert_eq!(
+        copies, routes,
+        "release's copies should match the app's routes"
+    );
+}
