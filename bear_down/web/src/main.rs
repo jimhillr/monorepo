@@ -19,9 +19,11 @@ use feedback::{
     vote_key,
 };
 
-const STYLE: &str = include_str!("style.css");
+/// The page's own styles, linked as a file so the CSP needs no
+/// `'unsafe-inline'` styles.
+const STYLE: Asset = asset!("/src/style.css");
 /// The generated "bears" theme and its team variants (`design_system_cli render`).
-const THEME_CSS: &str = include_str!("../../design/theme.css");
+const THEME_CSS: Asset = asset!("/design/theme.css");
 
 /// bear_down's own theme, offered first in the picker.
 fn bears() -> Option<(String, String)> {
@@ -97,8 +99,12 @@ fn App() -> Element {
         }
     };
     rsx! {
-        Stylesheets { default_theme: "bears", app_css: Some(THEME_CSS.into()), custom: bears() }
-        style { {STYLE} }
+        Stylesheets {
+            default_theme: "bears",
+            app_stylesheet: THEME_CSS.to_string(),
+            custom: bears(),
+        }
+        document::Stylesheet { href: STYLE }
         header { class: "ds-masthead",
             div { class: "masthead-inner",
                 h1 { class: "brand",
@@ -594,7 +600,7 @@ fn GameRow(
                                 span { class: "ds-num impact secondary", "{p}" }
                             }
                             div { class: "meter", aria_hidden: "true",
-                                span { class: "meter-fill", style: "width: {pct:.0}%" }
+                                span { class: "meter-fill", width: "{pct:.0}%" }
                             }
                         },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
