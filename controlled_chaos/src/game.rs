@@ -962,7 +962,8 @@ fn instructions_text(
 }
 
 /// Says how the last battle went, such as "CPU defends with Flood (2)
-/// against Ace (14): Player 1 wins, CPU loses 1 Life."
+/// against Ace (14): Player 1 wins, CPU loses 1 Life and Player 1 gains 5
+/// Happiness."
 fn battle_text(engine: &RulesEngine, battle: &BattleReport) -> String {
     let attacker = &engine.players[battle.attacker].name;
     let defender = &engine.players[1 - battle.attacker].name;
@@ -976,9 +977,15 @@ fn battle_text(engine: &RulesEngine, battle: &BattleReport) -> String {
             card(&battle.defender_card)
         )
     };
+    let won = |winner: &str, loser: &str| {
+        format!(
+            "{winner} wins, {loser} loses 1 Life and {winner} gains {} Happiness",
+            Player::BATTLE_WIN_HAPPINESS
+        )
+    };
     let result = match battle.outcome {
-        BattleOutcome::AttackerWins => format!("{attacker} wins, {defender} loses 1 Life"),
-        BattleOutcome::DefenderWins => format!("{defender} wins, {attacker} loses 1 Life"),
+        BattleOutcome::AttackerWins => won(attacker, defender),
+        BattleOutcome::DefenderWins => won(defender, attacker),
         BattleOutcome::Draw => "a tie, nobody loses Life".to_string(),
     };
     format!("{defence}: {result}.")
@@ -1977,7 +1984,7 @@ mod tests {
         fight(&mut engine, Card::new("Ten", 10), 1);
         assert_eq!(
             instructions_text(&engine, 5, None, true),
-            "Bob defends with Jack (11) against Ten (10): Bob wins, Alice loses 1 Life.\n\
+            "Bob defends with Jack (11) against Ten (10): Bob wins, Alice loses 1 Life and Bob gains 5 Happiness.\n\
              Turn over.  Tap End turn or press SPACE to pass to Bob"
         );
     }
@@ -1990,7 +1997,7 @@ mod tests {
         let attacker = engine.play_card(2).unwrap();
         let defender = engine.players[0].play_card(0).unwrap();
         apply_battle_result(&mut engine, &attacker, &defender);
-        let result = "Alice defends with Ace (14) against Two (2): Alice wins, Bob loses 1 Life.";
+        let result = "Alice defends with Ace (14) against Two (2): Alice wins, Bob loses 1 Life and Alice gains 5 Happiness.";
         assert_eq!(
             instructions_text(&engine, 5, None, true),
             format!("{result}\nCPU is taking its turn...")
@@ -2024,7 +2031,7 @@ mod tests {
         let attacker = engine.play_card(2).unwrap();
         assert!(defend_with_empty_hand(&mut engine, &attacker));
         assert!(instructions_text(&engine, 5, None, false).starts_with(
-            "Bob had no cards to defend against Ten (10): Alice wins, Bob loses 1 Life.\n"
+            "Bob had no cards to defend against Ten (10): Alice wins, Bob loses 1 Life and Alice gains 5 Happiness.\n"
         ),);
     }
 
