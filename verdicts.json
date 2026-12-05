@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-05T21:42:43.403123938Z",
+  "generated_at": "2026-12-05T21:43:43.041399608Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.4,
-    "musts_percent": 23.7,
-    "judged_percent": 9.3,
+    "percent": 10.0,
+    "musts_percent": 25.4,
+    "judged_percent": 10.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -277,7 +277,7 @@
     {
       "project": "cahokia",
       "musts": 6,
-      "musts_in_production": 2,
+      "musts_in_production": 3,
       "coverage": {
         "requirements": 13,
         "met": 3,
@@ -308,7 +308,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed 6 of its last 7 cd runs",
+            "home-page-live failed 5 of its last 7 cd runs",
             "setting auth0-cahokia-app has never been checked"
           ]
         },
@@ -391,9 +391,9 @@
           "requirement": "CAHO-013",
           "title": "Family data never leaves Cahokia's own store",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "no-family-data-outside-judged has no judge results yet"
           ]
         }
       ]
@@ -417,8 +417,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 2,
-        "percent": 22.2,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -488,10 +488,7 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "nightly-downloads-are-fresh failed in cd at 2026-12-05 20:37:16.677243830 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "CHAOS-009",
@@ -504,14 +501,14 @@
     {
       "project": "cookbook",
       "musts": 4,
-      "musts_in_production": 3,
+      "musts_in_production": 4,
       "coverage": {
         "requirements": 12,
-        "met": 4,
-        "percent": 33.3,
-        "musts_met": 3,
-        "musts_percent": 75.0,
-        "warning": true
+        "met": 5,
+        "percent": 41.7,
+        "musts_met": 4,
+        "musts_percent": 100.0,
+        "warning": false
       },
       "requirements": [
         {
@@ -596,10 +593,7 @@
           "requirement": "COOK-011",
           "title": "Only the curators can use the management app",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "COOK-012",
