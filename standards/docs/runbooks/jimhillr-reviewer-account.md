@@ -1,11 +1,12 @@
 # Set up the jimhillr-reviewer account
 
 - **Kind:** one-time, then a yearly token rotation
+- **Status:** superseded 2026-12-02 by [forge/docs/runbooks/github-apps.md](../../../forge/docs/runbooks/github-apps.md#app-3-jimhillr-reviewer) (App 3: `jimhillr-reviewer`, [forge decision 0008](../../../forge/docs/decisions/0008-reviewer-runner-and-private-github.md))
 - **Time:** about 15 minutes
 - **Cost:** $0 (a free GitHub account; environments and Actions are free on
   public repos)
 - **Decision:** [0014](../decisions/0014-faster-pr-approvals.md), Jim's
-  choice on 2026-11-27
+  choice on 2026-11-27 (superseded by [forge decision 0008](../../../forge/docs/decisions/0008-reviewer-runner-and-private-github.md) on 2026-12-02)
 
 ## What it's for
 
@@ -75,9 +76,9 @@ reach. Only the `All Auto Review` workflow on `main` reads it.
    "approve" or "skip" and why.
 2. Run it again without the box. An approvable PR gets a review from
    `jimhillr-reviewer` whose text starts "jimhillr-reviewer rules v1".
-3. Tell an agent: it deletes
-   [the human task](../../../issues/human/jimhillr-reviewer-account.md).
-   The settings checks `github-reviewer-account` and
+3. Tell an agent: it deletes the human task
+   (`issues/human/jimhillr-reviewer-account.md`, deleted 2026-12-02 when
+   superseded by App 3). The settings checks `github-reviewer-account` and
    `rotate-reviewer-token` cover it from then on.
 
 ## Undo or rotate

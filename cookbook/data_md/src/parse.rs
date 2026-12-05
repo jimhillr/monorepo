@@ -32,7 +32,8 @@
 //! `Status:` line means `draft`; an unknown status fails the recipe. The full format is in
 //! `docs/content-format.md`.
 //!
-//! Plan files carry a `Recipe UUIDs: a, b, c, d, e, f, g` line.
+//! Plan files carry a `Recipe UUIDs: a, b, c, d, e, f, g` line, an optional `Theme:` line, and
+//! an optional `## Staples` list.
 
 use cookbook_core::{Plan, PlanError, PlanResult, Recipe, RecipeError, RecipeResult, RecipeStatus};
 use uuid::Uuid;
@@ -94,9 +95,12 @@ pub(crate) fn plan(content: &str, week: u32) -> PlanResult<Plan> {
         )));
     }
 
-    Plan::new(week, recipe_uuids).map_err(|e| {
+    let mut plan = Plan::new(week, recipe_uuids).map_err(|e| {
         PlanError::InvalidData(format!("Failed to create plan for week {}: {}", week, e))
-    })
+    })?;
+    plan.theme = text_field(content, "Theme:");
+    plan.staples = list_section(content, "## Staples");
+    Ok(plan)
 }
 
 /// The first `# ` heading.
@@ -422,6 +426,28 @@ Not a list item
         assert_eq!(plan.week, 3);
         assert_eq!(plan.recipe_uuids.len(), 7);
         assert_eq!(plan.recipe_uuids[0].to_string(), UUID_A);
+        assert_eq!(plan.theme, None);
+        assert!(plan.staples.is_empty());
+    }
+
+    #[test]
+    fn plan_parses_theme_and_staples() {
+        let content = format!(
+            "{}Theme: Cozy winter soups\n\n## Staples\n\n- Olive oil\n- Kosher salt\n- Garlic\n\n## Recipe Days\n\n- Monday: Day 1\n",
+            plan_content(7)
+        );
+        let parsed = plan(&content, 3).unwrap();
+
+        assert_eq!(parsed.theme.as_deref(), Some("Cozy winter soups"));
+        assert_eq!(parsed.staples, vec!["Olive oil", "Kosher salt", "Garlic"]);
+    }
+
+    #[test]
+    fn plan_treats_blank_theme_as_none() {
+        let content = format!("{}Theme:   \n", plan_content(7));
+        let parsed = plan(&content, 3).unwrap();
+
+        assert_eq!(parsed.theme, None);
     }
 
     #[test]

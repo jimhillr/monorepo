@@ -20,8 +20,12 @@ Who may approve is the gate's rules, [`forge/ci/gate`](../ci/gate/README.md)
 (a path dependency, built without its CLI) with `standards/reviewers.toml`
 read from main once per run. The Worker checks them itself for every
 approved MR with green checks, at 3 reads an MR: the MR's versions, the
-head version's diff and the project's members. Machine accounts, every
-`NAME[bot]` included, never count. The `Gate:` trailer is that verdict.
+head version's diff and the project's members. Machine accounts never hold
+human roles; on GitHub, only the narrow `[auto_reviewer]` entry in
+`standards/reviewers.toml` (`jimhillr-reviewer-app[bot]`, forge decision 0008)
+may satisfy eligible auto-review PRs (product-plane agent change PRs, or safe
+patch/minor Dependabot bumps outside protected domains and pinned dependencies),
+recorded in `Approved-by:`. The `Gate:` trailer is that verdict.
 
 While the frozen bootstrap still has the `jimhillr-gate` CI job, the job
 must pass too. Once a bootstrap paste removes it
@@ -144,7 +148,9 @@ became ready, so every runner builds the same commit. The report:
 with `new_sha` null and `error` `"conflict"` when the change can't be
 squashed onto main (the change waits for a new head), or `error`
 `"diverged: <forges>"` when a forge's main isn't a fast-forward from the
-ledger (all merges stop until a person looks). A forge that was down is
+ledger (all merges stop). A stop from a split report lifts by itself once
+every forge reads main at the ledger's commit again, since that split was a
+stale read; any other stop waits for a person. A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
 per-forge `outcomes`, are ignored.
 
@@ -192,8 +198,10 @@ behind forge's main) and pushes it to the one behind.
 
 Before each push it reads that forge's main from its ref advertisement: at
 the new commit already counts as landed (the GitLab push mirror or an
-earlier run got there), and anywhere but the old main is diverged, without
-pushing.
+earlier run got there). Anywhere else still pushes: right after a push,
+GitHub's ref advertisement can lag by seconds (2026-12-01, lease 111), so
+the forge's own compare-and-swap on the old main decides whether it
+diverged.
 
 GitHub main's Default ruleset requires pull requests and signed commits,
 and only Jim edits its bypass list (IAC-005). Until he adds the jimhillr-gate

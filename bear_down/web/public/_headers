@@ -9,3 +9,29 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Caching (WEB-305 in standards/docs/web.md; tests/headers.rs checks these).
+# dx bundle adds a content hash to every file under /assets/, so browsers and
+# Cloudflare can cache them for a year without revalidating.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# HTML and JSON rebuilt on every nightly deploy must revalidate so new weeks
+# and deploys show at once.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/rooting.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/teams/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/archive/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/version.json
+  Cache-Control: public, max-age=0, must-revalidate
