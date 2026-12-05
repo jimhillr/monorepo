@@ -30,3 +30,10 @@
   font-style: normal;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url("barlow-condensed-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}

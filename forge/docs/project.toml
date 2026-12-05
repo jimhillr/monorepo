@@ -1,0 +1,7 @@
+# Project metadata (decision 0022). Check field names against another project's
+# docs/project.toml before merging, because this was written without repo access.
+name = "forge"
+tier = "software-development-platform"
+mission = "Keep jimhillr's code, reviews and processes working the same on several git hosts, so no single provider can stop work."
+owner = "jimhillr"
+status = "phase-0"

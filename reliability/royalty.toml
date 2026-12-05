@@ -1,0 +1,3 @@
+[project]
+name = "reliability"
+description = "Uptime and recovery targets, two SaaS seats and one self-hosted seat for every vendor dependency, and the drills that prove them."
