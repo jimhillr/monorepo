@@ -20,7 +20,7 @@ use feedback::{
 };
 
 const STYLE: &str = include_str!("style.css");
-/// The generated "bears" theme (`design_system_cli render`).
+/// The generated "bears" theme and its team variants (`design_system_cli render`).
 const THEME_CSS: &str = include_str!("../../design/theme.css");
 
 /// bear_down's own theme, offered first in the picker.
@@ -35,6 +35,8 @@ fn main() {
 #[component]
 fn App() -> Element {
     let team = use_signal(initial_team);
+    // The picked team's colours (decision 0012).
+    use_effect(move || set_team_colors(&team()));
     let rooting = use_resource(move || load(team()));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
@@ -180,6 +182,22 @@ fn system_prefers_dark() -> bool {
         .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
         .map(|m| m.matches())
         .unwrap_or(false)
+}
+
+/// Shows `team`'s colours: sets `data-variant` on `<html>` to its variant of
+/// the "bears" theme, or removes it for the Bears. Another theme picked under
+/// "Appearance" ignores it.
+fn set_team_colors(team: &str) {
+    let Some(html) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+    else {
+        return;
+    };
+    let _ = match teams::variant(team) {
+        Some(id) => html.set_attribute("data-variant", &id),
+        None => html.remove_attribute("data-variant"),
+    };
 }
 
 /// The team the page opens on: `?team=` if it names one, then the team this

@@ -41,8 +41,10 @@ with every explanation written for that team.
 - The address changes to include the team (for example `?team=DET` for
   the Lions), so you can bookmark it or send the link to a friend and it
   opens on that team.
-- The look stays the Bears' navy and orange for every team (you can change
-  the colours under Appearance).
+- The page takes on your team's colours: the scoreboard at the top and the
+  buttons and highlights change to match. They are adjusted where needed so
+  text stays easy to read in light, dark and accessible mode. Picking
+  another look under Appearance replaces them.
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
 - Vote buttons and **Past weeks** are on the Bears' guide only for now.

@@ -50,6 +50,13 @@ pub fn query(team: &str) -> String {
     }
 }
 
+/// The team's colour variant of the "bears" theme, set as `data-variant` on
+/// `<html>`: the lowercase abbreviation, or `None` for the Bears, whose
+/// colours are the theme itself (`design/theme.toml`, decision 0012).
+pub fn variant(team: &str) -> Option<String> {
+    (team != bear_down_core::BEARS).then(|| team.to_ascii_lowercase())
+}
+
 /// The team's full name, or the abbreviation itself if it is unknown.
 pub fn name(abbr: &str) -> &str {
     match abbr {
@@ -130,6 +137,19 @@ mod tests {
         assert_eq!(guide_path("DET"), "/teams/DET.json");
         assert_eq!(query("CHI"), "");
         assert_eq!(query("SF"), "?team=SF");
+    }
+
+    #[test]
+    fn every_other_team_has_its_own_colours() {
+        let theme = include_str!("../../design/theme.toml");
+        assert_eq!(variant("CHI"), None);
+        for team in ALL.into_iter().filter(|t| *t != bear_down_core::BEARS) {
+            let id = variant(team).unwrap();
+            assert!(
+                theme.contains(&format!("[variants.{id}]\nlabel = \"{}\"", name(team))),
+                "{team} has no [variants.{id}] in design/theme.toml"
+            );
+        }
     }
 
     #[test]
