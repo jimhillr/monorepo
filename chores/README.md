@@ -30,6 +30,7 @@ c next-task --json
 # session: git uses chores creds for github.com and gitlab.com, and the
 # github and gitlab remotes exist. Then push a branch to both forges.
 c creds setup
+c creds login --label antigravity   # browser-approved 24h/5d session (when no JIMHILLR_AGENT_KEY)
 c creds push                  # current branch to github and gitlab (ci.skip there), never main
 c creds delete <branch>       # that branch on both forges (GitHub via the API), never main
 c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI

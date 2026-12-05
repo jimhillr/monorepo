@@ -31,9 +31,9 @@ id = "today-page-live"
 requirement = "PANE-001"
 stages = ["cd"]
 kind = "http"
-path = "/"
-asset_contains = "Human issues"
-description = "The app shell loads, and the bundle it ships has the Today page's Human issues list."
+path = "/version.json"
+body_contains = "\"project\":\"pane/cloudflare\""
+description = "Pane sits behind Cloudflare Access (managed in infra IaC); /version.json is bypassed to confirm the deploy is live while Playwright CI checks Today."
 
 # PANE-002: Pane shows the repo as it is on main
 
@@ -83,8 +83,9 @@ id = "snapshot-live"
 requirement = "PANE-002"
 stages = ["cd"]
 kind = "http"
-path = "/data/snapshot.json"
-body_contains = "\"version\""
+path = "/version.json"
+body_contains = "\"project\":\"pane/cloudflare\""
+description = "Pane sits behind Cloudflare Access; /version.json is bypassed to verify each deploy's commit while CI checks snapshot generation."
 
 # PANE-003: All open work can be found and filtered
 
@@ -208,14 +209,8 @@ stages = ["ci"]
 kind = "playwright"
 description = "The Money page lists this month, 12 months of net and the budgets; a Project page shows its money."
 
-[[eval]]
-id = "money-page-live"
-requirement = "PANE-010"
-stages = ["cd"]
-kind = "http"
-path = "/money"
-asset_contains = "Net, last 12 months"
-description = "The bundle pane ships has the Money page."
+# Live cd probes for /money are omitted while pane sits behind Cloudflare
+# Access with only /version.json bypassed; Playwright CI covers the Money page.
 
 
 # PANE-008: Executive reviews are read in pane (phase 2).
@@ -256,42 +251,8 @@ stages = ["ci"]
 kind = "playwright"
 description = "The Reviews page lists the rotation with scorecard counts and opens each deck as slides with its scorecard, PDF, PR and full screen."
 
-[[eval]]
-id = "reviews-page-live"
-requirement = "PANE-008"
-stages = ["cd"]
-kind = "http"
-path = "/reviews"
-asset_contains = "The project that has gone longest without a review goes next."
-description = "The app shell loads, and the bundle it ships has the Reviews page."
-
-[[eval]]
-id = "snapshot-reviews-live"
-requirement = "PANE-008"
-stages = ["cd"]
-kind = "http"
-description = "The live snapshot lists the review rotation the Reviews page reads."
-path = "/data/snapshot.json"
-body_contains = "\"path\": \"docs/reviews/2026-11-25-cookbook/deck.md\""
-
-[[eval]]
-id = "review-deck-html-live"
-requirement = "PANE-008"
-stages = ["cd"]
-kind = "http"
-description = "pane's release builds each review deck to HTML under /reviews/<folder>/."
-path = "/reviews/2026-11-25-cookbook/deck.html"
-body_contains = "marpit"
-
-[[eval]]
-id = "review-deck-pdf-live"
-requirement = "PANE-008"
-stages = ["cd"]
-kind = "http"
-description = "pane's release builds each review deck to a PDF under /reviews/<folder>/."
-path = "/reviews/2026-11-25-cookbook/deck.pdf"
-header = "content-type: application/pdf"
-body_contains = "%PDF"
+# Live cd probes for /reviews and review deck files are omitted while pane sits
+# behind Cloudflare Access with only /version.json bypassed; CI covers them.
 
 # PANE-011: Jim can approve the waiting pull requests in a row
 
@@ -328,7 +289,9 @@ id = "approve-page-live"
 requirement = "PANE-011"
 stages = ["cd"]
 kind = "http"
-path = "/approve"
+path = "/version.json"
+body_contains = "\"project\":\"pane/cloudflare\""
+description = "Pane sits behind Cloudflare Access; /version.json is bypassed to confirm the deploy is live while Playwright CI checks Approve."
 
 # PANE-012: Jim reviews every merged pull request after the fact
 
@@ -358,7 +321,9 @@ id = "acknowledge-page-live"
 requirement = "PANE-012"
 stages = ["cd"]
 kind = "http"
-path = "/acknowledge"
+path = "/version.json"
+body_contains = "\"project\":\"pane/cloudflare\""
+description = "Pane sits behind Cloudflare Access; /version.json is bypassed to confirm the deploy is live while Playwright CI checks Acknowledge."
 
 # PANE-013: Project money adds up to the totals (decision 0016).
 

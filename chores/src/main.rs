@@ -7,6 +7,7 @@
 mod badges;
 mod conflict_markers;
 mod creds;
+mod creds_session;
 mod forge;
 mod gate;
 mod issues;
@@ -382,6 +383,16 @@ enum CredsAction {
     /// Make git use `chores creds` for both forges and add the github and
     /// gitlab remotes.
     Setup,
+    /// Start a browser-approved broker session (24h access token, 5-day max
+    /// refresh) for environments without a static JIMHILLR_AGENT_KEY.
+    Login {
+        /// Label shown on the broker approval and sessions pages.
+        #[arg(long)]
+        label: Option<String>,
+        /// Seconds to wait for browser approval before timing out.
+        #[arg(long, default_value_t = 600)]
+        timeout: u64,
+    },
     /// Push the current (or named) branch to both forges. Never main.
     Push { branch: Option<String> },
     /// Delete a work branch on both forges (GitHub through the REST API,
@@ -421,6 +432,9 @@ fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
         },
         CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
         CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Login { label, timeout } => {
+            creds_session::login(label.as_deref(), timeout)?;
+        }
         CredsAction::Delete { branch } => {
             if !creds::delete(&root()?, &branch)? {
                 return Ok(ExitCode::FAILURE);

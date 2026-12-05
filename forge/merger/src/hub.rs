@@ -2,21 +2,32 @@
 //! its exact head commit, and whether Pull Request CI passed there. Pure,
 //! so `cargo test` checks it natively; `github_glue.rs` does the reads.
 
+use std::collections::BTreeMap;
+
+use ci_gate::policy::Policy;
 use serde_json::Value;
 
 use crate::decide::is_machine;
+
+/// Known GitHub auto-reviewer login checked before `standards/reviewers.toml`
+/// has been fetched on a run so unapproved/other-bot PRs short-circuit without
+/// spending subrequests. Once `policy` is loaded from `main`,
+/// `Policy::is_auto_reviewer` is authoritative.
+pub const GITHUB_AUTO_REVIEWER_CANDIDATE: &str = "jimhillr-reviewer-app[bot]";
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
 
-/// The humans whose latest review decision approves exactly `sha`, oldest
-/// first, as (name, login, at). Machines and every `NAME[bot]` never count.
-pub fn human_approvals(reviews: &[Value], sha: &str) -> Vec<(String, String, String)> {
+fn approval_entries(
+    reviews: &[Value],
+    sha: &str,
+    keep: impl Fn(&str) -> bool,
+) -> Vec<(String, String, String)> {
     let logins = ci_gate::github::approvals(reviews, sha);
     let mut out: Vec<(String, String, String)> = logins
         .into_iter()
-        .filter(|l| !is_machine(l))
+        .filter(|l| keep(l))
         .filter_map(|login| {
             let at = reviews
                 .iter()
@@ -35,36 +46,146 @@ pub fn human_approvals(reviews: &[Value], sha: &str) -> Vec<(String, String, Str
     out
 }
 
+/// The humans whose latest review decision approves exactly `sha`, oldest
+/// first, as (name, login, at). Machines and every `NAME[bot]` never count.
+pub fn human_approvals(reviews: &[Value], sha: &str) -> Vec<(String, String, String)> {
+    approval_entries(reviews, sha, |l| !is_machine(l))
+}
+
+/// Whether `reviews` contains an approval on `sha` worth evaluating with
+/// `ci_gate::github::decide`: any human approval, or an approval from a
+/// configured GitHub `auto_reviewer` (or `GITHUB_AUTO_REVIEWER_CANDIDATE`
+/// before `standards/reviewers.toml` is loaded). Ignores agent/gate/unknown
+/// bots so subrequests aren't spent on unapproved PRs.
+#[must_use]
+pub fn has_candidate_approval(reviews: &[Value], sha: &str, policy: Option<&Policy>) -> bool {
+    ci_gate::github::approvals(reviews, sha).iter().any(|l| {
+        !is_machine(l)
+            || match policy {
+                Some(p) => p.is_auto_reviewer("github", l),
+                None => l == GITHUB_AUTO_REVIEWER_CANDIDATE,
+            }
+    })
+}
+
+/// Approvals on `sha` to record in `Approved-by:` trailers: always all human
+/// approvals, plus configured GitHub `auto_reviewer` approvals when
+/// `include_auto` is true (i.e. `ci_gate::github::is_auto_review_eligible`
+/// passed). Oldest first, as `(name, login, at)`.
+#[must_use]
+pub fn counted_approvals(
+    reviews: &[Value],
+    sha: &str,
+    policy: &Policy,
+    include_auto: bool,
+) -> Vec<(String, String, String)> {
+    approval_entries(reviews, sha, |l| {
+        !is_machine(l) || (include_auto && policy.is_auto_reviewer("github", l))
+    })
+}
+
 /// The Pull Request CI workflow's final job, which passes only when every
 /// changed project's CI and the secret scan passed
 /// (.github/workflows/pull-request-ci.yml). Without it, a commit whose only
 /// check runs were some small workflow would look green.
 pub const REQUIRED_CHECK: &str = "CI result";
 
-/// Every check run on the head commit finished and passed (GitHub's
+/// Deduplication key for a check run: `(app.slug, name)` when `name` is
+/// present, or the run's array index when `name` is missing so unnamed
+/// entries never hide each other.
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+enum CheckKey<'a> {
+    Named(Option<&'a str>, &'a str),
+    Unnamed(usize),
+}
+
+/// Ordering key so only the latest run of each check counts (for example
+/// when `concurrency: cancel-in-progress: true` cancels an earlier run and
+/// a newer run succeeds).
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+struct RunOrder<'a> {
+    /// An unstarted pending run (`status != "completed"` and no `started_at`)
+    /// sorts after already-started runs so a queued re-run cannot be hidden
+    /// by an earlier completed run.
+    unstarted_pending: bool,
+    started_at: &'a str,
+    id: u64,
+    pending: bool,
+    completed_at: &'a str,
+    index: usize,
+}
+
+fn check_key(run: &Value, index: usize) -> CheckKey<'_> {
+    let app = run.get("app").and_then(|a| s(a, "slug"));
+    match s(run, "name") {
+        Some(name) => CheckKey::Named(app, name),
+        None => CheckKey::Unnamed(index),
+    }
+}
+
+fn run_order(run: &Value, index: usize) -> RunOrder<'_> {
+    let started_at = s(run, "started_at").unwrap_or("");
+    let completed_at = s(run, "completed_at").unwrap_or("");
+    let id = run.get("id").and_then(Value::as_u64).unwrap_or(0);
+    let pending = s(run, "status") != Some("completed");
+    RunOrder {
+        unstarted_pending: pending && started_at.is_empty(),
+        started_at,
+        id,
+        pending,
+        completed_at,
+        index,
+    }
+}
+
+/// Keep only the latest check run for each `(app.slug, name)` pair.
+fn latest_runs(list: &[Value]) -> Vec<&Value> {
+    let mut latest: BTreeMap<CheckKey<'_>, (RunOrder<'_>, &Value)> = BTreeMap::new();
+    for (index, run) in list.iter().enumerate() {
+        let key = check_key(run, index);
+        let order = run_order(run, index);
+        match latest.get_mut(&key) {
+            Some(entry) if entry.0 < order => *entry = (order, run),
+            Some(_) => {}
+            None => {
+                latest.insert(key, (order, run));
+            }
+        }
+    }
+    latest.into_values().map(|(_, run)| run).collect()
+}
+
+/// Every check's latest run on the head commit finished and passed (GitHub's
 /// `commits/:sha/check-runs`), and GitHub Actions' `REQUIRED_CHECK` is one
-/// of them. None yet, one pending or more than a page all mean wait.
+/// of them. Earlier runs of the same check (for example a run cancelled by
+/// `concurrency: cancel-in-progress`) are ignored when a newer run exists.
+///
+/// # Errors
+///
+/// Returns a wait reason when no checks have run, more than one page of
+/// runs exists, `REQUIRED_CHECK` from GitHub Actions is missing, or any
+/// check's latest run is still running or ended unsuccessfully.
 pub fn checks_green(runs: &Value) -> Result<(), String> {
     let list = runs
         .get("check_runs")
         .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+        .map_or(&[][..], Vec::as_slice);
     let total = runs.get("total_count").and_then(Value::as_u64).unwrap_or(0);
     if list.is_empty() {
         return Err("no checks have run on the head yet".into());
     }
-    if total as usize != list.len() {
+    if usize::try_from(total) != Ok(list.len()) {
         return Err(format!("{total} check runs, more than one page"));
     }
-    let required = list.iter().any(|r| {
+    let latest = latest_runs(list);
+    let required = latest.iter().any(|r| {
         s(r, "name") == Some(REQUIRED_CHECK)
             && r.get("app").and_then(|a| s(a, "slug")) == Some("github-actions")
     });
     if !required {
         return Err(format!("no {REQUIRED_CHECK} check from GitHub Actions yet"));
     }
-    for r in &list {
+    for r in latest {
         let name = s(r, "name").unwrap_or("a check");
         if s(r, "status") != Some("completed") {
             return Err(format!("{name} is still running"));
@@ -79,12 +200,16 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether some check run on the commit hasn't finished yet, so green may
-/// still come. No runs at all means nothing is coming.
+/// Whether some check's latest run on the commit hasn't finished yet, so
+/// green may still come. No runs at all means nothing is coming.
 pub fn checks_running(runs: &Value) -> bool {
     runs.get("check_runs")
         .and_then(Value::as_array)
-        .is_some_and(|l| l.iter().any(|r| s(r, "status") != Some("completed")))
+        .is_some_and(|l| {
+            latest_runs(l)
+                .iter()
+                .any(|r| s(r, "status") != Some("completed"))
+        })
 }
 
 #[cfg(test)]
@@ -125,6 +250,13 @@ mod tests {
             review("jimhillr-gate", "APPROVED", SHA, "2026-11-29T02:02:00Z", 4),
             review("pat", "APPROVED", SHA, "2026-11-29T02:03:00Z", 5),
             review("pat", "CHANGES_REQUESTED", SHA, "2026-11-29T02:04:00Z", 6),
+            review(
+                "jimhillr-reviewer-app[bot]",
+                "APPROVED",
+                SHA,
+                "2026-11-29T02:05:00Z",
+                7,
+            ),
         ];
         assert_eq!(
             human_approvals(&r, SHA),
@@ -133,6 +265,121 @@ mod tests {
                 "jimhillr".to_string(),
                 "2026-11-29T02:00:00Z".to_string()
             )]
+        );
+    }
+
+    #[test]
+    fn auto_reviewer_candidate_does_not_short_circuit_while_other_bots_do() {
+        let policy = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let auto_only = [review(
+            "jimhillr-reviewer-app[bot]",
+            "APPROVED",
+            SHA,
+            "2026-12-03T05:00:00Z",
+            1,
+        )];
+        assert!(human_approvals(&auto_only, SHA).is_empty());
+        assert!(has_candidate_approval(&auto_only, SHA, None));
+        assert!(has_candidate_approval(&auto_only, SHA, Some(&policy)));
+
+        // Stale auto-reviewer approval on an older commit is ignored.
+        let stale = [review(
+            "jimhillr-reviewer-app[bot]",
+            "APPROVED",
+            "old",
+            "2026-12-03T05:00:00Z",
+            1,
+        )];
+        assert!(!has_candidate_approval(&stale, SHA, None));
+        assert!(!has_candidate_approval(&stale, SHA, Some(&policy)));
+
+        // Agent, gate, dependabot, and random bots still short-circuit.
+        for bot in [
+            "jimhillr-agt-app[bot]",
+            "jimhillr-gate[bot]",
+            "jimhillr-reviewer[bot]",
+            "dependabot[bot]",
+            "random-bot[bot]",
+        ] {
+            let r = [review(bot, "APPROVED", SHA, "2026-12-03T05:00:00Z", 1)];
+            assert!(!has_candidate_approval(&r, SHA, None), "{bot}");
+            assert!(!has_candidate_approval(&r, SHA, Some(&policy)), "{bot}");
+        }
+
+        // If main's policy removes [auto_reviewer], the post-policy check short-circuits.
+        let mut no_auto = policy.clone();
+        no_auto.auto_reviewer.clear();
+        assert!(!has_candidate_approval(&auto_only, SHA, Some(&no_auto)));
+    }
+
+    #[test]
+    fn counted_approvals_records_auto_reviewer_only_when_eligible_and_formats_trailer() {
+        let policy = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let r = [
+            review(
+                "jimhillr-reviewer-app[bot]",
+                "APPROVED",
+                SHA,
+                "2026-12-03T05:00:00Z",
+                1,
+            ),
+            review(
+                "jimhillr-agt-app[bot]",
+                "APPROVED",
+                SHA,
+                "2026-12-03T05:01:00Z",
+                2,
+            ),
+        ];
+        // When ineligible, auto-reviewer is excluded.
+        assert!(counted_approvals(&r, SHA, &policy, false).is_empty());
+
+        // When eligible, jimhillr-reviewer-app[bot] is recorded (and agent bot is still excluded).
+        let counted = counted_approvals(&r, SHA, &policy, true);
+        assert_eq!(
+            counted,
+            vec![(
+                "jimhillr-reviewer-app[bot]".to_string(),
+                "jimhillr-reviewer-app[bot]".to_string(),
+                "2026-12-03T05:00:00Z".to_string(),
+            )]
+        );
+
+        // Verify landing_message writes Approved-by with jimhillr-reviewer-app[bot].
+        let mut change = crate::coord::Change {
+            head_sha: SHA.into(),
+            ..crate::coord::Change::default()
+        };
+        change.seen.insert(
+            "github".into(),
+            crate::coord::Seen {
+                forge: "github".into(),
+                reference: "#42".into(),
+                url: "https://github.com/jimhillr/monorepo/pull/42".into(),
+                title: "cookbook: fix layout".into(),
+                head_sha: SHA.into(),
+                approvals: counted
+                    .into_iter()
+                    .map(|(name, login, at)| crate::coord::Approval {
+                        forge: "github".into(),
+                        login,
+                        name,
+                        at,
+                    })
+                    .collect(),
+                checks_ok: true,
+                verdict: Ok("#42 approved after its head commit: jimhillr-reviewer-app[bot] (auto-reviewer; change-reviewer for cookbook)".into()),
+                ..crate::coord::Seen::default()
+            },
+        );
+        let msg = crate::coord::landing_message(&change, "forge coordinator lease 1 on aaa");
+        assert!(
+            msg.contains(
+                "Approved-by: jimhillr-reviewer-app[bot] <github:jimhillr-reviewer-app[bot]> at 2026-12-03T05:00:00Z"
+            ),
+            "{msg}"
         );
     }
 
@@ -158,5 +405,194 @@ mod tests {
         assert!(checks_green(&page(vec![ci(), run("x", "in_progress", None)])).is_err());
         assert!(checks_green(&page(vec![ci(), run("x", "completed", Some("failure"))])).is_err());
         assert!(checks_green(&json!({"total_count": 101, "check_runs": [ci()]})).is_err());
+    }
+
+    fn run_at(name: &str, status: &str, conclusion: Option<&str>, started_at: &str) -> Value {
+        json!({
+            "name": name,
+            "status": status,
+            "conclusion": conclusion,
+            "started_at": started_at,
+            "app": {"slug": "github-actions"},
+        })
+    }
+
+    fn ci_ok() -> Value {
+        run_at(
+            REQUIRED_CHECK,
+            "completed",
+            Some("success"),
+            "2026-12-02T10:00:00Z",
+        )
+    }
+
+    fn page(runs: &[Value]) -> Value {
+        json!({"total_count": runs.len(), "check_runs": runs})
+    }
+
+    #[test]
+    fn superseded_cancelled_run_is_ignored() {
+        let earlier = run_at(
+            "Human review label",
+            "completed",
+            Some("cancelled"),
+            "2026-12-02T10:00:00Z",
+        );
+        let newer = run_at(
+            "Human review label",
+            "completed",
+            Some("success"),
+            "2026-12-02T10:00:04Z",
+        );
+        // Works regardless of the order GitHub returns check runs in.
+        assert!(checks_green(&page(&[ci_ok(), earlier.clone(), newer.clone()])).is_ok());
+        assert!(checks_green(&page(&[ci_ok(), newer, earlier])).is_ok());
+
+        // Superseded cancelled run of CI result itself also passes.
+        let cancelled_ci = run_at(
+            REQUIRED_CHECK,
+            "completed",
+            Some("cancelled"),
+            "2026-12-02T09:59:00Z",
+        );
+        assert!(checks_green(&page(&[cancelled_ci, ci_ok()])).is_ok());
+    }
+
+    #[test]
+    fn rerun_passing_after_failure_is_green() {
+        let failed = run_at(
+            "Audit",
+            "completed",
+            Some("failure"),
+            "2026-12-02T10:00:00Z",
+        );
+        let passed = run_at(
+            "Audit",
+            "completed",
+            Some("success"),
+            "2026-12-02T10:05:00Z",
+        );
+        assert!(checks_green(&page(&[ci_ok(), failed, passed])).is_ok());
+
+        let failed_lint = run_at("Lint", "completed", Some("failure"), "2026-12-02T10:00:00Z");
+        let neutral = run_at("Lint", "completed", Some("neutral"), "2026-12-02T10:01:00Z");
+        assert!(checks_green(&page(&[ci_ok(), failed_lint, neutral])).is_ok());
+    }
+
+    #[test]
+    fn newer_non_green_run_fails_even_if_earlier_succeeded() {
+        let earlier_ok = run_at(
+            "Human review label",
+            "completed",
+            Some("success"),
+            "2026-12-02T10:00:00Z",
+        );
+        let cancelled = run_at(
+            "Human review label",
+            "completed",
+            Some("cancelled"),
+            "2026-12-02T10:01:00Z",
+        );
+        let failed = run_at(
+            "Human review label",
+            "completed",
+            Some("failure"),
+            "2026-12-02T10:01:00Z",
+        );
+        let running = run_at(
+            "Human review label",
+            "in_progress",
+            None,
+            "2026-12-02T10:01:00Z",
+        );
+        let queued = json!({
+            "id": 99,
+            "name": "Human review label",
+            "status": "queued",
+            "conclusion": null,
+            "started_at": null,
+            "app": {"slug": "github-actions"},
+        });
+
+        assert!(checks_green(&page(&[ci_ok(), earlier_ok.clone(), cancelled])).is_err());
+        assert!(checks_green(&page(&[ci_ok(), earlier_ok.clone(), failed])).is_err());
+        assert!(checks_green(&page(&[ci_ok(), earlier_ok.clone(), running])).is_err());
+        assert!(checks_green(&page(&[ci_ok(), earlier_ok, queued])).is_err());
+    }
+
+    #[test]
+    fn dedup_keys_by_app_slug_and_falls_back_to_name() {
+        // Another app with the same check name must not supersede a failed GitHub Actions check.
+        let failed_ci = run_at(
+            REQUIRED_CHECK,
+            "completed",
+            Some("failure"),
+            "2026-12-02T10:00:00Z",
+        );
+        let mut other_app_ci = run_at(
+            REQUIRED_CHECK,
+            "completed",
+            Some("success"),
+            "2026-12-02T10:05:00Z",
+        );
+        other_app_ci["app"]["slug"] = json!("someone-else");
+        assert!(checks_green(&page(&[failed_ci, other_app_ci])).is_err());
+
+        // Checks without app.slug still deduplicate by name.
+        let no_app_old = json!({"name": "External", "status": "completed", "conclusion": "failure", "started_at": "2026-12-02T10:00:00Z"});
+        let no_app_new = json!({"name": "External", "status": "completed", "conclusion": "success", "started_at": "2026-12-02T10:01:00Z"});
+        assert!(checks_green(&page(&[ci_ok(), no_app_old, no_app_new])).is_ok());
+    }
+
+    #[test]
+    fn dedup_tie_breaks_by_id_completed_at_and_running_status() {
+        // Same started_at breaks ties by id.
+        let mut old_id = run_at(
+            "Human review label",
+            "completed",
+            Some("cancelled"),
+            "2026-12-02T10:00:00Z",
+        );
+        old_id["id"] = json!(100);
+        let mut new_id = run_at(
+            "Human review label",
+            "completed",
+            Some("success"),
+            "2026-12-02T10:00:00Z",
+        );
+        new_id["id"] = json!(101);
+        assert!(checks_green(&page(&[ci_ok(), new_id, old_id])).is_ok());
+
+        // Same started_at without id breaks ties by completed_at.
+        let mut old_done = run_at(
+            "Human review label",
+            "completed",
+            Some("cancelled"),
+            "2026-12-02T10:00:00Z",
+        );
+        old_done["completed_at"] = json!("2026-12-02T10:00:01Z");
+        let mut new_done = run_at(
+            "Human review label",
+            "completed",
+            Some("success"),
+            "2026-12-02T10:00:00Z",
+        );
+        new_done["completed_at"] = json!("2026-12-02T10:00:10Z");
+        assert!(checks_green(&page(&[ci_ok(), new_done, old_done])).is_ok());
+
+        // checks_running evaluates only the latest run per check.
+        let stale_running = run_at(
+            "Human review label",
+            "in_progress",
+            None,
+            "2026-12-02T10:00:00Z",
+        );
+        let newer_done = run_at(
+            "Human review label",
+            "completed",
+            Some("success"),
+            "2026-12-02T10:01:00Z",
+        );
+        assert!(!checks_running(&page(&[stale_running, newer_done])));
     }
 }

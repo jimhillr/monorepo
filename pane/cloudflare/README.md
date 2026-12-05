@@ -17,18 +17,40 @@ routes in Rust.
 | Files in the build (`/`, `/data/snapshot.json`, `/reviews/...`) | Static assets | No, free and unlimited |
 | Any other path (`/projects/pane`) | `index.html` (`not_found_handling = "single-page-application"`), so the Dioxus router handles it | No |
 
-The routes live in [`src/api.rs`](src/api.rs), free of the Workers runtime so
-`cargo test` checks them natively; [`src/lib.rs`](src/lib.rs) only connects
-them to the runtime. Today there is one:
+The routes live in [`src/api.rs`](src/api.rs) and the Cloudflare Access JWT
+policy/claim checks live in [`src/access.rs`](src/access.rs), both free of the
+Workers runtime so `cargo test` checks them natively; [`src/lib.rs`](src/lib.rs)
+connects them to the runtime and performs WebCrypto RS256 verification against
+the team's JWKS. Every `/api/*` request must pass Access verification before
+reaching any route:
 
-| Route | Answer |
+| Route | Answer (with verified Access JWT) |
 | --- | --- |
 | `GET /api/health` | `{"status":"ok"}` |
 | Any other `/api/*` | `404` `{"error":"no such API route"}` |
 
-Phase 3 adds the cached `/api/github/*` routes and puts the whole site behind
-Cloudflare Access, with every `/api/*` route checking the
-`Cf-Access-Jwt-Assertion` JWT.
+## Cloudflare Access
+
+`jimhillr-pane.jim-hill-r.workers.dev` sits behind Cloudflare Access allowing
+only Jim, with a Bypass policy solely for `/version.json` so post-deploy
+introspection stays green ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md)).
+The Access application, policies, and runtime variables are managed in
+[`infra`](../../infra/README.md) IaC (never by hand in the dashboard).
+
+As defense in depth, every `/api/*` route verifies `Cf-Access-Jwt-Assertion`
+against `https://<ACCESS_TEAM>.cloudflareaccess.com/cdn-cgi/access/certs`
+(RS256) and fails closed:
+
+- `503` when `ACCESS_TEAM` or `ACCESS_AUD` is missing, empty, or invalid
+- `401` when `Cf-Access-Jwt-Assertion` is missing, malformed, expired,
+  not-yet-valid, has the wrong `iss`/`aud`, or fails RS256 JWKS verification
+- `403` when optional `ACCESS_ALLOWED_EMAILS` (comma-separated) is set and the
+  JWT's `email` is not in the list
+- `502` when the Access certs endpoint cannot be reached
+
+`wrangler.toml` sets `keep_vars = true` so `ACCESS_TEAM`, `ACCESS_AUD`, and
+`ACCESS_ALLOWED_EMAILS` managed outside `wrangler.toml` are preserved across
+Wrangler deploys.
 
 ## Prerequisites
 
@@ -45,12 +67,14 @@ which writes `build/worker/`). Both outputs are gitignored.
 ## Testing
 
 `mise run ci` runs the format check, clippy natively and for wasm, the wasm
-build, `cargo test` (the routes, and `tests/integration_tests.rs`, which
-checks `wrangler.toml` stays a free-plan Worker with static assets) and
-[`tests/e2e.rs`](tests/e2e.rs). The end-to-end test builds the Worker, serves
-it with `wrangler dev` over a stand-in assets folder, and checks that pages,
-data and client-side routes come from the assets and only `/api/*` reaches
-the Worker.
+build, `cargo test` (the routes, Access JWT parsing and claim validation, and
+`tests/integration_tests.rs`, which checks `wrangler.toml` stays a free-plan
+Worker with static assets and `keep_vars = true`) and [`tests/e2e.rs`](tests/e2e.rs).
+The end-to-end test builds the Worker, serves it with `wrangler dev` over a
+stand-in assets folder, and checks that pages, data, `/version.json`, and
+client-side routes come from the assets while every `/api/*` route fails closed
+(`503` without Access vars and `401` when configured without a valid Access
+JWT).
 
 ## Deploying
 

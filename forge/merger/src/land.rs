@@ -277,16 +277,16 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
 
 /// What a forge's main, read just before the push, already says: `Landed`
 /// when it is the new commit (the GitLab push mirror or an earlier run got
-/// there first), `Diverged` when it is neither the old nor the new one, and
-/// `None` when the push should go ahead (or main couldn't be read: the push
-/// names the old main anyway).
+/// there first), and `None` otherwise, so the push goes ahead.
+///
+/// A main that is neither the old nor the new commit is not trusted: right
+/// after a push, GitHub's ref advertisement can lag by seconds and still
+/// show an older landing (2026-12-01, lease 111 stopped the gate on a split
+/// that wasn't there). The push names the old main, so the forge itself
+/// refuses it when main really moved, and [`outcome`] calls that diverged.
 #[must_use]
-pub fn before_push(now: Option<&str>, old: &str, new: &str) -> Option<Outcome> {
-    match now {
-        Some(n) if n == new => Some(Outcome::Landed),
-        Some(n) if n != old => Some(Outcome::Diverged(format!("main is {n}, not {old}"))),
-        _ => None,
-    }
+pub fn before_push(now: Option<&str>, _old: &str, new: &str) -> Option<Outcome> {
+    (now == Some(new)).then_some(Outcome::Landed)
 }
 
 /// The objects to push: the landing commit first, then any the forge was
@@ -624,10 +624,8 @@ mod tests {
     #[test]
     fn reads_main_before_pushing() {
         assert_eq!(before_push(Some("c1"), "m0", "c1"), Some(Outcome::Landed));
-        assert!(matches!(
-            before_push(Some("x"), "m0", "c1"),
-            Some(Outcome::Diverged(_))
-        ));
+        // A stale or moved main is left to the forge's own compare-and-swap.
+        assert_eq!(before_push(Some("x"), "m0", "c1"), None);
         assert_eq!(before_push(Some("m0"), "m0", "c1"), None);
         assert_eq!(before_push(None, "m0", "c1"), None);
     }
