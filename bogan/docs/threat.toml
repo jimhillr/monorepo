@@ -1,10 +1,40 @@
 # bogan: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Marketplace project in early design; nothing deployed, no secrets."
+reviewed = "2026-12-05"
+summary = "Marketplace in phase 1: listing files and a Rust crate that checks them; nothing deployed, no secrets. Listings publish seller and maker names and towns on purpose."
 
 [[surface]]
-name = "design"
+name = "listing files"
 kind = "library"
 access = "none"
 data = "public"
-notes = "Nothing runs yet. Write the real model before the first deploy or sign-in."
+notes = "bogan/listings/ in a public repo: seller and maker names and towns, chain claims and what proof a curator saw, published on purpose. bogan/core checks them in CI. The catalog site that serves them is phase 2."
+
+[[threat]]
+id = "BOGN-T1"
+stride = "information-disclosure"
+what = "An invoice, certificate or other proof file is committed with a listing, publishing a seller's prices, suppliers or addresses for good in git history."
+mitigation = "Proof is described in the hop (proof, checked), never committed; bogan/core fails CI on any file in a seller folder that is not listing TOML, seller.toml or a photo a listing names (BOGN-007), and the curator's checklist in docs/curation.md repeats it."
+surface = "listing files"
+eval = "listing-folders-hold-no-proof-files"
+
+[[threat]]
+id = "BOGN-T2"
+stride = "information-disclosure"
+what = "A seller's or maker's name and town are published without their agreement, or stay published after they ask to leave."
+mitigation = "A real seller.toml needs consent = { on } or CI fails (BOGN-011); removal deletes their files from main within a week, and the application says names stay in git history. Samples are made up and marked example."
+surface = "listing files"
+
+[[threat]]
+id = "BOGN-T3"
+stride = "spoofing"
+what = "A seller claims a hop is documented or verified that no curator checked, so a relabelled generic looks backed."
+mitigation = "bogan/core rejects a documented hop without proof and checked = { by, on } and a verified hop without verified = { by, on, note }; listings merge only through a reviewed PR, which is the curation. Checking that by names a curator is bogan/issues/first-version-evidence-records.md."
+surface = "listing files"
+eval = "hop-evidence-is-validated"
+
+[[threat]]
+id = "BOGN-T4"
+stride = "information-disclosure"
+what = "A listing photo carries EXIF or XMP metadata such as a workshop's GPS position."
+mitigation = "No real photos are committed yet; bogan/issues/first-version-photo-metadata.md adds the strip step and the CI check before the first one."
+surface = "listing files"

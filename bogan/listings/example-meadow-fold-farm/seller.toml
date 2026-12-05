@@ -1,0 +1,5 @@
+# A sample seller: the farm and its links are made up.
+id = "example-meadow-fold-farm"
+name = "Meadow Fold Farm (example)"
+where = "Viroqua, Wisconsin, US"
+example = true

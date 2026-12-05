@@ -1,4 +1,13 @@
-# bogan: docs project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# bogan: rust project (the Cargo workspace: core). Standard tasks: ci, fix,
+# build, test, dev, release, deploy. Run with: mise run <task>
+# `mise run ci` also checks every file in listings/ (core/tests/listings.rs).
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
 
 [task_config]
-includes = ["../standards/tasks/docs.toml"]
+includes = ["../standards/tasks/rust.toml"]
+
+[tasks.dev]
+description = "Nothing to serve yet: the catalog site comes in phase 2"
+run = "echo 'dev: bogan has no site yet; run mise run test to check listings/'"

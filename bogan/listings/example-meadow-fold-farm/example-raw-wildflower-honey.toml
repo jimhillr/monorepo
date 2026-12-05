@@ -1,0 +1,37 @@
+# A sample listing: sold at the farm stand, so the chain ends with selling.
+id = "example-raw-wildflower-honey"
+seller = "example-meadow-fold-farm"
+title = "Example: raw wildflower honey, 1 lb jar"
+example = true
+price = { amount = 14_00, currency = "USD" }
+buy_url = "https://meadowfold.example/farm-stand"
+
+[[hop]]
+stage = "making"
+what = "Honey made by the farm's own hives, extracted and strained"
+who = "Meadow Fold Farm (example)"
+where = "Viroqua, Wisconsin, US"
+evidence = "documented"
+proof = "State apiary registration and a photo of the extraction room"
+checked = { by = "jim", on = "2026-12-04" }
+
+[[hop]]
+stage = "component"
+what = "Glass jars and lids"
+who = "Lakeshore Glass Supply (example)"
+where = "Milwaukee, Wisconsin, US"
+evidence = "declared"
+
+[[hop]]
+stage = "packing"
+what = "Jarred and labelled"
+who = "Meadow Fold Farm (example)"
+where = "Viroqua, Wisconsin, US"
+evidence = "declared"
+
+[[hop]]
+stage = "selling"
+what = "Sold at the farm stand and by local pickup"
+who = "Meadow Fold Farm (example)"
+where = "Viroqua, Wisconsin, US"
+evidence = "declared"

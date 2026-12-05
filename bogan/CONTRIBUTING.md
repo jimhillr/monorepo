@@ -4,29 +4,49 @@
 
 ### Install Toolchain
 
-bogan is a docs-only project for now: it needs no toolchain beyond mise
-itself (see the root AGENTS.md "Dev commands"):
+Install the toolchain with mise (see the root AGENTS.md "Dev commands"):
 
 ```bash
 cd bogan
 mise install
 ```
 
+This installs the Rust toolchain (rustc, cargo, rustfmt, clippy).
+
 ### Build
 
-There is nothing to build yet. Design docs are Markdown, read on GitHub.
+bogan is a Cargo workspace. Today it holds `core`, the listing schema and
+its rules:
+
+```bash
+cargo build
+```
 
 ### Test
 
-To run the project's CI task, as CI runs it (the docs-only task from
-`standards/tasks/docs.toml`, which has nothing to check yet):
+```bash
+cargo test
+```
+
+The tests check every file in `listings/` too, so a listing that breaks a
+rule fails here. To run everything CI checks (formatting, clippy, build,
+tests):
 
 ```bash
 mise run ci
 ```
 
+bogan's crates start on the strict clippy profile (pedantic) as hard
+lints, so there is no quality baseline to ratchet.
+
 `mise run //:audit` from the repo root checks the repo standards, this
 project's README and CONTRIBUTING included.
+
+## Adding a listing
+
+Add files under `listings/<seller-id>/` as [listings/README.md](listings/README.md)
+describes, run `cargo test`, and follow the curator's checklist in
+[docs/curation.md](docs/curation.md). Never commit proof files.
 
 ## Adding a design doc
 

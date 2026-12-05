@@ -1,0 +1,6 @@
+# A sample seller: the business and its links are made up.
+id = "example-ridge-woodshop"
+name = "Ridge Woodshop (example)"
+where = "Bloomington, Indiana, US"
+url = "https://ridgewoodshop.example/"
+example = true

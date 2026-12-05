@@ -1,0 +1,39 @@
+# A sample listing: a well-backed chain, with documented material and a
+# verified making hop.
+id = "example-oak-cutting-board"
+seller = "example-ridge-woodshop"
+title = "Example: white oak cutting board"
+example = true
+price = { amount = 85_00, currency = "USD" }
+buy_url = "https://ridgewoodshop.example/boards/oak"
+
+[[hop]]
+stage = "material"
+what = "Kiln-dried white oak boards"
+who = "Hollow Creek Sawmill (example)"
+where = "Brown County, Indiana, US"
+evidence = "documented"
+proof = "Mill invoice, October 2026"
+checked = { by = "jim", on = "2026-12-02" }
+
+[[hop]]
+stage = "making"
+what = "Cut, glued, planed and shaped"
+who = "Ridge Woodshop (example)"
+where = "Bloomington, Indiana, US"
+evidence = "verified"
+verified = { by = "jim", on = "2026-12-03", note = "Video call of the workshop and a board in progress" }
+
+[[hop]]
+stage = "finishing"
+what = "Oiled with food-safe mineral oil and beeswax"
+who = "Ridge Woodshop (example)"
+where = "Bloomington, Indiana, US"
+evidence = "declared"
+
+[[hop]]
+stage = "shipping"
+what = "Shipped by the maker"
+who = "USPS"
+where = "Bloomington, Indiana, US"
+evidence = "declared"

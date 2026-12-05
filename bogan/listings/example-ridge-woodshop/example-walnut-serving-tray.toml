@@ -1,0 +1,36 @@
+# A sample listing: a later listing whose chain is mostly the seller's word,
+# with a material source the seller doesn't know, written as unknown.
+id = "example-walnut-serving-tray"
+seller = "example-ridge-woodshop"
+title = "Example: walnut serving tray"
+example = true
+price = { amount = 120_00, currency = "USD" }
+buy_url = "mailto:orders@ridgewoodshop.example"
+
+[[hop]]
+stage = "material"
+what = "Black walnut offcuts bought at a regional lumber auction"
+who = "unknown"
+where = "unknown"
+evidence = "declared"
+
+[[hop]]
+stage = "making"
+what = "Resawn, joined and routed"
+who = "Ridge Woodshop (example)"
+where = "Bloomington, Indiana, US"
+evidence = "declared"
+
+[[hop]]
+stage = "component"
+what = "Brass handles"
+who = "Northbrook Hardware (example)"
+where = "Chicago, Illinois, US"
+evidence = "declared"
+
+[[hop]]
+stage = "shipping"
+what = "Shipped by the maker"
+who = "UPS"
+where = "Bloomington, Indiana, US"
+evidence = "declared"
