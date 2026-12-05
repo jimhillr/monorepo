@@ -9,6 +9,8 @@ use std::str::FromStr;
 
 use serde::Deserialize;
 
+use crate::Error;
+
 /// The kind of game, from the `game_type` column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum GameType {
@@ -403,12 +405,10 @@ impl Schedule {
     /// weeks `week` and `week + 1`, about what nflverse had published then
     /// (decision 0004). Earlier seasons are kept whole. Fails if `year` has
     /// no week `week`.
-    pub fn as_of(&self, year: u16, week: u8) -> Result<Schedule, String> {
-        let season = self
-            .season(year)
-            .ok_or_else(|| format!("no {year} season in the schedule"))?;
+    pub fn as_of(&self, year: u16, week: u8) -> Result<Schedule, Error> {
+        let season = self.season(year).ok_or(Error::NoSeason { year })?;
         if season.week(week).is_none() {
-            return Err(format!("the {year} season has no week {week}"));
+            return Err(Error::NoWeek { year, week });
         }
         let games = self
             .games
@@ -622,8 +622,14 @@ mod tests {
     #[test]
     fn as_of_needs_a_real_season_and_week() {
         let full = seasons();
-        assert!(full.as_of(1990, 1).is_err());
-        assert!(full.as_of(2024, 30).is_err());
+        assert_eq!(full.as_of(1990, 1), Err(Error::NoSeason { year: 1990 }));
+        assert_eq!(
+            full.as_of(2024, 30),
+            Err(Error::NoWeek {
+                year: 2024,
+                week: 30
+            })
+        );
     }
 
     fn game<'a>(schedule: &'a Schedule, id: &str) -> &'a Game {
