@@ -31,9 +31,6 @@ pub struct Offer {
     /// Sunday Ticket: carries the regional CBS and FOX games out of market.
     #[serde(default)]
     pub out_of_market_sundays: bool,
-    /// Only for a fan who said they have an antenna.
-    #[serde(default)]
-    pub needs_antenna: bool,
     /// Price in US cents, before tax, with ads where there is a choice.
     pub price_cents: u32,
     /// How it bills.

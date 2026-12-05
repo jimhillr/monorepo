@@ -40,7 +40,11 @@ mod tests {
     fn committed_offers_parse() -> Result<(), String> {
         let offers = parse_offers(SERVICES)?;
         assert!(offers.iter().any(|offer| offer.out_of_market_sundays));
-        assert!(offers.iter().any(|offer| offer.needs_antenna));
+        assert!(
+            offers
+                .iter()
+                .any(|offer| offer.carries.contains(&Outlet::Local))
+        );
         Ok(())
     }
 
