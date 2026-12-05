@@ -67,11 +67,11 @@ Make the content model fit a book before building the tools that edit it.
 
 ### Next
 
-The management app (epic "Management app"). Its first three phases are
-priority issues, so agents start them alongside the content epic:
-[who can sign in](../issues/manage-auth0-curator-role.md), [the app
-shell](../issues/manage-app-shell.md) and [the server
-check](../issues/manage-api-token-check.md).
+The management app (epic "Management app"). Phase 1 (who can sign in) is
+defined in the `infra` `auth0` stack, waiting for Jim's second approval and
+[the role-assignment runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md);
+the next priority phases are [the app shell](../issues/manage-app-shell.md)
+and [the server check](../issues/manage-api-token-check.md).
 
 A separate Dioxus app at `cookbook/manage`, deployed as the Pages project
 `jimhillr-cookbook-manage`, named and built the way

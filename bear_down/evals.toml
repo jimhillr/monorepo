@@ -1,5 +1,8 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
+#
+# A `playwright` eval in stage cd reads the `@smoke` tests that the `smoke`
+# task of bear_down/cloudflare runs against the live site after each deploy.
 
 prefix = "BEAR"
 
@@ -11,6 +14,13 @@ requirement = "BEAR-001"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_game_is_explained_from_what_was_measured"
+
+[[eval]]
+id = "guide-page-verdicts"
+requirement = "BEAR-001"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "The page renders this week's games with a verdict on each, in both A/B arms."
 
 [[eval]]
 id = "live-guide-has-verdicts"
@@ -139,6 +149,13 @@ filter = "betting_lines_become_win_probabilities"
 # BEAR-008: The page says how fresh it is
 
 [[eval]]
+id = "guide-page-freshness"
+requirement = "BEAR-008"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "The page shows when the guide was generated and the latest game included."
+
+[[eval]]
 id = "live-guide-says-when"
 requirement = "BEAR-008"
 stages = ["cd"]
@@ -151,7 +168,7 @@ body_contains = "\"generated_at\""
 [[eval]]
 id = "every-game-has-a-vote"
 requirement = "BEAR-010"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Verdict votes"
 description = "Every game asks whether its verdict looks right, takes a note, and Do Not Track turns it off."
@@ -198,7 +215,7 @@ description = "After the Bears are knocked out, no playoff game can change their
 [[eval]]
 id = "playoff-round-page"
 requirement = "BEAR-011"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "names the round"
 description = "The page names the playoff round and keeps only the goals still open."
@@ -206,7 +223,7 @@ description = "The page names the playoff round and keeps only the goals still o
 [[eval]]
 id = "playoff-page-after-elimination"
 requirement = "BEAR-011"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Bears are knocked out"
 description = "Once the Bears are knocked out, the page says there is nothing to root for."
@@ -224,7 +241,7 @@ description = "The Steelers' guide before 2025 week 18 explains every game for t
 [[eval]]
 id = "team-picker"
 requirement = "BEAR-012"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Any team"
 description = "Picking a team shows its guide, puts it in the link, remembers it, and keeps votes and the archive to the Bears."
