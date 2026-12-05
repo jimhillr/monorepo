@@ -595,7 +595,7 @@ fn GameRow(
     };
 
     rsx! {
-        li { class: "{card_class}",
+        li { class: "{card_class}", "data-game": "{game.id}",
             div { class: "game-main",
                 div { class: "matchup",
                     span { class: "teams",
