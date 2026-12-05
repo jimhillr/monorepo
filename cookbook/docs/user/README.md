@@ -27,8 +27,10 @@ narrow window, those three links move into the sidebar so the top bar fits
 on one row. **Recipes** always opens today's recipe and **Plans** this
 week's plan.
 
-The **Login** button at the top right signs you in, but nothing on the site
-needs it yet, so you can ignore it.
+The **Sign in with jimhillr** button at the top right signs you in with
+your jimhillr account, the one account that works in every jimhillr app.
+Once you're in, your name and **Sign out** take its place. Nothing on the
+site needs it yet, so you can ignore it.
 
 ![The home page on a computer: the sidebar with this week's days and plans, and the introduction](desktop-home.png)
 
@@ -62,15 +64,19 @@ the cuisine at the end.
 1. Press **Plans** (or **View Meal Plans** on the home page) to open this
    week's plan. Weeks run Monday to Sunday and are numbered the standard
    way, so a year has 52 or 53 of them.
-2. Under **Recipes This Week**, each of the seven recipes is listed with its
+2. Each week's plan opens with its **Theme** and **Kitchen Staples** (items
+   the week assumes you already have on hand), followed by the **Shopping
+   List**.
+3. Under **Recipes This Week**, each of the seven recipes is listed with its
    date. Press one to open it.
-3. To plan ahead, open the sidebar: **Weekly Plans** lists this week and the
+4. To plan ahead, open the sidebar: **Weekly Plans** lists this week and the
    next three, by the date each one starts. Or change the number at the end
    of the address, such as `/plan/49`.
 
 ## How to use the shopping list on a phone
 
-The shopping list is at the top of each week's plan.
+Each week's plan starts with its theme and kitchen staples, followed by the
+shopping list.
 
 1. Open the week's plan on your phone (press ☰, then **Plans**, or a week
    under **Weekly Plans**).

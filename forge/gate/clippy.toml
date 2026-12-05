@@ -1,0 +1,3 @@
+# Tests may expect(): a failed expectation is the test failing.
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true

@@ -14,11 +14,12 @@ there), once the deploy builds one
 The page uses the shared [design system](../../design_system/README.md) with
 bear_down's own "Chicago Bears" theme (`../design/theme.css`).
 
+- `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags).
 - `src/main.rs`: the page and its tabs.
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
 - `src/feedback.rs`: the A/B arm, exposure events and votes.
 - `src/teams.rs`: team names and colours.
-- `tests/`: Playwright tests for the A/B arms, the votes and past weeks.
+- `tests/`: Playwright tests for the A/B arms, votes, past weeks, teams, playoffs, page head and accessibility.
 
 It is deployed by [bear_down/cloudflare](../cloudflare/README.md).
 How to build and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).

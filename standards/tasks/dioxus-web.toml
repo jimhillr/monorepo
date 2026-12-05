@@ -56,6 +56,14 @@ if ! npx playwright install --with-deps; then
   echo "e2e: skipping @network tests; PR CI runs them" >&2
   set -- --grep-invert @network
 fi
+# Build the app before Playwright starts `dx serve`. The page loads in
+# global-setup.ts wait at most 10 minutes, and a cold debug wasm build of a
+# larger app takes longer (cahokia/web: 7 minutes on 4 cores, over 10 on
+# GitLab's 2 vCPU runner), so the first page load timed out. `dx serve`
+# reuses this build from the same target directory and launches in seconds,
+# and a compile error fails here with its own message instead of as a page
+# timeout.
+dx build --platform web ${DX_PACKAGE:+--package $DX_PACKAGE} || { echo "e2e: dx build failed" >&2; exit 1; }
 # Also save the JSON report for the evals task (standards/docs/evals.md).
 mkdir -p target/evals-reports
 rm -f target/evals-reports/playwright.json

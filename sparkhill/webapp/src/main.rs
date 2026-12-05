@@ -11,27 +11,42 @@ mod tracing_check;
 use components::settings_panel::SettingsPanel;
 use dioxus::prelude::*;
 use pages::{
-    capital::Capital, congratulations::Congratulations, home::Home, letter::Letter, word::Word,
+    capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
+    not_found::NotFound, word::Word,
 };
 
 fn main() {
     dioxus::launch(App);
 }
 
-/// Application routes matching blue.eel.education's navigation structure
-#[derive(Clone, Routable, Debug, PartialEq)]
-enum Route {
-    #[layout(Shell)]
-    #[route("/")]
-    Home {},
-    #[route("/letter")]
-    Letter {},
-    #[route("/word")]
-    Word {},
-    #[route("/capital")]
-    Capital {},
-    #[route("/congratulations")]
-    Congratulations {},
+pub use routes::Route;
+
+/// The routes, in a module of their own so the lint allowance covers the
+/// code `Routable` generates: the catch-all NotFound route matches every
+/// address, so the parser it generates ends with a branch that can't be
+/// reached, which an `allow` on the enum alone doesn't cover.
+#[allow(unreachable_code)]
+mod routes {
+    use super::*;
+
+    /// Application routes matching blue.eel.education's navigation structure
+    #[derive(Clone, Routable, Debug, PartialEq)]
+    pub enum Route {
+        #[layout(Shell)]
+        #[route("/")]
+        Home {},
+        #[route("/letter")]
+        Letter {},
+        #[route("/word")]
+        Word {},
+        #[route("/capital")]
+        Capital {},
+        #[route("/congratulations")]
+        Congratulations {},
+        /// Any other address, such as a mistyped link.
+        #[route("/:..segments")]
+        NotFound { segments: Vec<String> },
+    }
 }
 
 /// Root application component: the router
@@ -68,6 +83,10 @@ fn practice_menu() -> [(Route, &'static str, &'static str); 3] {
         ),
     ]
 }
+
+/// The app's version, shown at the foot of the practice menu as on the live
+/// app, so a teacher reporting a problem can say which one they have.
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const HEADER_BUTTON: &str = "background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;";
 
@@ -118,7 +137,7 @@ fn Shell() -> Element {
                 }
                 nav {
                     aria_label: "Practice",
-                    style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto;",
+                    style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column;",
                     for (route, name, caption) in practice_menu() {
                         Link {
                             to: route,
@@ -127,6 +146,12 @@ fn Shell() -> Element {
                             span { style: "display: block; font-size: 1.1rem; font-weight: 600;", "{name}" }
                             span { style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "{caption}" }
                         }
+                    }
+                    div {
+                        class: "menu-footer",
+                        style: "margin-top: auto; padding: 14px 20px; display: flex; justify-content: space-between; font-size: 0.85rem; color: #555;",
+                        span { "v{VERSION}" }
+                        span { "© 2020" }
                     }
                 }
             }
@@ -155,5 +180,18 @@ mod tests {
             routes,
             vec![Route::Letter {}, Route::Word {}, Route::Capital {}]
         );
+    }
+
+    #[test]
+    fn an_unknown_address_opens_the_wrong_page_screen() {
+        for address in ["/nope", "/letters", "/letter/b", "/tracing"] {
+            let route: Route = address.parse().expect("every address has a route");
+            assert!(
+                matches!(route, Route::NotFound { .. }),
+                "{address} gave {route:?}"
+            );
+        }
+        let known: Route = "/letter".parse().expect("/letter has a route");
+        assert_eq!(known, Route::Letter {});
     }
 }

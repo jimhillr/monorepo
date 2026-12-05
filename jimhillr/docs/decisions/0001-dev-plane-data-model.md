@@ -1,0 +1,118 @@
+# 0001. One typed data model for the dev plane
+
+- Status: Accepted (Jim asked for it on 2026-11-29 22:26 UTC and chose "One list, scorecards per domain" on a decision card at 22:34 UTC)
+- Date: 2026-11-29
+- Deciders: Jim
+- Number: project-local (jimhillr 0001)
+
+## Context
+
+Jim, 2026-11-29: "we should strongly define what domains exist somewhere
+in documentation and anywhere in code they should be defined as strong
+enums. Maybe we can start building out a data model for our dev-pane that
+defines many rust objects and types them for reuse throughout that
+ecosystem."
+
+Today the same ideas are spelled out in many places, each a little
+different:
+
+| Idea | Where it lives today | How it drifts |
+| --- | --- | --- |
+| Domains | Glossary prose, domain folders (`deploy/`, `secrets/`, `risk/`...), README badge rows, pane's nine scorecard areas | Pane says "threats" and "money" where the glossary says risk and cost; no list says which domains exist |
+| Review domains | `[domains.*]` in `standards/reviewers.toml`, decision 0019, `chores gate` strings | Decision 0019 still says `threat`; code matches strings |
+| Planes | `[planes.*]` in `standards/reviewers.toml`, `plane` in `docs/project.toml`, planes.md | `deploy/docs/project.toml` still says `tier = "software-development-platform"` |
+| Kinds | `kind` in `docs/project.toml`, planes.md | Free text, never parsed |
+| Projects | Top-level folders, the plane lists | A typo is a string, not a compile error |
+
+Every reader (`chores`, pane's snapshot and web app, the forge gate, the
+evals CLI) parses these strings on its own, so a rename means hunting
+strings across crates.
+
+## Decision
+
+1. **A shared dev-plane library, `jimhillr_model`**, in
+   `jimhillr/model/` (the repo-tooling project, so it needs no new plane
+   entry). It is a library, never a service. `chores`, pane, the forge
+   gate and the other dev-plane tools depend on it by path instead of
+   parsing strings.
+2. **Closed sets are Rust enums.** Planes, kinds, domains and review
+   domains are enums with one variant per value, a stable lower-case id
+   (what TOML and JSON hold) and a one-line meaning. Parsing an unknown id
+   is an error that lists the valid ones, and a `match` over a variant
+   fails to compile when a value is added, so every reader has to decide
+   what the new value means.
+3. **Open sets are validated newtypes.** Projects (`ProjectName`) and,
+   later, tech radar blips (decision 0037's technology facet), decisions
+   (`DecisionId`, such as "deploy 0001") and issue files change often, so
+   they are newtypes that only hold a valid value, loaded from the files
+   that own them (`standards/reviewers.toml`, `standards/radar/radar.json`,
+   the `docs/decisions/` and `issues/` folders).
+4. **One source of truth per set.** For an enum, the Rust definition is
+   the source and [concepts.md](../concepts.md) is generated from it
+   (`cargo run -p jimhillr_model -- concepts --write`); a test fails when
+   the page is stale. For data, the file is the source and the loader
+   checks it. Tests also fail when `standards/reviewers.toml` names a
+   plane or review domain the enums don't have, or the other way round.
+   The glossary keeps its definitions and links to concepts.md for the
+   lists, so no list is written twice by hand.
+5. **Domains.** A domain is an area of responsibility (glossary). The
+   proposed list is build, review, deploy, operate, reliability,
+   performance, risk, secrets, infra, cost, requirements, quality, docs,
+   data and work, each with the project that owns it. Pane's scorecards
+   are one per domain for nine of them (build, quality, risk, review,
+   infra, data, requirements, cost, work), so "threats" shows as risk and
+   "money" as cost (Jim, 2026-11-29 22:34 UTC: "One list, scorecards per
+   domain").
+6. **Review domains stay their own enum** (change, requirements, cost,
+   risk, quality, credential, minting, docs; decision 0019), because they
+   are triggers for approval, not areas of work. Each names the domain it
+   belongs to (credential and minting belong to secrets, change to
+   review).
+7. **Small MRs.** The first adds the crate, the enums, `ProjectName`,
+   `DecisionId` and concepts.md. Then, one MR each: `chores` uses it,
+   pane's scorecards use it, the technology facet's blips, issue files.
+   Each is an issue file in `jimhillr/issues/`.
+
+```mermaid
+flowchart LR
+  enums["jimhillr_model enums<br/>(Plane, Kind, Domain, ReviewDomain)"] -->|generates| concepts["jimhillr/docs/concepts.md"]
+  glossary["standards/docs/glossary.md"] -->|links to| concepts
+  reviewers["standards/reviewers.toml"] -->|checked against| enums
+  reviewers -->|loads| projects["ProjectName, Project"]
+  radar["standards/radar/radar.json"] -.->|later| tech["Technology"]
+  enums --> chores
+  enums --> pane
+  enums --> gate["forge gate"]
+  projects --> chores
+  projects --> pane
+```
+
+## Alternatives considered
+
+- **TOML as the source, Rust generated by `build.rs`.** One file for
+  people and code, but generated code is hard to read and review, and doc
+  comments and per-variant methods (owner project, scorecard) would have
+  to be encoded in TOML. Rejected for closed sets; used in spirit for open
+  sets, which load from their files at run time.
+- **Hand-written enums in each crate.** What we have; it drifts.
+- **Extend `pane_model`.** Pane would own the vocabulary and `chores`
+  would depend on pane. The model belongs to the whole dev plane.
+- **A new top-level project.** Clean, but it needs a plane entry in
+  `standards/reviewers.toml` (a minting-domain change) and its own user
+  guide, cost and royalty files. `jimhillr/` already exists for code about
+  the repository itself.
+
+## Downsides
+
+- Adding a domain or a plane is now a code change, reviewed like one.
+  That is the point, but it is slower than editing prose.
+- Crates that adopt the model rebuild when it changes. It has only
+  `serde` and `toml` as dependencies, so the cost is small.
+- Until every reader moves over, strings and enums live side by side.
+  The follow-up issues track each reader.
+
+## Cost
+
+$0 now, at 5x and at 100x: a library that builds in CI, with no service,
+storage or vendor. Claude Code effort is about five small MRs against the
+$25 a month budget.

@@ -1,0 +1,34 @@
+# operate: agent rules
+
+Rules for agents working on incidents or in `operate/`. The root
+[AGENTS.md](../AGENTS.md) still applies.
+
+- **Declare early (operate decision 0001).** A suspension, a revoked token,
+  a quota error or a rate-limit answer from any host, a site down, deploys
+  or merges stopped everywhere, or any suspected exposure of end users'
+  data is an incident. Stop writing to the broken system and follow the
+  [incident response runbook](docs/runbooks/incident-response.md) from
+  step 1. Don't wait to be sure.
+- **One commander, one voice to Jim.** The thread that declares an incident
+  commands it until it hands over by name. Only the commander asks Jim for
+  anything about it; every other thread sends its findings to the
+  commander.
+- **One tested playbook, one step at a time (Jim, 2026-11-29).** Plan every
+  human step first, dry-run what can be run without Jim, then ask for one
+  step at a time and say how many are left. Never call a step the last
+  unless the later ones have run. If the plan changes, say so and resend
+  the full list.
+- **The record is a file** in `docs/incidents/<YYYY-MM-DD>-<slug>.md`
+  (format in [docs/incidents/README.md](docs/incidents/README.md)). If no
+  forge takes writes, keep it in `/mnt/project-files/operate/incidents/`
+  and land it on the first host that works.
+- **Follow-ups are issue files** in the owning project, epic
+  `Incident <date> <slug>`, linked from the record's follow-up table.
+- **Never put user data, request bodies or secrets in a record or a page.**
+  The repository is public.
+- **Every deploy target is watched (operate decision 0002).** Monitoring,
+  alert rules and paging live in `operate/` and follow
+  [operate decision 0002](docs/decisions/0002-observability.md) as
+  amended by decision 0001 point 7. A new production site or Worker adds
+  its watchdog check in the same PR. The watchdog's `incident` forge
+  issues are pages, not work; work stays in issue files.

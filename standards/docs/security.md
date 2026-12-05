@@ -6,7 +6,8 @@ Each project's own security design is its threat model,
 rule exists, and the later phases (drift detection, the PR security summary,
 the weekly live check), are in the
 [threat check plan](./plans/2026-11-threat-check.md). How to report a
-vulnerability is in the root [SECURITY.md](../../SECURITY.md).
+vulnerability is in the root [SECURITY.md](../../SECURITY.md). The bug bounty
+is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001-bug-bounty-program.md).
 
 ## Rules
 
@@ -34,6 +35,19 @@ vulnerability is in the root [SECURITY.md](../../SECURITY.md).
    comment (Dependabot's `github-actions` entry bumps both), and
    `actions/checkout` sets `persist-credentials: false` unless the job
    pushes. See [Workflows](#workflows).
+6. **Post-quantum cryptography wherever it is feasible (Jim, 2026-12-04).**
+   "We should always use post quantum encryption whenever feasible." TLS
+   we control negotiates TLS 1.3 with a hybrid post-quantum group
+   (X25519MLKEM768): Rust uses `rustls` with the `aws-lc-rs` provider and
+   `prefer-post-quantum`, not `ring`. New signing, encryption and hashing
+   we choose uses ML-DSA, ML-KEM, 256-bit symmetric keys and SHA-384 or
+   stronger. A classical-only use that can't move yet (a vendor such as
+   Auth0 or GitHub picks the algorithm) is recorded as an exception with a
+   reason and review date in the cryptography inventory, and the count of
+   classical uses only goes down. Owned by the risk domain:
+   [risk decision 0002](../../risk/docs/decisions/0002-post-quantum-cryptography.md),
+   with the bill of materials and inventory tooling in its
+   [plan](../../risk/docs/plans/2026-12-sbom-and-crypto-inventory.md).
 
 ## Checks
 
@@ -41,7 +55,7 @@ vulnerability is in the root [SECURITY.md](../../SECURITY.md).
 | --- | --- | --- | --- |
 | SEC-001 | A secret in a commit: gitleaks' default rules plus ours in [`.gitleaks.toml`](../../.gitleaks.toml) (PostHog personal keys, Auth0 client secrets). | Pre-commit (the staged diff), pre-push (the pushed commits), PR CI (the **Secret scan** job over the PR's commits, part of **CI result**), and weekly over the whole history (`all-free-tier-usage.yml`). All through [`standards/scripts/secrets-check.sh`](../scripts/secrets-check.sh). | Phase 1, as an error |
 | SEC-002 | `.gitignore` doesn't ignore `.env`, `.dev.vars`, `*.pem`, `*.key`, `*.p12`, `*.jks` or `*.keystore`, or a tracked file is one of them (`*.example` files are allowed). | `//:audit`, through [`standards/scripts/security-check.sh`](../scripts/security-check.sh). | Phase 1, as an error |
-| SEC-007 | A workflow, shared script or shared task file runs `git push` other than `evals.sh store`'s push of eval results to the `evals-results` branch `coverage.sh store`'s push of coverage results to the `coverage-results` branch `feedback.sh store`'s push of fan feedback to the `feedback-data` branch, and `evals.sh triage`'s push (or delete) of the `evals-triage` branch, which PR triage opens a reviewed pull request from, so CI never writes `main`. | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
+| SEC-007 | A workflow, shared script or shared task file runs `git push` other than `evals.sh store`'s push of eval results to the `evals-results` branch `coverage.sh store`'s push of coverage results to the `coverage-results` branch `feedback.sh store`'s push of fan feedback to the `feedback-data` branch, and `evals.sh triage`'s push (or delete) of the `evals-triage` branch, which PR triage opens a reviewed pull request from, so CI never writes `main`. The one exception is the gate: the `Gate Land` workflow runs `chores land`, which fast-forwards `main` on both forges to the commit the gate coordinator leased, never forced, from the protected `gate` environment (Jim approved it, 2026-11-29; [forge/docs/runbooks/gate-land.md](../../forge/docs/runbooks/gate-land.md)). The push is in `chores`, so the workflow itself runs no `git push`. | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
 | SEC-006 | A tracked `Cargo.lock` or `package-lock.json` has no entry in `.github/dependabot.yml`, or an entry's directory doesn't exist or has no lockfile (a Cargo workspace has one entry, at its root). | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
 | SEC-003 | A `Cargo.lock` has a RustSec advisory (vulnerable, unsound, yanked, or an unmaintained direct dependency) or a crate from a source other than crates.io or this repo. Config: [`standards/deny.toml`](../deny.toml), or a project's own `deny.toml`. Licences are not checked yet. | The hooks and PR CI (**Dependency audit**) for the lockfiles a change touches, and nightly over every lockfile (`all-dependency-audit.yml`). All through [`standards/scripts/deps-check.sh`](../scripts/deps-check.sh). | Phase 1, as a warning |
 | SEC-004 | A `package-lock.json` has a high or critical advisory in a production dependency (`npm audit --omit=dev --audit-level=high`). | Same as SEC-003. | Phase 1, as a warning |

@@ -15,7 +15,7 @@ labelled `needs-human`.
 
 ## Why a person
 
-A new vendor is a new account, a new bill risk and a new place for data;
+A new vendor is a new account, a new chance of a bill and a new place for data;
 AGENTS.md reserves it for Jim's sign-off.
 
 ## Before you start

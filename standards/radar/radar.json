@@ -468,6 +468,37 @@
     "budget": 0
   },
   {
+    "name": "oha",
+    "ring": "Assess",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Chosen by Jim (2026-11-29) in performance decision 0002: a Rust HTTP load generator (MIT), pinned through mise, that the evals CLI's load eval kind runs against a Worker on the runner (wrangler dev --local with a seeded local D1), never against Cloudflare. Budgets live in evals.toml (performance/docs/rules.md). k6, Goose, Artillery, Locust and hosted load services were compared.",
+    "exemplars": [],
+    "sources": [
+      "performance/docs/decisions/0002-performance-testing.md",
+      "performance/docs/rules.md",
+      "https://github.com/hatoo/oha"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "k6",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Compared in performance decision 0002 and not chosen: its tests are JavaScript (against the repo's languages rule), it is AGPL-3.0 and its thresholds would duplicate the eval engine's budgets. The fallback if a Worker ever needs a scripted multi-step load flow that oha can't express. Grafana Cloud k6 is a separate vendor and not approved.",
+    "exemplars": [],
+    "sources": [
+      "performance/docs/decisions/0002-performance-testing.md",
+      "https://github.com/grafana/k6"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
     "name": "Marp",
     "ring": "Adopt",
     "quadrant": "Tools",
@@ -955,10 +986,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Recommended as the pager in decision 0023 (free plan: 5 users, app push, 100 SMS and phone calls a month, Events API v2, Terraform provider), but Jim chose GitHub Mobile to add no vendor. First to revisit if a page is missed.",
+    "description": "Recommended as the pager in operate decision 0002 (free plan: 5 users, app push, 100 SMS and phone calls a month, Events API v2, Terraform provider), but Jim chose GitHub Mobile to add no vendor. First to revisit if a page is missed.",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0023-observability.md"
+      "operate/docs/decisions/0002-observability.md"
     ],
     "claude": "Official PagerDuty MCP server.",
     "budget": 0,
@@ -974,10 +1005,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Chosen in decision 0023, not built yet: one Rust Worker in the observability project, on a Cron Trigger, checks every production URL and error spikes every 5 minutes and opens or closes a GitHub incident issue that pushes to Jim's phone through GitHub Mobile. Rules live in the repo.",
+    "description": "Chosen in operate decision 0002, not built yet: one Rust Worker in the operate project, on a Cron Trigger, checks every production URL and error spikes every 5 minutes and opens or closes a GitHub incident issue that pushes to Jim's phone through GitHub Mobile. Rules live in the repo.",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0023-observability.md"
+      "operate/docs/decisions/0002-observability.md"
     ],
     "claude": "",
     "budget": 0
@@ -988,10 +1019,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Cloudflare's alerting: email and webhook notifications are free on every plan (PagerDuty destinations need Business); Monitors (SQL alerts on Workers events, beta) are checked for the Free plan in decision 0023 phase 1. Same account as Workers.",
+    "description": "Cloudflare's alerting: email and webhook notifications are free on every plan (PagerDuty destinations need Business); Monitors (SQL alerts on Workers events, beta) are checked for the Free plan in operate decision 0002 phase 1. Same account as Workers.",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0023-observability.md"
+      "operate/docs/decisions/0002-observability.md"
     ],
     "claude": "Cloudflare MCP servers.",
     "budget": 0,
@@ -1007,10 +1038,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Other pagers considered in decision 0023. ntfy.sh is free but best effort, and its terms rule out being the main alert path for critical systems; Pushover is the best one-person pager but costs $4.99 once per platform, which needs Jim to raise a budget.",
+    "description": "Other pagers considered in operate decision 0002. ntfy.sh is free but best effort, and its terms rule out being the main alert path for critical systems; Pushover is the best one-person pager but costs $4.99 once per platform, which needs Jim to raise a budget.",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0023-observability.md"
+      "operate/docs/decisions/0002-observability.md"
     ],
     "claude": "",
     "budget": 0,
@@ -1026,10 +1057,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Monitoring, logging and on-call services considered in decision 0023. Each adds a vendor for work Cloudflare and a Worker already do; Worker logs can't reach them without paid export, Better Stack and Healthchecks.io have no phone alerts free, and Opsgenie is being retired.",
+    "description": "Monitoring, logging and on-call services considered in operate decision 0002. Each adds a vendor for work Cloudflare and a Worker already do; Worker logs can't reach them without paid export, Better Stack and Healthchecks.io have no phone alerts free, and Opsgenie is being retired.",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0023-observability.md"
+      "operate/docs/decisions/0002-observability.md"
     ],
     "claude": "",
     "budget": 0,
@@ -1045,10 +1076,10 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Open-source monitors considered in decision 0023. Each needs a long-running server, and no approved vendor hosts one for free.",
+    "description": "Open-source monitors considered in operate decision 0002. Each needs a long-running server, and no approved vendor hosts one for free.",
     "exemplars": [],
     "sources": [
-      "standards/docs/decisions/0023-observability.md"
+      "operate/docs/decisions/0002-observability.md"
     ],
     "claude": "",
     "budget": 0
@@ -1238,7 +1269,7 @@
     "quadrant": "Techniques",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "One TOML source of colour, type and spacing tokens for five themes (earthy, airy, professional, colorful, gamey) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
+    "description": "One TOML source of colour, type and spacing tokens for six themes (earthy, airy, professional, colorful, gamey, stadium) in light, dark and accessible modes, plus custom app themes such as bear_down's Bears theme, generated as CSS custom properties for web apps and Rust constants for Bevy games, with WCAG contrast checked in CI. In use by pane/web (professional theme) since 2026-11-26; the other apps follow the plan's adoption order.",
     "exemplars": [
       "pane/web"
     ],
@@ -1433,6 +1464,78 @@
       "standards/docs/decisions/0028-web-checks.md",
       "standards/docs/web.md",
       "https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Mermaid",
+    "ring": "Adopt",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "The default for every diagram in docs: Mermaid code blocks in the Markdown they explain, which GitHub, GitLab and Forgejo all render natively, and which agents write and reviewers diff as text (diagrams.md, DIA-101).",
+    "exemplars": [
+      "luggage"
+    ],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Excalidraw",
+    "ring": "Trial",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Only for pictures Mermaid can't draw (screen sketches, freeform concepts), exported as SVG with the scene embedded so the image is its own source (DIA-301).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "D2",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Text diagrams with better layout than Mermaid, but no forge renders it natively; it needs a Kroki server or a render step with committed images (diagrams.md).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "PlantUML",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Text diagrams with many types, but only GitLab can render it, and only with a PlantUML or Kroki server enabled; Java to run (diagrams.md).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Graphviz",
+    "ring": "Hold",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "DOT graphs; no forge renders them in Markdown, so they need a render step and committed images (diagrams.md).",
+    "exemplars": [],
+    "sources": [
+      "standards/docs/diagrams.md"
     ],
     "claude": "",
     "budget": 0
