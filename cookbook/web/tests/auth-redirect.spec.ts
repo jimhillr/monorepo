@@ -20,7 +20,8 @@ async function waitForAuth(page: Page) {
   });
 }
 
-test.describe('Sign-in redirect', () => {
+// @network: OIDC discovery reaches the real Auth0 tenant, so sandboxes skip it.
+test.describe('Sign-in redirect @network', () => {
   for (const path of ['/recipe/100?from=plan', '/plan/12']) {
     test(`login from ${path} sends the site root as redirect_uri`, async ({
       page,
