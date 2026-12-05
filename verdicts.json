@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-05T19:31:15.023967136Z",
+  "generated_at": "2026-12-05T19:32:47.277143175Z",
   "coverage": {
     "projects": 34,
-    "projects_with_requirements": 12,
+    "projects_with_requirements": 13,
     "percent": 10.2,
-    "musts_percent": 27.5,
+    "musts_percent": 25.9,
     "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
@@ -884,16 +884,54 @@
     },
     {
       "project": "reliability",
-      "musts": 0,
+      "musts": 3,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 4,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "RELY-001",
+          "title": "The repo, with the cookbook, survives losing any one forge account",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "RELY-002",
+          "title": "User data in D1 can be restored to any day in the last 90",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "RELY-003",
+          "title": "Nothing readable leaves the runner",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "RELY-004",
+          "title": "Every stateful resource has a recovery plan",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
     },
     {
       "project": "risk",
