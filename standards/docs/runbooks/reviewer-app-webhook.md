@@ -1,7 +1,7 @@
 # Turn on the jimhillr-reviewer-app webhook
 
 - **Kind:** on demand (when the reviewer Worker's logs show no GitHub webhooks)
-- **Status:** open ([issues/human/reviewer-app-webhook.md](../../../issues/human/reviewer-app-webhook.md))
+- **Status:** done 2026-12-05 (Jim ticked the events; keep for a rebuild)
 - **Time:** about 10 minutes
 - **Cost:** $0 (Workers Free requests; a webhook per PR event is far under the 100,000 a day)
 
