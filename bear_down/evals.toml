@@ -47,6 +47,14 @@ kind = "http"
 path = "/rooting.json"
 body_contains = "\"swing\""
 
+[[eval]]
+id = "page-shows-the-guides-numbers"
+requirement = "BEAR-002"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "every pick shows the guide's own numbers"
+description = "Each pick on the page shows the swing its guide measured, and the playoff swing is signed for the team picked."
+
 # BEAR-003: Every game explains how it reaches the Bears
 
 [[eval]]
@@ -270,3 +278,11 @@ path = "/teams/KC.json"
 # live file has `"team":"KC"` with no space (28,099 bytes live; the
 # committed rooting.json shrinks from 42,239 to 30,280 bytes minified).
 body_contains = "\"team\":\"KC\""
+
+[[eval]]
+id = "live-generated-files"
+requirement = "BEAR-012"
+stages = ["cd"]
+kind = "playwright"
+grep = "Generated files on the deployed site"
+description = "The deployed site serves a guide for every team and an archive; the Chiefs' guide and the newest past week open on the page, unstubbed."

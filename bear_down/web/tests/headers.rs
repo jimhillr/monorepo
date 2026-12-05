@@ -70,3 +70,16 @@ fn html_and_nightly_json_revalidate() {
         );
     }
 }
+
+#[test]
+fn styles_are_files_so_the_csp_allows_no_inline_styles() {
+    let csp = rule_headers("/*", "Content-Security-Policy");
+    assert_eq!(csp.len(), 1, "one CSP on /*");
+    let style_src = csp[0]
+        .split(';')
+        .map(str::trim)
+        .find(|d| d.starts_with("style-src"))
+        .unwrap_or_default();
+    assert_eq!(style_src, "style-src 'self'");
+    assert!(!csp[0].contains("'unsafe-inline'"), "{}", csp[0]);
+}

@@ -9,6 +9,8 @@ test('a Super Bowl pick that costs playoff odds says so', { tag: '@req:BEAR-002'
   await page.route('**/jimhillr-telemetry.*/event', (route) =>
     route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
   );
+  // Before the week's kickoffs, so the game still shows its pick.
+  await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
   await page.goto('/?arm=a');
   const card = page.locator('li.game', { hasText: 'Seahawks at 49ers' });
   await expect(card.locator('.root')).toHaveText('Root for the Seattle Seahawks');

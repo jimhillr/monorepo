@@ -1,0 +1,230 @@
+# Plan: the cheapest way to watch every game
+
+- Status: proposed (2026-12-05)
+- Requirement: [BEAR-013](../requirements.md#bear-013-the-cheapest-way-to-watch-every-game)
+- Builds on: [0001](../decisions/0001-static-site-rebuilt-weekly.md) and
+  [0009](../decisions/0009-cloudflare-pages-nightly-cd.md) (a static site
+  rebuilt nightly), [0006](../decisions/0006-nflverse-data.md) (nflverse
+  schedule), [0011](../decisions/0011-any-team.md) (any team) and the
+  kickoff times in [#1146](https://github.com/jimhillr/monorepo/pull/1146)
+- Issues: the "Cheapest way to watch" epic in [issues/](../../issues/README.md)
+
+## Why
+
+Jim, 2026-12-05: "a really cool feature would be some place on the site
+where it calculates the minimum cost to watch all of your teams games at
+home. With games being on different stations and streaming etc..., we
+should calculate the minimum cost to watch them all via minimal
+subscriptions."
+
+A team's season is spread over a dozen outlets: CBS and FOX on Sunday
+afternoons, NBC on Sunday night, ESPN on Monday, Prime Video on Thursday,
+Netflix on Christmas, and NFL Network and the odd one-off. Fans pay for
+more than they need because nobody adds it up per team and per month.
+
+## The answer depends on two questions
+
+The NFL's local-market rule decides most of it. Every game on cable or a
+streamer is also shown over the air by a local station in **both teams'
+home markets** (Prime Video's Thursday games on a local station, ESPN's
+Monday games on ABC or a local station, and so on). Sunday afternoon CBS
+and FOX games are regional, and the home team's market always gets its
+team's game.
+
+So the page asks a fan two things and nothing else. Jim, 2026-12-05: "We
+should have a selector for in-market out-of-market which a description for
+each team where that market resides. I don't want users putting in their
+address." No address, ZIP code or location is ever asked for or detected,
+and nothing is stored but the two answers, in the browser:
+
+1. **In market or out of market:** a two-way selector. Beside it, the
+   team's market in plain words, so a fan can tell which they are, for
+   example "The Bears' home market is the Chicago TV area: Chicago and its
+   suburbs, northwest Indiana and the Illinois counties around it. If your
+   local CBS and FOX stations are Chicago's, you're in market." A team
+   with a wider home territory says so (the Packers' covers both Green
+   Bay and Milwaukee).
+2. **Antenna or not:** a second two-way selector.
+
+The 32 descriptions live in `bear_down/data/watch/markets.toml`, one
+entry per team with its market's name, the plain description and a dated
+source, checked with the prices.
+
+| Fan | Typical answer |
+| --- | --- |
+| In market, with an antenna | $0: every game is on a local station. The page says so and lists the channel for each game. |
+| In market, no antenna | The cheapest mix of streamers that carry the local CBS, FOX and NBC stations (Paramount+, FOX One, Peacock) plus the national-only streams the local station doesn't replace on a streamer (Prime Video, ESPN, Netflix), or one live-TV service when that is cheaper. |
+| Out of market | NFL Sunday Ticket for the Sunday afternoon games (out-of-market only, sold for the season), plus the national packages. An antenna still gets the NBC and CBS/FOX national games for free. |
+
+A Bears fan in Denver may still catch some Sunday games on their own CBS or
+FOX station when it picks the Bears game, but that is decided week by week
+and isn't promised, so the page counts it as "maybe" and never relies on it.
+
+## Data
+
+### Who shows each game
+
+Every game gets a list of **outlets**: a channel (`CBS`, `FOX`, `NBC`,
+`ABC`, `ESPN`, `NFLN`) or a stream (`PRIME`, `NETFLIX`, `YOUTUBE`,
+`SUNDAY_TICKET`), each with a reach: `national`, `regional` (the Sunday
+CBS and FOX games) or `home-markets` (the local simulcast of a streaming
+or cable game).
+
+nflverse `games.csv` has no network column, so the broadcaster comes from
+two places, both committed and both Rust:
+
+1. **A rule** for Sunday afternoon games (kickoff from #1146's `gametime`
+   and `weekday`): CBS carries the game when the road team is in the AFC,
+   FOX when it is in the NFC. That covers about two thirds of the season.
+2. **A season file,** `bear_down/data/broadcasts/<season>.toml`, for
+   every game the rule doesn't decide (all prime time, holiday,
+   international and streaming games, and the cross-flexed Sunday games),
+   keyed by nflverse `game_id`, with the source and the date it was
+   checked:
+
+   ```toml
+   [[game]]
+   id = "2026_17_DEN_KC"
+   outlets = ["NETFLIX"]
+   source = "https://operations.nfl.com/..."
+   checked = "2026-12-05"
+   ```
+
+   It holds about 90 games a season. An agent fills it at the schedule
+   release in May and after each flex announcement (12 days before a
+   game), as a normal PR.
+
+This follows the [vendor standard](../../../reliability/docs/vendor-redundancy.md)
+with no vendor to pay:
+
+| Seat | Source | Cost now, 5x, 100x | State |
+| --- | --- | --- | --- |
+| Self-hosted | The rule plus the committed season file | $0 | `designed` (this plan) |
+| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`), which lists each game's broadcasts. Free, no key, but undocumented, which is why decision 0006 didn't use it for scores. Used only as a nightly cross-check that fails an eval when it disagrees with the file. | $0 | `designed`; Jim signed it off as a cross-check only, 2026-12-05 |
+| SaaS B | NFL.com's published schedule pages | $0 | `named` |
+
+Paid listing feeds (Gracenote, SportsDataIO) were left out: they cost
+hundreds of dollars a month and the free sources cover a schedule that
+changes only at flex time.
+
+### What each service costs
+
+`bear_down/data/watch/services.toml` lists every offer with what it
+carries, how it bills and a dated source:
+
+```toml
+[[offer]]
+id = "prime-video"
+name = "Prime Video"
+carries = ["PRIME"]
+price_cents = 899          # standalone, with ads
+period = "month"           # month (30 days, cancel any time) or season
+source = "https://www.amazon.com/..."
+checked = "2026-12-05"
+```
+
+Offers that carry several outlets are listed once with all of them (a
+live-TV service carries CBS, FOX, NBC, ABC, ESPN and NFLN). Prices are
+before tax, with ads, without free trials, student plans or promotions,
+and the page says so. Starting figures, from secondary sources found
+2026-12-05 that the first phase checks against each vendor's own page:
+
+| Offer | Carries | Price | Source to verify |
+| --- | --- | --- | --- |
+| Antenna | Local CBS, FOX, NBC, ABC and home-market simulcasts | $0 (one-off $20 to $40 not counted, the fan said they have one) | n/a |
+| NFL Sunday Ticket (YouTube) | Out-of-market Sunday afternoon games | $240 a season for new users ($378 returning, as a YouTube TV add-on), lower late in the season | [Lilach Bullock](https://www.lilachbullock.com/nfl-sunday-ticket-price/) |
+| YouTube TV | CBS, FOX, NBC, ABC, ESPN, NFLN | $82.99 a month | [Streaming prices 2026](https://howply.com/blog/streaming-subscription-prices-2026/) |
+| ESPN Unlimited | ESPN, ABC | $29.99 a month | [SlashGear](https://www.slashgear.com/1956269/what-is-espn-unlimited-price-how-much-cost-what-included-new-service) |
+| FOX One | FOX | $19.99 a month | [Fortune](https://fortune.com/2025/08/11/espn-fox-sports-streaming-bundle-disney-price/) |
+| Peacock Premium | NBC | $12.99 a month | [Streaming prices 2026](https://howply.com/blog/streaming-subscription-prices-2026/) |
+| Paramount+ Essential | CBS | $8.99 a month | same |
+| Prime Video | PRIME | $8.99 a month (included with Prime) | same |
+| Netflix Standard with ads | NETFLIX | $8.99 a month | same |
+
+## Finding the cheapest set
+
+This is a weighted set cover over time: choose subscriptions, each
+covering a stretch of days, so that every game the fan wants is on at
+least one of them, at the least total price.
+
+- **Candidates.** A monthly offer is a 30-day pass that can start on any
+  game day (a fan subscribes the day of the game and cancels before it
+  renews). A season offer is one pass for the whole season. An offer
+  that is free for this fan (antenna, or a local channel in market) is a
+  free pass. With about 20 games, 10 offers and 20 start days that is at
+  most a few hundred candidates.
+- **Exact, not greedy.** Dynamic programming over which games are still
+  uncovered: always branch on the earliest uncovered game and try only
+  the passes that cover it. With 17 to 21 games that is at most 2^21
+  states and in practice a few thousand, well under a millisecond in a
+  release build. A greedy cover can overpay by a whole month, so it
+  isn't used. Ties go to fewer subscriptions, then fewer services.
+- **Output.** The total, and a plan in date order: "Sep 10: Prime Video,
+  cancel by Oct 9 ($8.99), covers 2 games", with each game's outlet. It
+  also says what the next cheapest plan costs if it is within $10, so a
+  fan can choose convenience.
+- **Rest of season.** The nightly build counts only games not yet played,
+  so in December the answer is about December and January. Playoff games
+  are left out until their network is known (a later phase).
+
+The solver lives in `bear_down_core` (no I/O, unit-tested with small
+hand-checked seasons, and a property test that it never costs more than
+a greedy cover). The CLI runs it for every team and all four answers to
+the two questions (32 x 4 = 128 solves a night) and adds a `watch`
+section to each team's JSON ([rooting-json.md](../rooting-json.md)).
+The page only shows the result; nothing runs in the browser but the
+choice of which of the four answers to show.
+
+## Keeping it right
+
+A wrong answer costs a fan real money, so:
+
+- Every price and every hand-entered broadcast shows its source and date
+  on the page, with "check before you buy".
+- An eval fails when any offer's `checked` date is over 45 days old in
+  season, or when a game on the schedule has no outlet. A failing eval
+  becomes an issue an agent works: no hidden scheduled job.
+- The ESPN cross-check (Jim, 2026-12-05: "Yes, as a cross-check only") fails an eval when the
+  network for a game differs from the file, which catches flexed games.
+
+## Phases
+
+Each is one PR, after #1146 (kickoff times) lands, since the rule reads
+its `gametime`.
+
+1. **Broadcast data.** `Outlet` and `Reach` in `bear_down_core`, the
+   Sunday rule, the 2026 season file for the rest of the regular season,
+   `services.toml` with prices checked against each vendor's own page,
+   and `markets.toml` with every team's market description. No visible
+   change.
+2. **The solver.** In `bear_down_core`, with tests; the CLI writes the
+   `watch` section for every team.
+3. **The page.** A "Watch every game" section under the guide: the in-market and
+   antenna selectors with the team's market description, the total, the dated plan and each game's channel, in the
+   team's colours from [0012](../decisions/0012-team-colours.md).
+   Playwright tests and phone screenshots; the user guide gains a "How to
+   find the cheapest way to watch" section.
+4. **Freshness evals** and the ESPN cross-check.
+
+## Cost at scale
+
+| Scale | Money | What binds | Build effort |
+| --- | --- | --- | --- |
+| Now (32 teams, about 30 projects) | $0. No service; the answer is computed in the nightly build and shipped in the team JSON files. | About 2 KB more per team file; 128 solves add well under a second to the build | 4 PRs, then about one short agent run a month in season to recheck prices and flexes |
+| 5x (about 150 projects) | $0. Nothing here is shared with other projects. | The same | The same |
+| 100x (about 3,000 projects) | $0. | The same; Pages serves the same static files to any number of fans | The same |
+
+## Downsides
+
+- **Prices and deals change often**, and promotions (Sunday Ticket drops
+  late in the season) aren't modelled, so the total can be a little high.
+  The page says the date and links the source.
+- **Regional Sunday coverage isn't modelled.** An out-of-market fan may
+  see some games free on their own CBS or FOX station; the page says
+  "maybe" for those but plans as if they won't.
+- **Home market is self-reported.** A fan near the edge of a market may
+  not know; the page explains it in one line with the team's city.
+- **ESPN's scoreboard is undocumented** and can change without notice;
+  it is only a cross-check, never the source.
+- **Naming services** is plain description (nominative use). No affiliate
+  links and no tracking, in keeping with the site.

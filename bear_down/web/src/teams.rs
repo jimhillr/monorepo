@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn every_other_team_has_its_own_colours() {
-        let theme = include_str!("../../design/theme.toml");
+        let theme = include_str!("../design/theme.toml");
         assert_eq!(variant("CHI"), None);
         for team in ALL.into_iter().filter(|t| *t != bear_down_core::BEARS) {
             let id = variant(team).unwrap();

@@ -105,6 +105,8 @@ pub struct Odds {
 pub struct GameEntry {
     pub id: String,
     pub gameday: String,
+    /// Kickoff, `HH:MM` in US Eastern time, or `None` when nflverse has none.
+    pub gametime: Option<String>,
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,
@@ -259,6 +261,7 @@ impl GameEntry {
         GameEntry {
             id: impact.game_id.clone(),
             gameday: impact.gameday.to_string(),
+            gametime: impact.gametime.map(|kickoff| kickoff.to_string()),
             away: team(impact.away),
             home: team(impact.home),
             home_win_probability: impact.home_win_probability,

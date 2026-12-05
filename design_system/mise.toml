@@ -4,7 +4,7 @@
 # directory on an `# affected-by:` line so their CI reruns when it changes.
 # App theme folders (*/design) are listed below too, so check reruns when one changes.
 # affected-by: ../standards/docs/reset.css
-# affected-by: ../bear_down/design
+# affected-by: ../bear_down/web/design
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

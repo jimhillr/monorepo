@@ -384,7 +384,7 @@ WCAG 2.2 contrast ratios for every pair in `tokens/pairs.toml`, in 152 combinati
 | `data-8` on `surface` | 7.29 · Lc 85 | 8.30 · Lc 59 | 4.06 · Lc 68 | 10.39 · Lc 71 |
 | Data palette, closest pair | normal vision: 0.122 (data-3, data-6) | normal vision: 0.117 (data-3, data-6) | normal vision: 0.092 (data-2, data-8); protanopia: 0.055 (data-2, data-8); deuteranopia: 0.056 (data-1, data-6); tritanopia: 0.059 (data-2, data-3) | normal vision: 0.077 (data-2, data-5); protanopia: 0.076 (data-2, data-8); deuteranopia: 0.074 (data-2, data-5); tritanopia: 0.065 (data-2, data-5) |
 
-## Chicago Bears (`bears`, the bear_down app theme, extends stadium)
+## Chicago Bears (`bears`, the bear_down/web app theme, extends stadium)
 
 | Pair | Light | Dark | Accessible light | Accessible dark |
 | --- | --- | --- | --- | --- |
