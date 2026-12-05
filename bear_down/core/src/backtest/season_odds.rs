@@ -7,6 +7,7 @@ use std::ops::RangeInclusive;
 
 use super::Forecasts;
 use crate::elo::{EloParams, Ratings};
+use crate::error::Error;
 use crate::games::{GameType, Schedule, Season};
 use crate::sim::{SimConfig, simulate};
 use crate::standings::Team;
@@ -59,10 +60,10 @@ pub fn season_odds(
     seasons: RangeInclusive<u16>,
     simulations: u32,
     threads: usize,
-) -> Result<SeasonOdds, String> {
+) -> Result<SeasonOdds, Error> {
     let years: Vec<u16> = seasons.collect();
     let chunk = years.len().div_ceil(threads.max(1)).max(1);
-    let results: Vec<Result<SeasonOdds, String>> = std::thread::scope(|scope| {
+    let results: Vec<Result<SeasonOdds, Error>> = std::thread::scope(|scope| {
         let workers: Vec<_> = years
             .chunks(chunk)
             .map(|years| {
@@ -80,7 +81,7 @@ pub fn season_odds(
             .map(|worker| {
                 worker
                     .join()
-                    .unwrap_or_else(|_| Err("a backtest thread panicked".to_string()))
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
             })
             .collect()
     });
@@ -97,7 +98,7 @@ struct Outcome {
     champion: Team,
 }
 
-fn outcome(season: &Season<'_>) -> Result<Outcome, String> {
+fn outcome(season: &Season<'_>) -> Result<Outcome, Error> {
     let year = season.year;
     let playoff_teams = season
         .playoffs()
@@ -109,7 +110,7 @@ fn outcome(season: &Season<'_>) -> Result<Outcome, String> {
         .find(|game| game.game_type == GameType::SuperBowl)
         .and_then(|game| game.winner())
         .and_then(Team::from_abbr)
-        .ok_or_else(|| format!("the {year} season has no played Super Bowl"))?;
+        .ok_or(Error::UnfinishedSeason { year })?;
     Ok(Outcome {
         playoff_teams,
         champion,
@@ -121,18 +122,14 @@ fn one_season(
     params: EloParams,
     year: u16,
     simulations: u32,
-) -> Result<SeasonOdds, String> {
-    let season = schedule
-        .season(year)
-        .ok_or_else(|| format!("no {year} season in the schedule"))?;
+) -> Result<SeasonOdds, Error> {
+    let season = schedule.season(year).ok_or(Error::NoSeason { year })?;
     let happened = outcome(&season)?;
     let last = season.regular_season().map(|game| game.week).max();
     let mut odds = SeasonOdds::default();
     for week in 1..=last.unwrap_or(0) {
         let before = schedule.as_of(year, week)?;
-        let then = before
-            .latest_season()
-            .ok_or_else(|| format!("no {year} season before week {week}"))?;
+        let then = before.latest_season().ok_or(Error::NoSeason { year })?;
         let ratings = Ratings::from_schedule(&before, params);
         let config = SimConfig {
             simulations,
@@ -205,11 +202,17 @@ mod tests {
     fn an_unfinished_or_missing_season_fails() {
         let schedule = schedule();
         let params = EloParams::default();
-        assert!(season_odds(&schedule, params, 2030..=2030, 10, 1).is_err());
+        assert_eq!(
+            season_odds(&schedule, params, 2030..=2030, 10, 1),
+            Err(Error::NoSeason { year: 2030 })
+        );
         let before = schedule
             .as_of(2025, 10)
             .unwrap_or_else(|error| panic!("{error}"));
-        assert!(season_odds(&before, params, 2025..=2025, 10, 1).is_err());
+        assert_eq!(
+            season_odds(&before, params, 2025..=2025, 10, 1),
+            Err(Error::UnfinishedSeason { year: 2025 })
+        );
     }
 
     /// The guard on the numbers fans see. Seeded, so the same code always

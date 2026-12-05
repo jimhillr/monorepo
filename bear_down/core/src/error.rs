@@ -20,6 +20,10 @@ pub enum Error {
     /// A game left this week was not measured by the relevance pass.
     #[error("{game} is missing from the relevance pass")]
     MissingRelevance { game: String },
+    /// The season.s Super Bowl hasn.t been played, so a backtest can.t score
+    /// it.
+    #[error("the {year} season has no played Super Bowl")]
+    UnfinishedSeason { year: u16 },
 }
 
 impl Error {

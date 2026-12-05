@@ -6,6 +6,8 @@
 
 use std::time::SystemTime;
 
+use anyhow::{Context as _, bail};
+
 use bear_down_core::backtest::{season_odds, single_games, weeks_ahead};
 use bear_down_core::{EloParams, GameType, Schedule};
 
@@ -29,7 +31,7 @@ pub struct Args {
     from: u16,
 }
 
-pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
+pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     let mut parsed = Args {
         games: DEFAULT_GAMES.to_string(),
         out: DEFAULT_OUT.to_string(),
@@ -38,7 +40,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
-        let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+        let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
         match arg.as_str() {
             "--games" => parsed.games = value()?,
             "--out" => parsed.out = value()?,
@@ -48,15 +50,16 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String
                     .parse()
                     .ok()
                     .filter(|count| *count > 0)
-                    .ok_or_else(|| format!("--simulations {text:?} is not a count"))?;
+                    .with_context(|| format!("--simulations {text:?} is not a count"))?;
             }
             "--from" => {
                 let text = value()?;
                 parsed.from = text
                     .parse()
-                    .map_err(|_| format!("--from {text:?} is not a year"))?;
+                    .ok()
+                    .with_context(|| format!("--from {text:?} is not a year"))?;
             }
-            other => return Err(format!("unknown argument {other:?}\n{}", usage())),
+            other => bail!("unknown argument {other:?}\n{}", usage()),
         }
     }
     Ok(parsed)
@@ -78,12 +81,10 @@ fn last_finished(schedule: &Schedule) -> Option<u16> {
 }
 
 /// Scores the model on the seasons from `from` to the last finished one.
-pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> Result<Scorecard, String> {
-    let to = last_finished(schedule).ok_or("no finished season to score")?;
+pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> anyhow::Result<Scorecard> {
+    let to = last_finished(schedule).context("no finished season to score")?;
     if from > to {
-        return Err(format!(
-            "--from {from} is after the last finished season, {to}"
-        ));
+        bail!("--from {from} is after the last finished season, {to}");
     }
     let params = EloParams::default();
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
@@ -98,15 +99,14 @@ pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> Result<Scoreca
     })
 }
 
-pub fn run(args: &Args) -> Result<(), String> {
+pub fn run(args: &Args) -> anyhow::Result<()> {
     eprintln!("bear_down: reading {}", args.games);
     let csv = crate::read_games(&args.games)?;
-    let schedule = Schedule::parse(&csv).map_err(|error| format!("games.csv: {error}"))?;
+    let schedule = Schedule::parse(&csv).context("games.csv")?;
     let card = build(&schedule, args.from, args.simulations)?;
     let date = crate::rfc3339(SystemTime::now());
     let text = scorecard::render(&card, date.get(..10).unwrap_or(&date));
-    std::fs::write(&args.out, text)
-        .map_err(|error| format!("couldn't write {}: {error}", args.out))?;
+    std::fs::write(&args.out, text).with_context(|| format!("couldn't write {}", args.out))?;
     eprintln!(
         "bear_down: wrote {} ({} to {}, {} simulations a week)",
         args.out, card.from, card.to, card.simulations
@@ -119,7 +119,7 @@ mod tests {
     use super::*;
 
     fn args(list: &[&str]) -> Result<Args, String> {
-        parse_args(list.iter().map(|arg| (*arg).to_string()))
+        parse_args(list.iter().map(|arg| (*arg).to_string())).map_err(|error| error.to_string())
     }
 
     #[test]
