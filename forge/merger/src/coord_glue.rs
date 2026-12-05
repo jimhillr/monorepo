@@ -21,7 +21,9 @@ use ci_gate::policy::Policy;
 use crate::coord::{self, Approval, Next, Seen, Snapshot};
 use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
 use crate::github_glue::Hub;
-use crate::hub::{counted_approvals, has_candidate_approval, human_approvals};
+use crate::hub::{
+    counted_approvals, has_candidate_approval, human_approvals, is_merged, same_repo_branch,
+};
 
 /// Changes read closely per run on each forge; the rest wait for a later
 /// run (rotated by the minute).
@@ -490,6 +492,9 @@ async fn gitlab_change(
         checks_ok,
         verdict,
         co_authors: coord::co_authors(s(&commit, "message")),
+        // MRs keep closing for now: moving a GitLab branch starts a
+        // branch pipeline (forge/docs/research/2026-12-merged-not-closed.md).
+        branch: String::new(),
     })
 }
 
@@ -601,6 +606,7 @@ pub(crate) async fn github_change(
         checks_ok,
         verdict: Err("no approval on the head".into()),
         co_authors: vec![],
+        branch: same_repo_branch(p),
     };
     if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
         return Ok(seen);
@@ -796,13 +802,17 @@ pub async fn close_landed(env: &Env) -> Result<bool> {
             }
             let Some(h) = hub.as_mut() else { break };
             let n = reference.trim_start_matches('#');
+            // With SHOW_MERGED the landing push moved the branch too, so
+            // GitHub already shows the pull request merged: note it, and
+            // don't close it (a merged pull request can't be closed).
+            let merged = close && is_merged(&h.get(&format!("pulls/{n}")).await?);
             h.write(
                 Method::Post,
                 &format!("issues/{n}/comments"),
                 &json!({ "body": note }),
             )
             .await?;
-            if close {
+            if close && !merged {
                 h.write(
                     Method::Patch,
                     &format!("pulls/{n}"),

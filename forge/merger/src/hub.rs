@@ -212,9 +212,61 @@ pub fn checks_running(runs: &Value) -> bool {
         })
 }
 
+/// A pull request's source branch, from the pulls list, when it lives in
+/// the same repository as its base: the gate can push to it then. Empty for
+/// a fork (whose branch the gate can't write) or when GitHub didn't say.
+#[must_use]
+pub fn same_repo_branch(pull: &Value) -> String {
+    let repo = |side: &str| {
+        pull.pointer(&format!("/{side}/repo/full_name"))
+            .and_then(Value::as_str)
+    };
+    match (
+        repo("head"),
+        repo("base"),
+        pull.pointer("/head/ref").and_then(Value::as_str),
+    ) {
+        (Some(h), Some(b), Some(name)) if h == b && !name.is_empty() => name.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// Whether a pull request, as `GET pulls/{n}` gives it, is already merged:
+/// the gate's push of its head to main made GitHub mark it so
+/// (`SHOW_MERGED`), and it must not be closed on top of that.
+#[must_use]
+pub fn is_merged(pull: &Value) -> bool {
+    pull.get("merged").and_then(Value::as_bool).unwrap_or(false)
+        || pull.get("merged_at").is_some_and(|v| !v.is_null())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_branch_in_this_repository_can_be_moved() {
+        let pull = |head: &str| {
+            json!({
+                "head": {"ref": "claude/x", "repo": {"full_name": head}},
+                "base": {"ref": "main", "repo": {"full_name": "jimhillr/monorepo"}}
+            })
+        };
+        assert_eq!(same_repo_branch(&pull("jimhillr/monorepo")), "claude/x");
+        assert_eq!(same_repo_branch(&pull("someone/fork")), "");
+        // A fork that was deleted has no head repo.
+        let gone =
+            json!({"head": {"ref": "x", "repo": null}, "base": {"repo": {"full_name": "a/b"}}});
+        assert_eq!(same_repo_branch(&gone), "");
+    }
+
+    #[test]
+    fn merged_is_read_from_either_field() {
+        assert!(is_merged(&json!({"merged": true})));
+        assert!(is_merged(&json!({"merged_at": "2026-12-05T08:00:00Z"})));
+        assert!(!is_merged(&json!({"merged": false, "merged_at": null})));
+        assert!(!is_merged(&json!({"message": "Not Found"})));
+    }
 
     #[test]
     fn running_means_some_check_has_not_finished() {

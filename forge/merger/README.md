@@ -131,6 +131,17 @@ again. A landing queues its PR and MR to close at once, and the next even
 minute with anything to close spends its run on that instead of the GitLab
 read: a note naming the main commit and a close, at most 3 a run.
 
+**Merged, not closed** (`SHOW_MERGED = "1"`, off until trialled): the
+landing push to GitHub also moves the pull request's branch (same
+repository only, not a fork) from the approved head to the landing commit,
+atomically with main. GitHub then finds the head on main and marks the pull
+request merged, so it shows as Merged and pane's Acknowledge page lists it.
+The closing minute still posts the note, reads the pull request first, and
+skips the close when it is already merged. If GitHub refuses the two-ref
+push, main is pushed alone as before and the pull request is closed. GitLab
+MRs keep closing for now. Design and trial:
+[merged, not closed](../docs/research/2026-12-merged-not-closed.md).
+
 **When merges stop**, the same closing minutes comment once on each
 approved change the stop holds up, with the reason and where to look, so
 the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
