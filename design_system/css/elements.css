@@ -151,10 +151,20 @@ textarea {
   font-size: var(--ds-text-sm);
 }
 
-/* On a phone the hint is the button's tooltip instead. */
+/* On a phone the hint and a sign-in error are the button's tooltip instead.
+   The error stays for screen readers, as it is a status. */
 @media (max-width: 40rem) {
   .ds-account-hint {
     display: none;
+  }
+
+  .ds-account-error {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
   }
 }
 

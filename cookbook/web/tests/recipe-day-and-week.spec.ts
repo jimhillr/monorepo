@@ -1,0 +1,32 @@
+import { test, expect } from '@playwright/test';
+import { pageReady } from './nav';
+
+/**
+ * A recipe says which day it is for and links to its week's plan and
+ * shopping list, so a shared recipe link leads somewhere (COOK-006). Day 339
+ * is the Wednesday of week 49's plan.
+ */
+test.describe('Recipe day and week', { tag: '@req:COOK-006' }, () => {
+  test('names its weekday and links to its week', async ({ page }) => {
+    await page.goto('/recipe/339');
+    await pageReady(page);
+
+    const when = page.locator('.recipe-when');
+    await expect(when.locator('time')).toHaveText(/^Wednesday \d{1,2} [A-Z][a-z]+$/);
+    await expect(when.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+
+    const weekLink = when.getByRole('link', { name: "Week 49's plan and shopping list" });
+    await expect(weekLink).toHaveAttribute('href', '/plan/49');
+    await weekLink.click();
+    await expect(page).toHaveURL(/\/plan\/49$/);
+    await expect(page.locator('.plan-recipes a[href="/recipe/339"]')).toBeVisible();
+  });
+
+  test('leaves the internal day tag off', async ({ page }) => {
+    await page.goto('/recipe/339');
+    await pageReady(page);
+
+    await expect(page.locator('.recipe-tags .tag').first()).toBeVisible();
+    await expect(page.locator('.recipe-tags .tag', { hasText: /^day-/ })).toHaveCount(0);
+  });
+});

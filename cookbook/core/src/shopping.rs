@@ -248,6 +248,45 @@ impl ShoppingList {
     }
 }
 
+/// A week's kitchen staples as one list, for a page that shows them once:
+/// the staple lines the recipes use, with their summed amounts, then any
+/// staple the plan names that none of those lines covers.
+///
+/// A plan staple is covered when its last word is a word of a used item, so
+/// "Kosher salt" is covered by "salt and pepper" and "Olive oil" by "olive
+/// oil".
+///
+/// ```
+/// use cookbook_core::shopping::{build_shopping_list, staples_on_hand};
+///
+/// let list = build_shopping_list(["2 tablespoons olive oil", "2 tablespoons olive oil"]);
+/// let plan = ["Olive oil".to_string(), "Kosher salt".to_string()];
+/// assert_eq!(staples_on_hand(&plan, &list.staples), ["4 tablespoons olive oil", "Kosher salt"]);
+/// ```
+#[must_use]
+pub fn staples_on_hand(plan_staples: &[String], used: &[ShoppingItem]) -> Vec<String> {
+    let covered = |staple: &str| {
+        staple
+            .split_whitespace()
+            .last()
+            .map(str::to_lowercase)
+            .is_some_and(|word| {
+                used.iter()
+                    .any(|line| line.item.split_whitespace().any(|w| w == word))
+            })
+    };
+    used.iter()
+        .map(ToString::to_string)
+        .chain(
+            plan_staples
+                .iter()
+                .map(|staple| staple.trim())
+                .filter(|staple| !staple.is_empty() && !covered(staple))
+                .map(str::to_string),
+        )
+        .collect()
+}
+
 /// Sum ingredient lines into a shopping list: one line per item, with its
 /// quantities summed per unit, and staples listed separately.
 ///
@@ -435,5 +474,42 @@ mod tests {
     fn test_shopping_list_empty() {
         let list = build_shopping_list(Vec::<String>::new());
         assert!(list.is_empty());
+    }
+
+    #[test]
+    fn test_staples_on_hand_lists_each_staple_once() {
+        // The plan names its staples in words; the recipes give amounts. A
+        // reader sees one list: the amounts, then anything the recipes miss.
+        let list = build_shopping_list([
+            "2 tablespoons olive oil",
+            "2 tablespoons olive oil",
+            "Salt and pepper to taste",
+            "2 cloves garlic, minced",
+            "1 lb chicken",
+        ]);
+        let plan: Vec<String> = [
+            "Olive oil",
+            "Kosher salt",
+            "Black pepper",
+            "Garlic",
+            "Butter",
+        ]
+        .map(String::from)
+        .to_vec();
+        assert_eq!(
+            staples_on_hand(&plan, &list.staples),
+            [
+                "2 cloves garlic",
+                "4 tablespoons olive oil",
+                "Salt and pepper",
+                "Butter"
+            ]
+        );
+    }
+
+    #[test]
+    fn test_staples_on_hand_without_recipes_is_the_plan_list() {
+        let plan: Vec<String> = ["Olive oil", " ", "Garlic"].map(String::from).to_vec();
+        assert_eq!(staples_on_hand(&plan, &[]), ["Olive oil", "Garlic"]);
     }
 }
