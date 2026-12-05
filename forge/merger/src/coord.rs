@@ -103,6 +103,11 @@ pub struct Seen {
     pub verdict: Result<String, String>,
     #[serde(default)]
     pub co_authors: Vec<String>,
+    /// The source branch, when it is in this repository (not a fork), so
+    /// the gate can move it to the landing commit and the forge shows the
+    /// change as merged (`SHOW_MERGED`). Empty when unknown.
+    #[serde(default)]
+    pub branch: String,
 }
 
 impl Default for Seen {
@@ -119,6 +124,7 @@ impl Default for Seen {
             checks_ok: false,
             verdict: Err(String::new()),
             co_authors: vec![],
+            branch: String::new(),
         }
     }
 }
@@ -197,6 +203,12 @@ pub struct Lease {
     /// the old value (a landing names `main_sha`).
     #[serde(default)]
     pub forge_main: BTreeMap<String, String>,
+    /// The change's source branch on each forge that shows it as a pull
+    /// request or MR from this repository. With `SHOW_MERGED` on, a landing
+    /// moves it to the landing commit in the same atomic push as main, so
+    /// the forge marks the change merged. Empty for a catch-up.
+    #[serde(default)]
+    pub branches: BTreeMap<String, String>,
     pub taken_at: i64,
     pub expires_at: i64,
 }
@@ -651,6 +663,7 @@ impl State {
                 .iter()
                 .filter_map(|f| Some((f.clone(), self.forge_main.get(f)?.clone())))
                 .collect(),
+            branches: c.map(branches_of).unwrap_or_default(),
             forges,
             taken_at: now,
             expires_at: now + LEASE_MS,
@@ -768,6 +781,17 @@ impl State {
 
 fn one_line(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The change's source branch on each forge that read one, for
+/// [`Lease::branches`].
+#[must_use]
+pub fn branches_of(c: &Change) -> BTreeMap<String, String> {
+    c.seen
+        .values()
+        .filter(|s| !s.branch.is_empty())
+        .map(|s| (s.forge.clone(), s.branch.clone()))
+        .collect()
 }
 
 /// The landing commit's message: the title with every forge's reference,
@@ -921,6 +945,11 @@ mod tests {
                 Err("needs Jim".into())
             },
             co_authors: vec!["Claude <noreply@anthropic.com>".into()],
+            branch: if forge == "github" {
+                "claude/fix-it".into()
+            } else {
+                String::new()
+            },
         }
     }
 
@@ -1040,6 +1069,11 @@ mod tests {
         assert_eq!(l.committer_name, COMMITTER_NAME);
         assert_eq!(l.forges, ["github", "gitlab"]);
         assert!(l.message.starts_with("Fix it (#12)\n\n"), "{}", l.message);
+        // Only the forge that read a branch names one (SHOW_MERGED).
+        assert_eq!(
+            l.branches,
+            BTreeMap::from([("github".to_string(), "claude/fix-it".to_string())])
+        );
         assert!(
             l.message
                 .contains("Approved-by: Jim Hill <github:jimhillr> at 2026-11-29T19:00:00Z")
