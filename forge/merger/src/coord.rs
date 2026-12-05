@@ -469,6 +469,24 @@ impl State {
     /// has since read main at the ledger's commit: the split was a stale
     /// read, not a forge someone wrote by hand. Any other stop stays for a
     /// person.
+    /// Break-glass: adopts `sha` as the ledger's main when merges stopped
+    /// because a forge's main is exactly that commit, which the gate never
+    /// landed. The commit is named in a reviewed deploy (`ADOPT_MAIN`), so a
+    /// person chose it; forges still at the old main are then behind and get
+    /// a catch-up lease. Any other stop, or another commit, is left alone.
+    pub fn adopt(&mut self, sha: &str) -> Option<String> {
+        let sha = sha.trim();
+        let why = self.stopped.as_deref()?;
+        if sha.is_empty() || !why.contains(&format!("main is {sha}, which the ledger never landed"))
+        {
+            return None;
+        }
+        let note = format!("adopted {sha} as main by break-glass deploy ({why})");
+        self.advance(sha);
+        self.stopped = None;
+        Some(note)
+    }
+
     fn lift_healed_split(&mut self) -> Option<String> {
         let why = self.stopped.as_deref()?;
         let main = self.main.as_deref()?;
@@ -1231,6 +1249,26 @@ mod tests {
         let notes = s.observe(snap("gitlab", "m1", vec![]), T0);
         assert!(notes.iter().any(|n| n.starts_with("stop lifted")));
         assert!(!matches!(s.next(T0), Next::Stopped(_)));
+    }
+
+    #[test]
+    fn break_glass_adopts_only_the_named_hand_written_main() {
+        let mut s = State::default();
+        s.observe(snap("github", "m0", vec![]), T0);
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.observe(snap("github", "x9", vec![]), T0);
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+        assert!(s.adopt("other").is_none());
+        assert!(s.adopt("").is_none());
+        assert!(s.adopt("x9").is_some());
+        assert_eq!(s.main.as_deref(), Some("x9"));
+        assert!(!matches!(s.next(T0), Next::Stopped(_)));
+        // Adopting again, with nothing stopped, does nothing.
+        assert!(s.adopt("x9").is_none());
+        // GitLab at the old main is now behind, not a stop.
+        let notes = s.observe(snap("gitlab", "m0", vec![]), T0);
+        assert!(notes.iter().any(|n| n.contains("behind")));
+        assert!(s.stopped.is_none());
     }
 
     #[test]

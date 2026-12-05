@@ -150,7 +150,18 @@ squashed onto main (the change waits for a new head), or `error`
 `"diverged: <forges>"` when a forge's main isn't a fast-forward from the
 ledger (all merges stop). A stop from a split report lifts by itself once
 every forge reads main at the ledger's commit again, since that split was a
-stale read; any other stop waits for a person. A forge that was down is
+stale read; any other stop waits for a person.
+
+### Clearing a stop
+
+A stop for a main the ledger never landed (someone merged on a forge
+without the gate, such as GitHub auto-merge) clears only by a reviewed
+break-glass deploy: a PR sets `ADOPT_MAIN` in `wrangler.toml` to that exact
+commit, Jim approves it, and it deploys from the PR by the
+[break-glass deploy runbook](../../deploy/docs/runbooks/break-glass-deploy.md),
+since the stopped gate can't land it. The coordinator adopts that commit as
+main, the forge still at the old main gets a catch-up lease, and the gate
+then lands the PR itself. The next merger PR removes `ADOPT_MAIN`. A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
 per-forge `outcomes`, are ignored.
 
