@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T20:14:44.477699615Z",
+  "generated_at": "2026-12-05T20:15:50.513381093Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.6,
+    "percent": 10.2,
     "musts_percent": 25.9,
     "judged_percent": 11.0,
     "warn_below": 80.0,
@@ -269,7 +269,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no production-stage results yet"
+            "no evals"
           ]
         }
       ]
@@ -380,8 +380,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 1,
-        "percent": 11.1,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -451,19 +451,13 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "nightly-downloads-are-fresh has no cd results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "CHAOS-009",
           "title": "The web build is safe to open",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "csp-script-src-is-exact has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
