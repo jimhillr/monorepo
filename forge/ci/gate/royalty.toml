@@ -1,0 +1,3 @@
+[project]
+name = "gate"
+description = "forge's jimhillr-gate CI job: checks that every review domain a change touches has an approval, on GitLab and GitHub."

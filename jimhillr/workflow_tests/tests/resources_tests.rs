@@ -1,5 +1,7 @@
 //! Tests for standards/scripts/resources.sh (standards/docs/resources.md):
-//! RES-001 to RES-004 and the entries PR CI labels `needs-human`. Each test
+//! RES-001 to RES-004 (claims from wrangler.toml, release tags and the
+//! infra stacks, and the `[iac]` table) and the entries PR CI labels
+//! `needs-human`. Each test
 //! builds a throwaway git repo, so nothing reads the real Cloudflare account.
 
 use std::fs;
@@ -126,6 +128,72 @@ fn test_claims_come_from_wrangler_and_release_tags() {
     // The same claims are read from a git ref.
     let at_base = run(&dir, &["claims", "base"], None);
     assert_eq!(at_base.stdout, out.stdout);
+}
+
+const STACK: &str = r#"{"resource": {
+  "cloudflare_pages_project": {"site": {"name": "jimhillr-site"}},
+  "github_repository_ruleset": {"ci": {"name": "CI"}}
+}}"#;
+
+#[test]
+fn test_claims_come_from_infra_stacks() {
+    let dir = repo(&[("infra/out/cloudflare/main.tf.json", STACK)]);
+    let out = run(&dir, &["claims"], None);
+    assert!(out.status.success(), "{}", text(&out));
+    // A known type by its live name, any other by its address name.
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "github_repository_ruleset\tci\npages\tjimhillr-site\n"
+    );
+}
+
+#[test]
+fn test_res001_removing_an_iac_definition_needs_a_retirement() {
+    let dir = repo(&[("infra/out/cloudflare/main.tf.json", STACK)]);
+    write(
+        &dir,
+        "infra/out/cloudflare/main.tf.json",
+        r#"{"resource": {"cloudflare_pages_project": {"site": {"name": "jimhillr-site"}}}}"#,
+    );
+    let out = check(&dir, Some("base"));
+    assert!(
+        text(&out).contains("error[RES-001] github_repository_ruleset `ci`"),
+        "{}",
+        text(&out)
+    );
+    write(
+        &dir,
+        "standards/resources.toml",
+        "[[retired]]\nkind = \"github_repository_ruleset\"\nname = \"ci\"\nwhy = \"Replaced by the Default ruleset.\"\nretired = \"2026-11-28\"\ndelete_after = \"2026-12-05\"\n",
+    );
+    let out = check(&dir, Some("base"));
+    assert!(out.status.success(), "{}", text(&out));
+}
+
+#[test]
+fn test_res004_the_iac_table_is_well_formed() {
+    let dir = repo(&[(
+        "standards/resources.toml",
+        "[iac]\nmanaged = [\"pages\", \"website\"]\n\n[[iac.exempt]]\nkind = \"pages\"\nwhy = \"x\"\nreview = \"soon\"\n\n[[iac.exempt]]\nkind = \"branch\"\n",
+    )]);
+    let out = check(&dir, None);
+    assert!(!out.status.success());
+    let t = text(&out);
+    assert!(
+        t.contains("[iac] managed: `website` is not a kind the sweep lists"),
+        "{t}"
+    );
+    assert!(t.contains("is also in `managed`"), "{t}");
+    assert!(t.contains("`review` must be a YYYY-MM-DD date"), "{t}");
+    assert!(t.contains("(branch): missing `why`"), "{t}");
+
+    write(
+        &dir,
+        "standards/resources.toml",
+        "[iac]\nmanaged = [\"pages\"]\n\n[[iac.exempt]]\nkind = \"branch\"\nwhy = \"Made by git.\"\nreview = \"2027-05-28\"\n",
+    );
+    let out = check(&dir, None);
+    assert!(out.status.success(), "{}", text(&out));
 }
 
 #[test]
@@ -344,4 +412,43 @@ fn test_wired_into_the_audit_hooks_and_pr_ci() {
     let ci = read(".github/workflows/pull-request-ci.yml");
     assert!(ci.contains("resources.sh new-entries"));
     assert!(ci.contains("needs-human"));
+}
+
+#[test]
+fn test_sweep_without_tokens_lists_nothing_and_passes() {
+    let dir = repo(&[
+        ("site/wrangler.toml", SITE),
+        (
+            "standards/resources.toml",
+            &retired("jimhillr-gone", "https://jimhillr-gone.pages.dev", ""),
+        ),
+    ]);
+    let out_dir = dir.join("out");
+    let out = Command::new("bash")
+        .arg(script())
+        .arg("sweep")
+        .env("RESOURCES_ROOT", &dir)
+        .env("RESOURCES_OUT", &out_dir)
+        .env_remove("CLOUDFLARE_API_TOKEN")
+        .env_remove("CLOUDFLARE_ACCOUNT_ID")
+        .env_remove("GH_TOKEN")
+        .env_remove("GITHUB_STEP_SUMMARY")
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .current_dir(&dir)
+        .output()
+        .expect("run resources.sh sweep");
+    let all = text(&out);
+    assert!(out.status.success(), "{all}");
+    assert!(all.contains("pages not listed"), "{all}");
+    assert!(all.contains("branch not listed"), "{all}");
+    assert!(all.contains("drift not listed"), "{all}");
+    // Nothing looked at Pages, so the retired project is not called gone.
+    assert!(!all.contains("jimhillr-gone"), "{all}");
+    let claims = fs::read_to_string(out_dir.join("claims.tsv")).expect("claims.tsv");
+    assert_eq!(claims, "pages\tjimhillr-old\n");
+    let live = fs::read_to_string(out_dir.join("live.json")).expect("live.json");
+    assert!(live.contains("\"resources\": []"), "{live}");
+    assert!(live.contains("\"drift\": []"), "{live}");
+    assert!(out_dir.join("report.json").is_file());
 }

@@ -6,14 +6,21 @@
 
 mod badges;
 mod conflict_markers;
+mod creds;
+mod creds_session;
+mod forge;
 mod gate;
 mod issues;
+mod land;
+mod memory;
+mod mr_budget;
 mod new_issue;
 mod next_task;
 mod pr_body;
 mod quality;
 mod retire;
 mod shell_scripts;
+mod sweep;
 mod tiers;
 mod user_docs;
 mod wrapped_checks;
@@ -21,7 +28,7 @@ mod wrapped_checks;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -74,11 +81,19 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Forge credentials for agent sessions (forge decision 0005): git's
+    /// credential helper, a token for API calls, and pushing a branch to
+    /// both forges. Tokens are never printed except by `token`, to stdout.
+    Creds {
+        #[command(subcommand)]
+        action: CredsAction,
+    },
     /// Write a PR description (attribution lines, Attention, What changed,
     /// Why, Cost changes, Risk changes, Details, footer) and check it
     /// against PR-001. Exits 1, printing the warnings, when a section is
     /// missing or empty, an attention tag is unknown, or a summary is over
-    /// its word limit. With --check, checks an existing description instead.
+    /// its word limit, or a planning PR's Cost changes lacks its Now, 5x and
+    /// 100x estimates. With --check, checks an existing description instead.
     PrBody {
         /// Check this description file (`-` for stdin) instead of writing one.
         #[arg(long, conflicts_with_all = ["what", "why", "cost", "risk", "details"])]
@@ -89,7 +104,9 @@ enum Command {
         /// Why it changed, and any tradeoffs, at most 50 words.
         #[arg(long, required_unless_present = "check")]
         why: Option<String>,
-        /// Cost changes, under 25 words ("None." when nothing changes).
+        /// Cost changes, under 25 words ("None." when nothing changes). A PR
+        /// that adds or edits a plan or decision gives its cost Now, at 5x
+        /// and at 100x the projects instead.
         #[arg(long, default_value = "None.")]
         cost: String,
         /// Risk changes, under 25 words ("None." when nothing changes).
@@ -113,8 +130,8 @@ enum Command {
         /// The branch the PR merges into, for the attention tags.
         #[arg(long, default_value = "origin/main")]
         base: String,
-        /// Leave out the Attention section (only when git can't compare
-        /// with the base; say so in the PR).
+        /// Leave out the Attention section and the plan cost check (only
+        /// when git can't compare with the base; say so in the PR).
         #[arg(long)]
         no_badges: bool,
         /// Also write the description to this file.
@@ -131,6 +148,18 @@ enum Command {
         /// Print JSON instead of the Markdown line.
         #[arg(long)]
         json: bool,
+    },
+    /// The gate job of the two-forge plan: squash a change onto main with
+    /// exactly the fields of the coordinator's lease, so every runner makes
+    /// the same SHA, and fast-forward each forge's main to it. Prints the
+    /// report as JSON; exits 1 on a conflict or a diverged forge.
+    Land {
+        /// The lease from the coordinator, as a JSON file.
+        #[arg(long)]
+        lease: PathBuf,
+        /// Make the commit but push nothing.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// The `human-review` label (PR-004): a PR with a red attention tag or a
     /// cost change, from its diff, its description or the `cost` label,
@@ -226,6 +255,28 @@ enum Command {
         #[arg(long, requires = "report")]
         json: bool,
     },
+    /// The weekly resource sweep: sort what `resources.sh sweep` listed as
+    /// live into claimed, kept, retired, temporary or orphan against the
+    /// claims and standards/resources.toml, add the infra-as-code findings
+    /// (unmanaged and drift), and print the report. Exits 1 on an orphan, a
+    /// keep past its review date, a retired resource still live after
+    /// `delete_after`, or an infra-as-code finding for a kind in `[iac] managed`
+    /// (standards/docs/resources.md).
+    Sweep {
+        /// The live resources as JSON, from `resources.sh sweep`.
+        #[arg(long)]
+        live: PathBuf,
+        /// The claims, `kind<TAB>name` per line, from `resources.sh claims`.
+        #[arg(long)]
+        claims: PathBuf,
+        /// The date to judge review and delete_after dates by, YYYY-MM-DD.
+        /// Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<String>,
+        /// Also write the report as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+    },
     /// Check that no tracked file holds an unresolved merge conflict marker
     /// (STD-005). Exits 1 on any. Run by `mise run //:audit`.
     ConflictMarkers {
@@ -238,6 +289,15 @@ enum Command {
     /// or evals.toml. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     EvalsCheck,
+    /// Check the day's new-MR budget before opening a GitLab merge request:
+    /// counts today's (UTC) agent MRs on GitLab against `[budgets]
+    /// gitlab_prs_per_day` in standards/reviewers.toml. Exits 1 at the limit.
+    MrBudget {
+        /// Jim lifted the limit: a link to his message. Lets one more
+        /// through and prints the link.
+        #[arg(long)]
+        lift: Option<String>,
+    },
     /// The threat check (THR-*, standards/docs/security.md): run the threat
     /// project's `threat check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
@@ -255,6 +315,23 @@ enum Command {
         /// Print JSON instead of text.
         #[arg(long)]
         json: bool,
+    },
+    /// QUAL-408: fail on a tracked .py file not listed in
+    /// standards/python-files.toml, or a listed one that is gone. Everything
+    /// is Rust (Jim, 2026-11-29); the list only shrinks. Run by `mise run
+    /// //:audit`.
+    PythonFiles {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Claude memory is short-term (Jim, 2026-11-29): sort the memory files
+    /// in --dir against the repo (harvest, pending, covered, kept), mark
+    /// which repo files cover one, and prune the covered ones. The
+    /// `memory-harvest` skill runs it once a day.
+    Memory {
+        #[command(subcommand)]
+        action: MemoryAction,
     },
     /// Write an agent issue file, <folder>/issues/<slug>.md, tagged
     /// agent-generated and dated today.
@@ -286,6 +363,12 @@ enum Command {
         #[arg(long)]
         date: Option<String>,
     },
+    /// Open, update, comment on and read MRs on GitHub and GitLab, under
+    /// the write budgets (forge plan 2026-11-machine-identities.md).
+    Forge {
+        #[command(subcommand)]
+        command: forge::Command,
+    },
     /// Write a task only a person can do, issues/human/<slug>.md, with the
     /// three sections the audit needs, and start its runbook from
     /// standards/docs/runbooks/TEMPLATE.md unless --runbook names one that
@@ -315,6 +398,218 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum MemoryAction {
+    /// List every memory: to harvest (overdue once last changed before
+    /// today), pending (its repo files aren't on --rev yet), covered (prune
+    /// it) or kept. With --strict, exits 1 while any is overdue.
+    Check {
+        /// The memory folder.
+        #[arg(long)]
+        dir: PathBuf,
+        /// The revision whose files count as in the repo.
+        #[arg(long, default_value = "origin/main")]
+        rev: String,
+        /// Today's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<String>,
+        /// Exit 1 while a memory is overdue for harvest.
+        #[arg(long)]
+        strict: bool,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Record in each memory file which repo files hold it (`--repo`), or
+    /// that it stays in memory (`--keep <reason>`), or neither (`--clear`).
+    Mark {
+        /// The memory folder.
+        #[arg(long)]
+        dir: PathBuf,
+        /// Repo paths, comma separated, `#anchor` allowed.
+        #[arg(long, conflicts_with_all = ["keep", "clear"])]
+        repo: Option<String>,
+        /// Why it stays in memory.
+        #[arg(long, conflicts_with = "clear")]
+        keep: Option<String>,
+        /// Remove both fields.
+        #[arg(long)]
+        clear: bool,
+        /// Memory file names.
+        #[arg(required = true)]
+        files: Vec<String>,
+    },
+    /// Shrink each covered memory to its front matter and a pointer line
+    /// (or delete it with --delete). A dry run unless --apply.
+    Prune {
+        /// The memory folder.
+        #[arg(long)]
+        dir: PathBuf,
+        #[arg(long, default_value = "origin/main")]
+        rev: String,
+        /// Change them; without it, only list them.
+        #[arg(long)]
+        apply: bool,
+        /// Delete the files instead. A delete made in a cloud session comes
+        /// back on the next memory sync, so use it only where deletes reach
+        /// the memory store.
+        #[arg(long)]
+        delete: bool,
+    },
+}
+
+fn run_memory(root: &Path, action: MemoryAction) -> Result<ExitCode> {
+    match action {
+        MemoryAction::Check {
+            dir,
+            rev,
+            today,
+            strict,
+            json,
+        } => {
+            let today = today.unwrap_or_else(new_issue::today);
+            let report = memory::check(root, &dir, &rev, &today)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", memory::render(&report));
+            }
+            if strict && report.overdue() > 0 {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        MemoryAction::Mark {
+            dir,
+            repo,
+            keep,
+            clear,
+            files,
+        } => {
+            memory::mark(&dir, &files, repo.as_deref(), keep.as_deref(), clear)?;
+            println!("marked {} memory file(s)", files.len());
+        }
+        MemoryAction::Prune {
+            dir,
+            rev,
+            apply,
+            delete,
+        } => {
+            let report = memory::check(root, &dir, &rev, &new_issue::today())?;
+            let files = memory::prune(&dir, &report, apply, delete)?;
+            let verb = match (apply, delete) {
+                (true, true) => "deleted",
+                (false, true) => "would delete",
+                (true, false) => "shrank to a pointer",
+                (false, false) => "would shrink to a pointer",
+            };
+            for f in &files {
+                println!("{verb}: {f}");
+            }
+            println!("memory prune: {verb}: {} covered file(s)", files.len());
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[derive(Subcommand)]
+enum CredsAction {
+    /// git credential helper: answer a request on stdin.
+    Get,
+    /// git credential helper: nothing to store, tokens are minted.
+    Store,
+    /// git credential helper: drop the cached token for the host.
+    Erase,
+    /// Print a token for the host (github.com or gitlab.com) on stdout for
+    /// an API call. Exits 1 when there is none.
+    Token { host: String },
+    /// After a rate-limit answer: stop minting for the host for an hour.
+    Stop {
+        host: String,
+        #[arg(long, default_value = "rate limit")]
+        reason: String,
+    },
+    /// Make git use `chores creds` for both forges and add the github and
+    /// gitlab remotes.
+    Setup,
+    /// Start a browser-approved broker session (24h access token, 5-day max
+    /// refresh) for environments without a static JIMHILLR_AGENT_KEY.
+    Login {
+        /// Label shown on the broker approval and sessions pages.
+        #[arg(long)]
+        label: Option<String>,
+        /// Seconds to wait for browser approval before timing out.
+        #[arg(long, default_value_t = 600)]
+        timeout: u64,
+    },
+    /// Push the current (or named) branch to both forges. Never main.
+    Push { branch: Option<String> },
+    /// Delete a work branch on both forges (GitHub through the REST API,
+    /// since the cloud proxy refuses git ref deletes there). Never main.
+    Delete { branch: String },
+    /// Open a draft GitHub pull request for the current (or named) branch
+    /// as jimhillr-agt, so the free Actions checks run on it; prints its URL.
+    /// With one already open, prints that one.
+    Pr {
+        #[arg(long)]
+        branch: Option<String>,
+        #[arg(long)]
+        title: String,
+        /// The description, from a file (`chores pr-body --out`).
+        #[arg(long)]
+        body_file: PathBuf,
+    },
+}
+
+fn run_creds(action: CredsAction, root: Option<PathBuf>) -> Result<ExitCode> {
+    let root = || -> Result<PathBuf> {
+        match &root {
+            Some(r) => Ok(r.clone()),
+            None => find_root(&std::env::current_dir()?),
+        }
+    };
+    match action {
+        CredsAction::Get => creds::helper("get")?,
+        CredsAction::Store => creds::helper("store")?,
+        CredsAction::Erase => creds::helper("erase")?,
+        CredsAction::Token { host } => match creds::token(&host) {
+            Ok(t) => println!("{t}"),
+            Err(e) => {
+                eprintln!("chores: {e:#}");
+                return Ok(ExitCode::FAILURE);
+            }
+        },
+        CredsAction::Stop { host, reason } => creds::stop(&host, &reason)?,
+        CredsAction::Setup => creds::setup(&root()?)?,
+        CredsAction::Login { label, timeout } => {
+            creds_session::login(label.as_deref(), timeout)?;
+        }
+        CredsAction::Delete { branch } => {
+            if !creds::delete(&root()?, &branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        CredsAction::Push { branch } => {
+            if !creds::push(&root()?, branch)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        CredsAction::Pr {
+            branch,
+            title,
+            body_file,
+        } => {
+            let branch = match branch {
+                Some(b) => b,
+                None => creds::current_branch(&root()?)?,
+            };
+            let body = std::fs::read_to_string(&body_file)
+                .with_context(|| format!("reading {}", body_file.display()))?;
+            println!("{}", creds::pr(&branch, &title, &body)?);
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn find_root(start: &Path) -> Result<PathBuf> {
     for dir in start.ancestors() {
         if dir.join("AGENTS.md").is_file() && dir.join("issues/README.md").is_file() {
@@ -339,11 +634,18 @@ fn main() -> ExitCode {
 
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    // Credentials run as git's helper, often before or outside a clone, so
+    // they don't need the repo root.
+    if let Command::Creds { action } = cli.command {
+        return run_creds(action, cli.root);
+    }
     let root = match cli.root {
         Some(r) => r,
         None => find_root(&std::env::current_dir()?)?,
     };
     match cli.command {
+        Command::Creds { action } => return run_creds(action, Some(root)),
+        Command::Memory { action } => return run_memory(&root, action),
         Command::NextTask {
             project,
             exclude,
@@ -385,17 +687,26 @@ fn run() -> Result<ExitCode> {
             no_badges,
             out,
         } => {
+            // The diff gives the tags and the plans that need scaled cost
+            // estimates. A check without git to compare with skips the plans.
+            let diff = if no_badges {
+                None
+            } else if check.is_some() {
+                badges::for_repo(&root, &base)
+                    .inspect_err(|e| {
+                        eprintln!("note: not checking plan cost estimates: {e:#}");
+                    })
+                    .ok()
+            } else {
+                Some(badges::for_repo(&root, &base)?)
+            };
             let body = match check {
                 Some(path) => read_input(&path)?,
                 None => pr_body::render(&pr_body::Parts {
                     login,
                     requested_by,
                     thread_url,
-                    attention: if no_badges {
-                        None
-                    } else {
-                        Some(badges::render(&badges::for_repo(&root, &base)?))
-                    },
+                    attention: diff.as_ref().map(badges::render),
                     what: what.unwrap_or_default(),
                     why: why.unwrap_or_default(),
                     cost,
@@ -404,7 +715,8 @@ fn run() -> Result<ExitCode> {
                     footer,
                 }),
             };
-            let (counts, warnings) = pr_body::check(&body);
+            let plans = diff.map(|d| d.plans).unwrap_or_default();
+            let (counts, warnings) = pr_body::check(&body, &plans);
             if let Some(out) = out {
                 std::fs::write(&out, &body)?;
             }
@@ -447,6 +759,16 @@ fn run() -> Result<ExitCode> {
                 json,
             };
             if !gate::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Land { lease, dry_run } => {
+            let text = std::fs::read_to_string(&lease)
+                .with_context(|| format!("reading {}", lease.display()))?;
+            let lease: land::Lease = serde_json::from_str(&text).context("reading the lease")?;
+            let report = land::land(&root, &lease, dry_run)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if report.error.is_some() {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -496,6 +818,23 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Sweep {
+            live,
+            claims,
+            today,
+            json,
+        } => {
+            let live: sweep::Live = serde_json::from_str(&read_input(&live)?)?;
+            let claims = sweep::load_claims(&root, &read_input(&claims)?)?;
+            let report = sweep::sweep(&live, &claims, &today.unwrap_or_else(new_issue::today));
+            if let Some(path) = json {
+                std::fs::write(&path, serde_json::to_string_pretty(&report)?)?;
+            }
+            print!("{}", sweep::render(&report));
+            if report.failed() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::ConflictMarkers { json } => {
             let findings = conflict_markers::check(&root)?;
             if json {
@@ -504,6 +843,11 @@ fn run() -> Result<ExitCode> {
                 print!("{}", conflict_markers::render(&findings));
             }
             if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::MrBudget { lift } => {
+            if !mr_budget::run(&root, lift.as_deref())? {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -519,15 +863,10 @@ fn run() -> Result<ExitCode> {
             run_wrapped(&root, &check);
         }
         Command::ShellScripts { json } => {
-            let report = shell_scripts::check(&root)?;
-            if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
-            } else {
-                print!("{}", shell_scripts::render(&report));
-            }
-            if !report.ok() {
-                return Ok(ExitCode::FAILURE);
-            }
+            return only_shrinks(&root, shell_scripts::SHELL, json);
+        }
+        Command::PythonFiles { json } => {
+            return only_shrinks(&root, shell_scripts::PYTHON, json);
         }
         Command::NewIssue {
             folder,
@@ -555,6 +894,11 @@ fn run() -> Result<ExitCode> {
                 },
             )?;
             println!("wrote {path}");
+        }
+        Command::Forge { command } => {
+            if !forge::run(&root, command)? {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::NewHumanTask {
             slug,
@@ -607,4 +951,19 @@ fn read_input(path: &Path) -> Result<String> {
     } else {
         Ok(std::fs::read_to_string(path)?)
     }
+}
+
+/// QUAL-404 and QUAL-408: a language whose tracked files only shrink.
+fn only_shrinks(root: &Path, kind: shell_scripts::Kind, json: bool) -> Result<ExitCode> {
+    let report = shell_scripts::check(root, kind)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print!("{}", shell_scripts::render(&report, kind));
+    }
+    Ok(if report.ok() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }

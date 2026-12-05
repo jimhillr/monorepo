@@ -1,0 +1,85 @@
+# Who may approve what. The merge gate (forge/gate) and the jimhillr-gate CI
+# job both follow this file (forge decision 0001, point 2). Roles are
+# decision 0019's: today every role is Jim.
+#
+# Every change needs `default_role`. A change that touches a path in a rule
+# also needs that rule's role. One approval from a reviewer who holds every
+# needed role is enough. Machine accounts never count, whatever they hold.
+#
+# The jimhillr-gate job in conformance/gitlab-ci.yml names the GitLab logins
+# that hold every role (GATE_APPROVERS). `cargo test` in forge/gate fails if
+# the two drift apart.
+
+default_role = "product-reviewer"
+
+# Logins that never count as an approval, matched as a whole or as a prefix
+# ending in `*`. GitLab project and group access tokens are bot users named
+# project_<id>_bot_<hash> and group_<id>_bot_<hash>.
+never = ["jimhillr-agt", "jimhillr-reviewer", "project_*", "group_*"]
+
+# The write budgets Jim chose on 2026-11-28. The gate keeps its own writes
+# under `gate_writes_per_hour`, its share of the 150 an hour, and stops on
+# any rate-limit response.
+[budgets]
+threads = 5
+prs_per_day = 20
+writes_per_hour = 150
+gate_writes_per_hour = 20
+
+[[reviewer]]
+name = "Jim"
+roles = [
+  "credential-reviewer",
+  "change-reviewer",
+  "cost-reviewer",
+  "threat-reviewer",
+  "technical-platform-reviewer",
+  "observability-reviewer",
+  "product-reviewer",
+]
+[reviewer.logins]
+gitlab = "jim.hill.r"
+
+# Protected paths, from auto-review's BLOCK_PATHS. Patterns are globs on the
+# whole path: `*` stays inside one folder, `**` crosses folders, and a
+# pattern with no `/` matches that file name in any folder.
+
+[[rule]]
+role = "credential-reviewer"
+paths = [
+  "infra/**",
+  "tofu_state/**",
+  "auth_sdk/**",
+  "**/secrets.toml",
+  ".gitleaks*",
+]
+
+[[rule]]
+role = "change-reviewer"
+paths = [
+  ".github/**",
+  ".agents/**",
+  ".claude/**",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "SECURITY.md",
+  "lefthook.yml",
+  "mise.toml",
+  "standards/**",
+  "jimhillr/**",
+  "forge/**",
+  "**/requirements.md",
+  "**/evals.toml",
+]
+
+[[rule]]
+role = "cost-reviewer"
+paths = ["**/cost.toml", "**/royalty.toml", "money/**", "cost/**"]
+
+[[rule]]
+role = "threat-reviewer"
+paths = ["threat/**", "**/threat.toml"]
+
+[[rule]]
+role = "technical-platform-reviewer"
+paths = ["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]

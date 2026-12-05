@@ -135,7 +135,7 @@ private would change that; it needs a decision record first.
 
 The Workers Free plan has no billing at all: past a limit, requests fail
 (error 1027) or data stops being ingested until the daily reset at 00:00 UTC.
-The risk is an outage, not a bill, unless someone moves the account to
+The danger is an outage, not a bill, unless someone moves the account to
 Workers Paid, which rule 1 forbids. Static asset requests are unlimited, and
 Web Analytics is free.
 
@@ -192,7 +192,7 @@ and are tested in `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 | `free-tiers.sh pages-project` | Before every Cloudflare Pages deploy (`mise run deploy` in a `cloudflare` project) | Creates the Pages project named in `wrangler.toml` only if it is missing, the account is under the Pages budget and the name has the `jimhillr-` prefix; otherwise stops the deploy |
 | `free-tiers.sh worker` | Before every Cloudflare Worker deploy (`mise run deploy` in a project using `standards/tasks/cloudflare-worker.toml`, such as `telemetry`) | Passes if the Worker named in `wrangler.toml` exists or one more stays within the Workers budget; otherwise stops the deploy before `wrangler deploy` can create it |
 | `billing-check.sh all` | Weekly, from the **Billing check** job of [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), in the `infra` environment | With read-only billing credentials, fails on a payment method or paid subscription on Cloudflare, any GitHub charge this month, or an active PostHog subscription or charge. See [Billing checks](#billing-checks) |
-| `free-tiers.sh usage` | Weekly, from [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), and (planned) first in the nightly run before it deploys | Reads live counts (Pages projects, Workers, Actions cache and artifacts), writes a table to the run summary, and fails when any reaches its warning level |
+| `free-tiers.sh usage` | Weekly, from [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), and (planned) first in the nightly run before it deploys | Reads live counts (Pages projects, Workers, Actions cache and artifacts), writes a table to the run summary (and, with `FREE_TIERS_JSON` set, the same rows as JSON, kept as the run's `free-tier-usage` artifact for pane), and fails when any reaches its warning level |
 
 `free-tiers.sh` reads its free limits and budgets (`pages_projects`,
 `workers`, `cron_triggers`, `github_cache_bytes`, `github_artifact_bytes`)
