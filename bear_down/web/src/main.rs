@@ -541,9 +541,9 @@ fn GameRow(
         (true, false) => "game",
     };
     let why_summary = if why.len() == 1 {
-        "Why it matters (1 channel)".to_string()
+        "Why it matters: 1 reason".to_string()
     } else {
-        format!("Why it matters ({} channels)", why.len())
+        format!("Why it matters: {} reasons", why.len())
     };
 
     rsx! {
