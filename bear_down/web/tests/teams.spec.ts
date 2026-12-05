@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * BEAR-012: a fan can pick any team and get its guide (decision 0011). The
  * deploy writes teams/<team>.json; these tests stub it with this week's
  * sample guide relabelled as another team's, and stub the telemetry Worker
- * to check that another team's guide sends nothing.
+ * to check that another team's votes and views name that team.
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
@@ -62,14 +62,23 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     // The NFC North goal is for NFC North teams only.
     await expect(page.getByRole('button', { name: 'NFC North' })).toHaveCount(0);
     await expect(page.locator('dt', { hasText: 'All four NFC North teams' })).toHaveCount(0);
-    // Votes are for the Bears' guide only, so the A/B test isn't mixed.
+    // Every team's guide takes votes; its views and votes name the team, so
+    // each team's results stay apart from the Bears' A/B test.
     await expect(page.locator('li.game').first()).toBeVisible();
-    await expect(votes(page)).toHaveCount(0);
-    await expect(page.locator('.privacy')).toHaveCount(0);
+    await expect(votes(page).first()).toBeVisible();
+    await expect(page.locator('.privacy')).toBeVisible();
+    await expect.poll(() => events.length).toBe(2);
+    expect(events[1]).toMatchObject({ kind: 'exposure', tab: 'super_bowl', team: 'KC' });
+    await votes(page).first().getByRole('button', { name: 'Yes' }).click();
+    await expect.poll(() => events.length).toBe(3);
+    expect(events[2]).toMatchObject({ kind: 'feedback', vote: 'yes', team: 'KC' });
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
     await expect(page.locator('.explain')).toContainText("move the Chiefs' chance of making the playoffs");
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
-    expect(events).toHaveLength(1);
+    await expect.poll(() => events.length).toBe(4);
+    expect(events[3]).toMatchObject({ kind: 'exposure', tab: 'playoffs', team: 'KC' });
+    // The Bears' own events name no team, as before.
+    expect(events[0]).not.toHaveProperty('team');
 
     // The link opens on the team, and so does a fresh visit in this browser.
     await page.reload();

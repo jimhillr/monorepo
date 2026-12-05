@@ -8,6 +8,20 @@ use serde::Serialize;
 
 use crate::data::Goal;
 
+/// The team an event names: none for the Bears, whose guide the A/B test was
+/// set up on, so their events and keys stay as they were before every team
+/// could vote (decision 0011).
+fn other_team(team: &str) -> Option<&str> {
+    (team != bear_down_core::BEARS).then_some(team)
+}
+
+/// `.KC` on a key for another team's guide, nothing for the Bears.
+fn key_suffix(team: &str) -> String {
+    other_team(team)
+        .map(|t| format!(".{t}"))
+        .unwrap_or_default()
+}
+
 /// Where votes go: the `telemetry` Worker (`../../telemetry/README.md`).
 pub const TELEMETRY_URL: &str = "https://jimhillr-telemetry.jim-hill-r.workers.dev/event";
 
@@ -77,25 +91,29 @@ impl Arm {
 pub const ARM_ID_KEY: &str = "bear_down.ab_id";
 
 /// The `sessionStorage` key that records an exposure, so each visit sends
-/// one per arm, week and tab.
-pub fn exposure_key(arm: Arm, season: u16, week: u8, goal: Goal) -> String {
+/// one per team, arm, week and tab.
+pub fn exposure_key(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
     format!(
-        "bear_down.seen.{}.{season}.{week}.{}",
+        "bear_down.seen.{}.{season}.{week}.{}{}",
         arm.name(),
-        goal.tab()
+        goal.tab(),
+        key_suffix(team)
     )
 }
 
-/// The `exposure` event: this browser saw `goal`'s tab in `arm`.
-pub fn exposure(arm: Arm, season: u16, week: u8, goal: Goal) -> String {
+/// The `exposure` event: this browser saw `goal`'s tab of `team`'s guide in
+/// `arm`.
+pub fn exposure(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
     #[derive(Serialize)]
-    struct Exposure {
+    struct Exposure<'a> {
         kind: &'static str,
         project: &'static str,
         arm: &'static str,
         season: u16,
         week: u8,
         tab: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        team: Option<&'a str>,
     }
     serde_json::to_string(&Exposure {
         kind: "exposure",
@@ -104,6 +122,7 @@ pub fn exposure(arm: Arm, season: u16, week: u8, goal: Goal) -> String {
         season,
         week,
         tab: goal.tab(),
+        team: other_team(team),
     })
     .unwrap_or_default()
 }
@@ -159,9 +178,13 @@ pub fn verdict(root: Option<&str>, tier: Tier) -> String {
 }
 
 /// The `localStorage` key that records a vote, so each browser votes once
-/// per game, tab and week.
-pub fn vote_key(season: u16, week: u8, goal: Goal, game: &str) -> String {
-    format!("bear_down.vote.{season}.{week}.{}.{game}", goal.tab())
+/// per team, game, tab and week.
+pub fn vote_key(team: &str, season: u16, week: u8, goal: Goal, game: &str) -> String {
+    format!(
+        "bear_down.vote.{season}.{week}.{}.{game}{}",
+        goal.tab(),
+        key_suffix(team)
+    )
 }
 
 /// One `feedback` event, as the Worker takes it.
@@ -178,11 +201,15 @@ struct Feedback<'a> {
     vote: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     note: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    team: Option<&'a str>,
 }
 
 /// Where a vote was cast: the game and what the page showed for it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ballot {
+    /// The team whose guide showed the verdict.
+    pub team: String,
     pub arm: String,
     pub season: u16,
     pub week: u8,
@@ -223,6 +250,7 @@ impl Ballot {
             verdict: &self.verdict,
             vote,
             note,
+            team: other_team(&self.team),
         })
         .unwrap_or_default()
     }
@@ -234,6 +262,7 @@ mod tests {
 
     fn ballot() -> Ballot {
         Ballot {
+            team: "CHI".to_string(),
             arm: "a".to_string(),
             season: 2026,
             week: 12,
@@ -315,24 +344,51 @@ mod tests {
     #[test]
     fn an_exposure_names_the_arm_week_and_tab() {
         assert_eq!(
-            exposure(Arm::B, 2026, 12, Goal::Playoffs),
+            exposure("CHI", Arm::B, 2026, 12, Goal::Playoffs),
             r#"{"kind":"exposure","project":"bear_down","arm":"b","season":2026,"week":12,"tab":"playoffs"}"#
         );
         assert_ne!(
-            exposure_key(Arm::A, 2026, 12, Goal::Playoffs),
-            exposure_key(Arm::B, 2026, 12, Goal::Playoffs)
+            exposure_key("CHI", Arm::A, 2026, 12, Goal::Playoffs),
+            exposure_key("CHI", Arm::B, 2026, 12, Goal::Playoffs)
+        );
+    }
+
+    #[test]
+    fn another_teams_guide_names_its_team_and_keeps_its_own_keys() {
+        let chiefs = Ballot {
+            team: "KC".to_string(),
+            ..ballot()
+        };
+        assert!(
+            chiefs
+                .vote(Vote::Yes)
+                .ends_with(r#""vote":"yes","team":"KC"}"#)
+        );
+        assert!(
+            exposure("KC", Arm::A, 2026, 13, Goal::SuperBowl)
+                .ends_with(r#""tab":"super_bowl","team":"KC"}"#)
+        );
+        // The Bears' events name no team, as before every team could vote.
+        assert!(!ballot().vote(Vote::Yes).contains("team"));
+        assert_eq!(
+            vote_key("KC", 2026, 13, Goal::Playoffs, "g"),
+            "bear_down.vote.2026.13.playoffs.g.KC"
+        );
+        assert_ne!(
+            exposure_key("KC", Arm::A, 2026, 13, Goal::Playoffs),
+            exposure_key("CHI", Arm::A, 2026, 13, Goal::Playoffs)
         );
     }
 
     #[test]
     fn each_game_tab_and_week_has_its_own_vote() {
         assert_eq!(
-            vote_key(2026, 12, Goal::Playoffs, "2026_12_CHI_DET"),
+            vote_key("CHI", 2026, 12, Goal::Playoffs, "2026_12_CHI_DET"),
             "bear_down.vote.2026.12.playoffs.2026_12_CHI_DET"
         );
         assert_ne!(
-            vote_key(2026, 12, Goal::Playoffs, "g"),
-            vote_key(2026, 12, Goal::SuperBowl, "g")
+            vote_key("CHI", 2026, 12, Goal::Playoffs, "g"),
+            vote_key("CHI", 2026, 12, Goal::SuperBowl, "g")
         );
     }
 }
