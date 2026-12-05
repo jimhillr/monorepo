@@ -106,4 +106,7 @@ plays the smoke script against the released build (eval engine phase 2).
   load code from anywhere but its own files.
 - Accept: every page of the web build sends a Content-Security-Policy that
   allows only its own scripts and forbids framing, plus
-  `X-Content-Type-Options: nosniff` and Strict-Transport-Security.
+  `X-Content-Type-Options: nosniff` and Strict-Transport-Security. The one
+  script from elsewhere it allows is the Cloudflare Web Analytics beacon
+  (`https://static.cloudflareinsights.com`); any other host in `script-src`
+  fails the evals.

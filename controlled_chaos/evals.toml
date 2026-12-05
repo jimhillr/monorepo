@@ -60,10 +60,10 @@ requirement = "CHAOS-001"
 stages = ["observe"]
 kind = "metric"
 source = "analytics-engine"
-metric = "controlled_chaos_error_events"
+metric = "panics"
 max = 0
 window = "7d"
-description = "No `error` (panic) event from the web build in the past week."
+description = "No `error` (panic) event from the web build in the past week: `panics` is the eval engine's named Analytics Engine metric (the `telemetry` dataset's `error` events for this project, synthetic ones dropped). Not collected until the metric kind lands (evals/issues/metric-eval-kind.md)."
 
 # CHAOS-002: Every game follows the official rules
 
@@ -362,6 +362,16 @@ method = "HEAD"
 status = 302
 description = "The nightly release has the Android APK (GitHub redirects to the file; a missing asset is a 404)."
 
+[[eval]]
+id = "nightly-downloads-are-fresh"
+requirement = "CHAOS-008"
+stages = ["cd"]
+kind = "http"
+url = "https://api.github.com/repos/jimhillr/monorepo/releases/tags/controlled_chaos-nightly"
+fresh_key = "updated_at"
+max_age_hours = 48
+description = "The release and each of its assets were updated in the last 48 hours, so the nightly build is still being published (GitHub delays scheduled runs by hours, so not 24)."
+
 # CHAOS-009: The web build is safe to open
 
 [[eval]]
@@ -378,7 +388,16 @@ requirement = "CHAOS-009"
 stages = ["cd"]
 kind = "http"
 path = "/"
-header = "content-security-policy: script-src 'self' 'wasm-unsafe-eval'"
+header = "content-security-policy: script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src"
+description = "The whole script-src directive, up to the next directive, so no host can be added to it unnoticed. Keep it in step with SCRIPT_SOURCES in src/web_headers.rs."
+
+[[eval]]
+id = "csp-script-src-is-exact"
+requirement = "CHAOS-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "web_headers_"
+description = "web/_headers' script-src is exactly the allowed list, default-src is 'none', and framing and sniffing are forbidden."
 
 [[eval]]
 id = "live-nosniff"
