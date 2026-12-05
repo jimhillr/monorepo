@@ -25,12 +25,12 @@
 
 use std::collections::HashMap;
 
-use crate::NFC_NORTH;
 use crate::elo::{Ratings, win_probability};
 use crate::games::Outcome;
 use crate::games::{Date, Game, GameType, Kickoff, Season};
 use crate::relevance::{Relevance, relevance};
 use crate::standings::{Conference, Procedure, Record, Standings, Step, Team, wild_cards};
+use crate::{Error, NFC_NORTH};
 
 /// How many seasons a weekly build simulates (decision 0003).
 pub const DEFAULT_SIMULATIONS: u32 = 100_000;
@@ -623,10 +623,10 @@ pub fn simulate(
     season: &Season<'_>,
     ratings: &Ratings,
     config: &SimConfig,
-) -> Result<Simulation, String> {
+) -> Result<Simulation, Error> {
     let base = Standings::from_season(season)?;
     let team = |game: &Game, abbr: &str| {
-        Team::from_abbr(abbr).ok_or_else(|| format!("{} has unknown team {abbr:?}", game.id))
+        Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
     };
     let mut remaining = Vec::new();
     for game in season.regular_season().filter(|game| !game.is_played()) {
@@ -818,7 +818,7 @@ pub fn simulate(
     let links = relevance(season, &base, config.focus)?;
     let games = tracked
         .iter()
-        .map(|tracked| -> Result<GameImpact, String> {
+        .map(|tracked| -> Result<GameImpact, Error> {
             let game = tracked.game;
             let (home_team, away_team) = (tracked.home, tracked.away);
             let Some(relevance) = links
@@ -826,7 +826,9 @@ pub fn simulate(
                 .find(|relevance| relevance.home == home_team && relevance.away == away_team)
                 .cloned()
             else {
-                return Err(format!("{} is missing from the relevance pass", game.id));
+                return Err(Error::MissingRelevance {
+                    game: game.id.clone(),
+                });
             };
             let mut pairs = [PairedCounts::default(); 5];
             let mut channels: Vec<ChannelCounts> = Vec::new();
@@ -937,7 +939,7 @@ pub fn simulate(
                 relevance,
             })
         })
-        .collect::<Result<Vec<_>, String>>()?;
+        .collect::<Result<Vec<_>, Error>>()?;
 
     let share = |count: u32| {
         if runs == 0 {
@@ -1713,7 +1715,10 @@ mod tests {
             panic!("2023 should be in the fixture");
         };
         let error = simulate(&season, &ratings, &config(1, "CHI"));
-        assert!(matches!(error, Err(message) if message.contains("XYZ")));
+        assert!(
+            matches!(error, Err(crate::Error::UnknownTeam { ref team, .. }) if team == "XYZ"),
+            "{error:?}"
+        );
     }
 
     #[test]
