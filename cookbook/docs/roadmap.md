@@ -103,12 +103,13 @@ In the order it is built:
    origin, that verifies the Auth0 access token and the `manage:cookbook`
    permission on every call. This, not the app's pages, is what keeps
    everyone else out.
-4. **Saving as content PRs**: the management app's server saves a
-   curator's change as a commit to a content PR that touches only
-   `cookbook/content/`, through a GitHub App token minted by Infra Mint
-   (a credential change). The reviewer account's written rules gain a case
-   for those PRs, so a curator's save reaches the public site on the next
-   deploy without anyone using git.
+4. **Saving as content changes**: the management app's server saves a
+   curator's change as a change request that touches only
+   `cookbook/content/`, sent through the forge gate (`jimhillr/gate`) so it
+   works on any git host (Jim, 2026-11-28, decision 2 below). The
+   management app holds no git host token, and a curator's save reaches
+   the public site once the change merges. Each save is a typed,
+   cube-shaped change (decision 3 below).
 5. **The cooking log**: "we cooked this" with the date, who cooked (a display name, never an email), a
    rating, notes and what they changed, kept in the recipe's own Markdown
    file. It is the heart of test-driving the content, and the notes are
@@ -191,8 +192,9 @@ Auth0 as an approved exception):
   a day.
 - Two Auth0 monthly active users once the public site drops sign-in, down
   from today's estimate of 5.
-- No database: content and cooking notes are Markdown in the repo. One
-  GitHub App token for content PRs, minted and rotated by Infra Mint.
+- No database: content and cooking notes are Markdown in the repo. The
+  management app holds no git host token: saves go through the forge
+  gate (decision 2).
 
 Claude build effort is about 3 PRs for the content epic, about 8 for the
 management app and about 2 for the book, spread over several weeks of the
@@ -206,6 +208,23 @@ $25 a month budget.
    saves changes as content PRs. Not chosen: everything in D1 copied to
    the repo nightly (two copies to keep in step), and a private content
    repo (a read token for the public build). All three were $0.
+2. **How a curator's save reaches the repo** (Jim, 2026-11-28, on a
+   decision card, while the GitHub account was suspended): "Through the
+   forge gate". The management app's Worker sends content changes to the
+   `jimhillr/gate` Worker, which opens and lands them like any other
+   change. Not chosen: GitLab content MRs through a project token held by
+   the Worker (sooner, but the token could write the whole repo), and
+   waiting for a GitHub App. All three were $0. Recorded on GitLab
+   2026-11-28 and landed here 2026-12-05.
+3. **What a save looks like** (Jim, 2026-11-28, on a decision card:
+   "Cube-shaped saves, luggage later"). Each save is a typed change with a
+   JSON Schema (such as "log a cook" or "edit recipe fields"), the shape of
+   a luggage cube, sent to the gate and written as Markdown by `data_md`'s
+   writer. Luggage (on hold) isn't in the path: its only closet is
+   SurrealDB, which doesn't run in a Worker. When luggage comes off hold, a
+   closet that writes through the gate can take the same messages with no
+   change to the app. Not chosen: taking luggage off hold first (about 4 to
+   6 more MRs before any save). Both were $0.
 
 ## Open questions
 
