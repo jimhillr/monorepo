@@ -39,7 +39,7 @@ the three and then shows fans the track record.
 | --- | --- | --- |
 | Data | nflverse `games.csv`: schedule, scores and closing point spreads, downloaded each night | [decision 0006](../decisions/0006-nflverse-data.md), `cli/src/main.rs` |
 | Ratings | Elo from every game since 2002: K = 20, home field 30, one third back to the mean each season, margin multiplier | `core/src/elo.rs` |
-| One game | The betting line as `Φ(spread / 13.45)` when the game has one (this week and next); otherwise the Elo chance | `spread_win_probability` in `core/src/sim.rs` |
+| One game | The betting line as `Φ(spread / 11.5)` (13.45 when this was written) when the game has one (this week and next); otherwise the Elo chance | `spread_win_probability` in `core/src/sim.rs` |
 | Season | 100,000 simulated seasons: play each game left with its chance, seed with the NFL tiebreakers, play the bracket with Elo | `simulate` in `core/src/sim.rs` |
 | Swing | Each game this week is forced each way in paired seasons that share every other random draw; the swing is the difference in the team's odds | same |
 | Verdict | A pick when the swing is over two standard errors of the simulation and over the 0.05-point line | `Tier`, `GameImpact::root_for` |
@@ -169,7 +169,8 @@ week, and a 77% that should read 82% is visible. Better still, nflverse's
 file already carries each game's moneylines (`home_moneyline`,
 `away_moneyline`), which are the market's win chance directly once the
 bookmaker's margin is taken out. We don't read those columns yet, so that
-wasn't scored.
+wasn't scored. (Scored since: it did not beat a divisor of 11.5, see
+[elo-tuning.md](../elo-tuning.md#against-betting-lines).)
 
 Blending Elo into the line made every score worse, so "line when there is
 one" (BEAR-007) is right.
@@ -238,10 +239,11 @@ file in [`../../issues/`](../../issues/).
    around its rating. The playoff slope went from 0.73 to 0.91. It was
    chosen over the hot simulator tried above because it scores the same
    and keeps each swing down to the one game.
-3. **Read the line properly**
-   ([line-win-probability-calibration](../../issues/line-win-probability-calibration.md)).
-   Moneyline when present, a refitted spread curve otherwise. Small and
-   safe.
+3. **Read the line properly.** Done 2026-12-05: the divisor is 11.5
+   instead of 13.45, picked on 2005 to 2014 and checked on 2015 to 2025
+   (slope 1.03, from 1.21). The moneyline was scored too and did not
+   beat it, so we don't read those columns
+   ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).
 4. **Show the track record and the method on the page**
    ([model-track-record-page](../../issues/model-track-record-page.md)).
    Save what we publish each week as a file, score it when results come

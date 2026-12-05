@@ -24,7 +24,7 @@ pub struct Scorecard {
 }
 
 /// The divisors compared with [`SPREAD_SIGMA`].
-const SIGMAS: [f64; 6] = [11.0, 12.0, 13.0, SPREAD_SIGMA, 14.0, 15.0];
+const SIGMAS: [f64; 6] = [10.5, 11.0, SPREAD_SIGMA, 12.0, 13.45, 15.0];
 
 /// The line's scores for each of [`SIGMAS`] on the two halves of the
 /// seasons `from..=to`, so a better value has to win on both.
@@ -247,7 +247,7 @@ mod tests {
         }
         assert!(text.contains("the 2022 to 2025 seasons"));
         assert!(text.contains("Generated 2026-12-05"));
-        assert!(text.contains("| 13.45 |"));
+        assert!(text.contains("| 11.5 |"));
         assert!(text.ends_with("|\n"));
         assert!(!text.contains("NaN"));
     }

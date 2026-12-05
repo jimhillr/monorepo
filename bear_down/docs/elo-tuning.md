@@ -48,10 +48,49 @@ Turning the margin multiplier off (`EloParams::margin = false`) scores
 
 ## Against betting lines
 
-The betting lines in the same file (`Φ(spread_line / 13.45)`) score 0.2105
-on 2019 to 2025, well ahead of any Elo setting. That is why every game with
-a line uses it (decision 0004's amendment), and Elo covers only later games
-and the playoffs.
+The betting lines in the same file score about 0.210 on 2019 to 2025, well
+ahead of any Elo setting. That is why every game with a line uses it
+(decision 0004's amendment), and Elo covers only later games and the
+playoffs.
+
+A line becomes a win chance as `Φ(spread_line / divisor)`
+(`SPREAD_SIGMA` in `core/src/sim.rs`). The divisor was 13.45, about how
+far final margins spread around the line. But margins bunch at 3 and 7
+instead of following a bell curve, so that read favorites too
+cautiously: the ones it called 77% won 82%. On 2026-12-05 the divisor
+was picked again on 2005 to 2014 and checked on 2015 to 2025, the
+seasons it had not seen:
+
+| Divisor | Brier, 2005 to 2014 | Brier, 2015 to 2025 | Slope, 2015 to 2025 |
+| --- | --- | --- | --- |
+| 13.45 | 0.20901 | 0.21196 | 1.21 |
+| 12 | 0.20843 | 0.21143 | 1.07 |
+| **11.5** | 0.20838 | 0.21138 | 1.03 |
+| 11 | 0.20843 | 0.21142 | 0.98 |
+| 10.5 | 0.20859 | 0.21158 | 0.93 |
+
+A slope of 1 means an 80% call wins 80% of the time; over 1 is too
+cautious. **11.5** has the best Brier score on the earlier seasons and is
+calibrated on the later ones, so it is the default. The gain per game is
+small, but a 7-point favorite now reads 73% instead of 70%.
+`the_line_is_calibrated_on_held_out_seasons` in
+`core/src/backtest/single_games.rs` fails if the slope on 2015 to 2025
+leaves 0.95 to 1.05, and [model-scorecard.md](model-scorecard.md) shows
+the divisors side by side.
+
+One thing got slightly worse: on the 243 playoff games the line now
+scores 0.2225 (slope 0.87) against 0.2216 (slope 1.02) before. That is
+too few games to fit a separate playoff divisor on, and simulated
+playoff games use Elo, not the line; it is one more input for
+[playoff-game-win-chances](../issues/playoff-game-win-chances.md).
+
+nflverse also publishes each game's moneylines, which give the market's
+win chance directly once the bookmaker's margin is taken out. On the
+5,295 games from 2006 to 2025 that have one, the moneyline scored 0.21066
+(slope 1.03) and the line with divisor 11.5 scored 0.21053 (slope 1.02),
+and averaging the two scored 0.21051. That is no gain, so the model keeps
+reading only the spread, and `seasons.csv` and the live feed need no new
+columns.
 
 ## Checking it again
 
