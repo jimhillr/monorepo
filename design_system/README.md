@@ -177,6 +177,33 @@ writes `design/theme.rs` for a game. `mise run render` here writes the app's
 `design/theme.css` (load it after `tokens.css`), and the check covers every
 `*/design/theme.toml` in the repo with the same rules as the standard themes.
 
+### Variants
+
+An app theme may add variants, such as one per sports team, switched with
+`data-variant="<id>"` on `<html>` alongside `data-theme`:
+
+```toml
+[variants.gb]
+label = "Green Bay Packers"
+
+[variants.gb.light.color]
+accent = "#926602"         # Packers gold, darkened to 4.7:1 on the page
+hero = "#203731"
+
+[variants.gb.accessible.light.color]
+accent = "#6d4c03"         # 7.2:1 for AAA
+```
+
+A variant may set its own `primitives` and only the accent and hero colours
+(`accent`, `accent-hover`, `accent-soft`, `on-accent`, `focus`, `link`,
+`hero`, `on-hero`) in each scheme and accessible scheme; it resolves on top
+of its theme, so anything it leaves out is the theme's. The check runs every
+pair on every variant in every combination, `docs/contrast.md` gets a table
+of the pairs its colours are in, and `theme.css` gets a
+`[data-theme="<app>"][data-variant="<id>"]` block per combination. Set every
+accent colour in each combination a variant has, or the theme's own accent
+shows through where you didn't. bear_down's 31 team variants are the example.
+
 ## Layout
 
 ```text

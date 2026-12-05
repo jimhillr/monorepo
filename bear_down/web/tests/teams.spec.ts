@@ -49,6 +49,12 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await picker(page).selectOption({ label: 'Kansas City Chiefs' });
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page).toHaveURL(/\?arm=a&team=KC$/);
+    // The Chiefs' colours (decision 0012): a variant of the bears theme.
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-variant', 'kc');
+    await expect(html).toHaveAttribute('data-theme', 'bears');
+    const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ds-color-accent').trim());
+    await expect.poll(accent).not.toBe('#c83803');
     expect(fetched).toEqual(['KC']);
     await expect(page.locator('.tagline')).toHaveText('Which NFL games to root for this week, for Chiefs fans.');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
@@ -76,6 +82,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await picker(page).selectOption({ label: 'Chicago Bears' });
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
     await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('html')).not.toHaveAttribute('data-variant', /.*/);
     await expect(votes(page).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
   });

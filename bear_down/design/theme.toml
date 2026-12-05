@@ -65,3 +65,1158 @@ text-muted = "#b6c0d1"
 accent = "#ffa77d"
 accent-hover = "#ffc2a6"
 accent-soft = "#182644"
+
+# Team variants (decision 0012): every other team's colours, switched with
+# data-variant="<team>" on <html> when a fan picks the team. A variant sets
+# only the accent and the hero band; the page, text and status colours stay
+# the Bears' theme. The Bears are the theme itself and have no variant.
+# Each team's colours keep its hue and are darkened or lightened until they
+# pass the same contrast pairs as every theme (AA, and AAA in accessible
+# mode). Colours only: no team marks or logos.
+
+[variants.ari]
+label = "Arizona Cardinals"
+
+[variants.ari.light.color]
+accent = "#c4314b"
+accent-hover = "#b11a3c"
+accent-soft = "#ffebeb"
+on-accent = "#ffffff"
+focus = "#c4314b"
+link = "#c4314b"
+hero = "#97233f"
+on-hero = "#ffffff"
+
+[variants.ari.dark.color]
+accent = "#f35f71"
+accent-hover = "#ff7d89"
+accent-soft = "#3d2324"
+on-accent = "#080f1d"
+focus = "#f35f71"
+link = "#f35f71"
+hero = "#97233f"
+on-hero = "#ffffff"
+
+[variants.ari.accessible.light.color]
+accent = "#a60534"
+accent-hover = "#8f022b"
+accent-soft = "#ffebeb"
+focus = "#a60534"
+link = "#a60534"
+
+[variants.ari.accessible.dark.color]
+accent = "#fe989f"
+accent-hover = "#ffaeb2"
+accent-soft = "#381e20"
+focus = "#fe989f"
+link = "#fe989f"
+
+[variants.atl]
+label = "Atlanta Falcons"
+
+[variants.atl.light.color]
+accent = "#a71930"
+accent-hover = "#980226"
+accent-soft = "#ffebea"
+on-accent = "#ffffff"
+focus = "#a71930"
+link = "#a71930"
+hero = "#2a2a2e"
+on-hero = "#ffffff"
+
+[variants.atl.dark.color]
+accent = "#f0636b"
+accent-hover = "#fe7e83"
+accent-soft = "#3d2323"
+on-accent = "#080f1d"
+focus = "#f0636b"
+link = "#f0636b"
+hero = "#2a2a2e"
+on-hero = "#ffffff"
+
+[variants.atl.accessible.light.color]
+accent = "#a3122d"
+accent-hover = "#8f0223"
+accent-soft = "#ffebea"
+focus = "#a3122d"
+link = "#a3122d"
+
+[variants.atl.accessible.dark.color]
+accent = "#fe9999"
+accent-hover = "#ffaead"
+accent-soft = "#381e1e"
+focus = "#fe9999"
+link = "#fe9999"
+
+[variants.bal]
+label = "Baltimore Ravens"
+
+[variants.bal.light.color]
+accent = "#896a00"
+accent-hover = "#755a01"
+accent-soft = "#fbefd2"
+on-accent = "#ffffff"
+focus = "#896a00"
+link = "#896a00"
+hero = "#241773"
+on-hero = "#ffffff"
+
+[variants.bal.dark.color]
+accent = "#b08d2a"
+accent-hover = "#c5a142"
+accent-soft = "#332a13"
+on-accent = "#080f1d"
+focus = "#b08d2a"
+link = "#b08d2a"
+hero = "#241773"
+on-hero = "#ffffff"
+
+[variants.bal.accessible.light.color]
+accent = "#664f04"
+accent-hover = "#584301"
+accent-soft = "#fbefd2"
+focus = "#664f04"
+link = "#664f04"
+
+[variants.bal.accessible.dark.color]
+accent = "#d4b152"
+accent-hover = "#e3bf61"
+accent-soft = "#2e250e"
+focus = "#d4b152"
+link = "#d4b152"
+
+[variants.buf]
+label = "Buffalo Bills"
+
+[variants.buf.light.color]
+accent = "#c60c30"
+accent-hover = "#ad0327"
+accent-soft = "#ffebea"
+on-accent = "#ffffff"
+focus = "#c60c30"
+link = "#c60c30"
+hero = "#00338d"
+on-hero = "#ffffff"
+
+[variants.buf.dark.color]
+accent = "#ff555f"
+accent-hover = "#ff7e7f"
+accent-soft = "#3d2322"
+on-accent = "#080f1d"
+focus = "#ff555f"
+link = "#ff555f"
+hero = "#00338d"
+on-hero = "#ffffff"
+
+[variants.buf.accessible.light.color]
+accent = "#a70125"
+accent-hover = "#90021f"
+accent-soft = "#ffebea"
+focus = "#a70125"
+link = "#a70125"
+
+[variants.buf.accessible.dark.color]
+accent = "#fe9a98"
+accent-hover = "#ffafac"
+accent-soft = "#381e1e"
+focus = "#fe9a98"
+link = "#fe9a98"
+
+[variants.car]
+label = "Carolina Panthers"
+
+[variants.car.light.color]
+accent = "#0173b0"
+accent-hover = "#016297"
+accent-soft = "#e4f2fe"
+on-accent = "#ffffff"
+focus = "#0173b0"
+link = "#0173b0"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.car.dark.color]
+accent = "#2a99df"
+accent-hover = "#44aef5"
+accent-soft = "#192e3e"
+on-accent = "#080f1d"
+focus = "#2a99df"
+link = "#2a99df"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.car.accessible.light.color]
+accent = "#015685"
+accent-hover = "#034972"
+accent-soft = "#e4f2fe"
+focus = "#015685"
+link = "#015685"
+
+[variants.car.accessible.dark.color]
+accent = "#63bdfe"
+accent-hover = "#88cbfe"
+accent-soft = "#142938"
+focus = "#63bdfe"
+link = "#63bdfe"
+
+[variants.cin]
+label = "Cincinnati Bengals"
+
+[variants.cin.light.color]
+accent = "#ca3901"
+accent-hover = "#ad2f00"
+accent-soft = "#feebe6"
+on-accent = "#ffffff"
+focus = "#ca3901"
+link = "#ca3901"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.cin.dark.color]
+accent = "#ff5925"
+accent-hover = "#fe8360"
+accent-soft = "#3d241d"
+on-accent = "#080f1d"
+focus = "#ff5925"
+link = "#ff5925"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.cin.accessible.light.color]
+accent = "#992a02"
+accent-hover = "#832302"
+accent-soft = "#feebe6"
+focus = "#992a02"
+link = "#992a02"
+
+[variants.cin.accessible.dark.color]
+accent = "#fe9b80"
+accent-hover = "#ffb09b"
+accent-soft = "#371f18"
+focus = "#fe9b80"
+link = "#fe9b80"
+
+[variants.cle]
+label = "Cleveland Browns"
+
+[variants.cle.light.color]
+accent = "#d03001"
+accent-hover = "#b22700"
+accent-soft = "#ffebe7"
+on-accent = "#ffffff"
+focus = "#d03001"
+link = "#d03001"
+hero = "#311d00"
+on-hero = "#ffffff"
+
+[variants.cle.dark.color]
+accent = "#ff5935"
+accent-hover = "#ff8164"
+accent-soft = "#3d241e"
+on-accent = "#080f1d"
+focus = "#ff5935"
+link = "#ff5935"
+hero = "#311d00"
+on-hero = "#ffffff"
+
+[variants.cle.accessible.light.color]
+accent = "#9e2302"
+accent-hover = "#881c00"
+accent-soft = "#ffebe7"
+focus = "#9e2302"
+link = "#9e2302"
+
+[variants.cle.accessible.dark.color]
+accent = "#ff9a83"
+accent-hover = "#ffb09e"
+accent-soft = "#381f19"
+focus = "#ff9a83"
+link = "#ff9a83"
+
+[variants.dal]
+label = "Dallas Cowboys"
+
+[variants.dal.light.color]
+accent = "#2f6cc4"
+accent-hover = "#1d5bb1"
+accent-soft = "#e8f1fe"
+on-accent = "#ffffff"
+focus = "#2f6cc4"
+link = "#2f6cc4"
+hero = "#041e42"
+on-hero = "#ffffff"
+
+[variants.dal.dark.color]
+accent = "#5492ed"
+accent-hover = "#6ca7ff"
+accent-soft = "#1f2c3f"
+on-accent = "#080f1d"
+focus = "#5492ed"
+link = "#5492ed"
+hero = "#041e42"
+on-hero = "#ffffff"
+
+[variants.dal.accessible.light.color]
+accent = "#0f4fa5"
+accent-hover = "#004294"
+accent-soft = "#e8f1fe"
+focus = "#0f4fa5"
+link = "#0f4fa5"
+
+[variants.dal.accessible.dark.color]
+accent = "#87b7fe"
+accent-hover = "#9fc6fe"
+accent-soft = "#1a273a"
+focus = "#87b7fe"
+link = "#87b7fe"
+
+[variants.den]
+label = "Denver Broncos"
+
+[variants.den.light.color]
+accent = "#ca3901"
+accent-hover = "#ad2f00"
+accent-soft = "#feebe6"
+on-accent = "#ffffff"
+focus = "#ca3901"
+link = "#ca3901"
+hero = "#002244"
+on-hero = "#ffffff"
+
+[variants.den.dark.color]
+accent = "#ff5925"
+accent-hover = "#fe8360"
+accent-soft = "#3d241d"
+on-accent = "#080f1d"
+focus = "#ff5925"
+link = "#ff5925"
+hero = "#002244"
+on-hero = "#ffffff"
+
+[variants.den.accessible.light.color]
+accent = "#992a02"
+accent-hover = "#832302"
+accent-soft = "#feebe6"
+focus = "#992a02"
+link = "#992a02"
+
+[variants.den.accessible.dark.color]
+accent = "#fe9b80"
+accent-hover = "#ffb09b"
+accent-soft = "#371f18"
+focus = "#fe9b80"
+link = "#fe9b80"
+
+[variants.det]
+label = "Detroit Lions"
+
+[variants.det.light.color]
+accent = "#0573b1"
+accent-hover = "#046298"
+accent-soft = "#e4f2fe"
+on-accent = "#ffffff"
+focus = "#0573b1"
+link = "#0573b1"
+hero = "#025a8c"
+on-hero = "#ffffff"
+
+[variants.det.dark.color]
+accent = "#3a99db"
+accent-hover = "#50adf0"
+accent-soft = "#192e3e"
+on-accent = "#080f1d"
+focus = "#3a99db"
+link = "#3a99db"
+hero = "#025a8c"
+on-hero = "#ffffff"
+
+[variants.det.accessible.light.color]
+accent = "#005687"
+accent-hover = "#024974"
+accent-soft = "#e4f2fe"
+focus = "#005687"
+link = "#005687"
+
+[variants.det.accessible.dark.color]
+accent = "#66bcfe"
+accent-hover = "#88cafe"
+accent-soft = "#142938"
+focus = "#66bcfe"
+link = "#66bcfe"
+
+[variants.gb]
+label = "Green Bay Packers"
+
+[variants.gb.light.color]
+accent = "#926602"
+accent-hover = "#7c5600"
+accent-soft = "#ffeed3"
+on-accent = "#ffffff"
+focus = "#926602"
+link = "#926602"
+hero = "#203731"
+on-hero = "#ffffff"
+
+[variants.gb.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc96e"
+accent-soft = "#362913"
+on-accent = "#080f1d"
+focus = "#ffb612"
+link = "#ffb612"
+hero = "#203731"
+on-hero = "#ffffff"
+
+[variants.gb.accessible.light.color]
+accent = "#6d4c03"
+accent-hover = "#5d4003"
+accent-soft = "#ffeed3"
+focus = "#6d4c03"
+link = "#6d4c03"
+
+[variants.gb.accessible.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc769"
+accent-soft = "#31240e"
+focus = "#ffb612"
+link = "#ffb612"
+
+[variants.hou]
+label = "Houston Texans"
+
+[variants.hou.light.color]
+accent = "#a71930"
+accent-hover = "#980226"
+accent-soft = "#ffebea"
+on-accent = "#ffffff"
+focus = "#a71930"
+link = "#a71930"
+hero = "#03202f"
+on-hero = "#ffffff"
+
+[variants.hou.dark.color]
+accent = "#f0636b"
+accent-hover = "#fe7e83"
+accent-soft = "#3d2323"
+on-accent = "#080f1d"
+focus = "#f0636b"
+link = "#f0636b"
+hero = "#03202f"
+on-hero = "#ffffff"
+
+[variants.hou.accessible.light.color]
+accent = "#a3122d"
+accent-hover = "#8f0223"
+accent-soft = "#ffebea"
+focus = "#a3122d"
+link = "#a3122d"
+
+[variants.hou.accessible.dark.color]
+accent = "#fe9999"
+accent-hover = "#ffaead"
+accent-soft = "#381e1e"
+focus = "#fe9999"
+link = "#fe9999"
+
+[variants.ind]
+label = "Indianapolis Colts"
+
+[variants.ind.light.color]
+accent = "#2e6ebf"
+accent-hover = "#1b5dac"
+accent-soft = "#e8f1fe"
+on-accent = "#ffffff"
+focus = "#2e6ebf"
+link = "#2e6ebf"
+hero = "#002c5f"
+on-hero = "#ffffff"
+
+[variants.ind.dark.color]
+accent = "#5293e7"
+accent-hover = "#66a8fd"
+accent-soft = "#1e2c3f"
+on-accent = "#080f1d"
+focus = "#5293e7"
+link = "#5293e7"
+hero = "#002c5f"
+on-hero = "#ffffff"
+
+[variants.ind.accessible.light.color]
+accent = "#0b519f"
+accent-hover = "#01448d"
+accent-soft = "#e8f1fe"
+focus = "#0b519f"
+link = "#0b519f"
+
+[variants.ind.accessible.dark.color]
+accent = "#83b8fe"
+accent-hover = "#9cc6ff"
+accent-soft = "#19273a"
+focus = "#83b8fe"
+link = "#83b8fe"
+
+[variants.jax]
+label = "Jacksonville Jaguars"
+
+[variants.jax.light.color]
+accent = "#006778"
+accent-hover = "#005968"
+accent-soft = "#d7f7fe"
+on-accent = "#ffffff"
+focus = "#006778"
+link = "#006778"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.jax.dark.color]
+accent = "#4c9daf"
+accent-hover = "#60b1c3"
+accent-soft = "#0f3037"
+on-accent = "#080f1d"
+focus = "#4c9daf"
+link = "#4c9daf"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.jax.accessible.light.color]
+accent = "#025a69"
+accent-hover = "#024d5a"
+accent-soft = "#d7f7fe"
+focus = "#025a69"
+link = "#025a69"
+
+[variants.jax.accessible.dark.color]
+accent = "#70c1d3"
+accent-hover = "#7ed0e2"
+accent-soft = "#0a2b32"
+focus = "#70c1d3"
+link = "#70c1d3"
+
+[variants.kc]
+label = "Kansas City Chiefs"
+
+[variants.kc.light.color]
+accent = "#906604"
+accent-hover = "#7b5703"
+accent-soft = "#ffeed3"
+on-accent = "#ffffff"
+focus = "#906604"
+link = "#906604"
+hero = "#b00025"
+on-hero = "#ffffff"
+
+[variants.kc.dark.color]
+accent = "#ffb81c"
+accent-hover = "#fecb74"
+accent-soft = "#362913"
+on-accent = "#080f1d"
+focus = "#ffb81c"
+link = "#ffb81c"
+hero = "#b00025"
+on-hero = "#ffffff"
+
+[variants.kc.accessible.light.color]
+accent = "#6d4c02"
+accent-hover = "#5d4103"
+accent-soft = "#ffeed3"
+focus = "#6d4c02"
+link = "#6d4c02"
+
+[variants.kc.accessible.dark.color]
+accent = "#ffb81c"
+accent-hover = "#ffc96c"
+accent-soft = "#31240e"
+focus = "#ffb81c"
+link = "#ffb81c"
+
+[variants.lv]
+label = "Las Vegas Raiders"
+
+[variants.lv.light.color]
+accent = "#696f72"
+accent-hover = "#585e61"
+accent-soft = "#eaf2f5"
+on-accent = "#ffffff"
+focus = "#696f72"
+link = "#696f72"
+hero = "#000000"
+on-hero = "#ffffff"
+
+[variants.lv.dark.color]
+accent = "#a5acaf"
+accent-hover = "#b5bdc0"
+accent-soft = "#272c2f"
+on-accent = "#080f1d"
+focus = "#a5acaf"
+link = "#a5acaf"
+hero = "#000000"
+on-hero = "#ffffff"
+
+[variants.lv.accessible.light.color]
+accent = "#4d5356"
+accent-hover = "#41474a"
+accent-soft = "#eaf2f5"
+focus = "#4d5356"
+link = "#4d5356"
+
+[variants.lv.accessible.dark.color]
+accent = "#afb6b9"
+accent-hover = "#bec5c8"
+accent-soft = "#22272a"
+focus = "#afb6b9"
+link = "#afb6b9"
+
+[variants.lac]
+label = "Los Angeles Chargers"
+
+[variants.lac.light.color]
+accent = "#8b6803"
+accent-hover = "#775803"
+accent-soft = "#fcefd2"
+on-accent = "#ffffff"
+focus = "#8b6803"
+link = "#8b6803"
+hero = "#025a8d"
+on-hero = "#ffffff"
+
+[variants.lac.dark.color]
+accent = "#ffc20e"
+accent-hover = "#ffd374"
+accent-soft = "#342a13"
+on-accent = "#080f1d"
+focus = "#ffc20e"
+link = "#ffc20e"
+hero = "#025a8d"
+on-hero = "#ffffff"
+
+[variants.lac.accessible.light.color]
+accent = "#694e02"
+accent-hover = "#5a4203"
+accent-soft = "#fcefd2"
+focus = "#694e02"
+link = "#694e02"
+
+[variants.lac.accessible.dark.color]
+accent = "#ffc20e"
+accent-hover = "#ffd26f"
+accent-soft = "#2f250e"
+focus = "#ffc20e"
+link = "#ffc20e"
+
+[variants.la]
+label = "Los Angeles Rams"
+
+[variants.la.light.color]
+accent = "#9b6103"
+accent-hover = "#855201"
+accent-soft = "#ffedda"
+on-accent = "#ffffff"
+focus = "#9b6103"
+link = "#9b6103"
+hero = "#003594"
+on-hero = "#ffffff"
+
+[variants.la.dark.color]
+accent = "#ffa300"
+accent-hover = "#ffb964"
+accent-soft = "#382814"
+on-accent = "#080f1d"
+focus = "#ffa300"
+link = "#ffa300"
+hero = "#003594"
+on-hero = "#ffffff"
+
+[variants.la.accessible.light.color]
+accent = "#754802"
+accent-hover = "#653d02"
+accent-soft = "#ffedda"
+focus = "#754802"
+link = "#754802"
+
+[variants.la.accessible.dark.color]
+accent = "#ffa300"
+accent-hover = "#ffb862"
+accent-soft = "#33230f"
+focus = "#ffa300"
+link = "#ffa300"
+
+[variants.mia]
+label = "Miami Dolphins"
+
+[variants.mia.light.color]
+accent = "#c83b03"
+accent-hover = "#ac3102"
+accent-soft = "#feebe6"
+on-accent = "#ffffff"
+focus = "#c83b03"
+link = "#c83b03"
+hero = "#066066"
+on-hero = "#ffffff"
+
+[variants.mia.dark.color]
+accent = "#fe5a25"
+accent-hover = "#ff825e"
+accent-soft = "#3d241d"
+on-accent = "#080f1d"
+focus = "#fe5a25"
+link = "#fe5a25"
+hero = "#066066"
+on-hero = "#ffffff"
+
+[variants.mia.accessible.light.color]
+accent = "#982b01"
+accent-hover = "#832401"
+accent-soft = "#feebe6"
+focus = "#982b01"
+link = "#982b01"
+
+[variants.mia.accessible.dark.color]
+accent = "#ff9a7d"
+accent-hover = "#ffb099"
+accent-soft = "#371f18"
+focus = "#ff9a7d"
+link = "#ff9a7d"
+
+[variants.min]
+label = "Minnesota Vikings"
+
+[variants.min.light.color]
+accent = "#8b6902"
+accent-hover = "#775902"
+accent-soft = "#fcefd2"
+on-accent = "#ffffff"
+focus = "#8b6902"
+link = "#8b6902"
+hero = "#4f2683"
+on-hero = "#ffffff"
+
+[variants.min.dark.color]
+accent = "#ffc62f"
+accent-hover = "#ffd77f"
+accent-soft = "#342a13"
+on-accent = "#080f1d"
+focus = "#ffc62f"
+link = "#ffc62f"
+hero = "#4f2683"
+on-hero = "#ffffff"
+
+[variants.min.accessible.light.color]
+accent = "#694e00"
+accent-hover = "#5a4201"
+accent-soft = "#fcefd2"
+focus = "#694e00"
+link = "#694e00"
+
+[variants.min.accessible.dark.color]
+accent = "#ffc62f"
+accent-hover = "#fed67c"
+accent-soft = "#2f250e"
+focus = "#ffc62f"
+link = "#ffc62f"
+
+[variants.ne]
+label = "New England Patriots"
+
+[variants.ne.light.color]
+accent = "#c60c30"
+accent-hover = "#ad0327"
+accent-soft = "#ffebea"
+on-accent = "#ffffff"
+focus = "#c60c30"
+link = "#c60c30"
+hero = "#002244"
+on-hero = "#ffffff"
+
+[variants.ne.dark.color]
+accent = "#ff555f"
+accent-hover = "#ff7e7f"
+accent-soft = "#3d2322"
+on-accent = "#080f1d"
+focus = "#ff555f"
+link = "#ff555f"
+hero = "#002244"
+on-hero = "#ffffff"
+
+[variants.ne.accessible.light.color]
+accent = "#a70125"
+accent-hover = "#90021f"
+accent-soft = "#ffebea"
+focus = "#a70125"
+link = "#a70125"
+
+[variants.ne.accessible.dark.color]
+accent = "#fe9a98"
+accent-hover = "#ffafac"
+accent-soft = "#381e1e"
+focus = "#fe9a98"
+link = "#fe9a98"
+
+[variants.no]
+label = "New Orleans Saints"
+
+[variants.no.light.color]
+accent = "#806b3f"
+accent-hover = "#6e5a2e"
+accent-soft = "#fdefd2"
+on-accent = "#ffffff"
+focus = "#806b3f"
+link = "#806b3f"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.no.dark.color]
+accent = "#d3bc8d"
+accent-hover = "#e3cb9c"
+accent-soft = "#352a13"
+on-accent = "#080f1d"
+focus = "#d3bc8d"
+link = "#d3bc8d"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.no.accessible.light.color]
+accent = "#634f22"
+accent-hover = "#564315"
+accent-soft = "#fdefd2"
+focus = "#634f22"
+link = "#634f22"
+
+[variants.no.accessible.dark.color]
+accent = "#d3bc8d"
+accent-hover = "#e1ca9a"
+accent-soft = "#2f250e"
+focus = "#d3bc8d"
+link = "#d3bc8d"
+
+[variants.nyg]
+label = "New York Giants"
+
+[variants.nyg.light.color]
+accent = "#a71930"
+accent-hover = "#980226"
+accent-soft = "#ffebea"
+on-accent = "#ffffff"
+focus = "#a71930"
+link = "#a71930"
+hero = "#0b2265"
+on-hero = "#ffffff"
+
+[variants.nyg.dark.color]
+accent = "#f0636b"
+accent-hover = "#fe7e83"
+accent-soft = "#3d2323"
+on-accent = "#080f1d"
+focus = "#f0636b"
+link = "#f0636b"
+hero = "#0b2265"
+on-hero = "#ffffff"
+
+[variants.nyg.accessible.light.color]
+accent = "#a3122d"
+accent-hover = "#8f0223"
+accent-soft = "#ffebea"
+focus = "#a3122d"
+link = "#a3122d"
+
+[variants.nyg.accessible.dark.color]
+accent = "#fe9999"
+accent-hover = "#ffaead"
+accent-soft = "#381e1e"
+focus = "#fe9999"
+link = "#fe9999"
+
+[variants.nyj]
+label = "New York Jets"
+
+[variants.nyj.light.color]
+accent = "#077e55"
+accent-hover = "#036b48"
+accent-soft = "#daf9e8"
+on-accent = "#ffffff"
+focus = "#077e55"
+link = "#077e55"
+hero = "#125740"
+on-hero = "#ffffff"
+
+[variants.nyj.dark.color]
+accent = "#3da376"
+accent-hover = "#54b889"
+accent-soft = "#183225"
+on-accent = "#080f1d"
+focus = "#3da376"
+link = "#3da376"
+hero = "#125740"
+on-hero = "#ffffff"
+
+[variants.nyj.accessible.light.color]
+accent = "#045e3e"
+accent-hover = "#035034"
+accent-soft = "#daf9e8"
+focus = "#045e3e"
+link = "#045e3e"
+
+[variants.nyj.accessible.dark.color]
+accent = "#64c799"
+accent-hover = "#73d6a7"
+accent-soft = "#122c20"
+focus = "#64c799"
+link = "#64c799"
+
+[variants.phi]
+label = "Philadelphia Eagles"
+
+[variants.phi.light.color]
+accent = "#377873"
+accent-hover = "#246763"
+accent-soft = "#d3f9f6"
+on-accent = "#ffffff"
+focus = "#377873"
+link = "#377873"
+hero = "#004c54"
+on-hero = "#ffffff"
+
+[variants.phi.dark.color]
+accent = "#5d9d98"
+accent-hover = "#70b1ab"
+accent-soft = "#0f322f"
+on-accent = "#080f1d"
+focus = "#5d9d98"
+link = "#5d9d98"
+hero = "#004c54"
+on-hero = "#ffffff"
+
+[variants.phi.accessible.light.color]
+accent = "#155b57"
+accent-hover = "#044e4a"
+accent-soft = "#d3f9f6"
+focus = "#155b57"
+link = "#155b57"
+
+[variants.phi.accessible.dark.color]
+accent = "#80c0bb"
+accent-hover = "#8ecfc9"
+accent-soft = "#092d2a"
+focus = "#80c0bb"
+link = "#80c0bb"
+
+[variants.pit]
+label = "Pittsburgh Steelers"
+
+[variants.pit.light.color]
+accent = "#926602"
+accent-hover = "#7c5600"
+accent-soft = "#ffeed3"
+on-accent = "#ffffff"
+focus = "#926602"
+link = "#926602"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.pit.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc96e"
+accent-soft = "#362913"
+on-accent = "#080f1d"
+focus = "#ffb612"
+link = "#ffb612"
+hero = "#101820"
+on-hero = "#ffffff"
+
+[variants.pit.accessible.light.color]
+accent = "#6d4c03"
+accent-hover = "#5d4003"
+accent-soft = "#ffeed3"
+focus = "#6d4c03"
+link = "#6d4c03"
+
+[variants.pit.accessible.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc769"
+accent-soft = "#31240e"
+focus = "#ffb612"
+link = "#ffb612"
+
+[variants.sf]
+label = "San Francisco 49ers"
+
+[variants.sf.light.color]
+accent = "#846b2f"
+accent-hover = "#735a1d"
+accent-soft = "#fcefd2"
+on-accent = "#ffffff"
+focus = "#846b2f"
+link = "#846b2f"
+hero = "#aa0000"
+on-hero = "#ffffff"
+
+[variants.sf.dark.color]
+accent = "#b3995d"
+accent-hover = "#c6ac6f"
+accent-soft = "#342a13"
+on-accent = "#080f1d"
+focus = "#b3995d"
+link = "#b3995d"
+hero = "#aa0000"
+on-hero = "#ffffff"
+
+[variants.sf.accessible.light.color]
+accent = "#664e0b"
+accent-hover = "#584203"
+accent-soft = "#fcefd2"
+focus = "#664e0b"
+link = "#664e0b"
+
+[variants.sf.accessible.dark.color]
+accent = "#cdb275"
+accent-hover = "#dcc083"
+accent-soft = "#2f250e"
+focus = "#cdb275"
+link = "#cdb275"
+
+[variants.sea]
+label = "Seattle Seahawks"
+
+[variants.sea.light.color]
+accent = "#3e7c02"
+accent-hover = "#346a01"
+accent-soft = "#e5f7dc"
+on-accent = "#ffffff"
+focus = "#3e7c02"
+link = "#3e7c02"
+hero = "#002244"
+on-hero = "#ffffff"
+
+[variants.sea.dark.color]
+accent = "#69be28"
+accent-hover = "#79cf3f"
+accent-soft = "#22301b"
+on-accent = "#080f1d"
+focus = "#69be28"
+link = "#69be28"
+hero = "#002244"
+on-hero = "#ffffff"
+
+[variants.sea.accessible.light.color]
+accent = "#2d5d00"
+accent-hover = "#264f01"
+accent-soft = "#e5f7dc"
+focus = "#2d5d00"
+link = "#2d5d00"
+
+[variants.sea.accessible.dark.color]
+accent = "#75ca39"
+accent-hover = "#83d94a"
+accent-soft = "#1e2b17"
+focus = "#75ca39"
+link = "#75ca39"
+
+[variants.tb]
+label = "Tampa Bay Buccaneers"
+
+[variants.tb.light.color]
+accent = "#d50a0a"
+accent-hover = "#b90003"
+accent-soft = "#ffebe8"
+on-accent = "#ffffff"
+focus = "#d50a0a"
+link = "#d50a0a"
+hero = "#34302b"
+on-hero = "#ffffff"
+
+[variants.tb.dark.color]
+accent = "#fe5849"
+accent-hover = "#ff7f6f"
+accent-soft = "#3d2420"
+on-accent = "#080f1d"
+focus = "#fe5849"
+link = "#fe5849"
+hero = "#34302b"
+on-hero = "#ffffff"
+
+[variants.tb.accessible.light.color]
+accent = "#a80103"
+accent-hover = "#900002"
+accent-soft = "#ffebe8"
+focus = "#a80103"
+link = "#a80103"
+
+[variants.tb.accessible.dark.color]
+accent = "#ff998b"
+accent-hover = "#feafa4"
+accent-soft = "#381f1b"
+focus = "#ff998b"
+link = "#ff998b"
+
+[variants.ten]
+label = "Tennessee Titans"
+
+[variants.ten.light.color]
+accent = "#2770b7"
+accent-hover = "#105fa4"
+accent-soft = "#e6f2ff"
+on-accent = "#ffffff"
+focus = "#2770b7"
+link = "#2770b7"
+hero = "#0c2340"
+on-hero = "#ffffff"
+
+[variants.ten.dark.color]
+accent = "#4f96df"
+accent-hover = "#62aaf4"
+accent-soft = "#1c2d3f"
+on-accent = "#080f1d"
+focus = "#4f96df"
+link = "#4f96df"
+hero = "#0c2340"
+on-hero = "#ffffff"
+
+[variants.ten.accessible.light.color]
+accent = "#025395"
+accent-hover = "#02467f"
+accent-soft = "#e6f2ff"
+focus = "#025395"
+link = "#025395"
+
+[variants.ten.accessible.dark.color]
+accent = "#77b9ff"
+accent-hover = "#94c7ff"
+accent-soft = "#172839"
+focus = "#77b9ff"
+link = "#77b9ff"
+
+[variants.was]
+label = "Washington Commanders"
+
+[variants.was.light.color]
+accent = "#926602"
+accent-hover = "#7c5600"
+accent-soft = "#ffeed3"
+on-accent = "#ffffff"
+focus = "#926602"
+link = "#926602"
+hero = "#5a1414"
+on-hero = "#ffffff"
+
+[variants.was.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc96e"
+accent-soft = "#362913"
+on-accent = "#080f1d"
+focus = "#ffb612"
+link = "#ffb612"
+hero = "#5a1414"
+on-hero = "#ffffff"
+
+[variants.was.accessible.light.color]
+accent = "#6d4c03"
+accent-hover = "#5d4003"
+accent-soft = "#ffeed3"
+focus = "#6d4c03"
+link = "#6d4c03"
+
+[variants.was.accessible.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc769"
+accent-soft = "#31240e"
+focus = "#ffb612"
+link = "#ffb612"
