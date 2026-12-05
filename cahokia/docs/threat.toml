@@ -1,5 +1,5 @@
 # cahokia: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
+reviewed = "2026-12-05"
 summary = "Dioxus app: a public web build on Pages with Auth0 sign-in in the browser, plus desktop and mobile builds that are not distributed yet. No server code, no stored user data."
 
 [[surface]]
@@ -59,3 +59,31 @@ id = "CAH-T3"
 stride = "spoofing"
 what = "An attacker's site receives a sign-in code by posing as cahokia."
 mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to our own Pages hosts and localhost (tested in web/src/main.rs)."
+
+# Family data threats, written ahead of storing families' own trees
+# (CAHO-010 to CAHO-013). They cover every surface, as no surface stores
+# family data yet; the storage work names its surface and adds the evals.
+
+[[threat]]
+id = "CAH-T4"
+stride = "information-disclosure"
+what = "Someone who wasn't invited reads a family's tree, or learns that it exists, by guessing or sharing its address."
+mitigation = "Planned (CAHO-010): trees private when saved, every read checks the reader is the owner or an invited member, and a refused read answers the same not found as a missing tree. Judged weekly (trees-private-judged) until storage adds its tests."
+
+[[threat]]
+id = "CAH-T5"
+stride = "information-disclosure"
+what = "A living relative's name and full birth date reach someone outside the family and answer their identity checks."
+mitigation = "Planned (CAHO-011): living people (no death date and born under 100 years ago, or no dates) show as Living person to non-members, and no day or month of birth leaves the server for anyone. Judged weekly (living-people-judged)."
+
+[[threat]]
+id = "CAH-T6"
+stride = "information-disclosure"
+what = "Family data or the sign-in code leaks through logs, error reports, analytics, session replay, page addresses or titles, or another product's tables."
+mitigation = "Planned (CAHO-013): tenant-scoped tables (decision 0021), no tree content in logs, addresses or titles, the CSP allowing only the site, Auth0 and fonts, and any analytics or replay masking all text and starting after the callback parameters are gone. Judged weekly (no-family-data-outside-judged)."
+
+[[threat]]
+id = "CAH-T7"
+stride = "information-disclosure"
+what = "A family deletes its tree or account but copies stay in the database or backups, so data they asked to remove can still leak."
+mitigation = "Planned (CAHO-012): deletion removes the rows at once rather than flagging them, and the user guide states when backups holding them expire. Judged weekly (export-and-delete-judged)."
