@@ -162,6 +162,14 @@ kind = "cargo"
 filter = "each_game_says_whether_its_chance_comes_from_the_line"
 
 [[eval]]
+id = "betting-line-beats-elo"
+requirement = "BEAR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_line_beats_elo_on_the_same_games"
+description = "On every 2005 to 2025 game the betting line scores better than Elo, so using it first is the best available odds."
+
+[[eval]]
 id = "guide-page-odds-source"
 requirement = "BEAR-007"
 stages = ["ci", "cd"]
@@ -286,3 +294,31 @@ stages = ["cd"]
 kind = "playwright"
 grep = "Generated files on the deployed site"
 description = "The deployed site serves a guide for every team and an archive; the Chiefs' guide and the newest past week open on the page, unstubbed."
+
+# BEAR-014: A fan can look back at past weeks
+
+[[eval]]
+id = "archive-writes-each-past-week"
+requirement = "BEAR-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "writes_each_past_week_and_the_index"
+description = "The archive writes a guide for each played week, from the schedule as it stood before it, and an index naming them."
+
+[[eval]]
+id = "past-weeks-page"
+requirement = "BEAR-014"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "Past weeks"
+description = "The Past weeks picker shows a past week without votes, says it was rebuilt, and goes back to this week."
+
+[[eval]]
+id = "live-archive-index"
+requirement = "BEAR-014"
+stages = ["cd"]
+kind = "http"
+path = "/archive/index.json"
+# Minified by `dx bundle`, so no space after the colon. Before week 2 of a
+# season no week has been played, and this eval fails until one has.
+body_contains = "\"weeks\":[{\"season\":"

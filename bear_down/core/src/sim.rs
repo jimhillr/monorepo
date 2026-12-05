@@ -113,6 +113,9 @@ pub struct SimConfig {
     pub seed: u64,
     /// The team whose odds each game's swing is measured on.
     pub focus: Team,
+    /// Whether to measure this week.s games. Off, only every team.s odds
+    /// are simulated, which is far quicker: the backtest uses it.
+    pub swings: bool,
 }
 
 impl SimConfig {
@@ -124,6 +127,7 @@ impl SimConfig {
             simulations: DEFAULT_SIMULATIONS,
             seed: (u64::from(season) << 8) | u64::from(week),
             focus: Team::BEARS,
+            swings: true,
         }
     }
 }
@@ -668,7 +672,7 @@ pub fn simulate(
         .filter(|game| !game.is_played())
         .enumerate()
     {
-        if Some(game.week) == week_number {
+        if config.swings && Some(game.week) == week_number {
             tracked.push(Tracked {
                 game,
                 fixed: Fixed::Regular(index),
@@ -680,7 +684,7 @@ pub fn simulate(
     }
     for game in season
         .playoffs()
-        .filter(|game| !game.is_played() && Some(game.week) == week_number)
+        .filter(|game| config.swings && !game.is_played() && Some(game.week) == week_number)
     {
         let (home, away) = (team(game, &game.home_team)?, team(game, &game.away_team)?);
         if let Some(&(_, home_win_probability)) = scheduled_playoffs.get(&pair(home, away)) {
@@ -982,7 +986,13 @@ pub const SPREAD_SIGMA: f64 = 13.45;
 /// favored). Games with a line use it instead of Elo, since the market knows
 /// about injuries, rest and form that Elo can't see.
 pub fn spread_win_probability(spread: f64) -> f64 {
-    normal_cdf(spread / SPREAD_SIGMA)
+    spread_win_probability_with(spread, SPREAD_SIGMA)
+}
+
+/// [`spread_win_probability`] with another spread of margins around the
+/// line than [`SPREAD_SIGMA`], for the backtest to compare values.
+pub fn spread_win_probability_with(spread: f64, sigma: f64) -> f64 {
+    normal_cdf(spread / sigma)
 }
 
 /// The standard normal CDF, from Abramowitz and Stegun 7.1.26 (error under
@@ -1151,6 +1161,7 @@ mod tests {
             simulations,
             seed: 7,
             focus: team(focus),
+            swings: true,
         }
     }
 

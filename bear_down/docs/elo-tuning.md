@@ -59,3 +59,11 @@ and the playoffs.
 `core/src/elo.rs` fails if the defaults stop beating home field 48 on 2019
 to 2025, or the margin multiplier stops helping. After adding a season to
 `seasons.csv`, rerun the grids with `brier_score` and update this file.
+
+`bear_down backtest` (from the `bear_down` folder, `cargo run --release -p
+bear_down_cli -- backtest`) reruns the wider checks and writes them to
+[model-scorecard.md](model-scorecard.md): Elo and the betting line on every
+game, Elo some weeks ahead, the line's divisor, and the simulator's playoff
+and Super Bowl odds for every past week against what happened. Rerun it
+after any change to the Elo parameters, the line or the simulator and
+commit the new scorecard with the change.

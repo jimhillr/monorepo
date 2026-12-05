@@ -25,7 +25,9 @@ How to use the site is in the [user guide](docs/user/README.md).
 Early development. `core` parses the nflverse schedule and results
 (`bear_down_core::Schedule`) and builds Elo ratings and single-game win
 probabilities from them (`bear_down_core::Ratings`), with parameters
-tuned against past seasons ([docs/elo-tuning.md](docs/elo-tuning.md)). It also computes
+tuned against past seasons ([docs/elo-tuning.md](docs/elo-tuning.md)).
+`bear_down backtest` scores the whole model against 2005 to 2025 and writes
+[docs/model-scorecard.md](docs/model-scorecard.md). It also computes
 standings, division winners and playoff seeds with the NFL tiebreakers from
 decision 0005 (`bear_down_core::Standings`), checked against every real
 playoff field since 2002. `bear_down_core::simulate` plays out the rest of
