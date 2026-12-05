@@ -256,6 +256,10 @@ pub struct State {
     /// it still differs. See [`State::parity`].
     #[serde(default)]
     pub differs_since: BTreeMap<String, i64>,
+    /// Pull requests and MRs told about the current stop (see
+    /// [`State::to_alert`]); emptied when merges start again.
+    #[serde(default)]
+    pub alerted: Vec<(String, String)>,
 }
 
 /// What the coordinator would do next.
@@ -457,6 +461,16 @@ impl State {
     }
 
     fn record_landed(&mut self, head: &str, sha: &str) {
+        // Close its pull requests and MRs on the next closing minute,
+        // without waiting for a later read to see them still open.
+        if let Some(c) = self.queue.iter().find(|c| c.head_sha == head) {
+            for s in c.seen.values() {
+                let item = (s.forge.clone(), s.reference.clone(), sha.to_string());
+                if !self.closing.contains(&item) {
+                    self.closing.push(item);
+                }
+            }
+        }
         self.queue.retain(|c| c.head_sha != head);
         self.landed.push((head.to_string(), sha.to_string()));
         if self.landed.len() > HISTORY {
@@ -500,6 +514,8 @@ impl State {
         if let Some(why) = &self.stopped {
             return Next::Stopped(why.clone());
         }
+        // Running again: the next stop is told afresh.
+        self.alerted.clear();
         if self.lease.as_ref().is_some_and(|l| now > l.expires_at) {
             self.lease = None;
         }
@@ -640,6 +656,32 @@ impl State {
     pub fn closed(&mut self, forge: &str, reference: &str) {
         self.closing
             .retain(|(f, r, _)| !(f == forge && r == reference));
+    }
+
+    /// While merges are stopped, the approved changes whose pull requests
+    /// or MRs haven't been told yet, as (forge, reference): a stop is said
+    /// out loud on what it holds up, once per stop, so the approver hears
+    /// of it in minutes instead of finding the queue silent.
+    #[must_use]
+    pub fn to_alert(&self) -> Vec<(String, String)> {
+        if self.stopped.is_none() {
+            return vec![];
+        }
+        self.queue
+            .iter()
+            .filter(|c| c.seen.values().any(|s| s.verdict.is_ok()))
+            .flat_map(|c| c.seen.values())
+            .map(|s| (s.forge.clone(), s.reference.clone()))
+            .filter(|(f, r)| !self.alerted.iter().any(|(af, ar)| af == f && ar == r))
+            .collect()
+    }
+
+    /// Records that a stop was said on this pull request or MR.
+    pub fn alerted(&mut self, forge: &str, reference: &str) {
+        let item = (forge.to_string(), reference.to_string());
+        if !self.alerted.contains(&item) {
+            self.alerted.push(item);
+        }
     }
 
     /// Hands out the lease `next` proposed. Refuses if one is already out.
@@ -789,6 +831,14 @@ pub fn rfc3339(ms: i64) -> String {
         rem % 3600 / 60,
         rem % 60
     )
+}
+
+/// Whether a GitHub timestamp (`2026-12-05T05:33:58Z`) is at or after
+/// `since`, in the same form. Both are UTC with whole seconds, so they
+/// compare as text.
+#[must_use]
+pub fn recently(at: &str, since: &str) -> bool {
+    at.len() == since.len() && at >= since
 }
 
 /// The `n` items to read this run: those `first` picks, then the rest,
@@ -1181,6 +1231,61 @@ mod tests {
     }
 
     #[test]
+    fn a_stop_is_told_once_on_each_held_up_change() {
+        let mut s = State::default();
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    seen("github", "h2", false, true),
+                ],
+            ),
+            T0,
+        );
+        assert!(s.to_alert().is_empty(), "nothing to tell while running");
+        s.observe(snap("gitlab", "rogue", vec![]), T0);
+        assert!(matches!(s.next(T0), Next::Stopped(_)));
+        // Only the approved change is held up by the stop.
+        let told = s.to_alert();
+        assert_eq!(told, [("github".to_string(), "#12".to_string())]);
+        s.alerted("github", "#12");
+        assert!(s.to_alert().is_empty(), "told once per stop");
+        // Once merges run again, a later stop is told afresh.
+        s.stopped = None;
+        let _ = s.next(T0);
+        assert!(s.alerted.is_empty());
+    }
+
+    #[test]
+    fn a_landing_queues_its_pull_request_to_close_at_once() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        s.record_landed("h1", "m1");
+        assert_eq!(
+            s.closing,
+            [("github".to_string(), "#12".to_string(), "m1".to_string())]
+        );
+        // A later read that still sees it open doesn't queue it twice.
+        let mut later = snap("github", "m1", vec![]);
+        later.open = vec!["h1".into()];
+        later.refs = [("h1".to_string(), "#12".to_string())].into();
+        s.observe(later, T0 + 1);
+        assert_eq!(s.closing.len(), 1);
+    }
+
+    #[test]
+    fn recently_compares_github_times() {
+        assert!(recently("2026-12-05T05:33:58Z", "2026-12-05T05:30:00Z"));
+        assert!(!recently("2026-12-05T05:29:59Z", "2026-12-05T05:30:00Z"));
+        assert!(!recently("", "2026-12-05T05:30:00Z"));
+    }
+
+    #[test]
     fn health_and_lease_timeouts() {
         let mut s = State::default();
         s.observe(
@@ -1286,7 +1391,14 @@ mod tests {
         assert_eq!(refs.len(), 1);
         assert_eq!(s.to_close(&open)[0].1, "m1");
         assert_eq!(s.closing.len(), 2, "one per forge");
-        s.closed("gitlab", &s.closing[0].1.clone());
+        let gl = s
+            .closing
+            .iter()
+            .find(|(f, _, _)| f == "gitlab")
+            .expect("gitlab")
+            .1
+            .clone();
+        s.closed("gitlab", &gl);
         assert_eq!(s.closing.len(), 1);
         assert!(
             s.hand_out("github", T0 + 1)
