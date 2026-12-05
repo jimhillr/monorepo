@@ -52,3 +52,4 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Proposed |
 | 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
 | 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |
+| 0030 | Backups and disaster recovery: moved before merging to the reliability domain as its [decision 0003](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md) | Moved |
