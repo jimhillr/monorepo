@@ -20,6 +20,11 @@ pub struct Policy {
     pub domains: BTreeMap<String, Domain>,
     #[serde(default)]
     pub grants: Vec<Grant>,
+    /// Narrow auto-reviewer logins per host (forge decision 0008). Never
+    /// granted any role in `grants`; counted only when a change passes the
+    /// hard-coded auto-review scope checks.
+    #[serde(default)]
+    pub auto_reviewer: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -121,6 +126,16 @@ impl Policy {
             })
     }
 
+    /// Whether `login` is listed under `[auto_reviewer]` for `host`.
+    /// Never grants a human role in `holders`; only enables the narrow
+    /// code-enforced auto-review check.
+    #[must_use]
+    pub fn is_auto_reviewer(&self, host: &str, login: &str) -> bool {
+        self.auto_reviewer
+            .get(host)
+            .is_some_and(|logins| logins.iter().any(|l| l == login))
+    }
+
     /// Logins on `host` that may satisfy one cell. The repo owner, when a
     /// person, holds every role.
     pub fn holders(
@@ -201,7 +216,7 @@ pub fn project_of(path: &str) -> Option<&str> {
     path.split_once('/').map(|(p, _)| p)
 }
 
-fn describe(cell: &Cell) -> String {
+pub(crate) fn describe(cell: &Cell) -> String {
     format!(
         "{}-reviewer for {}",
         cell.0,
@@ -349,11 +364,55 @@ pub(crate) mod tests {
             .holders(
                 &cell("change", "cookbook"),
                 Some("project_1_bot_x"),
-                &["jimhillr-agt".into(), "dependabot[bot]".into()],
+                &[
+                    "jimhillr-agt".into(),
+                    "dependabot[bot]".into(),
+                    "jimhillr-reviewer-app[bot]".into(),
+                    "jimhillr-reviewer-app".into(),
+                ],
                 "gitlab",
             )
             .expect("ok");
         assert_eq!(h, BTreeSet::from(["jim.hill.r".to_string()]));
+    }
+
+    #[test]
+    fn auto_reviewer_is_narrowly_configured_and_never_a_human_holder() {
+        let p = real();
+        assert!(p.is_auto_reviewer("github", "jimhillr-reviewer-app[bot]"));
+        assert!(!p.is_auto_reviewer("gitlab", "jimhillr-reviewer-app[bot]"));
+        for other in [
+            "jimhillr-agt-app[bot]",
+            "jimhillr-agt[bot]",
+            "jimhillr-gate[bot]",
+            "jimhillr-reviewer[bot]",
+            "dependabot[bot]",
+            "unknown-app[bot]",
+            "jimhillr",
+        ] {
+            assert!(!p.is_auto_reviewer("github", other), "{other}");
+        }
+        assert!(p.is_machine("jimhillr-reviewer-app[bot]"));
+        assert!(p.is_machine("jimhillr-reviewer-app"));
+        let mut domains: Vec<String> = vec!["change".into(), "docs".into()];
+        domains.extend(p.domains.keys().cloned());
+        for d in &domains {
+            for proj in [None, Some("forge"), Some("auth_sdk"), Some("cookbook")] {
+                let c = (d.clone(), proj.map(str::to_string));
+                let h = p
+                    .holders(
+                        &c,
+                        Some("jimhillr-reviewer-app[bot]"),
+                        &["jimhillr-reviewer-app[bot]".into()],
+                        "github",
+                    )
+                    .expect("ok");
+                assert!(
+                    !h.contains("jimhillr-reviewer-app[bot]"),
+                    "auto-reviewer leaked into holders for {c:?}"
+                );
+            }
+        }
     }
 
     #[test]

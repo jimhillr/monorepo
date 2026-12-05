@@ -5,14 +5,17 @@
 //! For each directory it compares the base's entry for a name with the
 //! head's and main's. Whichever side changed it wins; if both changed it the
 //! same way, that's kept; if both changed a directory, it merges inside it;
-//! anything else (both sides changed one file, or one made a file what the
-//! other made a directory) is a conflict, and the change is held for its
-//! author (the file-overlap check of epic `Land safety`). Only the trees
-//! along changed paths are read, so a landing fetches a few small trees.
+//! if both changed a regular file, its lines are merged like `git
+//! merge-file` ([`crate::lines`]); anything else (overlapping line changes,
+//! a symlink or submodule both changed, or one made a file what the other
+//! made a directory) is a conflict, and the change is held for its author.
+//! Only the trees along changed paths, and the files both sides changed,
+//! are read, so a landing fetches a few small objects.
 //!
 //! Pure and resumable: [`merge`] works from the trees it has and says which
 //! ones it still needs, and the glue fetches those and calls it again.
 
+use crate::lines;
 use crate::wire::{Id, Kind, Object, hex};
 use std::collections::HashMap;
 use std::hash::BuildHasher;
@@ -90,8 +93,9 @@ pub enum Merged {
     /// The merged root tree's ID and the new tree objects to push (the
     /// forges have every other object already).
     Done { root: Id, new: Vec<Object> },
-    /// Fetch these trees and call [`merge`] again.
-    Need(Vec<Id>),
+    /// Fetch these trees and file contents (blobs) and call [`merge`]
+    /// again.
+    Need { trees: Vec<Id>, blobs: Vec<Id> },
     /// Both sides changed this path: hold the change.
     Conflict(String),
 }
@@ -99,34 +103,109 @@ pub enum Merged {
 /// Three-way merges the trees `base`, `head` and `main`, using the tree
 /// objects in `have` (by ID).
 #[must_use]
-pub fn merge<S: BuildHasher>(
+pub fn merge<S: BuildHasher, B: BuildHasher>(
     base: Id,
     head: Id,
     main: Id,
     have: &HashMap<Id, Vec<Entry>, S>,
+    blobs: &HashMap<Id, Vec<u8>, B>,
 ) -> Merged {
-    let mut need = vec![];
+    let mut need = Need::default();
     let mut new = vec![];
-    match merge_dir(base, head, main, have, "", &mut need, &mut new) {
+    let mut cx = Cx {
+        have,
+        blobs,
+        need: &mut need,
+        new: &mut new,
+    };
+    match merge_dir(base, head, main, "", &mut cx) {
         Err(path) => Merged::Conflict(path),
-        Ok(_) if !need.is_empty() => {
-            need.sort_unstable();
-            need.dedup();
-            Merged::Need(need)
+        Ok(_) if !need.trees.is_empty() || !need.blobs.is_empty() => {
+            for v in [&mut need.trees, &mut need.blobs] {
+                v.sort_unstable();
+                v.dedup();
+            }
+            Merged::Need {
+                trees: need.trees,
+                blobs: need.blobs,
+            }
         }
         Ok(root) => Merged::Done { root, new },
     }
 }
 
-fn merge_dir<S: BuildHasher>(
+#[derive(Default)]
+struct Need {
+    trees: Vec<Id>,
+    blobs: Vec<Id>,
+}
+
+/// What a merge reads and writes as it walks.
+struct Cx<'a, S, B> {
+    have: &'a HashMap<Id, Vec<Entry>, S>,
+    blobs: &'a HashMap<Id, Vec<u8>, B>,
+    need: &'a mut Need,
+    new: &'a mut Vec<Object>,
+}
+
+/// A regular file's mode (not a symlink, submodule or directory).
+fn regular(mode: &str) -> bool {
+    mode == "100644" || mode == "100755"
+}
+
+/// Both sides changed a regular file: merge its lines. `Ok(None)` when its
+/// contents still have to be fetched.
+fn merge_file<S: BuildHasher, B: BuildHasher>(
+    b: &Entry,
+    h: &Entry,
+    m: &Entry,
+    here: &str,
+    cx: &mut Cx<'_, S, B>,
+) -> Result<Option<Entry>, String> {
+    let mode = if h.mode == b.mode {
+        m.mode.clone()
+    } else if m.mode == b.mode || m.mode == h.mode {
+        h.mode.clone()
+    } else {
+        return Err(format!("{here} (mode)"));
+    };
+    let (Some(xb), Some(xh), Some(xm)) = (
+        cx.blobs.get(&b.id),
+        cx.blobs.get(&h.id),
+        cx.blobs.get(&m.id),
+    ) else {
+        cx.need.blobs.extend(
+            [b.id, h.id, m.id]
+                .into_iter()
+                .filter(|id| !cx.blobs.contains_key(id)),
+        );
+        return Ok(None);
+    };
+    let data = lines::merge(xb, xh, xm).map_err(|why| match why {
+        lines::Refused::Conflict => here.to_string(),
+        lines::Refused::NotText => format!("{here} (binary or large)"),
+    })?;
+    let blob = Object {
+        kind: Kind::Blob,
+        data,
+    };
+    let id = blob.id();
+    cx.new.push(blob);
+    Ok(Some(Entry {
+        mode,
+        name: m.name.clone(),
+        id,
+    }))
+}
+
+fn merge_dir<S: BuildHasher, B: BuildHasher>(
     base: Id,
     head: Id,
     main: Id,
-    have: &HashMap<Id, Vec<Entry>, S>,
     path: &str,
-    need: &mut Vec<Id>,
-    new: &mut Vec<Object>,
+    cx: &mut Cx<'_, S, B>,
 ) -> Result<Id, String> {
+    let have = cx.have;
     if head == base || head == main {
         return Ok(main);
     }
@@ -136,7 +215,7 @@ fn merge_dir<S: BuildHasher>(
     let (Some(in_base), Some(in_head), Some(in_main)) =
         (have.get(&base), have.get(&head), have.get(&main))
     else {
-        need.extend(
+        cx.need.trees.extend(
             [base, head, main]
                 .into_iter()
                 .filter(|id| !have.contains_key(id)),
@@ -172,8 +251,17 @@ fn merge_dir<S: BuildHasher>(
         } else {
             match (&eb, &eh, &em) {
                 (Some(xb), Some(xh), Some(xm)) if xb.is_dir() && xh.is_dir() && xm.is_dir() => {
-                    let id = merge_dir(xb.id, xh.id, xm.id, have, &format!("{here}/"), need, new)?;
+                    let id = merge_dir(xb.id, xh.id, xm.id, &format!("{here}/"), cx)?;
                     Some(Entry { id, ..xm.clone() })
+                }
+                (Some(xb), Some(xh), Some(xm))
+                    if regular(&xb.mode) && regular(&xh.mode) && regular(&xm.mode) =>
+                {
+                    match merge_file(xb, xh, xm, &here, cx)? {
+                        Some(e) => Some(e),
+                        // Its contents come next round; keep main's for now.
+                        None => Some(xm.clone()),
+                    }
                 }
                 // Both added the same new directory: merge it from empty.
                 (None, Some(xh), Some(xm)) if xh.is_dir() && xm.is_dir() => {
@@ -187,7 +275,7 @@ fn merge_dir<S: BuildHasher>(
     let tree = write_tree(&out);
     let id = tree.id();
     if id != main && id != head {
-        new.push(tree);
+        cx.new.push(tree);
     }
     Ok(id)
 }
@@ -224,6 +312,16 @@ mod tests {
     }
 
     struct Store(HashMap<Id, Vec<Entry>>);
+
+    static NONE: std::sync::LazyLock<HashMap<Id, Vec<u8>>> = std::sync::LazyLock::new(HashMap::new);
+
+    /// File contents by blob ID, as a fetch would give them.
+    fn contents(texts: &[&str]) -> HashMap<Id, Vec<u8>> {
+        texts
+            .iter()
+            .map(|t| (blob(t), t.as_bytes().to_vec()))
+            .collect()
+    }
 
     impl Store {
         fn new() -> Self {
@@ -317,7 +415,7 @@ mod tests {
         let main = s.tree(&[file("a", "1"), file("b", "2"), file("c", "new")]);
         let want = write_tree(&[file("a", "2"), file("b", "2"), file("c", "new")]);
         assert_eq!(
-            merge(base.id(), head.id(), main.id(), &s.0),
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
             Merged::Done {
                 root: want.id(),
                 new: vec![want]
@@ -335,7 +433,7 @@ mod tests {
         let main = s.tree(&[file("a", "1"), file("c", "2")]);
         let want = write_tree(&[file("c", "2")]);
         assert_eq!(
-            merge(base.id(), head.id(), main.id(), &s.0),
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
             Merged::Done {
                 root: want.id(),
                 new: vec![want]
@@ -352,8 +450,25 @@ mod tests {
         let base = s.tree(&[dir("src", &sub_b)]);
         let head = s.tree(&[dir("src", &sub_h)]);
         let main = s.tree(&[dir("src", &sub_m)]);
+        // Both changed one file: its three versions are fetched first.
+        let mut want = vec![blob("1"), blob("2"), blob("3")];
+        want.sort_unstable();
         assert_eq!(
-            merge(base.id(), head.id(), main.id(), &s.0),
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
+            Merged::Need {
+                trees: vec![],
+                blobs: want
+            }
+        );
+        // Then the line merge decides: the one line changed both ways.
+        assert_eq!(
+            merge(
+                base.id(),
+                head.id(),
+                main.id(),
+                &s.0,
+                &contents(&["1", "2", "3"])
+            ),
             Merged::Conflict("src/f.rs".into())
         );
         // A file on one side, a directory on the other.
@@ -361,19 +476,54 @@ mod tests {
         let head = s.tree(&[file("x", "2")]);
         let main = s.tree(&[dir("x", &sub_m)]);
         assert_eq!(
-            merge(base.id(), head.id(), main.id(), &s.0),
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
             Merged::Conflict("x".into())
         );
-        // A mode change against a content change.
-        let base = s.tree(&[file("run", "1")]);
-        let head = s.tree(&[Entry {
-            mode: "100755".into(),
-            ..file("run", "1")
-        }]);
-        let main = s.tree(&[file("run", "2")]);
+        // A symlink both sides changed isn't merged by lines.
+        let link = |t: &str| Entry {
+            mode: "120000".into(),
+            ..file("ln", t)
+        };
+        let base = s.tree(&[link("1")]);
+        let head = s.tree(&[link("2")]);
+        let main = s.tree(&[link("3")]);
         assert_eq!(
-            merge(base.id(), head.id(), main.id(), &s.0),
-            Merged::Conflict("run".into())
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
+            Merged::Conflict("ln".into())
+        );
+    }
+
+    #[test]
+    fn merges_lines_of_a_file_both_sides_changed() {
+        let mut s = Store::new();
+        let (b, h, m) = ("a\nb\nc\nd\n", "A\nb\nc\nd\n", "a\nb\nc\nD\n");
+        let base = s.tree(&[file("f", b), file("g", "1")]);
+        // Head also makes f executable; main also changes g.
+        let head = s.tree(&[
+            Entry {
+                mode: "100755".into(),
+                ..file("f", h)
+            },
+            file("g", "1"),
+        ]);
+        let main = s.tree(&[file("f", m), file("g", "2")]);
+        let merged = Object {
+            kind: Kind::Blob,
+            data: b"A\nb\nc\nD\n".to_vec(),
+        };
+        let want = write_tree(&[
+            Entry {
+                mode: "100755".into(),
+                ..file("f", "A\nb\nc\nD\n")
+            },
+            file("g", "2"),
+        ]);
+        assert_eq!(
+            merge(base.id(), head.id(), main.id(), &s.0, &contents(&[b, h, m])),
+            Merged::Done {
+                root: want.id(),
+                new: vec![merged, want]
+            }
         );
     }
 
@@ -395,12 +545,15 @@ mod tests {
         let mut want_need = vec![sub_h.id(), sub_m.id()];
         want_need.sort_unstable();
         assert_eq!(
-            merge(base.id(), head.id(), main.id(), &s.0),
-            Merged::Need(want_need)
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
+            Merged::Need {
+                trees: want_need,
+                blobs: vec![]
+            }
         );
         s.0.insert(sub_h.id(), parse_tree(&sub_h.data).unwrap());
         s.0.insert(sub_m.id(), parse_tree(&sub_m.data).unwrap());
-        let Merged::Done { root, new } = merge(base.id(), head.id(), main.id(), &s.0) else {
+        let Merged::Done { root, new } = merge(base.id(), head.id(), main.id(), &s.0, &NONE) else {
             panic!("done")
         };
         let merged_src = write_tree(&[file("a", "2"), file("b", "2")]);
@@ -418,21 +571,21 @@ mod tests {
         let s = Store::new();
         let (b, h) = (blob("b"), blob("h"));
         assert_eq!(
-            merge(b, h, b, &s.0),
+            merge(b, h, b, &s.0, &NONE),
             Merged::Done {
                 root: h,
                 new: vec![]
             }
         );
         assert_eq!(
-            merge(b, b, h, &s.0),
+            merge(b, b, h, &s.0, &NONE),
             Merged::Done {
                 root: h,
                 new: vec![]
             }
         );
         assert_eq!(
-            merge(b, h, h, &s.0),
+            merge(b, h, h, &s.0, &NONE),
             Merged::Done {
                 root: h,
                 new: vec![]
@@ -483,7 +636,7 @@ mod against_git {
     }
 
     /// Every tree in the repository, as `merge` takes them.
-    fn all_trees(dir: &Path) -> HashMap<Id, Vec<Entry>> {
+    fn all_trees(dir: &Path) -> (HashMap<Id, Vec<Entry>>, HashMap<Id, Vec<u8>>) {
         let (_, list) = git(
             dir,
             &[
@@ -493,19 +646,24 @@ mod against_git {
             ],
         );
         let mut have = HashMap::new();
+        let mut blobs = HashMap::new();
         for line in list.lines() {
             let (id, kind) = line.split_once(' ').unwrap();
-            if kind == "tree" {
+            if kind == "tree" || kind == "blob" {
                 let raw = Command::new("git")
-                    .args(["cat-file", "tree", id])
+                    .args(["cat-file", kind, id])
                     .current_dir(dir)
                     .output()
                     .unwrap()
                     .stdout;
-                have.insert(parse_id(id).unwrap(), parse_tree(&raw).unwrap());
+                if kind == "tree" {
+                    have.insert(parse_id(id).unwrap(), parse_tree(&raw).unwrap());
+                } else {
+                    blobs.insert(parse_id(id).unwrap(), raw);
+                }
             }
         }
-        have
+        (have, blobs)
     }
 
     #[test]
@@ -540,9 +698,9 @@ mod against_git {
         let main = commit(&tmp, "main moved");
         let (ok, want) = git(&tmp, &["merge-tree", "--write-tree", "main", "topic"]);
         assert!(ok, "git merge-tree");
-        let have = all_trees(&tmp);
+        let (have, blobs) = all_trees(&tmp);
         let id = |s: &str| parse_id(s).unwrap();
-        match merge(id(&base), id(&head), id(&main), &have) {
+        match merge(id(&base), id(&head), id(&main), &have, &blobs) {
             Merged::Done { root, .. } => assert_eq!(hex(&root), want.lines().next().unwrap()),
             other => panic!("{other:?}"),
         }
@@ -552,11 +710,29 @@ mod against_git {
         let head2 = commit(&tmp, "topic touches b");
         let (ok, _) = git(&tmp, &["merge-tree", "--write-tree", "main", "topic"]);
         assert!(!ok, "git sees the conflict");
-        let have = all_trees(&tmp);
+        let (have, blobs) = all_trees(&tmp);
         assert_eq!(
-            merge(id(&base), id(&head2), id(&main), &have),
+            merge(id(&base), id(&head2), id(&main), &have, &blobs),
             Merged::Conflict("forge/merger/src/b.rs".into())
         );
+        // Both sides change different lines of one file: git merges it
+        // cleanly, and so do we, to the same tree.
+        git(&tmp, &["checkout", "-q", "main"]);
+        write(&tmp, "docs/list.md", "one\ntwo\nthree\nfour\nfive\n");
+        let base3 = commit(&tmp, "list");
+        git(&tmp, &["checkout", "-q", "-b", "topic3"]);
+        write(&tmp, "docs/list.md", "ONE\ntwo\nthree\nfour\nfive\n");
+        let head3 = commit(&tmp, "topic3");
+        git(&tmp, &["checkout", "-q", "main"]);
+        write(&tmp, "docs/list.md", "one\ntwo\nthree\nfour\nfive\nsix\n");
+        let main3 = commit(&tmp, "main adds");
+        let (ok, want) = git(&tmp, &["merge-tree", "--write-tree", "main", "topic3"]);
+        assert!(ok, "git merges the lines");
+        let (have, blobs) = all_trees(&tmp);
+        match merge(id(&base3), id(&head3), id(&main3), &have, &blobs) {
+            Merged::Done { root, .. } => assert_eq!(hex(&root), want.lines().next().unwrap()),
+            other => panic!("{other:?}"),
+        }
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

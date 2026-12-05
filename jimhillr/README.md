@@ -3,11 +3,16 @@
 [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/monorepo.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
 
 A Cargo workspace for code about the repository itself rather than any one
-project. Today that is [workflow_tests](workflow_tests/README.md), which
-checks the GitHub Actions workflows in `.github/workflows/`. How to build
+project: [model](model/README.md), the dev plane's shared types, and
+[workflow_tests](workflow_tests/README.md), which checks the GitHub
+Actions workflows in `.github/workflows/`. How to build
 and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projects
+
+### model
+
+The dev plane's shared vocabulary (planes, kinds, domains, review domains, projects, decisions) as Rust types, and the generated [concepts page](docs/concepts.md). See [model/README.md](model/README.md).
 
 ### workflow_tests
 

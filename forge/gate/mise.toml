@@ -1,0 +1,31 @@
+# forge/gate: cloudflare-worker project, LOCAL ONLY in phase 0 (README.md).
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+[tasks.dev]
+description = "Run the gate under wrangler dev with a local D1, against the sandbox only"
+run = '''
+set -eu
+: "${GITLAB_FORGE_SANDBOX_TOKEN:?set GITLAB_FORGE_SANDBOX_TOKEN (the sandbox Developer token)}"
+umask 077
+# .dev.vars is git-ignored; the token goes in by file, never on a command line.
+{
+  printf 'GITLAB_TOKEN=%s\n' "$GITLAB_FORGE_SANDBOX_TOKEN"
+  printf 'GATE_WEBHOOK_SECRET=%s\n' "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+} > .dev.vars
+wrangler d1 migrations apply jimhillr-gate --local
+exec wrangler dev --local --test-scheduled --port 8787
+'''
+
+[tasks.deploy]
+description = "Refuses: the gate is local only until forge phase 2 (Jim's approval, decision 0010)"
+run = "echo 'forge/gate is local only in phase 0; deploying needs forge phase 2 and Jim approval' >&2; exit 1"

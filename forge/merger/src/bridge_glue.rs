@@ -193,7 +193,7 @@ pub async fn run(env: &Env, minute: u64) -> Result<()> {
         };
         // Nobody approved it: nothing to land or close, and no GitLab calls.
         if seen.approvals.is_empty() {
-            console_log!("bridge #{number}: wait (no human approval on the head)");
+            console_log!("bridge #{number}: wait (no counted approval on the head)");
             continue;
         }
         let (mrs, head, carries) = gitlab_view(&mut gl, branch, &seen).await?;

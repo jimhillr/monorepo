@@ -30,10 +30,19 @@ c next-task --json
 # session: git uses chores creds for github.com and gitlab.com, and the
 # github and gitlab remotes exist. Then push a branch to both forges.
 c creds setup
+c creds login --label antigravity   # browser-approved 24h/5d session (when no JIMHILLR_AGENT_KEY)
 c creds push                  # current branch to github and gitlab (ci.skip there), never main
+c creds delete <branch>       # that branch on both forges (GitHub via the API), never main
 c creds pr --title "<title>" --body-file /tmp/pr-body.md   # draft GitHub PR, so Actions runs CI
 c creds token github.com      # a token on stdout, for API calls only
 c creds stop github.com --reason "429 on POST /pulls"   # after any rate limit
+
+# The gate job (two-forge plan, phase 3): squash a change onto main with
+# exactly the fields of the coordinator's lease, so every runner makes the
+# same SHA, then fast-forward each forge's main to it. Runs only as the
+# gate, in the gate environment; prints the report as JSON.
+c land --lease lease.json --dry-run     # make the commit, push nothing
+c land --lease lease.json               # push to the lease's forges (github, gitlab)
 
 # Before opening a GitLab MR: today's (UTC) agent MRs against the budget in
 # standards/reviewers.toml. Exit 1 at the limit; --lift takes a link to
@@ -42,7 +51,8 @@ c mr-budget
 
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an
-# attention tag is unknown, or a summary is over its word limit).
+# attention tag is unknown, a summary is over its word limit, or the branch
+# adds or edits a plan or decision and --cost doesn't name Now, 5x and 100x).
 c pr-body --login jimhillr-agt --requested-by Jim --thread-url <url> \
   --what "At most 50 words." --why "At most 50 words." \
   --cost "Under 25 words (default None.)" --risk "Under 25 words (default None.)" \
@@ -104,6 +114,31 @@ c threat-check --projects cookbook,pane
 c sweep --live live.json --claims claims.tsv --json report.json
 ```
 
+```bash
+# Merge requests on any forge (GitHub pull requests too), under the write
+# budgets in standards/reviewers.toml ([budgets]: writes an hour and new MRs
+# a day per account), with a full stop on any rate-limit answer. --repo is
+# `gitlab`, `github`, <host>/<owner>/<name> or a clone URL; repeat it to act
+# on both forges. Without --repo it uses the `origin` remote.
+c forge mr create --repo gitlab --repo github --title "forge: ..." \
+  --body-file body.md            # draft, Jim assigned; --ready, --label, --reviewer
+c forge mr update 60 --repo gitlab --ready      # or --draft, --title, --body-file,
+                                                # --add-label, --remove-label, --close
+c forge mr comment 60 --repo gitlab --body-file note.md
+c forge mr status --repo gitlab  # the current branch's MR; exit 1 unless checks passed
+c forge budget --repo gitlab     # writes left this hour, MRs left today
+```
+
+`create` opens nothing when the branch already has an open MR; it prints
+that one. Tokens come from `chores creds token <host>` when it exists, else
+`GITLAB_MONOREPO_TOKEN` (gitlab.com) or `GH_TOKEN`/`GITHUB_TOKEN`
+(github.com). The token goes to `curl` in a config on stdin, never in argv,
+a file or a URL. The budget ledger is `~/.local/state/jimhillr/forge-budget.json`
+(`JIMHILLR_FORGE_STATE` overrides it); a rate-limit answer stops writes to
+that host until it resets (an hour if it doesn't say) and runs
+`chores creds stop <host>` so the broker stops every session too. There is no
+merge command: the gate is main's only writer (forge decision 0001).
+
 `new-human-task` starts the runbook from
 `standards/docs/runbooks/TEMPLATE.md` (title and status filled in) unless
 `--runbook` names one that exists; the agent still writes its sections.
@@ -120,6 +155,7 @@ c sweep --live live.json --claims claims.tsv --json report.json
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
+| `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
 
 ## Adding a command
 

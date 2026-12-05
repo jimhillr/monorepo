@@ -49,7 +49,7 @@ every = "30d"
 id = "github-main-ruleset"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default"
-expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked."
+expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked. Its only bypass is Deploy keys (for the gitlab-mirror key), and only while the GitLab push mirror runs."
 why = "Without it anyone, agents included, can push straight to main."
 every = "90d"
 
@@ -108,6 +108,14 @@ where = "jimhillr/monorepo > Settings > Secrets and variables > Actions"
 expect = "The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repo secrets exist, and no copy of the keystore is in the repo or anywhere public."
 why = "nightly-downloads.yml signs controlled_chaos's Android APK with them; a lost key means testers must reinstall, a leaked one lets anyone sign over our app."
 every = "180d"
+
+[[setting]]
+id = "gitlab-github-deploy-mirror"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/monorepo > Settings > Repository > Mirroring repositories, and jimhillr/monorepo > Settings > Deploy keys"
+expect = "While GitLab is the primary forge, one push mirror of protected branches to ssh://git@github.com/jimhillr/monorepo.git shows a recent successful update, and GitHub has exactly one deploy key, gitlab-mirror, with write access. Once GitHub is the primary again or the deploy service is live, both are gone (standards/docs/runbooks/gitlab-to-github-deploy-mirror.md)."
+why = "The mirror is how GitLab merges reach GitHub main, where push-main.yml deploys them; a stale key with write access to main must not outlive it."
+every = "90d"
 
 # Cloudflare.
 
@@ -189,8 +197,16 @@ every = "90d"
 id = "auth0-infra-apps"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > Machine to Machine, and APIs > Auth0 Management API > Machine to Machine Applications"
-expect = "infra-read has only read:clients and infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants and update:client_grants."
+expect = "infra-read has only read:clients, read:resource_servers, read:roles and read:actions; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions and update:actions."
 why = "A wider grant would let a PR plan or a non-credential apply change sign-in settings or mint secrets past Jim's approval (decision 0010)."
+every = "90d"
+
+[[setting]]
+id = "auth0-cookbook-managers"
+vendor = "Auth0"
+where = "manage.auth0.com > User Management > Roles > cookbook-manager > Users, and > Security > Multi-factor Auth"
+expect = "Only Jim and his wife hold the cookbook-manager role, an MFA factor on the Free plan (One-time Password or WebAuthn) is enabled on the tenant, and the require-mfa-for-managers Post-Login Action is active (standards/docs/runbooks/assign-cookbook-manager-role.md)."
+why = "Who holds a manager role names people and never enters git (decision 0018, item 6), so only this periodic check confirms nobody else has manage:cookbook or lost MFA."
 every = "90d"
 
 # RapidAPI.
@@ -364,6 +380,14 @@ why = "It lives outside GitHub, on your machine, so only a reminder rotates it."
 every = "365d"
 
 [[setting]]
+id = "rotate-forge-gate-read-token"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/forge-sandbox > Settings > Access tokens, and Settings > CI/CD > Variables"
+expect = "forge-gate-read is a Reporter token with only read_api, it expires within 365 days, and GATE_READ_TOKEN is its masked value (forge/docs/issues/human/forge-ci-gate-job.md)."
+why = "The jimhillr-gate job reads approvals with it. A wider scope or role would let any CI job write to the project."
+every = "365d"
+
+[[setting]]
 id = "rotate-forge-merge-token"
 vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
@@ -377,4 +401,12 @@ vendor = "GitHub"
 where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gate > Private keys, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
 expect = "The jimhillr-gate App has exactly one private key, made within the last 365 days, the Worker secret GITHUB_GATE_APP_KEY holds it, and the App has only Contents write, Pull requests write, Commit statuses write, Checks read and Metadata read."
 why = "The forge merger reads GitHub pull requests and checks with it, comments on and closes the ones that landed, and mints the one-hour token the gate job pushes main with, so a leaked key could write main."
+every = "365d"
+
+[[setting]]
+id = "rotate-gitlab-gate-push-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
+expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
+why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
 every = "365d"
