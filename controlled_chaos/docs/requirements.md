@@ -47,7 +47,8 @@ plays the smoke script against the released build (eval engine phase 2).
 - Accept: every card in the hand and the Draw card / End turn button can be
   tapped or clicked, with touch targets at least 48 px; Space draws and
   ends the turn and 1 to 8 pick a card; the screen always says what to do
-  next, whose turn it is and why the game ended.
+  next, whose turn it is, how the last battle went (both cards and who
+  won, until the next draw) and why the game ended.
 
 ## CHAOS-004: Everything on screen is easy to read, in any colour setting
 
