@@ -13,7 +13,7 @@ name: Push Main CI/CD
   # back, give one project and the ref (commit SHA or tag) to redeploy.
   # Only commits on main go live (AGENTS.md): a ref that isn't on main is
   # refused unless break_glass is set with a reason and the PR whose head
-  # it is, approved by a human (the `guard` job, `chores deploy-ref`;
+  # it is, approved by Jim (the `guard` job, `chores deploy-ref`;
   # reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md).
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ name: Push Main CI/CD
         type: string
         default: ''
       pr:
-        description: Break-glass only. Number of the PR whose head commit is the ref, approved by a human.
+        description: Break-glass only. Number of the PR whose head commit is the ref, approved by Jim (jimhillr).
         type: string
         default: ''
 

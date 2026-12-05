@@ -2,7 +2,7 @@
 
 Part of the [break-glass disaster recovery plan](../plans/2026-12-break-glass-dr.md), procedure 3.
 
-- **Who:** Jim decides; an agent may start the run once Jim has approved the PR's head commit. Nobody else.
+- **Who:** Jim only (Jim, 2026-12-05: "Only me"). An agent may start the run once Jim has approved the PR's head commit; nobody else's approval counts, and the guard checks it is his.
 - **When:** only when a fix must go live and can't land on main first. Today that means the gate or merger is broken or stopped and the fix is to the merger itself ([procedures 1 and 2](../plans/2026-12-break-glass-dr.md#procedures)). Never to skip review, a red check or a slow queue.
 - **Cost:** $0. One Push Main CI/CD run (GitHub Actions free minutes).
 - **Permissions:** `actions: write` on `jimhillr/monorepo` to start the run; Jim's GitHub account to approve the PR. Secrets: none new; the run uses the deploy secrets it already has.
@@ -22,7 +22,7 @@ Precedents: [#1095](https://github.com/jimhillr/monorepo/pull/1095) ([run 466846
    - `pr`: the PR number.
 
    Through the API: `gh api -X POST repos/jimhillr/monorepo/actions/workflows/push-main.yml/dispatches -f ref=main -f 'inputs[project]=forge/merger' -f 'inputs[ref]=<sha>' -F 'inputs[break_glass]=true' -f 'inputs[reason]=<why>' -f 'inputs[pr]=<n>'`.
-5. **The guard job** (`chores deploy-ref`) refuses the run unless the run is on main, the commit is the PR's head and a human collaborator approved that head. With no `break_glass`, any commit not on main is refused. Its job summary is the record: commit, PR, reason and who started it, and a `BREAK-GLASS` warning on the run.
+5. **The guard job** (`chores deploy-ref`) refuses the run unless the run is on main, the commit is the PR's head and Jim (`jimhillr`) approved that head. With no `break_glass`, any commit not on main is refused. Its job summary is the record: commit, PR, reason and who started it, and a `BREAK-GLASS` warning on the run.
 6. **Verify:** the deploy job's "Check live version.json" step names the commit; for the merger, `GET /v1/coordinator` shows the expected state.
 7. **Record it:** add the run link, commit and time to the incident timeline.
 

@@ -10,8 +10,9 @@
 //! The guard allows a ref whose commit is on main (a rollback to an older
 //! main commit included). Anything else is refused unless the run says it
 //! is break-glass, gives a reason and names the PR whose head is exactly
-//! that commit, and a human collaborator has approved that head (the same
-//! test as the `human-review` check, `gate::humans`). A run started from a
+//! that commit, and Jim ([`BREAK_GLASS_APPROVER`]) has approved that head
+//! (Jim, 2026-12-05: "Only me"; counted like the `human-review` check,
+//! `gate::humans`, but only his reviews count). A run started from a
 //! branch other than main is always refused: its workflow file is the
 //! branch's own, so its checks can't be trusted.
 //!
@@ -27,6 +28,10 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::gate::{self, Humans, Review};
+
+/// The only GitHub login whose approval allows a break-glass deploy (Jim,
+/// 2026-12-05, asked whether any human collaborator would do: "Only me").
+pub const BREAK_GLASS_APPROVER: &str = "jimhillr";
 
 /// The fewest words a break-glass reason may have, so it says something.
 const MIN_REASON_WORDS: usize = 4;
@@ -164,9 +169,9 @@ pub fn decide(input: &Input<'_>) -> Verdict {
             short(&pr.head.sha),
             short(input.sha)
         )),
-        Some(pr) if gate::humans(input.reviews, input.sha) != Humans::Approved => {
+        Some(pr) if !approved_by_jim(input.reviews, input.sha) => {
             problems.push(format!(
-                "no human collaborator has approved PR #{} at {}",
+                "{BREAK_GLASS_APPROVER} has not approved PR #{} at {}; only his approval allows break-glass",
                 pr.number,
                 short(input.sha)
             ));
@@ -185,6 +190,21 @@ pub fn decide(input: &Input<'_>) -> Verdict {
     } else {
         verdict(Kind::Refused, problems)
     }
+}
+
+/// Whether Jim's last word on the PR approves `sha`: his reviews only, read
+/// the way the `human-review` check reads a human's.
+fn approved_by_jim(reviews: &[Review], sha: &str) -> bool {
+    let his: Vec<Review> = reviews
+        .iter()
+        .filter(|r| {
+            r.user
+                .as_ref()
+                .is_some_and(|u| u.login.eq_ignore_ascii_case(BREAK_GLASS_APPROVER))
+        })
+        .cloned()
+        .collect();
+    gate::humans(&his, sha) == Humans::Approved
 }
 
 fn short(sha: &str) -> &str {
@@ -387,6 +407,25 @@ mod tests {
         assert_eq!(decide(&input(Some(&pr), &reviewer)).kind, Kind::Refused);
         let old = [review("jimhillr", "APPROVED", "0000000000")];
         assert_eq!(decide(&input(Some(&pr), &old)).kind, Kind::Refused);
+    }
+
+    #[test]
+    fn only_jim_can_approve_break_glass() {
+        let pr = pull(SHA);
+        let other = [review("another-human", "APPROVED", SHA)];
+        let v = decide(&input(Some(&pr), &other));
+        assert_eq!(v.kind, Kind::Refused);
+        assert!(v.reasons[0].contains("only his approval"));
+        let both = [
+            review("another-human", "APPROVED", SHA),
+            review("jimhillr", "APPROVED", SHA),
+        ];
+        assert_eq!(decide(&input(Some(&pr), &both)).kind, Kind::BreakGlass);
+        let withdrawn = [
+            review("jimhillr", "APPROVED", SHA),
+            review("jimhillr", "DISMISSED", SHA),
+        ];
+        assert_eq!(decide(&input(Some(&pr), &withdrawn)).kind, Kind::Refused);
     }
 
     #[test]

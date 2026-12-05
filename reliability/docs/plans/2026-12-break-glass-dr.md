@@ -13,7 +13,7 @@ Data restores (D1, R2, backups) are the [backups](../../../backups/README.md) pr
 
 ## Rules for every break-glass
 
-1. **Jim decides.** An agent may carry out the steps, never start one on its own say. A break-glass deploy needs Jim's approval on the exact commit.
+1. **Jim decides, and only Jim** (Jim, 2026-12-05: "Only me"). An agent may carry out the steps, never start one on its own say. A break-glass deploy needs Jim's own approval on the exact commit; no other person's counts.
 2. **Inside an incident.** Each use is part of an incident record ([operate decision 0001](../../../operate/docs/decisions/0001-incident-process.md)), with the run link and SHAs in the timeline.
 3. **Smallest step.** Prefer, in order: wait for a self-clearing stop, roll back to a version from main, adopt, fix forward from a PR, rewind main.
 4. **Enforced, not trusted.** Where a tool can check the rule, it does: Push Main CI/CD refuses a commit not on main unless the run is an approved break-glass (`chores deploy-ref`, this PR).
@@ -25,7 +25,7 @@ Data restores (D1, R2, backups) are the [backups](../../../backups/README.md) pr
 | --- | --- | --- | --- | --- |
 | 1 | The gate is stopped (a main it never landed) and can't clear itself | [break-glass-gate-stopped](../runbooks/break-glass-gate-stopped.md) | Jim chooses, commander acts | Live, 2026-12-05 (#1131); not drilled |
 | 2 | The gate or merger is broken, and its fix can't land | [break-glass-gate-fix-cannot-land](../runbooks/break-glass-gate-fix-cannot-land.md) | Jim approves, commander acts | Live, 2026-12-01 (#1095); not drilled |
-| 3 | A deploy must go out from a commit not yet on main | [break-glass-deploy-unlanded-commit](../runbooks/break-glass-deploy-unlanded-commit.md) | Jim approves, agent runs | Twice live, before the guard; not drilled |
+| 3 | A deploy must go out from a commit not yet on main | [break-glass-deploy-unlanded-commit](../runbooks/break-glass-deploy-unlanded-commit.md) | Jim only approves, agent runs | Twice live, before the guard; not drilled |
 | 4 | Main must be rewound, or a forge's main repaired by hand | [break-glass-repair-main](../runbooks/break-glass-repair-main.md) | Jim only | Never |
 | 5 | One forge is down | [break-glass-one-forge-down](../runbooks/break-glass-one-forge-down.md) | Commander | [Drill 0001](../drills/0001-gitlab-outage.md) designed, not run |
 
@@ -46,7 +46,7 @@ flowchart TD
 
 ## What this PR closes, and what stays open
 
-- **Closed:** Push Main CI/CD deployed any `ref` (the #1095 and #1131 gap). It now has a `guard` job: a hand-run deploy of a commit not on main is refused unless `break_glass` is set with a reason and a PR whose head is that commit and a human collaborator approved it. A run from a branch other than main is refused. The job summary is the record.
+- **Closed:** Push Main CI/CD deployed any `ref` (the #1095 and #1131 gap). It now has a `guard` job: a hand-run deploy of a commit not on main is refused unless `break_glass` is set with a reason and a PR whose head is that commit, approved by Jim (`jimhillr`). A run from a branch other than main is refused. The job summary is the record.
 - **Open:** a run from another branch uses that branch's workflow file and could leave the guard out; the fix is the deploy secrets as `production` environment secrets with a main-only branch policy ([deploy-production-env-main-only](../../../deploy/issues/deploy-production-env-main-only.md)). The daily check that every live `/version.json` names a commit on main stays in [deploy-only-main-shas](../../../deploy/issues/deploy-only-main-shas.md). A standing way to clear a stop without a deploy, which would retire procedure 1's deploy step, is [forge-gate-clear-stop](../../../forge/docs/issues/forge-gate-clear-stop.md).
 
 ## Drills
@@ -70,4 +70,5 @@ Each procedure is walked once in a sandbox before this plan is called done, in t
 ## Questions for Jim
 
 1. Accept this plan and the five procedures? (Drills follow as issues.)
-2. Is "a human collaborator approved the head" the right bar for break-glass deploys, or Jim only by login?
+
+Answered: only Jim may approve a break-glass (Jim, 2026-12-05 19:36 UTC: "Only me"), so the guard counts only `jimhillr`'s approval.
