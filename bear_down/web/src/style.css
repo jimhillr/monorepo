@@ -315,6 +315,24 @@ main {
   min-height: var(--ds-target-min);
   padding: var(--ds-space-1) 0;
 }
+/* inline-flex drops the summary's own marker, so draw a chevron that turns
+   when the explanation is open, and it still reads as something to tap. */
+.why-disclosure summary::-webkit-details-marker { display: none; }
+.why-disclosure summary::before {
+  border-bottom: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  content: "";
+  display: inline-block;
+  height: 0.45em;
+  margin-right: var(--ds-space-1);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  width: 0.45em;
+}
+.why-disclosure[open] summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .why-disclosure summary::before { transition: none; }
+}
 .why-disclosure summary:hover { color: var(--ds-color-text); }
 .why {
   color: var(--ds-color-text-muted);
