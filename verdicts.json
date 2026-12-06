@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T18:18:01.910208820Z",
+  "generated_at": "2026-12-06T18:32:57.391191994Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
@@ -115,7 +115,6 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "every-game-offers-disagree has no cd results yet",
             "fans-are-voting has no observe results yet"
           ]
         },
