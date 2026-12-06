@@ -47,6 +47,10 @@ with every explanation written for that team.
 - The page takes on your team's colours: the scoreboard at the top and the
   buttons and highlights change to match. They are adjusted where needed so
   text stays easy to read in light, dark and accessible mode.
+- The heading at the top and the tab title change to your team's fan
+  rallying cry, such as "Who Dey" for the Bengals or "Go Pack Go" for the
+  Packers. The Bears keep "Bear Down". If you think your team's should be
+  different, tell us (see "Getting help").
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
 - **Past weeks** is on the Bears' guide only for now; vote buttons are on every team's.

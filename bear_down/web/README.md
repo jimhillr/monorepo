@@ -19,6 +19,7 @@ bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so 
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
 - `src/feedback.rs`: the A/B arm, exposure events and votes.
 - `src/teams.rs`: team names and colours.
+- `src/cries.rs`: each team's rallying cry, the heading and tab title for that team ([sources](../docs/team-cries.md)).
 - `tests/`: Playwright tests for the A/B arms, votes, past weeks, teams, playoffs, page head and accessibility.
 
 It is deployed by [bear_down/cloudflare](../cloudflare/README.md).
