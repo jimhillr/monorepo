@@ -18,7 +18,8 @@ name: mise projects
         description: >-
           Pass --changed-only to affected.sh: a change to the root mise.toml,
           standards/scripts/ or the CI workflows checks only the projects that
-          test or use those files, not every project. Used by pull requests.
+          test or use those files, not every project. Used by pull requests
+          and pushes to main; the nightly runs check every project.
         type: boolean
         default: false
       deploy:

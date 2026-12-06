@@ -45,6 +45,22 @@ By trigger: `pull_request` 15,400 billed minutes, `push` 10,200, `schedule`
 re-runs only 25. Time queued (not billed) was 420 job-hours, a sign that
 fan-out beats GitHub's concurrency limit on busy hours.
 
+## Do we only run CI for projects with diffs?
+
+On pull requests, yes: `affected.sh --changed-only` picks the projects a
+change touches; 195 of 489 PR runs built one project and 428 built five or
+fewer. On `main`, no: a change to the root `mise.toml`, `standards/scripts/`
+or the CI workflows re-ran every project (49 to 61 of them) in 23 of 199
+landings, about 1,300 project jobs and 4,500 billed minutes a week, most of
+Push Main's 7,500. The root `mise.toml` alone did it 12 times. Eleven more
+landings fanned out to 15 to 29 projects through real dependencies
+(`design_system`, `auth_sdk`, a shared task file), which is correct. This
+change makes `main` use `--changed-only` too; nightly CI still checks every
+project. The fixed PR jobs aren't scoped at all: the secret scan, dependency
+audit, workflow audit, security, cost and resource checks run on every push,
+even when no lockfile, workflow or resource changed
+([one PR checks job](../../issues/ci-minutes-pr-checks-one-job.md)).
+
 ## Steps that sit and wait
 
 No job polls for long, but several jobs exist only to react to an event and

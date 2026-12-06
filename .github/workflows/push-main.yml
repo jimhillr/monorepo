@@ -114,6 +114,11 @@ jobs:
     uses: ./.github/workflows/mise-projects.yml
     with:
       base: ${{ github.event_name == 'push' && github.event.before || '' }}
+      # Only the projects the push changed, as on pull requests: a change
+      # to the root mise.toml or standards/scripts/ used to re-run all ~55
+      # projects (23 of 199 landings, 2026-11-29 to 12-05, about 4,500
+      # billed minutes a week). Nightly CI still checks every project.
+      changed_only: true
       deploy: true
       project: ${{ inputs.project || '' }}
       ref: ${{ inputs.ref || '' }}
