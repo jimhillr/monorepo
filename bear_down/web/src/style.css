@@ -474,3 +474,37 @@ footer p { margin: var(--ds-space-1) 0; }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .bears { background-image: none; }
 }
+
+/* "Watch every game" (BEAR-013): the cheapest way to watch at home. */
+.watch {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  margin-top: var(--ds-space-6);
+  padding: var(--ds-space-5);
+}
+.watch h2 { margin: 0 0 var(--ds-space-2); }
+.watch h3 { font-size: var(--ds-text-base); margin: var(--ds-space-4) 0 var(--ds-space-2); }
+.watch .market { font-size: var(--ds-text-sm); margin: var(--ds-space-3) 0; }
+.watch-total { margin: var(--ds-space-3) 0; }
+.watch-total .ds-stat { color: var(--ds-color-accent); margin-right: var(--ds-space-1); }
+.watch-plan, .watch-prices { margin: 0; padding-left: var(--ds-space-5); }
+.watch-plan li, .watch-prices li { margin: var(--ds-space-1) 0; }
+.watch-prices { font-size: var(--ds-text-sm); }
+.watch-games {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.watch-games li {
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--ds-space-2);
+}
+.watch-games .teams { font-size: var(--ds-text-base); }
+.watch-when { color: var(--ds-color-text-muted); font-size: var(--ds-text-xs); }
+.watch .status { font-size: var(--ds-text-sm); }

@@ -182,6 +182,28 @@ little from what the page said that week, for example after an
 improvement to the odds or the explanations. Past weeks have no vote
 buttons and no celebration banner.
 
+## How to find the cheapest way to watch
+
+Under the rooting list, **Watch every game** works out the cheapest way to
+watch your team's remaining regular-season games at home, without an
+antenna.
+
+1. Pick **In market** if your local CBS and FOX stations are your team's
+   (the description beside it says which area that is), or **Out of
+   market** if you live anywhere else in the US. That is all it asks: never
+   your address or location, and the answer stays in your browser.
+2. Read the total, then **Subscribe and cancel**: the day to sign up for
+   each service and the last day to cancel before it renews. A monthly plan
+   runs 30 days from the day you subscribe; NFL Sunday Ticket is paid once
+   for the rest of the season.
+3. **Game by game** shows each game's channel or stream and which of your
+   subscriptions shows it. Week 18's channels are set only after week 17,
+   so its game is counted once they are.
+4. **Prices** lists each price with the date we last checked it and a link
+   to where we found it. Prices are before tax, with ads, and without
+   trials or deals, and they change often, so check before you buy. Bear
+   Down earns nothing from these services.
+
 ## How to change the colours
 
 In the top bar, **Dark** / **Light** switches between the night-stadium
