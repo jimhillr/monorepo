@@ -102,7 +102,7 @@ fn checks_from_another_app_or_commit_do_not_count() {
     });
     checks[2].head_sha = BEFORE.to_string();
     let p = plan(&one_parent(), &mrs(7), Some(&pr), &checks, Some(&stale));
-    assert!(p.verified.is_empty());
+    assert_eq!(p.verified, Vec::<String>::new());
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn no_passing_plan_check_means_full_ci() {
     checks[0] = check("ci / plan", "failure");
     let p = plan(&one_parent(), &mrs(7), Some(&pr), &checks, Some(&stale));
     assert_eq!(p.mode, Mode::Full);
-    assert!(p.verified.is_empty());
+    assert_eq!(p.verified, Vec::<String>::new());
 }
 
 #[test]

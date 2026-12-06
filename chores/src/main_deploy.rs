@@ -132,8 +132,8 @@ pub struct Input<'a> {
 pub fn decide(input: &Input<'_>) -> Plan {
     let full = |reason: String| Plan {
         mode: Mode::Full,
-        pr: input.pr.map(|p| p.html_url.clone()).unwrap_or_default(),
-        head: input.pr.map(|p| p.head.sha.clone()).unwrap_or_default(),
+        pr: input.pr.map_or_default(|p| p.html_url.clone()),
+        head: input.pr.map_or_default(|p| p.head.sha.clone()),
         verified: Vec::new(),
         reasons: vec![reason],
     };
