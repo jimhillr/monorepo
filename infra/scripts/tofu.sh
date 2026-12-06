@@ -106,7 +106,12 @@ cf_mint_ephemeral_token() {
     <<<"header = \"Authorization: Bearer $CLOUDFLARE_INFRA_CREDENTIALS_TOKEN\"") ||
     die "cloudflare: failed to list token permission groups"
   for name in "Account Settings Write" "Access: Apps and Policies Write" "Workers Scripts Write"; do
-    id=$(jq -r --arg n "$name" '[.result[] | select(.name == $n)][0].id // empty' <<<"$groups")
+    # Filter to account scope: Cloudflare returns duplicate names for zone and
+    # account scopes (e.g. "Access: Apps and Policies Write"), and attaching a
+    # zone-scoped group to an account policy causes 403 auth.forbidden (1010).
+    id=$(jq -r --arg n "$name" \
+      '[.result[] | select(.name == $n and ((.scopes // []) | (length == 0) or (index("com.cloudflare.api.account") != null)))][0].id // empty' \
+      <<<"$groups")
     [ -n "$id" ] || die "cloudflare: missing permission group '$name'"
     ids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$ids")
   done

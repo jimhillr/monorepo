@@ -68,7 +68,11 @@ done
 { echo "curl \$*"; echo "  config: \$(cat)"; } >>"$work/curl.log"
 case "\$method \$url" in
   "GET https://cf/accounts/acct/tokens/permission_groups"*)
-    echo '{"success":true,"result":[{"id":"e1","name":"Account Settings Write"},{"id":"aw1","name":"Access: Apps and Policies Write"},{"id":"w1","name":"Workers Scripts Write"}]}' ;;
+    if [ -n "\${STUB_CF_GROUPS:-}" ]; then
+      printf '%s\n' "\$STUB_CF_GROUPS"
+    else
+      echo '{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"acct-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account"]},{"id":"w1","name":"Workers Scripts Write"}]}'
+    fi ;;
   "POST https://cf/accounts/acct/tokens")
     echo '{"success":true,"result":{"id":"eph-1","value":"eph-token-val"}}' ;;
   "DELETE https://cf/accounts/acct/tokens/eph-1")
@@ -209,6 +213,9 @@ base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIA
   bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || fail "cloudflare credentials apply"
 grep -q "CLOUDFLARE_API_TOKEN=eph-token-val" "$work/tofu.log" &&
   ok "cloudflare credentials apply uses the short-lived ephemeral token" || fail "ephemeral token: $(cat "$work/tofu.log")"
+grep -q 'POST.*"permission_groups":\[{"id":"e1"},{"id":"acct-access-write"},{"id":"w1"}\].*tokens' "$work/curl.log" &&
+  ! grep -q "zone-access-write" "$work/curl.log" &&
+  ok "ephemeral Cloudflare token picks account-scoped Access permission group, never zone-scoped" || fail "ephemeral permission scope: $(cat "$work/curl.log")"
 grep -q "PATCH.*workers/scripts/jimhillr-pane/settings" "$work/curl.log" &&
   grep -q '"name":"ACCESS_TEAM","text":"jimhillr"' "$work/curl.log" &&
   grep -q '"name":"ACCESS_AUD","text":"aud-123"' "$work/curl.log" &&
@@ -219,6 +226,11 @@ grep -q "DELETE.*tokens/eph-1" "$work/curl.log" &&
   ok "ephemeral Cloudflare token is deleted on exit" || fail "ephemeral cleanup: $(cat "$work/curl.log")"
 ! grep "^curl " "$work/curl.log" | grep -qE "boot-cf|eph-token-val" &&
   ok "Cloudflare tokens reach curl on stdin, never in argv" || fail "token in curl argv"
+code=0
+base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIALS_TOKEN=boot-cf \
+  STUB_CF_GROUPS='{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"w1","name":"Workers Scripts Write"}]}' \
+  bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || code=$?
+[ "$code" != 0 ] && ok "ephemeral Cloudflare token fails if only zone-scoped Access group exists" || fail "zone-only group accepted"
 
 # Bad input.
 base_env bash "$script" plan "../etc" read "$work/x" >/dev/null 2>&1 && fail "bad stack accepted" || ok "bad stack names are refused"

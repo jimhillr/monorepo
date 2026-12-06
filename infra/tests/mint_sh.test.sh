@@ -49,7 +49,7 @@ echo "curl \$method \$url \$body" >>"$work/curl.log"
 auth0() { printf '%s\n200' "\$1"; }
 case "\$method \$url" in
   "GET https://cf/accounts/acct/tokens/permission_groups"*)
-    echo '{"success":true,"result":[{"id":"p1","name":"Pages Write"},{"id":"w1","name":"Workers Scripts Write"},{"id":"d1","name":"D1 Write"},{"id":"a1","name":"Account Analytics Read"},{"id":"r1","name":"Account Settings Read"},{"id":"e1","name":"Account Settings Write"},{"id":"ar1","name":"Access: Apps and Policies Read"},{"id":"aw1","name":"Access: Apps and Policies Write"},{"id":"b1","name":"Billing Read"}]}' ;;
+    echo '{"success":true,"result":[{"id":"p1","name":"Pages Write","scopes":["com.cloudflare.api.account"]},{"id":"w1","name":"Workers Scripts Write","scopes":["com.cloudflare.api.account"]},{"id":"d1","name":"D1 Write","scopes":["com.cloudflare.api.account"]},{"id":"a1","name":"Account Analytics Read","scopes":["com.cloudflare.api.account"]},{"id":"r1","name":"Account Settings Read"},{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-read","name":"Access: Apps and Policies Read","scopes":["com.cloudflare.api.account.zone"]},{"id":"acct-access-read","name":"Access: Apps and Policies Read","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"acct-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account"]},{"id":"b1","name":"Billing Read","scopes":["com.cloudflare.api.account"]}]}' ;;
   "GET https://cf/accounts/acct/tokens?"*)
     echo '{"success":true,"result":[{"id":"tok-deploy","name":"jimhillr-deploy"}]}' ;;
   "POST https://cf/accounts/acct/tokens")
@@ -108,15 +108,17 @@ mint bash "$script" run all >"$work/run.log" 2>&1 || fail "first run: $(grep -v 
   [ "$(secret repo TOFU_STATE_READ_PASSWORD | wc -c)" -ge 40 ] && ok "passwords are long and distinct" || fail "password quality"
 [ "$(secret repo CLOUDFLARE_INFRA_READ_TOKEN)" = cf-value-jimhillr-infra-read ] &&
   [ "$(secret infra CLOUDFLARE_INFRA_APPLY_TOKEN)" = cf-value-jimhillr-infra-apply ] &&
-  grep -q '"name":"jimhillr-infra-read","policies":\[{[^]]*"permission_groups":\[{"id":"r1"},{"id":"ar1"}\]' "$work/curl.log" &&
-  grep -q '"name":"jimhillr-infra-apply","policies":\[{[^]]*"permission_groups":\[{"id":"e1"},{"id":"aw1"}\]' "$work/curl.log" &&
-  ok "Cloudflare read and apply tokens get Access Apps and Policies permissions in their environments" || fail "cloudflare tokens: $(grep jimhillr-infra "$work/curl.log")"
+  grep -q '"name":"jimhillr-infra-read","policies":\[{[^]]*"permission_groups":\[{"id":"r1"},{"id":"acct-access-read"}\]' "$work/curl.log" &&
+  grep -q '"name":"jimhillr-infra-apply","policies":\[{[^]]*"permission_groups":\[{"id":"e1"},{"id":"acct-access-write"}\]' "$work/curl.log" &&
+  ok "Cloudflare read and apply tokens get account-scoped Access Apps and Policies permissions in their environments" || fail "cloudflare tokens: $(grep jimhillr-infra "$work/curl.log")"
+! grep -qE "zone-access-read|zone-access-write" "$work/curl.log" &&
+  ok "minted Cloudflare tokens never select zone-scoped Access permission groups" || fail "zone-scoped permission used: $(grep zone-access "$work/curl.log")"
 [ "$(secret repo CLOUDFLARE_API_TOKEN)" = cf-rolled-deploy ] && grep -q "PUT https://cf/accounts/acct/tokens/tok-deploy " "$work/curl.log" &&
   ok "an existing Cloudflare token is updated and rolled, not duplicated" || fail "deploy token roll: $(secret repo CLOUDFLARE_API_TOKEN)"
 [ "$(secret infra CLOUDFLARE_BILLING_READ_TOKEN)" = cf-value-jimhillr-billing-read ] && [ ! -e "$work/gh/repo/CLOUDFLARE_BILLING_READ_TOKEN" ] &&
   grep -q '"name":"jimhillr-billing-read","policies":\[{[^]]*"permission_groups":\[{"id":"b1"}\]' "$work/curl.log" &&
   ok "the billing read token has only Billing Read, only in infra" || fail "billing read token: $(grep billing-read "$work/curl.log")"
-grep -q '"permission_groups":\[{"id":"p1"},{"id":"w1"},{"id":"d1"},{"id":"a1"},{"id":"ar1"}\]' "$work/curl.log" && ok "the deploy token gets Pages, Workers, D1, Analytics and Access Read" || fail "deploy permissions"
+grep -q '"permission_groups":\[{"id":"p1"},{"id":"w1"},{"id":"d1"},{"id":"a1"},{"id":"acct-access-read"}\]' "$work/curl.log" && ok "the deploy token gets Pages, Workers, D1, Analytics and account-scoped Access Read" || fail "deploy permissions"
 [ "$(cat "$work/gh/vars/TOFU_STATE_ORIGIN")" = https://jimhillr-tofu-state.jim.workers.dev ] && ok "origin variable from the workers.dev subdomain" || fail "origin"
 [ "$(secret repo AUTH0_INFRA_READ_CLIENT_SECRET)" = rotated-read ] && [ "$(secret repo AUTH0_INFRA_READ_CLIENT_ID)" = id-read ] &&
   ok "an existing Auth0 app gets its secret rotated" || fail "auth0 read"
