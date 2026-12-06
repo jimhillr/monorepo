@@ -1,4 +1,4 @@
-//! The letters as curves: one SVG file per letter in `webapp/letters/`
+//! The letters as curves: one SVG file per letter in `tracing/letters/`
 //! (`lower-a.svg` to `upper-z.svg`), design section 1 of the tracing
 //! accuracy plan (`docs/plans/2026-12-tracing-accuracy.md`).
 //!
@@ -62,6 +62,7 @@ pub fn letter(c: char) -> Option<&'static Letter> {
 
 impl Letter {
     /// Each stroke as points along its curves, in line units.
+    #[must_use]
     pub fn points(&self) -> Vec<Vec<Xy>> {
         self.strokes
             .iter()
@@ -82,6 +83,7 @@ impl Letter {
 
     /// The letter as a pattern the checks take: points on guide lines that
     /// are the line units themselves.
+    #[must_use]
     pub fn as_path(&self) -> Path {
         let mut path = Vec::new();
         for stroke in self.points() {
@@ -106,6 +108,7 @@ impl Letter {
 }
 
 /// The letters of `expression` as patterns, or `None` when one has no file.
+#[must_use]
 pub fn patterns(expression: &str) -> Option<Vec<Path>> {
     let paths: Option<Vec<Path>> = expression
         .chars()
@@ -115,6 +118,7 @@ pub fn patterns(expression: &str) -> Option<Vec<Path>> {
 }
 
 /// The point at `t` (0 to 1) along a cubic segment.
+#[must_use]
 pub fn point_at(seg: &Cubic, t: f64) -> Xy {
     let rest = 1.0 - t;
     // The Bernstein weights of the four points.

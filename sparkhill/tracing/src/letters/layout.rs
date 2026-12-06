@@ -15,6 +15,7 @@ const STEP: f64 = 2.0;
 /// The demonstration of `expression` as the JSON `eelCanvas.drawLetter`
 /// takes: the guide lines in line units and every point, with each
 /// stroke's `start` and `end`. `None` when a letter has no file.
+#[must_use]
 pub fn demonstration_json(expression: &str) -> Option<String> {
     let strokes = laid_out(expression)?;
     let mut path: Vec<Value> = Vec::new();

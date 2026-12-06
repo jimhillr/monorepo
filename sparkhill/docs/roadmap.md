@@ -43,19 +43,21 @@ the rest of its roadmap are still to be written.
 ### Now
 
 - **The check returns reasons behind one interface.** Done: each check
-  is its own module under `webapp/src/tracing_check/` and returns a
+  is its own module under `tracing/src/tracing_check/` and returns a
   verdict with its reasons and measures.
-- **Letters stored as curves, one SVG file each.** Done: `webapp/letters/`,
+- **Letters stored as curves, one SVG file each.** Done: `tracing/letters/`,
   with a [contact sheet](letters.svg) for the experts; the `curves` check
   reads them.
 
 ### Next
 
 - **The demonstration drawn from the curves**, with the word layout in
-  one place. Done: `webapp/src/letters/layout.rs`.
+  one place. Done: `tracing/src/letters/layout.rs`.
 
 ### Later
 
 - **Experiment: the practice screen in Bevy, behind a mode**, for the
   domain experts' feedback, ending in a decision record
   ([bevy-practice-screen-experiment](../issues/bevy-practice-screen-experiment.md)).
+  Step 1 done: the letters and checks are in their own crate,
+  [`tracing/`](../tracing/README.md).

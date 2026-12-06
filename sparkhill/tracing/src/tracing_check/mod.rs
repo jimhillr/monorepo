@@ -22,7 +22,7 @@ pub use curves::{Curves, LEASH};
 pub use hints::TRY_AGAIN;
 pub use points::Points;
 
-use crate::modes::CheckMode;
+use crate::check_mode::CheckMode;
 use serde::Deserialize;
 
 /// Where the guide lines are, in the units of the points that go with them.
@@ -104,6 +104,7 @@ pub struct Measure {
 }
 
 impl Measure {
+    #[must_use]
     pub fn new(name: &'static str, value: f64) -> Self {
         Self { name, value }
     }
@@ -119,6 +120,7 @@ pub struct Verdict {
 
 impl Verdict {
     /// A verdict that missed for `reason` before anything was measured.
+    #[must_use]
     pub fn failed(reason: Reason) -> Self {
         Self {
             reasons: vec![reason],
@@ -126,6 +128,7 @@ impl Verdict {
         }
     }
 
+    #[must_use]
     pub fn passed(&self) -> bool {
         self.reasons.is_empty()
     }
@@ -156,6 +159,7 @@ pub struct Judgement {
 /// Judges the canvas recording `recording_json` (from
 /// `eelCanvas.stopRecording()`) as a tracing of `expression`, by the check
 /// `mode` chooses. A recording that doesn't parse fails every check.
+#[must_use]
 pub fn judge(mode: CheckMode, expression: &str, recording_json: &str) -> Judgement {
     let verdict = |check: &dyn TracingCheck| match serde_json::from_str::<Path>(recording_json) {
         Ok(recording) => check.verdict(expression, &recording),

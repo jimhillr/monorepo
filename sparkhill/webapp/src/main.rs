@@ -1,7 +1,5 @@
 mod canvas_js;
 mod components;
-mod labelled;
-mod letters;
 mod modes;
 mod pages;
 mod patterns;
@@ -10,9 +8,10 @@ mod progress;
 mod settings;
 mod state;
 mod technique;
-mod tracing_check;
-#[cfg(test)]
-mod tracing_scorecard;
+
+// Blue Eel's letters and checks live in their own crate (../tracing), with
+// no Dioxus in them; these names keep `crate::letters` and the rest working.
+use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use components::focus_trap;
 use components::settings_panel::SettingsPanel;

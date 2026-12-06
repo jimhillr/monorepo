@@ -5,7 +5,7 @@
 //! In the `compare` mode the experts' panel offers "Save this tracing",
 //! which downloads one small JSON file to the device. Nothing is uploaded:
 //! the expert hands the files to Jim, and they are committed, one batch a
-//! file, as JSON Lines in `webapp/tracings/` (its README has the format and
+//! file, as JSON Lines in `tracing/tracings/` (its README has the format and
 //! whose tracings may be added). The tracing scorecard reads them.
 //!
 //! A file holds the expression, the technique, the label, the canvas
@@ -42,6 +42,7 @@ impl Wrong {
         Wrong::Other,
     ];
 
+    #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
             Wrong::Order => "order",
@@ -54,6 +55,7 @@ impl Wrong {
     }
 
     /// What the expert picks, in words.
+    #[must_use]
     pub fn words(self) -> &'static str {
         match self {
             Wrong::Order => "Wrong: stroke order",
@@ -82,6 +84,7 @@ impl Label {
     }
 
     /// The picker's value: `right` or `wrong-<reason>`.
+    #[must_use]
     pub fn key(self) -> String {
         match self {
             Label::Right => "right".to_string(),
@@ -89,6 +92,7 @@ impl Label {
         }
     }
 
+    #[must_use]
     pub fn words(self) -> &'static str {
         match self {
             Label::Right => "Right",
@@ -97,6 +101,7 @@ impl Label {
     }
 
     /// The label a picker value names.
+    #[must_use]
     pub fn parse(key: &str) -> Option<Label> {
         Label::all().into_iter().find(|l| l.key() == key)
     }
@@ -124,6 +129,7 @@ impl LabelledTracing {
     /// A tracing of `expression` labelled `label`, from the canvas's
     /// recording JSON, keeping only its guide lines and points. `None` when
     /// the recording doesn't parse.
+    #[must_use]
     pub fn new(
         expression: &str,
         technique: &str,
@@ -152,6 +158,7 @@ impl LabelledTracing {
 
     /// Whether the expert says it is right.
     #[cfg(test)]
+    #[must_use]
     pub fn is_right(&self) -> bool {
         self.label == "right"
     }

@@ -1,5 +1,5 @@
 //! The scorecard's second part: how each check agrees with the domain
-//! experts' labelled tracings in `webapp/tracings/*.jsonl` (`labelled.rs`).
+//! experts' labelled tracings in `tracing/tracings/*.jsonl` (`labelled.rs`).
 
 use super::CHECKS;
 use crate::labelled::LabelledTracing;
@@ -82,7 +82,7 @@ pub fn render(tracings: &[LabelledTracing]) -> String {
     let mut out = String::from(
         "## Labelled tracings\n\n\
          How each check agrees with tracings the domain experts drew and\n\
-         labelled right or wrong (`webapp/tracings/`, whose README says how\n\
+         labelled right or wrong (`tracing/tracings/`, whose README says how\n\
          they are added). A wrong pass is a tracing the experts call wrong\n\
          that the check passed; a wrong miss is one they call right that it\n\
          failed.\n\n",

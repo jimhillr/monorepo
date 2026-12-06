@@ -15,7 +15,7 @@
   experiment where we build blue eel in bevy and load it behind a feature
   flag to gather feedback for our domain expert."
 - Covers: [SPRK-002, SPRK-003 and SPRK-006](../requirements.md),
-  `webapp/src/tracing_check/`, `webapp/src/patterns.json`,
+  `tracing/src/tracing_check/`, `tracing/src/patterns.json`,
   `webapp/src/canvas_js.rs` and
   [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md)
   (modes)
@@ -66,7 +66,7 @@ anywhere (SPRK-006).
 
 | Step | What it does | Where |
 | --- | --- | --- |
-| Letter shapes | 52 hand-recorded letters from the live app: 7,577 points, 174 KB of JSON, each point in the recorder's canvas pixels with that canvas's guide lines | `webapp/src/patterns.json` |
+| Letter shapes | 52 hand-recorded letters from the live app: 7,577 points, 174 KB of JSON, each point in the recorder's canvas pixels with that canvas's guide lines | `tracing/src/patterns.json` |
 | Demonstration | Scales a letter to the canvas's guide lines, centres it, and draws it one recorded point at a time | `canvas_js.rs` (JavaScript) |
 | Recording | Every mouse or touch move is stored as a point, with `start` and `end` marking each stroke | `canvas_js.rs` |
 | Same space | Both paths are scaled so cap line to base line is 100 units, and moved so the leftmost ink is at x = 0. The layout of a word is done twice, once in JavaScript for drawing and once in Rust for checking | `normalize`, `combine` in `tracing_check/geometry.rs`; `normalizePattern`, `combinePatterns` in `canvas_js.rs` |
@@ -138,7 +138,7 @@ re-recording it, and a correction is a diff of hundreds of numbers.
 ### 1. Letters as curves
 
 Each letter becomes one small SVG file,
-`webapp/letters/lower-a.svg`, `upper-a.svg` and so on:
+`tracing/letters/lower-a.svg`, `upper-a.svg` and so on:
 
 - One `<path>` per stroke, in the order the strokes are written. The
   direction of the path is the direction of the stroke.
@@ -253,7 +253,7 @@ validated three ways instead:
    tracing" button downloads one small file to the device: the letter,
    the technique, the strokes with times, and the expert's label (right,
    or wrong and why). It holds no name. The expert hands the files to
-   Jim, and they are committed as `webapp/tracings/*.jsonl`. Nothing is
+   Jim, and they are committed as `tracing/tracings/*.jsonl`. Nothing is
    uploaded by the app.
 3. **A scorecard.** A Rust command runs every mode over both sets and
    writes `docs/tracing-scorecard.md`: how often each check agrees with
@@ -323,15 +323,15 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | # | Issue | What lands |
 | --- | --- | --- |
 | 1 | Done: [tracing-scorecard](../tracing-scorecard.md) | The made-up tracings as Rust tests and the scorecard command, run on today's check |
-| 2 | Done: `webapp/src/tracing_check/` | The check returns measures and reasons behind one interface; no change for learners |
-| 3 | Done: `webapp/letters/`, [contact sheet](../letters.svg) | The 52 SVG letter files, the fitter, the format test and the contact sheet; the `curves` check reads them |
-| 4 | Done: `webapp/src/letters/layout.rs` | The demonstration and word layout use the curves |
-| 5 | Done: `webapp/src/tracing_check/curves.rs` | The `curves` check, scored beside `points` |
+| 2 | Done: `tracing/src/tracing_check/` | The check returns measures and reasons behind one interface; no change for learners |
+| 3 | Done: `tracing/letters/`, [contact sheet](../letters.svg) | The 52 SVG letter files, the fitter, the format test and the contact sheet; the `curves` check reads them |
+| 4 | Done: `tracing/src/letters/layout.rs` | The demonstration and word layout use the curves |
+| 5 | Done: `tracing/src/tracing_check/curves.rs` | The `curves` check, scored beside `points` |
 | 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the `?modes` link, the picker and the `compare` panel |
-| 7 | Done: `webapp/src/labelled.rs`, [webapp/tracings/](../../webapp/tracings/README.md); the experts' part is [label-blue-eel-tracings](../../../issues/human/label-blue-eel-tracings.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
+| 7 | Done: `tracing/src/labelled.rs`, [tracing/tracings/](../../tracing/tracings/README.md); the experts' part is [label-blue-eel-tracings](../../../issues/human/label-blue-eel-tracings.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
 | 8 | [tracing-default-becomes-curves](../../issues/tracing-default-becomes-curves.md) | The decision record, SPRK-003's new wording, the default change and the clean-up |
-| 9 | Mostly done (SPRK-012): after Done a miss names its reason (`webapp/src/tracing_check/hints.rs`, `curves` and `compare` only until the experts agree on the words), and the `live-feedback` mode marks ink off the letter as it is drawn; wrong-way marking and the experts' call left in [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
-| 10 | [bevy-practice-screen-experiment](../../issues/bevy-practice-screen-experiment.md) | The shared core crate, the Bevy practice screen behind the `practice-screen` mode, its measures and the decision record |
+| 9 | Mostly done (SPRK-012): after Done a miss names its reason (`tracing/src/tracing_check/hints.rs`, `curves` and `compare` only until the experts agree on the words), and the `live-feedback` mode marks ink off the letter as it is drawn; wrong-way marking and the experts' call left in [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
+| 10 | Step 1 done: the shared crate [`tracing/`](../../tracing/README.md); the rest in [bevy-practice-screen-experiment](../../issues/bevy-practice-screen-experiment.md) | The shared core crate, the Bevy practice screen behind the `practice-screen` mode, its measures and the decision record |
 
 Phases 1 to 3 don't depend on each other. Phase 5 needs 2 and 3; phase 6
 needs 5; phase 7 needs 6. Phase 10 needs 4 and 6, and is best after 5 so

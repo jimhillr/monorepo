@@ -46,7 +46,7 @@ the files reach the repo only when someone hands them over.
 4. They send the files to Jim (email or a shared folder), and Jim drops
    them into the project chat and asks Claude to add them as a batch.
 5. The agent follows "How they get here" in
-   [sparkhill/webapp/tracings/README.md](../../../sparkhill/webapp/tracings/README.md):
+   [sparkhill/tracing/tracings/README.md](../../../sparkhill/tracing/tracings/README.md):
    it checks no file holds a name, joins them into one `.jsonl` batch,
    rewrites the scorecard and opens a PR.
 
