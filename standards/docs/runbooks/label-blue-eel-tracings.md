@@ -26,8 +26,8 @@ the files reach the repo only when someone hands them over.
 
 ## Before you start
 
-- Jim has answered the plan's question 2 (whose tracings may be committed;
-  recommended: adults only, no names) and question 3 (who the experts are).
+- Only adults trace, and no name goes in a file (Jim, 2026-12-06, the
+  plan's question 2). Jim has said who the experts are (question 3).
 - A tablet with a recent browser. No account is needed.
 
 ## Steps
