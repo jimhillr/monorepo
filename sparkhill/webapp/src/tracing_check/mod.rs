@@ -119,8 +119,9 @@ impl Verdict {
     }
 }
 
-/// A way of judging a tracing: the patterns of what should be drawn (one per
-/// letter, in order) and the canvas recording.
+/// A way of judging a tracing of `expression` (a letter or a word) from the
+/// canvas recording. Each check reads the letters from its own source:
+/// `points` from `patterns.json`, `curves` from the letter files.
 pub trait TracingCheck {
     /// The check's name, as the `tracing-check` mode will spell it.
     #[cfg_attr(
@@ -128,7 +129,11 @@ pub trait TracingCheck {
         expect(dead_code, reason = "read by the scorecard now and the mode later")
     )]
     fn name(&self) -> &'static str;
-    fn verdict(&self, patterns: &[Path], recording: &Path) -> Verdict;
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "read by the scorecard now and the mode later")
+    )]
+    fn verdict(&self, expression: &str, recording: &Path) -> Verdict;
 }
 
 /// Whether the canvas recording `recording_json` (from
@@ -142,5 +147,5 @@ pub fn recording_matches(expression: &str, recording_json: &str) -> bool {
         return false;
     };
     serde_json::from_str::<Path>(recording_json)
-        .is_ok_and(|recording| Points.verdict(&patterns, &recording).passed())
+        .is_ok_and(|recording| Points::check(&patterns, &recording).passed())
 }

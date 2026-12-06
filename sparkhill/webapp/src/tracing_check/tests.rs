@@ -6,7 +6,7 @@ use super::*;
 use crate::patterns::patterns_json;
 
 fn traced_well(patterns: &[Path], recording: &Path) -> bool {
-    Points.verdict(patterns, recording).passed()
+    Points::check(patterns, recording).passed()
 }
 
 fn patterns(expression: &str) -> Vec<Path> {
@@ -202,7 +202,7 @@ fn a_canvas_recording_parses() {
 
 #[test]
 fn a_pass_has_no_reasons_and_keeps_its_measures() {
-    let v = Points.verdict(&patterns("a"), &drawn("a", 20.0, 220.0, 0.0));
+    let v = Points::check(&patterns("a"), &drawn("a", 20.0, 220.0, 0.0));
     assert!(v.passed());
     let names: Vec<&str> = v.measures.iter().map(|m| m.name).collect();
     assert_eq!(
@@ -213,7 +213,7 @@ fn a_pass_has_no_reasons_and_keeps_its_measures() {
 
 #[test]
 fn a_miss_says_why() {
-    let check = |want: &str, rec: &Path| Points.verdict(&patterns(want), rec).reasons;
+    let check = |want: &str, rec: &Path| Points::check(&patterns(want), rec).reasons;
     let low = map_points(&drawn("c", 20.0, 220.0, 0.0), |p| Point {
         y: p.y + 100.0,
         ..p.clone()
@@ -231,7 +231,7 @@ fn a_miss_says_why() {
     short.path.truncate(MIN_POINTS - 1);
     assert_eq!(check("a", &short), [Reason::TooLittleInk]);
     assert_eq!(
-        Points.verdict(&[], &drawn("a", 20.0, 220.0, 0.0)).reasons,
+        Points::check(&[], &drawn("a", 20.0, 220.0, 0.0)).reasons,
         [Reason::Unreadable]
     );
 }
