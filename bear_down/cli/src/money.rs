@@ -39,9 +39,9 @@ pub fn page() -> String {
 <h1>Where Bear Down's money goes</h1>
 <p>Bear Down is free and stays free. It has no ads, and we never sell or share anything about you.</p>
 <h2>Money goes to the app and nothing else</h2>
-<p>Bear Down costs a little to run: the servers that host it and the work of building it. Any money it receives, from sponsors now or any other way later, goes only to running and improving Bear Down. Nothing else.</p>
+<p>Bear Down costs a little to run: the servers that host it and the work of building it. We don't take money yet. If Bear Down ever receives any, it goes only to running and improving Bear Down. Nothing else.</p>
 <h2>Paying is never needed</h2>
-<p>Sponsoring unlocks nothing, and not sponsoring locks nothing. Every fan gets the same guide. Gifts aren't tax-deductible: jimhillr is a person, not a charity.</p>
+<p>Paying will never unlock anything, and not paying will never lock anything. Every fan gets the same guide. If we ever accept gifts, they won't be tax-deductible: jimhillr is a person, not a charity.</p>
 <h2>Full transparency is coming soon</h2>
 <p>We're building a public page that shows every dollar Bear Down takes in and spends. It isn't ready yet, and this page will link to it when it is.</p>
 <p class=\"back\"><a href=\"/\">Back to this week's rooting guide</a></p>
@@ -64,7 +64,8 @@ mod tests {
             "never sell or share anything about you",
             "goes only to running and improving Bear Down",
             "Full transparency is coming soon",
-            "locks nothing",
+            "We don't take money yet",
+            "never lock anything",
         ] {
             assert!(html.contains(words), "{words:?} missing");
         }

@@ -104,12 +104,16 @@ test(
   },
 );
 
-test('the masthead has a quiet sponsor link', async ({ page }) => {
+// Apps never link to GitHub: no sponsor link until Bear Down's own
+// sponsor page exists (sponsorship portal phase 3).
+test('the masthead and schedule have no sponsor link yet', async ({ page }) => {
   await serve(page);
   await page.goto('/');
-  const sponsor = page.locator('header a.sponsor-link');
-  await expect(sponsor).toHaveAccessibleName('Sponsor Bear Down');
-  await expect(sponsor).toHaveAttribute('href', 'https://github.com/sponsors/jimhillr');
+  await expect(page.locator('header .masthead-controls')).toBeVisible();
+  await expect(page.locator('header a.sponsor-link')).toHaveCount(0);
+  await page.goto('/?view=schedule');
+  await expect(section(page).locator('.watch-total')).toBeVisible();
+  await expect(page.locator('.sponsor-note')).toHaveCount(0);
 });
 
 test('an older guide without a watch section shows no links to it', async ({ page }) => {
