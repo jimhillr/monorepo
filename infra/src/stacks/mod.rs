@@ -7,7 +7,7 @@ pub mod auth0;
 pub mod cloudflare;
 pub mod github;
 
-use crate::constructs::{Auth0App, WebApp};
+use crate::constructs::{Auth0App, ManagementApi, WebApp};
 use crate::synth::Synth;
 
 /// Every web app on Cloudflare Pages, and what it uses. This is the source
@@ -34,17 +34,28 @@ pub fn web_apps() -> Vec<WebApp> {
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
         WebApp::new("sparkhill").web_analytics(),
-        // Blue Eel. Web Analytics isn't on yet; that adds a Cloudflare
-        // resource, so it waits for its own PR.
-        WebApp::new("sparkhill_webapp"),
+        // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
+        // Analytics on for it, as Pages would inject Cloudflare's beacon.
+        WebApp::new("blue_eel"),
     ]
+}
+
+/// Every project's management app Auth0 API, permission and manager role
+/// (decision 0018, item 6).
+pub fn management_apis() -> Vec<ManagementApi> {
+    vec![ManagementApi::new(
+        "cookbook",
+        "Curate recipes, plans and cooking logs in the cookbook management app",
+        "App manager (curator) for the cookbook management app (decision 0018)",
+    )]
 }
 
 /// Every stack, synthesized.
 pub fn all() -> anyhow::Result<Vec<Synth>> {
     let apps = web_apps();
+    let management = management_apis();
     Ok(vec![
-        auth0::synth(&apps)?,
+        auth0::synth(&apps, &management)?,
         cloudflare::synth(&apps)?,
         github::synth()?,
     ])
@@ -109,6 +120,18 @@ mod tests {
             .collect();
         ours.sort();
         assert_eq!(ours, pages_projects_in_repo()?);
+        Ok(())
+    }
+
+    /// Blue Eel is analytics-free (sparkhill/docs/requirements.md, SPRK-006):
+    /// Web Analytics would make Pages inject Cloudflare's beacon script.
+    #[test]
+    fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
+        let blue_eel = web_apps().into_iter().find(|a| a.project == "blue_eel");
+        assert!(blue_eel.is_some_and(|a| !a.web_analytics));
+        let cloudflare = cloudflare::synth(&web_apps())?;
+        let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
+        assert!(sites.get("blue_eel").is_none());
         Ok(())
     }
 }

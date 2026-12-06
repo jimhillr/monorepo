@@ -221,6 +221,10 @@ host = "api.cloudflare.com"
 why = "Cloudflare's API, for the free-tier guards and deploys."
 
 [[allow]]
+host = "cloudflareinsights.com"
+why = "Cloudflare Web Analytics' beacon and endpoint, free with Pages; the apps' CSPs name it."
+
+[[allow]]
 host = "developers.cloudflare.com"
 why = "Docs."
 
@@ -358,3 +362,8 @@ why = "Tests for the FT-002 guard."
 path = "jimhillr/workflow_tests/"
 detector = "auth0"
 why = "Tests that assert which Auth0 secret names the infra workflows use; infra's docs/cost.toml counts the Auth0 use."
+
+[[exempt]]
+path = "bear_down/data/"
+detector = "unknown-host"
+why = "Bear Down's broadcast, price and market files cite their sources by URL; nothing fetches them (bear_down plan 2026-12-cheapest-way-to-watch)."

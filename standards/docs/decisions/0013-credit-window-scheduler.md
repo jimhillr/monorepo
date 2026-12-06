@@ -1,9 +1,9 @@
 # 0013: Start work by the Claude usage window, checked every hour
 
-- Status: Accepted (Jim asked for it, 2026-11-27)
+- Status: Superseded in part (2026-12-05) by [genai decision 0001](../../../genai/docs/decisions/0001-weekly-credit-pacing.md): the five-hour rule below is replaced by weekly pacing. The fresh hourly run, product share and audits-as-overflow parts still hold. Accepted (Jim asked for it, 2026-11-27)
 - Date: 2026-11-27
-- Related: [cost tracking plan](../plans/2026-11-cost-tracking.md),
-  [scheduled task prompt](../scheduled-tasks/credit-window.md)
+- Related: [cost tracking plan](../../../cost/docs/plans/2026-11-cost-tracking.md),
+  [scheduled task prompt](../scheduled-tasks/weekly-credit-pacer.md)
 
 ## Context
 
@@ -69,7 +69,7 @@ short project thread with the project's own tools: the session API
 (option B) failed because it was bound to the coordinator's session.
 Option A worked but kept a standing thread open all the time, which Jim
 didn't want (2026-11-28). Its exact prompt is in
-[scheduled-tasks/credit-window.md](../scheduled-tasks/credit-window.md).
+[scheduled-tasks/weekly-credit-pacer.md](../scheduled-tasks/weekly-credit-pacer.md).
 Each run:
 
 1. Reads the newest `rate_limit_event`s of the coordinator's session (its
@@ -185,3 +185,28 @@ A project's tier is read from its own `docs/project.toml` (`tier`), which
 those files exist, `chores` falls back to 0019's table, and phase 1 of the
 product strategy epic deletes that copy (Jim, 2026-11-28: "we want every
 project to be very independent. No centralized directories").
+
+## Audits as overflow (2026-11-29)
+
+When the rule asks for more threads than PR work can take (the day's new
+MR budget is spent, five threads already touch a forge, or no issue is
+workable), the coordinator starts the rest as agent actor runs
+(`run-an-actor`), which make no forge writes and land through one harvest MR a day
+([decision 0036](0036-audits-for-spare-credits.md)). A product actor's
+run counts as product work for the product share.
+
+Actor runs need headroom in both windows (Jim, 2026-11-29: "We also
+need to balance hourly credit windows with weekly. So we want to
+maximize our weekly usage as well. So don't overdo audits unless there
+is both hourly window and weekly window headroom."):
+
+- **Five-hour headroom:** the rule is bursting (`p < 0.85`), not at the
+  floor, holding or stopping.
+- **Seven-day headroom:** `u7 < e`, the seven-day window is behind an
+  even pace (`e = 1 − d / 7`), so the week would otherwise end with
+  credits unused. Ahead of pace, the weekly guard already stops bursts.
+
+Without both, the slots PR work can't take stay empty, and floor threads
+are PR work only. With both, at most 4 actor runs start per check, so a
+burst never goes mostly to audits and the week keeps room for PR work
+when the MR budget resets.

@@ -68,7 +68,7 @@ source = "None yet"
 | `[[service]].usage` | Expected use at the project's normal level, keyed by `key` in [limits.toml](../../standards/radar/limits.toml). Leave out what you can't estimate; a guess with a note beats nothing. |
 | `[[cost]]` | `name`, `vendor` (a vendor blip), `cents`, `every`, `since`, and `decision` when `cents > 0`. |
 | `[[cost]].renews` | `YYYY-MM-DD`, the next charge. Required when `every = "year"`, optional for `month`, not allowed for `once`. Move it on a year (or month) after each renewal; `cost renewals --within 60` lists the ones coming up. |
-| `[[revenue]]` | `month`, `cents`, `source`. |
+| `[[revenue]]` | `month`, `cents`, `source`, and `received_by`: `bank` (the default, the project's account) or `jim` (it reached Jim's personal account; see [money.md](money.md#money-jim-holds)). |
 
 Unknown fields are errors, so a typo can't hide a cost.
 

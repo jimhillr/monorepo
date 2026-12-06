@@ -1,8 +1,0 @@
-/target
-/dist
-Cargo.lock
-.DS_Store
-dist/
-node_modules
-playwright-report
-test-results

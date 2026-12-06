@@ -17,6 +17,10 @@ SMOKE_DIR = "../web"
 [task_config]
 includes = ["../../standards/tasks/cloudflare-pages.toml"]
 
+[tasks.build]
+description = "Debug build (locked to ../Cargo.lock)"
+run = "cargo build --locked"
+
 [tasks.release]
 description = "Build the web app this project deploys"
 dir = "{{config_root}}/../web"

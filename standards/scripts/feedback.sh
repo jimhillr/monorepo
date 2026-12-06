@@ -6,18 +6,22 @@
 #
 #   feedback.sh query PROJECT [DAYS]
 #       Print the project's feedback and exposure events from the last DAYS
-#       days (default 8) as JSON Lines, oldest first. Needs
-#       CLOUDFLARE_API_TOKEN (Account Analytics read) and
-#       CLOUDFLARE_ACCOUNT_ID. FEEDBACK_CF_API overrides the API base URL.
+#       days (default 8) as JSON Lines, oldest first, omitting free-text
+#       notes (the feedback-data branch is public; raw notes stay in
+#       Analytics Engine for ~90 days). Needs CLOUDFLARE_API_TOKEN (Account
+#       Analytics read) and CLOUDFLARE_ACCOUNT_ID. FEEDBACK_CF_API overrides
+#       the API base URL.
 #
 #   feedback.sh summarize FILE.jsonl
-#       Print a Markdown summary of one week's events, per A/B arm.
+#       Print a Markdown summary of one week's events, per A/B arm (counts
+#       only, never raw fan notes).
 #
 #   feedback.sh store PROJECT ROWS.jsonl
 #       Merge ROWS into feedback-data:<project>/<season>-week-<nn>.jsonl
-#       (one line per event, duplicates dropped), rewrite each touched
-#       week's <season>-week-<nn>.md summary, and push. Its only push is to
-#       feedback-data, never main (SEC-007). Retries a lost push race.
+#       (one line per event, duplicates and any free-text note field dropped),
+#       rewrite each touched week's <season>-week-<nn>.md summary, and push.
+#       Its only push is to feedback-data, never main (SEC-007). Retries a
+#       lost push race.
 #
 # Run weekly by .github/workflows/telemetry-feedback-export.yml; tested by
 # standards/tests/feedback.test.sh.
@@ -40,16 +44,19 @@ query() {
   [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || die "CLOUDFLARE_API_TOKEN is not set"
   [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] || die "CLOUDFLARE_ACCOUNT_ID is not set"
   # Column layout: telemetry/README.md, "What is stored".
-  local sql="SELECT timestamp, blob1 AS kind, blob4 AS arm, blob5 AS tab, blob6 AS game, blob7 AS verdict, blob8 AS vote, blob9 AS note, double1 AS season, double2 AS week FROM telemetry WHERE index1 = '$project' AND blob1 IN ('feedback', 'exposure') AND timestamp > NOW() - INTERVAL '$days' DAY ORDER BY timestamp FORMAT JSON"
+  # Omit blob9 (free-text note): feedback-data is a public branch
+  # (standards/docs/security.md, rule 1). Raw notes stay in Analytics Engine
+  # (~90 days); vote == "note" rows remain so per-arm note counts stay accurate.
+  local sql="SELECT timestamp, blob1 AS kind, blob4 AS arm, blob5 AS tab, blob6 AS game, blob7 AS verdict, blob8 AS vote, blob10 AS team, double1 AS season, double2 AS week FROM telemetry WHERE index1 = '$project' AND blob1 IN ('feedback', 'exposure') AND timestamp > NOW() - INTERVAL '$days' DAY ORDER BY timestamp FORMAT JSON"
   body=$(curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
     --data-binary "$sql" \
     "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql") \
     || die "the Analytics Engine query failed (the token needs Account Analytics read)"
   jq -c '.data[]
     | {ts: .timestamp, kind, arm, season: (.season | tonumber | floor),
-       week: (.week | tonumber | floor), tab}
-      + (if .kind == "feedback" then {game, verdict, vote} else {} end)
-      + (if .kind == "feedback" and (.note // "") != "" then {note} else {} end)' <<<"$body" \
+       week: (.week | tonumber | floor), tab,
+       team: (if (.team // "") == "" then "CHI" else .team end)}
+      + (if .kind == "feedback" then {game, verdict, vote} else {} end)' <<<"$body" \
     || die "unexpected Analytics Engine answer: $(head -c 300 <<<"$body")"
 }
 
@@ -58,15 +65,24 @@ summarize() {
   jq -rs '
     def pct(a; b): if b == 0 then "-" else "\((a * 100 / b) | round)%" end;
     def nopick: . == "doesnt_matter" or . == "too_close" or . == "cant_matter";
-    (map(select(.kind == "feedback" and .vote != "note"))) as $votes
-    | (map(select(.kind == "exposure"))) as $seen
-    | (map(select(.kind == "feedback" and .vote == "note"))) as $notes
-    | (.[0] // {}) as $first
+    # Rows from before every team could vote name no team: the Bears.
+    map(.team //= "CHI") as $all
+    | ($all | map(select(.kind == "feedback" and .vote != "note"))) as $allvotes
+    | ($all | map(select(.kind == "exposure"))) as $allseen
+    | ($all | map(select(.kind == "feedback" and .vote == "note"))) as $allnotes
+    # The A/B test was set up on the guide for the Bears (decision 0011), so its
+    # tables count only that; the By team table counts every guide.
+    | ($allvotes | map(select(.team == "CHI"))) as $votes
+    | ($allseen | map(select(.team == "CHI"))) as $seen
+    | ($allnotes | map(select(.team == "CHI"))) as $notes
+    | ($all[0] // {}) as $first
     | "# Fan feedback, \($first.season // "?") week \($first.week // "?")",
       "",
-      "Votes on \"Does this verdict look right?\" per A/B arm. Arm A uses the",
+      "Votes on \"Does this verdict look right?\" on the guide for the Bears, per",
+      "A/B arm (guides for other teams are under By team). Arm A uses the",
       "published 0.05-point \"does not matter\" line, arm B 0.02 points",
-      "(bear_down/docs/plans/2026-11-fan-feedback.md).",
+      "(bear_down/docs/plans/2026-11-fan-feedback.md). Free-text notes are",
+      "omitted here (counts only); raw notes stay in Analytics Engine.",
       "",
       "| Arm | Visits (tab views) | Votes | Yes | No | Confusing | Yes share | Notes |",
       "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -83,11 +99,15 @@ summarize() {
         | ($votes | map(select(.arm == $arm and ((.verdict | nopick) == ($class == "no pick"))))) as $v
         | "| \($arm | ascii_upcase) | \($class) | \($v | length) | \($v | map(select(.vote == "yes")) | length) | \($v | map(select(.vote == "no")) | length) | \($v | map(select(.vote == "confusing")) | length) |"),
       "",
-      "## Notes",
+      "## By team",
       "",
-      (if ($notes | length) == 0 then "None this week."
-       else ($notes[] | "- \(.arm | ascii_upcase), \(.tab), \(.game) (\(.verdict)): \(.note | gsub("[\r\n]+"; " "))")
-       end)
+      "Every guide, both arms together.",
+      "",
+      "| Team | Visits (tab views) | Votes | Yes | No | Confusing | Notes |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      (($allseen + $allvotes + $allnotes) | map(.team) | unique[] as $team
+        | ($allvotes | map(select(.team == $team))) as $v
+        | "| \($team) | \($allseen | map(select(.team == $team)) | length) | \($v | length) | \($v | map(select(.vote == "yes")) | length) | \($v | map(select(.vote == "no")) | length) | \($v | map(select(.vote == "confusing")) | length) | \($allnotes | map(select(.team == $team)) | length) |")
   ' "$file"
 }
 
@@ -121,7 +141,7 @@ store() {
       {
         [ -f "$file" ] && cat "$file"
         jq -c --arg key "$key" 'select("\(.season)-week-\(.week | tostring | if length < 2 then "0" + . else . end)" == $key)' "$rows"
-      } | jq -sc 'unique_by([.ts, .kind, .arm, .tab, .game, .vote, .note]) | sort_by(.ts) | .[]' >"$file.new"
+      } | jq -sc 'map(del(.note) | .team //= "CHI") | unique_by([.ts, .kind, .team, .arm, .tab, .game, .vote]) | sort_by(.ts) | .[]' >"$file.new"
       mv "$file.new" "$file"
       summarize "$file" >"$work/$project/$key.md"
     done
@@ -131,7 +151,9 @@ store() {
 Data branch written by `telemetry-feedback-export.yml` through
 `standards/scripts/feedback.sh store`: each week's fan votes and A/B
 exposures as JSON Lines (`<project>/<season>-week-<nn>.jsonl`), with a
-Markdown summary per arm beside each. Never merge it into `main`.
+Markdown summary per arm beside each. Free-text notes are omitted from
+this public branch (only per-arm note counts are exported); raw notes
+stay in Analytics Engine. Never merge it into `main`.
 See `bear_down/docs/plans/2026-11-fan-feedback.md` on `main`.
 MD
     git -C "$work" add -A

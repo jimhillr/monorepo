@@ -1,9 +1,18 @@
 # Mirror GitLab main to GitHub so merges deploy
 
-- **Kind:** one-time (undo when the deploy service, deploy decision 0001 phase 2, takes over)
-- **Status:** open (issues/human/gitlab-to-github-deploy-mirror.md)
+- **Kind:** one-time, now retired
+- **Status:** retired 2026-12-05. Jim deleted the mirror. Removing the
+  deploy key and its ruleset bypass is
+  [issues/human/remove-gitlab-mirror-deploy-key.md](../../../issues/human/remove-gitlab-mirror-deploy-key.md),
+  under "Undo or rotate" below.
 - **Time:** about 5 minutes
 - **Cost:** $0. GitLab push mirrors are on the Free plan. GitHub Actions runners are free for this public repository. The deploys themselves stay on Cloudflare Free, as today.
+
+> **Retired.** The merge gate (forge decision 0007) now lands every commit
+> on both forges, so this mirror must stay off. Left on after the gate's
+> cutover, it force-pushed GitLab's older main over GitHub's at 06:26 UTC on
+> 2026-12-05 (GitHub credits deploy-key pushes to the repo owner) and stopped
+> the gate. Don't redo the steps below; they are kept as the record.
 
 ## What it's for
 

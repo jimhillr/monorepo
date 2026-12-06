@@ -14,10 +14,22 @@ Add a term when Jim gives a word a specific meaning, or when two docs use a
 word in different senses. Keep entries short and link the source; the
 source holds the full rule. Terms are in alphabetical order.
 
+## Agent actor
+
+- **Means:** a standing agent role with one lens (a product, a domain,
+  the planes or a kind), listed in `standards/actors.toml`, that keeps
+  auditing the projects in its scope and files what would improve them.
+  Each run is a fresh thread; its reports are its memory.
+- **Not:** a standing thread or session, a reviewer role
+  (`<domain>-reviewer` approves changes; an actor only files issues), or
+  a machine identity such as `jimhillr-agt`.
+- **Source:** Jim, 2026-11-29; [actors.md](actors.md),
+  [decision 0036](decisions/0036-audits-for-spare-credits.md).
+
 ## App
 
 - **Means:** a UI: something a person opens and uses, such as the Blue Eel
-  web app in `sparkhill/webapp` or a project's management app. One project
+  web app in `sparkhill/blue_eel` or a project's management app. One project
   can hold several apps.
 - **Not:** a running service (see **Service**), and not a project or a
   product. It is also a kind in `docs/project.toml` (Jim, 2026-11-28:
@@ -57,6 +69,18 @@ source holds the full rule. Terms are in alphabetical order.
   descriptions"). The `threat-risk-*` tags are being renamed
   `risk-changed` and `risk-unchanged` (see **Threat**).
 
+## Audit
+
+- **Means:** a deep, read-only review from the catalog in
+  [audits.md](audits.md), run by an agent actor, that leaves issue files and a report in the
+  audit inbox, landed by one harvest MR a day. It uses credits the forge
+  write budgets leave idle.
+- **Not:** `mise run //:audit`, the standards check every commit runs;
+  nor a code review or deep project review, which keep their own skills
+  and MRs.
+- **Source:** Jim, 2026-11-29;
+  [decision 0036](decisions/0036-audits-for-spare-credits.md).
+
 ## Build, deploy, operate
 
 - **Means:** the three stages a change goes through, each its own domain:
@@ -76,15 +100,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a place for one-off scripts or new `.sh` files; routine work you
   notice gets a new `chores` command.
 - **Source:** [chores/README.md](../../chores/README.md),
-  [baked skills plan](plans/2026-11-baked-skills.md).
+  [baked skills plan](../../chores/docs/plans/2026-11-baked-skills.md).
 
 ## Credit window
 
-- **Means:** the five-hour Claude usage window. The hourly "Credit window
-  check" starts extra threads so a window doesn't end under 85% used.
+- **Means:** a Claude usage window: the five-hour window or the seven-day
+  window. The hourly "Weekly credit pacer" starts threads so the
+  seven-day window is used up in about 6 days; the five-hour window is
+  only a hard stop.
 - **Not:** a budget in money; the money budget for Claude Code is $25 a
   month. The overage pause always wins over the credit window.
-- **Source:** [decision 0013](decisions/0013-credit-window-scheduler.md).
+- **Source:** [genai decision 0001](../../genai/docs/decisions/0001-weekly-credit-pacing.md),
+  which replaced [decision 0013](decisions/0013-credit-window-scheduler.md)'s five-hour rule.
 
 ## Credential level
 
@@ -174,6 +201,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [evals.md](evals.md),
   [issue](../../issues/risk-term-code-names.md).
 
+## Failure domain
+
+- **Means:** a set of things that go down together: one machine, one data
+  center, one region, one account, one vendor, or us (our own change
+  reaching everything).
+- **Not:** a domain in the glossary's sense (an area of responsibility),
+  and not a DNS domain.
+- **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
+  (REL-204).
+
 ## Feature
 
 - **Means:** something an app can do that an app manager can turn on or
@@ -233,6 +270,18 @@ source holds the full rule. Terms are in alphabetical order.
   [product-lifecycle.md](product-lifecycle.md),
   [pull-requests.md](pull-requests.md).
 
+## GenAI (domain)
+
+- **Means:** the dev-plane domain that owns multi-vendor AI coding agent
+  orchestration, thread count and concurrency rules, usage ceilings,
+  vendor adapters (Claude, Gemini/Antigravity and future vendors) and
+  agent skills.
+- **Not:** one agent vendor (Claude or Gemini alone), a product-plane
+  feature, or the merge gate's forge write budgets (which `forge` owns,
+  though `genai` obeys them).
+- **Source:** Jim, 2026-12-02; [genai/AGENTS.md](../../genai/AGENTS.md),
+  [genai/docs/orchestration.md](../../genai/docs/orchestration.md).
+
 ## Human review
 
 - **Means:** a PR with a red attention tag or a cost change waits, labelled
@@ -262,7 +311,7 @@ source holds the full rule. Terms are in alphabetical order.
   a severity (SEV1 to SEV3), one commander, a record file in
   `operate/docs/incidents/`, a postmortem and follow-up issue files.
 - **Not:** an alert (one failing check, which may open an incident), or
-  0023's `incident` forge issue, which is only the page.
+  operate decision 0002's `incident` forge issue, which is only the page.
 - **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
   Github was suspended"); operate decision 0001.
 
@@ -342,7 +391,7 @@ source holds the full rule. Terms are in alphabetical order.
   or the evals that check requirements. Its reviewer role is
   `operate-reviewer` (was `observability-reviewer`).
 - **Source:** Jim, 2026-11-28; the watchdog Worker and paging choice are
-  in decision 0023, not yet in this repo.
+  in [operate decision 0002](../../operate/docs/decisions/0002-observability.md).
 
 ## Pane
 
@@ -351,6 +400,21 @@ source holds the full rule. Terms are in alphabetical order.
   also the dev plane's management app.
 - **Not:** a product.
 - **Source:** [pane/README.md](../../pane/README.md).
+
+## Performance (domain)
+
+- **Means:** the dev-plane domain that owns how fast every service and
+  site is: Worker CPU, startup, bundle size, latency, cold starts, storage
+  queries and page speed (WEB-3xx), their budgets (evals in each
+  project's `evals.toml`), how each is tested and measured, and
+  regressions. Production is never load tested. Its
+  reviewer role is `performance-reviewer` (Jim).
+- **Not:** per-day or per-month quotas such as requests a day (the cost
+  domain), or paging when a service is down (operate).
+- **Source:** Jim, 2026-11-29 ("Do we have a performance domain?", then
+  "Yes"), [performance decision 0001](../../performance/docs/decisions/0001-performance-domain.md).
+  Jim's earlier question, 2026-11-28: "How are we handling performance
+  testing?" ([decision 0002](../../performance/docs/decisions/0002-performance-testing.md)).
 
 ## Plane
 
@@ -437,6 +501,28 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [decision 0014](decisions/0014-faster-pr-approvals.md),
   [pull-requests.md](pull-requests.md) ("The reviewer account").
 
+## Reliability (domain)
+
+- **Means:** the dev-plane domain that owns how everything we run stays
+  up: the reliability classes and their targets (uptime, time to recover,
+  data we may lose), the vendor register with its three seats, the
+  failure-domain map, backups and restores, and drills.
+- **Not:** deploy (making one change live safely) or operate (watching,
+  paging and incidents), which meet its targets. Not "risk", which is only
+  about end users.
+- **Source:** Jim, 2026-11-29 (decision card: "New reliability domain"),
+  [reliability decision 0001](../../reliability/docs/decisions/0001-reliability-domain.md).
+
+## Reliability class
+
+- **Means:** how much a service being down matters: **A** (end users feel
+  it), **B** (our own work stops) or **C** (we lose convenience or
+  history). Each class has an uptime target, a time to recover and a limit
+  on lost data.
+- **Not:** a "tier" (never use that word), a plane or a kind.
+- **Source:** [reliability/docs/uptime.md](../../reliability/docs/uptime.md)
+  (REL-201).
+
 ## Risk
 
 - **Means:** only the domain that protects **end users**: their privacy and
@@ -460,6 +546,20 @@ source holds the full rule. Terms are in alphabetical order.
   outlive their tasks.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
+
+## Seat
+
+- **Means:** a place for one vendor behind a port. Every vendor
+  dependency (one job an outside vendor does for us) is designed with
+  three: **SaaS A**, **SaaS B** and **self-hosted**. A seat is `named`,
+  `designed`, `ready` or `on`, and is turned on or off by a switch in pane,
+  for every plane and product.
+- **Not:** an approval: a vendor named in a seat still needs Jim's
+  sign-off. Not a "primary" or a "standby" either: seats that are on run
+  in parallel.
+- **Source:** Jim, 2026-11-29 ("2 SaaS and one self-hosted ... They
+  should all work in parallel like the forge design"),
+  [reliability/docs/vendor-redundancy.md](../../reliability/docs/vendor-redundancy.md).
 
 ## Service
 

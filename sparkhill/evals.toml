@@ -1,12 +1,12 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# The cargo and playwright evals read the reports of the webapp and
-# webapp_cloudflare jobs (each reports its share, --partial). The cd evals run
-# against https://jimhillr-sparkhill-webapp.pages.dev after webapp_cloudflare
+# The cargo and playwright evals read the reports of the blue_eel and
+# blue_eel_cloudflare jobs (each reports its share, --partial). The cd evals run
+# against https://jimhillr-blue-eel.pages.dev after blue_eel_cloudflare
 # deploys: the http evals, and the playwright evals with stage cd, which read
 # the report of the @smoke tests that `evals.sh smoke` runs against
-# the live site (SMOKE_DIR in webapp_cloudflare/mise.toml). Pages answers
+# the live site (SMOKE_DIR in blue_eel_cloudflare/mise.toml). Pages answers
 # every path of a single-page app with index.html, so each http eval also
 # checks what the response says.
 
@@ -96,6 +96,27 @@ letter off its lines."""
 # SPRK-003: A tracing is checked fairly
 
 [[eval]]
+id = "missed-letter-returns-later"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missed_letter_returns_later_in_the_batch"
+
+[[eval]]
+id = "missing-stroke-fails"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_stroke_fails"
+
+[[eval]]
+id = "extra-stroke-fails"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_extra_stroke_fails"
+
+[[eval]]
 id = "the-pattern-passes-anywhere"
 requirement = "SPRK-003"
 stages = ["ci"]
@@ -167,6 +188,20 @@ careful tracing is refused twice in a row or a wrong letter is accepted."""
 # SPRK-004: Learners move from letters to words to capitals
 
 [[eval]]
+id = "letters-start-b-c-d-f"
+requirement = "SPRK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "letters_come_in_blue_eels_groups_starting_b_c_d_f"
+
+[[eval]]
+id = "three-first-time-tracings-each"
+requirement = "SPRK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_letter_of_a_group_is_traced_right_first_time_three_times_before_the_next"
+
+[[eval]]
 id = "stable-letters-open-the-next-group"
 requirement = "SPRK-004"
 stages = ["ci"]
@@ -199,7 +234,7 @@ id = "go-through-every-level"
 requirement = "SPRK-004"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Go leads letters, words, capitals, congratulations, and Start Over goes home."
+description = "Go leads letters, words, capitals, congratulations, and Start Over goes home; on a phone every default word fits the canvas and traces right."
 
 [[eval]]
 id = "techniques-in-order"
@@ -280,14 +315,14 @@ id = "no-request-leaves-the-site"
 requirement = "SPRK-006"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "A session makes requests only to its own site, none naming the learner, and sets no cookies."
+description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no analytics beacon is injected."
 
 [[eval]]
 id = "no-outside-host-in-source"
 requirement = "SPRK-006"
 stages = ["ci"]
 kind = "cargo"
-filter = "webapp_needs_no_outside_host"
+filter = "blue_eel_needs_no_outside_host"
 
 [[eval]]
 id = "security-headers-in-release"
@@ -314,6 +349,69 @@ kind = "playwright"
 description = "Title, theme colour, no-zoom viewport, a full-screen manifest and icons that load."
 
 [[eval]]
+id = "turning-the-phone-refits-the-canvas"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Turning a phone mid-letter or during the demonstration refits the canvas to its new box, and a right tracing still passes."
+
+[[eval]]
+id = "practice-fits-the-screen"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "At phone, tablet and desktop sizes in both orientations the practice page does not scroll and the whole canvas, at least 250 px tall, is on screen."
+
+[[eval]]
+id = "sharp-canvas-on-dense-screens"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "On a screen with devicePixelRatio 3 the canvas bitmap has a pixel per screen pixel and a right tracing still passes."
+
+[[eval]]
+id = "page-titles-and-headings"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Each page has its own title and a 70 to 160 character description, one h1, and the practice page names its Done button and writing area."
+
+[[eval]]
+id = "page-heads-are-unique"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_has_its_own_title_and_description"
+
+[[eval]]
+id = "no-serious-axe-findings"
+requirement = "SPRK-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations and the wrong page."
+
+[[eval]]
+id = "begin-opens-the-learners-level"
+requirement = "SPRK-005"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "A learner past the letters who comes back and presses Begin lands on the words; a level finished before Go still shows Go after a reload."
+
+[[eval]]
+id = "place-kept-per-learner"
+requirement = "SPRK-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "begin_opens_the_level_the_learner_reached"
+
+[[eval]]
+id = "technique-round-per-learner"
+requirement = "SPRK-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "two_learners_on_one_device_keep_their_own_technique_round"
+
+[[eval]]
 id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]
@@ -338,6 +436,14 @@ path = "/"
 body_contains = "user-scalable=no"
 
 # SPRK-008: A few letters or words can be practised on their own
+
+[[eval]]
+id = "practice-link-keeps-saved-progress"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "never changes the learner's saved progress"
+description = "A ?practice= session traced right leaves every saved value as it was, and the learner carries on where they were without the link."
 
 [[eval]]
 id = "practice-query-in-order"
@@ -411,4 +517,27 @@ id = "menu-and-settings-in-the-browser"
 requirement = "SPRK-010"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again."
+description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button."
+
+# SPRK-012: After a miss, Blue Eel says what to change
+
+[[eval]]
+id = "miss-says-what-to-change"
+requirement = "SPRK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_miss_says_what_to_change_most"
+
+[[eval]]
+id = "miss-says-what-to-change-in-the-browser"
+requirement = "SPRK-012"
+stages = ["ci"]
+kind = "playwright"
+description = "With the curves check, an o drawn backwards says \"Start at the other end!\" in place of \"Try again!\"."
+
+[[eval]]
+id = "live-feedback-marks-ink-off-the-letter"
+requirement = "SPRK-012"
+stages = ["ci"]
+kind = "playwright"
+description = "With live feedback on, a stroke drawn far below an o is marked as it is drawn; a tracing on the letter is not; it is off unless an expert turns it on."

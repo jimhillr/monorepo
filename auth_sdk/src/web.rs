@@ -6,13 +6,15 @@ use crate::provider::{
     AccessToken, AppState, AuthError, AuthProvider, CsrfTokenState, CsrfTokenWrapper, NonceWrapper,
     PkceVerifierWrapper, ProviderConfig,
 };
-use crate::redirect::{safe_return_path, strip_authorization_response};
+use crate::redirect::{logout_url, safe_return_path, strip_authorization_response};
 
 const DEFAULT_APP_STATE_STORAGE_KEY: &str = "auth_app_state";
 
 #[derive(Clone)]
 pub struct WebAuthProvider {
     client: OidcClient,
+    issuer_url: String,
+    client_id: String,
     access_token: Option<AccessToken>,
     id_token_claims: Option<CoreIdTokenClaims>,
     return_to: Option<String>,
@@ -28,6 +30,7 @@ impl WebAuthProvider {
     /// URL carries an authorization response.
     pub async fn new(config: ProviderConfig) -> Result<WebAuthProvider, AuthError> {
         let client = flow::discover(&config).await?;
+        let issuer_url = config.issuer_url.clone().unwrap_or_default();
 
         let (access_token, id_token_claims, return_to) =
             if let Ok((authorization_code, state)) = fetch_code_and_state_from_browser() {
@@ -48,6 +51,8 @@ impl WebAuthProvider {
 
         Ok(WebAuthProvider {
             client,
+            issuer_url,
+            client_id: config.client_id,
             access_token,
             id_token_claims,
             return_to,
@@ -63,25 +68,23 @@ impl WebAuthProvider {
     pub fn return_to(&self) -> Option<&str> {
         self.return_to.as_deref()
     }
-}
 
-impl AuthProvider for WebAuthProvider {
-    fn is_authenticated(&self) -> bool {
-        todo!()
+    /// Like [`AuthProvider::login`], but asks for an access token for the
+    /// API `audience`: a JWT that API's server verifies, carrying the
+    /// user's permissions there (Auth0's `audience` parameter).
+    ///
+    /// # Errors
+    ///
+    /// When session storage can't keep the sign-in state, or the browser
+    /// can't be sent to the provider.
+    pub fn login_to_api(&self, audience: &str) -> Result<(), AuthError> {
+        self.start_login(Some(audience))
     }
 
-    fn is_loading(&self) -> bool {
-        todo!()
-    }
-
-    fn error(&self) -> Option<crate::provider::AuthError> {
-        todo!()
-    }
-
-    fn login(&self) -> Result<(), AuthError> {
+    fn start_login(&self, audience: Option<&str>) -> Result<(), AuthError> {
         tracing::info!("Initiating OIDC login flow with nonce validation");
 
-        let (auth_url, pending) = flow::begin(&self.client);
+        let (auth_url, pending) = flow::begin(&self.client, audience);
         tracing::debug!("Generated PKCE verifier, CSRF token and nonce for login");
 
         store_app_state_in_browser(&AppState {
@@ -95,9 +98,38 @@ impl AuthProvider for WebAuthProvider {
 
         redirect_browser(auth_url.as_ref())
     }
+}
 
+impl AuthProvider for WebAuthProvider {
+    /// Signed in on this page load. Tokens live in memory only, so a reload
+    /// signs out of the app (Auth0's own session still signs the person
+    /// straight back in from the button).
+    fn is_authenticated(&self) -> bool {
+        self.access_token.is_some()
+    }
+
+    /// Always false: [`WebAuthProvider::new`] finishes everything before it
+    /// returns, so the app's own resource state is the loading state.
+    fn is_loading(&self) -> bool {
+        false
+    }
+
+    /// Always `None`: errors come back from [`WebAuthProvider::new`].
+    fn error(&self) -> Option<crate::provider::AuthError> {
+        None
+    }
+
+    fn login(&self) -> Result<(), AuthError> {
+        self.start_login(None)
+    }
+
+    /// Drop the stored sign-in state and send the browser to the
+    /// provider's logout endpoint, which returns to the site's origin.
     fn logout(&self) -> Result<(), AuthError> {
-        todo!()
+        remove_app_state_from_browser();
+        let origin = fetch_origin_from_browser()
+            .ok_or_else(|| AuthError::BrowserApiError("no page origin".to_string()))?;
+        redirect_browser(&logout_url(&self.issuer_url, &self.client_id, &origin)?)
     }
 
     fn user(&self) -> Option<crate::provider::User> {

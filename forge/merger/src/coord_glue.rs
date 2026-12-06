@@ -20,12 +20,17 @@ use ci_gate::policy::Policy;
 
 use crate::coord::{self, Approval, Next, Seen, Snapshot};
 use crate::decide::{GateInputs, Note, gate_rules, standing_approvals};
+use crate::front;
 use crate::github_glue::Hub;
-use crate::hub::human_approvals;
+use crate::hub::{
+    counted_approvals, has_candidate_approval, human_approvals, is_merged, same_repo_branch,
+};
 
 /// Changes read closely per run on each forge; the rest wait for a later
 /// run (rotated by the minute).
 const READ_PER_RUN: usize = 5;
+/// How long after its last update a pull request is read first.
+const RECENT_MS: i64 = 10 * 60 * 1000;
 const GITLAB_MAX_CALLS: u32 = 42;
 const KEY: &str = "state";
 
@@ -108,6 +113,11 @@ impl Coordinator {
         st.push_self = live(&self.env) && push_self(&self.env);
         let now = now_ms();
         let mut notes: Vec<String> = vec![];
+        // Break-glass (forge merger README): a reviewed deploy names the one
+        // hand-written main to adopt.
+        if let Ok(a) = self.env.var("ADOPT_MAIN") {
+            notes.extend(st.adopt(&a.to_string()));
+        }
         let mut out = json!({});
         let v = body.unwrap_or(Value::Null);
         // A failed landing waits for the cron to retry, so a forge that
@@ -158,8 +168,15 @@ impl Coordinator {
             }
             (Method::Get, "/closing") => {
                 out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
+                out["alert"] = serde_json::to_value(st.to_alert()).map_err(err)?;
+                out["refuse"] = serde_json::to_value(st.to_refuse()).map_err(err)?;
+                out["stopped"] = st.stopped.clone().into();
             }
             (Method::Post, "/closed") => st.closed(s(&v, "forge"), s(&v, "reference")),
+            (Method::Post, "/refused") => {
+                st.refused(s(&v, "forge"), s(&v, "reference"), s(&v, "login"));
+            }
+            (Method::Post, "/alerted") => st.alerted(s(&v, "forge"), s(&v, "reference")),
             _ => return Ok(None),
         }
         let mut wake = false;
@@ -460,7 +477,15 @@ async fn gitlab_change(
         _ => false,
     };
     let commit = gl.get(&format!("repository/commits/{sha}")).await?;
-    Ok(Seen {
+    let label_events = if front::labelled(m) {
+        gl.list(&format!(
+            "merge_requests/{iid}/resource_label_events?per_page=100"
+        ))
+        .await?
+    } else {
+        vec![]
+    };
+    let mut seen = Seen {
         forge: "gitlab".into(),
         reference: format!("!{iid}"),
         url: s(&detail, "web_url").into(),
@@ -480,7 +505,14 @@ async fn gitlab_change(
         checks_ok,
         verdict,
         co_authors: coord::co_authors(s(&commit, "message")),
-    })
+        // MRs keep closing for now: moving a GitLab branch starts a
+        // branch pipeline (forge/docs/research/2026-12-merged-not-closed.md).
+        branch: String::new(),
+        front: None,
+        front_refused: None,
+    };
+    apply_mark(&mut seen, policy, "gitlab", &label_events);
+    Ok(seen)
 }
 
 /// Heads approved on a forge but not yet seen green (`coord::State::wanted`);
@@ -519,10 +551,20 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
     let mut policy: Option<Policy> = None;
     let mut collaborators: Option<Vec<String>> = None;
     let wanted = wanted(env).await;
+    // A review, a push or a label moves `updated_at`, so a pull request
+    // approved in the last few minutes is read on the next run instead of
+    // waiting its turn in the rotation (2026-12-05: up to 20 minutes with
+    // 50 open pull requests).
+    let recent = coord::rfc3339(now_ms() - RECENT_MS);
     let first = |p: &Value| {
         p.pointer("/head/sha")
             .and_then(Value::as_str)
             .is_some_and(|h| wanted.iter().any(|w| w == h))
+            || p.get("updated_at")
+                .and_then(Value::as_str)
+                .is_some_and(|u| coord::recently(u, &recent))
+            // A front mark is read on every poll, so it takes effect at once.
+            || front::labelled(p)
     };
     // Drafts never land, so reads go to the pull requests that can.
     let ready: Vec<Value> = pulls
@@ -546,6 +588,30 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
     })
 }
 
+/// `standards/reviewers.toml` from main, read once per run.
+async fn load_policy<'a>(hub: &mut Hub, policy: &'a mut Option<Policy>) -> Result<&'a Policy> {
+    if policy.is_none() {
+        let f = hub
+            .get("contents/standards/reviewers.toml?ref=main")
+            .await?;
+        let bytes = crate::app::b64_decode(s(&f, "content")).map_err(err)?;
+        let text = String::from_utf8(bytes).map_err(err)?;
+        *policy = Some(Policy::parse(&text).map_err(|e| err(e.0))?);
+    }
+    policy
+        .as_ref()
+        .ok_or_else(|| err("standards/reviewers.toml was not read"))
+}
+
+/// Records what a `merge-next` label means on this change.
+fn apply_mark(seen: &mut Seen, policy: &Policy, host: &str, events: &[Value]) {
+    match front::mark(policy, host, events) {
+        front::Mark::Front(f) => seen.front = Some(f),
+        front::Mark::Refused { login } => seen.front_refused = Some(login),
+        front::Mark::None => {}
+    }
+}
+
 pub(crate) async fn github_change(
     hub: &mut Hub,
     policy: &mut Option<Policy>,
@@ -560,6 +626,16 @@ pub(crate) async fn github_change(
         .to_string();
     let checks_ok = hub.checks_on(&sha).await?.is_ok();
     let reviews = hub.pages(&format!("pulls/{number}/reviews"), 2).await?;
+    let to_approvals = |list: Vec<(String, String, String)>| -> Vec<Approval> {
+        list.into_iter()
+            .map(|(name, login, at)| Approval {
+                forge: "github".into(),
+                login,
+                name,
+                at,
+            })
+            .collect()
+    };
     let approvals = human_approvals(&reviews, &sha);
     let mut seen = Seen {
         forge: "github".into(),
@@ -569,29 +645,30 @@ pub(crate) async fn github_change(
         head_sha: sha.clone(),
         author_name: String::new(),
         author_email: String::new(),
-        approvals: approvals
-            .iter()
-            .map(|(name, login, at)| Approval {
-                forge: "github".into(),
-                login: login.clone(),
-                name: name.clone(),
-                at: at.clone(),
-            })
-            .collect(),
+        approvals: to_approvals(approvals),
         checks_ok,
-        verdict: Err("no human approval on the head".into()),
+        verdict: Err("no approval on the head".into()),
         co_authors: vec![],
+        branch: same_repo_branch(p),
+        front: None,
+        front_refused: None,
     };
-    if approvals.is_empty() {
+    // One extra read, only for a labelled pull request: who added it.
+    if front::labelled(p) {
+        let events = hub.pages(&format!("issues/{number}/events"), 3).await?;
+        apply_mark(
+            &mut seen,
+            load_policy(hub, policy).await?,
+            "github",
+            &events,
+        );
+    }
+    if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
         return Ok(seen);
     }
-    if policy.is_none() {
-        let f = hub
-            .get("contents/standards/reviewers.toml?ref=main")
-            .await?;
-        let bytes = crate::app::b64_decode(s(&f, "content")).map_err(err)?;
-        let text = String::from_utf8(bytes).map_err(err)?;
-        *policy = Some(Policy::parse(&text).map_err(|e| err(e.0))?);
+    load_policy(hub, policy).await?;
+    if !has_candidate_approval(&reviews, &sha, policy.as_ref()) {
+        return Ok(seen);
     }
     if collaborators.is_none() {
         let c = hub
@@ -632,6 +709,9 @@ pub(crate) async fn github_change(
             collaborators.as_deref().unwrap_or(&[]),
         )
         .map_err(|e| e.0);
+        let include_auto = seen.verdict.is_ok()
+            && ci_gate::github::is_auto_review_eligible(pol, &detail, &reviews, &files);
+        seen.approvals = to_approvals(counted_approvals(&reviews, &sha, pol, include_auto));
     }
     Ok(seen)
 }
@@ -712,22 +792,51 @@ pub async fn report(env: &Env, mut req: Request) -> Result<Response> {
     json_response(status, &v)
 }
 
-/// Closes landed changes that are still open (live only, on the bridge's
-/// minute): at most 3 a run, each a note and a close.
-pub async fn close_landed(env: &Env) -> Result<()> {
+/// Closes landed changes that are still open, and while merges are
+/// stopped says so on the approved changes it holds up (live only, on the
+/// closing minutes): at most 3 a run, each a note and, for a landed one, a
+/// close. `true` when there was anything to do.
+pub async fn close_landed(env: &Env) -> Result<bool> {
     let mut r = call_do(env, Method::Get, "/closing", None).await?;
     let v: Value = r.json().await?;
-    let items: Vec<(String, String, String)> =
+    let closing: Vec<(String, String, String)> =
         serde_json::from_value(v["closing"].clone()).unwrap_or_default();
+    let alert: Vec<(String, String)> =
+        serde_json::from_value(v["alert"].clone()).unwrap_or_default();
+    let stopped = s(&v, "stopped").to_string();
+    let refuse: Vec<(String, String, String)> =
+        serde_json::from_value(v["refuse"].clone()).unwrap_or_default();
+    // (forge, reference, note, close it, the coordinator route to record it,
+    // who added a refused label)
+    let mut items: Vec<(String, String, String, bool, &str, String)> = closing
+        .into_iter()
+        .map(|(forge, reference, sha)| {
+            let note = format!(
+                "Landed on main as {sha} by the gate, the same commit on GitHub and GitLab.\n\n---\n_Generated by the jimhillr-gate coordinator_"
+            );
+            (forge, reference, note, true, "/closed", String::new())
+        })
+        .collect();
+    items.extend(alert.into_iter().map(|(forge, reference)| {
+        (
+            forge,
+            reference,
+            stop_note(&stopped),
+            false,
+            "/alerted",
+            String::new(),
+        )
+    }));
+    items.extend(refuse.into_iter().map(|(forge, reference, login)| {
+        let note = front::refusal_note(&login);
+        (forge, reference, note, false, "/refused", login)
+    }));
     if items.is_empty() {
-        return Ok(());
+        return Ok(false);
     }
     let mut gl = GitLab::new(env)?;
     let mut hub: Option<Hub> = None;
-    for (forge, reference, sha) in items.into_iter().take(3) {
-        let note = format!(
-            "Landed on main as {sha} by the gate, the same commit on GitHub and GitLab.\n\n---\n_Generated by the jimhillr-gate coordinator_"
-        );
+    for (forge, reference, note, close, done, login) in items.into_iter().take(3) {
         if forge == "gitlab" {
             let iid = reference.trim_start_matches('!');
             gl.write(
@@ -736,12 +845,14 @@ pub async fn close_landed(env: &Env) -> Result<()> {
                 Some(&json!({ "body": note })),
             )
             .await?;
-            gl.write(
-                Method::Put,
-                &format!("merge_requests/{iid}"),
-                Some(&json!({ "state_event": "close" })),
-            )
-            .await?;
+            if close {
+                gl.write(
+                    Method::Put,
+                    &format!("merge_requests/{iid}"),
+                    Some(&json!({ "state_event": "close" })),
+                )
+                .await?;
+            }
         } else {
             if hub.is_none() {
                 hub = Some(
@@ -751,27 +862,47 @@ pub async fn close_landed(env: &Env) -> Result<()> {
             }
             let Some(h) = hub.as_mut() else { break };
             let n = reference.trim_start_matches('#');
+            // With SHOW_MERGED the landing push moved the branch too, so
+            // GitHub already shows the pull request merged: note it, and
+            // don't close it (a merged pull request can't be closed).
+            let merged = close && is_merged(&h.get(&format!("pulls/{n}")).await?);
             h.write(
                 Method::Post,
                 &format!("issues/{n}/comments"),
                 &json!({ "body": note }),
             )
             .await?;
-            h.write(
-                Method::Patch,
-                &format!("pulls/{n}"),
-                &json!({ "state": "closed" }),
-            )
-            .await?;
+            if close && !merged {
+                h.write(
+                    Method::Patch,
+                    &format!("pulls/{n}"),
+                    &json!({ "state": "closed" }),
+                )
+                .await?;
+            }
         }
         call_do(
             env,
             Method::Post,
-            "/closed",
-            Some(&json!({ "forge": forge, "reference": reference })),
+            done,
+            Some(&json!({ "forge": forge, "reference": reference, "login": login })),
         )
         .await?;
-        console_log!("coordinator: closed {forge} {reference}, landed as {sha}");
+        console_log!("coordinator: {done} {forge} {reference}");
     }
-    Ok(())
+    Ok(true)
+}
+
+/// What a held-up pull request or MR is told when merges stop.
+#[must_use]
+pub fn stop_note(why: &str) -> String {
+    format!(
+        "**The merge gate is stopped, so this approved change can't land yet.**\n\n\
+         Why: {why}\n\n\
+         Nothing lands on either forge until a person clears the stop. See \
+         \"The gate coordinator\" in forge/merger/README.md; the state is at \
+         https://jimhillr-forge-merger.jim-hill-r.workers.dev/v1/coordinator. \
+         This approval still counts once merges start again.\n\n\
+         ---\n_Generated by the jimhillr-gate coordinator_"
+    )
 }

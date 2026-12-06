@@ -1,6 +1,6 @@
 # 0002. Every deployed thing answers /livez, /readyz, /startupz, /healthz and /infoz
 
-- Status: Proposed. Jim asked for it on 2026-11-29 14:25 UTC. At 14:28 UTC he chose "Public, cached and rate-limited" on a decision card (point 8). At 14:29 UTC he moved versions and build info off `/healthz` onto their own endpoint (point 3). The rest is accepted when Jim approves this MR.
+- Status: Accepted (Jim, 2026-12-03; originally proposed 2026-11-29 14:25 UTC, with point 8 "Public, cached and rate-limited" chosen at 14:28 UTC and `/infoz` separated from `/healthz` at 14:29 UTC; merged in PR [#1051](https://github.com/jimhillr/monorepo/pull/1051) and accepted with the updated Worker inventory on 2026-12-03).
 - Date: 2026-11-29
 - Deciders: Jim
 - Number: project-local, like forge/docs/decisions
@@ -10,7 +10,7 @@
 
 Jim, 2026-11-29: "All deployments should include the deployed sha and time of deploy somewhere in the app/service so that agents can introspect a live app/service when debugging issues." MR !54 does that with `/version.json`. Then: "I'd like this rolled into a more significant design around status. All deployed things should have liveZ and readyZ and startupZ per kubernetes standards. But on top of that we should have a healthZ endpoint which includes a deep status including versions and such." And a minute later: "Maybe we don't include the versions on healthz but rather some other generic info endpoint as that would be easier to cache and safer."
 
-What we deploy today: seven Cloudflare Pages sites (static files), three Workers that serve only code (`telemetry`, `tofu_state`, `forge/merger`), and one Worker with static assets (`pane`, behind Cloudflare Access). There is no Kubernetes. Probes come from three places: the post-deploy check in CD, the observability watchdog (decision 0023), and agents debugging.
+What we deploy today: seven Cloudflare Pages sites (static files: `bear_down/cloudflare`, `cahokia/cloudflare`, `controlled_chaos`, `cookbook/cloudflare`, `design_system/preview`, `sparkhill/cloudflare`, and `sparkhill/blue_eel_cloudflare`), five Workers that serve only code (`telemetry`, `tofu_state`, `forge/merger`, `forge/reviewer`, `secrets/broker`), and one Worker with static assets (`pane`, behind Cloudflare Access; plus `forge/gate`, currently local-only in phase 0). There is no Kubernetes. Probes come from three places: the post-deploy check in CD, the observability watchdog (decision 0023), and agents debugging.
 
 Kubernetes conventions we follow: `/livez` and `/readyz` answer `200` with `ok` when healthy and a non-2xx code otherwise. `?verbose` lists each check as `[+]name ok` or `[-]name failed`, and `/readyz/<check>` runs one check (the kube-apiserver style). A startup probe has no fixed path in Kubernetes, so `/startupz` is our name for it, built the same way. Kubernetes deprecated its own `/healthz` in favour of the split endpoints. We keep the name for the deep health report Jim asked for. For build facts we use `/infoz`, after the z-pages convention (like `/statusz`) that `/livez` comes from.
 
@@ -65,11 +65,11 @@ Kubernetes conventions we follow: `/livez` and `/readyz` answer `200` with `ok` 
 
 4. **Static sites (Pages and game web builds) use static files, not Functions.** The deploy writes `livez`, `readyz` and `startupz` (each `ok`), `healthz` (a `pass` report whose checks are the build and upload facts), `infoz` and `version.json` into the upload. It also adds `_headers` rules giving the extensionless files their content types and the caching in point 1. A file that exists after a successful upload is exactly what "live, ready and started" means for a static site. Static files cost $0 and use no Workers requests, where a Pages Function would count against the Free plan's 100,000 a day and add code to every site. A site's `infoz` lists the services it calls from the browser (Auth0, telemetry) under `dependencies.services`, and the watchdog checks those itself (point 7).
 
-5. **Workers serve them in code, from one shared library.** A new shared-plane library crate, `status` (`jimhillr_status`), gives a workers-rs Worker a router hook for the five paths. The Worker registers its checks (`d1`, `secret`, `kv`, `analytics_engine`, `upstream`) for `/readyz` and `/healthz`. The library builds `/infoz` from the `DEPLOY_*` vars from !54 and a dependency list the build embeds from `Cargo.lock`. The library has no network or service of its own, so it's a library, not a shared service (decision 0021). `pane`'s static assets get the files from point 4, and its Worker serves `/readyz` and `/healthz` so its D1 and Access checks are real.
+5. **Workers serve them in code, from one shared library.** A new shared-plane library crate, `status` (`jimhillr_status`), gives a workers-rs Worker a router hook for the five paths. The Worker registers its checks (`d1`, `durable_object`, `secret`, `kv`, `analytics_engine`, `upstream`) for `/readyz` and `/healthz`. The library builds `/infoz` from the `DEPLOY_*` vars from !54 (PR [#1050](https://github.com/jimhillr/monorepo/pull/1050)) and a dependency list the build embeds from `Cargo.lock`, and serves `/version.json` as a subset of `/infoz` (answering `404` when `DEPLOY_COMMIT` is empty). The library has no network or service of its own, so it's a library, not a shared service (decision 0021). `pane`'s static assets get the files from point 4, and its Worker serves `/readyz` and `/healthz` so its D1 and Access checks are real. Phase 2 replaces legacy ad-hoc health routes (`GET /health` on `secrets/broker`, `forge/merger` and `forge/reviewer`, and `GET /api/health` on `pane`) with `/livez`, keeping each as a temporary alias until callers and READMEs stop naming it.
 
 6. **The deploy checks them.** CD's post-deploy step (today the "Check live version.json" step in `mise-projects.yml` and `tofu-state-deploy.yml`, later the deploy service's Workflow) waits for `/startupz`. Then it requires `/infoz` to name the deployed commit, `/readyz` to be `200`, and `/healthz` to be other than `fail`. Under decision 0001 point 8, a failure triggers the auto-rollback and the pin. Until the deploy service exists, the job fails and Jim can roll back by hand as today.
 
-7. **The watchdog watches them** (standards decision 0023). Every 5 minutes it reads each target's `/readyz`, plus `/healthz` hourly, and checks each third-party service a target's `/infoz` lists. It pages through the existing incident path when a target fails twice in a row, or stays `warn` for an hour. That's about 10 targets × 288 checks a day, about 3,000 Workers requests, or 3% of the Free plan's daily 100,000. It uses one of the account's 3 budgeted cron triggers.
+7. **The watchdog watches them** (standards decision 0023). Every 5 minutes it reads each target's `/readyz`, plus `/healthz` hourly, and checks each third-party service a target's `/infoz` lists. It pages through the existing incident path when a target fails twice in a row, or stays `warn` for an hour. That's 13 deployed targets × (288 + 24) checks a day, about 4,000 probes a day (under 2,000 Workers requests a day across the 6 deployed Workers, or at most 4% of the Free plan's daily 100,000 even if every target were a Worker). It uses one of the account's 3 budgeted cron triggers.
 
 8. **Public, but safe to be public** (Jim, 2026-11-29 14:28 UTC: "Public, cached and rate-limited"):
    - Nothing secret appears: no secret values, no internal error text, no user data, no account IDs. Secrets are reported only as present or missing.
@@ -83,15 +83,23 @@ Kubernetes conventions we follow: `/livez` and `/readyz` answer `200` with `ok` 
 
 | Phase | What | Depends on |
 | --- | --- | --- |
-| 1 | Static files (including `/infoz`) for every Pages site and game. The post-deploy check reads `/infoz`, `/readyz` and `/healthz`. | !54 merged |
-| 2 | The `status` crate, used by `telemetry`, `tofu_state`, `forge/merger` and `pane`, with real D1, secret and binding checks. Audit rule DEP-001. | Phase 1 |
+| 1 | Static files (`livez`, `readyz`, `startupz`, `healthz`, `infoz`, keeping `version.json` subset) and `_headers` for every Pages site and game build. The post-deploy check reads `/startupz`, `/infoz`, `/readyz` and `/healthz`. | None (!54 / PR [#1050](https://github.com/jimhillr/monorepo/pull/1050) merged) |
+| 2 | The `status` crate (`jimhillr_status`), used by `telemetry`, `tofu_state`, `forge/merger`, `forge/reviewer`, `secrets/broker` and `pane` (plus `forge/gate` before it deploys), with real D1, Durable Object, secret and binding checks, replacing legacy `/health` and `/api/health` routes with temporary aliases. Audit rule DEP-001. | Phase 1 |
 | 3 | Access bypass for pane's status paths (Jim approves the Access change). | Phase 2 |
 | 4 | Watchdog probing and paging (decision 0023). | Phase 2, the observability project |
 | 5 | The deploy service uses the endpoints for auto-rollback (decision 0001 phase 2). | deploy phase 2 |
 
-## Cost
+## Cost at scale
 
-$0 on every free tier. Static files use no Workers requests, and `/infoz` on Workers is edge-cached. Worker probes, about 3,000 a day, are 3% of Workers Free's daily requests, and cached checks cost at most one D1 read per 30 seconds per isolate. The watchdog takes 1 of the 3 budgeted cron triggers. At 5× the projects, that's about 15,000 requests a day (15%). At 100×, it's about 300,000 a day, over the Free limit, so the watchdog would then probe `/readyz` every 30 minutes and `/healthz` daily. Claude Code effort: phases 1 and 2 are each about one thread.
+Projects now: 28 (`ls */docs/cost.toml | wc -l`, 2026-12-03), with 13 deployed targets (7 Pages sites and 6 Workers).
+
+| Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- | --- |
+| Now | 28 | $0 | Workers Free requests, ~4,000/day (4% of 100,000/day); 1 of 3 cron triggers | Phases 1–2: ~2 threads once, then negligible |
+| 5x | 140 | $0 | Workers Free requests, ~20,000/day (20% of 100,000/day); 1 of 3 cron triggers | Same 2 threads once, then negligible |
+| 100x | 2,800 | $0 (cadence throttled) or $5/mo (Workers Paid) | Workers Free requests: ~400,000/day at 5-min cadence exceeds 100,000/day | Same 2 threads once; library maintenance ~1 PR/quarter |
+
+Static files cost $0 and use no Workers requests, and `/infoz` on Workers is edge-cached. Cached checks cost at most one D1 or Durable Object read per 30 seconds per isolate. At 100×, rather than leaving the Free plan, the watchdog would throttle to `/readyz` every 30 minutes and `/healthz` daily to stay under the 100,000/day Workers Free cap.
 
 ## Downsides
 

@@ -37,7 +37,8 @@ the current earthy palette.
 
 - Priority: must
 - Why: A family's own tree will be private to the people signed in.
-- Accept: every page shows a Login button and never "Authentication Error";
+- Accept: every page shows a "Sign in with jimhillr" button and never a
+  sign-in error;
   signing in from any page sends Auth0 the site root as the redirect URL,
   which is one of the Cahokia application's Allowed Callback URLs.
 
@@ -96,3 +97,54 @@ the current earthy palette.
   the navbar shows the user's name (never their Auth0 ID) and Sign out, or
   a short message and Login again; on Android, Login says sign-in isn't
   available yet; the session lives only in memory.
+
+## CAHO-010: A family's tree is seen only by the people its owner invites
+
+- Priority: must
+- Why: A family tree is private family history, and relatives never
+  agreed to be in someone else's tree, so nobody should stumble on it.
+- Accept: a tree a family enters is private from the moment it is saved,
+  with no public setting turned on by default; only its owner and the
+  signed-in people the owner invited can open it, and the owner can take
+  an invitation back; anyone else, signed in or not, gets the same "not
+  found" answer as for a tree that doesn't exist, so a tree's existence
+  never leaks; the made-up sample family stays the only tree anyone can
+  see without an invitation.
+
+## CAHO-011: Living relatives are protected
+
+- Priority: must
+- Why: Trees name living people, often children, with their birth dates,
+  which are the answers to many identity checks.
+- Accept: a person counts as living when they have no death date and
+  were born under 100 years ago, or when neither date is known; a living
+  person's name and years appear only to signed-in members of the tree,
+  and anyone else sees "Living person" in their place; a living person's
+  full birth date (day and month) is never shown, sent to the browser or
+  put in an export, only the year, and only to members.
+
+## CAHO-012: A family can take its tree away and delete everything
+
+- Priority: must
+- Why: The data is the family's, not Cahokia's, and they must be able to
+  leave with it and leave nothing behind.
+- Accept: the owner can download the whole tree as a GEDCOM file that
+  other genealogy apps open; the owner can delete a tree, and anyone can
+  delete their own account and every tree they own, from the app without
+  asking anyone; deleting really removes the rows from the database at
+  once (not a "deleted" flag), the user guide says when backups holding
+  them expire, and after that no copy is left.
+
+## CAHO-013: Family data never leaves Cahokia's own store
+
+- Priority: must
+- Why: Every copy of family data outside the store is one more place it
+  can leak from or be sold from.
+- Accept: family data lives only in Cahokia's own tenant-scoped tables
+  ([decision 0021](../../standards/docs/decisions/0021-tenant-scoped-product-data.md)),
+  which one export can move out; no name, date, relationship or note from
+  a tree is written to a log, an error report, web analytics or session
+  replay, or put in a page address or a page title; any analytics or
+  replay tool on the tree pages masks all text and the drawn tree, and
+  starts only after the sign-in `code` and `state` are gone from the
+  address.

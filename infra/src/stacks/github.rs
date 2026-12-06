@@ -116,7 +116,8 @@ fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
     .set_allow_merge_commit(false)
     .set_allow_rebase_merge(false)
     .set_allow_squash_merge(true)
-    .set_allow_auto_merge(true)
+    // Off: the merge gate is main's only writer (#1130 merged around it).
+    .set_allow_auto_merge(false)
     .set_allow_update_branch(true)
     .set_delete_branch_on_merge(true)
     .set_squash_merge_commit_title("PR_TITLE")
@@ -282,7 +283,7 @@ mod tests {
         assert_eq!(repo["allow_squash_merge"], true);
         assert_eq!(repo["allow_merge_commit"], false);
         assert_eq!(repo["allow_rebase_merge"], false);
-        assert_eq!(repo["allow_auto_merge"], true);
+        assert_eq!(repo["allow_auto_merge"], false);
         assert_eq!(repo["has_issues"], false);
         assert_eq!(repo["archive_on_destroy"], true);
         assert_eq!(repo["lifecycle"]["prevent_destroy"], true);

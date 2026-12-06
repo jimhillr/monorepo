@@ -104,7 +104,10 @@ To roll back, or to redeploy one project, run **Push Main CI/CD** by hand
 the project directory, for example `cookbook/cloudflare`, and `ref` set to
 the commit SHA or tag to deploy. The run checks out that ref, runs
 `mise run ci` and then `mise run deploy` for that project only, without the
-latest-version check. A ref from
+latest-version check. The ref must be on main: the run's `guard` job
+(`chores deploy-ref`) refuses any other commit unless it is an approved
+break-glass ([deploy a commit that is not on main](../../reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md)),
+and refuses a run started from any branch but main. A ref from
 before `DEPLOY_URL` existed still deploys, but without the environment link.
 
 ### Game builds

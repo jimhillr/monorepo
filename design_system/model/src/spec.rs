@@ -16,6 +16,7 @@ pub const COLOR_TOKENS: &[&str] = &[
     "link",
     "accent",
     "accent-hover",
+    "accent-soft",
     "on-accent",
     "focus",
     "success",
@@ -26,6 +27,8 @@ pub const COLOR_TOKENS: &[&str] = &[
     "on-danger",
     "info",
     "on-info",
+    "hero",
+    "on-hero",
     "data-1",
     "data-2",
     "data-3",
@@ -43,6 +46,11 @@ pub const OTHER_TOKENS: &[&str] = &[
     "leading-heading",
     "weight-body",
     "weight-strong",
+    "weight-display",
+    "tracking-display",
+    "tracking-eyebrow",
+    "text-display",
+    "text-stat",
     "space-0",
     "space-1",
     "space-2",
@@ -55,17 +63,20 @@ pub const OTHER_TOKENS: &[&str] = &[
     "radius-sm",
     "radius-md",
     "radius-lg",
+    "radius-xl",
     "radius-pill",
     "shadow-1",
     "shadow-2",
     "shadow-3",
     "border-width",
+    "blur-glass",
     "focus-width",
     "focus-offset",
     "target-min",
     "motion-fast",
     "motion-slow",
     "ease",
+    "ease-spring",
 ];
 
 /// The type scale's step names, from two steps below the base to four above.
@@ -90,6 +101,8 @@ pub struct Fonts {
     pub heading: Option<String>,
     pub body: Option<String>,
     pub mono: Option<String>,
+    /// Big display type: scoreboard numbers, hero headlines, wordmarks.
+    pub display: Option<String>,
 }
 
 impl Fonts {
@@ -98,6 +111,7 @@ impl Fonts {
             ("font-heading", &self.heading),
             ("font-body", &self.body),
             ("font-mono", &self.mono),
+            ("font-display", &self.display),
         ]
         .into_iter()
         .filter_map(|(k, v)| v.as_ref().map(|v| (k, v)))
@@ -217,7 +231,7 @@ impl AccessibleColors {
     }
 }
 
-/// A theme file: one of the five standard themes, or an app's custom theme
+/// A theme file: one of the six standard themes, or an app's custom theme
 /// (which names the standard theme it `extends`).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -252,6 +266,9 @@ pub struct ThemeFile {
     pub dark: SchemeColors,
     #[serde(default)]
     pub accessible: AccessibleColors,
+    /// App themes only: variants such as one per team, keyed by id.
+    #[serde(default)]
+    pub variants: BTreeMap<String, Variant>,
 }
 
 impl ThemeFile {
@@ -264,5 +281,64 @@ impl ThemeFile {
 
     pub fn schemes(&self) -> Vec<Scheme> {
         self.schemes.clone().unwrap_or_else(|| Scheme::ALL.to_vec())
+    }
+}
+
+/// The colour tokens a team (or brand) variant of an app theme may set: the
+/// accent family and the hero band, nothing that changes the page itself.
+pub const VARIANT_TOKENS: &[&str] = &[
+    "accent",
+    "accent-hover",
+    "accent-soft",
+    "on-accent",
+    "focus",
+    "link",
+    "hero",
+    "on-hero",
+];
+
+/// One `[variants.<id>]` table of an app theme: a second accent, such as a
+/// team's colours, switched with `data-variant="<id>"` on `<html>`.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Variant {
+    pub label: String,
+    #[serde(default)]
+    pub primitives: BTreeMap<String, String>,
+    #[serde(default)]
+    pub light: SchemeColors,
+    #[serde(default)]
+    pub dark: SchemeColors,
+    #[serde(default)]
+    pub accessible: AccessibleColors,
+}
+
+impl Variant {
+    pub fn scheme(&self, s: Scheme) -> &SchemeColors {
+        match s {
+            Scheme::Light => &self.light,
+            Scheme::Dark => &self.dark,
+        }
+    }
+
+    /// The variant as a theme layer that resolves on top of its theme.
+    pub fn layer(&self, theme: &ThemeFile, id: &str) -> ThemeFile {
+        ThemeFile {
+            name: format!("{}:{id}", theme.name),
+            label: self.label.clone(),
+            description: None,
+            extends: None,
+            schemes: None,
+            offer_standard: None,
+            rust: None,
+            type_scale: TypeScale::default(),
+            fonts: Fonts::default(),
+            tokens: BTreeMap::new(),
+            primitives: self.primitives.clone(),
+            light: self.light.clone(),
+            dark: self.dark.clone(),
+            accessible: self.accessible.clone(),
+            variants: BTreeMap::new(),
+        }
     }
 }

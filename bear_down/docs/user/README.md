@@ -37,30 +37,47 @@ and the page shows that team's guide: its record and odds, and which games
 to root for to help that team win the Super Bowl or make the playoffs,
 with every explanation written for that team.
 
-- Your browser remembers the team, so the page opens on it next time.
 - The address changes to include the team (for example `?team=DET` for
   the Lions), so you can bookmark it or send the link to a friend and it
   opens on that team.
-- The look stays the Bears' navy and orange for every team (you can change
-  the colours under Appearance).
+- Picking a team doesn't stick: next time the page opens on the Bears. To
+  make it open on your team every time, tap the star (☆) beside the
+  picker; it fills in (★) and your browser remembers it. Tap it again
+  to go back to the Bears.
+- The page takes on your team's colours: the scoreboard at the top and the
+  buttons and highlights change to match. They are adjusted where needed so
+  text stays easy to read in light, dark and accessible mode.
+- The heading at the top and the tab title change to your team's fan
+  rallying cry, such as "Who Dey" for the Bengals or "Go Pack Go" for the
+  Packers. The Bears keep "Bear Down". If you think your team's should be
+  different, tell us (see "Getting help").
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- Vote buttons and **Past weeks** are on the Bears' guide only for now.
+- **Past weeks** is on the Bears' guide only for now; vote buttons are on every team's.
 
 ## How to read this week's rooting list
 
 Each game in the list shows:
 
-- **The matchup**, written "away team at home team", with the game day and
-  the home team's chance of winning.
+- **The matchup**, written "away team at home team", with the day and
+  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and the home
+  team's chance of winning. That chance comes from the betting line when the
+  game has one ("from the betting line") and from team ratings built from
+  past results otherwise ("Elo estimate, no betting line yet"). A game that
+  has kicked off says **In progress**; about four hours after kickoff it
+  says **Played: the guide updates overnight** instead of a pick, because
+  rooting for a finished game no longer helps. The nightly rebuild then
+  drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
   "+1.8%" means the Bears' Super Bowl chance is 1.8 points higher if your
   team wins than if it loses. On the Super Bowl list, a pick also shows how
   much it moves the Bears' playoff odds, which are bigger numbers and easier
-  to feel.
-- **Why**, in a few short lines: how the game reaches the Bears (a division
+  to feel. Now and then the two goals disagree: a pick that helps the Super
+  Bowl chance can cost playoff odds, and then that number has a minus sign,
+  such as "−1.4% playoff odds".
+- **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
   and how big it is, and the net when they pull opposite ways.
@@ -121,11 +138,35 @@ Under each game is "Does this verdict look right?" with three buttons:
 3. The game then says "Thanks for your vote." Your browser remembers that
    you voted, so you vote once per game, per week and per ranking.
 
-Votes help us find verdicts that are wrong or badly explained. A vote sends
-the game, the verdict shown, your answer and any note to this site's own
-server: no cookies, no sign-in and nothing about who you are. If your
-browser has Do Not Track or Global Privacy Control turned on, the vote
-buttons don't appear at all.
+Votes help us find verdicts that are wrong or badly explained. Here is
+exactly what the page sends and where it goes:
+
+- **A vote** sends the game, the verdict shown, your answer (yes, no or
+  confusing) and any note to our telemetry service at
+  `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate address from
+  the page, run on Cloudflare.
+- **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
+  also sends which ranking and which version of the page (A or B) you saw,
+  once per visit, even if you never vote. It carries no id, so views can't
+  be tied to you or to each other.
+- **Your IP address** is read by the telemetry service only to stop one
+  device from sending too many events at once. It is never stored.
+- **Where it ends up:** events are kept in Cloudflare Analytics Engine for
+  about 90 days. Each week the counts (votes per answer and views per
+  version) are published in this project's public repository; note text
+  never is, and stays private until it expires.
+- **Page views:** Cloudflare Web Analytics, which hosts the site, counts
+  visits without cookies or a personal id.
+
+There are no cookies and no sign-in. Your browser keeps two things for
+itself: a random id that keeps you on the same version of the page each
+visit (only the version, A or B, is ever sent) and which games you already
+voted on. If your browser has Do
+Not Track or Global Privacy Control turned on, the vote buttons don't
+appear and nothing is sent to the telemetry service (Web Analytics still
+counts the visit), and the page says above the games that voting is off and
+why. Every team's guide takes votes, and each vote says which team's guide
+it was on, so each team's results are counted apart.
 
 ## How to look back at a past week
 
@@ -141,16 +182,69 @@ little from what the page said that week, for example after an
 improvement to the odds or the explanations. Past weeks have no vote
 buttons and no celebration banner.
 
+## How to find the cheapest way to watch
+
+Bear Down works out the cheapest way to watch your team's remaining
+regular-season games at home, without an antenna.
+
+1. At the top of the page, beside your team, pick **In market** if your
+   local CBS and FOX stations are your team's, or **Out of market** if you
+   live anywhere else in the US. Tap **?** beside it for help, with your
+   team's home TV area described. That is all it asks: never your address
+   or location. Your browser remembers the answer, like the star.
+2. In the rooting list, your team's game says which channel shows it and
+   which service you'd watch it on. Tap **Full schedule and streaming
+   guide** there, or the line above the list with the total, to open the
+   full schedule.
+3. The full schedule shows the total, then **Game by game** (each game's
+   channel or stream and which of your subscriptions shows it) and
+   **Subscribe and cancel** (the day to sign up for each service and the
+   last day to cancel before it renews). A monthly plan runs 30 days from
+   the day you subscribe; NFL Sunday Ticket is paid once for the rest of
+   the season. Week 18's channels are set only after week 17, so its game
+   is counted once they are.
+4. **Prices** lists each price with the date we last checked it and a link
+   to where we found it. Prices are before tax, with ads, and without
+   trials or deals, and they change often, so check before you buy. Bear
+   Down earns nothing from these services.
+5. **Back to the rooting guide** returns to this week's games. The full
+   schedule has its own link (`?view=schedule`), so you can share it.
+
 ## How to change the colours
 
-At the bottom of the page, **Appearance** has three choices: **Theme**
-(the Chicago Bears navy and orange, or one of the standard themes),
-**Colours** (light, dark, or match your device) and **Accessible mode**
-(stronger contrast, or match your device). Your browser remembers them.
+In the top bar, **Dark** / **Light** switches between the night-stadium
+and daylight looks in one tap. Without a choice, the page matches your
+device, and your browser remembers the one you pick.
+
+Accessible mode (larger, easier-to-read type and stronger contrast) follows
+your device: turn on **Increase contrast** in macOS or iOS, or a
+**Contrast theme** in Windows, and the page switches with it.
+Reduced motion follows your device's setting too.
+
+## Privacy
+
+There are no cookies and no sign-in. Your browser keeps a few things for
+itself: a team you starred, Dark or Light if you picked one, a random id
+that keeps you on the same version of the page and which games you voted
+on. What a vote sends, where it goes and how long it's kept are under
+[How to vote on a verdict](#how-to-vote-on-a-verdict). Cloudflare Web
+Analytics counts visits without cookies or a personal id.
+
+## How to support Bear Down
+
+Bear Down is free and stays free, with no ads, and nothing about you is
+ever sold. Open **Support Bear Down** at the bottom of the page to see how
+it is paid for. If it helps you, **Sponsor on GitHub** there opens
+[GitHub Sponsors](https://github.com/sponsors/jimhillr). Sponsoring
+unlocks nothing, and not sponsoring locks nothing. **See where the money
+goes** there opens Bear Down's own money page (`/money`): any money it
+costs or receives goes only to running and improving the app, and a public
+page with every dollar in and out is coming soon. Gifts aren't
+tax-deductible: jimhillr is a person, not a charity.
 
 ## Getting help
 
-- **"Loading this week's games…" never goes away, or the page says it
+- **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
 - **The odds don't include last night's game.** The site rebuilds every
@@ -162,8 +256,8 @@ At the bottom of the page, **Appearance** has three choices: **Theme**
 - **I can't see the vote buttons.** Your browser has Do Not Track or Global
   Privacy Control on, so voting is off. Everything else still works.
 - **The page shows a different team than I expected.** It opens on the
-  team in the link, or else the team you picked last in this browser.
-  Choose yours under **Your team**.
+  team in the link, or else the team you starred, or else the Bears.
+  Choose yours under **Your team** and tap the star to keep it.
 - **A friend sees a slightly different verdict on a close game.** We're
   testing two "doesn't matter" lines, so some browsers call a few more
   tiny edges than others. The big games are the same for everyone.

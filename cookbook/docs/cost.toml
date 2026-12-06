@@ -1,6 +1,6 @@
 # cookbook: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-11-27"
-summary = "Static Dioxus site on Cloudflare Pages with Auth0 sign-in and PostHog session replay. $0 a month."
+reviewed = "2026-12-05"
+summary = "Static Dioxus site on Cloudflare Pages with Auth0 sign-in and PostHog session replay, and the curators' management app on a Worker with static assets. $0 a month."
 
 [[service]]
 blip = "Cloudflare Pages"
@@ -8,6 +8,15 @@ plan = "free"
 why = "Hosts the static site (Pages project `jimhillr-cookbook`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
 [service.usage]
 pages_projects = 1
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The Worker `jimhillr-cookbook-manage` serves the management app as Workers static assets (free and unlimited) and runs only for /api/* (run_worker_first), deployed with `wrangler deploy`."
+[service.usage]
+workers = 1
+# Two curators: a few dozen API calls a day, under 0.1% of the free 100,000.
+workers_requests_per_day = 50
 
 [[service]]
 blip = "Auth0"

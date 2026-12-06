@@ -79,6 +79,16 @@ one step that is hard to fix later: once Sponsors payouts land in Jim's
 personal account, the history is mixed. Set it up before GitHub Sponsors
 (0012 phase 2), so the first payout lands there.
 
+**Amended by Jim, 2026-12-05:** "Sponsors now, personal account, but our
+ledger should record the revenue so that when an EIN is created we can
+reconcile revenue paid to personal with costs incurred by personal." So
+Sponsors starts on his personal account before the separate account
+exists. Each payout is booked as `[[revenue]]` with `received_by = "jim"`,
+which the ledger holds as `asset:held-by-jim` (project money in Jim's
+hands) beside `liability:owed-to-jim:*`; when the account opens, an
+`[[offset]]` sets the one against the other and a `[[deposit]]` moves any
+rest into the bank ([money.md](../../../cost/docs/money.md)).
+
 ## 2. The accounting books
 
 | Option | Money cost | Format | Fits? |

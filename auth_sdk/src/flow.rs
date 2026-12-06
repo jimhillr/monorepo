@@ -148,7 +148,11 @@ pub(crate) async fn discover(config: &ProviderConfig) -> Result<OidcClient, Auth
 }
 
 /// Start a sign-in: the URL to send the user to, and what finishing it needs.
-pub(crate) fn begin(client: &OidcClient) -> (Url, PendingLogin) {
+///
+/// With an `audience` (Auth0's `audience` parameter) the access token is
+/// for that API: a signed JWT its server can verify, carrying the
+/// permissions the user holds there.
+pub(crate) fn begin(client: &OidcClient, audience: Option<&str>) -> (Url, PendingLogin) {
     let (pkce_challenge, pkce_verifier) = PkceCodeChallenge::new_random_sha256();
     let mut request = client.authorize_url(
         CoreAuthenticationFlow::AuthorizationCode,
@@ -157,6 +161,9 @@ pub(crate) fn begin(client: &OidcClient) -> (Url, PendingLogin) {
     );
     for scope in SCOPES {
         request = request.add_scope(Scope::new(scope.to_string()));
+    }
+    if let Some(audience) = audience {
+        request = request.add_extra_param("audience", audience.to_string());
     }
     let (url, csrf_token, nonce) = request.set_pkce_challenge(pkce_challenge).url();
     (

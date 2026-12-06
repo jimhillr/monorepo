@@ -80,6 +80,16 @@ pub enum CodegenError {
         /// The zero-based index of the missing parameter.
         index: usize,
     },
+    /// A call passes a different number of arguments than the called
+    /// function declares.
+    ArgumentCount {
+        /// The function being called.
+        function: String,
+        /// The number of parameters the function declares.
+        expected: usize,
+        /// The number of arguments the call passes.
+        given: usize,
+    },
 }
 
 impl From<BuilderError> for CodegenError {
@@ -117,6 +127,21 @@ impl std::fmt::Display for CodegenError {
             }
             CodegenError::MissingParameter { function, index } => {
                 write!(f, "function '{function}' has no parameter at index {index}")
+            }
+            CodegenError::ArgumentCount {
+                function,
+                expected,
+                given,
+            } => {
+                write!(
+                    f,
+                    "function '{function}' takes {expected} {}, but the call passes {given}",
+                    if *expected == 1 {
+                        "argument"
+                    } else {
+                        "arguments"
+                    }
+                )
             }
         }
     }
@@ -443,6 +468,17 @@ impl<'ctx> CodeGenerator<'ctx> {
             .module
             .get_function(function_name)
             .ok_or_else(|| CodegenError::UndefinedFunction(function_name.to_string()))?;
+
+        // A call with the wrong number of arguments is invalid IR, which the
+        // JIT would run as undefined behaviour, so reject it here.
+        let expected = function.count_params() as usize;
+        if arguments.len() != expected {
+            return Err(CodegenError::ArgumentCount {
+                function: function_name.to_string(),
+                expected,
+                given: arguments.len(),
+            });
+        }
 
         let mut compiled_args = Vec::with_capacity(arguments.len());
         for arg in arguments {
@@ -839,6 +875,85 @@ mod tests {
             result,
             Err(CodegenError::UndefinedFunction("ghost".to_string()))
         );
+    }
+
+    /// `function add(a, b) { a + b } function caller() { add(<args>) }`
+    fn call_add_with(arguments: Vec<Expression>) -> Program {
+        Program {
+            declarations: vec![
+                Declaration::Function(FunctionDecl {
+                    name: "add".to_string(),
+                    parameters: vec!["a".to_string(), "b".to_string()],
+                    body: vec![Statement::Expression(Expression::Binary {
+                        left: Box::new(Expression::Identifier("a".to_string())),
+                        operator: BinaryOperator::Add,
+                        right: Box::new(Expression::Identifier("b".to_string())),
+                    })],
+                }),
+                Declaration::Function(FunctionDecl {
+                    name: "caller".to_string(),
+                    parameters: vec![],
+                    body: vec![Statement::Return(Expression::Call {
+                        function: "add".to_string(),
+                        arguments,
+                    })],
+                }),
+            ],
+        }
+    }
+
+    #[test]
+    fn test_call_argument_count_too_few() {
+        let program = call_add_with(vec![Expression::Integer(1)]);
+        let err = compile_program_to_ir(&program).unwrap_err();
+        assert_eq!(
+            err,
+            CodegenError::ArgumentCount {
+                function: "add".to_string(),
+                expected: 2,
+                given: 1,
+            }
+        );
+        assert_eq!(
+            err.to_string(),
+            "function 'add' takes 2 arguments, but the call passes 1"
+        );
+    }
+
+    #[test]
+    fn test_call_argument_count_too_many() {
+        let program = call_add_with(vec![
+            Expression::Integer(1),
+            Expression::Integer(2),
+            Expression::Integer(3),
+        ]);
+        assert_eq!(
+            compile_program_to_ir(&program).unwrap_err(),
+            CodegenError::ArgumentCount {
+                function: "add".to_string(),
+                expected: 2,
+                given: 3,
+            }
+        );
+    }
+
+    #[test]
+    fn test_call_argument_count_singular_message() {
+        let err = CodegenError::ArgumentCount {
+            function: "one".to_string(),
+            expected: 1,
+            given: 3,
+        };
+        assert_eq!(
+            err.to_string(),
+            "function 'one' takes 1 argument, but the call passes 3"
+        );
+    }
+
+    #[test]
+    fn test_call_argument_count_exact_compiles() {
+        let program = call_add_with(vec![Expression::Integer(1), Expression::Integer(2)]);
+        assert!(compile_program_to_ir(&program).is_ok());
     }
 
     #[test]

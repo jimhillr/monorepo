@@ -1,7 +1,7 @@
 /* design_system theme switcher. Inline it in the page <head>, before any
  * stylesheet, so the saved choice applies before first paint:
  *
- *   <html data-ds-default="professional" data-ds-themes="earthy airy professional colorful gamey">
+ *   <html data-ds-default="professional" data-ds-themes="earthy airy professional colorful gamey stadium">
  *   <script>...this file...</script>
  *
  * data-ds-default is the app's default theme, data-ds-themes the themes it

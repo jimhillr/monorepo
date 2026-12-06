@@ -218,7 +218,7 @@ mod tests {
                 assert!(html.contains(&attrs(&t.name, c)), "{} {c}", t.name);
             }
         }
-        assert_eq!(html.matches("class=\"panel\"").count(), 20);
+        assert_eq!(html.matches("class=\"panel\"").count(), 24);
         assert!(
             attrs(
                 "gamey",

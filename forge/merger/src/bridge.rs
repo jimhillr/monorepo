@@ -225,6 +225,8 @@ mod tests {
             checks_ok: true,
             verdict: Ok("forge: dev change-reviewer".into()),
             co_authors: vec![],
+            branch: String::new(),
+            ..Seen::default()
         }
     }
 

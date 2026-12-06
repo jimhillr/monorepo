@@ -132,5 +132,48 @@ net is, including when the net is close to zero.
 - Accept: the page offers all 32 teams; picking one shows that team's
   guide, built nightly like the Bears', with BEAR-001 to BEAR-008 holding
   for it and every explanation naming that team, never the Bears unless
-  they play in the game. The choice is kept in the link and in the
-  browser.
+  they play in the game. The choice is kept in the link. A visit
+  without one opens on the team the fan starred, or else the Bears (Jim,
+  2026-12-05: "Lets make sure it always defaults to bears", then "Put a
+  star on a team and it will always load that team").
+  The page then reads as that team's page: its colours (decision 0012),
+  and its fans' rallying cry as the heading and the tab title, such as
+  "Who Dey" for the Bengals (Jim, 2026-12-06; decision 0014, sources in
+  [team-cries.md](team-cries.md)).
+
+## BEAR-013: The cheapest way to watch every game
+
+- Priority: should
+- Why: Jim, 2026-12-05: "calculates the minimum cost to watch all of your
+  teams games at home. With games being on different stations and
+  streaming etc..., we should calculate the minimum cost to watch them all
+  via minimal subscriptions"
+  ([plan](plans/2026-12-cheapest-way-to-watch.md)).
+- Accept: for the team picked, and for the fan's choice of in market or
+  out of market (with the team's home TV market described beside the
+  choice; Jim, 2026-12-05: "I don't want users putting in their
+  address"), the page shows the least total cost to
+  watch every remaining regular-season game at home, with the plan that
+  reaches it (what to subscribe to, from when, and when to cancel) and the
+  outlet for each game. The total is the true minimum over the listed
+  offers, every price and hand-entered broadcast shows its source and the
+  date it was checked. The page asks for nothing beyond that one choice:
+  never an address, ZIP code or location. It assumes the fan has no
+  antenna (Jim, 2026-12-05: "assume people aren't using antenna"). The estimate also
+  shows the expected extra cost of games the league may flex to another
+  outlet, from a model fitted on past seasons' flexes, and names each
+  game with a real chance of moving to an outlet the plan lacks (Jim,
+  2026-12-05).
+
+## BEAR-014: A fan can look back at past weeks
+
+- Priority: should
+- Why: a fan wants to check what the page said about a week that's been
+  played, and how the picks look with today's model
+  ([archive plan](plans/2026-11-archive.md)).
+- Accept: the Bears' guide offers **Past weeks**, listing every played
+  regular-season week of the current season, newest first. Picking one
+  shows that week's guide, rebuilt from the results known before it,
+  with a note that says so and a way back to this week; a past week sends
+  no votes or telemetry. The deployed site serves `/archive/index.json`
+  naming those weeks and a guide file for each.

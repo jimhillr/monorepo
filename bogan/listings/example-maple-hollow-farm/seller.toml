@@ -1,0 +1,6 @@
+# A made-up sample seller, not a real business.
+id = "example-maple-hollow-farm"
+name = "Maple Hollow Farm (example)"
+town = "Montpelier, Vermont, US"
+example = true
+consent_on = "2026-12-05"

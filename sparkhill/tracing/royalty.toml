@@ -1,0 +1,3 @@
+[project]
+name = "sparkhill_tracing"
+description = "Blue Eel's letter shapes and tracing checks, with no user interface in them, shared by its web app and its experiments."
