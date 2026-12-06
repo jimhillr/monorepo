@@ -107,6 +107,11 @@ limits. Returning to private requires every prerequisite below to hold first:
    repos (or replace with CI-based scans from Phase 1) before flipping
    visibility.
 
+The plan that gets us there, measured on 2026-12-06, is
+[plans/2026-12-private-github.md](plans/2026-12-private-github.md)
+([decision 0009](decisions/0009-private-github.md)), epic `Private GitHub`
+in [forge/issues/](../issues/).
+
 ## Aspirational: CI independent of any forge
 
 Jim, 2026-11-30: "our long term vision should just include running ci in
