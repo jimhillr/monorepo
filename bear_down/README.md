@@ -14,7 +14,9 @@ to a different goal: getting all four NFC North teams into the divisional
 round.
 
 There is no backend. A Rust simulator runs at build time, the site is rebuilt
-and redeployed every week, and Cloudflare serves the result as static files.
+and redeployed every night, and every hour while games finish on game days
+([real-time plan](docs/plans/2026-12-real-time.md)), and Cloudflare serves
+the result as static files.
 
 The name comes from "Bear Down, Chicago Bears", the team's fight song.
 
@@ -26,7 +28,9 @@ Early development. `core` parses the nflverse schedule and results
 (`bear_down_core::Schedule`) and builds Elo ratings and single-game win
 probabilities from them (`bear_down_core::Ratings`), with parameters
 tuned against past seasons ([docs/elo-tuning.md](docs/elo-tuning.md)).
-`bear_down backtest` scores the whole model against 2005 to 2025 and writes
+`bear_down stale --live <rooting.json>` says whether a guide is out of date
+(a game it lists has a final score), which the game-day workflow asks before
+each rebuild. `bear_down backtest` scores the whole model against 2005 to 2025 and writes
 [docs/model-scorecard.md](docs/model-scorecard.md). It also computes
 standings, division winners and playoff seeds with the NFL tiebreakers from
 decision 0005 (`bear_down_core::Standings`), checked against every real

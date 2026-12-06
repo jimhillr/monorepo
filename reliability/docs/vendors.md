@@ -28,7 +28,7 @@ How to read it:
 | 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock: `designed` (decided 2026-11-28, not yet on) | A second object store: `named` | An S3-compatible store on FluxCloud: `named` | All serve |
 | 14 | AI coding agents | standards | B | `AGENTS.md`, Agent Skills and `chores` | Claude Code: `on` | A second coding agent: `named` | Open-weight models: `named` | Accept any |
 | 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
-| 16 | Payments | cost | A once live | HTTP 402 and a payment receipt we verify | GitHub Sponsors: `designed` (decision 0012) | A second payment processor: `named` | Exception: not possible | Accept any |
+| 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, proposed) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
 
 ## Notes on each
@@ -120,7 +120,7 @@ Homer may only use RapidAPI's free plan. Every alternative found costs money (te
 
 ### 16. Payments
 
-Not live. Decision 0012 pairs HTTP 402 with GitHub Sponsors. When it is built, the port is "a receipt we can verify", so a second processor can be added. Nobody can self-host a card network.
+Not live. [Cost decision 0001](../../cost/docs/decisions/0001-sponsorship-portal-and-payments.md) (proposed 2026-12-06) replaces GitHub Sponsors with our own sponsorship portal: Stripe first, Polar as the second SaaS seat, and BTCPay Server (non-custodial, Bitcoin and Lightning) as the self-hosted seat, since nobody can self-host a card network. pane turns seats on and off by PR to `sponsor/seats.toml`. HTTP 402 facilitators have their own seats (Coinbase CDP, Stripe machine payments, a self-hosted x402 facilitator kept off while it would need a hot wallet). Cost: $0 fixed now, at 5x and at 100x; fees only from money received; BTCPay about $5 to $10 a month on FluxCloud when on.
 
 ### 17. Rented compute for self-hosted seats
 

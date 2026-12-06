@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- The same head as blue.eel.education: no pinch zoom, so tracing on a
+         phone draws instead of zooming. -->
+    <meta name="viewport" content="user-scalable=no,initial-scale=1,maximum-scale=1,minimum-scale=1,width=device-width">
+    <meta name="description" content="Blue Eel helps children learn to write letters and words by tracing them on a phone, tablet or computer, with no sign-in and nothing sent anywhere.">
+    <meta name="theme-color" content="#178CA4">
+    <meta name="apple-mobile-web-app-title" content="Blue Eel">
+    <link rel="manifest" href="/assets/manifest.webmanifest">
+    <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <title>{app_title}</title>
+    <style>
+      body { margin: 0; }
+      /* Blue Eel's letters fonts, one per letter set, built from the letter
+         files (src/font.rs). The browser fetches one only when the font and
+         letters modes (src/modes.rs) put it in use, and draws anything but
+         letters in the next font. */
+      @font-face {
+        font-family: 'Blue Eel Letters';
+        src: url('/assets/fonts/blue-eel-letters.ttf') format('truetype');
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Blue Eel Letters Ideal';
+        src: url('/assets/fonts/blue-eel-letters-ideal.ttf') format('truetype');
+        font-display: swap;
+      }
+      .letters-font button, .letters-font input, .letters-font select { font-family: inherit; }
+      /* The practice page fills the screen below the 56 px header and
+         main's 16 px padding, so it never scrolls (dvh: the space a phone's
+         toolbars leave; vh where dvh isn't known). */
+      .practice {
+        display: flex; flex-direction: column; max-width: 800px; margin: 0 auto;
+        height: calc(100vh - 88px); height: calc(100dvh - 88px);
+      }
+      .practice-card { border-radius: 8px 8px 0 0; }
+      .practice-canvas { flex: 1; min-height: 0; min-width: 0; width: 100%; border-radius: 0 0 8px 8px; }
+      /* The experts' compare panel (the tracing-check mode): a strip under
+         the canvas that scrolls rather than grows. */
+      .practice-compare { flex-shrink: 0; max-height: 22%; overflow-y: auto; padding: 8px 12px; background: white; color: #072A40; font-size: 0.9rem; }
+      /* A phone in landscape is too short to stack them: the card and
+         buttons go on the left, the canvas takes the full height. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        .practice {
+          display: grid; max-width: none;
+          grid-template-columns: minmax(180px, 32%) 1fr; grid-template-rows: auto auto 1fr;
+        }
+        .practice-card { grid-column: 1; grid-row: 1; border-radius: 8px 0 0 0; }
+        .practice-actions { grid-column: 1; grid-row: 2; align-self: start; }
+        .practice-compare { grid-column: 1; grid-row: 3; max-height: none; }
+        .practice-canvas { grid-column: 2; grid-row: 1 / span 3; height: 100%; border-radius: 0 8px 8px 0; }
+      }
+    </style>
+</head>
+<body>
+    <div id="main"></div>
+</body>
+</html>

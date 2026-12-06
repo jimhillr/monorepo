@@ -13,7 +13,7 @@ progress is kept under their own name.
 
 ## Getting started
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev> in a browser. Nothing
+1. Open <https://jimhillr-blue-eel.pages.dev> in a browser. Nothing
    needs installing and there is nothing to sign in to.
 2. The home page says **Blue Eel**, "Writing made simple!" and has a
    **Begin** button. Press **Begin** to start on the letters, beginning
@@ -89,7 +89,7 @@ level again with them. Press outside the panel or Escape to close it
 without saving.
 
 A teacher can also share a link that practises only a few letters, such as
-`https://jimhillr-sparkhill-webapp.pages.dev/letter?practice=b,d`, or
+`https://jimhillr-blue-eel.pages.dev/letter?practice=b,d`, or
 `/word?practice=hi` or `/capital?practice=T`. A session from such a link
 never changes the learner's saved progress. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
@@ -124,7 +124,7 @@ order of the strokes and the way each one is drawn, and forgives a letter
 written a little off the lines, a little small or a little wobbly. Learners
 still get today's check. To try the new one on your own device:
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev/letter>. The
+1. Open <https://jimhillr-blue-eel.pages.dev/letter>. The
    experts' settings are in Settings, under **For domain experts**.
 2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
    own, so your practice is kept apart from any learner's.
@@ -140,6 +140,13 @@ still get today's check. To try the new one on your own device:
      check.
 4. Press **Save**, then **Start**, and practise as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
+   Under **Letters**, choose **traced** for the letters as traced by hand,
+   small wobbles and all, or **ideal** for the same strokes with the
+   straight lines straight and the round parts perfect circles. The
+   demonstration draws them and the new check judges by them. The line
+   under it names the **lettering version** (for example "traced 1.0");
+   please name it whenever you tell us about the shapes, so we know which
+   ones you mean.
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
    Under **While drawing**, choose **on** to see ink that leaves the
@@ -152,12 +159,15 @@ still get today's check. To try the new one on your own device:
 In **compare**, under the verdicts, you can also save the tracing you
 just drew: pick what it is next to **This tracing is** ("Right", or
 "Wrong:" and why) and press **Save this tracing**. It downloads one small
-file to your device, with the letter, your strokes and your label, and no
-name. Send the files to Jim; they help set how strict the new check is.
+file to your device, with the letter, your strokes, your label and the
+lettering version, and no name. Send the files to Jim; they help set how strict the new check is.
 
 The choice is kept for that student on that device only; nothing is sent
 anywhere. To go back, choose **points** and save. Tell Jim which letters
-the two checks disagree on and which one was right.
+the two checks disagree on and which one was right. To see every letter
+of a set at once, open its contact sheet:
+[traced](../letters.svg) or [ideal](../letters-ideal.svg); each is
+titled with its lettering version.
 
 ## Getting help
 

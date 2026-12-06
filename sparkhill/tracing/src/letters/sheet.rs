@@ -1,15 +1,16 @@
-//! The contact sheet: every letter file on its guide lines, in one picture,
-//! for the domain experts to review (`docs/letters.svg`). Each stroke shows
-//! a green dot where it starts, its number in writing order, and an arrow
-//! where it ends.
+//! The contact sheets: every letter file of a set on its guide lines, in
+//! one picture, for the domain experts to review (`docs/letters.svg` for
+//! the traced set, `docs/letters-ideal.svg` for the ideal one), titled with
+//! the set's lettering version. Each stroke shows a green dot where it
+//! starts, its number in writing order, and an arrow where it ends.
 //!
-//! Generated, never edited by hand: a test fails when it is out of date.
-//! Rewrite it with `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` in
+//! Generated, never edited by hand: a test fails when one is out of date.
+//! Rewrite them with `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` in
 //! `tracing`.
 
 use super::fit::file_stem;
 use super::svg::number;
-use super::{Letter, letter};
+use super::{Letter, LetterSet, letter};
 use std::fmt::Write as _;
 
 const COLUMNS: u8 = 13;
@@ -17,25 +18,30 @@ const COLUMNS: u8 = 13;
 const CELL: (f64, f64) = (120.0, 210.0);
 /// Where a cell's letter starts, from the cell's top left.
 const ORIGIN: (f64, f64) = (12.0, 20.0);
+/// Height of the band at the top that names the lettering version.
+const HEADER: f64 = 28.0;
 
-/// The contact sheet as SVG text.
-pub fn render() -> String {
+/// The contact sheet of `set` as SVG text.
+pub fn render(set: LetterSet) -> String {
     let all: Vec<char> = ('a'..='z').chain('A'..='Z').collect();
     let rows = all.len().div_ceil(usize::from(COLUMNS));
     let (width, height) = (
         CELL.0 * f64::from(COLUMNS),
-        CELL.1 * f64::from(u8::try_from(rows).unwrap_or(u8::MAX)),
+        HEADER + CELL.1 * f64::from(u8::try_from(rows).unwrap_or(u8::MAX)),
     );
     let mut out = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" \
          font-family=\"sans-serif\" font-size=\"11\">\n\
-         <title>Blue Eel letters: every letter file on its guide lines</title>\n\
+         <title>Blue Eel letters, lettering version {version}: every letter file on its guide lines</title>\n\
          <defs><marker id=\"end\" viewBox=\"0 0 10 10\" refX=\"5\" refY=\"5\" \
          markerWidth=\"4\" markerHeight=\"4\" orient=\"auto-start-reverse\">\
          <path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"#b42318\"/></marker></defs>\n\
-         <rect width=\"{w}\" height=\"{h}\" fill=\"white\"/>\n",
+         <rect width=\"{w}\" height=\"{h}\" fill=\"white\"/>\n\
+         <text x=\"12\" y=\"19\" font-size=\"14\" font-weight=\"bold\" fill=\"#072A40\">\
+         Lettering version {version}</text>\n",
         w = number(width),
         h = number(height),
+        version = set.version(),
     );
     for row in 0..rows {
         guide_lines(&mut out, row_top(row), width);
@@ -50,7 +56,7 @@ pub fn render() -> String {
             number(x),
             number(y)
         );
-        if let Some(l) = letter(c) {
+        if let Some(l) = letter(set, c) {
             draw(&mut out, l);
         }
         let _ = writeln!(
@@ -64,7 +70,7 @@ pub fn render() -> String {
 }
 
 fn row_top(row: usize) -> f64 {
-    CELL.1 * f64::from(u8::try_from(row).unwrap_or(u8::MAX))
+    HEADER + CELL.1 * f64::from(u8::try_from(row).unwrap_or(u8::MAX))
 }
 
 fn cell_left(col: usize) -> f64 {
@@ -126,17 +132,22 @@ fn draw(out: &mut String, letter: &Letter) {
 }
 
 #[test]
-fn letter_sheet_is_current() {
-    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/letters.svg");
-    let fresh = render();
-    if std::env::var_os("UPDATE_LETTER_SHEET").is_some()
-        && let Err(e) = std::fs::write(file, &fresh)
-    {
-        panic!("can't write {file}: {e}");
+fn letter_sheets_are_current() {
+    for (set, name) in [
+        (LetterSet::Traced, "letters.svg"),
+        (LetterSet::Ideal, "letters-ideal.svg"),
+    ] {
+        let file = format!("{}/../docs/{name}", env!("CARGO_MANIFEST_DIR"));
+        let fresh = render(set);
+        if std::env::var_os("UPDATE_LETTER_SHEET").is_some()
+            && let Err(e) = std::fs::write(&file, &fresh)
+        {
+            panic!("can't write {file}: {e}");
+        }
+        let committed = std::fs::read_to_string(&file).unwrap_or_default();
+        assert!(
+            committed == fresh,
+            "docs/{name} is out of date: run UPDATE_LETTER_SHEET=1 cargo test letter_sheet"
+        );
     }
-    let committed = std::fs::read_to_string(file).unwrap_or_default();
-    assert!(
-        committed == fresh,
-        "docs/letters.svg is out of date: run UPDATE_LETTER_SHEET=1 cargo test letter_sheet"
-    );
 }

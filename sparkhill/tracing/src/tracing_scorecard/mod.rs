@@ -9,12 +9,18 @@
 pub mod cases;
 mod labelled;
 
+use crate::letters::LetterSet;
 use crate::tracing_check::{Curves, Points, TracingCheck};
 use cases::{Rng, Strokes, letters, recording, strokes};
 use std::fmt::Write as _;
 
-/// The checks scored, in column order.
-const CHECKS: [&dyn TracingCheck; 2] = [&Points, &Curves];
+/// The checks scored, in column order, each with its column's name: the
+/// `curves` check once per letter set.
+const CHECKS: [(&str, &dyn TracingCheck); 3] = [
+    ("`points`", &Points),
+    ("`curves`", &Curves(LetterSet::Traced)),
+    ("`curves` on ideal letters", &Curves(LetterSet::Ideal)),
+];
 
 /// Whether a case's tracings should pass.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -205,9 +211,8 @@ fn render() -> String {
         out,
         "| A learner draws the letter... | Should it pass? | Tracings |"
     );
-    for check in CHECKS {
-        let mode = check.name();
-        let _ = write!(out, " `{mode}` passes | `{mode}` wrong for |");
+    for (name, _) in CHECKS {
+        let _ = write!(out, " {name} passes | {name} wrong for |");
     }
     out.push_str("\n| --- | --- | --- |");
     out.push_str(&" --- | --- |".repeat(CHECKS.len()));
@@ -224,7 +229,7 @@ fn render() -> String {
             case.name,
             case.tracings.len()
         );
-        for check in CHECKS {
+        for (_, check) in CHECKS {
             let passed = passes(&case, check);
             let _ = write!(out, " {} | {} |", passed.len(), surprises(&case, &passed));
         }
@@ -309,7 +314,7 @@ mod tests {
     #[test]
     fn the_curves_check_gets_every_settled_case_right() {
         for case in all_cases() {
-            let passed = passes(&case, &Curves);
+            let passed = passes(&case, &Curves(LetterSet::Traced));
             assert_eq!(surprises(&case, &passed), "", "{}", case.name);
         }
     }

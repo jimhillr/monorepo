@@ -1,12 +1,12 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# The cargo and playwright evals read the reports of the webapp and
-# webapp_cloudflare jobs (each reports its share, --partial). The cd evals run
-# against https://jimhillr-sparkhill-webapp.pages.dev after webapp_cloudflare
+# The cargo and playwright evals read the reports of the blue_eel and
+# blue_eel_cloudflare jobs (each reports its share, --partial). The cd evals run
+# against https://jimhillr-blue-eel.pages.dev after blue_eel_cloudflare
 # deploys: the http evals, and the playwright evals with stage cd, which read
 # the report of the @smoke tests that `evals.sh smoke` runs against
-# the live site (SMOKE_DIR in webapp_cloudflare/mise.toml). Pages answers
+# the live site (SMOKE_DIR in blue_eel_cloudflare/mise.toml). Pages answers
 # every path of a single-page app with index.html, so each http eval also
 # checks what the response says.
 
@@ -322,7 +322,7 @@ id = "no-outside-host-in-source"
 requirement = "SPRK-006"
 stages = ["ci"]
 kind = "cargo"
-filter = "webapp_needs_no_outside_host"
+filter = "blue_eel_needs_no_outside_host"
 
 [[eval]]
 id = "security-headers-in-release"

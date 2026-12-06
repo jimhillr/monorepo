@@ -21,8 +21,7 @@ manager can, and the value goes straight into GitHub.
 ## Before you start
 
 - Signed in to GitHub as `jimhillr`.
-- The `infra` environment exists ([Create the Auth0 IaC
-  applications](auth0-iac-credentials.md), step 3).
+- The `infra` and `infra-credentials` environments exist ([Set up the infra environments and bootstrap credentials](infra-credentials-environment.md)).
 
 ## Steps
 
@@ -34,7 +33,7 @@ manager can, and the value goes straight into GitHub.
 ## Where secrets go
 
 - `TOFU_STATE_READ_PASSWORD`: a repository secret.
-- `TOFU_STATE_WRITE_PASSWORD`: a secret of the `infra` environment only.
+- `TOFU_STATE_WRITE_PASSWORD`: a secret of both the `infra` and `infra-credentials` environments (the same value in both, both limited to `main`).
 
 ## Verify
 

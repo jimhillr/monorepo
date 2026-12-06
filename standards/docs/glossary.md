@@ -29,7 +29,7 @@ source holds the full rule. Terms are in alphabetical order.
 ## App
 
 - **Means:** a UI: something a person opens and uses, such as the Blue Eel
-  web app in `sparkhill/webapp` or a project's management app. One project
+  web app in `sparkhill/blue_eel` or a project's management app. One project
   can hold several apps.
 - **Not:** a running service (see **Service**), and not a project or a
   product. It is also a kind in `docs/project.toml` (Jim, 2026-11-28:

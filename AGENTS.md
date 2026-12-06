@@ -355,6 +355,15 @@ repo, rather than in any one agent tool's settings.
   prerendered at build time into static pages the app serves on its own
   origin, written for its users rather than copied from internal docs.
   Gaps are issue files in the owning project.
+- **GitHub is only a forge (Jim, 2026-12-06).** "In general I'd like to
+  reduce our dependence on GitHub as much as possible and only use it as
+  a forge." Use GitHub for git hosting, review and CI, as one of our two
+  forges, and for nothing else: no GitHub Sponsors or other GitHub
+  payments, no GitHub Pages, no GitHub-hosted docs or sign-in for
+  products. A design that would add a GitHub dependency beyond the forge
+  picks another seat; existing ones become issue files to move off.
+  Sponsorship moves to our own portal
+  ([cost decision 0001](cost/docs/decisions/0001-sponsorship-portal-and-payments.md)).
 - **Check every name before it ships (Jim, 2026-12-06).** "We should
   add a standard check for anything we name to ensure it's not
   trademarked or restricted in any country. We should also do a language

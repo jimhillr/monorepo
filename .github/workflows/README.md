@@ -198,6 +198,27 @@ puts the new verdicts and runs on each Project page's Requirements section
 pending redeploy (`pane-redeploy` concurrency group). Tests:
 `jimhillr/workflow_tests/tests/pane_redeploy_workflow_tests.rs`.
 
+## bear-down-gameday.yml (Bear Down game day)
+
+Runs once an hour while NFL games finish, September to February: Sunday
+from 20:15 UTC to 05:15 UTC on Monday, the same early-morning hours on
+Sunday for Saturday's games, and 03:15 to 05:15 UTC after Thursday and
+Monday night games (and on `workflow_dispatch`). Its `check` job first
+runs `bear_down stale` (a minute or two): the live guide is out of date
+only when nflverse has a final score for a game it still lists, since a
+game in progress changes nothing in it. Only then (or when the run was
+started by hand, or the live guide can't be read) it deploys
+`bear_down/cloudflare` from the latest `main` through `mise-projects.yml`,
+which reruns the season simulation with the newest results, so a final
+score reaches the rooting guide within about an hour instead of the next
+morning. It is phase 1 of
+[bear_down's real-time plan](../../bear_down/docs/plans/2026-12-real-time.md)
+([decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md));
+phase 3 makes the check run more often and the rebuild faster. Runs queue
+one at a time and never cancel a deploy
+that is under way (`bear-down-gameday` concurrency group). Tests:
+`jimhillr/workflow_tests/tests/bear_down_gameday_workflow_tests.rs`.
+
 ## pull-request-review-decks.yml (Review decks)
 
 Runs on pull requests that touch `docs/reviews/` (and on `workflow_dispatch`).

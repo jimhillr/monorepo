@@ -33,8 +33,8 @@ Sessions call it through `chores creds`, never by hand.
   revokes the entire session.
 - State-changing `/admin/*` POSTs check `Sec-Fetch-Site` and `Origin` to block
   cross-site CSRF.
-- Logs say who minted for which host and when it expires, never a token or
-  a key.
+- Logs say which identity or session minted for which host and when it
+  expires, never a token, a key, or an approver email address.
 - GitLab can't mint short-lived tokens for a service account, so for
   `gitlab.com` the broker hands out the `jimhillr-agt` token it holds as
   `GITLAB_AGT_TOKEN`, after checking with GitLab that it is still active.
@@ -57,7 +57,8 @@ and [broker-browser-approval.md](../docs/runbooks/broker-browser-approval.md).
 [`src/policy.rs`](src/policy.rs) (key check, hourly cap, stop),
 [`src/github.rs`](src/github.rs) (App JWT, token request),
 [`src/access.rs`](src/access.rs) (Cloudflare Access JWT parsing and claim checks),
-[`src/sessions.rs`](src/sessions.rs) (24h/5d session state machine and replay detection), and
+[`src/sessions.rs`](src/sessions.rs) (24h/5d session state machine and replay detection),
+[`src/log_format.rs`](src/log_format.rs) (PII-free Worker log formatters and log hygiene tests), and
 [`src/ui.rs`](src/ui.rs) (HTML-escaped approval and revocation pages) are pure and
 tested with `cargo test`. [`src/glue.rs`](src/glue.rs) and
 [`src/glue_sessions.rs`](src/glue_sessions.rs) are the workers-rs glue, built

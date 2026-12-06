@@ -1,0 +1,77 @@
+---
+# On NFL game days: rebuild and redeploy bear_down from the latest main every
+# hour while games finish, so a final score reaches the rooting guide within
+# about an hour instead of the next morning (Jim, 2026-12-06: "While a game
+# is going on, we should be doing re-deploys with score updates as rapidly
+# as possible"). Phase 1 of bear_down/docs/plans/2026-12-real-time.md
+# (bear_down decision 0015). It is Nightly CD's job for one project, run
+# more often: the same CI, the same deploy from main, no new service. Each
+# run first checks, in a minute or two, whether a game the live guide
+# lists has gone final, and rebuilds only then (`bear_down stale`).
+# Standard runners are free on this public repo, and a direct upload uses no
+# Pages builds.
+name: Bear Down game day
+
+'on':
+  schedule:
+    # September to February, in UTC. US Eastern is UTC-5 (UTC-4 until early
+    # November), so a 1:00 PM ET kickoff is 18:00 UTC and ends near 21:15.
+    # Sunday's games: 20:15 to 23:15 UTC on Sunday...
+    - cron: '15 20-23 * 9-12,1,2 0'
+    # ...and 00:15 to 05:15 UTC on Monday, which also covers Saturday's
+    # games (00:15 to 05:15 UTC on Sunday).
+    - cron: '15 0-5 * 9-12,1,2 0,1'
+    # Thursday and Monday night games, final near 04:30 UTC the next day.
+    - cron: '15 3-5 * 9-12,1,2 2,5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time. A run that is building finishes; a newer one waits and
+# replaces any other that is waiting.
+concurrency:
+  group: bear-down-gameday
+  cancel-in-progress: false
+
+jobs:
+  # A cheap look before the 20-minute rebuild: has nflverse a final score
+  # for a game the live guide still lists? A game in progress changes
+  # nothing in the guide, so only that needs a rebuild (Jim, 2026-12-06:
+  # "lets not spend too many ci minutes rebuilding things that have no
+  # diff"). A live guide that can't be read counts as stale.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      rebuild: ${{ steps.stale.outputs.rebuild }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The check is a bear_down CLI subcommand, so it compiles the CLI.
+      # This workflow only runs on main, so it keeps its own cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: bear_down
+          shared-key: bear-down-gameday
+
+      - name: Is the live guide out of date?
+        id: stale
+        working-directory: bear_down
+        env:
+          LIVE_GUIDE: https://jimhillr-bear-down.pages.dev/rooting.json
+        run: cargo run --quiet -p bear_down_cli -- stale --live "$LIVE_GUIDE" >> "$GITHUB_OUTPUT"
+
+  redeploy:
+    needs: check
+    # A run started by hand always rebuilds.
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.check.outputs.rebuild == 'true' }}
+    uses: ./.github/workflows/mise-projects.yml
+    with:
+      project: bear_down/cloudflare
+      deploy: true
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

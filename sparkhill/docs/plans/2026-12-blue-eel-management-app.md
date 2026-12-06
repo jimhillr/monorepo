@@ -1,19 +1,20 @@
 # Plan: Blue Eel's management app, where the domain experts review the lettering
 
-- Status: proposed (2026-12-06), for Jim's approval before any build
+- Status: accepted (2026-12-06). Jim approved PR 1237 and chose "Yes
+  to all defaults" for the four questions below. The build is one issue
+  file per phase, `sparkhill/issues/blue-eel-manage-*.md`
 - Asked for by Jim, 2026-12-06: "Every change to curves or lettering
   should have a lettering version on it so we can use that version to
   provide feedback. Do we have an admin app for blue eel yet so that we
   can do much of this lettering feedback on with visibility from domain
-  experts." It doesn't exist yet; this plan is
-  [blue-eel-management-app](../../issues/blue-eel-management-app.md).
+  experts." It didn't exist yet.
 - Covers: [SPRK-006](../requirements.md) (nothing a learner draws leaves
   their device), the experts' half of the
   [tracing accuracy plan](2026-12-tracing-accuracy.md) (labelled
   tracings, phase 7; the `tracing-check`, `live-feedback`, `font` and
   coming `letters` modes),
-  [blue-eel-lettering-versions](../../issues/blue-eel-lettering-versions.md),
-  [blue-eel-ideal-letter-set](../../issues/blue-eel-ideal-letter-set.md)
+  lettering versions and the ideal letter set (both built, see the
+  [tracing crate](../../tracing/README.md))
 - Builds on: [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md)
   (a management app per project, app managers, modes),
   [decision 0021](../../../standards/docs/decisions/0021-tenant-scoped-product-data.md)
@@ -23,9 +24,8 @@
   ([`cookbook/manage`](../../../cookbook/manage/README.md) and
   [`cookbook/manage_worker`](../../../cookbook/manage_worker/README.md)),
   the pattern this follows.
-- Paths use the names after
-  [rename-webapp-to-blue-eel](../../issues/rename-webapp-to-blue-eel.md):
-  `sparkhill/blue_eel` (was `webapp`), crate `blue_eel`.
+- Paths use the names after the rename (PR 1239): `sparkhill/blue_eel`
+  (was `webapp`), crate `blue_eel`.
 
 ## Summary
 
@@ -109,10 +109,9 @@ move. Never a link to GitHub from any page in it.
 
 ### 3. Lettering versions are the key for everything
 
-[blue-eel-lettering-versions](../../issues/blue-eel-lettering-versions.md)
-gives each letter set a version (`traced 1.0`, `ideal 1.0`) and a short
-change log in its folder, with a test that fails when a letter file
-changes without a bump. The management app is built from the repo, so it
+Each letter set has a lettering version (`traced 1.0`, `ideal 1.0`) and a
+short change log in its `lettering.json`, with a test that fails when a
+letter file changes without a new entry ([tracing crate](../../tracing/README.md)). The management app is built from the repo, so it
 bundles each set's letters at their current version, and its change log.
 Every piece of feedback and every uploaded tracing records
 `(set, version, letter)`. Feedback on an older version stays, marked
@@ -243,6 +242,10 @@ draws.
 
 Phase 7 needs no data store, so it can go first after phase 4 if the
 experts' trials need it sooner.
+
+The issue files are `sparkhill/issues/blue-eel-manage-1-*` to `-7-*`, one
+for each phase but phase 2, which is the repo-wide
+[user-feedback-phase-2-tenant-store](../../../issues/user-feedback-phase-2-tenant-store.md).
 
 ## Options considered
 

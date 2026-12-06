@@ -2,11 +2,12 @@
 //! does on every made-up tracing is pinned by the scorecard's tests.
 
 use super::*;
+use crate::letters::LetterSet;
 use crate::tracing_scorecard::cases::{self, Strokes as Drawn};
 use std::time::{Duration, Instant};
 
 fn verdict(want: &str, drawn: &Drawn) -> Verdict {
-    Curves.verdict(want, &cases::recording(drawn))
+    Curves(LetterSet::Traced).verdict(want, &cases::recording(drawn))
 }
 
 fn reasons(want: &str, drawn: &Drawn) -> Vec<Reason> {
@@ -158,7 +159,7 @@ fn a_dense_five_letter_word_is_checked_quickly() {
 
 #[test]
 fn the_check_names_its_mode() {
-    assert_eq!(Curves.name(), "curves");
+    assert_eq!(Curves(LetterSet::Traced).name(), "curves");
 }
 
 #[test]

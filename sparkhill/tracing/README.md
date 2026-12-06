@@ -1,7 +1,7 @@
 # sparkhill_tracing
 
 Blue Eel's letters and tracing checks, with no user interface in them, so
-the web app ([`../webapp`](../webapp/README.md)) and the Bevy experiment
+the web app ([`../blue_eel`](../blue_eel/README.md)) and the Bevy experiment
 ([issue](../issues/bevy-practice-screen-experiment.md)) judge a tracing
 the same way. It is phase 10, step 1, of the
 [tracing accuracy plan](../docs/plans/2026-12-tracing-accuracy.md).
@@ -19,9 +19,29 @@ nothing about how a page looks.
   guide lines with each stroke's start, number and direction. To correct a
   letter, edit its file: the tests in `src/letters/tests.rs` hold the
   format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws the
-  contact sheet. The web app builds its letters font from the same files
-  (`../webapp/src/font.rs`): after a change, rebuild it with
-  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../webapp`.
+  contact sheets. The ideal set is made from these files, so regenerate it
+  too, and give each set that changed a new lettering version (below). The
+  web app builds its letters fonts from the same files
+  (`../blue_eel/src/font.rs`): after a change, rebuild them with
+  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../blue_eel`.
+- `ideal-letters/`: the same 52 letters idealized (Jim, 2026-12-06): each
+  stroke keeps its start, end and direction, straight parts become exact
+  lines, round parts arcs of perfect circles (ovals for the round
+  capitals O, C and Q, which a circle would squash) and other curves
+  smooth ones. Generated from `letters/` and the hand list
+  [`ideal-letters/shapes.txt`](ideal-letters/shapes.txt), which says
+  which part of each stroke is which, so a regenerated set never drifts:
+  `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters`. Its
+  [contact sheet](../docs/letters-ideal.svg) is beside the traced one.
+  The `letters` mode (`traced` or `ideal`, `src/letters/set.rs`) picks the
+  set the demonstration, the `curves` check and the font use.
+- Lettering versions: each set's `lettering.json` holds its version (such
+  as `traced 1.0`) and a short change log. A change to a set's letter
+  files needs a new entry there, or a test fails: add it with
+  `"files": ""` and run `UPDATE_LETTERING=1 cargo test lettering` to fill
+  in the files' hash. The app shows the version wherever an expert gives
+  feedback: Settings, the compare strip, saved tracings, the contact
+  sheets and the fonts.
 - `src/letters/`: reads the files; `layout.rs` lays out a letter or word
   for the demonstration (15 units between letters, points evenly spaced).
 - `src/patterns.json` and `src/patterns.rs`: the live app's hand-recorded
@@ -32,7 +52,8 @@ nothing about how a page looks.
   (`src/check_mode.rs`).
 - `src/labelled.rs` and `tracings/`: the experts' labelled tracings
   ([README](tracings/README.md)).
-- `src/tracing_scorecard/` (tests only): scores each check on made-up
+- `src/tracing_scorecard/` (tests only): scores each check (the `curves`
+  check once per letter set) on made-up
   tracings and the labelled ones, and fails when
   [`../docs/tracing-scorecard.md`](../docs/tracing-scorecard.md) is out of
   date. Rewrite it with

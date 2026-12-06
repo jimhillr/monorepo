@@ -8,9 +8,9 @@ holds no code, only the shared decisions and issues.
 | --- | --- |
 | [`website/`](website/README.md) | The Sparkhill website, a static Perseus export. |
 | [`cloudflare/`](cloudflare/README.md) | Deploys the website to <https://jimhillr-sparkhill.pages.dev>. |
-| [`webapp/`](webapp/README.md) | Blue Eel, a Dioxus app for letter and word tracing practice. |
+| [`blue_eel/`](blue_eel/README.md) | Blue Eel, a Dioxus app for letter and word tracing practice. |
 | [`tracing/`](tracing/README.md) | Blue Eel's letters and tracing checks, with no user interface, used by the app. |
-| [`webapp_cloudflare/`](webapp_cloudflare/README.md) | Deploys Blue Eel to <https://jimhillr-sparkhill-webapp.pages.dev>. |
+| [`blue_eel_cloudflare/`](blue_eel_cloudflare/README.md) | Deploys Blue Eel to <https://jimhillr-blue-eel.pages.dev>. |
 
 How to use Blue Eel and the website is in the
 [user guide](docs/user/README.md). Decisions are in

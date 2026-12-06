@@ -11,7 +11,8 @@ other NFL team can pick theirs and get the same guide for their team.
 It works this out by playing the rest of the season and the playoffs
 100,000 times on a computer, once with each result of each game, and
 comparing how often the Bears win it all. The site is rebuilt every night,
-so the odds include the latest scores.
+and every hour while games finish on game days, so the odds include the
+latest final scores.
 
 ## Getting started
 
@@ -20,11 +21,13 @@ so the odds include the latest scores.
 2. The top of the page shows the Bears' record, the week and season, and
    their odds of winning the Super Bowl, making the playoffs, reaching the
    divisional round, and all four NFC North teams reaching the divisional
-   round. When the Bears' most recent game was a win, a banner above
-   celebrates it with the score and a line or two about where things stand
-   now, such as their place in the NFC North, how much the win moved their
-   Super Bowl odds, a winning streak or the next playoff round. It is
-   rebuilt every night, and disappears after a loss.
+   round. A header above it, in your team's colours, follows the
+   schedule: on game day it shows the opponent, the kickoff time and your
+   team's rallying cry, then "Game on!" once it kicks off. For three days
+   after a win it celebrates it with the score and a line or two about
+   where things stand now, such as their place in the NFC North, how much
+   the win moved their Super Bowl odds, a winning streak or the next
+   playoff round. Other days it shows your team's next game.
 3. Below that is this week's list of games, the most important first.
 
 The page opens on the Bears. To follow another team, see "How to pick your
@@ -53,7 +56,7 @@ with every explanation written for that team.
   different, tell us (see "Getting help").
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- **Past weeks** is on the Bears' guide only for now; vote buttons are on every team's.
+- **Past weeks** is on the Bears' guide only for now; the "I disagree" button is on every team's.
 
 ## How to read this week's rooting list
 
@@ -65,9 +68,9 @@ Each game in the list shows:
   game has one ("from the betting line") and from team ratings built from
   past results otherwise ("Elo estimate, no betting line yet"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
-  says **Played: the guide updates overnight** instead of a pick, because
-  rooting for a finished game no longer helps. The nightly rebuild then
-  drops it.
+  says **Played: the guide updates soon** instead of a pick, because
+  rooting for a finished game no longer helps. The next rebuild (within
+  about an hour or two on a game day, overnight otherwise) then drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
@@ -127,46 +130,47 @@ and **NFC North** goes after the wild card round, once that goal is decided.
 When the Bears are knocked out, the page says there is nothing left to root
 for.
 
-## How to vote on a verdict
+## How to tell us a verdict is wrong
 
-Under each game is "Does this verdict look right?" with three buttons:
+Under each game is a button, **I disagree with your assessment and would
+like to say why**. Nothing is sent by looking at the page or by tapping
+it:
 
-1. Press **Yes** if it looks right, **No** if you think it's wrong, or
-   **Confusing** if you can't tell what it means.
-2. A box appears asking "What's off? (optional)". Type a short note if you
-   like and press **Send**, or just leave it.
-3. The game then says "Thanks for your vote." Your browser remembers that
-   you voted, so you vote once per game, per week and per ranking.
+1. Tap the button. A short form opens that names the game and the verdict
+   you disagree with, such as "Root for the Eagles" or "Doesn't matter".
+2. Under **Why? What did we get wrong?** write a sentence or two (up to
+   200 characters). The form says exactly what **Send** will send and
+   where.
+3. Tap **Send**, or **Cancel** to close the form and send nothing. After
+   Send the game says "Thanks for telling us why. It was sent."
 
-Votes help us find verdicts that are wrong or badly explained. Here is
-exactly what the page sends and where it goes:
+What you write helps us find verdicts that are wrong or badly explained.
+Here is exactly what the page sends and where it goes:
 
-- **A vote** sends the game, the verdict shown, your answer (yes, no or
-  confusing) and any note to our telemetry service at
-  `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate address from
-  the page, run on Cloudflare.
+- **Send** sends the game, the verdict shown, the team whose guide you are
+  reading, the ranking you are on and what you wrote to our telemetry
+  service at `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate
+  address from the page, run on Cloudflare. Nothing else, and no id.
 - **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
   also sends which ranking and which version of the page (A or B) you saw,
-  once per visit, even if you never vote. It carries no id, so views can't
-  be tied to you or to each other.
+  once per visit. It carries no id, so views can't be tied to you or to
+  each other. If your browser has Do Not Track or Global Privacy Control
+  turned on, this is not sent.
 - **Your IP address** is read by the telemetry service only to stop one
   device from sending too many events at once. It is never stored.
 - **Where it ends up:** events are kept in Cloudflare Analytics Engine for
-  about 90 days. Each week the counts (votes per answer and views per
-  version) are published in this project's public repository; note text
-  never is, and stays private until it expires.
+  about 90 days. Each week the counts (how many fans disagreed with which
+  verdicts, and views per version) are published in this project's public
+  repository; what you wrote never is, and stays private until it expires.
 - **Page views:** Cloudflare Web Analytics, which hosts the site, counts
   visits without cookies or a personal id.
 
-There are no cookies and no sign-in. Your browser keeps two things for
-itself: a random id that keeps you on the same version of the page each
-visit (only the version, A or B, is ever sent) and which games you already
-voted on. If your browser has Do
-Not Track or Global Privacy Control turned on, the vote buttons don't
-appear and nothing is sent to the telemetry service (Web Analytics still
-counts the visit), and the page says above the games that voting is off and
-why. Every team's guide takes votes, and each vote says which team's guide
-it was on, so each team's results are counted apart.
+There are no cookies and no sign-in. For this, your browser keeps only
+a random id that keeps you on the same version of the page each
+visit (only the version, A or B, is ever sent). Because you send feedback
+on purpose, the button is there even when your browser has Do Not Track or
+Global Privacy Control on. Every team's guide has it, and each message says
+which team's guide it was on, so each team's feedback is counted apart.
 
 ## How to look back at a past week
 
@@ -179,8 +183,8 @@ week** in the picker) returns to the current guide.
 
 A past week is rebuilt every night with today's model, so it can differ a
 little from what the page said that week, for example after an
-improvement to the odds or the explanations. Past weeks have no vote
-buttons and no celebration banner.
+improvement to the odds or the explanations. Past weeks have no "I disagree"
+button and no celebration banner.
 
 ## How to find the cheapest way to watch
 
@@ -225,36 +229,38 @@ Reduced motion follows your device's setting too.
 
 There are no cookies and no sign-in. Your browser keeps a few things for
 itself: a team you starred, Dark or Light if you picked one, a random id
-that keeps you on the same version of the page and which games you voted
-on. What a vote sends, where it goes and how long it's kept are under
-[How to vote on a verdict](#how-to-vote-on-a-verdict). Cloudflare Web
+that keeps you on the same version of the page. What feedback sends, where
+it goes and how long it's kept are under
+[How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
 Analytics counts visits without cookies or a personal id.
 
 ## How to support Bear Down
 
 Bear Down is free and stays free, with no ads, and nothing about you is
 ever sold. Open **Support Bear Down** at the bottom of the page to see how
-it is paid for. If it helps you, **Sponsor on GitHub** there opens
-[GitHub Sponsors](https://github.com/sponsors/jimhillr). Sponsoring
-unlocks nothing, and not sponsoring locks nothing. **See where the money
-goes** there opens Bear Down's own money page (`/money`): any money it
-costs or receives goes only to running and improving the app, and a public
-page with every dollar in and out is coming soon. Gifts aren't
-tax-deductible: jimhillr is a person, not a charity.
+it is paid for. We don't take money yet; if we ever do, paying will
+never unlock anything and not paying will never lock anything. **See
+where the money goes** there opens Bear Down's own money page
+(`/money`): any money it costs or receives goes only to running and improving the app, and a public
+page with every dollar in and out is coming soon.
 
 ## Getting help
 
 - **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
-- **The odds don't include last night's game.** The site rebuilds every
-  night, so a game is included the morning after it's played. The footer
-  says which game is the latest one included.
+- **The odds don't include a game that just ended.** The site rebuilds
+  every hour while games finish on game days (Sunday, and Thursday,
+  Saturday and Monday nights) and every night, from a public results file
+  that can itself run a little behind. So a final score usually shows
+  within an hour or two, and by the next morning at the latest. The footer
+  says which game is the latest one included and when the guide was built.
 - **"No games this week."** There are no games left to play in the week
   the page is showing, such as between the end of the regular season and
-  the next update. Check back after the nightly update.
-- **I can't see the vote buttons.** Your browser has Do Not Track or Global
-  Privacy Control on, so voting is off. Everything else still works.
+  the next update. Check back after the next update.
+- **Where did the Yes / No / Confusing buttons go?** We replaced them with
+  **I disagree with your assessment and would like to say why**, so you
+  can tell us what is wrong, and only when you choose to.
 - **The page shows a different team than I expected.** It opens on the
   team in the link, or else the team you starred, or else the Bears.
   Choose yours under **Your team** and tap the star to keep it.
@@ -262,7 +268,7 @@ tax-deductible: jimhillr is a person, not a charity.
   testing two "doesn't matter" lines, so some browsers call a few more
   tiny edges than others. The big games are the same for everyone.
 
-To report a problem or a verdict you disagree with, use the **No** or
-**Confusing** vote on that game and say what's off in the note. For
+To report a problem or a verdict you disagree with, tap **I disagree with
+your assessment and would like to say why** on that game and say why. For
 anything else, tell the person who shared bear_down with you, with what you
 saw and on which device.

@@ -109,7 +109,7 @@ All 20 remaining eval engine issues are in the backlog, none in priority.
 - Most should and could requirements are grey because they have only CI
   evals, and the rules deliberately refuse green without a production
   result.
-- No requirements yet for Blue Eel (`sparkhill/webapp`, the top priority),
+- No requirements yet for Blue Eel (`sparkhill/blue_eel`, the top priority),
   `sparkhill/website`, `blueeel`, `controlled_chaos`, `design_system`,
   `telemetry` or the CLIs (`homer`, `my_lang`). A bear_down addition
   (BEAR-010, PR #812) is waiting for Jim.

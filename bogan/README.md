@@ -35,4 +35,7 @@ any listing that breaks a rule. Curators follow
 - Payments: use existing currencies, or treat Bogan as the front for
   bringing money into a more centralized socialist currency. This is an
   open question, to be settled in a decision record before any payment code
-  is written (`issues/propose-payments-decision.md`).
+  is written. The rail and the cart are proposed in
+  [cost decision 0001](../cost/docs/decisions/0001-sponsorship-portal-and-payments.md)
+  (a link-out cart first, Stripe Connect later), with Bogan's own record
+  still to come (`issues/cart-phase-2-stripe-connect-decision.md`).

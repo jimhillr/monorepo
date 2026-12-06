@@ -17,9 +17,9 @@ eval set-up are.
 The ten SPRK requirements in [requirements.md](../requirements.md) and the
 50 evals in [evals.toml](../../evals.toml), against:
 
-- the code: every cargo `filter` matched to its test in `webapp/src` and
-  `webapp_cloudflare/tests` (all 27 match), every Playwright test in
-  `webapp/e2e` and its tags, `index.html`, `_headers` and the two deploy
+- the code: every cargo `filter` matched to its test in `blue_eel/src` and
+  `blue_eel_cloudflare/tests` (all 27 match), every Playwright test in
+  `blue_eel/e2e` and its tags, `index.html`, `_headers` and the two deploy
   projects' `mise.toml`;
 - production: the 1,779 sparkhill results in
   `results/sparkhill/2026-11.jsonl` and the verdicts, both on the

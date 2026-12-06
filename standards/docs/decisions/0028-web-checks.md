@@ -17,7 +17,7 @@ client-rendered Dioxus apps: Pages serves one `index.html` shell for every
 path and the content arrives in a wasm bundle
 ([evals.md](../evals.md#checking-a-live-page)). Today none of them has a
 `robots.txt`, a `sitemap.xml`, an `llms.txt` or structured data, only
-`sparkhill/webapp` has a meta description and only `sparkhill/website`
+`sparkhill/blue_eel` has a meta description and only `sparkhill/website`
 (Perseus, server-rendered) has Open Graph tags. Nothing measures page speed.
 
 The standard these checks enforce is [web.md](../web.md). This record is

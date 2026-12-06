@@ -16,7 +16,7 @@
   flag to gather feedback for our domain expert."
 - Covers: [SPRK-002, SPRK-003 and SPRK-006](../requirements.md),
   `tracing/src/tracing_check/`, `tracing/src/patterns.json`,
-  `webapp/src/canvas_js.rs` and
+  `blue_eel/src/canvas_js.rs` and
   [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md)
   (modes)
 
@@ -281,7 +281,7 @@ What is built:
   verdict move into a crate with no Dioxus in it. The Dioxus app and the
   Bevy build both call it, so the experiment compares two front ends, not
   two checks.
-- **Only the practice screen.** A new project, `sparkhill/webapp_bevy`,
+- **Only the practice screen.** A new project, `sparkhill/blue_eel_bevy`,
   draws the guide lines, the demonstration, the learner's ink, the start
   and end dots and the result. The home page, menu, settings panel and
   progress stay in the Dioxus app, which hosts the Bevy canvas and passes
@@ -314,7 +314,7 @@ Their notes reach Jim directly at first, and through Blue Eel's own
 feedback form once it exists
 ([user-feedback-phase-6-blue-eel](../../issues/user-feedback-phase-6-blue-eel.md)),
 never with a tracing or a name attached. If the answer is "keep the
-canvas", `webapp_bevy` and the mode are deleted.
+canvas", `blue_eel_bevy` and the mode are deleted.
 
 ## Phases
 
@@ -328,7 +328,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | 3 | Done: `tracing/letters/`, [contact sheet](../letters.svg) | The 52 SVG letter files, the fitter, the format test and the contact sheet; the `curves` check reads them |
 | 4 | Done: `tracing/src/letters/layout.rs` | The demonstration and word layout use the curves |
 | 5 | Done: `tracing/src/tracing_check/curves.rs` | The `curves` check, scored beside `points` |
-| 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the picker (behind a `?modes` link until 2026-12-06) and the `compare` panel |
+| 6 | Done: `blue_eel/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the picker (behind a `?modes` link until 2026-12-06) and the `compare` panel |
 | 7 | Done: `tracing/src/labelled.rs`, [tracing/tracings/](../../tracing/tracings/README.md); the experts' part is [label-blue-eel-tracings](../../../issues/human/label-blue-eel-tracings.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
 | 8 | [tracing-default-becomes-curves](../../issues/tracing-default-becomes-curves.md) | The decision record, SPRK-003's new wording, the default change and the clean-up |
 | 9 | Mostly done (SPRK-012): after Done a miss names its reason (`tracing/src/tracing_check/hints.rs`, `curves` and `compare` only until the experts agree on the words), and the `live-feedback` mode marks ink off the letter (orange) and going the wrong way along it (purple, dashed) as it is drawn; the experts' call left in [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
@@ -342,7 +342,7 @@ the experts see the new check in both front ends.
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (Blue Eel, 52 letters) | $0. No service, vendor or secret: the check runs in the learner's browser | The app's download: about 160 KB less letter data before compression, plus the curve code (measured in phase 3). CI gains a few seconds of tests. The Bevy build is a second set of files on the same Pages project (20,000 files of up to 25 MiB each; a 17.5 MB wasm fits, with little room), and a Bevy compile adds minutes to CI only when `webapp_bevy` changes | About 9 PRs, one a phase, plus 3 for the Bevy experiment |
+| Now (Blue Eel, 52 letters) | $0. No service, vendor or secret: the check runs in the learner's browser | The app's download: about 160 KB less letter data before compression, plus the curve code (measured in phase 3). CI gains a few seconds of tests. The Bevy build is a second set of files on the same Pages project (20,000 files of up to 25 MiB each; a 17.5 MB wasm fits, with little room), and a Bevy compile adds minutes to CI only when `blue_eel_bevy` changes | About 9 PRs, one a phase, plus 3 for the Bevy experiment |
 | 5x (five alphabets or scripts, or five products that trace) | $0 | About 10 KB of letter files per alphabet; the labelled tracings in the repo, about 2 KB each, so 5,000 tracings is 10 MB and would move to a dump file | 1 to 2 PRs per alphabet, mostly the experts' shape review |
 | 100x | $0 | Repo size from labelled tracings: keep a sample per letter and reason rather than every file | The check moves to a shared-plane library crate once a second product needs it, about 2 PRs |
 

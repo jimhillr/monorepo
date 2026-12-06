@@ -38,7 +38,6 @@ run book in the task."
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
 | [Open the terrars upstream PRs](terrars-upstream-prs.md) | one-time, optional | `open-terrars-upstream-prs.md` |
 | [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |
-| [Check there is no payment method](payment-method-check.md) | recurring, every 30 days | `check-there-still-no-payment-method.md` |
 | [List the Squarespace domains](squarespace-domains.md) | one-time, then every 90 days | `list-squarespace-domains.md` |
 | [Get a free EIN and open a separate free account for project money](open-project-bank-account-and-ein.md) | one-time | `open-project-bank-account-and-ein.md` |
 | [Turn off GitHub email notifications on the three jimhillr accounts](github-email-notifications-off.md) | one-time per account, checked every 180 days | `github-email-notifications-off.md` |
@@ -62,6 +61,7 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | [Recover from a disaster](../../../reliability/docs/runbooks/disaster-recovery.md) | Something in `reliability/docs/backups/inventory.md` is lost, and the yearly tabletop drill |
 | [Approve a new vendor](approve-a-vendor.md) | A decision record or PR proposes a vendor outside the approved list |
 | [Rotate or revoke a secret](rotate-a-secret.md) | A token is about to expire, a check says one is wrong, or one may have leaked |
+| [Check there is no payment method](payment-method-check.md) | Fallback manual check for vendors without a billing read API (automated tracking TODO: [`cost/issues/vendor-billing-automation-in-pane.md`](../../../cost/issues/vendor-billing-automation-in-pane.md)) |
 
 ### Done once (keep for a rebuild)
 
