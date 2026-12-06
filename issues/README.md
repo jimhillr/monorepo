@@ -122,3 +122,10 @@ and [standards/docs/project-isolation.md](../standards/docs/project-isolation.md
 One `issues/write-isolation-guide.md` per project, in any order (products first);
 `telemetry/docs/isolation.md` is the example. The last issue,
 `standards/issues/project-isolation-strict-audit.md`, makes the check fail instead of warn.
+
+## Name check
+
+See [standards/docs/name-check.md](../standards/docs/name-check.md) (Jim,
+2026-12-06). Phase 0 backfills records for names already live, by hand;
+phase 1 adds the `chores name-check` helper; phase 2 makes the audit check
+the records. Phases 1 and 2 don't wait on phase 0.

@@ -355,6 +355,15 @@ repo, rather than in any one agent tool's settings.
   prerendered at build time into static pages the app serves on its own
   origin, written for its users rather than copied from internal docs.
   Gaps are issue files in the owning project.
+- **Check every name before it ships (Jim, 2026-12-06).** "We should
+  add a standard check for anything we name to ensure it's not
+  trademarked or restricted in any country. We should also do a language
+  analysis to ensure we don't accidentally use slurs or something like
+  that." Every name people see (product, feature, slogan, domain,
+  published package) gets a trademark and restricted-word search and a
+  multilingual language check, recorded in `<project>/docs/names/`, and a
+  conflict or offensive meaning goes to Jim:
+  [standards/docs/name-check.md](standards/docs/name-check.md).
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
   "We should add some standards around seo, agent optimization, and
   website performance." Every site we deploy follows
