@@ -146,26 +146,31 @@ fn anchors(points: &[Xy], pieces: &[Piece]) -> Result<Vec<usize>, String> {
             out.push(last);
             continue;
         };
-        let mut best: Option<(f64, usize)> = None;
-        // A loop (an o) passes its end near where it started: wait until
-        // the stroke has been away from the point before looking.
-        let mut away = false;
-        for (i, &p) in points.iter().enumerate().take(last).skip(from) {
-            let d = distance(p, want);
-            away |= d > SNAP;
-            if away && d <= SNAP {
-                if best.is_none_or(|(b, _)| d < b) {
-                    best = Some((d, i));
-                }
-            } else if best.is_some() {
-                break;
-            }
-        }
-        let (_, i) =
-            best.ok_or_else(|| format!("{want:?} isn't within {SNAP} units of the stroke"))?;
+        let i = first_pass(points, from, last, want)
+            .ok_or_else(|| format!("{want:?} isn't within {SNAP} units of the stroke"))?;
         out.push(i);
     }
     Ok(out)
+}
+
+/// The index, from `from` up to `last`, of the point nearest `want` on the
+/// first stretch of `points` within [`SNAP`] of it. A loop (an o) passes
+/// its end near where it started, so the stroke must first have been
+/// farther away.
+fn first_pass(points: &[Xy], from: usize, last: usize, want: Xy) -> Option<usize> {
+    let mut best: Option<(f64, usize)> = None;
+    let mut away = false;
+    for (i, &p) in points.iter().enumerate().take(last).skip(from) {
+        let d = distance(p, want);
+        away |= d > SNAP;
+        let near = away && d <= SNAP;
+        if near && best.is_none_or(|(b, _)| d < b) {
+            best = Some((d, i));
+        } else if !near && best.is_some() {
+            break;
+        }
+    }
+    best.map(|(_, i)| i)
 }
 
 /// The traced stroke's direction at `points[i]`.

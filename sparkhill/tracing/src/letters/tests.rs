@@ -220,13 +220,15 @@ fn ideal_strokes_run_the_same_way_close_to_the_traced_ones() {
             continue;
         };
         let shift = ideal_shift(c);
-        for (ts, is) in t.strokes.iter().zip(&i.strokes) {
-            for (a, b) in even(ts, 60).into_iter().zip(even(is, 60)) {
-                let d = distance(a, (b.0 - shift, b.1));
-                if d > worst.0 {
-                    worst = (d, c);
-                }
-            }
+        let apart = t
+            .strokes
+            .iter()
+            .zip(&i.strokes)
+            .flat_map(|(ts, is)| even(ts, 60).into_iter().zip(even(is, 60)))
+            .map(|(a, b)| distance(a, (b.0 - shift, b.1)))
+            .fold(0.0, f64::max);
+        if apart > worst.0 {
+            worst = (apart, c);
         }
     }
     assert!(worst.0 <= IDEAL_APART, "{worst:?}");
