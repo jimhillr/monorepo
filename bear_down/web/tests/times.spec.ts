@@ -34,7 +34,7 @@ test('a game under way says so, and a finished one drops its pick', async ({ pag
   await expect(game(page, 'Seahawks at 49ers')).not.toHaveClass(/played/);
   const over = game(page, 'Saints at Bengals');
   await expect(over).toHaveClass(/played/);
-  await expect(over.locator('.root')).toHaveText('Played: the guide updates overnight');
+  await expect(over.locator('.root')).toHaveText('Played: the guide updates soon');
   await expect(over.locator('.impact')).toHaveCount(0);
   // Sunday night's game hasn't started.
   await expect(game(page, 'Raiders at Browns').locator('.live')).toHaveCount(0);

@@ -813,7 +813,7 @@ fn GameRow(
                                 span { class: "meter-fill", width: "{pct:.0}%" }
                             }
                         },
-                        None if played => rsx! { span { class: "ds-pill root", "Played: the guide updates overnight" } },
+                        None if played => rsx! { span { class: "ds-pill root", "Played: the guide updates soon" } },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }

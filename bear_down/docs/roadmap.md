@@ -10,6 +10,19 @@ are issue files in [../issues/](../issues/); this page only orders them.
   sponsorship through the footer's support note (revenue phase 2,
   [decision 0012](../../standards/docs/decisions/0012-revenue-and-http-402.md)).
 
+## Now: real time
+
+Jim, 2026-12-06: "make our app more realtime as things change to make it
+more engaging with a goal of a fan needing no other site than ours to be
+a fan." Live scores, estimates and the full simulation each get their
+own path and speed
+([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md),
+[plan](plans/2026-12-real-time.md)): hourly game-day rebuilds now, then
+live scores on the page, a guide that includes a final within minutes,
+live odds and the playoff picture in the browser, push and game detail,
+and last whatever else still sends a fan elsewhere. Issues: the "Real
+time" epic in [../issues/](../issues/README.md).
+
 ## Backlog: streaming deals in the cheapest way to watch
 
 Jim, 2026-12-06: "Let's backlog in our product roadmap to try and see if
@@ -36,6 +49,9 @@ it to be monetized or we can afford it."
   the [revenue plan](../../cost/docs/plans/2026-11-revenue-402.md)),
   the API's revenue covers its running cost, and the nflverse and score
   sources allow serving their data this way.
-- **Not before the gates:** the daily static build stays, since live
-  updates cost money and nothing pays for them yet.
+- **Not before the gates:** the paid API. Live scores and faster guide
+  updates on the free site no longer wait for it: they fit the free
+  plans at today's size
+  ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
+  The paid API never resells a score from an unlicensed source.
 - Issue: [paid-live-predictions-api](../issues/paid-live-predictions-api.md).
