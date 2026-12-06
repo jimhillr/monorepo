@@ -25,35 +25,39 @@ the rest of its roadmap are still to be written.
   compared the two.
 - **Domain experts compare the two checks** on their own tablet (done:
   [how to](user/blue-eel.md#how-to-compare-the-two-checks)) and save
-  labelled tracings
-  ([labelled-tracings-and-save-button](../issues/labelled-tracings-and-save-button.md)).
+  labelled tracings (built: the experts' part is the human task
+  [label-blue-eel-tracings](../../issues/human/label-blue-eel-tracings.md)).
 
 ### Later
 
 - **The new check becomes the default**
   ([tracing-default-becomes-curves](../issues/tracing-default-becomes-curves.md)).
-- **Feedback that says what to fix**, after Done and while drawing
-  ([tracing-feedback-says-what-to-fix](../issues/tracing-feedback-says-what-to-fix.md)).
+- **Feedback while drawing when the learner goes the wrong way**, and
+  the experts' call on the hint words and live feedback
+  ([tracing-feedback-says-what-to-fix](../issues/tracing-feedback-says-what-to-fix.md));
+  a miss already says what to change with the new check, and live
+  feedback already marks ink off the letter (SPRK-012).
 
 ## Technical roadmap
 
 ### Now
 
 - **The check returns reasons behind one interface.** Done: each check
-  is its own module under `webapp/src/tracing_check/` and returns a
+  is its own module under `tracing/src/tracing_check/` and returns a
   verdict with its reasons and measures.
-- **Letters stored as curves, one SVG file each.** Done: `webapp/letters/`,
+- **Letters stored as curves, one SVG file each.** Done: `tracing/letters/`,
   with a [contact sheet](letters.svg) for the experts; the `curves` check
   reads them.
 
 ### Next
 
 - **The demonstration drawn from the curves**, with the word layout in
-  one place
-  ([demonstration-drawn-from-curves](../issues/demonstration-drawn-from-curves.md)).
+  one place. Done: `tracing/src/letters/layout.rs`.
 
 ### Later
 
 - **Experiment: the practice screen in Bevy, behind a mode**, for the
   domain experts' feedback, ending in a decision record
   ([bevy-practice-screen-experiment](../issues/bevy-practice-screen-experiment.md)).
+  Step 1 done: the letters and checks are in their own crate,
+  [`tracing/`](../tracing/README.md).

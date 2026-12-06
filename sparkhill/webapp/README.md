@@ -57,12 +57,12 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 The canvas component faithfully replicates blue.eel.education's `EelCanvas`:
 - Writing guidelines at the correct ratios (cap, mean, base, beard lines)
 - Color scheme: `#178CA4` user strokes, `#F9F7F0` background
-- Letter and word demonstration animations from stroke patterns bundled in `src/patterns.json` (see "Letter patterns")
+- Letter and word demonstration animations drawn from the letter files bundled from `../tracing/letters/` (see "Letters as curves")
 
 ### Checking a tracing
 
 When the learner presses ✓, the canvas hands its recording (the strokes in
-canvas pixels and where its guide lines are) to `src/tracing_check/`, which
+canvas pixels and where its guide lines are) to `../tracing/src/tracing_check/`, which
 checks it against the letter's pattern. Both are scaled so the cap line to
 the base line is 100 units and moved to the left edge, so a letter can be
 drawn anywhere across the canvas but must sit on the right guide lines. It
@@ -74,14 +74,16 @@ that no letter passes as another. A miss says "Try again!"; after
 later.
 
 That is the `points` check, the default. The `curves` check
-(`src/tracing_check/curves.rs`) also judges stroke order and direction
-against the letter files (`letters/`); the
+(`../tracing/src/tracing_check/curves.rs`) also judges stroke order and direction
+against the letter files (`../tracing/letters/`); the
 [tracing scorecard](../docs/tracing-scorecard.md) scores both. Which one
 decides is the `tracing-check` mode (`src/modes.rs`): a domain expert opens
 the app with `?modes`, picks `points`, `curves` or `compare` under Check in
 Settings, and the choice is kept on the device for that student. In
 `compare`, today's check decides and a strip under the canvas shows both
-verdicts with their reasons and measures.
+verdicts with their reasons and measures, and lets the expert save the
+tracing with a label as a file on the device (`../tracing/src/labelled.rs`); saved
+files are committed to `../tracing/tracings/` and scored by the scorecard.
 
 ### Letter Sequences
 
@@ -104,10 +106,11 @@ grouped from straight strokes to curves:
 
 ### Letter patterns
 
-The demonstrations draw from `src/patterns.json`, bundled into the app, so
-the app fetches nothing at runtime and needs no outside host. There is one
-pattern per letter, lowercase and capital, and a word joins its
-letters' patterns.
+`../tracing/src/patterns.json`, bundled into the app, holds the patterns today's
+`points` check reads, so the app fetches nothing at runtime and needs no
+outside host. There is one pattern per letter, lowercase and capital, and
+a word joins its letters' patterns. The letter files (in `../tracing`) were fitted
+from them.
 
 They are the live app's own hand-recorded letters (Jim confirmed they are his
 to publish, 2026-11-27): each is a copy of
@@ -119,19 +122,20 @@ each stroke's `start` and `end`, and `src/patterns.rs` tests that every
 practice letter and word has a pattern. To change a letter, edit its `path`
 in the JSON. (Before that they were Hershey font approximations, PR #709.)
 
-### Letters as curves
+### Letters as curves and the letters font
 
-The same letters, fitted once as cubic Bézier curves, are in `letters/`:
-one SVG file per letter (`lower-a.svg` to `upper-z.svg`), one `<path>` per
-stroke in writing order, running the way the stroke is drawn, in line units
-(cap line y = 0, base line y = 100, leftmost ink x = 0) with only `M` and
-`C` commands. Open one in a browser or a drawing tool to see it; the
-[contact sheet](../docs/letters.svg) shows all 52 on their guide lines
-with each stroke's start, number and direction. The new `curves` check
-reads them (`src/letters/`); the demonstration moves to them next. To
-correct a letter, edit its file: the tests in `src/letters/tests.rs` hold
-the format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws
-the contact sheet.
+The letters fitted as curves, the checks and the scorecard are in their
+own crate, [`../tracing`](../tracing/README.md), with no Dioxus in them;
+the app uses it as a path dependency.
+
+`public/fonts/blue-eel-letters.ttf` is Blue Eel's own font, built from
+those letter files by `src/font.rs` (a test, so it adds nothing to the
+app's download): each stroke widened with round ends, `a` to `z`, `A` to
+`Z` and the space, about 11 KB. The `font` mode (`src/modes.rs`) switches
+all of the app's words to it for one learner; the browser fetches it only
+then. Rebuild it after a letter changes with
+`UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while it is
+out of date.
 
 ## Technology
 
@@ -162,12 +166,6 @@ To run Rust unit tests:
 ```bash
 cargo test
 ```
-
-The tests in `src/tracing_scorecard/` score the tracing check on made-up
-tracings (each letter moved, resized, wobbled, reversed, reordered and
-scrubbed) and fail when [`../docs/tracing-scorecard.md`](../docs/tracing-scorecard.md)
-is out of date. Rewrite it with
-`UPDATE_TRACING_SCORECARD=1 cargo test tracing_scorecard`.
 
 The Playwright tests in `e2e/` drive the app in a browser: Begin, tracing a
 letter right and a scribble ("Try again!"), the Pattern and Freeform

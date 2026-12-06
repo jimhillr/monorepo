@@ -14,6 +14,15 @@
     <title>{app_title}</title>
     <style>
       body { margin: 0; }
+      /* Blue Eel's letters font, built from the letter files (src/font.rs).
+         The browser fetches it only when the font mode (src/modes.rs) puts
+         it in use, and draws anything but letters in the next font. */
+      @font-face {
+        font-family: 'Blue Eel Letters';
+        src: url('/assets/fonts/blue-eel-letters.ttf') format('truetype');
+        font-display: swap;
+      }
+      .letters-font button, .letters-font input, .letters-font select { font-family: inherit; }
       /* The practice page fills the screen below the 56 px header and
          main's 16 px padding, so it never scrolls (dvh: the space a phone's
          toolbars leave; vh where dvh isn't known). */

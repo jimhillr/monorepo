@@ -5,7 +5,7 @@
 //!
 //! Generated, never edited by hand: a test fails when it is out of date.
 //! Rewrite it with `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` in
-//! `webapp`.
+//! `tracing`.
 
 use super::fit::file_stem;
 use super::svg::number;

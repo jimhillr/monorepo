@@ -1,6 +1,7 @@
 mod canvas_js;
 mod components;
-mod letters;
+#[cfg(test)]
+mod font;
 mod modes;
 mod pages;
 mod patterns;
@@ -9,17 +10,20 @@ mod progress;
 mod settings;
 mod state;
 mod technique;
-mod tracing_check;
-#[cfg(test)]
-mod tracing_scorecard;
+
+// Blue Eel's letters and checks live in their own crate (../tracing), with
+// no Dioxus in them; these names keep `crate::letters` and the rest working.
+use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use components::focus_trap;
 use components::settings_panel::SettingsPanel;
+use dioxus::document::eval;
 use dioxus::prelude::*;
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
     not_found::NotFound, word::Word,
 };
+use settings::Settings;
 use std::rc::Rc;
 
 fn main() {
@@ -95,6 +99,17 @@ fn practice_menu() -> [(Route, &'static str, &'static str); 3] {
 /// app, so a teacher reporting a problem can say which one they have.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The font stack for the app's words: Blue Eel's letters font (it has
+/// only the letters and the space) before the device's own, or the device's.
+fn shell_font(letters: bool) -> String {
+    const DEVICE: &str = "system-ui, -apple-system, sans-serif";
+    if letters {
+        format!("'{}', {DEVICE}", modes::LETTERS_FONT_FAMILY)
+    } else {
+        DEVICE.to_string()
+    }
+}
+
 const HEADER_BUTTON: &str = "background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;";
 
 /// Header, the left practice menu, the settings panel and page content,
@@ -108,7 +123,27 @@ fn Shell() -> Element {
     // button that opened it (SPRK-010).
     let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
     let mut settings_button = use_signal(|| None::<Rc<MountedData>>);
-    use_context_provider(|| SettingsSaved(Signal::new(0)));
+    let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
+    // The font mode (src/modes.rs): the learner's choice, read again after
+    // every save of the settings panel.
+    let letters_font = use_resource(move || async move {
+        let _ = saved();
+        let chosen = Settings::parse(
+            &eval(&settings::load_js())
+                .join::<String>()
+                .await
+                .unwrap_or_default(),
+        );
+        let font = eval(&modes::load_choice_js(
+            &modes::LETTERS_FONT,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        modes::chosen(&modes::LETTERS_FONT, &font) == "letters"
+    });
+    let letters_font = letters_font().unwrap_or(false);
 
     let mut close_menu = move || {
         menu_open.set(false);
@@ -121,7 +156,8 @@ fn Shell() -> Element {
 
     rsx! {
         div {
-            style: "font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; background-color: #f9f9f9;",
+            class: if letters_font { "letters-font" } else { "" },
+            style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
             header {
                 // One fixed height, which the practice page's height in

@@ -59,7 +59,7 @@ pub fn known_expressions<'a>(candidates: impl IntoIterator<Item = &'a str>) -> V
         let expr = expr.trim();
         let known = !expr.is_empty()
             && expr.chars().all(|c| c.is_ascii_alphabetic())
-            && crate::patterns::patterns_json(expr).is_some();
+            && sparkhill_tracing::patterns::patterns_json(expr).is_some();
         if known && !expressions.iter().any(|e| e == expr) {
             expressions.push(expr.to_string());
         }

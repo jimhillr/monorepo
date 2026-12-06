@@ -31,8 +31,8 @@ fn deploys_the_webapp_release_bundle() {
 #[test]
 fn webapp_needs_no_outside_host() {
     // The letter patterns are bundled, so the static site is all it needs.
-    let source = read("../webapp/src/patterns.rs");
-    assert!(source.contains("patterns.json"));
+    let source = read("../tracing/src/patterns.rs");
+    assert!(source.contains("include_str!(\"patterns.json\")"));
     assert!(!source.contains("amazonaws"));
 }
 
