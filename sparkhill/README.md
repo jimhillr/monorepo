@@ -10,7 +10,7 @@ holds no code, only the shared decisions and issues.
 | [`cloudflare/`](cloudflare/README.md) | Deploys the website to <https://jimhillr-sparkhill.pages.dev>. |
 | [`blue_eel/`](blue_eel/README.md) | Blue Eel, a Dioxus app for letter and word tracing practice. |
 | [`tracing/`](tracing/README.md) | Blue Eel's letters and tracing checks, with no user interface, used by the app. |
-| [`blue_eel_cloudflare/`](blue_eel_cloudflare/README.md) | Deploys Blue Eel to <https://jimhillr-sparkhill-webapp.pages.dev>. |
+| [`blue_eel_cloudflare/`](blue_eel_cloudflare/README.md) | Deploys Blue Eel to <https://jimhillr-blue-eel.pages.dev>. |
 
 How to use Blue Eel and the website is in the
 [user guide](docs/user/README.md). Decisions are in

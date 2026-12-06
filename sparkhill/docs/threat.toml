@@ -15,7 +15,7 @@ notes = "Perseus export (sparkhill/website)."
 [[surface]]
 name = "Blue Eel"
 kind = "pages"
-url = "https://jimhillr-sparkhill-webapp.pages.dev"
+url = "https://jimhillr-blue-eel.pages.dev"
 access = "public"
 data = "public"
 previews = "public"
