@@ -91,6 +91,18 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .await
             .unwrap_or_default();
         check_mode.set(CheckMode::parse(&mode));
+        let live = eval(&modes::load_choice_js(
+            &modes::LIVE_FEEDBACK,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        eval(&format!(
+            "window.eelCanvas.setLive({}, {});",
+            modes::live_on(&live),
+            tracing_check::LEASH
+        ));
         compared.set(Vec::new());
         last_tracing.set(None);
         let level = level_name.read().clone();

@@ -128,7 +128,7 @@ still get today's check. To try the new one on your own device:
    `?modes` at the end is what shows the extra setting.
 2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
    own, so your practice is kept apart from any learner's.
-3. Under **Check**, choose:
+3. Under **Check** (and **While drawing**, below), choose:
    - **points**: today's check, which looks at where the ink is.
    - **curves**: the new check decides, and after a miss it says what to
      change in place of "Try again!" (for example "Start at the other
@@ -140,6 +140,9 @@ still get today's check. To try the new one on your own device:
      check.
 4. Press **Save**, then **Start**, and practise as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
+   Under **While drawing**, choose **on** to see ink that leaves the
+   letter turn orange and thin as it is drawn; tell us whether it helps
+   a young learner or gets in the way.
    Tell us whether the words a miss shows are the right ones for a
    young learner.
 

@@ -330,7 +330,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the `?modes` link, the picker and the `compare` panel |
 | 7 | Done: `webapp/src/labelled.rs`, [webapp/tracings/](../../webapp/tracings/README.md); the experts' part is [label-blue-eel-tracings](../../../issues/human/label-blue-eel-tracings.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
 | 8 | [tracing-default-becomes-curves](../../issues/tracing-default-becomes-curves.md) | The decision record, SPRK-003's new wording, the default change and the clean-up |
-| 9 | After Done done (SPRK-012, `webapp/src/tracing_check/hints.rs`, `curves` and `compare` only until the experts agree on the words); live feedback left in [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
+| 9 | Mostly done (SPRK-012): after Done a miss names its reason (`webapp/src/tracing_check/hints.rs`, `curves` and `compare` only until the experts agree on the words), and the `live-feedback` mode marks ink off the letter as it is drawn; wrong-way marking and the experts' call left in [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
 | 10 | [bevy-practice-screen-experiment](../../issues/bevy-practice-screen-experiment.md) | The shared core crate, the Bevy practice screen behind the `practice-screen` mode, its measures and the decision record |
 
 Phases 1 to 3 don't depend on each other. Phase 5 needs 2 and 3; phase 6

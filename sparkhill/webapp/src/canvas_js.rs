@@ -41,6 +41,12 @@ window.eelCanvas = (function() {
   // What the canvas shows besides the lines, so it can be drawn again at a
   // new size: 'blank', 'demo' (the demonstration) or 'marks' (its dots).
   let view = 'blank';
+  // Live feedback (the live-feedback mode, src/modes.rs): while recording,
+  // ink farther than `reach` line units from the letter is drawn orange
+  // and thin, so the learner sees they have left it. Off by default.
+  let live = false;
+  let reach = 0;
+  let offPoints = 0;
 
   function computeBoundary() {
     // Lines drawn closer together stay centred on the canvas.
@@ -63,6 +69,8 @@ window.eelCanvas = (function() {
     switch (type) {
       case 'USER':
         ctx.strokeStyle = '#178CA4'; ctx.lineWidth = 15; break;
+      case 'OFF_LETTER':
+        ctx.strokeStyle = '#D9661F'; ctx.lineWidth = 7; break;
       case 'EEL':
         ctx.strokeStyle = '#18B7BE'; ctx.lineWidth = 8; break;
       case 'START_CIRCLE':
@@ -81,6 +89,30 @@ window.eelCanvas = (function() {
 
   function paintLine(a, b) {
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // Whether `pt` is farther than `reach` line units from every point of the
+  // letter on show; a line unit is a hundredth of cap line to base line.
+  function offLetter(pt) {
+    if (demonstration.length === 0) return false;
+    const unit = (boundary.baseLine - boundary.capLine) / 100;
+    const far = reach * unit;
+    let best = Infinity;
+    for (const d of demonstration) {
+      const dx = d.x - pt.x, dy = d.y - pt.y;
+      const dd = dx * dx + dy * dy;
+      if (dd < best) best = dd;
+    }
+    return best > far * far;
+  }
+
+  // Draws the learner's ink from `a` to `b`, orange and thin when live
+  // feedback is on and `b` has left the letter.
+  function paintInk(a, b) {
+    const off = live && isRecording && offLetter(b);
+    if (off) { offPoints++; setStyle('OFF_LETTER'); }
+    paintLine(a, b);
+    if (off) setStyle('USER');
   }
 
   function paintCircle(p, r) {
@@ -272,7 +304,7 @@ window.eelCanvas = (function() {
         if (!drawing) return;
         const r = canvas.getBoundingClientRect();
         const pt = {x: e.clientX - r.left, y: e.clientY - r.top};
-        paintLine(prevPoint, pt);
+        paintInk(prevPoint, pt);
         if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       });
@@ -294,7 +326,7 @@ window.eelCanvas = (function() {
         const r = canvas.getBoundingClientRect();
         const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top};
-        paintLine(prevPoint, pt);
+        paintInk(prevPoint, pt);
         if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       }, {passive: true});
@@ -319,7 +351,15 @@ window.eelCanvas = (function() {
     // The technique the last demonstration used.
     technique() { return lastTechnique; },
 
-    startRecording() { recordedPoints = []; recordStart = performance.now(); isRecording = true; },
+    startRecording() { recordedPoints = []; offPoints = 0; recordStart = performance.now(); isRecording = true; },
+
+    // Turns live feedback on or off; `units` is how far, in line units, ink
+    // may stray from the letter (the curves check's leash).
+    setLive(on, units) { live = !!on; reach = units; },
+
+    // How many points of this recording were drawn off the letter; for the
+    // Playwright tests.
+    offLetterPoints() { return offPoints; },
 
     // The learner's strokes and the guide lines, as JSON; src/tracing_check/
     // checks them against the letter's pattern.

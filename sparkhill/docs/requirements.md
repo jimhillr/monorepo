@@ -141,7 +141,7 @@ load it since 2026-11-27; the gaps that turned up are in
   level again with them; Escape or a tap outside closes either. It has no
   Upload Practice switch, since nothing leaves the device (SPRK-006).
 
-## SPRK-012: After a miss, Blue Eel says what to change
+## SPRK-012: Blue Eel says what to change
 
 - Priority: should
 - Why: "Try again!" tells a learner that a letter was wrong but not what
@@ -154,3 +154,6 @@ load it since 2026-11-27; the gaps that turned up are in
   of "Try again!": a missing or extra stroke, then order, direction, where
   a stroke starts, shape, size and place on the lines. The default check
   still says "Try again!" until the domain experts agree on the words.
+  With the `live-feedback` mode on (off by default), ink drawn farther
+  from the letter than the `curves` check's leash turns orange and thin
+  as the learner draws it.

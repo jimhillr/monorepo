@@ -18,7 +18,7 @@ mod points;
 #[cfg(test)]
 mod tests;
 
-pub use curves::Curves;
+pub use curves::{Curves, LEASH};
 pub use hints::TRY_AGAIN;
 pub use points::Points;
 

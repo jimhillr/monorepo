@@ -32,11 +32,11 @@ the rest of its roadmap are still to be written.
 
 - **The new check becomes the default**
   ([tracing-default-becomes-curves](../issues/tracing-default-becomes-curves.md)).
-- **Feedback while drawing**, when the learner leaves the line or goes
-  the wrong way
+- **Feedback while drawing when the learner goes the wrong way**, and
+  the experts' call on the hint words and live feedback
   ([tracing-feedback-says-what-to-fix](../issues/tracing-feedback-says-what-to-fix.md));
-  after Done, a miss already says what to change with the new check
-  (SPRK-012).
+  a miss already says what to change with the new check, and live
+  feedback already marks ink off the letter (SPRK-012).
 
 ## Technical roadmap
 
