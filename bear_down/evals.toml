@@ -196,12 +196,12 @@ body_contains = "\"generated_at\""
 # BEAR-010: Fans can say when a verdict looks wrong
 
 [[eval]]
-id = "every-game-has-a-vote"
+id = "every-game-offers-disagree"
 requirement = "BEAR-010"
 stages = ["ci", "cd"]
 kind = "playwright"
-grep = "Verdict votes"
-description = "Every game asks whether its verdict looks right, takes a note, and Do Not Track turns it off."
+grep = "Disagree and say why"
+description = "Every game offers 'I disagree with your assessment and would like to say why', whose form says what is sent and sends only on Send, also under Do Not Track."
 
 [[eval]]
 id = "live-telemetry-takes-votes"
@@ -211,7 +211,7 @@ kind = "http"
 url = "https://jimhillr-telemetry.jim-hill-r.workers.dev/event"
 method = "OPTIONS"
 status = 204
-description = "The telemetry Worker that votes go to is up and answers the browser's CORS check."
+description = "The telemetry Worker that fan feedback goes to is up and answers the browser's CORS check."
 
 [[eval]]
 id = "fans-are-voting"
@@ -222,7 +222,7 @@ source = "analytics-engine"
 metric = "bear_down_feedback_events"
 min = 1
 window = "14d"
-description = "At least one real vote arrived in the past two weeks (in season)."
+description = "At least one real fan feedback event arrived in the past two weeks (in season)."
 
 # BEAR-011: Playoff weeks get a guide
 
@@ -274,7 +274,7 @@ requirement = "BEAR-012"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Any team"
-description = "Picking a team shows its guide, puts it in the link, opens on the starred team or the Bears without one, and keeps votes and the archive to the Bears."
+description = "Picking a team shows its guide, puts it in the link, opens on the starred team or the Bears without one, and keeps the archive to the Bears."
 
 [[eval]]
 id = "live-guide-for-another-team"
@@ -311,7 +311,7 @@ requirement = "BEAR-014"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Past weeks"
-description = "The Past weeks picker shows a past week without votes, says it was rebuilt, and goes back to this week."
+description = "The Past weeks picker shows a past week without feedback, says it was rebuilt, and goes back to this week."
 
 [[eval]]
 id = "live-archive-index"

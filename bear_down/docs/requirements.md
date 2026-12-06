@@ -107,9 +107,15 @@ net is, including when the net is close to zero.
 - Why: the "doesn't matter" line and the explanations were set by
   judgment, and fans are the ones who can tell (Jim, 2026-11-26;
   [plans/2026-11-fan-feedback.md](plans/2026-11-fan-feedback.md)).
-- Accept: every game in every tab has a Yes / No / Confusing vote with an
-  optional note, votes reach the repo weekly as files, and the summary
-  shows each A/B arm's results.
+- Accept: every game in every tab of this week's guide, on every team's
+  guide, has an "I disagree with your assessment and would like to say
+  why" button whose form names the game and the verdict shown, says
+  exactly what is sent and where, and sends only on Send, with the fan's
+  reason; it is offered under Do Not Track and Global Privacy Control,
+  since the fan sends it on purpose (Jim, 2026-12-05: "So maybe rather
+  than votes just specific feedback"). The counts reach the repo weekly
+  as files, without the reasons' text, and the summary shows each A/B
+  arm's results.
 
 ## BEAR-011: Playoff weeks get a guide
 

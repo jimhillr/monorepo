@@ -145,7 +145,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 ## Optional
 
 - [Past weeks]({SITE_URL}/archive/index.json): the Bears' guides for this season's played weeks, rebuilt with today's model
-- [User guide]({REPO}/docs/user/README.md): how to read the page, vote and what is stored and sent
+- [User guide]({REPO}/docs/user/README.md): how to read the page, tell us a verdict is wrong and what is stored and sent
 "
     )
 }
