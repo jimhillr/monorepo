@@ -67,6 +67,7 @@ config_roots = [
   "secrets/broker",
   "sparkhill",
   "sparkhill/cloudflare",
+  "sparkhill/tracing",
   "sparkhill/webapp",
   "sparkhill/webapp_cloudflare",
   "sparkhill/website",

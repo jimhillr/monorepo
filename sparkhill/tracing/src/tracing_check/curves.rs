@@ -27,7 +27,7 @@ use super::{Measure, Path, Reason, TracingCheck, Verdict};
 /// Points each stroke is resampled to before two strokes are compared.
 const POINTS_PER_STROKE: usize = 48;
 /// The longest leash (Fréchet distance) a stroke may need, in line units.
-const LEASH: f64 = 18.0;
+pub const LEASH: f64 = 18.0;
 /// The largest average distance under time warping, in line units.
 const AVERAGE: f64 = 6.0;
 /// The smallest and largest size, as a share of the letter's.

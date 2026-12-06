@@ -128,15 +128,31 @@ still get today's check. To try the new one on your own device:
    `?modes` at the end is what shows the extra setting.
 2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
    own, so your practice is kept apart from any learner's.
-3. Under **Check**, choose:
+3. Under **Check** (and **While drawing**, below), choose:
    - **points**: today's check, which looks at where the ink is.
-   - **curves**: the new check decides.
+   - **curves**: the new check decides, and after a miss it says what to
+     change in place of "Try again!" (for example "Start at the other
+     end!" for a stroke drawn backwards).
    - **compare**: today's check decides, and a strip under the writing
      area shows what both checks made of each tracing: passed, or missed
      and why (for example "stroke 2 is drawn backwards"), with the
-     numbers behind it.
+     numbers behind it. A miss also says what to change, by the new
+     check.
 4. Press **Save**, then **Start**, and practise as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
+   Under **Font**, choose **letters** to see all of Blue Eel's words in
+   its own letters, the same shapes the demonstration draws.
+   Under **While drawing**, choose **on** to see ink that leaves the
+   letter turn orange and thin as it is drawn; tell us whether it helps
+   a young learner or gets in the way.
+   Tell us whether the words a miss shows are the right ones for a
+   young learner.
+
+In **compare**, under the verdicts, you can also save the tracing you
+just drew: pick what it is next to **This tracing is** ("Right", or
+"Wrong:" and why) and press **Save this tracing**. It downloads one small
+file to your device, with the letter, your strokes and your label, and no
+name. Send the files to Jim; they help set how strict the new check is.
 
 The choice is kept for that student on that device only; nothing is sent
 anywhere. To go back, choose **points** and save. Tell Jim which letters

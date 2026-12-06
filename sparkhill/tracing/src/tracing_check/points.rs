@@ -52,6 +52,7 @@ impl TracingCheck for Points {
 impl Points {
     /// Judges `recording` against `patterns`, one per letter of what
     /// should be drawn, in order.
+    #[must_use]
     pub fn check(patterns: &[Path], recording: &Path) -> Verdict {
         if recording.path.len() < MIN_POINTS {
             return Verdict::failed(Reason::TooLittleInk);

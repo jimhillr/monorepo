@@ -15,6 +15,10 @@ window.eelCanvas = (function() {
   let prevPoint = null;
   let recordedPoints = [];
   let isRecording = false;
+  // When recording started, so each point can carry its time in ms (`t`),
+  // for the experts' saved tracings (src/labelled.rs).
+  let recordStart = 0;
+  function stamp(pt) { pt.t = Math.round(performance.now() - recordStart); return pt; }
   let isAnimating = false;
   let animationPoints = [];
   let animationSegment = 0;
@@ -37,6 +41,12 @@ window.eelCanvas = (function() {
   // What the canvas shows besides the lines, so it can be drawn again at a
   // new size: 'blank', 'demo' (the demonstration) or 'marks' (its dots).
   let view = 'blank';
+  // Live feedback (the live-feedback mode, src/modes.rs): while recording,
+  // ink farther than `reach` line units from the letter is drawn orange
+  // and thin, so the learner sees they have left it. Off by default.
+  let live = false;
+  let reach = 0;
+  let offPoints = 0;
 
   function computeBoundary() {
     // Lines drawn closer together stay centred on the canvas.
@@ -59,6 +69,8 @@ window.eelCanvas = (function() {
     switch (type) {
       case 'USER':
         ctx.strokeStyle = '#178CA4'; ctx.lineWidth = 15; break;
+      case 'OFF_LETTER':
+        ctx.strokeStyle = '#D9661F'; ctx.lineWidth = 7; break;
       case 'EEL':
         ctx.strokeStyle = '#18B7BE'; ctx.lineWidth = 8; break;
       case 'START_CIRCLE':
@@ -77,6 +89,30 @@ window.eelCanvas = (function() {
 
   function paintLine(a, b) {
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // Whether `pt` is farther than `reach` line units from every point of the
+  // letter on show; a line unit is a hundredth of cap line to base line.
+  function offLetter(pt) {
+    if (demonstration.length === 0) return false;
+    const unit = (boundary.baseLine - boundary.capLine) / 100;
+    const far = reach * unit;
+    let best = Infinity;
+    for (const d of demonstration) {
+      const dx = d.x - pt.x, dy = d.y - pt.y;
+      const dd = dx * dx + dy * dy;
+      if (dd < best) best = dd;
+    }
+    return best > far * far;
+  }
+
+  // Draws the learner's ink from `a` to `b`, orange and thin when live
+  // feedback is on and `b` has left the letter.
+  function paintInk(a, b) {
+    const off = live && isRecording && offLetter(b);
+    if (off) { offPoints++; setStyle('OFF_LETTER'); }
+    paintLine(a, b);
+    if (off) setStyle('USER');
   }
 
   function paintCircle(p, r) {
@@ -121,30 +157,8 @@ window.eelCanvas = (function() {
     return {min:mn, max:mx, w:mx.x-mn.x, h:mx.y-mn.y, c:{x:0.5*(mn.x+mx.x), y:0.5*(mn.y+mx.y)}};
   }
 
-  function normalizePattern(p) {
-    const bnd = p.boundary;
-    const s   = 100 / (bnd.baseLine - bnd.capLine);
-    const scaled = scalePath(p.path, s);
-    const bounds = getBounds(scaled);
-    return { letter: p.letter, boundary: {top:bnd.top*s, capLine:bnd.capLine*s,
-      meanLine:bnd.meanLine*s, baseLine:bnd.baseLine*s,
-      beardLine:bnd.beardLine*s, bottom:bnd.bottom*s},
-      path: translatePath(scaled, {x:-bounds.min.x, y:0}) };
-  }
-
-  function combinePatterns(patterns) {
-    const gap = 15;
-    const normed = patterns.map(p => normalizePattern(p));
-    let combined = [];
-    for (const n of normed) {
-      const offset = combined.length ? getBounds(combined).max.x + gap : 0;
-      combined = combined.concat(translatePath(n.path, {x:offset, y:0}));
-    }
-    return { boundary: normed[0].boundary, path: combined };
-  }
-
-  // The combined patterns in canvas pixels: their cap and base lines on the
-  // canvas's, centred across it.
+  // The laid-out demonstration in canvas pixels: its cap and base lines on
+  // the canvas's, centred across it.
   function fitToCanvas(combined) {
     const srcH = combined.boundary.baseLine - combined.boundary.capLine;
     const dstH = boundary.baseLine - boundary.capLine;
@@ -274,7 +288,7 @@ window.eelCanvas = (function() {
       // A stroke ends where the pen or finger lifts or leaves the canvas.
       const endStroke = () => {
         if (!drawing) return;
-        if (prevPoint && isRecording) recordedPoints.push({x: prevPoint.x, y: prevPoint.y, type: 'end'});
+        if (prevPoint && isRecording) recordedPoints.push(stamp({x: prevPoint.x, y: prevPoint.y, type: 'end'}));
         drawing = false;
       };
       // Set up mouse listeners
@@ -284,14 +298,14 @@ window.eelCanvas = (function() {
         const r = canvas.getBoundingClientRect();
         const pt = {x: e.clientX - r.left, y: e.clientY - r.top, type: 'start'};
         prevPoint = pt;
-        if (isRecording) recordedPoints.push(pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
       });
       canvas.addEventListener('mousemove', e => {
         if (!drawing) return;
         const r = canvas.getBoundingClientRect();
         const pt = {x: e.clientX - r.left, y: e.clientY - r.top};
-        paintLine(prevPoint, pt);
-        if (isRecording) recordedPoints.push(pt);
+        paintInk(prevPoint, pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       });
       canvas.addEventListener('mouseup',    endStroke);
@@ -305,15 +319,15 @@ window.eelCanvas = (function() {
         const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top, type: 'start'};
         prevPoint = pt;
-        if (isRecording) recordedPoints.push(pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
       }, {passive: false});
       canvas.addEventListener('touchmove', e => {
         if (!drawing) return;
         const r = canvas.getBoundingClientRect();
         const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top};
-        paintLine(prevPoint, pt);
-        if (isRecording) recordedPoints.push(pt);
+        paintInk(prevPoint, pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       }, {passive: true});
       canvas.addEventListener('touchend',    endStroke);
@@ -337,7 +351,15 @@ window.eelCanvas = (function() {
     // The technique the last demonstration used.
     technique() { return lastTechnique; },
 
-    startRecording() { recordedPoints = []; isRecording = true; },
+    startRecording() { recordedPoints = []; offPoints = 0; recordStart = performance.now(); isRecording = true; },
+
+    // Turns live feedback on or off; `units` is how far, in line units, ink
+    // may stray from the letter (the curves check's leash).
+    setLive(on, units) { live = !!on; reach = units; },
+
+    // How many points of this recording were drawn off the letter; for the
+    // Playwright tests.
+    offLetterPoints() { return offPoints; },
 
     // The learner's strokes and the guide lines, as JSON; src/tracing_check/
     // checks them against the letter's pattern.
@@ -350,11 +372,11 @@ window.eelCanvas = (function() {
     // `start` and `end`. The Playwright tests trace it to pass a letter.
     demonstrationPath() { return demonstration; },
 
-    drawLetter(patternsJson, technique) {
+    // Demonstrates a letter or word laid out by Rust (src/letters/layout.rs):
+    // its guide lines and evenly spaced points in line units.
+    drawLetter(demonstrationJson, technique) {
       if (!canvas) return;
-      const patterns = JSON.parse(patternsJson);
-      const combined = combinePatterns(patterns);
-      lastCombined = combined;
+      lastCombined = JSON.parse(demonstrationJson);
       lastTechnique = technique;
       view = 'demo';
       const fitted = fitLast();

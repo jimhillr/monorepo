@@ -7,7 +7,7 @@
 //! The files are the truth once an expert has corrected them, so this only
 //! writes them when asked:
 //! `FIT_LETTERS=1 cargo test fit_letters_from_patterns -- --ignored` in
-//! `webapp`. It refuses to run without `FIT_LETTERS`.
+//! `tracing`. It refuses to run without `FIT_LETTERS`.
 
 use super::{Cubic, Letter, Xy, point_at, svg};
 use crate::tracing_scorecard::cases;
@@ -289,7 +289,7 @@ pub fn fit_letter(c: char) -> Letter {
 fn fit_letters_from_patterns() {
     assert!(
         std::env::var_os("FIT_LETTERS").is_some(),
-        "set FIT_LETTERS=1 to overwrite webapp/letters/"
+        "set FIT_LETTERS=1 to overwrite tracing/letters/"
     );
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/letters");
     let _ = std::fs::create_dir_all(dir);
