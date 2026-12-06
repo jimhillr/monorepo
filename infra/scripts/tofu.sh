@@ -32,6 +32,15 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
+CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
+cf_ephemeral_token_id=""
+cf_cleanup() {
+  if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+    curl -sS -X DELETE -K - "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/$cf_ephemeral_token_id" >/dev/null 2>&1 \
+      <<<"header = \"Authorization: Bearer $CLOUDFLARE_INFRA_CREDENTIALS_TOKEN\"" || true
+  fi
+}
+trap cf_cleanup EXIT
 
 mode=${1:-}
 stack=${2:-}
@@ -87,6 +96,64 @@ ready() {
   fi
 }
 
+# Mint a short-lived (15 min) Cloudflare account-owned token using the
+# bootstrap CLOUDFLARE_INFRA_CREDENTIALS_TOKEN (Account API Tokens: Write) so
+# `apply credentials (cloudflare)` can manage Access and sync Worker vars
+# without any manual edits to the bootstrap token; deleted in the EXIT trap.
+cf_mint_ephemeral_token() {
+  local groups acct ids="[]" name id expires body out val
+  groups=$(curl -sS --fail -K - "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/permission_groups?per_page=1000" \
+    <<<"header = \"Authorization: Bearer $CLOUDFLARE_INFRA_CREDENTIALS_TOKEN\"") ||
+    die "cloudflare: failed to list token permission groups"
+  for name in "Account Settings Write" "Access: Apps and Policies Write" "Workers Scripts Write"; do
+    id=$(jq -r --arg n "$name" '[.result[] | select(.name == $n)][0].id // empty' <<<"$groups")
+    [ -n "$id" ] || die "cloudflare: missing permission group '$name'"
+    ids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$ids")
+  done
+  acct="com.cloudflare.api.account.$CLOUDFLARE_ACCOUNT_ID"
+  expires=$(date -u -d "+15 minutes" +%Y-%m-%dT%H:%M:%SZ)
+  body=$(jq -cn --arg n "jimhillr-infra-apply-ephemeral" --arg acct "$acct" --argjson ids "$ids" --arg e "$expires" \
+    '{name: $n, policies: [{effect: "allow", resources: {($acct): "*"}, permission_groups: $ids}], expires_on: $e}')
+  out=$(curl -sS --fail -X POST -H "Content-Type: application/json" -K - --data-binary "$body" \
+    "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens" \
+    <<<"header = \"Authorization: Bearer $CLOUDFLARE_INFRA_CREDENTIALS_TOKEN\"") ||
+    die "cloudflare: failed to mint ephemeral apply token"
+  jq -e '.success == true' >/dev/null <<<"$out" || die "cloudflare: ephemeral token error"
+  cf_ephemeral_token_id=$(jq -r '.result.id // empty' <<<"$out")
+  val=$(jq -r '.result.value // empty' <<<"$out")
+  [ -n "$val" ] || die "cloudflare: empty ephemeral token value"
+  echo "::add-mask::$val"
+  export CLOUDFLARE_API_TOKEN=$val
+}
+
+# Sync non-secret Access outputs (pane_access_team, pane_access_aud) straight
+# to the jimhillr-pane Worker's plain_text bindings (preserved across Wrangler
+# deploys by keep_vars = true) so there is zero manual copy-paste.
+cf_sync_pane_access_vars() {
+  local outputs team aud current bindings payload resp
+  outputs=$(cd "$here/out/cloudflare" && tofu output -json) || return 0
+  team=$(jq -r 'if .pane_access_team.sensitive == true then "" else (.pane_access_team.value // "") end' <<<"$outputs")
+  aud=$(jq -r 'if .pane_access_aud.sensitive == true then "" else (.pane_access_aud.value // "") end' <<<"$outputs")
+  [ -n "$team" ] && [ -n "$aud" ] || return 0
+  current=$(curl -sS --fail -K - "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/jimhillr-pane/settings" \
+    <<<"header = \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\"") ||
+    die "cloudflare: failed to read jimhillr-pane Worker settings"
+  bindings=$(jq -c --arg team "$team" --arg aud "$aud" '
+    [(.result.bindings // [])[]
+      | select(.name != "ACCESS_TEAM" and .name != "ACCESS_AUD")
+      | if .type == "secret_text" then {type: "inherit", name: .name} else . end]
+    + [{type: "plain_text", name: "ACCESS_TEAM", text: $team},
+       {type: "plain_text", name: "ACCESS_AUD", text: $aud}]
+  ' <<<"$current")
+  payload=$(jq -cn --argjson b "$bindings" '{bindings: $b}')
+  resp=$(curl -sS --fail -X PATCH -K - -F "settings=$payload;type=application/json" \
+    "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/jimhillr-pane/settings" \
+    <<<"header = \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\"") ||
+    die "cloudflare: failed to update jimhillr-pane Worker Access vars"
+  jq -e '.success == true' >/dev/null <<<"$resp" || die "cloudflare: updating jimhillr-pane Access vars failed"
+  echo "Synced \`ACCESS_TEAM\` and \`ACCESS_AUD\` to Worker \`jimhillr-pane\`." | summary
+}
+
 # Map the role's secrets to the provider's own variable names.
 credentials() {
   local r
@@ -97,8 +164,12 @@ credentials() {
       export AUTH0_DOMAIN=${!d} AUTH0_CLIENT_ID=${!i} AUTH0_CLIENT_SECRET=${!s}
       ;;
     cloudflare)
-      local t="CLOUDFLARE_INFRA_${r}_TOKEN"
-      export CLOUDFLARE_API_TOKEN=${!t}
+      if [ "$r" = CREDENTIALS ]; then
+        cf_mint_ephemeral_token
+      else
+        local t="CLOUDFLARE_INFRA_${r}_TOKEN"
+        export CLOUDFLARE_API_TOKEN=${!t}
+      fi
       export TF_VAR_cloudflare_account_id=$CLOUDFLARE_ACCOUNT_ID
       ;;
     github)
@@ -193,6 +264,9 @@ apply() {
   init "$1"
   # Exactly the saved plan: OpenTofu refuses it if state changed since.
   (cd "$here/out/$1" && tofu apply -no-color -input=false "$dir/plan.tfplan")
+  if [ "$1" = cloudflare ] && [ "$2" = credentials ]; then
+    cf_sync_pane_access_vars
+  fi
   echo "### Applied: $1 (plan \`$(cut -d' ' -f1 "$dir/plan.sha256")\`)" | summary
 }
 

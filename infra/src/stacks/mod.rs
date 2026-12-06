@@ -7,7 +7,7 @@ pub mod auth0;
 pub mod cloudflare;
 pub mod github;
 
-use crate::constructs::{Auth0App, ManagementApi, WebApp};
+use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp};
 use crate::synth::Synth;
 
 /// Every web app on Cloudflare Pages, and what it uses. This is the source
@@ -50,13 +50,27 @@ pub fn management_apis() -> Vec<ManagementApi> {
     )]
 }
 
+/// Internal tools protected by Cloudflare Zero Trust Access.
+pub fn access_apps() -> Vec<AccessApp> {
+    vec![
+        AccessApp::new(
+            "pane",
+            "jimhillr-pane",
+            "jimhillr-pane.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .bypass_path("/version.json"),
+    ]
+}
+
 /// Every stack, synthesized.
 pub fn all() -> anyhow::Result<Vec<Synth>> {
     let apps = web_apps();
     let management = management_apis();
+    let access = access_apps();
     Ok(vec![
         auth0::synth(&apps, &management)?,
-        cloudflare::synth(&apps)?,
+        cloudflare::synth(&apps, &access)?,
         github::synth()?,
     ])
 }
@@ -129,9 +143,28 @@ mod tests {
     fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
         let blue_eel = web_apps().into_iter().find(|a| a.project == "blue_eel");
         assert!(blue_eel.is_some_and(|a| !a.web_analytics));
-        let cloudflare = cloudflare::synth(&web_apps())?;
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
         let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
         assert!(sites.get("blue_eel").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn pane_access_app_matches_pane_deploy_url() -> anyhow::Result<()> {
+        let mise = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../pane/cloudflare/mise.toml"),
+        )?;
+        let deploy_host = mise
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("DEPLOY_URL = \"https://"))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap_or_default();
+        let pane = access_apps()
+            .into_iter()
+            .find(|a| a.project == "pane")
+            .ok_or_else(|| anyhow::anyhow!("pane access app missing"))?;
+        assert_eq!(pane.domain, deploy_host);
+        assert_eq!(pane.bypass_paths, vec!["/version.json"]);
         Ok(())
     }
 }
