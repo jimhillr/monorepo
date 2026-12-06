@@ -210,9 +210,24 @@ pub fn render(guide: &Guide) -> String {
             }
         }
     }
+    if let Some(watch) = &guide.watch {
+        html += &watch_summary(watch, nick);
+    }
     html += "<p>The full guide, with every team, the playoff and NFC North rankings and why each game matters, loads with JavaScript.</p>\n";
     html += "</div>\n";
     html
+}
+
+/// The cheapest way to watch, in one paragraph (BEAR-013).
+fn watch_summary(watch: &crate::watch::Watch, nick: &str) -> String {
+    let dollars = |cents: u64| format!("${}.{:02}", cents / 100, cents % 100);
+    format!(
+        "<h2>Watch every game</h2>\n<p>The cheapest way to watch the {}' remaining regular-season games at home, with no antenna: {} in the {} home TV market, {} out of market. Prices are before tax; check before you buy.</p>\n",
+        escape(nick),
+        dollars(watch.in_market.total_cents),
+        escape(&watch.market.name),
+        dollars(watch.out_of_market.total_cents),
+    )
 }
 
 /// "Week 12" or the playoff round; `None` once the season is over.
@@ -340,6 +355,19 @@ mod tests {
             filled == index,
             "web/index.html is out of step with web/public/rooting.json: run `cargo run -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html` from bear_down/"
         );
+    }
+
+    #[test]
+    fn renders_the_cheapest_way_to_watch() -> anyhow::Result<()> {
+        let mut guide = sample();
+        assert!(!render(&guide).contains("Watch every game"));
+        guide.watch = Some(serde_json::from_str(include_str!(
+            "../../web/tests/fixtures/watch-chi.json"
+        ))?);
+        let html = render(&guide);
+        assert!(html.contains("<h2>Watch every game</h2>"), "{html}");
+        assert!(html.contains("$37.97 in the Chicago home TV market, $125.98 out of market"));
+        Ok(())
     }
 
     #[test]

@@ -1,12 +1,18 @@
 //! The data behind "the cheapest way to watch every game" (BEAR-013): who
 //! shows each game, what each service costs and where each team's home
-//! market is. The plan is `docs/plans/2026-12-cheapest-way-to-watch.md`.
+//! market is, and the cheapest plan to watch them. The plan is `docs/plans/2026-12-cheapest-way-to-watch.md`.
 
+mod calendar;
+mod cover;
 mod markets;
 mod offers;
 mod outlet;
 mod season_file;
+mod solver;
+mod team_games;
 
+pub use calendar::{add_days, day_number};
+pub use cover::{FanMarket, is_free, shows};
 pub use markets::{Market, parse_markets};
 pub use offers::{Offer, Period, parse_offers};
 pub use outlet::{
@@ -14,6 +20,8 @@ pub use outlet::{
     with_local_simulcast,
 };
 pub use season_file::{GameEntry, SeasonFile};
+pub use solver::{Coverage, MAX_GAMES, MONTH_DAYS, Plan, Subscription, WatchGame, cheapest};
+pub use team_games::{LAST_WEEK, remaining_games};
 
 /// The committed 2026 season file.
 pub const BROADCASTS_2026: &str = include_str!("../../../data/broadcasts/2026.toml");

@@ -9,6 +9,7 @@ mod data;
 mod feedback;
 mod kickoff;
 mod teams;
+mod watch;
 
 use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
@@ -604,6 +605,10 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
                     }
                 }
             }
+        }
+
+        if let Some(plan) = rooting.watch.clone().filter(|_| !archived) {
+            watch::WatchSection { watch: plan, team: rooting.team.clone() }
         }
 
         footer {
