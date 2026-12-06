@@ -9,7 +9,7 @@
 pub mod cases;
 
 use crate::tracing_check::{Curves, Points, TracingCheck};
-use cases::{Rng, Strokes, letters, patterns, recording, strokes};
+use cases::{Rng, Strokes, letters, recording, strokes};
 use std::fmt::Write as _;
 
 /// The checks scored, in column order.
@@ -162,11 +162,7 @@ fn all_cases() -> Vec<Case> {
 fn passes<'a>(case: &'a Case, check: &dyn TracingCheck) -> Vec<&'a str> {
     case.tracings
         .iter()
-        .filter(|t| {
-            check
-                .verdict(&patterns(&t.want), &recording(&t.drawn))
-                .passed()
-        })
+        .filter(|t| check.verdict(&t.want, &recording(&t.drawn)).passed())
         .map(|t| t.label.as_str())
         .collect()
 }

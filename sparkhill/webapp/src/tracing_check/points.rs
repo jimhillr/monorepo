@@ -39,7 +39,20 @@ impl TracingCheck for Points {
         "points"
     }
 
-    fn verdict(&self, patterns: &[Path], recording: &Path) -> Verdict {
+    fn verdict(&self, expression: &str, recording: &Path) -> Verdict {
+        crate::patterns::patterns_json(expression)
+            .and_then(|json| serde_json::from_str::<Vec<Path>>(&json).ok())
+            .map_or_else(
+                || Verdict::failed(Reason::Unreadable),
+                |patterns| Self::check(&patterns, recording),
+            )
+    }
+}
+
+impl Points {
+    /// Judges `recording` against `patterns`, one per letter of what
+    /// should be drawn, in order.
+    pub fn check(patterns: &[Path], recording: &Path) -> Verdict {
         if recording.path.len() < MIN_POINTS {
             return Verdict::failed(Reason::TooLittleInk);
         }

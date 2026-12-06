@@ -109,6 +109,20 @@ each stroke's `start` and `end`, and `src/patterns.rs` tests that every
 practice letter and word has a pattern. To change a letter, edit its `path`
 in the JSON. (Before that they were Hershey font approximations, PR #709.)
 
+### Letters as curves
+
+The same letters, fitted once as cubic Bézier curves, are in `letters/`:
+one SVG file per letter (`lower-a.svg` to `upper-z.svg`), one `<path>` per
+stroke in writing order, running the way the stroke is drawn, in line units
+(cap line y = 0, base line y = 100, leftmost ink x = 0) with only `M` and
+`C` commands. Open one in a browser or a drawing tool to see it; the
+[contact sheet](../docs/letters.svg) shows all 52 on their guide lines
+with each stroke's start, number and direction. The new `curves` check
+reads them (`src/letters/`); the demonstration moves to them next. To
+correct a letter, edit its file: the tests in `src/letters/tests.rs` hold
+the format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws
+the contact sheet.
+
 ## Technology
 
 Built with:

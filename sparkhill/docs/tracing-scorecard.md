@@ -25,7 +25,7 @@ it by hand. Rewrite it with
 | with a stray tap beside it | yes | 52 | 0 | a b c d e f g h i j k l and 40 more | 52 |  |
 | with a slow 3-unit wobble | yes | 52 | 50 | u H | 52 |  |
 | with a slow 5-unit wobble | yes | 52 | 18 | a b c e f g h i j k l m and 22 more | 52 |  |
-| with a slow 8-unit wobble | experts decide | 52 | 1 |  | 47 |  |
+| with a slow 8-unit wobble | experts decide | 52 | 1 |  | 46 |  |
 | with every stroke backwards | no | 52 | 2 | o O | 0 |  |
 | with its strokes in reverse order | no | 24 | 24 | f i j k t x A B D E F G and 12 more | 0 |  |
 | scrubbing each stroke there, back and there again | no | 52 | 52 | a b c d e f g h i j k l and 40 more | 0 |  |

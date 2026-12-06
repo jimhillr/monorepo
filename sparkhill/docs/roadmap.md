@@ -42,8 +42,9 @@ the rest of its roadmap are still to be written.
 - **The check returns reasons behind one interface.** Done: each check
   is its own module under `webapp/src/tracing_check/` and returns a
   verdict with its reasons and measures.
-- **Letters stored as curves, one SVG file each**
-  ([letters-as-curve-files](../issues/letters-as-curve-files.md)).
+- **Letters stored as curves, one SVG file each.** Done: `webapp/letters/`,
+  with a [contact sheet](letters.svg) for the experts; the `curves` check
+  reads them.
 
 ### Next
 
