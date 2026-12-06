@@ -14,7 +14,9 @@ to a different goal: getting all four NFC North teams into the divisional
 round.
 
 There is no backend. A Rust simulator runs at build time, the site is rebuilt
-and redeployed every week, and Cloudflare serves the result as static files.
+and redeployed every night, and every hour while games finish on game days
+([real-time plan](docs/plans/2026-12-real-time.md)), and Cloudflare serves
+the result as static files.
 
 The name comes from "Bear Down, Chicago Bears", the team's fight song.
 

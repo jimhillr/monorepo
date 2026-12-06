@@ -13,7 +13,8 @@ pub enum Status {
     Upcoming,
     /// Kicked off within the last four hours.
     InProgress,
-    /// Kicked off more than four hours ago: the guide updates overnight.
+    /// Kicked off more than four hours ago: the guide updates at the next
+    /// rebuild (hourly on game days, decision 0015).
     Played,
 }
 
