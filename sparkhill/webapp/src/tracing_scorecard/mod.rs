@@ -6,14 +6,14 @@
 //! Later phases of the tracing accuracy plan add a column per check, so
 //! every change to a check shows up as a change to this file.
 
-mod cases;
+pub mod cases;
 
-use crate::tracing_check::{Points, TracingCheck};
+use crate::tracing_check::{Curves, Points, TracingCheck};
 use cases::{Rng, Strokes, letters, patterns, recording, strokes};
 use std::fmt::Write as _;
 
 /// The checks scored, in column order.
-const CHECKS: [&dyn TracingCheck; 1] = [&Points];
+const CHECKS: [&dyn TracingCheck; 2] = [&Points, &Curves];
 
 /// Whether a case's tracings should pass.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -305,5 +305,13 @@ mod tests {
     fn todays_check_passes_every_letter_scrubbed() {
         let c = case("scrubbing each stroke there, back and there again");
         assert_eq!(passes(&c, &Points).len(), 52);
+    }
+
+    #[test]
+    fn the_curves_check_gets_every_settled_case_right() {
+        for case in all_cases() {
+            let passed = passes(&case, &Curves);
+            assert_eq!(surprises(&case, &passed), "", "{}", case.name);
+        }
     }
 }
