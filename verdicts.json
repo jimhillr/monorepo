@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-06T03:10:47.464535323Z",
+  "generated_at": "2026-12-06T03:58:02.776563758Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.7,
+    "percent": 9.5,
     "musts_percent": 25.4,
     "judged_percent": 10.0,
     "warn_below": 80.0,
@@ -42,8 +42,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 14,
-        "met": 10,
-        "percent": 71.4,
+        "met": 9,
+        "percent": 64.3,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -115,7 +115,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "fans-are-voting has no observe results yet"
+            "every-game-has-a-vote failed in cd at 2026-12-06 03:57:26.238422108 UTC"
           ]
         },
         {
@@ -128,7 +128,11 @@
           "requirement": "BEAR-012",
           "title": "A fan can pick any team",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-generated-files failed in cd at 2026-12-06 03:57:26.238422108 UTC",
+            "team-picker failed in cd at 2026-12-06 03:57:26.238422108 UTC"
+          ]
         },
         {
           "requirement": "BEAR-013",
