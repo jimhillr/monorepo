@@ -73,6 +73,16 @@ that no letter passes as another. A miss says "Try again!"; after
 `RETRY_LIMIT` misses the next letter comes up and the missed one returns
 later.
 
+That is the `points` check, the default. The `curves` check
+(`src/tracing_check/curves.rs`) also judges stroke order and direction
+against the letter files (`letters/`); the
+[tracing scorecard](../docs/tracing-scorecard.md) scores both. Which one
+decides is the `tracing-check` mode (`src/modes.rs`): a domain expert opens
+the app with `?modes`, picks `points`, `curves` or `compare` under Check in
+Settings, and the choice is kept on the device for that student. In
+`compare`, today's check decides and a strip under the canvas shows both
+verdicts with their reasons and measures.
+
 ### Letter Sequences
 
 Uses the same letter groupings as the original app:

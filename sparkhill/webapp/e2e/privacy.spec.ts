@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { saveSettings } from './settings-panel';
+import { trace } from './trace';
 
 /**
  * Nothing a learner types or draws leaves the device (SPRK-006): the app
@@ -78,3 +79,27 @@ test('every script on the page is the app\'s own, so no analytics beacon is inje
     }
   }
 });
+
+for (const check of ['points', 'curves', 'compare']) {
+  test(`with the ${check} check, the learner's name and tracings still stay on the device @req:SPRK-006`, async ({ page, baseURL }) => {
+    const site = new URL(baseURL!).host;
+    const requests: Request[] = [];
+    page.on('request', (request) => requests.push(request));
+
+    await page.goto('/letter?modes');
+    await saveSettings(page, { student: NAME, sequence: 'c', check });
+    await page.getByRole('button', { name: 'Start' }).click();
+    await trace(page);
+    await expect(page.getByText('Great job!').or(page.getByText('You are ready for the next level!'))).toBeVisible();
+
+    for (const request of requests) {
+      const url = new URL(request.url());
+      if (url.protocol === 'data:' || url.protocol === 'blob:') continue;
+      expect(request.url(), 'the request names the learner').not.toContain(NAME);
+      expect(request.url(), 'the request names the mode').not.toContain(check);
+      if (DEV_SERVER_ONLY.has(url.host)) continue;
+      expect(url.host, request.url()).toBe(site);
+      expect(request.postData() ?? '', 'the request carries the learner\'s name').not.toContain(NAME);
+    }
+  });
+}
