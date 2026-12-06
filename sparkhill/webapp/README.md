@@ -62,7 +62,7 @@ The canvas component faithfully replicates blue.eel.education's `EelCanvas`:
 ### Checking a tracing
 
 When the learner presses ✓, the canvas hands its recording (the strokes in
-canvas pixels and where its guide lines are) to `src/tracing_check.rs`, which
+canvas pixels and where its guide lines are) to `src/tracing_check/`, which
 checks it against the letter's pattern. Both are scaled so the cap line to
 the base line is 100 units and moved to the left edge, so a letter can be
 drawn anywhere across the canvas but must sit on the right guide lines. It

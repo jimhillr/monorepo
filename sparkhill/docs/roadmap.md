@@ -37,8 +37,9 @@ the rest of its roadmap are still to be written.
 
 ### Now
 
-- **The check returns reasons behind one interface**
-  ([tracing-check-gives-reasons](../issues/tracing-check-gives-reasons.md)).
+- **The check returns reasons behind one interface.** Done: each check
+  is its own module under `webapp/src/tracing_check/` and returns a
+  verdict with its reasons and measures.
 - **Letters stored as curves, one SVG file each**
   ([letters-as-curve-files](../issues/letters-as-curve-files.md)).
 

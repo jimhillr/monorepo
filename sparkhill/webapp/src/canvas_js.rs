@@ -339,7 +339,7 @@ window.eelCanvas = (function() {
 
     startRecording() { recordedPoints = []; isRecording = true; },
 
-    // The learner's strokes and the guide lines, as JSON; src/tracing_check.rs
+    // The learner's strokes and the guide lines, as JSON; src/tracing_check/
     // checks them against the letter's pattern.
     stopRecording() {
       isRecording = false;

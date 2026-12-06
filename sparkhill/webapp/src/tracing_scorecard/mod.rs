@@ -8,15 +8,12 @@
 
 mod cases;
 
-use crate::tracing_check::{Path, traced_well};
+use crate::tracing_check::{Points, TracingCheck};
 use cases::{Rng, Strokes, letters, patterns, recording, strokes};
 use std::fmt::Write as _;
 
-/// A tracing check: the patterns of what should be drawn, and the recording.
-type Check = fn(&[Path], &Path) -> bool;
-
-/// The checks scored, by mode name, in column order.
-const CHECKS: [(&str, Check); 1] = [("points", traced_well)];
+/// The checks scored, in column order.
+const CHECKS: [&dyn TracingCheck; 1] = [&Points];
 
 /// Whether a case's tracings should pass.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -162,10 +159,14 @@ fn all_cases() -> Vec<Case> {
 }
 
 /// The labels of the tracings of `case` that `check` passes.
-fn passes(case: &Case, check: Check) -> Vec<&str> {
+fn passes<'a>(case: &'a Case, check: &dyn TracingCheck) -> Vec<&'a str> {
     case.tracings
         .iter()
-        .filter(|t| check(&patterns(&t.want), &recording(&t.drawn)))
+        .filter(|t| {
+            check
+                .verdict(&patterns(&t.want), &recording(&t.drawn))
+                .passed()
+        })
         .map(|t| t.label.as_str())
         .collect()
 }
@@ -207,7 +208,8 @@ fn render() -> String {
         out,
         "| A learner draws the letter... | Should it pass? | Tracings |"
     );
-    for (mode, _) in CHECKS {
+    for check in CHECKS {
+        let mode = check.name();
         let _ = write!(out, " `{mode}` passes | `{mode}` wrong for |");
     }
     out.push_str("\n| --- | --- | --- |");
@@ -225,7 +227,7 @@ fn render() -> String {
             case.name,
             case.tracings.len()
         );
-        for (_, check) in CHECKS {
+        for check in CHECKS {
             let passed = passes(&case, check);
             let _ = write!(out, " {} | {} |", passed.len(), surprises(&case, &passed));
         }
@@ -288,7 +290,7 @@ mod tests {
     #[test]
     fn todays_check_passes_o_and_capital_o_drawn_backwards() {
         assert_eq!(
-            passes(&case("with every stroke backwards"), traced_well),
+            passes(&case("with every stroke backwards"), &Points),
             ["o", "O"]
         );
     }
@@ -296,12 +298,12 @@ mod tests {
     #[test]
     fn todays_check_passes_every_letter_with_its_strokes_reordered() {
         let c = case("with its strokes in reverse order");
-        assert_eq!(passes(&c, traced_well).len(), c.tracings.len());
+        assert_eq!(passes(&c, &Points).len(), c.tracings.len());
     }
 
     #[test]
     fn todays_check_passes_every_letter_scrubbed() {
         let c = case("scrubbing each stroke there, back and there again");
-        assert_eq!(passes(&c, traced_well).len(), 52);
+        assert_eq!(passes(&c, &Points).len(), 52);
     }
 }

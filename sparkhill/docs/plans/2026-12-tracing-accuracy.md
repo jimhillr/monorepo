@@ -15,7 +15,7 @@
   experiment where we build blue eel in bevy and load it behind a feature
   flag to gather feedback for our domain expert."
 - Covers: [SPRK-002, SPRK-003 and SPRK-006](../requirements.md),
-  `webapp/src/tracing_check.rs`, `webapp/src/patterns.json`,
+  `webapp/src/tracing_check/`, `webapp/src/patterns.json`,
   `webapp/src/canvas_js.rs` and
   [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md)
   (modes)
@@ -69,7 +69,7 @@ anywhere (SPRK-006).
 | Letter shapes | 52 hand-recorded letters from the live app: 7,577 points, 174 KB of JSON, each point in the recorder's canvas pixels with that canvas's guide lines | `webapp/src/patterns.json` |
 | Demonstration | Scales a letter to the canvas's guide lines, centres it, and draws it one recorded point at a time | `canvas_js.rs` (JavaScript) |
 | Recording | Every mouse or touch move is stored as a point, with `start` and `end` marking each stroke | `canvas_js.rs` |
-| Same space | Both paths are scaled so cap line to base line is 100 units, and moved so the leftmost ink is at x = 0. The layout of a word is done twice, once in JavaScript for drawing and once in Rust for checking | `normalize`, `combine` in `tracing_check.rs`; `normalizePattern`, `combinePatterns` in `canvas_js.rs` |
+| Same space | Both paths are scaled so cap line to base line is 100 units, and moved so the leftmost ink is at x = 0. The layout of a word is done twice, once in JavaScript for drawing and once in Rust for checking | `normalize`, `combine` in `tracing_check/geometry.rs`; `normalizePattern`, `combinePatterns` in `canvas_js.rs` |
 | Size and height | Width and height within 25% of the letter's size; vertical centre within 20 units | `traced_well` |
 | Stroke ends | Every stroke start must be within 15% of *some* pattern start, and every end near *some* pattern end, both ways | `stroke_ends`, `near` |
 | Shape | Both paths become points 4 units apart. At most 10% of the learner's points may be more than 8 units from every pattern point, and the same the other way | `resample`, `off_share` |
@@ -323,7 +323,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | # | Issue | What lands |
 | --- | --- | --- |
 | 1 | Done: [tracing-scorecard](../tracing-scorecard.md) | The made-up tracings as Rust tests and the scorecard command, run on today's check |
-| 2 | [tracing-check-gives-reasons](../../issues/tracing-check-gives-reasons.md) | The check returns measures and reasons behind one interface; no change for learners |
+| 2 | Done: `webapp/src/tracing_check/` | The check returns measures and reasons behind one interface; no change for learners |
 | 3 | [letters-as-curve-files](../../issues/letters-as-curve-files.md) | The 52 SVG letter files, the fitter, the format test and the contact sheet |
 | 4 | [demonstration-drawn-from-curves](../../issues/demonstration-drawn-from-curves.md) | The demonstration and word layout use the curves |
 | 5 | [curves-tracing-check](../../issues/curves-tracing-check.md) | The `curves` check, scored beside `points` |
