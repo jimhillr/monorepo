@@ -2,9 +2,9 @@
 kind: todo
 priority: backlog
 tags: [agent-generated]
-epic: "Private GitHub / Phase 4: our own runner"
+epic: "Private GitHub / Phase 4: runner seats behind one port"
 order: 40
 added: 2026-12-06
 ---
 
-Run the trusted mise run //:pr-ci once per ready change on a runner we control and post jimhillr/checks to both forges ([plan](../docs/plans/2026-12-private-github.md)); this closes [forge-independent CI](../docs/issues/forge-independent-ci.md). First ask Jim, with costs, which seat: a FluxCloud box with a GitHub self-hosted runner and GitLab Runner (about $15 to $30 a month, fixed; needs the fluxcloud-account human task), Cloudflare Containers (about $40 to $60 metered, Workers Paid), or stay on forge minutes and keep GitHub public. Keep a break-glass workflow on each forge running the same command. Done when one change is checked once on our runner with its status on both forges.
+Put the trusted `mise run //:pr-ci` behind one runner port with three seats and a switch in pane ([plan](../docs/plans/2026-12-private-github.md), [decision 0009](../docs/decisions/0009-private-github.md) point 6). Jim, 2026-12-06: "implement the cloudflare containers option as our second vendor, but not turn it on. We will use GitHub until we have cash flow to support containers." Active seat: forge-hosted runners (GitHub Actions for PRs, GitLab CI for MRs), unchanged. Second seat: Cloudflare Containers, built and off ([its own issue](private-github-containers-seat.md)). Third seat: a self-hosted box on Flux running the GitHub and GitLab runners, designed in the vendor register and off. Add the seat to [the vendor register](../../reliability/docs/vendors.md). Done when pane shows the CI seat switch (forge-hosted on), flipping it in a dry run routes a change to the chosen seat, and the result is one `jimhillr/checks` status on both forges ([forge-independent CI](../docs/issues/forge-independent-ci.md)).

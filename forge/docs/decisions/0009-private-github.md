@@ -30,7 +30,7 @@ plan has the measurements and the full list.
    heavy CI move off forge-hosted runners to the domain that owns them:
    Cloudflare Workers for the gate, reviewer, label and summary bots
    (Workers Free); the deploy Worker for releases; product Workers for live
-   data; and one runner we control for trusted CI.
+   data; and one runner port with three seats for trusted CI.
 2. **One trusted CI run per ready change**, `mise run //:pr-ci` on a
    pinned image with prebuilt tools (decision 0006), posting one
    `jimhillr/checks` status to whichever forge holds the change. Drafts are
@@ -51,15 +51,21 @@ plan has the measurements and the full list.
    token themselves; and the gate compares both forges' `main` with its
    ledger, stops landings, restores a stray commit and pages Jim. Details
    in the plan, "Guarding main without rulesets".
-6. **One later choice is asked separately**, with its cost, when phase 4
-   starts: the runner seat (FluxCloud box, Cloudflare Containers, or stay
-   public). Approving this decision spends nothing.
+6. **Runner seats** (Jim, 2026-12-06: "implement the cloudflare containers
+   option as our second vendor, but not turn it on. We will use GitHub
+   until we have cash flow to support containers."): forge-hosted runners
+   are the active seat; Cloudflare Containers is built, tested locally and
+   switched off in pane, with no Workers Paid spend until Jim turns it on;
+   a self-hosted box on Flux is designed and off. The repository stays
+   public until the Containers seat is on, because trimmed CI still needs
+   more than 2,000 private minutes a month. Approving this decision spends
+   nothing.
 
 ## Options
 
 | Option | Money a month now | Private allowance used | Verdict |
 | --- | --- | --- | --- |
-| A. Move compute off forge runners, then flip (recommended) | $0 for phases 1 to 3, 5, 6; runner about $15 to $30 (box) or $40 to $60 (Containers) | About 0 on a normal day | Fits every rule: forge only, two forges, Cloudflare first, hard cap |
+| A. Move compute off forge runners, then flip (recommended) | $0 for phases 1 to 3, 5, 6; Containers about $40 to $60 once Jim turns it on | About 0 on a normal day | Fits every rule: forge only, two forges, Cloudflare first, hard cap |
 | B. Trim Actions CI only and flip | $0, or overage | 2,000 a month can't hold about 30 changes a day at even 5 minutes each (about 4,500) | Stalls CI within days each month |
 | C. Pay GitHub (Pro for rulesets, Team, or extra minutes) | $4 a month (Pro) or $4 a user (Team), plus about $0.008 a minute, about $1,400 at today's pace | Billed, no hard cap | Rejected by Jim, 2026-12-06: less GitHub, not an upgrade |
 | D. Stay public | $0 | n/a | Leaves Jim's goal undone; still worth phases 1 to 3 for GitLab's minutes |
@@ -70,9 +76,9 @@ From the plan (31 projects now; about 30, 150 and 3,000 changes a day):
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | 31 | A $15 to $30 box (or $40 to $60 on Containers) | Runner hours, about 4 of 24 a day | About 25 to 35 PRs once |
-| 5x | 155 | $30 to $60 (two boxes) | Runner hours, about 20 a day | About 4 PRs a month |
-| 100x | 3,100 | $300 to $600, the trigger for our own FluxNodes | Runner hours and Workers Free requests (Workers Paid $5) | About 10 PRs a month |
+| Now | 31 | $0 while Containers is off; about $40 to $60 when on | Workers Free requests, about 5,000 of 100,000 a day | About 25 to 35 PRs once |
+| 5x | 155 | $0 while off; about $200 when on | Containers spend, the point to weigh the self-hosted seat | About 4 PRs a month |
+| 100x | 3,100 | About $4,000 on Containers, so the self-hosted seat ($300 to $600) and then our own FluxNodes | Runner hours and Workers Free requests (Workers Paid $5) | About 10 PRs a month |
 
 ## Downsides
 

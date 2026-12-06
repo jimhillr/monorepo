@@ -36,9 +36,8 @@
 3. **The fix is the long-term vision we already have:** forges become
    dumb pipes for git and review, and compute moves to the domain that owns
    it. Bots and the gate run on Cloudflare Workers (free). Deploys run from
-   the deploy Worker. Heavy CI runs once per ready change on a runner we
-   control, posting one result to both forges, so no forge's minutes are
-   needed on a normal day.
+   the deploy Worker. Heavy CI runs once per ready change behind one
+   runner port, posting one result to both forges.
 4. **Seven phases, all reversible until the last.** Phases 1 to 6 are
    worth doing even if the repository stayed public, because they also cut
    GitLab's 400 minutes and make CI independent of either forge. Phase 7,
@@ -51,8 +50,13 @@
    (free on private projects) hold the enforced copy, and the gate puts
    back any commit on `main` it didn't land. See "Guarding main without
    rulesets".
-6. **One money question comes later**: which runner carries heavy CI
-   (phase 4). Nothing is spent by approving this plan.
+6. **Runner seats (Jim, 2026-12-06):** "implement the cloudflare
+   containers option as our second vendor, but not turn it on. We will use
+   GitHub until we have cash flow to support containers." So forge-hosted
+   runners (GitHub Actions, and GitLab CI for GitLab MRs) stay the active
+   seat; Cloudflare Containers is built and switched off, with no Workers
+   Paid spend until Jim turns it on from pane; a self-hosted box on Flux is
+   the designed, off third seat. Nothing is spent by approving this plan.
 
 ## Long-term vision
 
@@ -161,16 +165,16 @@ Phases 1 to 3 can run in parallel; 4 needs 2; 5 needs 4's artifacts; 6 and
 | 1. Bots off runners | Human review, PR summary, closed-PR cleanup and the retired auto-review and Gate Land crons run as Worker webhooks or are deleted. CodeQL replaced by Semgrep in the checks. | about 1,000 | No workflow in `.github/workflows/` runs on `pull_request` events except CI |
 | 2. Cheaper CI | Decision 0006 phases 1 to 4 (prebuilt tools, image, lock-keyed caches), trusted CI only on ready changes and changed projects, nightly CI only for projects changed since their last green run, coverage weekly | about 3,000 | A week of PR CI under 5 minutes a change on average |
 | 3. Product schedules off runners | Bear Down scores live from a Worker, so game day needs no rebuild ([real-time plan](../../../bear_down/docs/plans/2026-12-real-time.md) phase 2); game downloads to R2 with macOS built weekly; eval and feedback crons move to their domains' Cron Triggers | about 300, and no hourly game-day rebuilds | No scheduled product build on a forge runner |
-| 4. Our own runner | One fixed-price runner we control runs the trusted `mise run //:pr-ci` and posts `jimhillr/checks` to both forges. A GitHub self-hosted runner and GitLab Runner on the same box use neither forge's minutes. Jim picks the runner seat first (decision 0009, question 2). | the rest of PR CI | One change checked once, on our runner, with its status on both forges ([forge-independent CI](../issues/forge-independent-ci.md) done) |
+| 4. Runner seats behind one port | The trusted `mise run //:pr-ci` runs behind one runner port with three seats, picked by a switch in pane (vendor standard). **Active: forge-hosted runners** (GitHub Actions for PRs, GitLab CI for MRs). **Second seat, built and off: Cloudflare Containers** (a Worker and Workflow start a Container from the pinned CI image and post `jimhillr/checks` to both forges), tested locally, never deployed until Jim turns it on, so no Workers Paid spend ([issue](../../issues/private-github-containers-seat.md)). **Third seat, designed and off: a self-hosted box on Flux** running the GitHub and GitLab runners. | 0 while forge runners are active; the rest of PR CI once Containers is on | The Containers seat passes its local test and the pane switch flips seats in a dry run ([forge-independent CI](../issues/forge-independent-ci.md) done when a seat posts one result to both forges) |
 | 5. Deploys off runners | The deploy Worker releases the artifacts the trusted run built (stored in R2), through Cloudflare's API, under its leases ([deploy plan](../../../deploy/docs/plans/2026-11-multi-forge-deploys.md)). OpenTofu runs on our runner. Pane redeploys the same way. | about 1,700 | `push-main.yml` and `nightly-cd.yml` deleted |
 | 6. Public dependencies cleared, main guarded | Every row in the table above fixed or answered, and `main` guarded without rulesets (below): pane's reads authenticated, no github.com links in apps, downloads on R2, security contact on our origins, Dependabot verified | n/a | `chores` check finds no anonymous GitHub read or link in deployed code, and a drill shows a stray push to `main` refused or put back |
-| 7. Flip to private | Seven days in a row under 60% of the private allowance (projected), then Jim flips GitHub and GitLab to private from a runbook, and the free-tier check expects private | n/a | Both forges private, 0 hosted minutes on a normal day |
+| 7. Flip to private | Jim has turned the Containers seat on (or CI fits the private allowance some other way), seven days in a row under 60% of the private allowance (projected), then Jim flips GitHub and GitLab to private from a runbook, and the free-tier check expects private | n/a | Both forges private, 0 hosted minutes on a normal day |
 
 ### What stays on a forge's runners
 
-Only break-glass: the trusted checks if our runner is down (Actions first,
+Once Containers is on, only break-glass: the trusted checks if it is down (Actions first,
 GitLab CI if GitHub is down), and Gate Land if the gate Worker is down. With
-2,000 (or 3,000) private Actions minutes and 400 on GitLab, that covers
+2,000 private Actions minutes and 400 on GitLab, that covers
 about 200 changes on Actions at today's 10 to 15 minutes each, or about
 two to three days of a full outage. Past that, landings wait, which is the
 free-tier rule (stop, never pay).
@@ -240,14 +244,16 @@ run is estimated at 8 runner-minutes after phase 2.
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | 31 | The runner: about $15 to $30 for one 4 vCPU box (FluxCloud, priced in phase 4) or about $40 to $60 metered on Cloudflare Containers ($5 Workers Paid plus usage). $0 for phases 1 to 3, 5 and 6 (Workers Free) | Runner: about 4 hours a day of a box with 24. Workers Free requests about 5,000 of 100,000 a day. GitHub private minutes 0 of 2,000 on a normal day | About 25 to 35 PRs once across the seven phases, then about 2 a month |
-| 5x | 155 | 2 boxes, about $30 to $60 (Containers about $200) | Runner hours: about 20 a day, so a second box | About 4 PRs a month for runner care and caches |
-| 100x | 3,100 | About 15 to 25 boxes, $300 to $600, which is the trigger to buy our own FluxNodes ([decision 0002](../decisions/0002-hosting-direction-flux-oxide.md)); Containers would be about $4,000 | Runner hours (about 400 a day) and Workers Free requests, past 100,000 a day, so Workers Paid at $5 | About 10 PRs a month; batching and merge trains from the gate roadmap phase 6 are required |
+| Now | 31 | $0 while the Containers seat is off and GitHub stays public (Workers Free for phases 1 to 6). When Jim turns Containers on: about $40 to $60 metered ($5 Workers Paid plus usage). The off self-hosted seat would be about $15 to $30 for one box | Workers Free requests about 5,000 of 100,000 a day. GitHub private minutes 0 of 2,000 on a normal day | About 25 to 35 PRs once across the seven phases, then about 2 a month |
+| 5x | 155 | $0 while off; Containers about $200 when on (two self-hosted boxes would be $30 to $60) | Containers spend when on (about 20 container-hours a day) | About 4 PRs a month for runner care and caches |
+| 100x | 3,100 | Containers about $4,000 when on, which is the trigger to turn on the self-hosted seat (15 to 25 boxes, $300 to $600) and then buy our own FluxNodes ([decision 0002](../decisions/0002-hosting-direction-flux-oxide.md)) | Runner hours (about 400 a day) and Workers Free requests, past 100,000 a day, so Workers Paid at $5 | About 10 PRs a month; batching and merge trains from the gate roadmap phase 6 are required |
 
-What gives first as it grows, and what we would do then: runner hours at
-5x (add a box; caches and changed-only builds keep each run small), then
-Workers requests at 100x (Workers Paid, with Jim's sign-off). Forge
-minutes never give, because they are only a reserve.
+What gives first as it grows, and what we would do then: while the
+Containers seat is off, nothing, because GitHub's runners are free on a
+public repository. Once it is on, Containers money grows with changes
+(caches and changed-only builds keep each run small); past about $200 a
+month the self-hosted seat is cheaper, and at 100x Workers requests need
+Workers Paid too. Forge minutes stay a reserve.
 
 ## Downsides
 
@@ -269,8 +275,9 @@ minutes never give, because they are only a reserve.
   land, so phase 7 waits for them.
 - **Stars, watchers and public forks** are lost or detached when a public
   repository goes private. That part can't be undone by flipping back.
-- **New spend**: a runner, Jim's call at phase 4, with the cheaper path
-  offered beside it.
+- **New spend** only when Jim turns the Containers seat on, about $40 to
+  $60 a month now. Until then GitHub stays public, so the flip waits for
+  cash flow.
 - **The minutes sample is one Sunday.** Phase 1 adds a daily minutes
   ledger so later phases are judged on a week of numbers.
 
@@ -278,7 +285,7 @@ minutes never give, because they are only a reserve.
 
 1. **Approve this plan and its decision** ($0 now)? Recommended: yes, so
    phases 1 to 3 start; they also save GitLab minutes.
-2. **At phase 4: which runner carries heavy CI?** A FluxCloud box (fixed
-   price, hard cap, approved vendor), Cloudflare Containers (metered, needs
-   Workers Paid), or stay on forge minutes and keep GitHub public.
-   Recommended: FluxCloud, Containers as the second seat.
+2. **Later, when cash flow allows: turn the Containers seat on** (about
+   $40 to $60 a month now, Workers Paid). Until then GitHub's runners
+   carry CI and the repository stays public, because trimmed CI (phase 2)
+   is still about 4,500 minutes a month against 2,000 private.
