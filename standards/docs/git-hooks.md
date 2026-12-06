@@ -45,8 +45,8 @@ workflows doesn't check every project, in the hooks or in PR CI
 `standards` (its own scripts and `standards/tests/`) and `jimhillr` (the
 workflow tests, through the `# affected-by:` lines in its `mise.toml`), plus,
 for a script, the projects whose `mise.toml` or included
-`standards/tasks/*.toml` file names it. Pushes to `main` and the nightly runs
-still check every project. A Markdown file outside any project, such as
+`standards/tasks/*.toml` file names it. Pushes to `main` do the same; only the
+nightly runs check every project. A Markdown file outside any project, such as
 `AGENTS.md`, checks only `jimhillr`.
 
 Before running a project's tools, the hook clears git's own variables

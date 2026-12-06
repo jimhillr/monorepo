@@ -24,7 +24,8 @@
 #     their own paths and affected-by lines);
 #   - for a script in standards/scripts/, the projects whose mise.toml or
 #     included standards/tasks file names it.
-# Pushes to main and the nightly runs still check every project.
+# Pull requests and pushes to main use it; the nightly runs check every
+# project.
 # With --deploy (or AFFECTED_DEPLOY=1), which push-main.yml uses, projects
 # whose mise.toml has a `# deploy-on-every-push` line are always listed, for
 # sites built from the whole repo (pane's snapshot).

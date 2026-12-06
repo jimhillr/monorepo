@@ -58,8 +58,9 @@ The cloudflare projects use `# affected-by: ../web`, so a change to a web app
 redeploys it.
 
 A change to the root `mise.toml`, `standards/scripts/` or the mise CI
-workflows makes `push-main.yml` check every project. Pull requests (and the
-git hooks) pass `--changed-only` instead, so such a change checks only
+workflows doesn't check every project: pull requests, pushes to `main`
+(Jim, 2026-12-06: "we should only be rerunning ci for projects with
+diffs") and the git hooks pass `--changed-only`, so such a change checks only
 `standards`, `jimhillr` (whose workflow tests read those files) and, for a
 script, the projects whose `mise.toml` or included task file names it
 (Jim, 2026-11-26: CI runs only for the projects a change touches). The

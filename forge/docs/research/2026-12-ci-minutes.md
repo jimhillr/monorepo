@@ -1,0 +1,158 @@
+# Where our CI minutes go, and how to halve them
+
+Measured with `chores forge minutes` over the seven UTC days 2026-11-29 to
+2026-12-05: GitHub Actions ran **14,176 jobs in 4,522 non-skipped workflow
+runs** and billed about **28,500 minutes** (about 123,700 a month). Run time
+was only about 17,600 Linux minutes: the rest is GitHub rounding every job up
+to a whole minute (9,427 jobs ran under a minute, 4,400 real minutes billed
+as 9,400) and macOS counted at 10x. The repo is public, so standard runners
+cost $0 today. Private on GitHub Free, the same month would be about 121,700
+minutes past the 2,000 included, roughly **$1,650 a month**. GitLab's free
+400 minutes would last about two hours of this load.
+
+Jim, 2026-12-06: "we should do an analysis and or build a performance testing
+framework and/or observability of our cicd stack to continuously improve it
+to save in minutes and cost", and "All the cicd processes should just be
+simple pre-compiled binaries ... We should also evaluate if we have any cicd
+steps that are just sitting and waiting". The [private GitHub plan](../plans/2026-12-private-github.md) moves CI off
+forge runners in phases and carries the design principles; this note
+measures what we run today, and its quick cuts are issue files in
+[forge/issues/](../../issues/README.md) (epic "CI minutes"). The plan
+estimated about 6,000 billable minutes a day from 16 hours on 2026-12-06;
+a full week averages about 4,100.
+
+## Where the minutes go
+
+| Workflow | Runs a week | Billed min a week | Note |
+| --- | ---: | ---: | --- |
+| Pull Request CI | 489 | 9,137 | 12 fixed jobs per push cost 15 billed minutes before any project builds |
+| Push Main CI/CD | 199 | 7,471 | Runs `mise run ci` again for about 10 projects per landing, already checked on the PR |
+| Nightly downloads | 33 | 4,267 | 15 of its 21 macOS builds ran on **pull requests**, 3,000 billed minutes at 10x |
+| All CodeQL | 685 | 1,834 | Every PR push and every main push, whatever changed |
+| Human review | 1,304 | 1,269 | A label job on every PR event (edit, label, review) |
+| Pane redeploy | 206 | 1,000 | Rebuilds pane after every main push, which Push Main already deployed |
+| Nightly CI, coverage, CD | 18 | 1,812 | Scheduled; fine |
+| PR summary, closed cleanup, CI result | 1,115 | 1,114 | Tiny jobs, each billed a full minute |
+| Infra Apply | 4 | 26 | One cancelled job waited 36 hours on an environment approval; waits aren't billed, and the command now caps a job at 6 hours |
+
+By job, the long ones are the Playwright web projects (`cookbook/web` and
+`cahokia/web` p50 12 to 13 minutes, `bear_down/cloudflare` 10 to 12 minutes
+on main), the macOS game build (18 minutes, 180 billed) and `pane/cloudflare`
+(4.5 minutes, but 345 runs a week across Push Main and Pane redeploy).
+
+By trigger: `pull_request` 15,400 billed minutes, `push` 10,200, `schedule`
+3,200, `workflow_run` 1,000. Failed jobs billed 845 and cancelled ones 808;
+re-runs only 25. Time queued (not billed) was 420 job-hours, a sign that
+fan-out beats GitHub's concurrency limit on busy hours.
+
+## Do we only run CI for projects with diffs?
+
+On pull requests, yes: `affected.sh --changed-only` picks the projects a
+change touches; 195 of 489 PR runs built one project and 428 built five or
+fewer. On `main`, no: a change to the root `mise.toml`, `standards/scripts/`
+or the CI workflows re-ran every project (49 to 61 of them) in 23 of 199
+landings, about 1,300 project jobs and 4,500 billed minutes a week, most of
+Push Main's 7,500. The root `mise.toml` alone did it 12 times. Eleven more
+landings fanned out to 15 to 29 projects through real dependencies
+(`design_system`, `auth_sdk`, a shared task file), which is correct. This
+change makes `main` use `--changed-only` too; nightly CI still checks every
+project. The fixed PR jobs aren't scoped at all: the secret scan, dependency
+audit, workflow audit, security, cost and resource checks run on every push,
+even when no lockfile, workflow or resource changed
+([one PR checks job](../../issues/ci-minutes-pr-checks-one-job.md)).
+
+## Steps that sit and wait
+
+No job polls for long, but several jobs exist only to react to an event and
+pay a whole minute to do a few API calls:
+
+- **Event reactions as jobs.** Human review (1,304 a week), PR summary (497),
+  closed cleanup (128) and All Auto Review (every 15 minutes) read a PR and set
+  a label or comment. A Cloudflare Worker on the forge's webhook does the same
+  for $0 and no runner, as the reviewer Worker already does for approvals.
+- **Gate Land** polls every 5 minutes for a lease. GitHub skips most of these
+  (9 non-skipped runs in the week), so it costs little today, but it is a
+  poll; the gate can dispatch the job when it hands out a lease instead.
+- **`version.json` check** after each deploy sleeps up to 12 x 10 seconds for
+  the new version to go live, in a Python step (also against the no-Python
+  rule). The deploy's own `wrangler` output names the live version, or a
+  Worker can confirm it after the job ends.
+- **Playwright `webServer`** waits up to 10 minutes for a cold debug wasm build
+  in the web projects; that is compile time, not waiting, and goes away with
+  prebuilt release artifacts reused from the build step.
+
+## Steps that still compile tools
+
+Every job below builds a Rust CLI from source (with a cache) instead of
+downloading the prebuilt binary the way `gate-land.yml` does with `chores`:
+`pull-request-ci.yml` (threat_cli, cost_cli), `pull-request-human-review.yml`
+(chores), `push-main.yml` (chores), `all-retire-resources.yml` (chores,
+twice), `evals-fire-drill.yml` and `standards/scripts/evals.sh` (evals_cli),
+`bear-down-gameday.yml` (bear_down_cli, before deciding whether to rebuild),
+`standards/scripts/audit.sh` (chores), `royalty-check.sh` (royalty_cli),
+`threat-live.sh` (threat_cli) and `cloudflare-worker.toml`'s `cargo install
+worker-build`. GitLab's `checks.yml` also installs apt packages, mise and
+rustup in every job. Forge decision 0006 and the `ci-speed-phase-*` issues
+already plan the tool store; the issue here lists the call sites to switch.
+
+## Cuts, biggest first
+
+| Cut | Saves a week (billed) | Issue |
+| --- | ---: | --- |
+| Run the macOS and Android game builds on the nightly schedule only, not on PRs | about 3,000 | `ci-minutes-downloads-off-prs` |
+| On main, deploy what the PR checked instead of a second full `ci` (needs Jim) | up to 5,000 | `ci-minutes-main-deploy-only` |
+| One PR checks job, prebuilt binaries, instead of six one-minute jobs | about 1,900 | `ci-minutes-pr-checks-one-job` |
+| Label, summary and cleanup jobs to a webhook Worker | about 1,900 | `ci-minutes-event-jobs-to-worker` |
+| CodeQL only when JavaScript, TypeScript or workflows change, plus weekly | about 1,300 | `ci-minutes-codeql-paths` |
+| Deploy pane once per landing, not twice | about 1,000 | `ci-minutes-pane-redeploy-once` |
+| Docs-only changes skip compile and e2e | not measured | [docs-only-changes-skip-compile-and-e2e](../../../issues/docs-only-changes-skip-compile-and-e2e.md) |
+
+Together about 14,000 of 28,500 a week, so half. Getting under GitHub Free's
+2,000 a month needs the runner-free phases of the private GitHub plan on top.
+
+## Watching it from now on
+
+- `chores forge minutes` reads both forges (GitHub Actions runs and jobs,
+  GitLab pipelines with child pipelines and jobs) and prints totals by
+  workflow, job, trigger and week, with p50 and p90 job times; `--out` keeps
+  every job as JSON Lines and `--from` re-reads them.
+- `forge/ci-budgets.toml` holds a monthly budget per forge and per big
+  workflow and a p90 job-time guard. They only go down.
+- The daily "CI minutes" job in `all-free-tier-usage.yml` (no new cron) checks
+  yesterday against the budgets, writes the tables to the run summary, fails
+  on OVER and keeps the jobs file for 35 days as the trend.
+- Reading the API costs about one call per run, 700 a day here, inside the
+  job token's 1,000 an hour but not at 5x. The lasting fix is a webhook
+  collector ([ci-minutes-webhook-collector](../../issues/ci-minutes-webhook-collector.md)): `workflow_job` and GitLab job
+  events into Analytics Engine, which costs no runner time and reads no API.
+
+## Cost at scale
+
+| | Now (public, about 40 projects) | 5x projects | 100x projects |
+| --- | --- | --- | --- |
+| GitHub minutes a month, as today | 123,700 | about 620,000 | about 12 million |
+| Money while public | $0 | $0 | $0 |
+| Money if private on GitHub Free | about $1,650 | about $8,000 | about $160,000 |
+| After the cuts above, if private | about $800 | about $4,000 | about $80,000 |
+| GitLab at $10 per 1,000 minutes past 400 | about $1,230 | about $6,200 | about $120,000 |
+| Monitoring (daily job, about 2 billed minutes) | $0, 60 min a month | $0, API calls pass the token's hourly limit | webhook collector needed; Workers Free 100,000 requests a day covers about 3 million jobs a month |
+| Claude Code effort | this thread | none extra | none extra |
+
+Prices: Linux $0.006 a minute and macOS about $0.062 after GitHub's January
+2026 cut, partial minutes rounded up per job
+([GitHub billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions),
+[Heise on the 2026 prices](https://heise.de/-11118027)); GitLab Free's 400
+compute minutes and the $10 pack Jim paid
+([GitLab compute minutes](https://docs.gitlab.com/ci/pipelines/compute_minutes/)).
+The 5x and 100x rows assume minutes grow with project count; they grow faster
+while every landing re-runs CI for every affected project.
+
+## Downsides
+
+- A one-day window is noisy; budgets sit about 20 to 50% above the week's
+  average so a busy day warns rather than fails.
+- GitLab rate-limits these reads hard (it took over an hour for 14 days), so
+  the daily job reads GitHub only until the webhook collector exists.
+- Deploying from main without re-running `ci` trusts that the landed tree is
+  the one the PR checked; the gate only lands green, up-to-date heads, but a
+  batch landing would need its own check. That is why it is Jim's call.

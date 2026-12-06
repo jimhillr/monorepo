@@ -195,6 +195,11 @@ fn test_push_main_runs_ci_and_deploy() {
             .contains("github.event.before"),
         "should only check projects the push changed"
     );
+    assert_eq!(
+        job["with"]["changed_only"].as_bool(),
+        Some(true),
+        "a root mise.toml or standards/scripts change shouldn't re-run every project on main; nightly CI does that"
+    );
 }
 
 #[test]
