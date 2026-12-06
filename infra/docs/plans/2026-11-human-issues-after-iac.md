@@ -64,5 +64,5 @@ one.
 The recurring payment-method check was moved on 2026-12-03 from `issues/human/`
 to the automation TODO
 [`cost/issues/vendor-billing-automation-in-pane.md`](../../../cost/issues/vendor-billing-automation-in-pane.md)
-(with [payment-method-check.md](../runbooks/payment-method-check.md) kept as
+(with [`standards/docs/runbooks/payment-method-check.md`](../../../standards/docs/runbooks/payment-method-check.md) kept as
 the manual fallback runbook).
