@@ -1,7 +1,7 @@
-# Contributing to sparkhill/webapp_cloudflare
+# Contributing to sparkhill/blue_eel_cloudflare
 
 This project only deploys the Blue Eel web app to Cloudflare Pages. Change the app itself in
-[`sparkhill/webapp`](../webapp/CONTRIBUTING.md); change this project's wrangler and mise
+[`sparkhill/blue_eel`](../blue_eel/CONTRIBUTING.md); change this project's wrangler and mise
 config, or its config tests, here.
 
 ## Getting Started
@@ -12,7 +12,7 @@ Install the toolchain with mise (see the root AGENTS.md "Dev commands"). It
 installs Rust, Node and wrangler:
 
 ```bash
-cd sparkhill/webapp_cloudflare
+cd sparkhill/blue_eel_cloudflare
 mise install
 ```
 

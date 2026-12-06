@@ -470,7 +470,7 @@ updates:
         versions: [">= 0.9"]
 
   - package-ecosystem: "cargo"
-    directory: "/sparkhill/webapp"
+    directory: "/sparkhill/blue_eel"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -579,7 +579,7 @@ updates:
       - "javascript"
 
   - package-ecosystem: "npm"
-    directory: "/sparkhill/webapp"
+    directory: "/sparkhill/blue_eel"
     schedule:
       interval: "weekly"
       day: "monday"

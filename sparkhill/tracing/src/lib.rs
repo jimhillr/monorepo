@@ -3,7 +3,7 @@
 //! `../docs/plans/2026-12-tracing-accuracy.md`): the letter files and the
 //! demonstration layout, the hand-recorded patterns, the checks and their
 //! verdicts, the experts' labelled tracings and the scorecard. The web app
-//! (`../webapp`) uses it, and so can the Bevy experiment.
+//! (`../blue_eel`) uses it, and so can the Bevy experiment.
 
 pub mod check_mode;
 pub mod labelled;

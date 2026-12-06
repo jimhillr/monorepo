@@ -10,13 +10,13 @@ its own `mise.toml` and CONTRIBUTING.md:
 
 - [website](website/CONTRIBUTING.md) and its deploy project
   [cloudflare](cloudflare/CONTRIBUTING.md)
-- [webapp](webapp/CONTRIBUTING.md) (Blue Eel) and its deploy project
-  [webapp_cloudflare](webapp_cloudflare/CONTRIBUTING.md)
+- [blue_eel](blue_eel/CONTRIBUTING.md) (Blue Eel) and its deploy project
+  [blue_eel_cloudflare](blue_eel_cloudflare/CONTRIBUTING.md)
 
 Install a project's tools from its folder, for example:
 
 ```bash
-cd sparkhill/webapp
+cd sparkhill/blue_eel
 mise install
 ```
 

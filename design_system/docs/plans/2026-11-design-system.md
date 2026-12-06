@@ -50,7 +50,7 @@ A survey of every project with a user interface, on 2026-11-26:
 | `cookbook/web` | Dioxus 0.7 | Six CSS files, 19 hard-coded colours, saddle-brown header (`#8b4513`) | Light only |
 | `pane/web` | Dioxus 0.7 | One CSS file with custom properties (`--bg`, `--fg`, `--muted`, `--accent` ...) | Both, through `prefers-color-scheme` |
 | `bear_down/web` | Dioxus 0.7 | One CSS file with custom properties in the team's navy and orange | Both, through `prefers-color-scheme` |
-| `blueeel`, `sparkhill/webapp` | Dioxus 0.6 | Little or none | No |
+| `blueeel`, `sparkhill/blue_eel` | Dioxus 0.6 | Little or none | No |
 | `sparkhill/website`, `profiles/jimhillr` | Perseus 0.4.2 and Sycamore 0.8 (Hold on the radar) | A compiled Tailwind file (1,105 lines) and a small theme file; both copy `standards/docs/reset.css` | No |
 | `controlled_chaos` | Bevy 0.14 | `Color::srgb(...)` literals in `card.rs`, `game.rs`, `splash.rs` | Dark only |
 | `starcraft` (on hold) | Bevy 0.15 | Sprite sheets | n/a |
@@ -351,7 +351,7 @@ on-accent = "#1f1812"
 | --- | --- | --- |
 | Dioxus 0.7 web (cookbook, pane, bear_down, cahokia) | `design_system_dioxus::Stylesheets {}`, which embeds `dist/tokens.css` and `base.css` with `include_str!` and puts them in the page head, so no app copies a file | `design_system_dioxus::ThemePicker` and `use_theme()`; reads and writes the `<html>` attributes and `localStorage` |
 | Dioxus 0.7 desktop and mobile (cahokia) | The same assets; the webview supports custom properties | Same component; the saved choice uses the platform's storage |
-| Dioxus 0.6 (blueeel, sparkhill/webapp) | Link the CSS files | Write the three attributes directly; the component comes when they move to 0.7 |
+| Dioxus 0.6 (blueeel, sparkhill/blue_eel) | Link the CSS files | Write the three attributes directly; the component comes when they move to 0.7 |
 | Perseus and Sycamore 0.8 (sparkhill/website, profiles) | Copy of `dist/` into `static/css/` by their `build` task | Inline head script only; no new Sycamore code (Hold on the radar) |
 | Bevy 0.14 and 0.15 (controlled_chaos, starcraft) | Path dependency on `design_system_palette` | A `Resource` holding the current theme and scheme; gamey is the default, accessible mode available from the settings screen |
 | Playwright specs | Read `dist/tokens.json` to know which combinations exist | Set the attributes before each page load |
@@ -464,7 +464,7 @@ phase 1 is done.
 
 ### Phase 5: the rest
 
-7. **blueeel** and **sparkhill/webapp** (Dioxus 0.6): CSS only.
+7. **blueeel** and **sparkhill/blue_eel** (Dioxus 0.6): CSS only.
 8. **sparkhill/website** and **profiles/jimhillr** (Perseus, airy): link the
    CSS, replacing their copies of the reset. The compiled Tailwind file in
    sparkhill stays until that site is rebuilt in Dioxus.

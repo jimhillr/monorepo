@@ -19,17 +19,17 @@ fn pages_project_follows_the_naming_rule() {
 }
 
 #[test]
-fn deploys_the_webapp_release_bundle() {
+fn deploys_the_blue_eel_release_bundle() {
     let wrangler = read("wrangler.toml");
-    assert!(wrangler.contains("pages_build_output_dir = \"../webapp/dist/public\""));
+    assert!(wrangler.contains("pages_build_output_dir = \"../blue_eel/dist/public\""));
     // The release task runs the web app's own release, a `dx bundle`.
     let mise = read("mise.toml");
-    assert!(mise.contains("dir = \"{{config_root}}/../webapp\""));
-    assert!(read("../webapp/mise.toml").contains("dioxus-web.toml"));
+    assert!(mise.contains("dir = \"{{config_root}}/../blue_eel\""));
+    assert!(read("../blue_eel/mise.toml").contains("dioxus-web.toml"));
 }
 
 #[test]
-fn webapp_needs_no_outside_host() {
+fn blue_eel_needs_no_outside_host() {
     // The letter patterns are bundled, so the static site is all it needs.
     let source = read("../tracing/src/patterns.rs");
     assert!(source.contains("include_str!(\"patterns.json\")"));
@@ -90,7 +90,7 @@ fn every_route_loads_and_other_addresses_are_404() {
         .unwrap_or_else(|| panic!("release copies the page for each route"));
     let copies: Vec<&str> = copies.split_whitespace().collect();
 
-    let app = read("../webapp/src/main.rs");
+    let app = read("../blue_eel/src/main.rs");
     let routes: Vec<&str> = app
         .lines()
         .filter_map(|line| {
@@ -102,7 +102,7 @@ fn every_route_loads_and_other_addresses_are_404() {
         .collect();
     assert!(
         !routes.is_empty(),
-        "no routes found in ../webapp/src/main.rs"
+        "no routes found in ../blue_eel/src/main.rs"
     );
     assert_eq!(
         copies, routes,

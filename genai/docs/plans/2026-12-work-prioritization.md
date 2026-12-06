@@ -98,7 +98,7 @@ usage = 12
 note = "Management app first"
 
 [[project]]
-name = "sparkhill"               # Blue Eel lives in sparkhill/webapp
+name = "sparkhill"               # Blue Eel lives in sparkhill/blue_eel
 usage = 8
 
 [[project]]

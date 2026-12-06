@@ -4,7 +4,7 @@
 //! letter, its guide-line `boundary` and a `path` of points where `type`
 //! marks each stroke's `start` and `end`. They are the live app's letters
 //! (its `master.json` patterns), copied once so the app fetches nothing at
-//! runtime (`../webapp/README.md`). Today's `points` check still reads them;
+//! runtime (`../blue_eel/README.md`). Today's `points` check still reads them;
 //! the demonstration draws the letter files (`letters/`), which were fitted
 //! from them.
 

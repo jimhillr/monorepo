@@ -21,6 +21,7 @@ pub mod bridge;
 pub mod coord;
 pub mod decide;
 pub mod fetch;
+pub mod front;
 pub mod hub;
 pub mod land;
 pub mod lines;

@@ -1,7 +1,7 @@
 # sparkhill_tracing
 
 Blue Eel's letters and tracing checks, with no user interface in them, so
-the web app ([`../webapp`](../webapp/README.md)) and the Bevy experiment
+the web app ([`../blue_eel`](../blue_eel/README.md)) and the Bevy experiment
 ([issue](../issues/bevy-practice-screen-experiment.md)) judge a tracing
 the same way. It is phase 10, step 1, of the
 [tracing accuracy plan](../docs/plans/2026-12-tracing-accuracy.md).
@@ -22,8 +22,8 @@ nothing about how a page looks.
   contact sheets. The ideal set is made from these files, so regenerate it
   too, and give each set that changed a new lettering version (below). The
   web app builds its letters fonts from the same files
-  (`../webapp/src/font.rs`): after a change, rebuild them with
-  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../webapp`.
+  (`../blue_eel/src/font.rs`): after a change, rebuild them with
+  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../blue_eel`.
 - `ideal-letters/`: the same 52 letters idealized (Jim, 2026-12-06): each
   stroke keeps its start, end and direction, straight parts become exact
   lines, round parts arcs of perfect circles (ovals for the round
