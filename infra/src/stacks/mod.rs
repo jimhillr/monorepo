@@ -127,9 +127,7 @@ mod tests {
     /// Web Analytics would make Pages inject Cloudflare's beacon script.
     #[test]
     fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
-        let blue_eel = web_apps()
-            .into_iter()
-            .find(|a| a.project == "blue_eel");
+        let blue_eel = web_apps().into_iter().find(|a| a.project == "blue_eel");
         assert!(blue_eel.is_some_and(|a| !a.web_analytics));
         let cloudflare = cloudflare::synth(&web_apps())?;
         let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
