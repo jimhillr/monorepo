@@ -26,7 +26,7 @@ test('the letters font is off unless an expert turns it on, and is never fetched
 });
 
 test('with the font mode on, every word uses Blue Eel\'s letters', async ({ page }) => {
-  await page.goto('/letter?modes');
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', font: 'letters' });
   await expect.poll(() => family(page)).toContain('Blue Eel Letters');
   await page.evaluate(() => document.fonts.ready);

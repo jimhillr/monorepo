@@ -26,14 +26,14 @@ async function scribbleBelow(page: Page): Promise<number> {
 }
 
 test('with live feedback on, ink that leaves the letter is marked as it is drawn @req:SPRK-012', async ({ page }) => {
-  await page.goto('/letter?modes');
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', live: 'on' });
   await page.getByRole('button', { name: 'Start' }).click();
   expect(await scribbleBelow(page)).toBeGreaterThan(0);
 });
 
 test('ink on the letter is not marked', async ({ page }) => {
-  await page.goto('/letter?modes');
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', live: 'on' });
   await page.getByRole('button', { name: 'Start' }).click();
   await trace(page, { done: false });

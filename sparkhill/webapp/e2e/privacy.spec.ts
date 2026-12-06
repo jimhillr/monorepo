@@ -86,7 +86,7 @@ for (const check of ['points', 'curves', 'compare']) {
     const requests: Request[] = [];
     page.on('request', (request) => requests.push(request));
 
-    await page.goto('/letter?modes');
+    await page.goto('/letter');
     await saveSettings(page, { student: NAME, sequence: 'c', check });
     await page.getByRole('button', { name: 'Start' }).click();
     await trace(page);

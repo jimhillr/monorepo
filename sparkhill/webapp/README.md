@@ -77,9 +77,9 @@ That is the `points` check, the default. The `curves` check
 (`../tracing/src/tracing_check/curves.rs`) also judges stroke order and direction
 against the letter files (`../tracing/letters/`); the
 [tracing scorecard](../docs/tracing-scorecard.md) scores both. Which one
-decides is the `tracing-check` mode (`src/modes.rs`): a domain expert opens
-the app with `?modes`, picks `points`, `curves` or `compare` under Check in
-Settings, and the choice is kept on the device for that student. In
+decides is the `tracing-check` mode (`src/modes.rs`): a domain expert
+picks `points`, `curves` or `compare` under Check in Settings ("For domain
+experts"), and the choice is kept on the device for that student. In
 `compare`, today's check decides and a strip under the canvas shows both
 verdicts with their reasons and measures, and lets the expert save the
 tracing with a label as a file on the device (`../tracing/src/labelled.rs`); saved
