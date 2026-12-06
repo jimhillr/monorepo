@@ -14,9 +14,12 @@ Jim, 2026-12-06: "we should do an analysis and or build a performance testing
 framework and/or observability of our cicd stack to continuously improve it
 to save in minutes and cost", and "All the cicd processes should just be
 simple pre-compiled binaries ... We should also evaluate if we have any cicd
-steps that are just sitting and waiting". The design principle for moving off
-runners is in the private-repo plan (PR 1255); this note measures, and the
-cuts are issue files in [issues/](../issues/) (epic "CI minutes").
+steps that are just sitting and waiting". The [private GitHub plan](../plans/2026-12-private-github.md) moves CI off
+forge runners in phases and carries the design principles; this note
+measures what we run today, and its quick cuts are issue files in
+[forge/issues/](../../issues/README.md) (epic "CI minutes"). The plan
+estimated about 6,000 billable minutes a day from 16 hours on 2026-12-06;
+a full week averages about 4,100.
 
 ## Where the minutes go
 
@@ -89,7 +92,7 @@ already plan the tool store; the issue here lists the call sites to switch.
 | Docs-only changes skip compile and e2e | not measured | [docs-only-changes-skip-compile-and-e2e](../../../issues/docs-only-changes-skip-compile-and-e2e.md) |
 
 Together about 14,000 of 28,500 a week, so half. Getting under GitHub Free's
-2,000 a month needs the runner-free design in PR 1255 on top.
+2,000 a month needs the runner-free phases of the private GitHub plan on top.
 
 ## Watching it from now on
 
@@ -104,7 +107,7 @@ Together about 14,000 of 28,500 a week, so half. Getting under GitHub Free's
   on OVER and keeps the jobs file for 35 days as the trend.
 - Reading the API costs about one call per run, 700 a day here, inside the
   job token's 1,000 an hour but not at 5x. The lasting fix is a webhook
-  collector (`ci-minutes-webhook-collector`): `workflow_job` and GitLab job
+  collector ([ci-minutes-webhook-collector](../../issues/ci-minutes-webhook-collector.md)): `workflow_job` and GitLab job
   events into Analytics Engine, which costs no runner time and reads no API.
 
 ## Cost at scale
