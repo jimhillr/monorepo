@@ -96,6 +96,27 @@ letter off its lines."""
 # SPRK-003: A tracing is checked fairly
 
 [[eval]]
+id = "missed-letter-returns-later"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missed_letter_returns_later_in_the_batch"
+
+[[eval]]
+id = "missing-stroke-fails"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_stroke_fails"
+
+[[eval]]
+id = "extra-stroke-fails"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_extra_stroke_fails"
+
+[[eval]]
 id = "the-pattern-passes-anywhere"
 requirement = "SPRK-003"
 stages = ["ci"]
@@ -165,6 +186,20 @@ accepted and both the d and the reversed b get "Try again!". Fail if a
 careful tracing is refused twice in a row or a wrong letter is accepted."""
 
 # SPRK-004: Learners move from letters to words to capitals
+
+[[eval]]
+id = "letters-start-b-c-d-f"
+requirement = "SPRK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "letters_come_in_blue_eels_groups_starting_b_c_d_f"
+
+[[eval]]
+id = "three-first-time-tracings-each"
+requirement = "SPRK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_letter_of_a_group_is_traced_right_first_time_three_times_before_the_next"
 
 [[eval]]
 id = "stable-letters-open-the-next-group"
@@ -401,6 +436,14 @@ path = "/"
 body_contains = "user-scalable=no"
 
 # SPRK-008: A few letters or words can be practised on their own
+
+[[eval]]
+id = "practice-link-keeps-saved-progress"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "never changes the learner's saved progress"
+description = "A ?practice= session traced right leaves every saved value as it was, and the learner carries on where they were without the link."
 
 [[eval]]
 id = "practice-query-in-order"

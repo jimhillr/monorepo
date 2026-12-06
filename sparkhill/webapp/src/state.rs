@@ -280,6 +280,60 @@ mod tests {
         assert!(state.history["b"].single_attempt_successes >= STABILIZE_COUNT);
     }
 
+    #[test]
+    fn a_missed_letter_returns_later_in_the_batch() {
+        let mut state = AppState::new("letter");
+        state.start_practice();
+        for _ in 0..RETRY_LIMIT {
+            state.record_attempt(false);
+        }
+        assert_eq!(state.expression.as_deref(), Some("c"));
+        let mut seen = Vec::new();
+        while state.expression.as_deref() != Some("b") {
+            seen.push(state.expression.clone().unwrap_or_default());
+            state.record_attempt(true);
+            assert!(seen.len() < 10, "b never came back: {seen:?}");
+        }
+        assert_eq!(seen, ["c", "d", "f"]);
+    }
+
+    #[test]
+    fn letters_come_in_blue_eels_groups_starting_b_c_d_f() {
+        assert_eq!(DEFAULT_LETTER_SEQUENCES[0], ["b", "c", "d", "f"]);
+        let mut state = AppState::new("letter");
+        state.start_practice();
+        let mut first = Vec::new();
+        for _ in 0..4 {
+            first.push(state.expression.clone().unwrap_or_default());
+            state.record_attempt(true);
+        }
+        assert_eq!(first, ["b", "c", "d", "f"]);
+    }
+
+    #[test]
+    fn every_letter_of_a_group_is_traced_right_first_time_three_times_before_the_next() {
+        let mut state = AppState::new("letter");
+        state.start_practice();
+        let mut shown = Vec::new();
+        while state.pending_queue.len() == DEFAULT_LETTER_SEQUENCES.len() - 1 {
+            shown.push(state.expression.clone().unwrap_or_default());
+            state.record_attempt(true);
+            assert!(shown.len() < 100, "the next group never opens");
+        }
+        for letter in DEFAULT_LETTER_SEQUENCES[0] {
+            assert_eq!(
+                shown.iter().filter(|e| e == letter).count(),
+                STABILIZE_COUNT,
+                "{letter}"
+            );
+            assert_eq!(
+                state.history[*letter].single_attempt_successes,
+                STABILIZE_COUNT
+            );
+        }
+        assert_eq!(shown.len(), 4 * STABILIZE_COUNT);
+    }
+
     /// Trace every expression right first time until the level ends.
     fn finish_level(state: &mut AppState) -> usize {
         state.start_practice();

@@ -240,3 +240,57 @@ fn a_miss_says_why() {
 fn the_check_names_its_mode() {
     assert_eq!(Points.name(), "points");
 }
+
+/// The strokes of `path`, split at each `start`.
+fn strokes(path: &Path) -> Vec<Vec<Point>> {
+    let mut out: Vec<Vec<Point>> = Vec::new();
+    for p in &path.path {
+        if p.kind.as_deref() == Some("start") || out.is_empty() {
+            out.push(Vec::new());
+        }
+        if let Some(last) = out.last_mut() {
+            last.push(p.clone());
+        }
+    }
+    out
+}
+
+fn joined(boundary: &Boundary, strokes: &[Vec<Point>]) -> Path {
+    Path {
+        boundary: boundary.clone(),
+        path: strokes.concat(),
+    }
+}
+
+#[test]
+fn a_missing_stroke_fails() {
+    // t without its cross.
+    let t = drawn("t", 20.0, 220.0, 0.0);
+    let parts = strokes(&t);
+    assert_eq!(parts.len(), 2);
+    assert!(traced_well(&patterns("t"), &t));
+    for keep in 0..parts.len() {
+        let one = joined(&t.boundary, &parts[keep..=keep]);
+        assert!(
+            !traced_well(&patterns("t"), &one),
+            "t with only stroke {keep}"
+        );
+    }
+}
+
+#[test]
+fn an_extra_stroke_fails() {
+    // l with t's cross drawn over it.
+    let l = drawn("l", 20.0, 220.0, 0.0);
+    let t = drawn("t", 20.0, 220.0, 0.0);
+    let Some(cross) = strokes(&t).pop() else {
+        panic!("t has no cross");
+    };
+    let mut with_cross = strokes(&l);
+    with_cross.push(cross);
+    assert!(traced_well(&patterns("l"), &l));
+    assert!(!traced_well(
+        &patterns("l"),
+        &joined(&l.boundary, &with_cross)
+    ));
+}
