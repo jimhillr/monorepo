@@ -10,6 +10,15 @@ are issue files in [../issues/](../issues/); this page only orders them.
   sponsorship through the footer's support note (revenue phase 2,
   [decision 0012](../../standards/docs/decisions/0012-revenue-and-http-402.md)).
 
+## Backlog: streaming deals in the cheapest way to watch
+
+Jim, 2026-12-06: "Let's backlog in our product roadmap to try and see if
+streaming services have promotional deals that would reduce the cost and
+highlight that somehow." Today's totals leave out trials, promotions and
+bundles on purpose. A later phase would list dated, sourced deals and show
+them beside the plan, without affiliate links or tracking. Issue:
+[watch-streaming-deals](../issues/watch-streaming-deals.md).
+
 ## Later: a paid, live predictions API
 
 Jim, 2026-12-05: "Lets add to our technical roadmap to move all the
