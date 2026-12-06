@@ -53,15 +53,19 @@ progress. The measurements are in the
    free plans at today's size) but not the others, and the paid API
    never resells a score from an unlicensed source.
 
-## Open for Jim
+## The live score source (Jim, 2026-12-06)
 
-Which source the live loop shows. The seats and their state are in the
-plan under
+Jim chose "ESPN shown, keyed API checks" on the decision card for this
+plan: the page shows scores from ESPN's public scoreboard, polled about
+every 10 seconds and named on the page, and a free keyed API
+double-checks finals. This widens his 2026-12-05 sign-off of ESPN from a
+cross-check to display. The seats are in the plan under
 [Live score sources](../plans/2026-12-real-time.md#live-score-sources).
-ESPN's public scoreboard is signed off only as a cross-check; showing its
-scores needs a new sign-off, and a second, keyed source is a new vendor.
-Phase 2 does not start until Jim has chosen. Phases 1 and 3's speed-up
-don't depend on it.
+Phase 2's first step still reads both vendors' own terms and limits, and
+brings Jim the keyed vendor to sign off (it is a new vendor) and anything
+in ESPN's terms that changes the picture. The other options were a
+keyed API alone ($0, slower), no in-game scores ($0) and a paid
+licensed feed (hundreds of dollars a month).
 
 ## Cost at scale
 

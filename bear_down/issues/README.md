@@ -25,5 +25,6 @@ game. Live scores, estimates and the full simulation each run at their
 own speed ([decision 0015](../docs/decisions/0015-live-data-apart-from-the-simulation.md));
 the design, costs and trust rules are in
 [the plan](../docs/plans/2026-12-real-time.md). Phase 1 (hourly game-day
-rebuilds) shipped with the plan. Phase 2 waits for Jim's sign-off of the
-live score source; steps 1 to 3 of phase 3 don't.
+rebuilds) shipped with the plan. Jim chose the live score source on
+2026-12-06 (ESPN shown, a keyed API checking finals); phase 2 starts by
+verifying both vendors' terms.

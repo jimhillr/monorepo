@@ -186,7 +186,7 @@ ships.
 | Phase | A fan sees | We build | Needs |
 | --- | --- | --- | --- |
 | **1. Game-day rebuilds** (this PR) | Finals reach the guide within about an hour or two on game days, not the next morning | [`bear-down-gameday.yml`](../../../.github/workflows/bear-down-gameday.yml): the existing build and deploy, hourly while games finish | Nothing |
-| **2. Live scores** | The score, quarter and clock on every game card, updating every 15 seconds, with their age and source; the header shows the team's own game | The live Worker and its Durable Object, the source adapters, `bear-down-live/1`, the page's poller and the freshness rules above | Jim's sign-off of the live score source (below) |
+| **2. Live scores** | The score, quarter and clock on every game card, updating every 15 seconds, with their age and source; the header shows the team's own game | The live Worker and its Durable Object, the source adapters, `bear-down-live/1`, the page's poller and the freshness rules above | The keyed vendor picked and signed off (below) |
 | **3. Fast guide** | Picks and odds that include a final within about 5 minutes of the whistle | One simulation for all 32 teams, a data-only redeploy, started only when a game has gone final, finals taken from the live feed | Phase 2 for the trigger; the speed-up is independent |
 | **4. The live picture** | Live odds for the team, the playoff picture if scores hold, games ordered by what matters now, and "what if" taps on any game | The in-game win chance model with its scorecard, standings in the page, the estimate labels | Phase 2 |
 | **5. Push and game detail** | Scores that arrive within a second or two, scoring plays and drives, and opt-in alerts ("Packers lose: your playoff odds are up 4 points") | A WebSocket from the Durable Object (hibernating, so idle connections cost nothing), play detail in the feed, Web Push with consent | Phase 2; the alerts need phase 3 or 4 for their numbers |
@@ -214,14 +214,15 @@ nflverse's lag, which is why phases 2 and 3 exist.
 ## Live score sources
 
 No source of NFL scores is both free and licensed for display, so this
-is the plan's one real decision for Jim. It follows the
+was the plan's one real decision for Jim, who chose seat A shown and seat
+B checking finals (2026-12-06, decision 0015). It follows the
 [vendor standard](../../../reliability/docs/vendor-redundancy.md): three
 seats behind one port (the `bear-down-live/1` file).
 
 | Seat | Source | Cost now, 5x, 100x | State |
 | --- | --- | --- | --- |
-| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`). Free, no key, the freshest free source, but undocumented and unlicensed: ESPN closed its public API in 2014 and publishes no terms for this endpoint. Jim signed it off on 2026-12-05 as a cross-check only ([watch plan](2026-12-cheapest-way-to-watch.md)); showing its scores is a wider use and needs a new sign-off. One poller, 360 calls an hour in game windows. | $0 | `designed`; needs Jim's sign-off for display |
-| SaaS B | A keyed API with a free plan, used as the cross-check on finals and as the fallback. Candidates: API-Sports (American football, 100 calls a day free, enough for one check every 6 minutes on a Sunday) or BALLDONTLIE (5 calls a minute free). Limits and display terms are from third-party summaries and unverified; phase 2's first step reads each vendor's own terms and brings the pick to Jim. | $0 on the free plan; the key is a Worker secret | `named`; a new vendor, so Jim's sign-off |
+| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`). Free, no key, the freshest free source, but undocumented and unlicensed: ESPN closed its public API in 2014 and publishes no terms for this endpoint. Jim signed it off on 2026-12-05 as a cross-check only ([watch plan](2026-12-cheapest-way-to-watch.md)); showing its scores is a wider use, which he signed off on 2026-12-06. One poller, 360 calls an hour in game windows. | $0 | `designed`; Jim signed it off for display, 2026-12-06 |
+| SaaS B | A keyed API with a free plan, used as the cross-check on finals and as the fallback. Candidates: API-Sports (American football, 100 calls a day free, enough for one check every 6 minutes on a Sunday) or BALLDONTLIE (5 calls a minute free). Limits and display terms are from third-party summaries and unverified; phase 2's first step reads each vendor's own terms and brings the pick to Jim. | $0 on the free plan; the key is a Worker secret | `named`; Jim chose a keyed cross-check, 2026-12-06; the vendor itself still needs his sign-off |
 | Self-hosted | What the page does today: finals from the nflverse file through the build, and "In progress" from the kickoff clock. No live score, but no vendor either. The page falls back to it whenever the live feed is paused, stale or down. | $0 | `on` |
 
 Paid feeds (Sportradar, SportsDataIO) are the only licensed route. They
