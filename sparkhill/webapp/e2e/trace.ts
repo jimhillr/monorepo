@@ -6,9 +6,11 @@ type Point = { x: number; y: number; type?: string };
  * Traces the letter on show along its demonstration and presses ✓. With
  * `backwards`, every stroke is drawn from its end to its start, in the
  * same order. With `again`, the learner is already drawing (after "Try
- * again!"), so there is no "I'm Ready to Try" to press.
+ * again!"), so there is no "I'm Ready to Try" to press. With `done` false,
+ * it leaves ✓ unpressed, so a test can read what the canvas counted for
+ * this recording before the next one starts.
  */
-export async function trace(page: Page, { backwards = false, again = false } = {}): Promise<void> {
+export async function trace(page: Page, { backwards = false, again = false, done = true } = {}): Promise<void> {
   if (!again) await page.getByRole('button', { name: "I'm Ready to Try" }).click();
   const path = await page.evaluate(() => (window as any).eelCanvas.demonstrationPath() as Point[]);
   const box = await page.locator('#eel-canvas').boundingBox();
@@ -25,5 +27,5 @@ export async function trace(page: Page, { backwards = false, again = false } = {
     for (const p of points.slice(1)) await page.mouse.move(box.x + p.x, box.y + p.y);
     await page.mouse.up();
   }
-  await page.getByRole('button', { name: 'Done' }).click();
+  if (done) await page.getByRole('button', { name: 'Done' }).click();
 }

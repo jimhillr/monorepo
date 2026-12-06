@@ -143,8 +143,9 @@ still get today's check. To try the new one on your own device:
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
    Under **While drawing**, choose **on** to see ink that leaves the
-   letter turn orange and thin as it is drawn; tell us whether it helps
-   a young learner or gets in the way.
+   letter turn orange and thin, and ink going the wrong way along the
+   letter turn purple and dashed, as it is drawn; tell us whether it
+   helps a young learner or gets in the way.
    Tell us whether the words a miss shows are the right ones for a
    young learner.
 

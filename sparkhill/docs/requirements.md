@@ -156,4 +156,6 @@ load it since 2026-11-27; the gaps that turned up are in
   still says "Try again!" until the domain experts agree on the words.
   With the `live-feedback` mode on (off by default), ink drawn farther
   from the letter than the `curves` check's leash turns orange and thin
-  as the learner draws it.
+  as the learner draws it, and ink drawn the wrong way along the letter
+  (every stroke point near the pen heads more than 120 degrees away)
+  turns purple and dashed.
