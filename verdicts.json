@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-05T23:36:07.046044827Z",
+  "generated_at": "2026-12-06T00:08:39.426843885Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 10.0,
+    "percent": 9.7,
     "musts_percent": 25.4,
     "judged_percent": 10.0,
     "warn_below": 80.0,
@@ -308,7 +308,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed 4 of its last 7 cd runs",
+            "home-page-live failed 3 of its last 7 cd runs",
             "setting auth0-cahokia-app has never been checked"
           ]
         },
@@ -417,8 +417,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 3,
-        "percent": 33.3,
+        "met": 2,
+        "percent": 22.2,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -488,7 +488,10 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "nightly-downloads-are-fresh failed in cd at 2026-12-05 23:54:48.494596101 UTC"
+          ]
         },
         {
           "requirement": "CHAOS-009",
@@ -1127,7 +1130,7 @@
           "verdict": "at-risk",
           "reasons": [
             "first-session-judged has no judge results yet",
-            "home-page-live failed 3 of its last 7 cd runs"
+            "home-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1136,7 +1139,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed 3 of its last 7 cd runs",
+            "app-loads-live failed 2 of its last 7 cd runs",
             "demonstrations-judged has no judge results yet"
           ]
         },
@@ -1147,7 +1150,7 @@
           "verdict": "at-risk",
           "reasons": [
             "tracing-judged has no judge results yet",
-            "tracing-page-live failed 3 of its last 7 cd runs"
+            "tracing-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1156,7 +1159,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed 3 of its last 7 cd runs"
+            "capital-level-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1165,7 +1168,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed 3 of its last 7 cd runs",
+            "home-page-live-for-progress failed 2 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
         },
@@ -1175,7 +1178,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed 3 of its last 7 cd runs"
+            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1184,9 +1187,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed 3 of its last 7 cd runs",
-            "manifest-live failed 3 of its last 7 cd runs",
-            "no-zoom-live failed 3 of its last 7 cd runs"
+            "home-screen-icon-live failed 2 of its last 7 cd runs",
+            "manifest-live failed 2 of its last 7 cd runs",
+            "no-zoom-live failed 2 of its last 7 cd runs"
           ]
         },
         {
