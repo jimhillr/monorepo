@@ -49,7 +49,7 @@ that any product embeds so its users can:
 3. **Send feedback**: a short form (topic, optional rating, note) and
    one-tap votes like bear_down's Yes / No / Confusing.
 
-Blue Eel (sparkhill/webapp) embeds it first, under its hardest rule,
+Blue Eel (sparkhill/blue_eel) embeds it first, under its hardest rule,
 [SPRK-006](../../../sparkhill/docs/requirements.md): nothing leaves the
 device unless the user presses Send, only what they typed or picked is
 sent, and there is no tracking, cookie, account or third-party script.

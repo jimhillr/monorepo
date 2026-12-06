@@ -22,8 +22,8 @@ kebab-case: `cahokia/cloudflare` deploys `jimhillr-cahokia` and
 `https://jimhillr-<project>.pages.dev`, which is the project's `DEPLOY_URL`.
 When one top-level project deploys a second site, the second Pages project
 adds its sub-project directory in kebab-case: `sparkhill/cloudflare` deploys
-the website as `jimhillr-sparkhill`, and `sparkhill/webapp_cloudflare`
-deploys the Blue Eel web app (`sparkhill/webapp`) as
+the website as `jimhillr-sparkhill`, and `sparkhill/blue_eel_cloudflare`
+deploys the Blue Eel web app (`sparkhill/blue_eel`) as
 `jimhillr-sparkhill-webapp`.
 
 A `*.pages.dev` subdomain is global across all Cloudflare accounts. When

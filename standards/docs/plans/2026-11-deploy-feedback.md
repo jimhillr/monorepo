@@ -23,7 +23,7 @@ Inventory of every project with a `mise.toml`, 2026-11-26.
 
 | Type | Projects | Before merge | After release | Real use |
 | --- | --- | --- | --- | --- |
-| Dioxus web app | cookbook/web, pane/web, cahokia/web, sparkhill/webapp, blueeel, bear_down (coming) | Preview URL, Playwright `@smoke` with screenshots and video | `@smoke` against production | PostHog replay, Cloudflare Web Analytics, errors to the `telemetry` Worker |
+| Dioxus web app | cookbook/web, pane/web, cahokia/web, sparkhill/blue_eel, blueeel, bear_down (coming) | Preview URL, Playwright `@smoke` with screenshots and video | `@smoke` against production | PostHog replay, Cloudflare Web Analytics, errors to the `telemetry` Worker |
 | Perseus site | sparkhill/website, profiles/jimhillr (not deployed yet) | Same as web apps once deployed (`perseus export` is static, so Pages works) | Same | Same |
 | Dioxus desktop app | cahokia/desktop | Launch under xvfb, screenshot and video of the window | Smoke run against the release bundle | None yet |
 | Dioxus mobile app | cahokia/mobile | Covered by cahokia/web through the shared `ui` crate | Nightly Android emulator run with a screenshot; iOS not covered | None yet |

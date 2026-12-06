@@ -1,4 +1,4 @@
-# Contributing to sparkhill_webapp
+# Contributing to blue_eel
 
 ## Getting Started
 
@@ -7,7 +7,7 @@
 Install the toolchain with mise (see the root AGENTS.md "Dev commands"):
 
 ```bash
-cd sparkhill/webapp
+cd sparkhill/blue_eel
 mise install
 ```
 

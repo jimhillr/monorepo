@@ -1,4 +1,4 @@
-# sparkhill/webapp: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# sparkhill/blue_eel: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 
 [tools]
