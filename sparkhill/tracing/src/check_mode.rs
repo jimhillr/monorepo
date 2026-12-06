@@ -5,6 +5,7 @@
 
 /// A mode as decision 0018 declares one: a key, a plain name and
 /// description, its choices and the default.
+#[derive(Debug, PartialEq, Eq)]
 pub struct ModeDeclaration {
     pub key: &'static str,
     pub name: &'static str,

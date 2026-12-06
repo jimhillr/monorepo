@@ -9,6 +9,8 @@ export type SettingsChoice = {
   check?: string;
   /** The live-feedback mode, `on` or `off`; also needs `?modes`. */
   live?: string;
+  /** The font mode, `system` or `letters`; also needs `?modes`. */
+  font?: string;
 };
 
 /**
@@ -24,6 +26,7 @@ export async function saveSettings(page: Page, choice: SettingsChoice): Promise<
   if (choice.technique !== undefined) await panel.getByLabel('Technique').selectOption(choice.technique);
   if (choice.check !== undefined) await panel.getByLabel('Check').selectOption(choice.check);
   if (choice.live !== undefined) await panel.getByLabel('While drawing').selectOption(choice.live);
+  if (choice.font !== undefined) await panel.getByLabel('Font').selectOption(choice.font);
   await panel.getByRole('button', { name: 'Save' }).click();
   await expect(panel).toBeHidden();
 }

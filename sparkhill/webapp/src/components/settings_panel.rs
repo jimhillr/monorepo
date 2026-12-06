@@ -1,6 +1,6 @@
 use crate::SettingsSaved;
 use crate::components::focus_trap;
-use crate::modes::{self, CheckMode, LIVE_FEEDBACK, TRACING_CHECK};
+use crate::modes::{self, CheckMode, LETTERS_FONT, LIVE_FEEDBACK, ModeDeclaration, TRACING_CHECK};
 use crate::place;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
@@ -26,6 +26,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut was = use_signal(Technique::default);
     let mut check_mode = use_signal(CheckMode::default);
     let mut live_choice = use_signal(|| LIVE_FEEDBACK.default.to_string());
+    let mut font_choice = use_signal(|| LETTERS_FONT.default.to_string());
     let mut show_modes = use_signal(|| false);
     let mut saved = use_context::<SettingsSaved>().0;
 
@@ -51,13 +52,20 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 .await
                 .unwrap_or_default();
             let live = if modes::live_on(&live) { "on" } else { "off" };
+            let font = eval(&modes::load_choice_js(&LETTERS_FONT, &learner))
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            let font = modes::chosen(&LETTERS_FONT, &font);
             let mode = CheckMode::parse(&mode);
             check_mode.set(mode);
             live_choice.set(live.to_string());
+            font_choice.set(font.to_string());
             show_modes.set(
                 modes::picker_asked(&query)
                     || mode != CheckMode::default()
-                    || live != LIVE_FEEDBACK.default,
+                    || live != LIVE_FEEDBACK.default
+                    || font != LETTERS_FONT.default,
             );
         }
     });
@@ -77,6 +85,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 &LIVE_FEEDBACK,
                 &learner,
                 &live_choice(),
+            ));
+            eval(&modes::save_choice_js(
+                &LETTERS_FONT,
+                &learner,
+                &font_choice(),
             ));
         }
         // A new technique applies now, in place of the learner's round.
@@ -176,23 +189,8 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                         }
                         span { style: HINT_STYLE, "{TRACING_CHECK.description} {check_mode().description()}. For domain experts; kept on this device for this learner." }
                     }
-                    label {
-                        style: LABEL_STYLE,
-                        "{LIVE_FEEDBACK.name}"
-                        select {
-                            name: "{LIVE_FEEDBACK.key}",
-                            style: FIELD_STYLE,
-                            onchange: move |e| live_choice.set(e.value()),
-                            for (key, _) in LIVE_FEEDBACK.choices {
-                                option {
-                                    value: *key,
-                                    selected: live_choice() == *key,
-                                    "{key}"
-                                }
-                            }
-                        }
-                        span { style: HINT_STYLE, "{LIVE_FEEDBACK.description} {modes::choice_description(&LIVE_FEEDBACK, &live_choice())}. For domain experts; kept on this device for this learner." }
-                    }
+                    ModeSelect { mode: &LIVE_FEEDBACK, choice: live_choice }
+                    ModeSelect { mode: &LETTERS_FONT, choice: font_choice }
                 }
                 button {
                     r#type: "submit",
@@ -200,6 +198,30 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                     "Save"
                 }
             }
+        }
+    }
+}
+
+/// A picker for one of the experts' modes, by its declaration.
+#[component]
+fn ModeSelect(mode: &'static ModeDeclaration, choice: Signal<String>) -> Element {
+    rsx! {
+        label {
+            style: LABEL_STYLE,
+            "{mode.name}"
+            select {
+                name: "{mode.key}",
+                style: FIELD_STYLE,
+                onchange: move |e| choice.set(e.value()),
+                for (key, _) in mode.choices {
+                    option {
+                        value: *key,
+                        selected: choice() == *key,
+                        "{key}"
+                    }
+                }
+            }
+            span { style: HINT_STYLE, "{mode.description} {modes::choice_description(mode, &choice())}. For domain experts; kept on this device for this learner." }
         }
     }
 }

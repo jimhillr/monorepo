@@ -29,6 +29,35 @@ pub const LIVE_FEEDBACK: ModeDeclaration = ModeDeclaration {
     default: "off",
 };
 
+/// The letters font's family name, as `index.html`'s `@font-face` names it.
+pub const LETTERS_FONT_FAMILY: &str = "Blue Eel Letters";
+
+/// The font mode: whether Blue Eel's text uses the device's font or Blue
+/// Eel's own letters font, built from the letter files (`src/font.rs`).
+pub const LETTERS_FONT: ModeDeclaration = ModeDeclaration {
+    key: "font",
+    name: "Font",
+    description: "Which font all of Blue Eel's words are shown in.",
+    choices: &[
+        ("system", "The device's own font, as today"),
+        (
+            "letters",
+            "Blue Eel's own letters, the shapes the demonstration draws",
+        ),
+    ],
+    default: "system",
+};
+
+/// The choice in `mode` that `saved` names, or the default for anything
+/// else.
+pub fn chosen(mode: &ModeDeclaration, saved: &str) -> &'static str {
+    let saved = saved.trim();
+    mode.choices
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case(saved))
+        .map_or(mode.default, |(key, _)| key)
+}
+
 /// Whether `choice` (as saved for [`LIVE_FEEDBACK`]) turns live feedback on.
 pub fn live_on(choice: &str) -> bool {
     choice.trim().eq_ignore_ascii_case("on")
@@ -108,6 +137,18 @@ mod tests {
         for (key, _) in LIVE_FEEDBACK.choices {
             assert_ne!(choice_description(&LIVE_FEEDBACK, key), "");
         }
+    }
+
+    #[test]
+    fn the_font_is_the_device_s_unless_chosen() {
+        assert_eq!(chosen(&LETTERS_FONT, ""), "system");
+        assert_eq!(chosen(&LETTERS_FONT, " Letters "), "letters");
+        assert_eq!(chosen(&LETTERS_FONT, "<script>"), "system");
+        assert!(
+            save_choice_js(&LETTERS_FONT, "Ada", "letters")
+                .contains(r#"localStorage.setItem("blueeel.mode.font.Ada", "letters")"#)
+        );
+        assert!(save_choice_js(&LETTERS_FONT, "Ada", "system").contains("removeItem"));
     }
 
     #[test]

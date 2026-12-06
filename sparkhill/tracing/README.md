@@ -19,7 +19,9 @@ nothing about how a page looks.
   guide lines with each stroke's start, number and direction. To correct a
   letter, edit its file: the tests in `src/letters/tests.rs` hold the
   format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws the
-  contact sheet.
+  contact sheet. The web app builds its letters font from the same files
+  (`../webapp/src/font.rs`): after a change, rebuild it with
+  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../webapp`.
 - `src/letters/`: reads the files; `layout.rs` lays out a letter or word
   for the demonstration (15 units between letters, points evenly spaced).
 - `src/patterns.json` and `src/patterns.rs`: the live app's hand-recorded

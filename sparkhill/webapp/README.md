@@ -122,11 +122,20 @@ each stroke's `start` and `end`, and `src/patterns.rs` tests that every
 practice letter and word has a pattern. To change a letter, edit its `path`
 in the JSON. (Before that they were Hershey font approximations, PR #709.)
 
-### Letters as curves
+### Letters as curves and the letters font
 
 The letters fitted as curves, the checks and the scorecard are in their
 own crate, [`../tracing`](../tracing/README.md), with no Dioxus in them;
 the app uses it as a path dependency.
+
+`public/fonts/blue-eel-letters.ttf` is Blue Eel's own font, built from
+those letter files by `src/font.rs` (a test, so it adds nothing to the
+app's download): each stroke widened with round ends, `a` to `z`, `A` to
+`Z` and the space, about 11 KB. The `font` mode (`src/modes.rs`) switches
+all of the app's words to it for one learner; the browser fetches it only
+then. Rebuild it after a letter changes with
+`UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while it is
+out of date.
 
 ## Technology
 
