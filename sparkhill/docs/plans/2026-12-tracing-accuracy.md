@@ -375,9 +375,9 @@ the experts see the new check in both front ends.
    app when it exists. The other way was to build decision 0018's flags
    service, a sign-in for Blue Eel and its management app first (about 8
    PRs, $0, and a decision on sign-in beside SPRK-006).
-2. **Whose tracings may be saved into this public repo?** Recommended:
-   the experts' own and other adults', with no names, and no children's
-   tracings until a decision record covers consent.
+2. **Whose tracings may be saved into this public repo?** Jim,
+   2026-12-06: "Adults only, no names": the experts' own and other
+   adults', with no names, and no children's.
 3. **Who are the domain experts**, so the human task in phase 7 can name
    how tracings reach you?
 
