@@ -19,8 +19,10 @@ the rest of its roadmap are still to be written.
 ### Next
 
 - **A check that judges stroke order, direction and shape**, and forgives
-  a letter drawn off-centre, a little small or with a wobble
-  ([curves-tracing-check](../issues/curves-tracing-check.md)).
+  a letter drawn off-centre, a little small or with a wobble. Built and
+  scored: the `curves` column of the [scorecard](tracing-scorecard.md)
+  gets every settled case right; learners get it once the experts have
+  compared the two.
 - **Domain experts compare the two checks** on their own tablet and save
   labelled tracings
   ([tracing-check-mode-on-device](../issues/tracing-check-mode-on-device.md),

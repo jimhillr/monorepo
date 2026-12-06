@@ -10,11 +10,20 @@
 //! the learner what to change. Each check is its own module behind
 //! [`TracingCheck`]; today's is [`points::Points`].
 
+// The curves check is scored, not yet used by the app: the tracing-check
+// mode (phase 6 of the plan) wires it in, so until then it adds nothing to
+// the download.
+#[cfg(test)]
+mod curves;
 mod geometry;
+#[cfg(test)]
+mod paths;
 mod points;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+pub use curves::Curves;
 pub use points::Points;
 
 use crate::patterns::patterns_json;
@@ -45,9 +54,12 @@ pub struct Path {
 }
 
 /// Why a tracing missed. Strokes count from 1, in the order drawn.
-#[expect(
-    dead_code,
-    reason = "the curves check, next in the tracing accuracy plan, reports these"
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "only the curves check reports these, and the app uses it from phase 6"
+    )
 )]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {
