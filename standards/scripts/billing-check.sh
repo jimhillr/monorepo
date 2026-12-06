@@ -27,9 +27,12 @@
 # It only reads, and prints only counts, plan names and amounts: never card,
 # address or billing-portal details. A credential that isn't set yet is a
 # warning, not a failure, and the vendor shows as "not checked" in the run
-# summary. Exit 1 when anything is found, or a call fails. What no API can
-# show stays on issues/human/check-there-still-no-payment-method.md
-# ("Billing checks" in standards/docs/free-tiers.md).
+# summary. Exit 1 when anything is found, or a call fails. Automated
+# collection and pane surfacing across every vendor (including explicit
+# no-api / unverified state) is tracked in
+# cost/issues/vendor-billing-automation-in-pane.md (fallback runbook:
+# standards/docs/runbooks/payment-method-check.md; "Billing checks" in
+# standards/docs/free-tiers.md).
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
