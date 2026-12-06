@@ -3,6 +3,9 @@
  * ../../design/theme.toml, extending stadium). */
 * { box-sizing: border-box; }
 body { margin: 0; }
+/* The page column: one 820px column on phones and tablets, wider on a
+ * desktop (see "Wide screens" at the end). Masthead and main share it. */
+:root { --page-width: 820px; }
 
 /* Sticky broadcast masthead (.ds-masthead gives the frosted bar). */
 .masthead-inner {
@@ -12,7 +15,7 @@ body { margin: 0; }
   gap: var(--ds-space-2) var(--ds-space-3);
   justify-content: space-between;
   margin: 0 auto;
-  max-width: 820px;
+  max-width: var(--page-width);
   padding: var(--ds-space-3) var(--ds-space-4);
 }
 .brand {
@@ -112,7 +115,7 @@ body { margin: 0; }
 
 main {
   margin: 0 auto;
-  max-width: 820px;
+  max-width: var(--page-width);
   padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-8);
 }
 .tagline {
@@ -131,8 +134,11 @@ main {
   border: var(--ds-border-width) solid color-mix(in srgb, var(--ds-color-on-hero) 14%, transparent);
   margin-bottom: var(--ds-space-5);
   overflow: hidden;
-  padding: 0;
 }
+/* .ds-hero pads itself; the banner runs edge to edge, so the scoreboard
+ * pads its body instead. Two classes, so the order the theme and this file
+ * load in doesn't decide it. */
+.ds-hero.bears { padding: 0; }
 .banner {
   background: var(--ds-color-accent);
   color: var(--ds-color-on-accent);
@@ -583,6 +589,7 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 @media (min-width: 760px) {
   .watch-columns { grid-template-columns: 3fr 2fr; }
+  .watch-schedule { grid-row: 1 / span 2; }
 }
 /* The design system caps paragraphs and list items at 65ch for reading;
  * game cards and schedule rows are layout, so they span the guide's width
@@ -608,4 +615,68 @@ li.game, .watch-games li { max-width: none; }
 @media (max-width: 560px) {
   .sponsor-link { justify-content: center; min-width: max(var(--ds-target-min), 40px); padding: 0; }
   .sponsor-text, .market-picker-label { display: none; }
+}
+
+/* Wide screens (Jim, 2026-12-06: "use more of the total real estate").
+ * Phones and tablets keep one column in reading order. From 1024px the
+ * scoreboard, the schedule link and the goal toggle sit in a side column
+ * beside the ranked games; from 1440px the games take two columns. The DOM
+ * order is the same at every width, so keyboard and screen reader order
+ * don't change, and the columns are set by width alone, never by the data
+ * loaded, so nothing shifts once the guide arrives (WEB-3xx). */
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide-side > :last-child { margin-bottom: 0; }
+.watch-columns > * { min-width: 0; }
+@media (min-width: 1024px) {
+  :root { --page-width: 1280px; }
+  .masthead-inner, main { padding-left: var(--ds-space-6); padding-right: var(--ds-space-6); }
+  /* The masthead keeps its controls on one line beside the brand. */
+  .masthead-inner, .masthead-controls { flex-wrap: nowrap; }
+  .guide {
+    align-items: start;
+    column-gap: var(--ds-space-6);
+    grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+  }
+  .guide-side { grid-column: 1; grid-row: 1 / span 2; }
+  .guide > .games { grid-column: 2; grid-row: 1; }
+  .guide > footer { grid-column: 2; grid-row: 2; }
+  /* In the side column the scoreboard is narrower: two stats a row and a
+   * smaller team name keep it, and the goal toggle under it, in view. */
+  .guide-side .odds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-side .hero-body { padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5); }
+  .guide-side .bears h2 { font-size: var(--ds-text-3xl); }
+  .guide-side .bears { margin-bottom: var(--ds-space-4); }
+  /* The goal toggle fills the side column on one line. */
+  .guide-side .toggle { display: flex; flex-wrap: nowrap; width: 100%; }
+  .guide-side .toggle > * {
+    flex: 1 1 auto;
+    font-size: var(--ds-text-sm);
+    padding-left: var(--ds-space-2);
+    padding-right: var(--ds-space-2);
+    white-space: nowrap;
+  }
+}
+/* The side column stays in view while the games scroll, when the window is
+ * tall enough to show all of it under the sticky masthead. */
+@media (min-width: 1024px) and (min-height: 860px) {
+  .guide-side { position: sticky; top: calc(var(--ds-space-8) + var(--ds-space-6) + var(--ds-space-2)); }
+}
+@media (min-width: 1280px) {
+  /* Wide enough for the schedule's three parts side by side. */
+  .watch-columns:has(.watch-steps) { grid-template-columns: 2fr 1fr 1fr; }
+  .watch-columns:has(.watch-steps) .watch-schedule { grid-row: auto; }
+}
+@media (min-width: 1440px) {
+  :root { --page-width: 1480px; }
+  .games ol {
+    align-items: start;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* A card is too narrow there for the pick beside the matchup, so it sits
+   * under it, lined up on the left as on a phone. */
+  .games ol .pick { align-items: flex-start; text-align: left; }
 }
