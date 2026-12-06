@@ -1,6 +1,6 @@
-# sparkhill/webapp_cloudflare
+# sparkhill/blue_eel_cloudflare
 
-Deploys the Blue Eel web app (`../webapp`) to Cloudflare Pages at
+Deploys the Blue Eel web app (`../blue_eel`) to Cloudflare Pages at
 <https://jimhillr-sparkhill-webapp.pages.dev> (Pages project
 `jimhillr-sparkhill-webapp`). It holds no application code, only the wrangler
 and mise config. The app is static files (its letter patterns are bundled),
@@ -8,13 +8,13 @@ so it needs no Functions, Worker or outside host
 ([decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)).
 
 - `mise run release` runs the web app's own `release` task, `dx bundle`,
-  which writes the site to `../webapp/dist/public`.
+  which writes the site to `../blue_eel/dist/public`.
 - `mise run deploy` runs `release`, creates the Pages project within the free
   tier budget (`standards/scripts/free-tiers.sh pages-project`) and uploads
   the site with `wrangler pages deploy`. It needs `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID`, the repo's existing Cloudflare secrets.
 - After each deploy, the deploy job runs the web app's `@smoke` Playwright
-  tests against the live site (`SMOKE_DIR = "../webapp"` in `mise.toml`,
+  tests against the live site (`SMOKE_DIR = "../blue_eel"` in `mise.toml`,
   `standards/scripts/evals.sh smoke`), and the `cd` evals in `../evals.toml` read
   their report.
 - `mise run ci` checks this config (`tests/config.rs`): the Pages name, the
@@ -29,8 +29,8 @@ each of the app's routes loads directly with 200, and to `404.html`, so
 any other address answers a real 404 (web standard WEB-106) and the app
 shows its wrong-page screen. Without a `404.html` Pages would serve
 `index.html` with 200 for every path. `tests/config.rs` checks the copies
-match the routes in `../webapp/src/main.rs`; add a new route to both.
+match the routes in `../blue_eel/src/main.rs`; add a new route to both.
 
 CI deploys on every push to `main` that touches this project or the web app
-(`# affected-by: ../webapp` in `mise.toml`), and Nightly CD rebuilds it every
+(`# affected-by: ../blue_eel` in `mise.toml`), and Nightly CD rebuilds it every
 night, like the other `cloudflare` projects.

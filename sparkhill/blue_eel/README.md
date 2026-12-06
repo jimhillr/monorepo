@@ -1,4 +1,4 @@
-# sparkhill_webapp
+# blue_eel
 
 A Dioxus web app replicating the functionality of the [blue.eel.education](https://blue.eel.education) interactive letter and word tracing practice application.
 
@@ -26,7 +26,7 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
   the live app's "Sorry, you appear to have turned to the wrong page...
   (404)" with a sad face and Go back, which goes home
   (`src/pages/not_found.rs`), instead of a blank page. The deployed site
-  answers such an address with a real 404 (`../webapp_cloudflare`'s
+  answers such an address with a real 404 (`../blue_eel_cloudflare`'s
   release adds a `404.html`)
 - **Each learner's progress**: the learner's name is typed as Student in the
   settings panel ("Standard" when blank, as in the live app), and `src/progress.rs` saves
@@ -203,7 +203,7 @@ mise run ci
 ## Deploying
 
 `mise run release` bundles the app into `dist/public`, and
-`../webapp_cloudflare` uploads that to Cloudflare Pages at
+`../blue_eel_cloudflare` uploads that to Cloudflare Pages at
 <https://jimhillr-sparkhill-webapp.pages.dev> on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
 title, description, theme colour and no-zoom viewport, and link the web app

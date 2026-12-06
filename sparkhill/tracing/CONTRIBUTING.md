@@ -29,5 +29,5 @@ To run all CI checks (formatting, linting, build, and tests):
 mise run ci
 ```
 
-`sparkhill/webapp` uses this crate as a path dependency, so a change here
+`sparkhill/blue_eel` uses this crate as a path dependency, so a change here
 also runs the web app's checks.

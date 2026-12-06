@@ -82,7 +82,7 @@ mise's version service. Follow these steps there; each one is safe to repeat.
      (sigstore's TUF host is blocked). Download the prebuilt binary instead,
      then tell mise not to install either tool. Use the release that matches
      the project's `"cargo:dioxus-cli"` in its `mise.toml` (0.6.3, the latest
-     0.6.x, for `sparkhill/webapp`): another minor version
+     0.6.x, for `sparkhill/blue_eel`): another minor version
      builds the app differently and fails its tests. dx 0.7 serves `public/`
      at the site root, for example, so a 0.6 app's
      `/assets/manifest.webmanifest` answers with `index.html`. 0.6 releases
@@ -108,7 +108,7 @@ mise's version service. Follow these steps there; each one is safe to repeat.
      `playwright.config.ts` launches `PLAYWRIGHT_CHROMIUM_PATH` when it is
      set, and then runs only its Chromium projects (no Firefox or WebKit).
      An app opts in by reading `PLAYWRIGHT_CHROMIUM_PATH` in that config
-     (pane, cahokia, cookbook, bear_down and sparkhill/webapp do); other
+     (pane, cahokia, cookbook, bear_down and sparkhill/blue_eel do); other
      apps still skip.
      The task also skips tests tagged `@network`, which need a service the
      sandbox can't reach (cahokia's Auth0 sign-in); tag any such test that

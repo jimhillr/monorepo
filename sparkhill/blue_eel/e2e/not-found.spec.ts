@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
  * shows the live app's wrong-page screen instead of a blank page, and
  * "Go back" goes home (src/pages/not_found.rs). On a release build the
  * site answers it with a real 404 (WEB-106, the 404.html that
- * ../webapp_cloudflare's release adds); `dx serve` answers every path
+ * ../blue_eel_cloudflare's release adds); `dx serve` answers every path
  * with 200, so only a run against a deployed site checks the status.
  */
 test('an unknown address shows the wrong-page screen @smoke', async ({ page }) => {

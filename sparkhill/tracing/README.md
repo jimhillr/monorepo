@@ -1,7 +1,7 @@
 # sparkhill_tracing
 
 Blue Eel's letters and tracing checks, with no user interface in them, so
-the web app ([`../webapp`](../webapp/README.md)) and the Bevy experiment
+the web app ([`../blue_eel`](../blue_eel/README.md)) and the Bevy experiment
 ([issue](../issues/bevy-practice-screen-experiment.md)) judge a tracing
 the same way. It is phase 10, step 1, of the
 [tracing accuracy plan](../docs/plans/2026-12-tracing-accuracy.md).
@@ -20,8 +20,8 @@ nothing about how a page looks.
   letter, edit its file: the tests in `src/letters/tests.rs` hold the
   format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws the
   contact sheet. The web app builds its letters font from the same files
-  (`../webapp/src/font.rs`): after a change, rebuild it with
-  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../webapp`.
+  (`../blue_eel/src/font.rs`): after a change, rebuild it with
+  `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../blue_eel`.
 - `src/letters/`: reads the files; `layout.rs` lays out a letter or word
   for the demonstration (15 units between letters, points evenly spaced).
 - `src/patterns.json` and `src/patterns.rs`: the live app's hand-recorded

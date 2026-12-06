@@ -23,7 +23,7 @@
     "quadrant": "Languages & Frameworks",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "The framework for web, desktop and mobile apps. New work uses 0.7; blueeel and sparkhill/webapp are still on 0.6, and cahokia's version is pinned on purpose (AGENTS.md).",
+    "description": "The framework for web, desktop and mobile apps. New work uses 0.7; blueeel and sparkhill/blue_eel are still on 0.6, and cahokia's version is pinned on purpose (AGENTS.md).",
     "exemplars": [
       "cookbook/web",
       "cahokia",

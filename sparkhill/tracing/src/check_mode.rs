@@ -1,6 +1,6 @@
 //! The `tracing-check` mode as decision 0018 declares it (key, name,
 //! choices, default) and the choice itself, [`CheckMode`]. Where a choice
-//! is kept is up to the app (`../webapp/src/modes.rs` keeps it on the
+//! is kept is up to the app (`../blue_eel/src/modes.rs` keeps it on the
 //! device).
 
 /// A mode as decision 0018 declares one: a key, a plain name and

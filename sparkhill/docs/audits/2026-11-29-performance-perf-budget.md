@@ -11,7 +11,7 @@ The numbers below are the baseline the next run compares against.
 
 ## Scope
 
-Blue Eel, `sparkhill/webapp` as deployed by `sparkhill/webapp_cloudflare`
+Blue Eel, `sparkhill/blue_eel` as deployed by `sparkhill/blue_eel_cloudflare`
 to `jimhillr-sparkhill-webapp.pages.dev`. No product runs a Worker of its
 own (every product is a static Pages site), so the actor took the
 top-priority product site; PERF-1xx, PERF-2xx CPU metrics and PERF-701 and
@@ -77,7 +77,7 @@ rules (`performance/docs/rules.md`, on branch
    `blue-eel-words-fit-the-canvas.md` (done)
 3. **No size profile** (done 2026-12-06). No `[profile.release]`, so
    PERF-703 and WEB-307 were unmet; adding it cuts the wasm 30% raw and
-   18% brotli and brings LCP to 2.40-2.56 s. Added in `webapp/Cargo.toml`:
+   18% brotli and brings LCP to 2.40-2.56 s. Added in `blue_eel/Cargo.toml`:
    on 2026-12-06's `main` the wasm went from 1,225,073 to 851,045 bytes
    (31% smaller) and 279,860 to 227,650 with brotli (19%), and the tap on
    ✓ to "Great job!" stayed at about 90-130 ms with 4x CPU slowdown.

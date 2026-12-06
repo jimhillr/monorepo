@@ -2,9 +2,9 @@
 
 ## Blue Eel parity
 
-Jim (2026-11-27): Blue Eel, the web app in `../webapp`, is top priority:
+Jim (2026-11-27): Blue Eel, the web app in `../blue_eel`, is top priority:
 deploy it and bring it to parity with the live app at
-<https://blue.eel.education>. It deploys from `../webapp_cloudflare` to
+<https://blue.eel.education>. It deploys from `../blue_eel_cloudflare` to
 <https://jimhillr-sparkhill-webapp.pages.dev>. The first gaps were found from the
 live app's page head and its public `eel3-data` S3 bucket, before cloud
 sandboxes could load blue.eel.education. Those four (install icons, each

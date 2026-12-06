@@ -36,7 +36,7 @@ repo.
    should be.** `blueeel` has no `docs/requirements.md` and no
    `evals.toml`; its badge reads "0%, no requirements". It is a product in
    decision 0019 and `chores/src/tiers.rs`, yet Blue Eel the product is
-   `sparkhill/webapp`, which even stores its settings under `blueeel.*`
+   `sparkhill/blue_eel`, which even stores its settings under `blueeel.*`
    localStorage keys. The stub has no deploy, no users and no feature
    beyond one welcome page, and the root issue that would deploy it
    (`issues/pages-deploys-smoke-playwright-tests-blueeel.md`) would

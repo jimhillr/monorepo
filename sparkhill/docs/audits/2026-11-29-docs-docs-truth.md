@@ -17,13 +17,13 @@ Every Markdown and config file in `sparkhill/` at `main` `b80444a`: the
 folder's README, CONTRIBUTING, requirements, decision 0001 and its index,
 the three user guide pages, the four issue files and the epic notes, and
 the README, CONTRIBUTING, `mise.toml`, `wrangler.toml`, `_headers` and
-`Cargo.toml` of `website`, `cloudflare`, `webapp` and `webapp_cloudflare`,
+`Cargo.toml` of `website`, `cloudflare`, `blue_eel` and `blue_eel_cloudflare`,
 with `evals.toml`, `docs/cost.toml` and `docs/threat.toml`. Each claim was
 checked against the code: the letter and capital groups, `RETRY_LIMIT`
-and `STABILIZE_COUNT` (`webapp/src/state.rs`), every string the user
+and `STABILIZE_COUNT` (`blue_eel/src/state.rs`), every string the user
 guide quotes (`practice.rs`, `main.rs`, `not_found.rs`,
 `congratulations.rs`), the menu's version and "© 2020", the Pattern dot
-colours (`canvas_js.rs`), every `@smoke` tag in `webapp/e2e/`, the shared
+colours (`canvas_js.rs`), every `@smoke` tag in `blue_eel/e2e/`, the shared
 tasks in `standards/tasks/dioxus-web.toml` and `docs.toml`, the website's
 template, head and e2e tests, the config tests, and the root files that
 name sparkhill (AGENTS.md pins, the tech radar, infra's web app list,
@@ -62,7 +62,7 @@ and `wrangler.toml`; the AGENTS.md pin on `sycamore` 0.8 holds
    [website-requirements-and-evals.md](../../issues/website-requirements-and-evals.md)
 4. **Decision 0001 says the webapp isn't deployed.** It has deployed to
    its own Pages project since 2026-11-27; the issue 0001 points to is
-   about the `blueeel` stub; and `webapp_cloudflare/README.md` cites 0001,
+   about the `blueeel` stub; and `blue_eel_cloudflare/README.md` cites 0001,
    which decides only the website, for the webapp.
    [decision-0001-webapp-status.md](../../issues/decision-0001-webapp-status.md)
 5. **No README says why its project is named that**, as documentation.md
@@ -103,7 +103,7 @@ named the new address as "sparkhill" instead of `sparkhill.jimhillr.com`.
 - Decision 0031's plan asks each moved project to list the zone in
   `docs/isolation.md`; sparkhill has none yet, and promotion gate G9 asks
   for one.
-- `webapp/README.md` doesn't mention `REINTRODUCE_COUNT` (8), how long a
+- `blue_eel/README.md` doesn't mention `REINTRODUCE_COUNT` (8), how long a
   missed letter waits before it comes back.
 - Root `issues/pages-deploys-smoke-playwright-tests-blueeel.md` asks for a
   deploy of the `blueeel` stub, which shows nothing users can use; worth
@@ -114,7 +114,7 @@ named the new address as "sparkhill" instead of `sparkhill.jimhillr.com`.
 - The menu ignores Escape, though SPRK-010 says Escape closes it:
   `blue-eel-keyboard-menus.md`, in the blueeel actor's live-ux patch
   waiting in today's harvest.
-- `webapp_cloudflare/README.md` and `wrangler.toml` say the bundle has
+- `blue_eel_cloudflare/README.md` and `wrangler.toml` say the bundle has
   no `404.html`; GitLab MR !40 adds one and should update both.
 - Moving both sites to `jimhillr.com`:
   [jimhillr-com-phase-4-move-to-subdomain.md](../../issues/jimhillr-com-phase-4-move-to-subdomain.md).
