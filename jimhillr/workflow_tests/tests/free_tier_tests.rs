@@ -728,7 +728,7 @@ fn test_usage_runs_daily_and_the_security_scans_weekly() {
         .keys()
         .filter_map(|k| k.as_str())
         .collect();
-    assert_eq!(jobs, ["usage", "billing"]);
+    assert_eq!(jobs, ["usage", "billing", "ci-minutes"]);
     let security = read("all-security-scans.yml");
     assert_eq!(security["on"]["schedule"][0]["cron"], "0 15 * * 1");
     for job in ["secrets-history", "repo-security", "threat-live"] {
@@ -916,4 +916,22 @@ fn test_pages_deploy_goes_through_the_guard() {
         !tasks.contains("pages project create"),
         "only free-tiers.sh may create Pages projects"
     );
+}
+
+#[test]
+fn test_ci_minutes_reads_only_and_compiles_nothing() {
+    // The daily CI minutes check (`chores forge minutes`,
+    // forge/docs/research/2026-12-ci-minutes.md) uses the prebuilt chores
+    // release, so it builds no Rust, and its token can only read.
+    let path = get_workflow_path("all-free-tier-usage.yml");
+    let content = fs::read_to_string(&path).expect("read all-free-tier-usage.yml");
+    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
+    let job = &yaml["jobs"]["ci-minutes"];
+    assert_eq!(job["permissions"]["contents"].as_str(), Some("read"));
+    assert_eq!(job["permissions"]["actions"].as_str(), Some("read"));
+    let steps = serde_yaml::to_string(&job["steps"]).unwrap_or_default();
+    assert!(steps.contains("gh release download"));
+    assert!(steps.contains("forge minutes"));
+    assert!(steps.contains("--check"));
+    assert!(!steps.contains("cargo "), "no cargo build in the daily job");
 }
