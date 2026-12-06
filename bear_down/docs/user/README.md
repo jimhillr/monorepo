@@ -184,25 +184,31 @@ buttons and no celebration banner.
 
 ## How to find the cheapest way to watch
 
-Under the rooting list, **Watch every game** works out the cheapest way to
-watch your team's remaining regular-season games at home, without an
-antenna.
+Bear Down works out the cheapest way to watch your team's remaining
+regular-season games at home, without an antenna.
 
-1. Pick **In market** if your local CBS and FOX stations are your team's
-   (the description beside it says which area that is), or **Out of
-   market** if you live anywhere else in the US. That is all it asks: never
-   your address or location, and the answer stays in your browser.
-2. Read the total, then **Subscribe and cancel**: the day to sign up for
-   each service and the last day to cancel before it renews. A monthly plan
-   runs 30 days from the day you subscribe; NFL Sunday Ticket is paid once
-   for the rest of the season.
-3. **Game by game** shows each game's channel or stream and which of your
-   subscriptions shows it. Week 18's channels are set only after week 17,
-   so its game is counted once they are.
+1. At the top of the page, beside your team, pick **In market** if your
+   local CBS and FOX stations are your team's, or **Out of market** if you
+   live anywhere else in the US. Tap **?** beside it for help, with your
+   team's home TV area described. That is all it asks: never your address
+   or location. Your browser remembers the answer, like the star.
+2. In the rooting list, your team's game says which channel shows it and
+   which service you'd watch it on. Tap **Full schedule and streaming
+   guide** there, or the line above the list with the total, to open the
+   full schedule.
+3. The full schedule shows the total, then **Game by game** (each game's
+   channel or stream and which of your subscriptions shows it) and
+   **Subscribe and cancel** (the day to sign up for each service and the
+   last day to cancel before it renews). A monthly plan runs 30 days from
+   the day you subscribe; NFL Sunday Ticket is paid once for the rest of
+   the season. Week 18's channels are set only after week 17, so its game
+   is counted once they are.
 4. **Prices** lists each price with the date we last checked it and a link
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear
    Down earns nothing from these services.
+5. **Back to the rooting guide** returns to this week's games. The full
+   schedule has its own link (`?view=schedule`), so you can share it.
 
 ## How to change the colours
 

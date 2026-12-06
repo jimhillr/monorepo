@@ -8,6 +8,7 @@ mod cries;
 mod data;
 mod feedback;
 mod kickoff;
+mod schedule;
 mod teams;
 mod watch;
 
@@ -93,6 +94,10 @@ fn App() -> Element {
     // (`bear_down page`, WEB-201): the app shows the live one instead.
     use_effect(remove_prerender);
     let team = use_signal(initial_team);
+    let prefs = schedule::Prefs {
+        in_market: use_signal(watch::saved_in_market),
+        schedule: use_signal(schedule::initial_schedule),
+    };
     // The picked team's colours (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
@@ -125,6 +130,11 @@ fn App() -> Element {
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
     let fans = teams::nickname(&team()).to_string();
+    let market = rooting
+        .read()
+        .as_ref()
+        .and_then(|r| r.as_ref().ok())
+        .and_then(|r| r.watch.as_ref().map(|w| w.market.clone()));
     let cry = cries::words(&team());
     // A long cry gets a smaller size on a phone (style.css).
     let wordmark = if cry.chars().count() > 16 {
@@ -138,13 +148,18 @@ fn App() -> Element {
             Some(Err(e)) => rsx! {
                 p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
             },
-            Some(Ok(r)) => rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false } },
+            Some(Ok(r)) if (prefs.schedule)() => rsx! {
+                schedule::ScheduleView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
+            },
+            Some(Ok(r)) => {
+                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs } }
+            }
         },
         Some(week) => {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { rooting: r.clone(), archived: true } }
+                    rsx! { Guide { rooting: r.clone(), archived: true, prefs } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -190,14 +205,28 @@ fn App() -> Element {
                 }
                 div { class: "masthead-controls",
                     TeamPicker { team, showing }
+                    schedule::MarketPicker { prefs, market, team: team() }
                     SchemeToggle {}
+                    if let Some(url) = SPONSOR_URL {
+                        a {
+                            class: "sponsor-link",
+                            href: "{url}",
+                            rel: "noopener",
+                            title: "Bear Down is free. Sponsoring pays only for the app.",
+                            aria_label: "Sponsor Bear Down",
+                            span { aria_hidden: "true", "\u{2665}" }
+                            span { class: "sponsor-text", aria_hidden: "true", " Sponsor" }
+                        }
+                    }
                 }
             }
         }
         main {
             // Shows nothing until the build ships the ledger's runway (revenue phase 2).
             FundingBanner { support: support(), runway: Runway::Unknown }
-            p { class: "tagline", "Which NFL games to root for this week, for {fans} fans." }
+            if !(prefs.schedule)() {
+                p { class: "tagline", "Which NFL games to root for this week, for {fans} fans." }
+            }
             {body}
             if !weeks.is_empty() {
                 WeekPicker { weeks, showing }
@@ -478,7 +507,7 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 /// whose guide showed, so each team's results stay apart (decision 0011). The
 /// NFC North goal is only for an NFC North team.
 #[component]
-fn Guide(rooting: Rooting, archived: bool) -> Element {
+fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
     let mut goal = use_signal(Goal::default);
     let nfc_north = rooting.nfc_north_team();
     let goal_now = match goal() {
@@ -508,6 +537,14 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
     let record = rooting.focus.record.display();
     let name = teams::name(&rooting.team).to_string();
     let games = rooting.ranked(goal_now);
+    let inside = (prefs.in_market)();
+    let live_watch = rooting.watch.as_ref().filter(|_| !archived);
+    let teaser = live_watch.map(|watch| {
+        format!(
+            "Full schedule and streaming guide: {}",
+            watch::teaser(watch, inside)
+        )
+    });
     let max_swing = games
         .iter()
         .map(|g| goal_now.swing(g).swing.abs())
@@ -542,6 +579,10 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
                     }
                 }
             }
+        }
+
+        if let Some(text) = teaser {
+            schedule::ScheduleLink { prefs, text }
         }
 
         section { class: "games",
@@ -601,15 +642,14 @@ fn Guide(rooting: Rooting, archived: bool) -> Element {
                             arm,
                             team: rooting.team.clone(),
                             live: !archived,
+                            watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
+                            prefs,
                         }
                     }
                 }
             }
         }
 
-        if let Some(plan) = rooting.watch.clone().filter(|_| !archived) {
-            watch::WatchSection { watch: plan, team: rooting.team.clone() }
-        }
 
         footer {
             if voting_allowed() && week_now.is_some() {
@@ -656,6 +696,10 @@ fn GameRow(
     /// This week's guide, not a past week's: says whether a game has
     /// kicked off.
     live: bool,
+    /// For the team's own game: its channel and the service that shows it,
+    /// for the fan's market (BEAR-013).
+    watch_on: Option<String>,
+    prefs: schedule::Prefs,
 ) -> Element {
     let s = goal.swing(&game);
     let when = kickoff::label(&game.gameday, game.gametime.as_deref());
@@ -733,6 +777,12 @@ fn GameRow(
                         }
                     }
                     span { class: "ds-num meta", "{when} · {chance}" }
+                    if let Some(line) = watch_on {
+                        span { class: "watch-on",
+                            "Watch: {line} · "
+                            schedule::ScheduleLink { prefs, text: "Full schedule and streaming guide".to_string() }
+                        }
+                    }
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {
