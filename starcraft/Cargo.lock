@@ -3836,9 +3836,9 @@ dependencies = [
 
 [[package]]
 name = "tiled"
-version = "0.16.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "267cbf8cb938ae27267fccf769e891e646318e8279e5a15bb75fc6b0e4f1d834"
+checksum = "a1a08504721e28724c0bd304c000f41a9bd2c778b28ef79c658630f94596b75c"
 dependencies = [
  "base64 0.22.1",
  "flate2",
