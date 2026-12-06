@@ -8,8 +8,8 @@ section 5 says why ([plan](../../docs/plans/2026-12-tracing-accuracy.md)).
 ## Whose tracings may be added
 
 Only adults' tracings, with no names: the experts' own and other adults'
-who agreed to it. No child's tracing is added until Jim has answered the
-plan's question 2 and a sparkhill decision record covers consent. The app
+who agreed to it (Jim, 2026-12-06: "Adults only, no names", the plan's
+question 2). No child's tracing is added. The app
 never uploads a tracing; this folder only grows when someone hands files
 over on purpose.
 
