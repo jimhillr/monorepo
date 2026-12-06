@@ -198,7 +198,12 @@ cf_policies() {
   local acct="com.cloudflare.api.account.$CLOUDFLARE_ACCOUNT_ID" ids="[]" name id
   [ -n "$cf_groups" ] || cf_groups=$(cf GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/permission_groups?per_page=1000")
   for name in "$@"; do
-    id=$(jq -r --arg n "$name" '[.result[] | select(.name == $n)][0].id // empty' <<<"$cf_groups")
+    # Filter to account scope: Cloudflare returns duplicate names for zone and
+    # account scopes (e.g. "Access: Apps and Policies Read/Write"), and attaching
+    # a zone-scoped group to an account policy causes 403 auth.forbidden (1010).
+    id=$(jq -r --arg n "$name" \
+      '[.result[] | select(.name == $n and ((.scopes // []) | (length == 0) or (index("com.cloudflare.api.account") != null)))][0].id // empty' \
+      <<<"$cf_groups")
     if [ -z "$id" ]; then
       local word=${name%% *}
       die "no Cloudflare permission group '$name'; groups like it: $(jq -r --arg w "$word" '[.result[].name | select(test($w; "i"))] | join(", ")' <<<"$cf_groups")"
