@@ -1,7 +1,11 @@
 {
   "provider": "cloudflare/cloudflare",
   "version": "5.29.0",
-  "include": ["web_analytics_site"],
+  "include": [
+    "web_analytics_site",
+    "zero_trust_access_application",
+    "zero_trust_access_policy"
+  ],
   "dest": "src/tfschema/cloudflare",
   "binary": "tofu"
 }

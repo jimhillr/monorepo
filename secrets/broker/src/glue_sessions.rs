@@ -12,6 +12,7 @@ use worker::{
 };
 
 use crate::access::{self, AccessPolicy};
+use crate::log_format;
 use crate::sessions::{
     self, PENDING_TTL_SECS, PollOutcome, RefreshError, SessionStore, StartInput, TokenPair,
 };
@@ -391,7 +392,7 @@ pub async fn handle_approve_post(mut req: Request, env: &Env, now: u64) -> Resul
         );
     }
     let id = res["session_id"].as_str().unwrap_or_default();
-    console_log!("session {id} approved by {approver}");
+    console_log!("{}", log_format::session_approved(id));
     let msg = format!("Approved session {id}. You can return to your terminal.");
     html_response(
         200,
@@ -434,7 +435,7 @@ pub async fn handle_revoke_post(mut req: Request, env: &Env, now: u64) -> Result
     .await?;
     let ok = res["revoked"].as_bool() == Some(true);
     let msg = if ok {
-        console_log!("session {id} revoked by {approver}");
+        console_log!("{}", log_format::session_revoked(&id));
         format!("Revoked session {id}.")
     } else {
         format!("Session {id} not found.")

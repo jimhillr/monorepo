@@ -42,6 +42,8 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_role_permission",
     "auth0_trigger_action",
     "cloudflare_web_analytics_site",
+    "cloudflare_zero_trust_access_application",
+    "cloudflare_zero_trust_access_policy",
     "github_repository",
     "github_repository_dependabot_security_updates",
     "github_repository_ruleset",
@@ -849,6 +851,27 @@ mod tests {
                 "auth0_role_permission.cookbook_manager_manage",
                 "auth0_action.require_mfa_for_managers",
                 "auth0_trigger_action.post_login_require_mfa_for_managers",
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn pane_access_app_and_policies_pass_guards_and_need_second_approval() -> anyhow::Result<()> {
+        let plan = plan("credential-cloudflare-access.json")?;
+        let findings = check(&plan, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let addresses: Vec<String> = credential_changes(&plan)
+            .into_iter()
+            .map(|c| c.address)
+            .collect();
+        assert_eq!(
+            addresses,
+            [
+                "cloudflare_zero_trust_access_policy.pane_allow",
+                "cloudflare_zero_trust_access_policy.pane_bypass",
+                "cloudflare_zero_trust_access_application.pane",
+                "cloudflare_zero_trust_access_application.pane_bypass",
             ]
         );
         Ok(())

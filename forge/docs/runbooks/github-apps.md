@@ -71,7 +71,7 @@ Once `jimhillr-forge-reviewer` is deployed (verify `https://jimhillr-forge-revie
    - `GITHUB_WEBHOOK_SECRET`: the webhook secret from step 1.
    - *(Optional)* `SWEEP_SECRET`: a separate bearer secret for `POST /v1/sweep` fallback sweeps; when unset, `POST /v1/sweep` accepts `GITHUB_WEBHOOK_SECRET`.
 5. Delete the `.pem` file from your downloads and empty the trash.
-6. Verify a clean dry run (`DRY_RUN = "1"` is the initial default in `forge/reviewer/wrangler.toml`; Cloudflare Worker logs show `DRY_RUN would approve ...` or `skip (...)` without posting approvals). Once verified, flip `DRY_RUN` to `"0"` in a one-line PR to enable live approvals.
+6. Live approvals are active (`DRY_RUN = "0"` in [`forge/reviewer/wrangler.toml`](../../reviewer/wrangler.toml) since 2026-12-05, [#1185](https://github.com/jimhillr/monorepo/pull/1185)). When testing a rebuild or pausing approvals, temporarily set `DRY_RUN = "1"` (Cloudflare Worker logs show `DRY_RUN would approve ...` or `skip (...)` without posting approvals), verify clean webhook deliveries, then flip back to `DRY_RUN = "0"`.
 
 If you ever need to recreate App 3 from scratch, use [this link](https://github.com/settings/apps/new?name=jimhillr-reviewer-app&description=jimhillr+reviewer%3A+approves+only+what+its+written+rules+allow+%28forge+decision+0008%29&url=https%3A%2F%2Fgithub.com%2Fjimhillr%2Fmonorepo&public=false&webhook_active=true&webhook_url=https%3A%2F%2Fjimhillr-forge-reviewer.jim-hill-r.workers.dev%2Fv1%2Fwebhooks%2Fgithub&pull_requests=write&contents=read&checks=read&statuses=read&events[]=pull_request&events[]=check_suite&events[]=check_run).
 

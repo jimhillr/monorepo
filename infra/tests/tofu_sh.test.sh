@@ -34,6 +34,8 @@ case "\$1" in
     exit "\${STUB_PLAN_EXIT:-2}" ;;
   show)
     if [ "\$2" = "-json" ]; then echo '{"resource_changes":[]}'; else echo "  # auth0_client.cookbook will be updated in-place"; fi ;;
+  output)
+    echo '{"pane_access_aud":{"sensitive":false,"value":"aud-123"},"pane_access_team":{"sensitive":false,"value":"jimhillr"},"secret_thing":{"sensitive":true,"value":"nope"}}' ;;
 esac
 EOF
 cat >"$work/bin/cargo" <<EOF
@@ -53,11 +55,31 @@ case "\$1" in
     exit "\${STUB_GUARD_EXIT:-0}" ;;
 esac
 EOF
-# curl: the raw state from the Worker, as STUB_STATE (empty: no state yet).
+# curl: answers tofu_state raw reads and Cloudflare ephemeral token / Worker settings calls.
 cat >"$work/bin/curl" <<EOF
 #!/usr/bin/env bash
+method=GET url=""
+for ((i = 1; i <= \$#; i++)); do
+  case "\${!i}" in
+    -X) j=\$((i + 1)); method=\${!j} ;;
+    http*) url=\${!i} ;;
+  esac
+done
 { echo "curl \$*"; echo "  config: \$(cat)"; } >>"$work/curl.log"
-printf '%s' "\${STUB_STATE:-}"
+case "\$method \$url" in
+  "GET https://cf/accounts/acct/tokens/permission_groups"*)
+    echo '{"success":true,"result":[{"id":"e1","name":"Account Settings Write"},{"id":"aw1","name":"Access: Apps and Policies Write"},{"id":"w1","name":"Workers Scripts Write"}]}' ;;
+  "POST https://cf/accounts/acct/tokens")
+    echo '{"success":true,"result":{"id":"eph-1","value":"eph-token-val"}}' ;;
+  "DELETE https://cf/accounts/acct/tokens/eph-1")
+    echo '{"success":true,"result":{}}' ;;
+  "GET https://cf/accounts/acct/workers/scripts/jimhillr-pane/settings")
+    echo '{"success":true,"result":{"bindings":[{"type":"assets","name":"ASSETS"},{"type":"plain_text","name":"DEPLOY_PROJECT","text":"pane/cloudflare"},{"type":"secret_text","name":"EXISTING_SECRET"}]}}' ;;
+  "PATCH https://cf/accounts/acct/workers/scripts/jimhillr-pane/settings")
+    echo '{"success":true,"result":{}}' ;;
+  *)
+    printf '%s' "\${STUB_STATE:-}" ;;
+esac
 EOF
 chmod +x "$work/bin/tofu" "$work/bin/cargo" "$work/bin/curl"
 export PATH="$work/bin:$PATH"
@@ -174,6 +196,29 @@ grep -q "GITHUB_TOKEN=gh-write" "$work/tofu.log" && ok "github applies with the 
 code=0
 out=$(base_env GH_INFRA_READ_TOKEN=gh-read bash "$script" apply github apply "$work/gh" 2>&1) || code=$?
 [ "$code" != 0 ] && grep -q "only in infra-credentials" <<<"$out" && ok "github has no everyday apply" || fail "github apply role: code $code, $out"
+
+# cloudflare credentials apply mints an ephemeral token from the bootstrap
+# token, runs tofu apply, syncs ACCESS_TEAM and ACCESS_AUD to jimhillr-pane's
+# Worker settings while preserving existing bindings, and deletes the ephemeral
+# token on exit.
+base_env CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_READ_TOKEN=read-cf \
+  bash "$script" plan cloudflare read "$work/cf" >/dev/null 2>&1 || fail "cloudflare plan"
+: >"$work/tofu.log"
+: >"$work/curl.log"
+base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIALS_TOKEN=boot-cf \
+  bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || fail "cloudflare credentials apply"
+grep -q "CLOUDFLARE_API_TOKEN=eph-token-val" "$work/tofu.log" &&
+  ok "cloudflare credentials apply uses the short-lived ephemeral token" || fail "ephemeral token: $(cat "$work/tofu.log")"
+grep -q "PATCH.*workers/scripts/jimhillr-pane/settings" "$work/curl.log" &&
+  grep -q '"name":"ACCESS_TEAM","text":"jimhillr"' "$work/curl.log" &&
+  grep -q '"name":"ACCESS_AUD","text":"aud-123"' "$work/curl.log" &&
+  grep -q '"type":"assets","name":"ASSETS"' "$work/curl.log" &&
+  grep -q '"type":"inherit","name":"EXISTING_SECRET"' "$work/curl.log" &&
+  ok "cloudflare credentials apply syncs ACCESS_TEAM and ACCESS_AUD to jimhillr-pane while keeping existing bindings" || fail "worker sync: $(cat "$work/curl.log")"
+grep -q "DELETE.*tokens/eph-1" "$work/curl.log" &&
+  ok "ephemeral Cloudflare token is deleted on exit" || fail "ephemeral cleanup: $(cat "$work/curl.log")"
+! grep "^curl " "$work/curl.log" | grep -qE "boot-cf|eph-token-val" &&
+  ok "Cloudflare tokens reach curl on stdin, never in argv" || fail "token in curl argv"
 
 # Bad input.
 base_env bash "$script" plan "../etc" read "$work/x" >/dev/null 2>&1 && fail "bad stack accepted" || ok "bad stack names are refused"

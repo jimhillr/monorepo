@@ -13,6 +13,10 @@ node = "24"
 [env]
 # Production URL. CI shows it on the GitHub deployment and in the job summary.
 DEPLOY_URL = "https://jimhillr-pane.jim-hill-r.workers.dev"
+# Non-secret Cloudflare Zero Trust Access team subdomain and protected domain.
+# `mise run deploy` resolves ACCESS_AUD from Cloudflare Access when available.
+ACCESS_TEAM = "jimhillr"
+ACCESS_DOMAIN = "jimhillr-pane.jim-hill-r.workers.dev"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

@@ -66,9 +66,9 @@ declare -A WHERE=(
 # Web Analytics (the RUM API) has no permission group of its own: it takes
 # Account Settings, so the infra tokens use that (checked against the live
 # API, 2026-11-27).
-CF_DEPLOY_PERMS=("Pages Write" "Workers Scripts Write" "D1 Write" "Account Analytics Read")
-CF_READ_PERMS=("Account Settings Read")
-CF_APPLY_PERMS=("Account Settings Write")
+CF_DEPLOY_PERMS=("Pages Write" "Workers Scripts Write" "D1 Write" "Account Analytics Read" "Access: Apps and Policies Read")
+CF_READ_PERMS=("Account Settings Read" "Access: Apps and Policies Read")
+CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write")
 # The weekly billing check (standards/scripts/billing-check.sh): reads
 # payment methods and subscriptions, and can't add a card or change a plan
 # (that is Billing Edit). In `infra`, so PR branches never get it.
