@@ -20,11 +20,13 @@ so the odds include the latest scores.
 2. The top of the page shows the Bears' record, the week and season, and
    their odds of winning the Super Bowl, making the playoffs, reaching the
    divisional round, and all four NFC North teams reaching the divisional
-   round. When the Bears' most recent game was a win, a banner above
-   celebrates it with the score and a line or two about where things stand
-   now, such as their place in the NFC North, how much the win moved their
-   Super Bowl odds, a winning streak or the next playoff round. It is
-   rebuilt every night, and disappears after a loss.
+   round. A header above it, in your team's colours, follows the
+   schedule: on game day it shows the opponent, the kickoff time and your
+   team's rallying cry, then "Game on!" once it kicks off. For three days
+   after a win it celebrates it with the score and a line or two about
+   where things stand now, such as their place in the NFC North, how much
+   the win moved their Super Bowl odds, a winning streak or the next
+   playoff round. Other days it shows your team's next game.
 3. Below that is this week's list of games, the most important first.
 
 The page opens on the Bears. To follow another team, see "How to pick your
