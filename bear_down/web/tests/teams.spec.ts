@@ -194,3 +194,22 @@ test('a star makes the page open on that team, and taking it off goes back to th
   await page.goto('/?arm=a');
   await expect(heading).toContainText('Chicago Bears');
 });
+
+test.describe('Rallying cries', { tag: '@req:BEAR-012' }, () => {
+  test("the heading and tab title are the picked team's cry; the Bears keep Bear Down", async ({ page }) => {
+    await stubTelemetry(page);
+    await stubTeams(page);
+    const heading = page.getByRole('heading', { level: 1 });
+    await page.goto('/?arm=a&team=CIN');
+    await expect(heading).toHaveText('Who Dey');
+    await expect(page).toHaveTitle('Who Dey: which NFL games to root for this week');
+
+    await picker(page).selectOption({ label: 'Los Angeles Rams' });
+    await expect(heading).toHaveText('Whose House? Rams House!');
+    await expect(page).toHaveTitle('Whose House? Rams House! Which NFL games to root for this week');
+
+    await picker(page).selectOption({ label: 'Chicago Bears' });
+    await expect(heading).toHaveText('Bear Down');
+    await expect(page).toHaveTitle('Bear Down: which NFL games to root for this week');
+  });
+});

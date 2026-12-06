@@ -4,6 +4,7 @@
 //! the `cli`) and ranks the week's games by their swing on the selected goal
 //! (decisions 0002, 0007 and 0011).
 
+mod cries;
 mod data;
 mod feedback;
 mod kickoff;
@@ -91,8 +92,9 @@ fn App() -> Element {
     // (`bear_down page`, WEB-201): the app shows the live one instead.
     use_effect(remove_prerender);
     let team = use_signal(initial_team);
-    // The picked team's colours (decision 0012).
+    // The picked team's colours (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
+    use_effect(move || set_title(&cries::title(&team())));
     let rooting = use_resource(move || load(team()));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
@@ -122,6 +124,13 @@ fn App() -> Element {
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
     let fans = teams::nickname(&team()).to_string();
+    let cry = cries::words(&team());
+    // A long cry gets a smaller size on a phone (style.css).
+    let wordmark = if cry.chars().count() > 16 {
+        "ds-display brand-wordmark brand-wordmark-long"
+    } else {
+        "ds-display brand-wordmark"
+    };
     let body = match showing() {
         None => match &*rooting.read() {
             None => rsx! { p { class: "status", "Loading this week's games…" } },
@@ -176,7 +185,7 @@ fn App() -> Element {
                             path { d: "M9.5 14.5l5-5M10.2 11.2l2.6 2.6" }
                         }
                     }
-                    span { class: "ds-display brand-wordmark", "Bear Down" }
+                    span { class: "{wordmark}", "{cry}" }
                 }
                 div { class: "masthead-controls",
                     TeamPicker { team, showing }
@@ -246,6 +255,15 @@ fn system_prefers_dark() -> bool {
         .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
         .map(|m| m.matches())
         .unwrap_or(false)
+}
+
+/// Sets the tab's title, as `Dioxus.toml` does for the Bears (decision 0014).
+/// Set straight on the document, like the colours, so it never needs a
+/// script the CSP would refuse.
+fn set_title(title: &str) {
+    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+        document.set_title(title);
+    }
 }
 
 /// Shows `team`'s colours: sets `data-variant` on `<html>` to its variant of

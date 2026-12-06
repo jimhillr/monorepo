@@ -468,6 +468,8 @@ footer p { margin: var(--ds-space-1) 0; }
   .hero-body { padding: var(--ds-space-4); }
   .game { padding: var(--ds-space-4); }
   .pick { align-items: flex-start; text-align: left; }
+  /* A long rallying cry (decision 0014) stays on one or two short lines. */
+  .brand .brand-wordmark-long { font-size: var(--ds-text-xl); }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .bears { background-image: none; }
