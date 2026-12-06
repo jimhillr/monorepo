@@ -12,7 +12,7 @@ The numbers below are the baseline the next run compares against.
 ## Scope
 
 Blue Eel, `sparkhill/blue_eel` as deployed by `sparkhill/blue_eel_cloudflare`
-to `jimhillr-sparkhill-webapp.pages.dev`. No product runs a Worker of its
+to `jimhillr-blue-eel.pages.dev`. No product runs a Worker of its
 own (every product is a static Pages site), so the actor took the
 top-priority product site; PERF-1xx, PERF-2xx CPU metrics and PERF-701 and
 PERF-702 apply to Workers and don't apply here.

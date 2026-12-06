@@ -5,7 +5,7 @@ What sparkhill promises its users. The format and the rules are in
 check each requirement are in [evals.toml](../evals.toml).
 
 So far these cover **Blue Eel** (`blue_eel`, deployed by `blue_eel_cloudflare`
-to <https://jimhillr-sparkhill-webapp.pages.dev>), the letter and word
+to <https://jimhillr-blue-eel.pages.dev>), the letter and word
 tracing app that helps learners, including children with dyslexia, learn
 to write. Jim made it top priority on 2026-11-27, with the goal of parity
 with the live app at <https://blue.eel.education>. The Perseus `website`

@@ -14,7 +14,7 @@ parity work didn't cover.
 ## Scope
 
 Blue Eel, `sparkhill/blue_eel` as deployed by `sparkhill/blue_eel_cloudflare`.
-The deployed site (`jimhillr-sparkhill-webapp.pages.dev`) can't be reached
+The deployed site (`jimhillr-blue-eel.pages.dev`) can't be reached
 from the audit sandbox (the network policy refuses `*.pages.dev`), so the
 run built `main` at `6f0590f` with `dx bundle --release` and served it the
 way Pages does: the `_headers` file applied and `index.html` for every

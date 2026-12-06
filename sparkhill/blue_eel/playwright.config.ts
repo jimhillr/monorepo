@@ -11,7 +11,7 @@ import { defineConfig, devices } from '@playwright/test';
  * "After deploy" in standards/docs/evals.md), they run against that site
  * instead: no dev server, and every test records its video, screenshot and
  * trace. Run the `@smoke` tests against production by hand with:
- *   BASE_URL=https://jimhillr-sparkhill-webapp.pages.dev npx playwright test --grep @smoke --project chromium
+ *   BASE_URL=https://jimhillr-blue-eel.pages.dev npx playwright test --grep @smoke --project chromium
  *
  * @see https://playwright.dev/docs/test-configuration
  */

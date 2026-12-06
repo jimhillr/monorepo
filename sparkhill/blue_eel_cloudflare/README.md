@@ -1,8 +1,8 @@
 # sparkhill/blue_eel_cloudflare
 
 Deploys the Blue Eel web app (`../blue_eel`) to Cloudflare Pages at
-<https://jimhillr-sparkhill-webapp.pages.dev> (Pages project
-`jimhillr-sparkhill-webapp`). It holds no application code, only the wrangler
+<https://jimhillr-blue-eel.pages.dev> (Pages project
+`jimhillr-blue-eel`). It holds no application code, only the wrangler
 and mise config. The app is static files (its letter patterns are bundled),
 so it needs no Functions, Worker or outside host
 ([decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)).
@@ -21,9 +21,10 @@ so it needs no Functions, Worker or outside host
   output directory, free-plan settings only and a page copy for every
   route.
 
-The Pages name is `jimhillr-sparkhill-webapp` rather than
-`jimhillr-sparkhill` because that one already serves the sparkhill website
-(`../cloudflare`). `release` also copies the page to
+The Pages name is `jimhillr-blue-eel`, the app's own name (Jim,
+2026-12-06), rather than `jimhillr-sparkhill`, because that one already
+serves the sparkhill website (`../cloudflare`). The old Pages project it
+replaced is retired in `standards/resources.toml`. `release` also copies the page to
 `letter.html`, `word.html`, `capital.html` and `congratulations.html`, so
 each of the app's routes loads directly with 200, and to `404.html`, so
 any other address answers a real 404 (web standard WEB-106) and the app

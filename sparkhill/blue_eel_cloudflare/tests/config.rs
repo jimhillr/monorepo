@@ -9,13 +9,11 @@ fn read(path: &str) -> String {
 
 #[test]
 fn pages_project_follows_the_naming_rule() {
-    // standards/docs/naming.md: jimhillr-<project>, plus the sub-project
-    // because jimhillr-sparkhill already hosts the website.
+    // standards/docs/naming.md: jimhillr-<app>, the app's own name, because
+    // jimhillr-sparkhill already hosts the website (Jim, 2026-12-06).
     let wrangler = read("wrangler.toml");
-    assert!(wrangler.contains("name = \"jimhillr-sparkhill-webapp\""));
-    assert!(
-        read("mise.toml").contains("DEPLOY_URL = \"https://jimhillr-sparkhill-webapp.pages.dev\"")
-    );
+    assert!(wrangler.contains("name = \"jimhillr-blue-eel\""));
+    assert!(read("mise.toml").contains("DEPLOY_URL = \"https://jimhillr-blue-eel.pages.dev\""));
 }
 
 #[test]

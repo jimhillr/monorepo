@@ -33,7 +33,7 @@ the files reach the repo only when someone hands them over.
 ## Steps
 
 1. The expert opens
-   <https://jimhillr-sparkhill-webapp.pages.dev/letter?modes> on the
+   <https://jimhillr-blue-eel.pages.dev/letter?modes> on the
    tablet and follows "How to compare the two checks" in the
    [Blue Eel user guide](../../../sparkhill/docs/user/blue-eel.md#how-to-compare-the-two-checks):
    a Student name of their own, **compare** under Check, **Save**.

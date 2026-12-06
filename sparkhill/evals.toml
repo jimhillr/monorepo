@@ -3,7 +3,7 @@
 #
 # The cargo and playwright evals read the reports of the blue_eel and
 # blue_eel_cloudflare jobs (each reports its share, --partial). The cd evals run
-# against https://jimhillr-sparkhill-webapp.pages.dev after blue_eel_cloudflare
+# against https://jimhillr-blue-eel.pages.dev after blue_eel_cloudflare
 # deploys: the http evals, and the playwright evals with stage cd, which read
 # the report of the @smoke tests that `evals.sh smoke` runs against
 # the live site (SMOKE_DIR in blue_eel_cloudflare/mise.toml). Pages answers

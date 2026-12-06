@@ -36,7 +36,7 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("sparkhill").web_analytics(),
         // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
-        WebApp::new("sparkhill_webapp"),
+        WebApp::new("blue_eel"),
     ]
 }
 
@@ -129,11 +129,11 @@ mod tests {
     fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
         let blue_eel = web_apps()
             .into_iter()
-            .find(|a| a.project == "sparkhill_webapp");
+            .find(|a| a.project == "blue_eel");
         assert!(blue_eel.is_some_and(|a| !a.web_analytics));
         let cloudflare = cloudflare::synth(&web_apps())?;
         let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
-        assert!(sites.get("sparkhill_webapp").is_none());
+        assert!(sites.get("blue_eel").is_none());
         Ok(())
     }
 }

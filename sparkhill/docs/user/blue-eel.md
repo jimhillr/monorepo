@@ -13,7 +13,7 @@ progress is kept under their own name.
 
 ## Getting started
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev> in a browser. Nothing
+1. Open <https://jimhillr-blue-eel.pages.dev> in a browser. Nothing
    needs installing and there is nothing to sign in to.
 2. The home page says **Blue Eel**, "Writing made simple!" and has a
    **Begin** button. Press **Begin** to start on the letters, beginning
@@ -89,7 +89,7 @@ level again with them. Press outside the panel or Escape to close it
 without saving.
 
 A teacher can also share a link that practises only a few letters, such as
-`https://jimhillr-sparkhill-webapp.pages.dev/letter?practice=b,d`, or
+`https://jimhillr-blue-eel.pages.dev/letter?practice=b,d`, or
 `/word?practice=hi` or `/capital?practice=T`. A session from such a link
 never changes the learner's saved progress. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
@@ -124,7 +124,7 @@ order of the strokes and the way each one is drawn, and forgives a letter
 written a little off the lines, a little small or a little wobbly. Learners
 still get today's check. To try the new one on your own device:
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev/letter>. The
+1. Open <https://jimhillr-blue-eel.pages.dev/letter>. The
    experts' settings are in Settings, under **For domain experts**.
 2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
    own, so your practice is kept apart from any learner's.
