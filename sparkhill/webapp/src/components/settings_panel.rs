@@ -27,7 +27,6 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut check_mode = use_signal(CheckMode::default);
     let mut live_choice = use_signal(|| LIVE_FEEDBACK.default.to_string());
     let mut font_choice = use_signal(|| LETTERS_FONT.default.to_string());
-    let mut show_modes = use_signal(|| false);
     let mut saved = use_context::<SettingsSaved>().0;
 
     // Fill in what was saved last time on this device.
@@ -40,10 +39,6 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             technique.set(loaded.technique);
             was.set(loaded.technique);
             let mode = eval(&modes::load_js(&learner))
-                .join::<String>()
-                .await
-                .unwrap_or_default();
-            let query = eval("return window.location.search;")
                 .join::<String>()
                 .await
                 .unwrap_or_default();
@@ -61,12 +56,6 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             check_mode.set(mode);
             live_choice.set(live.to_string());
             font_choice.set(font.to_string());
-            show_modes.set(
-                modes::picker_asked(&query)
-                    || mode != CheckMode::default()
-                    || live != LIVE_FEEDBACK.default
-                    || font != LETTERS_FONT.default,
-            );
         }
     });
 
@@ -78,20 +67,18 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             technique: technique(),
         };
         eval(&chosen.save_js());
-        if show_modes() {
-            let learner = settings::learner(&chosen);
-            eval(&modes::save_js(&learner, check_mode()));
-            eval(&modes::save_choice_js(
-                &LIVE_FEEDBACK,
-                &learner,
-                &live_choice(),
-            ));
-            eval(&modes::save_choice_js(
-                &LETTERS_FONT,
-                &learner,
-                &font_choice(),
-            ));
-        }
+        let learner = settings::learner(&chosen);
+        eval(&modes::save_js(&learner, check_mode()));
+        eval(&modes::save_choice_js(
+            &LIVE_FEEDBACK,
+            &learner,
+            &live_choice(),
+        ));
+        eval(&modes::save_choice_js(
+            &LETTERS_FONT,
+            &learner,
+            &font_choice(),
+        ));
         // A new technique applies now, in place of the learner's round.
         if chosen.technique != was() {
             eval(&place::reset_round_js(&place::key(&settings::learner(
@@ -171,7 +158,13 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                         }
                     }
                 }
-                if show_modes() {
+                // The experts' settings, shown to everyone (Jim, 2026-12-06:
+                // "it's okay if they are all just exposed for now. I want to
+                // make them easy for my domain expert to find").
+                fieldset {
+                    style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 18px;",
+                    legend { style: "padding: 0 6px; color: #0E7A80; font-weight: bold;", "For domain experts" }
+                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing and its own letters. Each choice is kept on this device for this student." }
                     label {
                         style: LABEL_STYLE,
                         "{TRACING_CHECK.name}"

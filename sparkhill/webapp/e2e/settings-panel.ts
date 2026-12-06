@@ -5,11 +5,11 @@ export type SettingsChoice = {
   student?: string;
   sequence?: string;
   technique?: string;
-  /** The tracing-check mode; the page must have been opened with `?modes`. */
+  /** The tracing-check mode, under "For domain experts". */
   check?: string;
-  /** The live-feedback mode, `on` or `off`; also needs `?modes`. */
+  /** The live-feedback mode, `on` or `off`. */
   live?: string;
-  /** The font mode, `system` or `letters`; also needs `?modes`. */
+  /** The font mode, `system` or `letters`. */
   font?: string;
 };
 

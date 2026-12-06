@@ -1,12 +1,11 @@
 //! Modes: switches a domain expert sets for one learner, with no git
-//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares two
-//! from the tracing accuracy plan
-//! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4):
-//! `tracing-check` and `live-feedback`.
+//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares three:
+//! `tracing-check` and `live-feedback` from the tracing accuracy plan
+//! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), and `font`.
 //!
 //! Decision 0018's flags service and Blue Eel's management app don't exist
-//! yet, so for now a mode is set on the device: a link with `?modes` shows
-//! a Check picker in the settings panel, and the choice is kept in this
+//! yet, so for now a mode is set on the device: the settings panel shows
+//! every mode under "For domain experts", and the choice is kept in this
 //! browser's `localStorage` under the learner's name (`MODE_KEY`). Nothing
 //! is sent anywhere (SPRK-006). Everything reads a mode through
 //! [`load_js`] and [`CheckMode::parse`], so moving modes to the management
@@ -109,15 +108,6 @@ pub fn save_js(learner: &str, mode: CheckMode) -> String {
     save_choice_js(&TRACING_CHECK, learner, mode.as_str())
 }
 
-/// Whether the address asks for the modes picker: `?modes` on its own or
-/// among other parameters.
-pub fn picker_asked(query: &str) -> bool {
-    query
-        .trim_start_matches('?')
-        .split('&')
-        .any(|pair| pair == "modes" || pair.starts_with("modes="))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,16 +139,6 @@ mod tests {
                 .contains(r#"localStorage.setItem("blueeel.mode.font.Ada", "letters")"#)
         );
         assert!(save_choice_js(&LETTERS_FONT, "Ada", "system").contains("removeItem"));
-    }
-
-    #[test]
-    fn the_link_asks_for_the_picker() {
-        assert!(picker_asked("?modes"));
-        assert!(picker_asked("?practice=b&modes"));
-        assert!(picker_asked("?modes=1"));
-        assert!(!picker_asked(""));
-        assert!(!picker_asked("?mode"));
-        assert!(!picker_asked("?practice=modes"));
     }
 
     #[test]

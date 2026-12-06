@@ -230,12 +230,13 @@ Decision 0018's management app and flags service are not built yet, and
 Blue Eel has no sign-in, which per-user modes in the management app need
 (decision 0018, phase 5). So the mode arrives in two steps:
 
-1. **Now, on the device.** A link such as `/letter?modes` shows a "Check"
-   picker in the settings panel on that device. The choice is saved on
-   the device under the Student name, like Technique, so "per user" is
-   per learner. An expert needs a link, not git, and nothing is sent
-   anywhere. Without the link the settings panel is as it is today
-   (SPRK-010).
+1. **Now, on the device.** The settings panel shows a "Check" picker,
+   under "For domain experts". At first a `?modes` link showed it; since
+   2026-12-06 every device shows it (Jim: "it's okay if they are all just
+   exposed for now. I want to make them easy for my domain expert to
+   find"). The choice is saved on the device under the Student name, like
+   Technique, so "per user" is per learner, the default stays today's
+   check, and nothing is sent anywhere.
 2. **Later, in Blue Eel's management app**, once decision 0018's service
    and Blue Eel's sign-in decision exist. The app reads the mode through
    one function from the start, so only that function changes.
@@ -327,7 +328,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | 3 | Done: `tracing/letters/`, [contact sheet](../letters.svg) | The 52 SVG letter files, the fitter, the format test and the contact sheet; the `curves` check reads them |
 | 4 | Done: `tracing/src/letters/layout.rs` | The demonstration and word layout use the curves |
 | 5 | Done: `tracing/src/tracing_check/curves.rs` | The `curves` check, scored beside `points` |
-| 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the `?modes` link, the picker and the `compare` panel |
+| 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the picker (behind a `?modes` link until 2026-12-06) and the `compare` panel |
 | 7 | Done: `tracing/src/labelled.rs`, [tracing/tracings/](../../tracing/tracings/README.md); the experts' part is [label-blue-eel-tracings](../../../issues/human/label-blue-eel-tracings.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
 | 8 | [tracing-default-becomes-curves](../../issues/tracing-default-becomes-curves.md) | The decision record, SPRK-003's new wording, the default change and the clean-up |
 | 9 | Mostly done (SPRK-012): after Done a miss names its reason (`tracing/src/tracing_check/hints.rs`, `curves` and `compare` only until the experts agree on the words), and the `live-feedback` mode marks ink off the letter as it is drawn; wrong-way marking and the experts' call left in [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |

@@ -124,8 +124,8 @@ order of the strokes and the way each one is drawn, and forgives a letter
 written a little off the lines, a little small or a little wobbly. Learners
 still get today's check. To try the new one on your own device:
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev/letter?modes>. The
-   `?modes` at the end is what shows the extra setting.
+1. Open <https://jimhillr-sparkhill-webapp.pages.dev/letter>. The
+   experts' settings are in Settings, under **For domain experts**.
 2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
    own, so your practice is kept apart from any learner's.
 3. Under **Check** (and **While drawing**, below), choose:

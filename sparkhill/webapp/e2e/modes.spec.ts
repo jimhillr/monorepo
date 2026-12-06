@@ -4,22 +4,25 @@ import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 
 /**
- * The tracing-check mode (src/modes.rs): a domain expert opens a link with
- * `?modes`, picks a check in Settings, and in `compare` sees both checks'
- * verdicts under the canvas. Without the link the panel is as before
- * (SPRK-010).
+ * The tracing-check mode (src/modes.rs): a domain expert picks a check in
+ * Settings, under "For domain experts", and in `compare` sees both checks'
+ * verdicts under the canvas. Every mode shows with no special link (Jim,
+ * 2026-12-06), and the default check stays today's.
  */
 
-test('without the link, Settings has no Check picker @req:SPRK-010', async ({ page }) => {
+test('Settings shows the experts\' settings with no special link @req:SPRK-010', async ({ page }) => {
   await page.goto('/letter');
   await page.getByRole('button', { name: 'Settings' }).click();
   const panel = page.getByRole('dialog', { name: 'Settings' });
   await expect(panel.getByLabel('Technique')).toBeVisible();
-  await expect(panel.getByLabel('Check')).toHaveCount(0);
+  const experts = panel.getByRole('group', { name: 'For domain experts' });
+  await expect(experts.getByLabel('Check')).toHaveValue('points');
+  await expect(experts.getByLabel('While drawing')).toHaveValue('off');
+  await expect(experts.getByLabel('Font')).toHaveValue('system');
 });
 
 test('compare shows both checks\' verdicts and today\'s check decides @req:SPRK-003', async ({ page }) => {
-  await page.goto('/letter?modes');
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'compare' });
   await page.getByRole('button', { name: 'Start' }).click();
   const both = page.getByRole('region', { name: 'Both checks' });
@@ -34,8 +37,8 @@ test('compare shows both checks\' verdicts and today\'s check decides @req:SPRK-
   await expect(both).toContainText('leash');
 });
 
-test('the choice is kept for the student, so the picker stays without the link', async ({ page }) => {
-  await page.goto('/letter?modes');
+test('the choice is kept for the student', async ({ page }) => {
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', check: 'curves' });
   await page.goto('/letter');
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -43,7 +46,7 @@ test('the choice is kept for the student, so the picker stays without the link',
 });
 
 test('curves asks for the strokes the right way round, and says so @req:SPRK-012', async ({ page }) => {
-  await page.goto('/letter?modes');
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'curves' });
   await page.getByRole('button', { name: 'Start' }).click();
   await trace(page, { backwards: true });
@@ -54,7 +57,7 @@ test('curves asks for the strokes the right way round, and says so @req:SPRK-012
 });
 
 test('in compare, an expert saves a labelled tracing to the device, with no name in it', async ({ page }) => {
-  await page.goto('/letter?modes');
+  await page.goto('/letter');
   await saveSettings(page, { student: 'Zephyrina', sequence: 'o', check: 'compare' });
   await page.getByRole('button', { name: 'Start' }).click();
   await trace(page, { backwards: true });
