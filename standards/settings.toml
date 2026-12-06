@@ -181,9 +181,9 @@ every = "180d"
 [[setting]]
 id = "github-secrets-tofu-state"
 vendor = "GitHub"
-where = "jimhillr/monorepo > Settings > Secrets and variables > Actions, and Environments > infra"
-expect = "TOFU_STATE_READ_PASSWORD and TOFU_STATE_PASSPHRASE are repository secrets and TOFU_STATE_WRITE_PASSWORD is only in the infra environment, which is limited to main. The Infra Mint workflow made them, and no copy exists outside GitHub and the Worker."
-why = "The OpenTofu state Worker accepts only these (decision 0009); a write password outside infra would let any PR change state."
+where = "jimhillr/monorepo > Settings > Secrets and variables > Actions, and Environments > infra and infra-credentials"
+expect = "TOFU_STATE_READ_PASSWORD and TOFU_STATE_PASSPHRASE are repository secrets and TOFU_STATE_WRITE_PASSWORD is only in the infra and infra-credentials environments (same value, both limited to main). The Infra Mint workflow made them, and no copy exists outside GitHub and the Worker."
+why = "The OpenTofu state Worker accepts only these (decision 0009); a write password outside infra or infra-credentials would let any PR change state."
 every = "90d"
 
 # Auth0.
