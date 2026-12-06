@@ -51,7 +51,17 @@ plan has the measurements and the full list.
    token themselves; and the gate compares both forges' `main` with its
    ledger, stops landings, restores a stray commit and pages Jim. Details
    in the plan, "Guarding main without rulesets".
-6. **Runner seats** (Jim, 2026-12-06: "implement the cloudflare containers
+6. **Small prebuilt binaries, and nothing waits on a runner** (Jim,
+   2026-12-06: "All the cicd processes should just be simple pre-compiled
+   binaries ... that can basically be run anywhere with really small
+   runners and tiny images"). Every CI and CD step is a pinned, prebuilt
+   static binary (decision 0006); steps that build nothing run on the
+   smallest runner or a scratch image; and a step that would sit idle
+   ends and hands off to an event, with waiting done in Workers and
+   Workflows. That makes switching seats a switch, not a rewrite. The
+   cutover to private waits until the minutes come down (Jim,
+   2026-12-06).
+7. **Runner seats** (Jim, 2026-12-06: "implement the cloudflare containers
    option as our second vendor, but not turn it on. We will use GitHub
    until we have cash flow to support containers."): forge-hosted runners
    are the active seat; Cloudflare Containers is built, tested locally and

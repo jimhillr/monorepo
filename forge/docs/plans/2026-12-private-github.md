@@ -130,6 +130,53 @@ project's `ci`), which costs no forge minutes.
 | Free-tier check calls private "red" | `standards/docs/free-tiers.md` repo visibility row | Flip the rule in the same PR as phase 7 |
 | Dependabot | `.github/dependabot.yml` | Works on private repos on Free; verify in phase 6 |
 
+## Design principles for CI and CD
+
+Jim, 2026-12-06: "switching runners should be a pretty trivial task if we
+design this well. All the cicd processes should just be simple
+pre-compiled binaries (as to prevent compile time minutes) that can
+basically be run anywhere with really small runners and tiny images if
+using containers. We should also evaluate if we have any cicd steps that
+are just sitting and waiting (using minutes but not doing anything) and
+eliminate those situations by breaking up cicd processes somehow."
+
+1. **Every step is a prebuilt binary.** Each CI and CD step (audit, gate,
+   scans, summaries, deploy, smoke checks) is a subcommand of a small
+   static Rust binary, built once per source change, pinned by sha256 in
+   `forge/ci/tools.lock` and downloaded, never compiled, by a runner
+   ([decision 0006](../decisions/0006-prebuilt-ci-tools.md)). The only
+   Rust a runner compiles is the project the change touches.
+2. **Runs anywhere, on the smallest machine.** A step needs only the
+   binary, the checkout and its inputs: no mise install, apt-get or
+   language toolchain. Steps that don't build code run on the smallest
+   runner or the `lite` Container (1/16 vCPU, 256 MiB) from a scratch
+   image holding just the binaries. Only the project build gets a full
+   image with its toolchain.
+3. **One port, many seats.** The runner port is "run this binary with
+   these inputs, return its exit code and log". A seat (GitHub Actions,
+   GitLab CI, Containers, a Flux box) is a thin adapter around it, so
+   switching seats changes a switch in pane, not the steps.
+4. **Nothing waits on a runner.** A step that would sit idle (polling a
+   live URL, sleeping between retries, waiting for another job) ends
+   instead, and the next step starts from an event. Workers and
+   Workflows wait for free (`step.sleep`, webhooks, alarms), so waiting
+   moves there. Known cases, to measure and fix:
+   - **Deploy version check:** `mise-projects.yml` polls `/version.json`
+     every 10 seconds for up to 2 minutes after each deploy. The deploy
+     Worker should check it from a Workflow instead.
+   - **Smoke and evals after a deploy:** they wait on a live site from a
+     runner; run them from the deploy Workflow, or as their own short job
+     started when `/version.json` names the commit.
+   - **Game day:** an hourly job that checks for a final score and then
+     rebuilds; a Worker watches scores instead (phase 3).
+   - **Job setup:** installing mise, rustup and tools on every job is
+     minutes spent before any work; principle 1 removes it.
+   - **Chained jobs:** each job in a `needs:` chain boots a runner and
+     re-checks out; fold small chained jobs into one binary call, or
+     start the next from an event.
+   Phase 1's minutes ledger records idle time per step (wall time minus
+   time in the step's own process) so the list stays honest.
+
 ## Developer experience
 
 The people and agents who use the repository should notice one change: CI
