@@ -24,7 +24,8 @@ natively with `cargo test`. The Cloudflare Workers runtime glue compiles under
 ### Try It Locally
 
 Create `.dev.vars` (git-ignored) with test values for `GITHUB_APP_KEY` and
-`GITHUB_WEBHOOK_SECRET`, keep `DRY_RUN = "1"`, then run:
+`GITHUB_WEBHOOK_SECRET`, plus `DRY_RUN = "1"` (since [`wrangler.toml`](wrangler.toml)
+runs live with `DRY_RUN = "0"`), then run:
 
 ```bash
 mise run dev

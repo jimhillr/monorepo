@@ -66,7 +66,8 @@ Everything else waits for Jim.
   before secrets are added.
 - `DRY_RUN = "1"` in [`wrangler.toml`](wrangler.toml) evaluates PRs and logs
   decisions without posting GitHub approvals. It is `"0"` (live) since
-  2026-12-05, after a clean dry run; set it back to `"1"` to stop approvals.
+  2026-12-05 ([#1185](https://github.com/jimhillr/monorepo/pull/1185)), after a
+  clean dry run; set it back to `"1"` to stop approvals.
 - Signs App JWTs with WebCrypto (`crypto.subtle` RS256) so no Rust `rsa` crate
   is needed. Never logs keys, webhook secrets, or installation tokens.
 
