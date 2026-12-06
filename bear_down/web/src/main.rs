@@ -22,8 +22,8 @@ use design_system_dioxus::{
 };
 use dioxus::prelude::*;
 use feedback::{
-    ARM_ID_KEY, Arm, Ballot, MAX_NOTE, TELEMETRY_URL, Vote, exposure, exposure_key, verdict,
-    vote_key,
+    ARM_ID_KEY, Arm, Assessment, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key, verdict,
+    what_is_sent,
 };
 
 /// The page's own styles, linked as a file so the CSP needs no
@@ -502,8 +502,9 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 }
 
 /// A week's guide. `archived` is a past week from the archive: it has no
-/// banner and no voting, and reports no exposures, since votes on old weeks
-/// would mix into the A/B test's results. Votes and exposures name the team
+/// banner and takes no feedback, and reports no exposures, since feedback on
+/// old weeks would mix into the A/B test's results. Feedback and exposures
+/// name the team
 /// whose guide showed, so each team's results stay apart (decision 0011). The
 /// NFC North goal is only for an NFC North team.
 #[component]
@@ -518,13 +519,13 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
-    // The week votes and exposures are for; none for a past week. Every
-    // team's guide takes votes, each kept apart by its team.
+    // The week feedback and exposures are for; none for a past week. Every
+    // team's guide takes feedback, each kept apart by its team.
     let week_now = rooting.week.filter(|_| !archived);
     let team_now = rooting.team.clone();
     use_effect(move || {
         let goal = goal();
-        if let Some(week) = week_now.filter(|_| voting_allowed()) {
+        if let Some(week) = week_now.filter(|_| tracking_allowed()) {
             let key = exposure_key(&team_now, arm, season, week, goal);
             if mark_once(session_storage(), &key) {
                 post(exposure(&team_now, arm, season, week, goal));
@@ -621,11 +622,6 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                         Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.".to_string(),
                     }
                 }
-                if week_now.is_some() && !voting_allowed() {
-                    p { class: "votes-off", role: "note",
-                        "Voting on these verdicts is off because your browser asks sites not to track you (Do Not Track or Global Privacy Control), so nothing is sent. To vote, turn that setting off or use another browser."
-                    }
-                }
             }
             section { class: "games",
                 if rooting.eliminated() {
@@ -655,9 +651,9 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
             }
 
             footer {
-                if voting_allowed() && week_now.is_some() {
+                if week_now.is_some() {
                     p { class: "privacy",
-                        "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, the team whose guide you are reading, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
+                        "Feedback is sent only when you tap Send under \u{201c}I disagree with your assessment and would like to say why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in."
                     }
                 }
                 p {
@@ -730,7 +726,13 @@ fn GameRow(
         _ => s.why.clone(),
     };
     let pick = root.as_deref().map(teams::name);
-    let ballot = week.filter(|_| voting_allowed()).map(|week| Ballot {
+    // Offered whatever Do Not Track or Global Privacy Control say: nothing
+    // is sent until the fan writes a reason and taps Send.
+    let shown = match pick {
+        Some(name) => format!("Root for the {name}"),
+        None => no_pick_label(tier).to_string(),
+    };
+    let assessment = week.map(|week| Assessment {
         team: team.clone(),
         arm: arm.name().to_string(),
         season,
@@ -815,8 +817,8 @@ fn GameRow(
                     }
                 }
             }
-            if let Some(ballot) = ballot {
-                VoteBox { ballot, matchup: matchup_label }
+            if let Some(assessment) = assessment {
+                DisagreeBox { assessment, matchup: matchup_label, shown }
             }
         }
     }
@@ -871,94 +873,99 @@ fn current_arm() -> Arm {
     Arm::for_id(&id)
 }
 
-/// Where a game's vote stands in this browser.
+/// Where a game's disagree form stands.
 #[derive(Clone, Copy, PartialEq)]
-enum Voting {
-    Open,
-    /// Voted; the optional note box is showing.
-    Voted,
-    Done,
+enum Disagreeing {
+    /// Only the button shows.
+    Closed,
+    /// The form is open; nothing has been sent.
+    Writing,
+    /// The fan tapped Send.
+    Sent,
 }
 
-/// "Does this verdict look right?" with Yes, No and Confusing, then
-/// "Thanks" and an optional note (BEAR-010). The `role="group"` names the
-/// matchup so screen reader users can tell the games apart (WEB-204).
+/// "I disagree with your assessment and would like to say why" (BEAR-010,
+/// Jim 2026-12-05). The button opens a short form that names the game and
+/// the verdict shown and says exactly what Send sends and where; nothing is
+/// sent until the fan writes a reason and taps Send. Because the fan sends
+/// it on purpose, it is offered under Do Not Track and Global Privacy
+/// Control too. The `role="group"` names the matchup so screen reader users
+/// can tell the games apart (WEB-204).
 #[component]
-fn VoteBox(ballot: Ballot, matchup: String) -> Element {
-    let key = vote_key(
-        &ballot.team,
-        ballot.season,
-        ballot.week,
-        ballot.goal,
-        &ballot.game,
-    );
-    let mut state = use_signal({
-        let key = key.clone();
-        move || {
-            if has_voted(&key) {
-                Voting::Done
-            } else {
-                Voting::Open
-            }
-        }
-    });
-    let mut note = use_signal(String::new);
-    let group_label = format!("Does the verdict on {matchup} look right?");
+fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Element {
+    let mut state = use_signal(|| Disagreeing::Closed);
+    let mut why = use_signal(String::new);
+    let group_label = format!("Feedback on {matchup}");
+    let guide = teams::nickname(&assessment.team);
+    let sent_text = what_is_sent(guide, &matchup, &shown);
     match state() {
-        Voting::Open => rsx! {
-            div { class: "vote", role: "group", aria_label: "{group_label}",
-                span { class: "vote-question", "Does this verdict look right?" }
-                for vote in Vote::ALL {
-                    button {
-                        class: "vote-button",
-                        onclick: {
-                            let (ballot, key) = (ballot.clone(), key.clone());
-                            move |_| {
-                                post(ballot.vote(vote));
-                                remember_vote(&key);
-                                state.set(Voting::Voted);
-                            }
-                        },
-                        "{vote.label()}"
-                    }
+        Disagreeing::Closed => rsx! {
+            div { class: "disagree", role: "group", aria_label: "{group_label}",
+                button {
+                    r#type: "button",
+                    class: "disagree-button",
+                    aria_expanded: "false",
+                    onclick: move |_| state.set(Disagreeing::Writing),
+                    "I disagree with your assessment and would like to say why"
                 }
             }
         },
-        Voting::Voted => rsx! {
+        Disagreeing::Writing => rsx! {
             form {
-                class: "vote thanks",
+                class: "disagree open",
+                role: "group",
+                aria_label: "{group_label}",
                 onsubmit: {
-                    let ballot = ballot.clone();
+                    let assessment = assessment.clone();
                     move |event: FormEvent| {
                         event.prevent_default();
-                        if let Some(body) = ballot.note(&note()) {
+                        if let Some(body) = assessment.disagree(&why()) {
                             post(body);
+                            state.set(Disagreeing::Sent);
                         }
-                        state.set(Voting::Done);
                     }
                 },
-                span { class: "vote-thanks", "Thanks!" }
-                label { class: "vote-note",
-                    "What's off? (optional)"
-                    input {
-                        r#type: "text",
+                p { class: "disagree-shown",
+                    "You disagree with \u{201c}{shown}\u{201d} for {matchup}."
+                }
+                label { class: "disagree-why",
+                    "Why? What did we get wrong?"
+                    textarea {
                         maxlength: "{MAX_NOTE}",
-                        value: "{note}",
-                        oninput: move |event| note.set(event.value()),
+                        rows: "3",
+                        value: "{why}",
+                        oninput: move |event| why.set(event.value()),
                     }
                 }
-                button { r#type: "submit", class: "vote-button", "Send" }
+                p { class: "disagree-sent", "{sent_text}" }
+                div { class: "disagree-actions",
+                    button {
+                        r#type: "submit",
+                        class: "disagree-button",
+                        disabled: why().trim().is_empty(),
+                        "Send"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "disagree-button quiet",
+                        onclick: move |_| state.set(Disagreeing::Closed),
+                        "Cancel"
+                    }
+                }
             }
         },
-        Voting::Done => rsx! {
-            div { class: "vote thanks", span { class: "vote-thanks", "Thanks for your vote." } }
+        Disagreeing::Sent => rsx! {
+            div { class: "disagree", role: "status",
+                span { class: "disagree-thanks", "Thanks for telling us why. It was sent." }
+            }
         },
     }
 }
 
-/// Whether the browser allows sending votes: Do Not Track and Global
-/// Privacy Control both turn it off.
-fn voting_allowed() -> bool {
+/// Whether the browser lets the page report which ranking it showed (the
+/// A/B test's exposures): Do Not Track and Global Privacy Control both turn
+/// it off. Feedback a fan sends on purpose doesn't depend on it.
+fn tracking_allowed() -> bool {
     let Some(window) = web_sys::window() else {
         return false;
     };
@@ -991,18 +998,6 @@ fn mark_once(storage: Option<web_sys::Storage>, key: &str) -> bool {
     }
     let _ = storage.set_item(key, "1");
     true
-}
-
-fn has_voted(key: &str) -> bool {
-    local_storage()
-        .and_then(|storage| storage.get_item(key).ok().flatten())
-        .is_some()
-}
-
-fn remember_vote(key: &str) {
-    if let Some(storage) = local_storage() {
-        let _ = storage.set_item(key, "1");
-    }
 }
 
 /// Posts an event to the `telemetry` Worker without waiting for it. The

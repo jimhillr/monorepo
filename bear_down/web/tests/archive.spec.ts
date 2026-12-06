@@ -43,7 +43,7 @@ async function stubTelemetry(page: Page): Promise<Record<string, unknown>[]> {
 const picker = (page: Page) => page.getByLabel('See what the guide says about an earlier week');
 
 test.describe('Past weeks @req:BEAR-014', () => {
-  test('the picker shows a past week without votes, and goes back', { tag: '@smoke' }, async ({ page, request }, info) => {
+  test('the picker shows a past week without feedback, and goes back', { tag: '@smoke' }, async ({ page, request }, info) => {
     const live = await (await request.get('/rooting.json')).json();
     const season: number = live.season;
     const currentWeek: number | null = typeof live.week === 'number' ? live.week : null;
@@ -71,7 +71,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(page.getByRole('note')).toContainText(`You're looking at ${weekLabel(past1)}, rebuilt with today's model`);
     await expect(page.locator('.bears .week')).toHaveText(weekLabel(past1));
     await expect(page.locator('li.game').first()).toBeVisible();
-    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /^Feedback on .+ at .+$/ })).toHaveCount(0);
     await expect(page.locator('.banner')).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
     await expect(page.getByText(/^Rebuilt 2026-11-27 06:00 UTC/)).toBeVisible();
@@ -83,7 +83,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await expect(page.locator('.bears .week')).toHaveText(currentHeading);
     if (currentWeek !== null) {
-      await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ }).first()).toBeVisible();
+      await expect(page.getByRole('group', { name: /^Feedback on .+ at .+$/ }).first()).toBeVisible();
     }
     await expect(picker(page)).toHaveValue('');
     expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(events.length);
