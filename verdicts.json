@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T17:10:09.850969059Z",
+  "generated_at": "2026-12-06T17:10:24.893535026Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
@@ -1126,54 +1126,58 @@
           "requirement": "SPRK-001",
           "title": "A learner can start practising straight away",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "first-session-judged has no judge results yet",
+            "home-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-002",
           "title": "Every letter is shown being written before the learner tries it",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "app-loads-live failed 2 of its last 7 cd runs",
+            "demonstrations-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-003",
           "title": "A tracing is checked fairly",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "tracing-page-live failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "tracing-judged has no judge results yet",
+            "tracing-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "capital-level-live failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "capital-level-live failed 2 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "home-page-live-for-progress failed 2 of its last 7 cd runs",
+            "progress-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1182,9 +1186,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed in cd at 2026-12-06 16:54:43.445317172 UTC",
-            "manifest-live failed in cd at 2026-12-06 16:54:43.445317172 UTC",
-            "no-zoom-live failed in cd at 2026-12-06 16:54:43.445317172 UTC"
+            "home-screen-icon-live failed 2 of its last 7 cd runs",
+            "manifest-live failed 2 of its last 7 cd runs",
+            "no-zoom-live failed 2 of its last 7 cd runs"
           ]
         },
         {
