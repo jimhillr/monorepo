@@ -5,9 +5,10 @@ games to root for this week. When it loads it fetches `/rooting.json`, which
 the `bear_down` CLI writes at build time ([format](../docs/rooting-json.md)),
 and ranks the week's games by their swing on the selected goal: the Bears'
 Super Bowl odds, their playoff odds, or all four NFC North teams reaching the
-divisional round. Each game also takes a fan's yes, no or confusing vote,
-sent to [telemetry](../../telemetry/README.md). Under the guide, a "Past
-weeks" picker shows an earlier week's guide from `/archive/` (no votes
+divisional round. Each game also has "I disagree with your assessment and would like to
+say why", a form that sends the fan's reason to
+[telemetry](../../telemetry/README.md) only when they tap Send. Under the guide, a "Past
+weeks" picker shows an earlier week's guide from `/archive/` (no feedback
 there), once the deploy builds one
 ([archive plan](../docs/plans/2026-11-archive.md)).
 
@@ -17,10 +18,10 @@ bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so 
 - `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags).
 - `src/main.rs`: the page and its tabs.
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
-- `src/feedback.rs`: the A/B arm, exposure events and votes.
+- `src/feedback.rs`: the A/B arm, exposure events and the disagree event.
 - `src/teams.rs`: team names and colours.
 - `src/cries.rs`: each team's rallying cry, the heading and tab title for that team ([sources](../docs/team-cries.md)).
-- `tests/`: Playwright tests for the A/B arms, votes, past weeks, teams, playoffs, page head and accessibility.
+- `tests/`: Playwright tests for the A/B arms, disagreeing, past weeks, teams, playoffs, page head and accessibility.
 
 It is deployed by [bear_down/cloudflare](../cloudflare/README.md).
 How to build and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).

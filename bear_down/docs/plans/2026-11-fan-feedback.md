@@ -21,6 +21,19 @@ make sense, so we ask them, and we try a second line on half of them.
 
 ## What fans see
 
+> **Changed 2026-12-05 (Jim):** "So maybe rather than votes just specific
+> feedback". The Yes / No / Confusing votes and the optional note below are
+> gone. Each game now has one button, **I disagree with your assessment
+> and would like to say why**, which opens a form that names the game and
+> the verdict shown, says what is sent and where, and sends one `feedback`
+> event (vote `no`, the reason as its note) only when the fan taps Send.
+> It is offered under Do Not Track and Global Privacy Control, since the
+> fan sends it on purpose; exposures still respect both. The weekly
+> summary's "No" column now counts disagreements, and Yes and Confusing
+> stay at zero. What measures the arms without votes is decided in the
+> retro ([fan-feedback-retro-decision-point](../../issues/fan-feedback-retro-decision-point.md)).
+> The rest of this section is the original design.
+
 Under each game's explanation, three small buttons and nothing else:
 
 > Does this verdict look right? **Yes** · **No** · **Confusing**

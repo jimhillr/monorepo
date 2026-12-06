@@ -375,8 +375,8 @@ main {
 }
 .why li { margin: var(--ds-space-1) 0; }
 
-/* Verdict vote strip. */
-.vote {
+/* "I disagree with your assessment" button and form. */
+.disagree {
   align-items: center;
   border-top: var(--ds-border-width) solid var(--ds-color-border);
   color: var(--ds-color-text-muted);
@@ -387,11 +387,13 @@ main {
   margin-top: var(--ds-space-3);
   padding-top: var(--ds-space-2);
 }
-.vote-question { margin-right: var(--ds-space-1); }
-.vote-button {
+.disagree.open { align-items: stretch; flex-direction: column; }
+.disagree p { margin: 0; }
+.disagree-shown { color: var(--ds-color-text); }
+.disagree-button {
   background: var(--ds-color-surface);
   border: var(--ds-border-width) solid var(--ds-color-border-strong);
-  border-radius: var(--ds-radius-pill);
+  border-radius: var(--ds-radius-md);
   color: var(--ds-color-text);
   cursor: pointer;
   font: inherit;
@@ -399,21 +401,26 @@ main {
   font-weight: var(--ds-weight-strong);
   min-height: max(var(--ds-target-min), 36px);
   padding: var(--ds-space-1) var(--ds-space-3);
+  text-align: left;
 }
-.vote-button:hover, .vote-button:focus-visible { border-color: var(--ds-color-accent); }
-.vote-thanks { color: var(--ds-color-text); font-weight: var(--ds-weight-strong); }
-.vote-note {
-  align-items: center;
+.disagree-button:hover, .disagree-button:focus-visible { border-color: var(--ds-color-accent); }
+.disagree-button:disabled { cursor: not-allowed; opacity: 0.6; }
+.disagree-button.quiet { border-color: transparent; }
+.disagree-why {
+  color: var(--ds-color-text);
   display: flex;
-  flex: 1 1 220px;
-  gap: var(--ds-space-2);
+  flex-direction: column;
+  gap: var(--ds-space-1);
 }
-.vote-note input {
-  flex: 1;
+.disagree-why textarea {
   font: inherit;
   min-width: 0;
   padding: var(--ds-space-1) var(--ds-space-2);
+  resize: vertical;
 }
+.disagree-sent { font-size: var(--ds-text-xs); }
+.disagree-actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
+.disagree-thanks { color: var(--ds-color-text); font-weight: var(--ds-weight-strong); }
 
 /* Archive note, past-weeks card and footers. */
 .archived, .past-weeks {
@@ -463,12 +470,6 @@ footer {
 }
 footer p { margin: var(--ds-space-1) 0; }
 .privacy { font-size: var(--ds-text-xs); }
-.votes-off {
-  border-left: 3px solid var(--ds-color-border);
-  color: var(--ds-color-text-muted);
-  font-size: var(--ds-text-sm);
-  padding-left: var(--ds-space-2);
-}
 
 @media (max-width: 560px) {
   .hero-body { padding: var(--ds-space-4); }
