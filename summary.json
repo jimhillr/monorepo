@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 74108,
-    "covered": 55245,
-    "percent": 74.55
+    "count": 83239,
+    "covered": 62731,
+    "percent": 75.36
   },
   "projects": [
     {
@@ -11,15 +11,19 @@
     },
     {
       "project": "auth_sdk",
-      "percent": 93.06
+      "percent": 93.13
     },
     {
       "project": "bear_down",
-      "percent": 88.68
+      "percent": 89.43
     },
     {
       "project": "blueeel",
       "percent": 0
+    },
+    {
+      "project": "bogan",
+      "percent": 90.38
     },
     {
       "project": "cahokia",
@@ -27,15 +31,15 @@
     },
     {
       "project": "chores",
-      "percent": 82.65
+      "percent": 83.17
     },
     {
       "project": "controlled_chaos",
-      "percent": 94.19
+      "percent": 94.35
     },
     {
       "project": "cookbook",
-      "percent": 94.61
+      "percent": 94.42
     },
     {
       "project": "cost",
@@ -43,11 +47,11 @@
     },
     {
       "project": "design_system",
-      "percent": 58.67
+      "percent": 59.06
     },
     {
       "project": "evals",
-      "percent": 91.63
+      "percent": 91.76
     },
     {
       "project": "forge",
@@ -63,11 +67,11 @@
     },
     {
       "project": "homer",
-      "percent": 98.06
+      "percent": 98.33
     },
     {
       "project": "infra",
-      "percent": 23.01
+      "percent": 24.9
     },
     {
       "project": "jimhillr",
@@ -87,7 +91,7 @@
     },
     {
       "project": "pane",
-      "percent": 44.57
+      "percent": 42.36
     },
     {
       "project": "profiles/content_provider",
@@ -103,11 +107,23 @@
     },
     {
       "project": "secrets/broker",
-      "percent": 94.39
+      "percent": 94.42
+    },
+    {
+      "project": "sparkhill/blue_eel",
+      "percent": 75
+    },
+    {
+      "project": "sparkhill/blue_eel_cloudflare",
+      "percent": 0
     },
     {
       "project": "sparkhill/cloudflare",
       "percent": 0
+    },
+    {
+      "project": "sparkhill/tracing",
+      "percent": 88.04
     },
     {
       "project": "sparkhill/webapp",
@@ -127,7 +143,7 @@
     },
     {
       "project": "telemetry",
-      "percent": 97.93
+      "percent": 98.16
     },
     {
       "project": "threat",
