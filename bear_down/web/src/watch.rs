@@ -5,11 +5,9 @@
 //! answer in this browser and shows that plan. Never an address or a
 //! location (Jim, 2026-12-05), and no antenna is counted.
 
-use dioxus::prelude::*;
 use serde::Deserialize;
 
 use crate::kickoff;
-use crate::teams;
 
 /// Where the in-market answer is kept, in this browser only.
 const MARKET_KEY: &str = "bear_down.watch_market";
@@ -155,14 +153,16 @@ pub fn price(offer: &Offer) -> String {
     }
 }
 
-fn saved_in_market() -> bool {
+/// Whether this browser's answer is "in market" (the default).
+pub fn saved_in_market() -> bool {
     web_sys::window()
         .and_then(|window| window.local_storage().ok().flatten())
         .and_then(|storage| storage.get_item(MARKET_KEY).ok().flatten())
         .is_none_or(|value| value != "out")
 }
 
-fn save_in_market(in_market: bool) {
+/// Keeps the answer in this browser, like the star.
+pub fn save_in_market(in_market: bool) {
     if let Some(storage) =
         web_sys::window().and_then(|window| window.local_storage().ok().flatten())
     {
@@ -170,109 +170,61 @@ fn save_in_market(in_market: bool) {
     }
 }
 
-#[component]
-pub fn WatchSection(watch: Watch, team: String) -> Element {
-    let mut in_market = use_signal(saved_in_market);
-    let mut choose = move |value: bool| {
-        in_market.set(value);
-        save_in_market(value);
-    };
-    let inside = in_market();
-    let outside = !inside;
-    let plan = if inside {
+/// The plan for the fan's answer.
+pub fn plan(watch: &Watch, in_market: bool) -> &Plan {
+    if in_market {
         &watch.in_market
     } else {
         &watch.out_of_market
-    };
-    let nick = teams::nickname(&team).to_string();
-    let counted = plan
+    }
+}
+
+/// The rooting guide's line for one of the team's games this week: the
+/// channel and the service that shows it ("FOX · FOX One"). `None` for a
+/// game the plan doesn't list (another team's game).
+pub fn guide_line(watch: &Watch, game_id: &str, in_market: bool) -> Option<String> {
+    let game = plan(watch, in_market)
         .games
         .iter()
-        .filter(|game| game.watch != "unknown" && game.watch != "unavailable")
-        .count();
-    let unknown = plan.games.iter().any(|game| game.watch == "unknown");
-    let offers = watch.offers.clone();
-    let used: Vec<&Offer> = watch
-        .offers
-        .iter()
-        .filter(|offer| plan.subscriptions.iter().any(|s| s.offer == offer.id))
-        .collect();
+        .find(|game| game.id == game_id)?;
+    Some(game_line(game, in_market, &watch.offers))
+}
 
-    rsx! {
-        section { class: "watch", id: "watch", aria_labelledby: "watch-title",
-            h2 { id: "watch-title", "Watch every game" }
-            p { class: "explain",
-                "The cheapest way to watch the {nick}' remaining regular-season games at home, with no antenna."
-            }
-            div { class: "ds-segmented toggle", role: "group", aria_label: "Where you watch",
-                button {
-                    class: if inside { "active" },
-                    aria_pressed: inside,
-                    onclick: move |_| choose(true),
-                    "In market"
-                }
-                button {
-                    class: if outside { "active" },
-                    aria_pressed: outside,
-                    onclick: move |_| choose(false),
-                    "Out of market"
-                }
-            }
-            p { class: "market",
-                "{watch.market.description} "
-                "We only ask this, and keep the answer in this browser."
-            }
-            if plan.games.is_empty() {
-                p { class: "status", "No regular-season games left." }
-            } else {
-                p { class: "watch-total",
-                    span { class: "ds-num ds-stat", "{dollars(plan.total_cents)}" }
-                    " for {counted} of {plan.games.len()} games"
-                }
-                if !plan.subscriptions.is_empty() {
-                    h3 { "Subscribe and cancel" }
-                    ol { class: "watch-plan",
-                        for subscription in plan.subscriptions.iter() {
-                            li { key: "{subscription.offer}-{subscription.start}",
-                                strong { "{kickoff::label(&subscription.start, None)}: " }
-                                "{step(subscription, &offers)}"
-                            }
-                        }
-                    }
-                }
-                h3 { "Game by game" }
-                ul { class: "watch-games",
-                    for game in plan.games.iter() {
-                        li { key: "{game.id}",
-                            span { class: "watch-when", "{kickoff::label(&game.gameday, game.gametime.as_deref())}" }
-                            span { class: "teams", "{teams::nickname(&game.away)} at {teams::nickname(&game.home)}" }
-                            span { class: "meta", "{game_line(game, inside, &offers)}" }
-                        }
-                    }
-                }
-                if unknown {
-                    p { class: "status",
-                        "Week 18's channels are set after week 17, so its game isn't counted yet."
-                    }
-                }
-                h3 { "Prices" }
-                ul { class: "watch-prices",
-                    for offer in used {
-                        li { key: "{offer.id}",
-                            "{offer.name}: {price(offer)}, checked {kickoff::label(&offer.checked, None)} ("
-                            a { href: "{offer.source}", rel: "noopener", "source" }
-                            ")"
-                            if !offer.note.is_empty() {
-                                " {offer.note}"
-                            }
-                        }
-                    }
-                }
-                p { class: "privacy",
-                    "Prices are before tax, with ads, without free trials or deals. They change often: check before you buy. A monthly plan runs 30 days from the day you subscribe. We earn nothing from these services."
-                }
-            }
-        }
+/// The teaser above the rooting list: "$37.97 to watch every game in
+/// market".
+pub fn teaser(watch: &Watch, in_market: bool) -> String {
+    let total = dollars(plan(watch, in_market).total_cents);
+    let place = if in_market {
+        "in market"
+    } else {
+        "out of market"
+    };
+    format!("{total} to watch every remaining game {place}")
+}
+
+/// Whether the address asks for the schedule view (`?view=schedule`).
+pub fn schedule_in_query(search: &str) -> bool {
+    search
+        .trim_start_matches('?')
+        .split('&')
+        .any(|pair| pair == "view=schedule")
+}
+
+/// `search` with `view=schedule` added or taken out, keeping every other
+/// parameter.
+pub fn with_schedule(search: &str, on: bool) -> String {
+    let mut params: Vec<&str> = search
+        .trim_start_matches('?')
+        .split('&')
+        .filter(|pair| !pair.is_empty() && !pair.starts_with("view="))
+        .collect();
+    if on {
+        params.push("view=schedule");
+    }
+    if params.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", params.join("&"))
     }
 }
 
@@ -366,5 +318,60 @@ mod tests {
             step(&season, &offers),
             "Prime Video, $8.99 for the rest of the season (1 game)"
         );
+    }
+
+    fn sample_watch() -> Watch {
+        let plan = |watch: &str, cents: u64| Plan {
+            total_cents: cents,
+            subscriptions: Vec::new(),
+            games: vec![game(watch, &["FOX"])],
+        };
+        Watch {
+            market: Market {
+                name: "Chicago".into(),
+                description: "The Chicago TV area.".into(),
+            },
+            in_market: plan("fox-one", 3797),
+            out_of_market: plan("sunday-ticket", 12_598),
+            offers: vec![
+                Offer {
+                    id: "fox-one".into(),
+                    name: "FOX One".into(),
+                    ..offer("fox-one", "month")
+                },
+                Offer {
+                    id: "sunday-ticket".into(),
+                    name: "NFL Sunday Ticket".into(),
+                    ..offer("sunday-ticket", "season")
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn the_guide_names_each_team_game_channel_and_service() {
+        let watch = sample_watch();
+        assert_eq!(
+            guide_line(&watch, "2026_16_GB_CHI", true).as_deref(),
+            Some("FOX · FOX One")
+        );
+        assert_eq!(
+            guide_line(&watch, "2026_16_GB_CHI", false).as_deref(),
+            Some("FOX · NFL Sunday Ticket")
+        );
+        assert_eq!(guide_line(&watch, "2026_16_KC_DEN", true), None);
+        assert_eq!(
+            teaser(&watch, false),
+            "$125.98 to watch every remaining game out of market"
+        );
+    }
+
+    #[test]
+    fn the_schedule_view_lives_in_the_address() {
+        assert!(schedule_in_query("?team=KC&view=schedule"));
+        assert!(!schedule_in_query("?team=KC"));
+        assert_eq!(with_schedule("?team=KC", true), "?team=KC&view=schedule");
+        assert_eq!(with_schedule("?view=schedule&arm=b", false), "?arm=b");
+        assert_eq!(with_schedule("", false), "");
     }
 }
