@@ -22,7 +22,7 @@ in [issues/human/](../../../issues/human/). Part 6 (onboarding every live
 resource to infrastructure as code) was added after approval and is
 **proposed** until Jim approves the PR that adds it.
 
-This plan builds on the [threat check](2026-11-threat-check.md) rather than
+This plan builds on the [threat check](../../../threat/docs/plans/2026-11-threat-check.md) rather than
 duplicating it. The threat check's phase 3 already plans a weekly live check
 that flags Pages projects and Workers no `threat.toml` claims. This plan
 widens that one check to every kind of resource we create, adds a way to
@@ -353,6 +353,11 @@ input when a kind is onboarded to IaC.
   `resources.sh` so the manual workflow and the sweep share it.
 
 ### Phase 3: approved deletion
+
+Status: the deletion workflow shipped (Pages projects; `chores
+retire-approved`). Data store dumps and Access removal wait for the first
+such resource
+(`issues/resource-cleanup-phase-3-data-stores-and-access.md`).
 
 - `all-retire-resources.yml` deletes `[[retired]]` entries in the safe
   order, with the guards and a dry run by default.

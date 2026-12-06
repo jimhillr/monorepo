@@ -17,9 +17,9 @@ eval set-up are.
 The ten SPRK requirements in [requirements.md](../requirements.md) and the
 50 evals in [evals.toml](../../evals.toml), against:
 
-- the code: every cargo `filter` matched to its test in `webapp/src` and
-  `webapp_cloudflare/tests` (all 27 match), every Playwright test in
-  `webapp/e2e` and its tags, `index.html`, `_headers` and the two deploy
+- the code: every cargo `filter` matched to its test in `blue_eel/src` and
+  `blue_eel_cloudflare/tests` (all 27 match), every Playwright test in
+  `blue_eel/e2e` and its tags, `index.html`, `_headers` and the two deploy
   projects' `mise.toml`;
 - production: the 1,779 sparkhill results in
   `results/sparkhill/2026-11.jsonl` and the verdicts, both on the
@@ -46,14 +46,14 @@ The ten SPRK requirements in [requirements.md](../requirements.md) and the
    priority). The accept says "Escape or a tap outside closes either".
    Only the settings panel handles `Key::Escape`, and only its Escape is
    tested. The live-ux audit saw the same on the deployed build.
-   [blue-eel-menu-escape-eval.md](../../issues/blue-eel-menu-escape-eval.md)
+   `blue-eel-menu-escape-eval.md` (done)
 3. **An open issue would break SPRK-006, and nothing would notice** (fix,
    priority). `issues/infra-blue-eel-web-analytics.md` asks for Cloudflare
    Web Analytics on Blue Eel. That would inject a third-party beacon into
    an app that promises "no third-party script" and is analytics-free.
    The CSP blocks the beacon, so neither the header eval nor the privacy
    smoke test would fail.
-   [blue-eel-no-analytics-guard.md](../../issues/blue-eel-no-analytics-guard.md)
+   `blue-eel-no-analytics-guard.md` (done)
 4. **Four route evals are one check, and it proves nothing about the
    route.** `app-loads-live`, `tracing-page-live`, `capital-level-live`
    and `home-page-live-for-progress` look for the shared shell's `<div

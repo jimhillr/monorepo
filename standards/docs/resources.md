@@ -144,11 +144,30 @@ sign-in codes.
    hostname go last, so private content is never public in between.
 5. **Verify.** The next sweep confirms it is gone, and `deleted` is set.
 
-Each deletion is skipped while the name is still claimed on `main`, while a
-Pages project has had a production deployment in the last 7 days, or while
-any inbound reference remains. Until the cleanup workflow exists, a person
-deletes by following a runbook, such as
-[Delete old Pages projects](runbooks/delete-old-pages-projects.md).
+The weekly
+[All Retire Resources](../../.github/workflows/all-retire-resources.yml)
+run does steps 3 and 5 for Pages projects, the one kind the deploy token
+may delete (`chores retire-approved` plans it, the workflow deletes). It
+deletes only `[[retired]]` entries past `delete_after`, only from the
+default branch (a manual run is a dry run unless `dry_run` is false), and
+holds an entry, as a hard stop, while:
+
+- its `name` is still claimed on `main` for the same kind (a Worker of the
+  same name is no claim on the Pages project);
+- its `replaced_by` is set but nothing on `main` claims that name;
+- the Pages project had a production deployment in the last 7 days, or a
+  production deployment's date can't be read;
+- any open human task (an `issues/human/` file) names its `url` or host,
+  or its `name` as a whole word unless `match_name = false`. This is how
+  step 2 waits for a person: the retirement PR adds a human task to remove
+  the Auth0 URLs, and deletion starts once that file is deleted;
+- Pages projects couldn't be listed at all.
+
+Every other kind (Worker, D1, KV, DNS) is listed in the run summary as
+"delete by hand" and follows a runbook, such as
+[Delete old Pages projects](runbooks/delete-old-pages-projects.md), until
+the token gets that permission. Step 4 (Access applications) is by hand
+too; today no retired resource has one.
 
 ## Temporary resources
 
@@ -198,7 +217,7 @@ in `jimhillr/workflow_tests/tests/resources_tests.rs`.
 | RES-003 artifact retention of 7 days or less | `mise run //:audit` | Every `actions/upload-artifact` step sets `retention-days` of 7 or less, or has a `# RES-003:` comment in the step saying why it keeps longer |
 | RES-004 entries are well formed | `mise run //:audit` | Known `kind`, the required fields, dates as `YYYY-MM-DD`, `delete_after` at least 7 days after `retired`; the `[iac]` table names only kinds the sweep lists, each exemption has `why` and `review`, and no kind is both managed and exempt |
 | `needs-human` on new entries | PR CI, **Resource entries** job | `resources.sh new-entries BASE` lists the `[[retired]]` and `[[keep]]` entries a PR adds; the job lists them in its summary and labels the PR `needs-human` |
-| Weekly sweep for orphans, overdue keeps, failed deletions, unmanaged resources and drift | [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), first step of the `threat-live` job, Mondays | `resources.sh sweep` lists what is live and `chores sweep` sorts it (below); the report is in the run summary and the `threat-live` artifact (`report.json`, kept 7 days) |
+| Weekly sweep for orphans, overdue keeps, failed deletions, unmanaged resources and drift | [All Security Scans](../../.github/workflows/all-security-scans.yml), first step of the `threat-live` job, Mondays | `resources.sh sweep` lists what is live and `chores sweep` sorts it (below); the report is in the run summary and the `threat-live` artifact (`report.json`, kept 7 days) |
 
 What the claims are, per kind: a `wrangler.toml` gives `pages` or `worker`
 by its `name`, `d1` by `database_name`, `kv` as `<worker>/<binding>`, `r2`

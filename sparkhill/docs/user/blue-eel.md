@@ -13,11 +13,12 @@ progress is kept under their own name.
 
 ## Getting started
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev> in a browser. Nothing
+1. Open <https://jimhillr-blue-eel.pages.dev> in a browser. Nothing
    needs installing and there is nothing to sign in to.
 2. The home page says **Blue Eel**, "Writing made simple!" and has a
    **Begin** button. Press **Begin** to start on the letters, beginning
-   with **b**.
+   with **b**. A learner who has moved on to the words or capitals goes
+   straight back to their level.
 3. Optional: press **⋮** at the top right and type the learner's name as
    **Student**, then **Save**, so their progress is kept under their name
    (see [How to set up a learner](#how-to-set-up-a-learner)).
@@ -77,12 +78,18 @@ Press **⋮** at the top right to open **Settings**:
     ends (orange). The dots stay while the learner writes.
   - **Freeform** shows nothing: the learner writes from memory.
 
+  A learner starts with this technique. As they move on to Pattern
+  and Freeform (below), Blue Eel keeps their round under their name, so
+  learners sharing a tablet each keep their own and this setting stays as
+  the teacher chose it. Picking a new technique here puts the learner on
+  it straight away.
+
 Press **Save**. Blue Eel remembers these on this device and starts the open
 level again with them. Press outside the panel or Escape to close it
 without saving.
 
 A teacher can also share a link that practises only a few letters, such as
-`https://jimhillr-sparkhill-webapp.pages.dev/letter?practice=b,d`, or
+`https://jimhillr-blue-eel.pages.dev/letter?practice=b,d`, or
 `/word?practice=hi` or `/capital?practice=T`. A session from such a link
 never changes the learner's saved progress. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
@@ -104,7 +111,53 @@ Press **☰** at the top left to jump straight to **Letter Practice**,
   goes back to the home page.
 
 Progress is saved after every letter, so closing the page and coming back
-later carries on where that learner left off.
+later carries on where that learner left off: **Begin** opens the level
+they reached, and a level they finished without pressing **Go** still
+shows **Go**. After the congratulations page, **Begin** starts the course
+again.
+
+## How to compare the two checks
+
+This is for the domain experts helping to make Blue Eel's checking
+better. Blue Eel has a new way of checking a tracing that also looks at the
+order of the strokes and the way each one is drawn, and forgives a letter
+written a little off the lines, a little small or a little wobbly. Learners
+still get today's check. To try the new one on your own device:
+
+1. Open <https://jimhillr-blue-eel.pages.dev/letter>. The
+   experts' settings are in Settings, under **For domain experts**.
+2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
+   own, so your practice is kept apart from any learner's.
+3. Under **Check** (and **While drawing**, below), choose:
+   - **points**: today's check, which looks at where the ink is.
+   - **curves**: the new check decides, and after a miss it says what to
+     change in place of "Try again!" (for example "Start at the other
+     end!" for a stroke drawn backwards).
+   - **compare**: today's check decides, and a strip under the writing
+     area shows what both checks made of each tracing: passed, or missed
+     and why (for example "stroke 2 is drawn backwards"), with the
+     numbers behind it. A miss also says what to change, by the new
+     check.
+4. Press **Save**, then **Start**, and practise as a learner would. Try
+   letters drawn well, drawn badly and drawn the way children often do.
+   Under **Font**, choose **letters** to see all of Blue Eel's words in
+   its own letters, the same shapes the demonstration draws.
+   Under **While drawing**, choose **on** to see ink that leaves the
+   letter turn orange and thin, and ink going the wrong way along the
+   letter turn purple and dashed, as it is drawn; tell us whether it
+   helps a young learner or gets in the way.
+   Tell us whether the words a miss shows are the right ones for a
+   young learner.
+
+In **compare**, under the verdicts, you can also save the tracing you
+just drew: pick what it is next to **This tracing is** ("Right", or
+"Wrong:" and why) and press **Save this tracing**. It downloads one small
+file to your device, with the letter, your strokes and your label, and no
+name. Send the files to Jim; they help set how strict the new check is.
+
+The choice is kept for that student on that device only; nothing is sent
+anywhere. To go back, choose **points** and save. Tell Jim which letters
+the two checks disagree on and which one was right.
 
 ## Getting help
 

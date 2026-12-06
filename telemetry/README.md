@@ -30,7 +30,7 @@ are refused, so nothing unexpected is ever stored.
 
 | `kind` | Fields |
 | --- | --- |
-| `exposure` | `arm` (`a` or `b`), `season`, `week` (1 to 22), `tab` (`super_bowl`, `playoffs` or `nfc_north`) |
+| `exposure` | `arm` (`a` or `b`), `season`, `week` (1 to 22), `tab` (`super_bowl`, `playoffs` or `nfc_north`), and an optional `team` (the guide's team, such as `KC`; missing means the Bears) |
 | `feedback` | the `exposure` fields, plus `game` (a game id), `verdict` (what the page showed, such as `CHI` or `doesnt_matter`), `vote` (`yes`, `no` or `confusing`; or `note` for the follow-up event that carries the optional note on a vote just cast, so each vote counts once) and an optional `note` |
 | `error` | `page` (at most 200 characters) and `message` |
 | `game` | `name` and an optional number `value` |
@@ -65,6 +65,7 @@ Each event is one Analytics Engine data point, indexed by `project`:
 | `blob4` | | arm | arm | page | name | command | commit |
 | `blob5` | | tab | tab | message | | error | |
 | `blob6`..`blob9` | | | game, verdict, vote, note | | | | |
+| `blob10` | | team (`KC`; empty means the Bears) | team | | | | |
 | `double1` | | season | season | | value | ms | pr |
 | `double2` | | week | week | | | | |
 
@@ -74,7 +75,9 @@ exports bear_down's votes and exposures each week into the repo's
 `feedback-data` branch as JSON Lines files, with a summary per A/B arm
 (`standards/scripts/feedback.sh`). Free-text `note` values are omitted from
 the public `feedback-data` branch (only per-arm note counts are exported);
-raw notes stay in Analytics Engine for about 90 days.
+raw notes stay in Analytics Engine for about 90 days. Agent and management-app
+read queries against this dataset are planned in `operate`'s
+[Zero-Trust Agent Observability & Telemetry Query Design](../operate/docs/plans/2026-12-agent-observability-zero-trust.md).
 
 ## Free tier
 

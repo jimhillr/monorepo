@@ -12,7 +12,20 @@ async function stubTelemetry(page: Page): Promise<void> {
 }
 
 test.describe('Page head and accessibility', () => {
-  test('@smoke sets lang, title, description and Open Graph tags', async ({ page }) => {
+  test('has an icon, so browsers don\'t log a favicon 404', { tag: '@smoke' }, async ({ page }) => {
+    const missing: string[] = [];
+    page.on('response', (response) => {
+      if (response.status() === 404 && /favicon/.test(response.url())) missing.push(response.url());
+    });
+    await stubTelemetry(page);
+    await page.goto('/');
+    await expect(page.locator('li.game').first()).toBeVisible();
+    const href = await page.locator('link[rel="icon"]').getAttribute('href');
+    expect(href).toBe('/favicon.svg');
+    expect(missing).toEqual([]);
+  });
+
+  test('sets lang, title, description and Open Graph tags', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/');
     await expect(page.locator('li.game').first()).toBeVisible();
@@ -44,7 +57,7 @@ test.describe('Page head and accessibility', () => {
     );
   });
 
-  test('@smoke home page has no WCAG 2 A/AA accessibility violations', async ({ page }) => {
+  test('home page has no WCAG 2 A/AA accessibility violations', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
@@ -54,5 +67,32 @@ test.describe('Page head and accessibility', () => {
       .analyze();
 
     expect(results.violations).toEqual([]);
+  });
+
+  test('broadcast masthead toggles scheme, collapses lower why lists, and scales text in accessible mode', async ({ page }) => {
+    await stubTelemetry(page);
+    // Before the week's kickoffs, so no game is marked played and closed.
+    await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
+    await page.goto('/?arm=a');
+    await expect(page.locator('li.game').first()).toBeVisible();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Bear Down' })).toBeVisible();
+    await expect(page.locator('header.ds-masthead')).toBeVisible();
+
+    // Top two games keep their channel list open; lower games collapse it behind one tap.
+    await expect(page.locator('li.game').nth(0).locator('details.why-disclosure')).toHaveJSProperty('open', true);
+    await expect(page.locator('li.game').nth(2).locator('details.why-disclosure')).toHaveJSProperty('open', false);
+
+    // 1-tap masthead scheme toggle writes data-scheme.
+    await page.locator('button.scheme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', /^(light|dark)$/);
+
+    // Token-driven type grows when the device asks for more contrast
+    // (type-sizes-from-tokens); accessible mode follows the device setting.
+    const sizeOf = () =>
+      page.locator('li.game .teams').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const stdPx = await sizeOf();
+    await page.emulateMedia({ contrast: 'more' });
+    await expect.poll(sizeOf).toBeGreaterThan(stdPx);
   });
 });

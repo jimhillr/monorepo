@@ -78,6 +78,7 @@ concept! {
         Credential = "credential": "Infra code that creates a credential (the `credential-change` label).",
         Minting = "minting": "Something that can mint other credentials, or who approves what.",
         Docs = "docs": "Every changed file is docs, plans included (the `docs-only` tag).",
+        Performance = "performance": "A speed budget is loosened (performance rules).",
     }
 }
 
@@ -99,6 +100,7 @@ impl ReviewDomain {
             Self::Quality => Domain::Quality,
             Self::Credential | Self::Minting => Domain::Secrets,
             Self::Docs => Domain::Docs,
+            Self::Performance => Domain::Performance,
         }
     }
 }

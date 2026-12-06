@@ -25,7 +25,9 @@ How to use the site is in the [user guide](docs/user/README.md).
 Early development. `core` parses the nflverse schedule and results
 (`bear_down_core::Schedule`) and builds Elo ratings and single-game win
 probabilities from them (`bear_down_core::Ratings`), with parameters
-tuned against past seasons ([docs/elo-tuning.md](docs/elo-tuning.md)). It also computes
+tuned against past seasons ([docs/elo-tuning.md](docs/elo-tuning.md)).
+`bear_down backtest` scores the whole model against 2005 to 2025 and writes
+[docs/model-scorecard.md](docs/model-scorecard.md). It also computes
 standings, division winners and playoff seeds with the NFL tiebreakers from
 decision 0005 (`bear_down_core::Standings`), checked against every real
 playoff field since 2002. `bear_down_core::simulate` plays out the rest of
@@ -52,15 +54,14 @@ the remaining work to build v1 is listed in [issues/](issues/).
 | --- | --- | --- |
 | `core/` | `bear_down_core` | Data parsing, Elo, standings, simulation and rooting analysis. No I/O. |
 | `cli/` | `bear_down_cli` (binary `bear_down`) | Downloads the data, runs the simulation, writes `rooting.json`. |
-| `web/` | `bear_down_web` | The Dioxus page that renders `rooting.json`. |
-| `design/` | (not a crate) | The "Chicago Bears" theme for the [design system](../design_system/README.md): `theme.toml` is the source, `theme.css` is generated from it. |
+| `web/` | `bear_down_web` | The Dioxus page that renders `rooting.json`. Its `design/` folder holds the "Chicago Bears" theme for the [design system](../design_system/README.md): `theme.toml` is the source, `theme.css` is generated from it and linked as a file. |
 
 ## Theme
 
 The web page uses the shared design system. Its own "Chicago Bears" theme in
-[design/theme.toml](design/theme.toml) extends the standard colorful theme
+[web/design/theme.toml](web/design/theme.toml) extends the standard stadium theme
 with Bears navy and orange, in light, dark and accessible mode, and the
-page's appearance picker also offers the five standard themes. After
+page's appearance picker also offers the six standard themes. After
 changing `theme.toml`, run `mise run render` in `design_system` to
 regenerate `theme.css`; `design_system`'s CI fails until you do, and also
 fails if any colour pair misses its WCAG contrast minimum.

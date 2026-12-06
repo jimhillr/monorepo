@@ -21,6 +21,7 @@ pub mod bridge;
 pub mod coord;
 pub mod decide;
 pub mod fetch;
+pub mod front;
 pub mod hub;
 pub mod land;
 pub mod lines;
@@ -693,15 +694,31 @@ mod glue {
     async fn scheduled(e: ScheduledEvent, env: Env, _c: ScheduleContext) {
         if e.cron() == COORD_CRON {
             let minute = worker::Date::now().as_millis() / 60_000;
+            // Live, the bridge is off: closing landed pull requests (and
+            // telling held-up ones about a stop) takes a GitLab minute only
+            // when there is something to do, so GitHub, which every change
+            // is approved on today, is read every other minute without a
+            // gap, and a landed pull request closes within about 2 minutes
+            // instead of up to 5.
+            if crate::coord_glue::live(&env) {
+                if minute.is_multiple_of(2) {
+                    match crate::coord_glue::close_landed(&env).await {
+                        Ok(true) => return,
+                        Ok(false) => {}
+                        Err(e) => {
+                            console_log!("closing run failed: {e}");
+                            return;
+                        }
+                    }
+                }
+                if let Err(e) = crate::coord_glue::tick(&env).await {
+                    console_log!("coordinator run failed: {e}");
+                }
+                return;
+            }
             if crate::bridge::due(minute) {
-                // Live, the gate lands GitHub pull requests itself, so this
-                // minute closes the landed ones instead of bridging.
-                let r = if crate::coord_glue::live(&env) {
-                    crate::coord_glue::close_landed(&env).await
-                } else {
-                    crate::bridge_glue::run(&env, minute).await
-                };
-                if let Err(e) = r {
+                // Dry run only: live returned above.
+                if let Err(e) = crate::bridge_glue::run(&env, minute).await {
                     console_log!("bridge run failed: {e}");
                 }
                 return;

@@ -554,7 +554,7 @@ mod tests {
     #[test]
     fn plan_files() {
         for p in [
-            "standards/docs/plans/2026-11-cost-check.md",
+            "cost/docs/plans/2026-11-cost-check.md",
             "standards/docs/decisions/0028-web-checks.md",
             "bear_down/docs/decisions/0003-x.MD",
             "pane/docs/plans/roadmap.md",

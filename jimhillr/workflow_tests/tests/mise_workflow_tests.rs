@@ -31,8 +31,9 @@ fn calls_mise_projects(parsed: &serde_yaml::Value) -> serde_yaml::Value {
         let uses = job["uses"].as_str();
         assert!(
             uses == Some("./.github/workflows/mise-projects.yml")
-                || uses == Some("./.github/workflows/evals-store.yml"),
-            "job {name:?} should call mise-projects.yml or evals-store.yml"
+                || uses == Some("./.github/workflows/evals-store.yml")
+                || name.as_str() == Some("guard"),
+            "job {name:?} should call mise-projects.yml or evals-store.yml (or be push-main's guard)"
         );
     }
     callers[0].clone()
@@ -548,6 +549,43 @@ fn test_every_shared_task_file_has_an_evals_task_and_ci_saves_cargo_test() {
             );
         }
     }
+}
+
+/// Only commits on main go live, apart from an approved break-glass
+/// (reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md): a
+/// hand-run deploy's ref is checked by `chores deploy-ref` before anything
+/// deploys.
+#[test]
+fn test_push_main_guards_a_hand_run_deploys_ref() {
+    let (content, push) = load("push-main.yml");
+    let inputs = &push["on"]["workflow_dispatch"]["inputs"];
+    for name in ["break_glass", "reason", "pr"] {
+        assert!(!inputs[name].is_null(), "dispatch needs a {name} input");
+    }
+    assert_eq!(inputs["break_glass"]["default"].as_bool(), Some(false));
+    let guard = &push["jobs"]["guard"];
+    assert_eq!(
+        guard["if"].as_str(),
+        Some("github.event_name == 'workflow_dispatch'"),
+        "the guard checks hand-run deploys"
+    );
+    assert!(
+        content.contains("deploy-ref"),
+        "the guard runs chores deploy-ref"
+    );
+    assert!(
+        content.contains("RUN_REF: ${{ github.ref }}"),
+        "the guard refuses runs from another branch"
+    );
+    let ci_cd = &push["jobs"]["ci-cd"];
+    assert_eq!(ci_cd["needs"].as_str(), Some("guard"));
+    let cond = ci_cd["if"].as_str().unwrap_or_default();
+    assert!(
+        cond.contains("needs.guard.result == 'success'")
+            && cond.contains("needs.guard.result == 'skipped'")
+            && !cond.contains("failure"),
+        "deploy only after the guard passed, or on a push with no guard"
+    );
 }
 
 #[test]

@@ -22,6 +22,11 @@
     margin-bottom: var(--ds-space-4);
 }
 
+.recipe-when {
+    color: var(--ds-color-text-muted);
+    margin-top: calc(-1 * var(--ds-space-2));
+}
+
 .recipe-description {
     font-size: var(--ds-text-lg);
     color: var(--ds-color-text-muted);

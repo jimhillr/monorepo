@@ -1,12 +1,12 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# Bogan has no code yet, so most of these evals are written ahead of what
-# they read: the `cargo` evals match tests that `bogan/core` adds in phase 1
-# (until then `evals check` warns EVL-003), and the `http` evals run after
+# The `cargo` evals match the `bogn_<nnn>_` tests in `bogan/core` (BOGN-005's
+# arrive with issues/first-version-evidence-records.md; until then `evals
+# check` warns EVL-003 for it), and the `http` evals run after
 # each deploy once the catalog site ships in phase 2. Their paths and texts
 # are the brief's proposed pages and sample listing; phase 2 corrects them
-# to the real ones. Only the `cost` eval runs today.
+# to the real ones.
 
 prefix = "BOGN"
 
@@ -143,3 +143,12 @@ id = "runs-free"
 requirement = "BOGN-008"
 stages = ["ci", "observe"]
 kind = "cost"
+
+# BOGN-011: Sellers publish their names by consent and can be removed
+
+[[eval]]
+id = "seller-without-consent-is-rejected"
+requirement = "BOGN-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "bogn_011_"

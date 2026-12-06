@@ -9,7 +9,7 @@
 //! moved, a winning streak and their record), at most [`MAX_LINES`] of them.
 
 use bear_down_core::{Conference, Game, GameType, Season, Standings, Team, TeamOdds};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::why::nickname;
 
@@ -27,7 +27,7 @@ const PLAYOFF_MOVE: f64 = 0.02;
 const STREAK: usize = 3;
 
 /// The banner: a headline and the lines under it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Banner {
     pub headline: String,
     pub lines: Vec<String>,

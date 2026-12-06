@@ -5,7 +5,7 @@ Each project's own security design is its threat model,
 [`docs/threat.toml`](#threat-models), checked by `threat check`. Why each
 rule exists, and the later phases (drift detection, the PR security summary,
 the weekly live check), are in the
-[threat check plan](./plans/2026-11-threat-check.md). How to report a
+[threat check plan](../../threat/docs/plans/2026-11-threat-check.md). How to report a
 vulnerability is in the root [SECURITY.md](../../SECURITY.md). The bug bounty
 is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001-bug-bounty-program.md).
 
@@ -35,12 +35,25 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    comment (Dependabot's `github-actions` entry bumps both), and
    `actions/checkout` sets `persist-credentials: false` unless the job
    pushes. See [Workflows](#workflows).
+6. **Post-quantum cryptography wherever it is feasible (Jim, 2026-12-04).**
+   "We should always use post quantum encryption whenever feasible." TLS
+   we control negotiates TLS 1.3 with a hybrid post-quantum group
+   (X25519MLKEM768): Rust uses `rustls` with the `aws-lc-rs` provider and
+   `prefer-post-quantum`, not `ring`. New signing, encryption and hashing
+   we choose uses ML-DSA, ML-KEM, 256-bit symmetric keys and SHA-384 or
+   stronger. A classical-only use that can't move yet (a vendor such as
+   Auth0 or GitHub picks the algorithm) is recorded as an exception with a
+   reason and review date in the cryptography inventory, and the count of
+   classical uses only goes down. Owned by the risk domain:
+   [risk decision 0002](../../risk/docs/decisions/0002-post-quantum-cryptography.md),
+   with the bill of materials and inventory tooling in its
+   [plan](../../risk/docs/plans/2026-12-sbom-and-crypto-inventory.md).
 
 ## Checks
 
 | Code | What fails | Where it runs | Since |
 | --- | --- | --- | --- |
-| SEC-001 | A secret in a commit: gitleaks' default rules plus ours in [`.gitleaks.toml`](../../.gitleaks.toml) (PostHog personal keys, Auth0 client secrets). | Pre-commit (the staged diff), pre-push (the pushed commits), PR CI (the **Secret scan** job over the PR's commits, part of **CI result**), and weekly over the whole history (`all-free-tier-usage.yml`). All through [`standards/scripts/secrets-check.sh`](../scripts/secrets-check.sh). | Phase 1, as an error |
+| SEC-001 | A secret in a commit: gitleaks' default rules plus ours in [`.gitleaks.toml`](../../.gitleaks.toml) (PostHog personal keys, Auth0 client secrets). | Pre-commit (the staged diff), pre-push (the pushed commits), PR CI (the **Secret scan** job over the PR's commits, part of **CI result**), and weekly over the whole history (`all-security-scans.yml`). All through [`standards/scripts/secrets-check.sh`](../scripts/secrets-check.sh). | Phase 1, as an error |
 | SEC-002 | `.gitignore` doesn't ignore `.env`, `.dev.vars`, `*.pem`, `*.key`, `*.p12`, `*.jks` or `*.keystore`, or a tracked file is one of them (`*.example` files are allowed). | `//:audit`, through [`standards/scripts/security-check.sh`](../scripts/security-check.sh). | Phase 1, as an error |
 | SEC-007 | A workflow, shared script or shared task file runs `git push` other than `evals.sh store`'s push of eval results to the `evals-results` branch `coverage.sh store`'s push of coverage results to the `coverage-results` branch `feedback.sh store`'s push of fan feedback to the `feedback-data` branch, and `evals.sh triage`'s push (or delete) of the `evals-triage` branch, which PR triage opens a reviewed pull request from, so CI never writes `main`. The one exception is the gate: the `Gate Land` workflow runs `chores land`, which fast-forwards `main` on both forges to the commit the gate coordinator leased, never forced, from the protected `gate` environment (Jim approved it, 2026-11-29; [forge/docs/runbooks/gate-land.md](../../forge/docs/runbooks/gate-land.md)). The push is in `chores`, so the workflow itself runs no `git push`. | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
 | SEC-006 | A tracked `Cargo.lock` or `package-lock.json` has no entry in `.github/dependabot.yml`, or an entry's directory doesn't exist or has no lockfile (a Cargo workspace has one entry, at its root). | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
@@ -48,7 +61,7 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 | SEC-004 | A `package-lock.json` has a high or critical advisory in a production dependency (`npm audit --omit=dev --audit-level=high`). | Same as SEC-003. | Phase 1, as a warning |
 | SEC-005 | A workflow has a medium or high [zizmor](https://docs.zizmor.sh/audits/) finding: `pull_request_target` or `workflow_run` running PR code, template injection into `run:`, secrets reaching PR code, broad permissions or app tokens, credentials persisted by `actions/checkout`, or an action not pinned to a commit. Offline, with our ignores in [`.github/zizmor.yml`](../../.github/zizmor.yml). | The hooks and PR CI (**Workflow audit**, as annotations on the lines) for the workflows a change touches (every workflow when `.github/zizmor.yml` changed), and nightly over all of them (`all-dependency-audit.yml`). All through [`standards/scripts/workflows-check.sh`](../scripts/workflows-check.sh). | Phase 3, as a warning |
 | THR-* | A project's [threat model](#threat-models) is missing, breaks a rule above, or has drifted from its code (THR-004). | `//:audit` (and so the hooks and PR CI, for the affected projects), through `chores threat-check` ([chores](../../chores/README.md)). | Phase 2 (THR-004 phase 3), as warnings |
-| Live | What is deployed doesn't match the threat models (see [Live check](#live-check)). | Weekly, the **Live threat check** job of `all-free-tier-usage.yml`, through [`standards/scripts/threat-live.sh`](../scripts/threat-live.sh). | Phase 3, as an error |
+| Live | What is deployed doesn't match the threat models (see [Live check](#live-check)). | Weekly, the **Live threat check** job of `all-security-scans.yml`, through [`standards/scripts/threat-live.sh`](../scripts/threat-live.sh). | Phase 3, as an error |
 
 CodeQL scans our own code (not dependencies): JavaScript/TypeScript and
 GitHub Actions on every PR, and Rust weekly, in
@@ -281,5 +294,5 @@ The `github` stack in `infra` holds secret scanning, push protection,
 Dependabot alerts and security updates. Private vulnerability reporting has
 no OpenTofu resource, so Jim set it by hand
 ([runbook](runbooks/github-code-security.md)), and the weekly **GitHub
-security settings** job of `all-free-tier-usage.yml` fails if it is ever
+security settings** job of `all-security-scans.yml` fails if it is ever
 turned off.

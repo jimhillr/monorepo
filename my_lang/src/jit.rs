@@ -38,6 +38,9 @@ pub enum JitError {
     CodegenError(CodegenError),
     /// The LLVM JIT execution engine could not be created.
     JitCreationFailed(String),
+    /// LLVM rejected the generated module as invalid. Running it would be
+    /// undefined behaviour, so it is never handed to the JIT.
+    InvalidModule(String),
     /// No function with the given name was found in the module.
     FunctionNotFound(String),
     /// The function was called with more arguments than are supported.
@@ -58,6 +61,7 @@ impl std::fmt::Display for JitError {
             JitError::ParseError(msg) => write!(f, "parse error: {msg}"),
             JitError::CodegenError(e) => write!(f, "codegen error: {e}"),
             JitError::JitCreationFailed(msg) => write!(f, "JIT creation failed: {msg}"),
+            JitError::InvalidModule(msg) => write!(f, "invalid module: {msg}"),
             JitError::FunctionNotFound(name) => write!(f, "function not found: '{name}'"),
             JitError::TooManyArguments => write!(f, "too many arguments (max 8 supported)"),
             JitError::ArgumentCountMismatch { expected, given } => {
@@ -111,6 +115,11 @@ impl<'ctx> JitRunner<'ctx> {
         codegen.compile_program(&program)?;
 
         let module = codegen.take_module();
+        // Never JIT invalid IR: running it is undefined behaviour. `aot.rs`
+        // verifies the same way before it writes an object file.
+        module
+            .verify()
+            .map_err(|e| JitError::InvalidModule(e.to_string()))?;
         let engine = module
             .create_jit_execution_engine(OptimizationLevel::None)
             .map_err(|e| JitError::JitCreationFailed(e.to_string()))?;
@@ -427,6 +436,23 @@ mod tests {
         let many_args = [0i64; 9];
         let result = runner.call("foo", &many_args);
         assert!(matches!(result, Err(JitError::TooManyArguments)));
+    }
+
+    #[test]
+    fn test_jit_wrong_call_arity_in_program_is_a_codegen_error() {
+        let context = Context::create();
+        let result = JitRunner::new(
+            &context,
+            "function add(a, b) { a + b } function main() { add(1) }",
+        );
+        assert!(matches!(
+            result,
+            Err(JitError::CodegenError(CodegenError::ArgumentCount {
+                expected: 2,
+                given: 1,
+                ..
+            }))
+        ));
     }
 
     #[test]

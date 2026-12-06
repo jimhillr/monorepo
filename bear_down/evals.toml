@@ -1,5 +1,8 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
+#
+# A `playwright` eval in stage cd reads the `@smoke` tests that the `smoke`
+# task of bear_down/cloudflare runs against the live site after each deploy.
 
 prefix = "BEAR"
 
@@ -11,6 +14,13 @@ requirement = "BEAR-001"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_game_is_explained_from_what_was_measured"
+
+[[eval]]
+id = "guide-page-verdicts"
+requirement = "BEAR-001"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "The page renders this week's games with a verdict on each, in both A/B arms."
 
 [[eval]]
 id = "live-guide-has-verdicts"
@@ -36,6 +46,14 @@ stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
 body_contains = "\"swing\""
+
+[[eval]]
+id = "page-shows-the-guides-numbers"
+requirement = "BEAR-002"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "every pick shows the guide's own numbers"
+description = "Each pick on the page shows the swing its guide measured, and the playoff swing is signed for the team picked."
 
 # BEAR-003: Every game explains how it reaches the Bears
 
@@ -136,7 +154,36 @@ stages = ["ci"]
 kind = "cargo"
 filter = "betting_lines_become_win_probabilities"
 
+[[eval]]
+id = "each-game-names-its-odds-source"
+requirement = "BEAR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_game_says_whether_its_chance_comes_from_the_line"
+
+[[eval]]
+id = "betting-line-beats-elo"
+requirement = "BEAR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_line_beats_elo_on_the_same_games"
+description = "On every 2005 to 2025 game the betting line scores better than Elo, so using it first is the best available odds."
+
+[[eval]]
+id = "guide-page-odds-source"
+requirement = "BEAR-007"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "Each game on the page says whether its win chance is from the betting line or an Elo estimate."
+
 # BEAR-008: The page says how fresh it is
+
+[[eval]]
+id = "guide-page-freshness"
+requirement = "BEAR-008"
+stages = ["ci", "cd"]
+kind = "playwright"
+description = "The page shows when the guide was generated and the latest game included."
 
 [[eval]]
 id = "live-guide-says-when"
@@ -151,7 +198,7 @@ body_contains = "\"generated_at\""
 [[eval]]
 id = "every-game-has-a-vote"
 requirement = "BEAR-010"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Verdict votes"
 description = "Every game asks whether its verdict looks right, takes a note, and Do Not Track turns it off."
@@ -198,7 +245,7 @@ description = "After the Bears are knocked out, no playoff game can change their
 [[eval]]
 id = "playoff-round-page"
 requirement = "BEAR-011"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "names the round"
 description = "The page names the playoff round and keeps only the goals still open."
@@ -206,7 +253,7 @@ description = "The page names the playoff round and keeps only the goals still o
 [[eval]]
 id = "playoff-page-after-elimination"
 requirement = "BEAR-011"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Bears are knocked out"
 description = "Once the Bears are knocked out, the page says there is nothing to root for."
@@ -224,10 +271,10 @@ description = "The Steelers' guide before 2025 week 18 explains every game for t
 [[eval]]
 id = "team-picker"
 requirement = "BEAR-012"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Any team"
-description = "Picking a team shows its guide, puts it in the link, remembers it, and keeps votes and the archive to the Bears."
+description = "Picking a team shows its guide, puts it in the link, opens on the starred team or the Bears without one, and keeps votes and the archive to the Bears."
 
 [[eval]]
 id = "live-guide-for-another-team"
@@ -235,4 +282,43 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "http"
 path = "/teams/KC.json"
-body_contains = "\"team\": \"KC\""
+# The CLI writes pretty JSON, but `dx bundle` minifies JSON assets, so the
+# live file has `"team":"KC"` with no space (28,099 bytes live; the
+# committed rooting.json shrinks from 42,239 to 30,280 bytes minified).
+body_contains = "\"team\":\"KC\""
+
+[[eval]]
+id = "live-generated-files"
+requirement = "BEAR-012"
+stages = ["cd"]
+kind = "playwright"
+grep = "Generated files on the deployed site"
+description = "The deployed site serves a guide for every team and an archive; the Chiefs' guide and the newest past week open on the page, unstubbed."
+
+# BEAR-014: A fan can look back at past weeks
+
+[[eval]]
+id = "archive-writes-each-past-week"
+requirement = "BEAR-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "writes_each_past_week_and_the_index"
+description = "The archive writes a guide for each played week, from the schedule as it stood before it, and an index naming them."
+
+[[eval]]
+id = "past-weeks-page"
+requirement = "BEAR-014"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "Past weeks"
+description = "The Past weeks picker shows a past week without votes, says it was rebuilt, and goes back to this week."
+
+[[eval]]
+id = "live-archive-index"
+requirement = "BEAR-014"
+stages = ["cd"]
+kind = "http"
+path = "/archive/index.json"
+# Minified by `dx bundle`, so no space after the colon. Before week 2 of a
+# season no week has been played, and this eval fails until one has.
+body_contains = "\"weeks\":[{\"season\":"

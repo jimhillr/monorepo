@@ -6,7 +6,7 @@
 - Number: project-local, like forge/docs/decisions and deploy/docs/decisions
 - Procedure: [incident response runbook](../runbooks/incident-response.md)
 - First use: [2026-11-28 GitHub suspension](../incidents/2026-11-28-github-suspension.md)
-- Builds on: repo-wide decision 0023 (observability, PR 924, not yet merged: the watchdog Worker and GitHub Mobile paging), forge decision 0001 (every git host is a dumb pipe), deploy decision 0001 (CD in one place, `chores deploy freeze`)
+- Builds on: repo-wide decision 0023 (observability: the watchdog Worker and GitHub Mobile paging; it landed later as [operate decision 0002](0002-observability.md)), forge decision 0001 (every git host is a dumb pipe), deploy decision 0001 (CD in one place, `chores deploy freeze`)
 
 ## Context
 
@@ -54,7 +54,7 @@ Decision 0023 covers the first minutes (a watchdog notices, GitHub Mobile pages 
 
 6. **The record is a file, and it lives wherever writes still work.** Each incident is one Markdown file, `operate/docs/incidents/<YYYY-MM-DD>-<slug>.md`, in the format in [docs/incidents/README.md](../incidents/README.md). It lands on main like any doc. When no forge accepts merges (the first incident), the commander keeps it in project files (`/mnt/project-files/operate/incidents/`) and opens the MR on the first host that works. Its id is its file name, so two incidents on one day never clash, like issue files (decision 0006).
 
-7. **Multi-forge paging.** This amends decision 0023 when it lands in `operate/`:
+7. **Multi-forge paging.** This amends [operate decision 0002](0002-observability.md) (decided as repo-wide 0023):
    - **The incident record is the source of truth; a forge issue is only the page.** 0023's `incident` issue stays, but on whichever host is primary in forge's host list, through a sender per host: the `jimhillr-alerts` App on GitHub (GitHub Mobile push), an issue that mentions Jim's GitLab account on GitLab (email and a GitLab to-do), and a Forgejo issue later. The watchdog tries the primary host's sender, then the next host's, so a dead forge can't swallow its own page.
    - **A page that doesn't need a forge.** High-urgency pages also send an email from the watchdog through Cloudflare Email Workers (`send_email` to Jim's verified address, free on every plan). That needs Email Routing on a Cloudflare zone, so it waits for jimhillr.com (decision 0031). Until then, a forge page plus the agent-detected path below.
    - **The forges are watched too.** The watchdog checks each host's public status and our repository on it (no token, read only). An agent that gets a suspension, a revoked token, a quota error or a rate-limit answer from any host stops writing to it and declares an incident at once (stage 1). That is how the first incident was found, and it is now the rule rather than luck.
@@ -91,4 +91,3 @@ Decision 0023 covers the first minutes (a watchdog notices, GitHub Mobile pages 
 ## Revisit
 
 - After the third incident, or in the first quarterly drill: are the severities and exit checks right?
-- When decision 0023 lands, move it into `operate/docs/decisions/` with the amendments in point 7.

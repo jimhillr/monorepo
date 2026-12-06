@@ -15,18 +15,30 @@ async function stubTelemetry(page: Page): Promise<unknown[]> {
   return events;
 }
 
-test.describe('Verdict votes', () => {
-  test('@smoke every game asks whether its verdict looks right', async ({ page }) => {
+test.describe('Verdict votes', { tag: '@req:BEAR-010' }, () => {
+  test('every game asks whether its verdict looks right', { tag: '@smoke' }, async ({ page }) => {
     await stubTelemetry(page);
     await page.goto('/?arm=a');
     const games = page.locator('li.game');
     await expect(games.first()).toBeVisible();
     const count = await games.count();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' })).toHaveCount(count);
-    await expect(page.locator('.privacy')).toContainText('Do Not Track turns voting off');
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(count);
+    // The note says what really happens to a fan's data (risk audit 2026-11-29, finding 2).
+    const privacy = page.locator('.privacy');
+    for (const fact of [
+      'jimhillr-telemetry.jim-hill-r.workers.dev',
+      'which ranking and page version you saw, with no id',
+      'IP address only to limit how fast events arrive and never stores it',
+      'kept about 90 days; only counts are published',
+      'Cloudflare Web Analytics',
+      'Do Not Track or Global Privacy Control turns votes and ranking views off',
+    ]) {
+      await expect(privacy).toContainText(fact);
+    }
+    await expect(privacy).not.toContainText("this site's own server");
   });
 
-  test('@smoke a vote says thanks, takes an optional note and is remembered', async ({ page }) => {
+  test('a vote says thanks, takes an optional note and is remembered', { tag: '@smoke' }, async ({ page }) => {
     const events = await stubTelemetry(page);
     await page.goto('/?arm=a');
     const game = page.locator('li.game').first();
@@ -46,17 +58,19 @@ test.describe('Verdict votes', () => {
     await expect(page.locator('li.game').first().getByText('Thanks for your vote.')).toBeVisible();
     // Another tab is a separate vote.
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' }).first()).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ }).first()).toBeVisible();
   });
 
-  test('Do Not Track turns voting off', async ({ page }) => {
+  test('Do Not Track turns voting off and says so', { tag: '@smoke' }, async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' });
     });
     await stubTelemetry(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Does this verdict look right?' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /^Does the verdict on .+ look right\?$/ })).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
+    // It says why, so a fan doesn't think voting is missing.
+    await expect(page.locator('.votes-off')).toContainText('Do Not Track or Global Privacy Control');
   });
 });

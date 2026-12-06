@@ -37,9 +37,9 @@ Most of the review's quick fixes have landed since 2026-11-25:
 | Today's recipe disagreed with the plan | Fixed (#919) |
 | User guide | Added (#917) |
 | Sign-in code left in the URL | Fixed in `auth_sdk` |
-| **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); replacing them is the content epic below |
+| **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); being replaced one week per PR with sourced recipes, week 50 first ([issue](../issues/real-recipes-week-by-week.md)) |
 | **Sign-in with no purpose** (`todo!()` in `auth_sdk/src/web.rs`) | Open: given a purpose by the management app, then removed from the public site |
-| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan names a placeholder `Theme:` and `## Staples` list, shown on the plan page |
+| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan has a `## Staples` list, shown once on the plan page with the amounts its recipes use; its `Theme:` is still a placeholder, which the page leaves off until the curators set one |
 | Rearranging plans (COOK-009) | Open |
 | 2,100-line `web/src/main.rs` | Fixed: split into modules, calendar moved into `core` (#923) |
 | 404 page prints a debug dump; emoji-only labels | Open, backlog |
@@ -67,14 +67,21 @@ Make the content model fit a book before building the tools that edit it.
 
 ### Next
 
-The management app (epic "Management app"). Its first three phases are
-priority issues, so agents start them alongside the content epic:
-[who can sign in](../issues/manage-auth0-curator-role.md), [the app
-shell](../issues/manage-app-shell.md) and [the server
-check](../issues/manage-api-token-check.md).
+The management app (epic "Management app"). Phase 1 (who can sign in) is
+defined in the `infra` `auth0` stack, waiting for Jim's second approval and
+[the role-assignment runbook](../../standards/docs/runbooks/assign-cookbook-manager-role.md);
+phases 2 (the app shell, `cookbook/manage`) and 3 (the server check,
+`cookbook/manage_worker`) are built; the app's own Auth0 application is
+[manage-auth0-spa-client](../issues/manage-auth0-spa-client.md), and the
+next phase is [saving as content PRs](../issues/manage-content-prs.md).
 
-A separate Dioxus app at `cookbook/manage`, deployed as the Pages project
-`jimhillr-cookbook-manage`, named and built the way
+A separate Dioxus app at `cookbook/manage`, served as Workers static assets
+by the Worker `jimhillr-cookbook-manage` (`cookbook/manage_worker`, the
+same pattern as pane), which runs only for `/api/*`. A Worker rather than
+the Pages project decision 0018 sketches, because `workers-rs` builds a Worker, not a
+Pages Function, and the server check is Rust; the Auth0 API keeps the
+identifier 0018's naming gives it (`https://jimhillr-cookbook-manage.pages.dev/api`,
+a name, not an address anything calls). Named and built the way
 [decision 0018](../../standards/docs/decisions/0018-feature-flags.md)
 describes a project's management app (always "management app", never
 "console"). In 0018's terms, the two curators are the cookbook's **app
@@ -92,16 +99,17 @@ In the order it is built:
 2. **The app shell**: sign-in through `auth_sdk`, a "you can't use this
    app" page for anyone without the permission, and a read-only list of
    recipes and plans with each recipe's status and counts toward the book.
-3. **The server check**: a Pages Function on the management app's own
-   origin that verifies the Auth0 access token and the `manage:cookbook`
+3. **The server check**: the management app's Worker, on the app's own
+   origin, that verifies the Auth0 access token and the `manage:cookbook`
    permission on every call. This, not the app's pages, is what keeps
    everyone else out.
-4. **Saving as content PRs**: the management app's server saves a
-   curator's change as a commit to a content PR that touches only
-   `cookbook/content/`, through a GitHub App token minted by Infra Mint
-   (a credential change). The reviewer account's written rules gain a case
-   for those PRs, so a curator's save reaches the public site on the next
-   deploy without anyone using git.
+4. **Saving as content changes**: the management app's server saves a
+   curator's change as a change request that touches only
+   `cookbook/content/`, sent through the forge gate (`jimhillr/gate`) so it
+   works on any git host (Jim, 2026-11-28, decision 2 below). The
+   management app holds no git host token, and a curator's save reaches
+   the public site once the change merges. Each save is a typed,
+   cube-shaped change (decision 3 below).
 5. **The cooking log**: "we cooked this" with the date, who cooked (a display name, never an email), a
    rating, notes and what they changed, kept in the recipe's own Markdown
    file. It is the heart of test-driving the content, and the notes are
@@ -156,8 +164,8 @@ management app uses the same theme, so it picks up the redesign for free.
 
 ### Next
 
-- **Token checks on Cloudflare.** The management app's Pages Function
-  verifies Auth0 tokens in Rust (`workers-rs`). It is the first such
+- **Token checks on Cloudflare.** The management app's Worker verifies
+  Auth0 tokens in Rust (`workers-rs`, RS256 through WebCrypto). It is the first such
   server check in the repo; decision 0018's flags Worker can reuse it.
 - **Evals**: each phase adds its requirements to
   [`requirements.md`](requirements.md) and their evals to
@@ -178,13 +186,15 @@ management app uses the same theme, so it picks up the redesign for free.
 $0 a month, all on free tiers and approved vendors (Cloudflare, GitHub,
 Auth0 as an approved exception):
 
-- One more Pages project, `jimhillr-cookbook-manage` (budget 25).
-- Pages Functions requests from two curators, far under the free 100,000
+- One more Worker, `jimhillr-cookbook-manage` (budget 25); its static
+  asset requests are free and unlimited.
+- Worker requests (`/api/*` only) from two curators, far under the free 100,000
   a day.
 - Two Auth0 monthly active users once the public site drops sign-in, down
   from today's estimate of 5.
-- No database: content and cooking notes are Markdown in the repo. One
-  GitHub App token for content PRs, minted and rotated by Infra Mint.
+- No database: content and cooking notes are Markdown in the repo. The
+  management app holds no git host token: saves go through the forge
+  gate (decision 2).
 
 Claude build effort is about 3 PRs for the content epic, about 8 for the
 management app and about 2 for the book, spread over several weeks of the
@@ -198,6 +208,23 @@ $25 a month budget.
    saves changes as content PRs. Not chosen: everything in D1 copied to
    the repo nightly (two copies to keep in step), and a private content
    repo (a read token for the public build). All three were $0.
+2. **How a curator's save reaches the repo** (Jim, 2026-11-28, on a
+   decision card, while the GitHub account was suspended): "Through the
+   forge gate". The management app's Worker sends content changes to the
+   `jimhillr/gate` Worker, which opens and lands them like any other
+   change. Not chosen: GitLab content MRs through a project token held by
+   the Worker (sooner, but the token could write the whole repo), and
+   waiting for a GitHub App. All three were $0. Recorded on GitLab
+   2026-11-28 and landed here 2026-12-05.
+3. **What a save looks like** (Jim, 2026-11-28, on a decision card:
+   "Cube-shaped saves, luggage later"). Each save is a typed change with a
+   JSON Schema (such as "log a cook" or "edit recipe fields"), the shape of
+   a luggage cube, sent to the gate and written as Markdown by `data_md`'s
+   writer. Luggage (on hold) isn't in the path: its only closet is
+   SurrealDB, which doesn't run in a Worker. When luggage comes off hold, a
+   closet that writes through the gate can take the same messages with no
+   change to the app. Not chosen: taking luggage off hold first (about 4 to
+   6 more MRs before any save). Both were $0.
 
 ## Open questions
 

@@ -19,6 +19,20 @@
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
+mod account;
+mod footer;
+mod scheme;
+pub use account::{
+    ACCOUNT_HINT, AccountButton, AccountState, SIGN_IN_LABEL, SIGN_OUT_LABEL, SIGNED_IN_TITLE,
+};
+pub use footer::{FooterLink, OPERATOR, SiteFooter};
+pub use scheme::SchemeToggle;
+mod support;
+pub use support::{
+    FundingBanner, LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Runway, SPONSOR_LABEL, Support,
+    SupportNote,
+};
+
 /// `dist/tokens.css`: every standard theme in every combination.
 pub const TOKENS_CSS: &str = include_str!("../../dist/tokens.css");
 /// `dist/base.css`: the reset and element defaults.
@@ -27,19 +41,20 @@ pub const BASE_CSS: &str = include_str!("../../dist/base.css");
 pub const THEME_JS: &str = include_str!("../../js/theme.js");
 
 /// The standard themes, `(name, label)`, in the order the picker lists them.
-pub const STANDARD_THEMES: [(&str, &str); 5] = [
+pub const STANDARD_THEMES: [(&str, &str); 6] = [
     ("earthy", "Earthy"),
     ("airy", "Airy"),
     ("professional", "Professional"),
     ("colorful", "Colorful"),
     ("gamey", "Gamey (8-bit)"),
+    ("stadium", "Stadium"),
 ];
 
-/// The self-hosted fonts (both SIL Open Font License): Atkinson Hyperlegible
-/// for accessible mode and Press Start 2P for gamey headings, as
-/// `(family, file, weight, style)`. Browsers fetch a file only when a page
-/// uses that face.
-const FONTS: [(&str, &str, u16, &str); 4] = [
+/// The self-hosted fonts (all SIL Open Font License): Atkinson Hyperlegible
+/// for accessible mode, Press Start 2P for gamey headings and Barlow
+/// Condensed for stadium display type, as `(family, file, weight, style)`.
+/// Browsers fetch a file only when a page uses that face.
+const FONTS: [(&str, &str, u16, &str); 5] = [
     (
         "Atkinson Hyperlegible",
         "atkinson-hyperlegible-latin-400-normal.woff2",
@@ -62,6 +77,12 @@ const FONTS: [(&str, &str, u16, &str); 4] = [
         "Press Start 2P",
         "press-start-2p-latin-400-normal.woff2",
         400,
+        "normal",
+    ),
+    (
+        "Barlow Condensed",
+        "barlow-condensed-latin-800-normal.woff2",
+        800,
         "normal",
     ),
 ];
@@ -90,11 +111,14 @@ pub fn font_faces() -> String {
         asset!("/assets/design-system-fonts/atkinson-hyperlegible-latin-700-normal.woff2");
     const PRESS_START: Asset =
         asset!("/assets/design-system-fonts/press-start-2p-latin-400-normal.woff2");
+    const BARLOW_CONDENSED_800: Asset =
+        asset!("/assets/design-system-fonts/barlow-condensed-latin-800-normal.woff2");
     faces(|file| {
         let asset = match file {
             "atkinson-hyperlegible-latin-400-normal.woff2" => ATKINSON_400,
             "atkinson-hyperlegible-latin-400-italic.woff2" => ATKINSON_400_ITALIC,
             "atkinson-hyperlegible-latin-700-normal.woff2" => ATKINSON_700,
+            "barlow-condensed-latin-800-normal.woff2" => BARLOW_CONDENSED_800,
             _ => PRESS_START,
         };
         asset.to_string()
@@ -281,17 +305,31 @@ for (let i = 0; i < 40 && !window.dsTheme; i++) {
 return window.dsTheme ? window.dsTheme.get() : null;
 "#;
 
-/// The current choice, read from the page.
+/// The page's one current choice. Every `use_theme` shares it, so two
+/// controls (a masthead toggle and the `ThemePicker`, say) always agree.
+static CHOICE: GlobalSignal<Option<Choice>> = Signal::global(initial_choice);
+
+#[cfg(target_arch = "wasm32")]
+fn initial_choice() -> Option<Choice> {
+    Some(web::get())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn initial_choice() -> Option<Choice> {
+    None
+}
+
+/// The current choice, read from the page and shared by every caller.
 #[cfg(target_arch = "wasm32")]
 pub fn use_theme() -> Signal<Option<Choice>> {
-    use_signal(|| Some(web::get()))
+    CHOICE.signal()
 }
 
 /// The current choice, read from the page once the theme script has run.
-/// `None` until then.
+/// `None` until then. Shared by every caller.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn use_theme() -> Signal<Option<Choice>> {
-    let mut choice = use_signal(|| None::<Choice>);
+    let mut choice = CHOICE.signal();
     use_future(move || async move {
         let read = document::eval(READ_CHOICE).join::<Option<Choice>>().await;
         if let Ok(Some(c)) = read {
@@ -523,10 +561,10 @@ mod tests {
     fn a_custom_theme_comes_first() {
         let bears = Some(("bears".to_string(), "Chicago Bears".to_string()));
         let all = offered(&bears, true);
-        assert_eq!(all.len(), 6);
+        assert_eq!(all.len(), 7);
         assert_eq!(all[0].0, "bears");
         assert_eq!(offered(&bears, false).len(), 1);
-        assert_eq!(offered(&None, false).len(), 5);
+        assert_eq!(offered(&None, false).len(), 6);
     }
 
     #[test]

@@ -1,0 +1,86 @@
+# Pane user guide
+
+## Who it's for
+
+Pane is for Jim, its one user: one place to see what in the repo needs him,
+review merged work, and check each project's deliverables, open work and
+money. It only reads the repo (and GitHub's public API), so anything it
+shows comes from a file you can open on GitHub, and nothing you do in pane
+changes the repo.
+
+## Getting started
+
+1. Open <https://jimhillr-pane.jim-hill-r.workers.dev> and sign in through
+   Cloudflare Access with your own account. No one else is let in.
+2. You land on **Today**: the counts across the top, the human tasks waiting
+   on you (oldest first) and what is new since your last visit.
+3. The left nav (along the top on a phone) opens every other page. The
+   footer says which commit the data comes from and how old it is: pane is
+   rebuilt each time `main` deploys.
+
+## How to see what needs you
+
+- **Today** lists the human tasks waiting on you and everything new since
+  your last visit (human tasks, deliverables, TODOs and FIXes). Pane
+  remembers what it showed you in this browser only.
+- **Approve** lists the pull requests whose checks passed and that wait on
+  your review, clear ones first. **Approve on GitHub** opens the pull
+  request's review form: Review changes, Approve, Submit. A
+  `human-review` badge means a red attention tag or a cost change, which
+  lands only once a person approves it.
+- **Human issues** lists every task only a person can do, with its age,
+  what it unblocks and its runbook on GitHub.
+
+## How to review merged work
+
+**Acknowledge** opens on the merged pull requests no person approved, each
+with the rule that approved it. Read each one and press **Acknowledge**, or
+**Flag for follow-up** to open GitHub's editor with a fix issue for it. The
+switch at the top shows every pull request merged since your first visit
+instead. Acknowledgements are kept in this browser only.
+
+## How to look into a project
+
+- **Projects** lists every project, priority ones first; open one for its
+  status, live site, latest plan, decision, retro and review, its open work
+  and its money.
+- **Work** lists every TODO and FIX, filterable by project, kind, priority
+  and tag, each linking to its line on GitHub.
+- **Money** shows this month's revenue, cost and net for each project, the
+  last 12 months as a chart, and each vendor's budget. Every number links to
+  the line it comes from.
+- **Deliverables** and **Reviews** list the live sites, downloads, review
+  decks, plans, decisions and retros. A deck opens as slides in the page.
+
+**Health** and **Add** are placeholders for later phases of the
+[review dashboard plan](../plans/2026-11-review-dashboard.md).
+
+## How to switch between light and dark
+
+Press **Dark** (or **Light**) beside "Pane" at the top of the nav. Pane
+follows your device until you press it, and remembers your choice in this
+browser. Bigger text and higher contrast follow your device's contrast
+setting.
+
+## Privacy
+
+Pane has no analytics and sets no cookies of its own (Cloudflare Access
+sets the sign-in cookie). It keeps three things in this browser's
+`localStorage`, and nothing leaves it: what you have seen (`pane.visits.v1`),
+what you have acknowledged (`pane.acks.v1`) and light or dark
+(`ds-theme`). Clearing the site's data in your browser removes all three.
+The Approve and Acknowledge pages ask GitHub's public API for pull requests
+from your browser, without a token, so GitHub sees that request.
+
+## Getting help
+
+- **"Couldn't load the repo snapshot."** The deploy didn't include
+  `/data/snapshot.json`, or the sign-in expired. Reload; if it stays, check
+  the latest deploy run of `main`.
+- **"Couldn't load the pull requests."** on Approve or Acknowledge: GitHub's
+  public API allows about 60 requests an hour from one address without a
+  token. Wait, then press **Try again** or reload.
+- **New since your last visit or acknowledgements are gone.** They live in
+  one browser; another browser or a cleared site starts fresh.
+- Anything else: ask in the Monorepo project in Claude, or add a fix issue
+  file in [pane/issues/](../../issues/).

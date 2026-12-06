@@ -1,0 +1,10 @@
+[application]
+# Copied into the bundle's /assets/ as they are: the manifest and icons.
+asset_dir = "public"
+
+[web.app]
+# The home page's title (src/components/page_head.rs); each route sets its own.
+title = "Blue Eel · Learn to write by tracing"
+
+[web.server]
+port = 8080

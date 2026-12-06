@@ -30,6 +30,10 @@ pub struct Rooting {
     pub banner: Option<Banner>,
     pub nfc_north_divisional: f64,
     pub games: Vec<Game>,
+    /// The cheapest way to watch the team's remaining games (BEAR-013).
+    /// Missing in older files and archived weeks.
+    #[serde(default)]
+    pub watch: Option<crate::watch::Watch>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -88,9 +92,16 @@ pub struct Odds {
 pub struct Game {
     pub id: String,
     pub gameday: String,
+    /// Kickoff, `HH:MM` US Eastern; absent in older guides.
+    #[serde(default)]
+    pub gametime: Option<String>,
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,
+    /// `line` (the betting line) or `elo` (Elo ratings); absent in guides
+    /// written before BEAR-007 showed it.
+    #[serde(default)]
+    pub odds_source: Option<String>,
     pub champion: Swing,
     pub playoffs: Swing,
     pub nfc_north: Swing,
@@ -116,6 +127,18 @@ pub struct Swing {
     /// The plain-language explanation of the verdict. Missing in older files.
     #[serde(default)]
     pub why: Vec<String>,
+}
+
+impl Game {
+    /// Where the win chance comes from, as the page says it (BEAR-007), or
+    /// `None` for an older guide that doesn't say.
+    pub fn odds_source_label(&self) -> Option<&'static str> {
+        match self.odds_source.as_deref() {
+            Some("line") => Some("from the betting line"),
+            Some("elo") => Some("Elo estimate, no betting line yet"),
+            _ => None,
+        }
+    }
 }
 
 impl Swing {
@@ -299,6 +322,19 @@ pub fn percent(p: f64) -> String {
 /// "+1.8%".
 pub fn swing_percent(swing: f64) -> String {
     format!("+{}", percent(swing.abs()))
+}
+
+/// What `team` winning does to the odds, from a swing measured as home win
+/// minus away win.
+pub fn swing_for(team: &str, home: &str, swing: f64) -> f64 {
+    if team == home { swing } else { -swing }
+}
+
+/// A change in odds with its sign: "+1.4%" or "\u{2212}1.4%" (a real minus,
+/// which screen readers say as "minus").
+pub fn signed_percent(change: f64) -> String {
+    let sign = if change < 0.0 { '\u{2212}' } else { '+' };
+    format!("{sign}{}", percent(change.abs()))
 }
 
 /// "2026-11-24T13:05:00Z" as "2026-11-24 13:05 UTC". Anything unexpected is
@@ -504,6 +540,22 @@ mod tests {
     }
 
     #[test]
+    fn each_game_says_where_its_win_chance_comes_from() {
+        let mut game = match Rooting::parse(SAMPLE) {
+            Ok(rooting) => rooting.games[0].clone(),
+            Err(error) => panic!("sample should parse: {error}"),
+        };
+        assert_eq!(game.odds_source_label(), Some("from the betting line"));
+        game.odds_source = Some("elo".to_string());
+        assert_eq!(
+            game.odds_source_label(),
+            Some("Elo estimate, no betting line yet")
+        );
+        game.odds_source = None;
+        assert_eq!(game.odds_source_label(), None);
+    }
+
+    #[test]
     fn no_pick_labels_follow_the_tier() {
         let swing = |tier: &str| Swing {
             if_home_wins: 0.5,
@@ -535,6 +587,11 @@ mod tests {
         assert_eq!(percent(0.00042), "0.042%");
         assert_eq!(percent(0.000_000_1), "<0.001%");
         assert_eq!(swing_percent(-0.018), "+1.8%");
+        assert_eq!(signed_percent(0.014), "+1.4%");
+        assert_eq!(signed_percent(-0.014), "\u{2212}1.4%");
+        // Seahawks at home, playoff swing -0.014: a Seahawks win costs 1.4 points.
+        assert_eq!(swing_for("SEA", "SEA", -0.014), -0.014);
+        assert_eq!(swing_for("SF", "SEA", -0.014), 0.014);
     }
 
     #[test]

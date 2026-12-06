@@ -10,7 +10,7 @@ one column under 720 px.
 | --- | --- |
 | `/` | Today: counts, human issues waiting on Jim oldest first, and what is new since the last visit (human issues, deliverables, TODOs and FIXes; see below) |
 | `/approve` | Approve: green PRs waiting on Jim's review, clear ones first, each with its summary, attention badges and an "Approve on GitHub" link to its review form, then red-labelled PRs and stacks. It reads GitHub's public API from the browser with no token; the rules are `pane_model::queue` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
-| `/acknowledge` | Acknowledge: every PR merged since the first visit, newest first, with its summary and attention badges, until Jim acknowledges it (one or all, kept in `localStorage` as `pane.acks.v1`); "Flag for follow-up" opens GitHub's editor with a `fix` issue file for it. Rules in `pane_model::acks` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
+| `/acknowledge` | Acknowledge: opens on the second pass, the merged PRs no person approved (from the gate's `Approved-by:` trailers on `main`), each with its approver and the rule its review names (`pane_model::approvals`, rules cached in the same store); a switch shows every PR merged since the first visit, newest first, with its summary and attention badges, until Jim acknowledges it (one or all, kept in `localStorage` as `pane.acks.v1`); "Flag for follow-up" opens GitHub's editor with a `fix` issue file for it. Rules in `pane_model::acks` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
 | `/projects` | Every project, priority first, with type, status, README summary and open items |
 | `/projects/<path>` | One project, such as `/projects/pane`: status, type, README summary, live URL, sub-projects, latest plan, decision and retro, its latest review and its scorecard counts, its deliverables, its open TODOs and FIXes (sub-projects included), and its Money: this month's revenue, direct cost, shared cost and net, its services and plans, and its own cost and revenue lines from `docs/cost.toml` |
 | `/money` | Money (`src/money.rs`): this month's revenue, direct cost, shared-cost share and net for each project with any, a totals row, the total net for the last 12 months as a bar chart (and as a table), and each vendor's monthly radar budget against projects' spend. Every number links to its line in `docs/cost.toml` or to `standards/radar/radar.json` on GitHub |
@@ -24,10 +24,14 @@ one column under 720 px.
 
 It uses the [design system](../../design_system/README.md)'s professional
 theme: `design_system_dioxus::Stylesheets` loads the tokens, and
-`assets/main.css` uses only `--ds-` tokens, so the theme picker in the footer
-can switch it to any theme, light, dark or accessible mode.
+`assets/main.css` uses only `--ds-` tokens, so accessible mode (which follows
+the device) makes its text bigger. The `SchemeToggle` beside the brand
+switches light and dark; pane offers no other theme, and puts back a theme
+or accessible mode saved by the old Appearance picker.
 
-The footer shows the snapshot's commit and how long ago it was taken. Pure
+The page ends with the standard `SiteFooter`: About, Privacy, Help (into
+the [user guide](../docs/user/README.md)) and Source, with the snapshot's
+commit and how long ago it was taken above them. Pure
 helpers for the pages (dates, ages, sorting, counts, filters, GitHub links)
 are in `src/view.rs` with unit tests.
 

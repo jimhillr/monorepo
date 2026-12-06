@@ -47,7 +47,8 @@ in landscape with a four-card hand.
 1. **The battle's result is never shown** (fix, priority). After an
    attack the screen jumps to "Turn over"; the CPU's defending card and
    who won are only in the console log. The player sees Life change with
-   no reason. [show-battle-result.md](../../issues/show-battle-result.md)
+   no reason. Fixed: the result now stays on screen until the next draw
+   (CHAOS-003).
 2. **From round 4 there are no choices.** Three starting cards, one draw
    and two cards spent a turn empty the hand by round 4; after that each
    move is forced and every defence is lost. My keyboard game ended

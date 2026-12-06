@@ -14,6 +14,7 @@
 #            LIN-* are warnings only for now.
 #   DOC-005 to DOC-008  User guides against the baseline in
 #            standards/user-docs.toml (`chores user-docs`, Rust).
+#   DOC-013, DOC-014  Plans outside a project's docs/plans/ (`chores plans-check`, Rust).
 #   ISS-*    Issue files (issues.sh --check): one file per issue, valid
 #            front matter, human tasks only in issues/human/.
 #   EVL-*    Requirements and evals (`chores evals-check`); warnings only for now.
@@ -24,6 +25,8 @@
 #            standards/shell-scripts.toml (`chores shell-scripts`).
 #   QUAL-408 No new tracked .py files: the ones left to port are listed in
 #            standards/python-files.toml (`chores python-files`).
+#   SCH-001  Agent scheduled task docs have valid front matter
+#            (`chores schedules --check`, standards/docs/scheduled-tasks/).
 #   RES-*    Resources (resources.sh check, standards/docs/resources.md):
 #            dropped claims retired (with a base), no references to
 #            retired names, artifact retention, valid resources.toml.
@@ -85,14 +88,21 @@ chores=(cargo run --quiet --manifest-path chores/Cargo.toml --)
 if command -v cargo >/dev/null 2>&1; then
   # DOC-005 to DOC-008: every project's user guide (standards/docs/documentation.md#user-docs).
   "${chores[@]}" user-docs || errors=$((errors + 1))
+  # DOC-013, DOC-014: plans live in a project's docs/plans/ (standards/docs/documentation.md#plans-and-decisions).
+  "${chores[@]}" plans-check || errors=$((errors + 1))
   # STD-005: no unresolved merge conflict markers in tracked files.
   "${chores[@]}" conflict-markers || errors=$((errors + 1))
   # QUAL-404: no new shell scripts (standards/shell-scripts.toml).
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
   # QUAL-408: no new Python (standards/python-files.toml).
   "${chores[@]}" python-files || errors=$((errors + 1))
+  # SCH-001: every agent scheduled task doc has valid front matter.
+  "${chores[@]}" schedules --check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
+  # ISO-*: each project's isolation guide (standards/docs/project-isolation.md).
+  # Warnings only until the "Project isolation" epic is done, then --strict.
+  "${chores[@]}" isolation || true
 else
   echo "warning: user docs, conflict marker, shell script, evals and threat checks skipped: cargo is not installed"
 fi

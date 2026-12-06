@@ -1,0 +1,97 @@
+# What a fan can buy to watch games at home, for BEAR-013
+# (docs/plans/2026-12-cheapest-way-to-watch.md). Prices in US cents,
+# before tax, with ads where there is a choice, without free trials,
+# promotions or student plans. vendor_page says whether the source is the
+# vendor's own page; an eval flags prices checked over 45 days ago.
+#
+# carries: an over-the-air channel means the fan's own local station (its
+# national games everywhere, its regional games only in market). LOCAL is
+# the local station that simulcasts a cable or streaming game in the two
+# teams' home markets, whichever network it is, so only a live-TV service
+# with every local channel carries it. No antenna is counted: the plan
+# assumes fans don't use one (Jim, 2026-12-05).
+
+[[offer]]
+id = "sunday-ticket-new"
+name = "NFL Sunday Ticket (YouTube, new subscribers)"
+carries = []
+out_of_market_sundays = true
+price_cents = 10800
+period = "season"
+source = "https://tv.youtube.com/learn/nflsundayticket/"
+vendor_page = true
+checked = "2026-12-05"
+note = "Rest of the 2026 season: 4 payments of $27 that can't be cancelled. Returning subscribers pay $264 standalone or $208 with YouTube TV."
+
+[[offer]]
+id = "youtube-tv"
+name = "YouTube TV"
+carries = ["CBS", "FOX", "NBC", "ABC", "ESPN", "NFLN", "LOCAL"]
+price_cents = 8999
+period = "month"
+source = "https://support.google.com/youtubetv/thread/466466184/what-is-the-cost-of-youtube-tv?hl=en"
+vendor_page = true
+checked = "2026-12-05"
+note = "New members from Dec 3, 2026; existing members pay $82.99 until January 2027."
+
+[[offer]]
+id = "espn-unlimited"
+name = "ESPN Unlimited"
+carries = ["ESPN", "ABC"]
+price_cents = 3199
+period = "month"
+source = "https://support.espn.com/hc/en-us/articles/40375475974036-ESPN-Select-or-Unlimited-Plans-and-Prices"
+vendor_page = true
+checked = "2026-12-05"
+
+[[offer]]
+id = "fox-one"
+name = "FOX One"
+carries = ["FOX"]
+price_cents = 1999
+period = "month"
+source = "https://fortune.com/2025/08/11/espn-fox-sports-streaming-bundle-disney-price/"
+vendor_page = false
+checked = "2026-12-05"
+note = "Launch price; not yet confirmed on foxone.com."
+
+[[offer]]
+id = "peacock-premium"
+name = "Peacock Premium"
+carries = ["NBC"]
+price_cents = 1299
+period = "month"
+source = "https://howply.com/blog/streaming-subscription-prices-2026/"
+vendor_page = false
+checked = "2026-12-05"
+
+[[offer]]
+id = "paramount-plus-essential"
+name = "Paramount+ Essential"
+carries = ["CBS"]
+price_cents = 899
+period = "month"
+source = "https://help.paramountplus.com/s/article/PD-What-plans-are-available-for-Paramount-and-how-much-do-they-cost"
+vendor_page = true
+checked = "2026-12-05"
+
+[[offer]]
+id = "prime-video"
+name = "Prime Video"
+carries = ["PRIME"]
+price_cents = 899
+period = "month"
+source = "https://howply.com/blog/streaming-subscription-prices-2026/"
+vendor_page = false
+checked = "2026-12-05"
+note = "Standalone, with ads. Included with Amazon Prime ($14.99 a month)."
+
+[[offer]]
+id = "netflix-ads"
+name = "Netflix Standard with ads"
+carries = ["NETFLIX"]
+price_cents = 899
+period = "month"
+source = "https://help.netflix.com/en/node/24926"
+vendor_page = true
+checked = "2026-12-05"

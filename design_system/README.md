@@ -2,15 +2,16 @@
 
 [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/design_system.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
 
-One design system for every app in the monorepo: five themes (earthy, airy,
-professional, colorful and gamey 8-bit), each in light and dark, each with an
-accessible mode on top. That is 20 combinations, and CI proves every one
-meets WCAG 2.2 contrast (AA, or AAA in accessible mode) before it merges.
+One design system for every app in the monorepo: six themes (earthy, airy,
+professional, colorful, gamey 8-bit and stadium), each in light and dark,
+each with an accessible mode on top. That is 24 combinations, and CI proves
+every one meets WCAG 2.2 contrast (AA, or AAA in accessible mode) before it
+merges.
 Apps can also define their own theme that extends a standard one, for
 example a Chicago Bears theme for bear_down.
 
 The plan, with the reasons behind each choice, is
-[standards/docs/plans/2026-11-design-system.md](../standards/docs/plans/2026-11-design-system.md).
+[design_system/docs/plans/2026-11-design-system.md](docs/plans/2026-11-design-system.md).
 The latest contrast results are in [docs/contrast.md](docs/contrast.md).
 
 ## Status
@@ -47,7 +48,7 @@ Three attributes on `<html>` pick the combination:
 
 | Attribute | Values | Without it |
 | --- | --- | --- |
-| `data-theme` | `earthy`, `airy`, `professional`, `colorful`, `gamey`, or an app theme | required |
+| `data-theme` | `earthy`, `airy`, `professional`, `colorful`, `gamey`, `stadium`, or an app theme | required |
 | `data-scheme` | `light`, `dark` | follows `prefers-color-scheme` |
 | `data-a11y` | `on`, `off` | on when `prefers-contrast: more` |
 
@@ -71,6 +72,33 @@ accessible mode: system, on or off) that saves the choice in `localStorage`.
 `Stylesheets` applies the saved choice once the app starts. To apply it
 before first paint, also inline `design_system_dioxus::head_script(...)` in
 the app's `index.html`.
+
+Every app ends its page with the standard `SiteFooter`: a labelled list of
+links (About, Privacy, Help, Source, or any `FooterLink::new`) and "{app}
+by jimhillr". Privacy is required (decision 0001); link `/privacy` once the
+app serves one. Appearance controls don't belong in it: accessible mode
+and reduced motion follow the device, and an app that wants a light/dark
+switch puts the one-tap `SchemeToggle` in its header (Jim, 2026-12-05). It
+flips between light and dark, follows the device until tapped, and keeps
+the saved theme and accessible mode.
+
+```rust
+use design_system_dioxus::{FooterLink, SiteFooter};
+
+rsx! {
+    SiteFooter {
+        app: "Bear Down",
+        links: vec![FooterLink::about("/about"), FooterLink::privacy("/privacy")],
+    }
+}
+```
+
+`AccountButton` is the jimhillr account control every product with sign-in
+puts in its header: "Sign in with jimhillr" with the hint "One jimhillr
+account works in every jimhillr app." when signed out, the person's name
+and "Sign out" when signed in. It takes an `AccountState` and two
+callbacks, so it works with `auth_sdk` or any other provider
+([plan](../standards/docs/plans/2026-11-jimhillr-account.md)).
 
 In the browser (wasm) the picker and `Stylesheets` read and write the
 choice with `web-sys`, not an inline script or `eval`, so they work under a
@@ -111,13 +139,29 @@ format.
 
 | Group | Tokens |
 | --- | --- |
-| Surfaces | `--ds-color-bg`, `-surface`, `-surface-raised`, `-border` (decorative), `-border-strong` (controls) |
+| Surfaces | `--ds-color-bg`, `-surface`, `-surface-raised`, `-border` (decorative), `-border-strong` (controls); `--ds-color-hero` with `-on-hero` (a page's lead band) |
 | Text | `--ds-color-text`, `-text-muted`, `-link` |
-| Roles | `--ds-color-accent`, `-accent-hover`, `-on-accent`, `-focus`; `-success`, `-warning`, `-danger`, `-info`, each with `-on-<status>` |
+| Roles | `--ds-color-accent`, `-accent-hover`, `-accent-soft` (tinted tiles), `-on-accent`, `-focus`; `-success`, `-warning`, `-danger`, `-info`, each with `-on-<status>` |
 | Data | `--ds-color-data-1` to `-data-8`, a categorical palette |
-| Type | `--ds-font-body`, `-font-heading`, `-font-mono`; `--ds-text-xs` to `-text-3xl`; `--ds-leading-body`, `-leading-heading`; `--ds-weight-body`, `-weight-strong` |
-| Space and shape | `--ds-space-0` to `-space-8` (4 px grid); `--ds-radius-sm`, `-md`, `-lg`, `-pill`; `--ds-shadow-1` to `-3`; `--ds-border-width` |
-| Interaction | `--ds-focus-width`, `-focus-offset`, `--ds-target-min`, `--ds-motion-fast`, `-motion-slow`, `--ds-ease` |
+| Type | `--ds-font-body`, `-font-heading`, `-font-mono`, `-font-display`; `--ds-text-xs` to `-text-3xl`, fluid `--ds-text-display` and `-text-stat`; `--ds-leading-body`, `-leading-heading`; `--ds-weight-body`, `-weight-strong`, `-weight-display`; `--ds-tracking-display`, `-tracking-eyebrow` |
+| Space and shape | `--ds-space-0` to `-space-8` (4 px grid); `--ds-radius-sm`, `-md`, `-lg`, `-xl`, `-pill`; `--ds-shadow-1` to `-3`; `--ds-border-width`; `--ds-blur-glass` |
+| Interaction | `--ds-focus-width`, `-focus-offset`, `--ds-target-min`, `--ds-motion-fast`, `-motion-slow`, `--ds-ease`, `-ease-spring` |
+
+### Display primitives
+
+`base.css` also has a few classes for public-facing, consumer-style pages.
+They read only `--ds-` tokens, so they work in every theme, but they are
+tuned for `stadium`:
+
+| Class | What it is |
+| --- | --- |
+| `.ds-masthead` | Sticky top bar with a frosted, translucent background (solid in accessible mode, `prefers-contrast: more` and `prefers-reduced-transparency`) |
+| `.ds-hero` | The page's lead band: `--ds-color-hero` with `-on-hero` text, `--ds-radius-xl` |
+| `.ds-display` | Big condensed display type for headlines and wordmarks |
+| `.ds-num` | Tabular numerals; add `.ds-stat` for a scoreboard-sized number |
+| `.ds-eyebrow` | Small uppercase tracked label above a headline or stat |
+| `.ds-pill` | Compact rounded badge on `--ds-color-accent-soft`; `data-tone="accent"` for a filled one |
+| `.ds-segmented` | Segmented control; the selected child has `aria-pressed="true"`, `aria-selected="true"` or `aria-current` |
 
 ## Custom app themes
 
@@ -153,6 +197,33 @@ writes `design/theme.rs` for a game. `mise run render` here writes the app's
 `design/theme.css` (load it after `tokens.css`), and the check covers every
 `*/design/theme.toml` in the repo with the same rules as the standard themes.
 
+### Variants
+
+An app theme may add variants, such as one per sports team, switched with
+`data-variant="<id>"` on `<html>` alongside `data-theme`:
+
+```toml
+[variants.gb]
+label = "Green Bay Packers"
+
+[variants.gb.light.color]
+accent = "#926602"         # Packers gold, darkened to 4.7:1 on the page
+hero = "#203731"
+
+[variants.gb.accessible.light.color]
+accent = "#6d4c03"         # 7.2:1 for AAA
+```
+
+A variant may set its own `primitives` and only the accent and hero colours
+(`accent`, `accent-hover`, `accent-soft`, `on-accent`, `focus`, `link`,
+`hero`, `on-hero`) in each scheme and accessible scheme; it resolves on top
+of its theme, so anything it leaves out is the theme's. The check runs every
+pair on every variant in every combination, `docs/contrast.md` gets a table
+of the pairs its colours are in, and `theme.css` gets a
+`[data-theme="<app>"][data-variant="<id>"]` block per combination. Set every
+accent colour in each combination a variant has, or the theme's own accent
+shows through where you didn't. bear_down's 31 team variants are the example.
+
 ## Layout
 
 ```text
@@ -160,13 +231,14 @@ tokens/
   base.toml          spacing, type scale, radii, motion: shared by all themes
   modes.toml         what accessible mode changes
   pairs.toml         which foreground sits on which background, and the minimum ratio
-  themes/*.toml      the five themes: primitives, then [light.color] and [dark.color]
+  themes/*.toml      the six themes: primitives, then [light.color] and [dark.color]
 css/elements.css     element defaults, after the reset, in dist/base.css
 js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, use_theme for Dioxus 0.7
+privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

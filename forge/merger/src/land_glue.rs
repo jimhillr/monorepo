@@ -18,8 +18,8 @@ use crate::coord_glue::{Coordinator, call_do};
 use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
 use crate::github_glue::Hub;
 use crate::land::{
-    AGENT, Base, MAIN, Outcome, WALK_DEPTH, another, base, basic_auth, before_push, landing_commit,
-    merge_base, objects, outcome, summary, tree_of, update,
+    AGENT, Base, MAIN, Outcome, WALK_DEPTH, another, base, basic_auth, before_push, branch_update,
+    landing_commit, merge_base, objects, outcome, summary, tree_of, update,
 };
 use crate::trees::{Entry, Merged, merge, parse_tree};
 use std::collections::HashMap;
@@ -122,11 +122,35 @@ impl Remote {
     }
 
     /// Pushes `u` unless main already says how it ends: at the new commit
-    /// (landed) or somewhere else (diverged).
-    async fn land_one(&self, u: &Update, objects: &[Object]) -> Result<Outcome> {
+    /// (landed) or somewhere else (diverged). With `branch` (`SHOW_MERGED`),
+    /// first tries main and the change's branch in one atomic push, so the
+    /// forge shows the change merged; if the forge answers that main wasn't
+    /// taken, main is pushed alone, exactly as without it.
+    async fn land_one(
+        &self,
+        u: &Update,
+        objects: &[Object],
+        branch: Option<&Update>,
+    ) -> Result<Outcome> {
         let now = self.main_now().await;
         if let Some(o) = before_push(now.as_deref(), &hex(&u.old), &hex(&u.new)) {
             return Ok(o);
+        }
+        if let Some(b) = branch {
+            let body = push_request(&[u.clone(), b.clone()], objects, AGENT).map_err(err)?;
+            // A failed request may have been applied: leave it to the next
+            // run's main read, as for a plain push.
+            let answer = self.post("git-receive-pack", body, false).await?;
+            let got = outcome(&parse_report(&answer), u);
+            if got == Outcome::Landed {
+                console_log!("land: {} took main and {} together", self.forge, b.name);
+                return Ok(got);
+            }
+            console_log!(
+                "land: {} refused main with {} ({got:?}); pushing main alone",
+                self.forge,
+                b.name
+            );
         }
         self.push(u, objects).await
     }
@@ -136,6 +160,14 @@ impl Remote {
         let answer = self.post("git-receive-pack", body, false).await?;
         Ok(outcome(&parse_report(&answer), u))
     }
+}
+
+/// `SHOW_MERGED` is `1`: a landing also moves the change's branch to the
+/// landing commit, so GitHub shows the pull request merged rather than
+/// closed (forge/docs/research/2026-12-merged-not-closed.md).
+fn show_merged(env: &Env) -> bool {
+    env.var("SHOW_MERGED")
+        .is_ok_and(|v| v.to_string().trim() == "1")
 }
 
 /// Every forge's remote, in runner order. GitHub gets a one-hour
@@ -245,7 +277,7 @@ async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result
     }
     let rs = remotes.as_deref().unwrap_or_default();
     let report = match lease.kind {
-        LeaseKind::Land => land(&lease, rs).await?,
+        LeaseKind::Land => land(&lease, rs, show_merged(coord.env())).await?,
         LeaseKind::CatchUp => catch_up(&lease, rs).await?,
     };
     let Some(report) = report else {
@@ -270,7 +302,7 @@ fn failed(lease: &Lease, why: String) -> Report {
     }
 }
 
-async fn land(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
+async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Option<Report>> {
     let head = parse_id(&lease.head_sha).map_err(err)?;
     let main = parse_id(&lease.main_sha).map_err(err)?;
     let in_lease: Vec<&Remote> = remotes
@@ -312,7 +344,10 @@ async fn land(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
     let mut landed = vec![];
     let mut diverged = vec![];
     for r in &in_lease {
-        let mut out = r.land_one(&u, &ours).await;
+        let branch = show_merged
+            .then(|| branch_update(lease, &r.forge, &new))
+            .flatten();
+        let mut out = r.land_one(&u, &ours, branch.as_ref()).await;
         if let Ok(Outcome::Missing(why)) = &out {
             console_log!("land: {} is missing objects ({why}); sending them", r.forge);
             out = send_missing(r, &in_lease, &u, &ours, head, main).await;
@@ -481,7 +516,7 @@ async fn catch_up(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
                     continue;
                 }
             };
-            match to.land_one(&u, &objs).await {
+            match to.land_one(&u, &objs, None).await {
                 Ok(Outcome::Landed) => landed.push(to.forge.clone()),
                 Ok(Outcome::Diverged(why)) => diverged.push(format!("{} ({why})", to.forge)),
                 Ok(Outcome::Missing(why) | Outcome::Failed(why)) => {

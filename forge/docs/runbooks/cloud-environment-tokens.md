@@ -1,5 +1,7 @@
 # Runbook: cloud environment tokens for forge
 
+**Superseded (2026-12-05)** by [jimhillr-environment.md](jimhillr-environment.md): sessions hold no forge token at all; the only secret is the agent key, a network secret, and the broker hands out each forge's token. Kept for a rebuild by hand. The sandbox token it names is revoked and the `jim.hill.r/forge-sandbox` project is retired ([delete-forge-sandbox.md](../../../issues/human/delete-forge-sandbox.md)).
+
 Who: Jim. Time: about 15 minutes.
 
 1. Open the project's settings, then Cloud environment. Create an environment named `jimhillr`, or use one if it already exists, and select it for this project.

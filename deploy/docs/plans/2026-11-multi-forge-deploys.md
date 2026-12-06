@@ -102,7 +102,7 @@ Before the gate is deployed (forge phase 2), the primary host's main is the sequ
 
 A **target** is one thing that has a live version:
 
-- each project with `DEPLOY_URL` (for example `cookbook/cloudflare`, `sparkhill/webapp_cloudflare`);
+- each project with `DEPLOY_URL` (for example `cookbook/cloudflare`, `sparkhill/blue_eel_cloudflare`);
 - `infra` (all stacks, one target, just as the `infra` concurrency group covers all of them today; per-stack targets later if it gets slow);
 - `infra-credentials` (Jim-approved, decision 0010);
 - the platform's own pieces: `tofu_state`, `forge/gate`, `deploy` itself, and the self-hosted forge on Flux.

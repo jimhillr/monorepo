@@ -20,7 +20,8 @@ async function waitForAuth(page: Page) {
   });
 }
 
-test.describe('Sign-in redirect', () => {
+// Needs Auth0's discovery document, which a cloud sandbox can't reach.
+test.describe('Sign-in redirect @network', () => {
   for (const path of ['/recipe/100?from=plan', '/plan/12']) {
     test(`login from ${path} sends the site root as redirect_uri`, async ({
       page,
@@ -34,7 +35,7 @@ test.describe('Sign-in redirect', () => {
 
       await page.goto(path);
       await waitForAuth(page);
-      await page.locator('#header').getByRole('button', { name: 'Login' }).click();
+      await page.locator('#header').getByRole('button', { name: 'Sign in with jimhillr' }).click();
 
       await expect.poll(() => authorizeUrl?.toString()).toBeTruthy();
       const origin = new URL(baseURL ?? 'http://localhost:8080').origin;

@@ -1,10 +1,10 @@
 # Delete old Pages projects
 
 - **Kind:** on demand (after a Pages project is renamed or retired)
-- **Status:** open (`issues/human/delete-jimhillr-pane-pages-project-after-worker.md`)
-  for `jimhillr-pane`, which pane left for a Worker. The three projects
-  left over from the `jimhillr-<project>` rename were deleted by Jim on
-  2026-11-28.
+- **Status:** `jimhillr-pane`, which pane left for a Worker, is deleted by the
+  weekly All Retire Resources run once its `delete_after` date passes; the
+  section below is the manual fallback. The three projects left over from
+  the `jimhillr-<project>` rename were deleted by Jim on 2026-11-28.
 - **Time:** about 5 minutes
 - **Cost:** $0. Frees one of the 25 budgeted Pages projects per deletion.
 

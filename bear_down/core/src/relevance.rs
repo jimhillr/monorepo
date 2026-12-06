@@ -10,7 +10,8 @@
 //! out only on tiebreakers still counts as alive here, and the simulator
 //! then measures its games as they are.
 
-use crate::games::Season;
+use crate::Error;
+use crate::games::{Game, Season};
 use crate::standings::{Standings, Team, wild_cards};
 
 /// One way a game can reach the focus team.
@@ -117,13 +118,15 @@ pub fn relevance(
     season: &Season<'_>,
     standings: &Standings,
     focus: Team,
-) -> Result<Vec<Relevance>, String> {
+) -> Result<Vec<Relevance>, Error> {
     let race = Race::new(season, standings);
-    let team = |abbr: &str| Team::from_abbr(abbr).ok_or_else(|| format!("unknown team {abbr:?}"));
+    let team = |game: &Game, abbr: &str| {
+        Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
+    };
     // Each team's opponents this season, played or not.
     let mut opponents: [Vec<Team>; 32] = std::array::from_fn(|_| Vec::new());
     for game in season.regular_season() {
-        let (home, away) = (team(&game.home_team)?, team(&game.away_team)?);
+        let (home, away) = (team(game, &game.home_team)?, team(game, &game.away_team)?);
         opponents[home.index()].push(away);
         opponents[away.index()].push(home);
     }
@@ -136,7 +139,7 @@ pub fn relevance(
     let focus_alive = race.alive(focus);
     week.remaining()
         .map(|game| {
-            let (home, away) = (team(&game.home_team)?, team(&game.away_team)?);
+            let (home, away) = (team(game, &game.home_team)?, team(game, &game.away_team)?);
             let alive = [race.alive(home), race.alive(away)];
             let mut links = Vec::new();
             if focus_alive {
@@ -194,8 +197,10 @@ pub fn postseason_relevance(
     season: &Season<'_>,
     standings: &Standings,
     focus: Team,
-) -> Result<Vec<Relevance>, String> {
-    let team = |abbr: &str| Team::from_abbr(abbr).ok_or_else(|| format!("unknown team {abbr:?}"));
+) -> Result<Vec<Relevance>, Error> {
+    let team = |game: &Game, abbr: &str| {
+        Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
+    };
     let Some(week) = season.current_week() else {
         return Ok(Vec::new());
     };
@@ -204,13 +209,13 @@ pub fn postseason_relevance(
     for game in season.playoffs().filter(|game| game.week < week.number) {
         earlier_rounds = true;
         if let Some(loser) = game.loser() {
-            lost.push(team(loser)?);
+            lost.push(team(game, loser)?);
         }
     }
     let playing = week
         .remaining()
-        .map(|game| Ok([team(&game.home_team)?, team(&game.away_team)?]))
-        .collect::<Result<Vec<_>, String>>()?;
+        .map(|game| Ok([team(game, &game.home_team)?, team(game, &game.away_team)?]))
+        .collect::<Result<Vec<_>, Error>>()?;
     let plays = playing.iter().flatten().any(|&team| team == focus);
     // Only the first round has byes: the seeds that don't play it.
     let bye = !earlier_rounds && !plays && {

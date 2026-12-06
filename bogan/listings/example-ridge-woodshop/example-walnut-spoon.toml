@@ -1,0 +1,29 @@
+# A made-up sample listing: every name, place and link here is invented.
+# A later listing from the same seller, so its making hop may be declared.
+id = "example-walnut-spoon"
+seller = "example-ridge-woodshop"
+title = "Carved walnut serving spoon (example)"
+example = true
+price = { amount = 32_00, currency = "USD" }
+buy_url = "https://ridgewoodshop.example/spoons/walnut"
+
+[[hop]]
+stage = "material"
+what = "Black walnut offcuts"
+who = "unknown"
+where = "Indiana, US"
+evidence = "declared"
+
+[[hop]]
+stage = "making"
+what = "Hand carved and oiled"
+who = "Ridge Woodshop (Sam Ridge, example)"
+where = "Bloomington, Indiana, US"
+evidence = "declared"
+
+[[hop]]
+stage = "shipping"
+what = "Shipped by the maker"
+who = "USPS"
+where = "Bloomington, Indiana, US"
+evidence = "declared"

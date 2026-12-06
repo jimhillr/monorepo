@@ -1,0 +1,135 @@
+# Who shows each 2026 game that the Sunday afternoon rule doesn't decide
+# (CBS when the road team is AFC, FOX when NFC; see
+# docs/plans/2026-12-cheapest-way-to-watch.md). Keyed by nflverse game_id.
+# Started 2026-12-05 with the rest of the regular season; earlier games
+# are left out because the guide only counts games not yet played.
+# Week 18's slots are set after week 17 and are added then.
+#
+# outlets: CBS, FOX, NBC, ABC, ESPN, NFLN, PRIME, NETFLIX, YOUTUBE.
+# A game with no over-the-air outlet also airs on a local station in both
+# teams' home markets; that is added automatically.
+# regional = true marks a Sunday afternoon game cross-flexed to the other
+# network.
+# A source that names a window (Thursday or Sunday night) was set from
+# that window's package; the ESPN cross-check (phase 4) confirms it.
+
+season = 2026
+
+# Week 13
+[[game]]
+id = "2026_13_HOU_PIT"
+outlets = ["NBC"]
+source = "Sunday night window, NBC's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_13_DAL_SEA"
+outlets = ["ESPN"]
+source = "https://www.nfl.com/schedules/2026/prime-time/monday-night-football"
+checked = "2026-12-05"
+
+# Week 14
+[[game]]
+id = "2026_14_MIN_NE"
+outlets = ["PRIME"]
+source = "Thursday night window, Prime Video's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_14_BUF_GB"
+outlets = ["NBC"]
+source = "Sunday night window, NBC's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_14_PIT_JAX"
+outlets = ["ESPN"]
+source = "https://fbschedules.com/2026-nfl-monday-night-football-schedule/"
+checked = "2026-12-05"
+
+# Week 15
+[[game]]
+id = "2026_15_SF_LAC"
+outlets = ["PRIME"]
+source = "Thursday night window, Prime Video's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_15_SEA_PHI"
+outlets = ["FOX"]
+source = "https://www.nfl.com/schedules/2026/by-week/week-15"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_15_CHI_BUF"
+outlets = ["CBS"]
+source = "https://www.nfl.com/schedules/2026/by-week/week-15"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_15_DET_MIN"
+outlets = ["NBC"]
+source = "Sunday night window, NBC's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_15_NE_KC"
+outlets = ["ESPN", "ABC"]
+source = "https://fbschedules.com/2026-nfl-monday-night-football-schedule/"
+checked = "2026-12-05"
+
+# Week 16
+[[game]]
+id = "2026_16_HOU_PHI"
+outlets = ["PRIME"]
+source = "Thursday night window, Prime Video's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_16_GB_CHI"
+outlets = ["NETFLIX"]
+source = "https://www.foxsports.com/stories/nfl/2026-nfl-christmas-games-schedule-teams-how-watch"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_16_BUF_DEN"
+outlets = ["NETFLIX"]
+source = "https://www.foxsports.com/stories/nfl/2026-nfl-christmas-games-schedule-teams-how-watch"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_16_LA_SEA"
+outlets = ["FOX"]
+source = "https://www.foxsports.com/stories/nfl/2026-nfl-christmas-games-schedule-teams-how-watch"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_16_JAX_DAL"
+outlets = ["NBC"]
+source = "Sunday night window, NBC's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_16_NYG_DET"
+outlets = ["ESPN"]
+source = "https://www.nfl.com/schedules/2026/prime-time/monday-night-football"
+checked = "2026-12-05"
+
+# Week 17
+[[game]]
+id = "2026_17_BAL_CIN"
+outlets = ["PRIME"]
+source = "Thursday night window, Prime Video's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_17_PHI_SF"
+outlets = ["NBC"]
+source = "Sunday night window, NBC's package: https://www.paramountplus.com/sneak-peak/how-to-watch-nfl-games-2026/"
+checked = "2026-12-05"
+
+[[game]]
+id = "2026_17_HOU_GB"
+outlets = ["ESPN"]
+source = "https://www.nfl.com/schedules/2026/prime-time/monday-night-football"
+checked = "2026-12-05"

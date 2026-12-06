@@ -34,7 +34,7 @@ explicit and checkable, and gives every project the same simple light:
 green (met), amber (at risk), red (not met) or grey (unknown).
 
 The design is in the
-[eval engine plan](../../../standards/docs/plans/2026-11-eval-engine.md) and
+[eval engine plan](../../../evals/docs/plans/2026-11-eval-engine.md) and
 [decision 0003](../../../standards/docs/decisions/0003-eval-engine.md), both
 approved on 2026-11-26. The day-to-day rules are in
 [standards/docs/evals.md](../../../standards/docs/evals.md).
@@ -109,7 +109,7 @@ All 20 remaining eval engine issues are in the backlog, none in priority.
 - Most should and could requirements are grey because they have only CI
   evals, and the rules deliberately refuse green without a production
   result.
-- No requirements yet for Blue Eel (`sparkhill/webapp`, the top priority),
+- No requirements yet for Blue Eel (`sparkhill/blue_eel`, the top priority),
   `sparkhill/website`, `blueeel`, `controlled_chaos`, `design_system`,
   `telemetry` or the CLIs (`homer`, `my_lang`). A bear_down addition
   (BEAR-010, PR #812) is waiting for Jim.

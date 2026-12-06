@@ -13,7 +13,7 @@ apps as part of the development workflow. It has to stay cheap.
 The repo ships several kinds of deliverable, and each needs checking in its
 own way. The full inventory is in the plan; the ones users touch are:
 
-- **Websites:** Dioxus web apps (cookbook, pane, cahokia, sparkhill/webapp,
+- **Websites:** Dioxus web apps (cookbook, pane, cahokia, sparkhill/blue_eel,
   blueeel, and bear_down soon) and Perseus sites (sparkhill/website,
   profiles/jimhillr).
 - **Native apps:** cahokia's Dioxus desktop and mobile apps.

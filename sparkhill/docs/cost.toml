@@ -6,7 +6,7 @@ notes = "No server, Worker or database: both sites are static files (docs/decisi
 [[service]]
 blip = "Cloudflare Pages"
 plan = "free"
-why = "Hosts the website (Pages project `jimhillr-sparkhill`) and the Blue Eel web app (`jimhillr-sparkhill-webapp`), each deployed by direct upload with `wrangler pages deploy`, so they use no Pages builds."
+why = "Hosts the website (Pages project `jimhillr-sparkhill`) and the Blue Eel web app (`jimhillr-blue-eel`), each deployed by direct upload with `wrangler pages deploy`, so they use no Pages builds."
 [service.usage]
 pages_projects = 2
 

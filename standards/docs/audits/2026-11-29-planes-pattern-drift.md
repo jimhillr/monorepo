@@ -33,7 +33,7 @@ code and the per-project moves.
 
 | # | Pattern | Where | Planes verdict |
 | --- | --- | --- | --- |
-| A | Same origin only; static site or own Worker or Pages Function | `sparkhill/webapp_cloudflare` (`connect-src 'self'`, SPRK-006), `sparkhill/website`, `design_system/preview`, the cookbook management app's server check, pane's own Worker | The pattern |
+| A | Same origin only; static site or own Worker or Pages Function | `sparkhill/blue_eel_cloudflare` (`connect-src 'self'`, SPRK-006), `sparkhill/website`, `design_system/preview`, the cookbook management app's server check, pane's own Worker | The pattern |
 | B | The browser calls an approved vendor directly | Auth0 (`cahokia`, `cookbook`), PostHog (`cookbook`), Cloudflare Web Analytics (most sites), the GitHub API (`pane`, dev plane) | Allowed: vendors, listed in `docs/cost.toml` and the radar |
 | C | The browser calls a shared-plane Worker on another origin | `telemetry` from `bear_down` (`web/src/feedback.rs`) and `controlled_chaos` (`src/telemetry.rs`), both with `jimhillr-telemetry.jim-hill-r.workers.dev` in `connect-src` | Breaks rules 1 to 3 |
 | D | A product's Worker forwards to a central shared Worker over a service binding | planned: `jimhillr-flags` (decision 0018 item 3) | Breaks rules 1 to 3 |

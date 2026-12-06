@@ -25,8 +25,13 @@ pick.
   `bears`); the page still reads older files.
 - **A team picker on the page.** "Your team" in the header lists all 32
   teams. The choice is kept in the address (`?team=DET`, nothing for the
-  Bears) so a link opens on that team, and in `localStorage` so a fan's
-  next visit opens on it too.
+  Bears) so a link opens on that team. Picking is only browsing: a visit
+  without `?team=` opens on the Bears unless the fan starred a team with
+  the star beside the picker, kept in `localStorage`. The page first kept
+  every pick there, until Jim found it opening on the Packers (2026-12-05:
+  "Lets make sure it always defaults to bears", then "Maybe we make
+  picking a team opt in. Put a star on a team and it will always load that
+  team?").
 - **Every text names the team.** The explanations, the banner and the page
   say "the Chiefs" and "AFC West title" for a Chiefs fan, the same way they
   say "the Bears" and "NFC North title" for a Bears fan.
@@ -36,6 +41,12 @@ pick.
   weeks. Votes on other teams' verdicts would mix into the A/B test, whose
   arms were set for the Bears' guide, and the archive would cost 32 times
   the build minutes. Both are backlog issues.
+- **Update, 2026-12-05: votes on every team.** Jim, after not finding the
+  vote buttons live: "Trust is paramount." Every team's guide now takes
+  votes. Each vote and view names its team (the telemetry Worker's
+  `team`, missing for the Bears), so the weekly summary keeps the A/B
+  tables to the Bears' guide and counts each team under By team. The
+  archive is still the Bears' only.
 
 The other options Jim was offered were per-team colours (32 themes through
 the design system) and a team-neutral site name and address. Either can
