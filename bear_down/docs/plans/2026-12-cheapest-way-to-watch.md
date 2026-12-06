@@ -22,7 +22,7 @@ afternoons, NBC on Sunday night, ESPN on Monday, Prime Video on Thursday,
 Netflix on Christmas, and NFL Network and the odd one-off. Fans pay for
 more than they need because nobody adds it up per team and per month.
 
-## The answer depends on two questions
+## The answer depends on where the fan lives
 
 The NFL's local-market rule decides most of it. Every game on cable or a
 streamer is also shown over the air by a local station in **both teams'
@@ -31,20 +31,20 @@ Monday games on ABC or a local station, and so on). Sunday afternoon CBS
 and FOX games are regional, and the home team's market always gets its
 team's game.
 
-So the page asks a fan two things and nothing else. Jim, 2026-12-05: "We
+So the page asks a fan one thing and nothing else. Jim, 2026-12-05: "We
 should have a selector for in-market out-of-market which a description for
 each team where that market resides. I don't want users putting in their
 address." No address, ZIP code or location is ever asked for or detected,
-and nothing is stored but the two answers, in the browser:
+and nothing is stored but the answer, in the browser. Jim, 2026-12-05: "I think
+we should assume people aren't using antenna", so the plan never counts one:
 
-1. **In market or out of market:** a two-way selector. Beside it, the
+- **In market or out of market:** a two-way selector. Beside it, the
    team's market in plain words, so a fan can tell which they are, for
    example "The Bears' home market is the Chicago TV area: Chicago and its
    suburbs, northwest Indiana and the Illinois counties around it. If your
    local CBS and FOX stations are Chicago's, you're in market." A team
    with a wider home territory says so (the Packers' covers both Green
    Bay and Milwaukee).
-2. **Antenna or not:** a second two-way selector.
 
 The 32 descriptions live in `bear_down/data/watch/markets.toml`, one
 entry per team with its market's name, the plain description and a dated
@@ -52,9 +52,8 @@ source, checked with the prices.
 
 | Fan | Typical answer |
 | --- | --- |
-| In market, with an antenna | $0: every game is on a local station. The page says so and lists the channel for each game. |
-| In market, no antenna | The cheapest mix of streamers that carry the local CBS, FOX and NBC stations (Paramount+, FOX One, Peacock) plus the national-only streams the local station doesn't replace on a streamer (Prime Video, ESPN, Netflix), or one live-TV service when that is cheaper. |
-| Out of market | NFL Sunday Ticket for the Sunday afternoon games (out-of-market only, sold for the season), plus the national packages. An antenna still gets the NBC and CBS/FOX national games for free. |
+| In market | The cheapest mix of streamers that carry the local CBS, FOX and NBC stations (Paramount+, FOX One, Peacock) plus the national-only streams the local station doesn't replace on a streamer (Prime Video, ESPN, Netflix), or one live-TV service when that is cheaper. |
+| Out of market | NFL Sunday Ticket for the Sunday afternoon games (out-of-market only, sold for the season), plus the national packages, or one live-TV service when that is cheaper. |
 
 A Bears fan in Denver may still catch some Sunday games on their own CBS or
 FOX station when it picks the Bears game, but that is decided week by week
@@ -131,7 +130,6 @@ and the page says so. Starting figures, from secondary sources found
 
 | Offer | Carries | Price | Source to verify |
 | --- | --- | --- | --- |
-| Antenna | Local CBS, FOX, NBC, ABC and home-market simulcasts | $0 (one-off $20 to $40 not counted, the fan said they have one) | n/a |
 | NFL Sunday Ticket (YouTube) | Out-of-market Sunday afternoon games | $240 a season for new users ($378 returning, as a YouTube TV add-on), lower late in the season | [Lilach Bullock](https://www.lilachbullock.com/nfl-sunday-ticket-price/) |
 | YouTube TV | CBS, FOX, NBC, ABC, ESPN, NFLN | $82.99 a month | [Streaming prices 2026](https://howply.com/blog/streaming-subscription-prices-2026/) |
 | ESPN Unlimited | ESPN, ABC | $29.99 a month | [SlashGear](https://www.slashgear.com/1956269/what-is-espn-unlimited-price-how-much-cost-what-included-new-service) |
@@ -149,9 +147,9 @@ least one of them, at the least total price.
 
 - **Candidates.** A monthly offer is a 30-day pass that can start on any
   game day (a fan subscribes the day of the game and cancels before it
-  renews). A season offer is one pass for the whole season. An offer
-  that is free for this fan (antenna, or a local channel in market) is a
-  free pass. With about 20 games, 10 offers and 20 start days that is at
+  renews). A season offer is one pass for the whole season. No offer is
+  free: the fan is assumed to have no antenna.
+  With about 20 games, 10 offers and 20 start days that is at
   most a few hundred candidates.
 - **Exact, not greedy.** Dynamic programming over which games are still
   uncovered: always branch on the earliest uncovered game and try only
@@ -169,11 +167,11 @@ least one of them, at the least total price.
 
 The solver lives in `bear_down_core` (no I/O, unit-tested with small
 hand-checked seasons, and a property test that it never costs more than
-a greedy cover). The CLI runs it for every team and all four answers to
-the two questions (32 x 4 = 128 solves a night) and adds a `watch`
+a greedy cover). The CLI runs it for every team and both answers to
+the market question (32 x 2 = 64 solves a night) and adds a `watch`
 section to each team's JSON ([rooting-json.md](../rooting-json.md)).
 The page only shows the result; nothing runs in the browser but the
-choice of which of the four answers to show.
+choice of which of the two answers to show.
 
 ## Flexed games
 
@@ -195,8 +193,8 @@ set only after week 17. Phase 5 rechecks them for the season.
 What a flex costs a fan depends on where the game goes:
 
 - **Into or out of Sunday night** moves a game between CBS or FOX and
-  NBC. With an antenna that costs nothing either way. Out of market it
-  can only save money (a Sunday Ticket game becomes a free NBC game).
+  NBC. It costs nothing when the plan already has both
+  networks; otherwise it can add one. Out of market it can save money (a Sunday Ticket game becomes a free NBC game).
 - **Into Monday or Thursday night** can add a subscription: ESPN or Prime
   Video for that game, unless the plan already covers that day.
 - **Week 18** is unknown until a week ahead; any outlet is possible.
@@ -263,8 +261,8 @@ its `gametime`.
    change.
 2. **The solver.** In `bear_down_core`, with tests; the CLI writes the
    `watch` section for every team.
-3. **The page.** A "Watch every game" section under the guide: the in-market and
-   antenna selectors with the team's market description, the total, the dated plan and each game's channel, in the
+3. **The page.** A "Watch every game" section under the guide: the in-market
+   selector with the team's market description, the total, the dated plan and each game's channel, in the
    team's colours from [0012](../decisions/0012-team-colours.md).
    Playwright tests and phone screenshots; the user guide gains a "How to
    find the cheapest way to watch" section.
@@ -278,7 +276,7 @@ its `gametime`.
 
 | Scale | Money | What binds | Build effort |
 | --- | --- | --- | --- |
-| Now (32 teams, about 30 projects) | $0. No service; the answer is computed in the nightly build and shipped in the team JSON files. | About 2 KB more per team file; 128 solves add well under a second to the build | 5 PRs, then about one short agent run a month in season to recheck prices and flexes, and one a season to add the year's flexes to the history |
+| Now (32 teams, about 30 projects) | $0. No service; the answer is computed in the nightly build and shipped in the team JSON files. | About 2 KB more per team file; 64 solves add well under a second to the build | 5 PRs, then about one short agent run a month in season to recheck prices and flexes, and one a season to add the year's flexes to the history |
 | 5x (about 150 projects) | $0. Nothing here is shared with other projects. | The same | The same |
 | 100x (about 3,000 projects) | $0. | The same; Pages serves the same static files to any number of fans | The same |
 

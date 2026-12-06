@@ -7,20 +7,9 @@
 # carries: an over-the-air channel means the fan's own local station (its
 # national games everywhere, its regional games only in market). LOCAL is
 # the local station that simulcasts a cable or streaming game in the two
-# teams' home markets, whichever network it is, so only an antenna or a
-# live-TV service with every local channel carries it.
-
-[[offer]]
-id = "antenna"
-name = "TV antenna"
-carries = ["CBS", "FOX", "NBC", "ABC", "LOCAL"]
-needs_antenna = true
-price_cents = 0
-period = "season"
-source = "Over-the-air broadcast; no subscription"
-vendor_page = false
-checked = "2026-12-05"
-note = "Free once you have one."
+# teams' home markets, whichever network it is, so only a live-TV service
+# with every local channel carries it. No antenna is counted: the plan
+# assumes fans don't use one (Jim, 2026-12-05).
 
 [[offer]]
 id = "sunday-ticket-new"
