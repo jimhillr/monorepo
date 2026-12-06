@@ -6,7 +6,11 @@ use super::*;
 use crate::patterns::patterns_json;
 
 fn traced_well(patterns: &[Path], recording: &Path) -> bool {
-    Points.verdict(patterns, recording).passed()
+    Points::check(patterns, recording).passed()
+}
+
+fn recording_matches(expression: &str, json: &str) -> bool {
+    judge(CheckMode::Points, expression, json).passed
 }
 
 fn patterns(expression: &str) -> Vec<Path> {
@@ -202,7 +206,7 @@ fn a_canvas_recording_parses() {
 
 #[test]
 fn a_pass_has_no_reasons_and_keeps_its_measures() {
-    let v = Points.verdict(&patterns("a"), &drawn("a", 20.0, 220.0, 0.0));
+    let v = Points::check(&patterns("a"), &drawn("a", 20.0, 220.0, 0.0));
     assert!(v.passed());
     let names: Vec<&str> = v.measures.iter().map(|m| m.name).collect();
     assert_eq!(
@@ -213,7 +217,7 @@ fn a_pass_has_no_reasons_and_keeps_its_measures() {
 
 #[test]
 fn a_miss_says_why() {
-    let check = |want: &str, rec: &Path| Points.verdict(&patterns(want), rec).reasons;
+    let check = |want: &str, rec: &Path| Points::check(&patterns(want), rec).reasons;
     let low = map_points(&drawn("c", 20.0, 220.0, 0.0), |p| Point {
         y: p.y + 100.0,
         ..p.clone()
@@ -231,7 +235,7 @@ fn a_miss_says_why() {
     short.path.truncate(MIN_POINTS - 1);
     assert_eq!(check("a", &short), [Reason::TooLittleInk]);
     assert_eq!(
-        Points.verdict(&[], &drawn("a", 20.0, 220.0, 0.0)).reasons,
+        Points::check(&[], &drawn("a", 20.0, 220.0, 0.0)).reasons,
         [Reason::Unreadable]
     );
 }
@@ -293,4 +297,46 @@ fn an_extra_stroke_fails() {
         &patterns("l"),
         &joined(&l.boundary, &with_cross)
     ));
+}
+
+#[test]
+fn the_mode_chooses_the_check_and_compare_shows_both() {
+    // An o drawn backwards: today's check passes it, the curves check
+    // names the stroke.
+    let o = drawn("o", 20.0, 220.0, 0.0);
+    let mut backwards = o.clone();
+    backwards.path.reverse();
+    let json = serde_json::json!({
+        "boundary": {"capLine": 20, "baseLine": 220},
+        "path": backwards.path.iter().map(|p| serde_json::json!({"x": p.x, "y": p.y})).collect::<Vec<_>>(),
+    })
+    .to_string();
+    assert!(judge(CheckMode::Points, "o", &json).passed);
+    assert!(!judge(CheckMode::Curves, "o", &json).passed);
+    let compare = judge(CheckMode::Compare, "o", &json);
+    assert!(compare.passed, "today's check decides in compare");
+    let names: Vec<&str> = compare.compared.iter().map(|(n, _)| *n).collect();
+    assert_eq!(names, ["points", "curves"]);
+    assert_eq!(
+        compare.compared[1].1.reasons,
+        [Reason::Direction { stroke: 1 }]
+    );
+    assert!(judge(CheckMode::Points, "o", "").compared.is_empty());
+    assert!(!judge(CheckMode::Compare, "o", "not json").passed);
+}
+
+#[test]
+fn reasons_read_as_words() {
+    assert_eq!(
+        Reason::Direction { stroke: 2 }.to_string(),
+        "stroke 2 is drawn backwards"
+    );
+    assert_eq!(
+        Reason::StrokeCount { drawn: 1, want: 2 }.to_string(),
+        "1 stroke drawn, the letter has 2"
+    );
+    assert_eq!(
+        Reason::Shape { stroke: None }.to_string(),
+        "the shape is off"
+    );
 }

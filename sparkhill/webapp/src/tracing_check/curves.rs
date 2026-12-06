@@ -46,7 +46,18 @@ impl TracingCheck for Curves {
         "curves"
     }
 
-    fn verdict(&self, patterns: &[Path], recording: &Path) -> Verdict {
+    fn verdict(&self, expression: &str, recording: &Path) -> Verdict {
+        crate::letters::patterns(expression).map_or_else(
+            || Verdict::failed(Reason::Unreadable),
+            |patterns| Self::check(&patterns, recording),
+        )
+    }
+}
+
+impl Curves {
+    /// Judges `recording` against `patterns`, one per letter of what
+    /// should be drawn, in order.
+    pub fn check(patterns: &[Path], recording: &Path) -> Verdict {
         if recording.path.len() < MIN_POINTS {
             return Verdict::failed(Reason::TooLittleInk);
         }

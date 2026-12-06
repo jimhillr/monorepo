@@ -6,7 +6,7 @@ use crate::tracing_scorecard::cases::{self, Strokes as Drawn};
 use std::time::{Duration, Instant};
 
 fn verdict(want: &str, drawn: &Drawn) -> Verdict {
-    Curves.verdict(&cases::patterns(want), &cases::recording(drawn))
+    Curves.verdict(want, &cases::recording(drawn))
 }
 
 fn reasons(want: &str, drawn: &Drawn) -> Vec<Reason> {
@@ -25,8 +25,8 @@ fn a_letter_moved_and_resized_passes_and_says_by_how_much() {
     let b = cases::strokes("b");
     let moved = verdict("b", &cases::moved(&b, 40.0, 8.0));
     assert!(moved.passed(), "{moved:?}");
-    assert!((measure(&moved, "drop") - 8.0).abs() < 1e-6);
-    assert!((measure(&moved, "scale") - 1.0).abs() < 1e-6);
+    assert!((measure(&moved, "drop") - 8.0).abs() < 0.5);
+    assert!((measure(&moved, "scale") - 1.0).abs() < 0.02);
     let resized = verdict("b", &cases::resized(&b, 1.15));
     assert!(resized.passed(), "{resized:?}");
     assert!((measure(&resized, "scale") - 1.15).abs() < 0.01);
@@ -118,7 +118,7 @@ fn too_little_or_unusable_input_fails() {
         reasons("a", &vec![vec![(1.0, 1.0); 3]]),
         [Reason::TooLittleInk]
     );
-    let none = Curves.verdict(&[], &cases::recording(&cases::strokes("a")));
+    let none = Curves::check(&[], &cases::recording(&cases::strokes("a")));
     assert_eq!(none.reasons, [Reason::Unreadable]);
     let all_taps = vec![vec![(5.0, 5.0); 12]];
     assert_eq!(reasons("l", &all_taps), [Reason::TooLittleInk]);
@@ -159,4 +159,14 @@ fn a_dense_five_letter_word_is_checked_quickly() {
 #[test]
 fn the_check_names_its_mode() {
     assert_eq!(Curves.name(), "curves");
+}
+
+#[test]
+fn j_needs_its_dot_tapped_once() {
+    let mut once = cases::strokes("j");
+    once.pop();
+    assert_eq!(once.len(), 2);
+    assert!(verdict("j", &once).passed());
+    // The old recording's doubled dot still passes: the extra tap is dropped.
+    assert!(verdict("j", &cases::strokes("j")).passed());
 }

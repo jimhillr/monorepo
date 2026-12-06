@@ -1,5 +1,7 @@
 mod canvas_js;
 mod components;
+mod letters;
+mod modes;
 mod pages;
 mod patterns;
 mod place;

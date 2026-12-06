@@ -73,6 +73,16 @@ that no letter passes as another. A miss says "Try again!"; after
 `RETRY_LIMIT` misses the next letter comes up and the missed one returns
 later.
 
+That is the `points` check, the default. The `curves` check
+(`src/tracing_check/curves.rs`) also judges stroke order and direction
+against the letter files (`letters/`); the
+[tracing scorecard](../docs/tracing-scorecard.md) scores both. Which one
+decides is the `tracing-check` mode (`src/modes.rs`): a domain expert opens
+the app with `?modes`, picks `points`, `curves` or `compare` under Check in
+Settings, and the choice is kept on the device for that student. In
+`compare`, today's check decides and a strip under the canvas shows both
+verdicts with their reasons and measures.
+
 ### Letter Sequences
 
 Uses the same letter groupings as the original app:
@@ -108,6 +118,20 @@ doubled end point the recorder left on some strokes removed. `type` marks
 each stroke's `start` and `end`, and `src/patterns.rs` tests that every
 practice letter and word has a pattern. To change a letter, edit its `path`
 in the JSON. (Before that they were Hershey font approximations, PR #709.)
+
+### Letters as curves
+
+The same letters, fitted once as cubic Bézier curves, are in `letters/`:
+one SVG file per letter (`lower-a.svg` to `upper-z.svg`), one `<path>` per
+stroke in writing order, running the way the stroke is drawn, in line units
+(cap line y = 0, base line y = 100, leftmost ink x = 0) with only `M` and
+`C` commands. Open one in a browser or a drawing tool to see it; the
+[contact sheet](../docs/letters.svg) shows all 52 on their guide lines
+with each stroke's start, number and direction. The new `curves` check
+reads them (`src/letters/`); the demonstration moves to them next. To
+correct a letter, edit its file: the tests in `src/letters/tests.rs` hold
+the format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws
+the contact sheet.
 
 ## Technology
 

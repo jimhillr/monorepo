@@ -10,23 +10,17 @@
 //! the learner what to change. Each check is its own module behind
 //! [`TracingCheck`]; today's is [`points::Points`].
 
-// The curves check is scored, not yet used by the app: the tracing-check
-// mode (phase 6 of the plan) wires it in, so until then it adds nothing to
-// the download.
-#[cfg(test)]
 mod curves;
 mod geometry;
-#[cfg(test)]
 mod paths;
 mod points;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
 pub use curves::Curves;
 pub use points::Points;
 
-use crate::patterns::patterns_json;
+use crate::modes::CheckMode;
 use serde::Deserialize;
 
 /// Where the guide lines are, in the units of the points that go with them.
@@ -54,13 +48,6 @@ pub struct Path {
 }
 
 /// Why a tracing missed. Strokes count from 1, in the order drawn.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "only the curves check reports these, and the app uses it from phase 6"
-    )
-)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {
     /// Too few points to be a tracing.
@@ -81,6 +68,29 @@ pub enum Reason {
     Size,
     /// Too high or too low on the guide lines.
     OffTheLines,
+}
+
+impl std::fmt::Display for Reason {
+    /// The reason in plain words, for the experts' `compare` panel.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let plural = |n: usize| if n == 1 { "" } else { "s" };
+        match self {
+            Reason::TooLittleInk => write!(f, "too little ink to judge"),
+            Reason::Unreadable => write!(f, "the tracing or the letter can't be read"),
+            Reason::StrokeCount { drawn, want } => write!(
+                f,
+                "{drawn} stroke{} drawn, the letter has {want}",
+                plural(*drawn)
+            ),
+            Reason::StrokeEnds => write!(f, "a stroke starts or ends in the wrong place"),
+            Reason::Order { stroke } => write!(f, "stroke {stroke} is out of order"),
+            Reason::Direction { stroke } => write!(f, "stroke {stroke} is drawn backwards"),
+            Reason::Shape { stroke: Some(n) } => write!(f, "stroke {n} is off the shape"),
+            Reason::Shape { stroke: None } => write!(f, "the shape is off"),
+            Reason::Size => write!(f, "too small or too large"),
+            Reason::OffTheLines => write!(f, "too high or too low on the lines"),
+        }
+    }
 }
 
 /// One number a check measured, by name, for the scorecard and for the
@@ -119,28 +129,50 @@ impl Verdict {
     }
 }
 
-/// A way of judging a tracing: the patterns of what should be drawn (one per
-/// letter, in order) and the canvas recording.
+/// A way of judging a tracing of `expression` (a letter or a word) from the
+/// canvas recording. Each check reads the letters from its own source:
+/// `points` from `patterns.json`, `curves` from the letter files.
 pub trait TracingCheck {
-    /// The check's name, as the `tracing-check` mode will spell it.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the scorecard now and the mode later")
-    )]
+    /// The check's name, as the `tracing-check` mode spells it.
     fn name(&self) -> &'static str;
-    fn verdict(&self, patterns: &[Path], recording: &Path) -> Verdict;
+    fn verdict(&self, expression: &str, recording: &Path) -> Verdict;
 }
 
-/// Whether the canvas recording `recording_json` (from
-/// `eelCanvas.stopRecording()`) is a good enough tracing of `expression`,
-/// by today's check. False when there is no pattern for it or the recording
-/// doesn't parse.
-pub fn recording_matches(expression: &str, recording_json: &str) -> bool {
-    let Some(patterns) =
-        patterns_json(expression).and_then(|json| serde_json::from_str::<Vec<Path>>(&json).ok())
-    else {
-        return false;
+/// What the practice screen needs from the checks for one tracing.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Judgement {
+    /// Whether the tracing passes, by the check the mode chose.
+    pub passed: bool,
+    /// Both checks' verdicts, by name, when the mode is `compare`.
+    pub compared: Vec<(&'static str, Verdict)>,
+}
+
+/// Judges the canvas recording `recording_json` (from
+/// `eelCanvas.stopRecording()`) as a tracing of `expression`, by the check
+/// `mode` chooses. A recording that doesn't parse fails every check.
+pub fn judge(mode: CheckMode, expression: &str, recording_json: &str) -> Judgement {
+    let verdict = |check: &dyn TracingCheck| match serde_json::from_str::<Path>(recording_json) {
+        Ok(recording) => check.verdict(expression, &recording),
+        Err(_) => Verdict::failed(Reason::Unreadable),
     };
-    serde_json::from_str::<Path>(recording_json)
-        .is_ok_and(|recording| Points.verdict(&patterns, &recording).passed())
+    match mode {
+        CheckMode::Points => Judgement {
+            passed: verdict(&Points).passed(),
+            compared: Vec::new(),
+        },
+        CheckMode::Curves => Judgement {
+            passed: verdict(&Curves).passed(),
+            compared: Vec::new(),
+        },
+        CheckMode::Compare => {
+            let compared = vec![
+                (Points.name(), verdict(&Points)),
+                (Curves.name(), verdict(&Curves)),
+            ];
+            Judgement {
+                passed: compared[0].1.passed(),
+                compared,
+            }
+        }
+    }
 }

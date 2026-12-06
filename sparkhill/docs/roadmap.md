@@ -23,10 +23,10 @@ the rest of its roadmap are still to be written.
   scored: the `curves` column of the [scorecard](tracing-scorecard.md)
   gets every settled case right; learners get it once the experts have
   compared the two.
-- **Domain experts compare the two checks** on their own tablet and save
+- **Domain experts compare the two checks** on their own tablet (done:
+  [how to](user/blue-eel.md#how-to-compare-the-two-checks)) and save
   labelled tracings
-  ([tracing-check-mode-on-device](../issues/tracing-check-mode-on-device.md),
-  [labelled-tracings-and-save-button](../issues/labelled-tracings-and-save-button.md)).
+  ([labelled-tracings-and-save-button](../issues/labelled-tracings-and-save-button.md)).
 
 ### Later
 
@@ -42,8 +42,9 @@ the rest of its roadmap are still to be written.
 - **The check returns reasons behind one interface.** Done: each check
   is its own module under `webapp/src/tracing_check/` and returns a
   verdict with its reasons and measures.
-- **Letters stored as curves, one SVG file each**
-  ([letters-as-curve-files](../issues/letters-as-curve-files.md)).
+- **Letters stored as curves, one SVG file each.** Done: `webapp/letters/`,
+  with a [contact sheet](letters.svg) for the experts; the `curves` check
+  reads them.
 
 ### Next
 
