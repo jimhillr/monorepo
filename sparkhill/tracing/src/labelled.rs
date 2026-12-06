@@ -9,8 +9,8 @@
 //! whose tracings may be added). The tracing scorecard reads them.
 //!
 //! A file holds the expression, the technique, the label, the canvas
-//! recording (guide lines and points, each with its time in ms), and the
-//! app's commit. It never holds a name, the Student or anything about the
+//! recording (guide lines and points, each with its time in ms), the app's
+//! commit and the lettering version of the letters it showed. It never holds a name, the Student or anything about the
 //! device.
 
 use serde::{Deserialize, Serialize};
@@ -123,6 +123,11 @@ pub struct LabelledTracing {
     pub recording: Value,
     /// The commit the app was built from, or `dev`.
     pub app: String,
+    /// The lettering version of the letters the app showed and judged by,
+    /// such as `traced 1.0` (`letters/set.rs`); missing from files saved
+    /// before lettering versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lettering: Option<String>,
 }
 
 impl LabelledTracing {
@@ -153,7 +158,17 @@ impl LabelledTracing {
             reason,
             recording,
             app: option_env!("GITHUB_SHA").unwrap_or("dev").to_string(),
+            lettering: None,
         })
+    }
+
+    /// The tracing, saved with the lettering version `version`.
+    #[must_use]
+    pub fn with_lettering(self, version: String) -> LabelledTracing {
+        LabelledTracing {
+            lettering: Some(version),
+            ..self
+        }
     }
 
     /// Whether the expert says it is right.
@@ -225,6 +240,22 @@ mod tests {
         assert!(!json.contains("reason"));
         assert!(t.is_right());
         assert!(LabelledTracing::new("b", "Pattern", Label::Right, "nope").is_none());
+    }
+
+    #[test]
+    fn a_saved_tracing_names_its_lettering_version() {
+        let t = LabelledTracing::new("o", "Tracing", Label::Right, RECORDING)
+            .unwrap_or_else(|| panic!("parses"));
+        assert!(
+            !serde_json::to_string(&t)
+                .unwrap_or_default()
+                .contains("lettering")
+        );
+        let t = t.with_lettering("ideal 1.0".to_string());
+        let json = serde_json::to_string(&t).unwrap_or_default();
+        assert!(json.contains(r#""lettering":"ideal 1.0""#), "{json}");
+        let back: LabelledTracing = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(back.lettering.as_deref(), Some("ideal 1.0"));
     }
 
     #[test]

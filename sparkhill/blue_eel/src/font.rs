@@ -1,19 +1,23 @@
-//! Builds the Blue Eel letters font (`public/fonts/blue-eel-letters.ttf`)
-//! from the letter files in `sparkhill_tracing` (`../../tracing/letters/`),
-//! so text in the app can use the very shapes the demonstration draws.
+//! Builds the Blue Eel letters fonts from the letter files in
+//! `sparkhill_tracing`, one per letter set: `public/fonts/blue-eel-letters.ttf`
+//! from the traced set (`../../tracing/letters/`) and
+//! `public/fonts/blue-eel-letters-ideal.ttf` from the ideal set
+//! (`../../tracing/ideal-letters/`), so text in the app can use the very
+//! shapes the demonstration draws. Each font's version string names its
+//! set's lettering version.
 //!
 //! Each stroke's centreline is widened into an outline with round ends
 //! (kurbo's stroker), turned into quadratic curves, and written as a
 //! TrueType glyph (write-fonts). Only `a` to `z`, `A` to `Z` and the space
 //! are in it; the browser draws every other character in the next font of
-//! the stack. A test fails when the committed font is out of date; rewrite
-//! it with `UPDATE_LETTERS_FONT=1 cargo test letters_font` here.
+//! the stack. A test fails when a committed font is out of date; rewrite
+//! them with `UPDATE_LETTERS_FONT=1 cargo test letters_font` here.
 
 use kurbo::{
     Affine, BezPath, Cap, CubicBez, Join, PathEl, Point as KPoint, Shape, Stroke, StrokeOpts,
     cubics_to_quadratic_splines,
 };
-use sparkhill_tracing::letters::{Letter, letter};
+use sparkhill_tracing::letters::{Letter, LetterSet, letter};
 use write_fonts::{
     FontBuilder,
     tables::{
@@ -30,7 +34,7 @@ use write_fonts::{
     types::{Fixed, GlyphId, LongDateTime, NameId, Tag},
 };
 
-use crate::modes::LETTERS_FONT_FAMILY as FAMILY;
+use crate::modes::letters_font_family;
 /// Font units a line unit is (the cap line to the base line is 100 line
 /// units, so capitals are 700 units tall in a 1000-unit em).
 const SCALE: f64 = 7.0;
@@ -133,15 +137,22 @@ fn quadratic(path: &BezPath) -> BezPath {
     out
 }
 
-fn name_table() -> Name {
+/// The font's names; its version string ends with the set's lettering
+/// version, such as `Version 1.000; lettering traced 1.0`.
+fn name_table(set: LetterSet) -> Name {
+    let family = letters_font_family(set);
     let record = |id: NameId, text: &str| NameRecord::new(3, 1, 0x409, id, text.to_string().into());
+    let postscript: String = family.chars().filter(|c| !c.is_whitespace()).collect();
     let mut records = vec![
-        record(NameId::new(1), FAMILY),
+        record(NameId::new(1), family),
         record(NameId::new(2), "Regular"),
-        record(NameId::new(3), "jimhillr: Blue Eel Letters Regular"),
-        record(NameId::new(4), "Blue Eel Letters Regular"),
-        record(NameId::new(5), "Version 1.000"),
-        record(NameId::new(6), "BlueEelLetters-Regular"),
+        record(NameId::new(3), &format!("jimhillr: {family} Regular")),
+        record(NameId::new(4), &format!("{family} Regular")),
+        record(
+            NameId::new(5),
+            &format!("Version 1.000; lettering {}", set.version()),
+        ),
+        record(NameId::new(6), &format!("{postscript}-Regular")),
     ];
     records.sort_by_key(|r| r.name_id);
     Name::new(records)
@@ -165,7 +176,7 @@ struct Glyphs {
     most: (u16, u16),
 }
 
-fn glyphs() -> Result<Glyphs, String> {
+fn glyphs(set: LetterSet) -> Result<Glyphs, String> {
     let mut builder = GlyfLocaBuilder::new();
     let mut metrics = Vec::new();
     let mut map = Vec::new();
@@ -182,7 +193,7 @@ fn glyphs() -> Result<Glyphs, String> {
     map.push((' ', GlyphId::new(1)));
 
     for (gid, c) in (2_u32..).zip(('a'..='z').chain('A'..='Z')) {
-        let shape = letter(c).ok_or(format!("no letter file for {c}"))?;
+        let shape = letter(set, c).ok_or(format!("no letter file for {c}"))?;
         let (path, advance) = outline(shape);
         let glyph = SimpleGlyph::from_bezpath(&path).map_err(|e| failed("an outline")(&e))?;
         let bbox = path.bounding_box();
@@ -265,10 +276,10 @@ fn os2(metrics: &[LongMetric], ascent: i16, descent: i16) -> Os2 {
     }
 }
 
-/// The font file's bytes.
-pub fn build() -> Result<Vec<u8>, String> {
+/// The bytes of `set`'s font file.
+pub fn build(set: LetterSet) -> Result<Vec<u8>, String> {
     use write_fonts::tables::head::{Flags, MacStyle};
-    let g = glyphs()?;
+    let g = glyphs(set)?;
     let count = u16::try_from(g.metrics.len()).unwrap_or(u16::MAX);
     let [x_min, y_min, x_max, y_max] = g.bounds;
     let ascent = round_i16((100.0 + PEN) * SCALE);
@@ -317,7 +328,7 @@ pub fn build() -> Result<Vec<u8>, String> {
     font.add_table(&cmap).map_err(add)?;
     font.add_table(&g.loca).map_err(add)?;
     font.add_table(&g.glyf).map_err(add)?;
-    font.add_table(&name_table()).map_err(add)?;
+    font.add_table(&name_table(set)).map_err(add)?;
     font.add_table(&post).map_err(add)?;
     Ok(font.build())
 }
@@ -343,29 +354,53 @@ fn round_u16(v: f64) -> u16 {
 mod tests {
     use super::*;
 
-    const FILE: &str = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/public/fonts/blue-eel-letters.ttf"
-    );
+    /// Each set's committed font file.
+    fn file(set: LetterSet) -> String {
+        let name = match set {
+            LetterSet::Traced => "blue-eel-letters.ttf",
+            LetterSet::Ideal => "blue-eel-letters-ideal.ttf",
+        };
+        format!("{}/public/fonts/{name}", env!("CARGO_MANIFEST_DIR"))
+    }
 
     #[test]
-    fn letters_font_is_current() -> Result<(), String> {
-        let fresh = build()?;
-        if std::env::var_os("UPDATE_LETTERS_FONT").is_some() {
-            std::fs::write(FILE, &fresh).map_err(|e| e.to_string())?;
+    fn letters_fonts_are_current() -> Result<(), String> {
+        for set in LetterSet::ALL {
+            let fresh = build(set)?;
+            if std::env::var_os("UPDATE_LETTERS_FONT").is_some() {
+                std::fs::write(file(set), &fresh).map_err(|e| e.to_string())?;
+            }
+            let committed = std::fs::read(file(set)).unwrap_or_default();
+            assert!(
+                committed == fresh,
+                "{} is out of date: run UPDATE_LETTERS_FONT=1 cargo test letters_font",
+                file(set)
+            );
         }
-        let committed = std::fs::read(FILE).unwrap_or_default();
-        assert!(
-            committed == fresh,
-            "public/fonts/blue-eel-letters.ttf is out of date: run UPDATE_LETTERS_FONT=1 cargo test letters_font"
-        );
         Ok(())
     }
 
     #[test]
-    fn the_font_is_small() -> Result<(), String> {
-        let size = build()?.len();
-        assert!(size < 60_000, "{size} bytes");
+    fn the_fonts_are_small() -> Result<(), String> {
+        for set in LetterSet::ALL {
+            let size = build(set)?.len();
+            assert!(size < 60_000, "{set:?}: {size} bytes");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn each_font_names_its_lettering_version() -> Result<(), String> {
+        for set in LetterSet::ALL {
+            let font = build(set)?;
+            let version = format!("lettering {}", set.version());
+            // Name records are UTF-16BE in the Windows platform.
+            let wide: Vec<u8> = version.encode_utf16().flat_map(u16::to_be_bytes).collect();
+            assert!(
+                font.windows(wide.len()).any(|w| w == wide.as_slice()),
+                "{set:?}: no {version:?}"
+            );
+        }
         Ok(())
     }
 }

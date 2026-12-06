@@ -10,7 +10,7 @@ fn traced_well(patterns: &[Path], recording: &Path) -> bool {
 }
 
 fn recording_matches(expression: &str, json: &str) -> bool {
-    judge(CheckMode::Points, expression, json).passed
+    judge(CheckMode::Points, LetterSet::Traced, expression, json).passed
 }
 
 fn patterns(expression: &str) -> Vec<Path> {
@@ -311,9 +311,9 @@ fn the_mode_chooses_the_check_and_compare_shows_both() {
         "path": backwards.path.iter().map(|p| serde_json::json!({"x": p.x, "y": p.y})).collect::<Vec<_>>(),
     })
     .to_string();
-    assert!(judge(CheckMode::Points, "o", &json).passed);
-    assert!(!judge(CheckMode::Curves, "o", &json).passed);
-    let compare = judge(CheckMode::Compare, "o", &json);
+    assert!(judge(CheckMode::Points, LetterSet::Traced, "o", &json).passed);
+    assert!(!judge(CheckMode::Curves, LetterSet::Traced, "o", &json).passed);
+    let compare = judge(CheckMode::Compare, LetterSet::Traced, "o", &json);
     assert!(compare.passed, "today's check decides in compare");
     let names: Vec<&str> = compare.compared.iter().map(|(n, _)| *n).collect();
     assert_eq!(names, ["points", "curves"]);
@@ -321,8 +321,12 @@ fn the_mode_chooses_the_check_and_compare_shows_both() {
         compare.compared[1].1.reasons,
         [Reason::Direction { stroke: 1 }]
     );
-    assert!(judge(CheckMode::Points, "o", "").compared.is_empty());
-    assert!(!judge(CheckMode::Compare, "o", "not json").passed);
+    assert!(
+        judge(CheckMode::Points, LetterSet::Traced, "o", "")
+            .compared
+            .is_empty()
+    );
+    assert!(!judge(CheckMode::Compare, LetterSet::Traced, "o", "not json").passed);
 }
 
 #[test]

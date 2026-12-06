@@ -1,8 +1,19 @@
-//! The letter files bundled with the app, by letter. Nothing is fetched at
-//! runtime (SPRK-002).
+//! The letter files bundled with the app, by set and letter. Nothing is
+//! fetched at runtime (SPRK-002).
 
-/// Every letter and its SVG file: a to z, then A to Z.
-pub const FILES: [(char, &str); 52] = [
+use super::set::LetterSet;
+
+/// Every letter and its file in `set`: a to z, then A to Z.
+#[must_use]
+pub fn files(set: LetterSet) -> &'static [(char, &'static str); 52] {
+    match set {
+        LetterSet::Traced => &TRACED,
+        LetterSet::Ideal => &IDEAL,
+    }
+}
+
+/// The traced set, `tracing/letters/`.
+const TRACED: [(char, &str); 52] = [
     ('a', include_str!("../../letters/lower-a.svg")),
     ('b', include_str!("../../letters/lower-b.svg")),
     ('c', include_str!("../../letters/lower-c.svg")),
@@ -55,4 +66,61 @@ pub const FILES: [(char, &str); 52] = [
     ('X', include_str!("../../letters/upper-x.svg")),
     ('Y', include_str!("../../letters/upper-y.svg")),
     ('Z', include_str!("../../letters/upper-z.svg")),
+];
+
+/// The ideal set, `tracing/ideal-letters/`, generated from the traced set
+/// (`ideal/`).
+const IDEAL: [(char, &str); 52] = [
+    ('a', include_str!("../../ideal-letters/lower-a.svg")),
+    ('b', include_str!("../../ideal-letters/lower-b.svg")),
+    ('c', include_str!("../../ideal-letters/lower-c.svg")),
+    ('d', include_str!("../../ideal-letters/lower-d.svg")),
+    ('e', include_str!("../../ideal-letters/lower-e.svg")),
+    ('f', include_str!("../../ideal-letters/lower-f.svg")),
+    ('g', include_str!("../../ideal-letters/lower-g.svg")),
+    ('h', include_str!("../../ideal-letters/lower-h.svg")),
+    ('i', include_str!("../../ideal-letters/lower-i.svg")),
+    ('j', include_str!("../../ideal-letters/lower-j.svg")),
+    ('k', include_str!("../../ideal-letters/lower-k.svg")),
+    ('l', include_str!("../../ideal-letters/lower-l.svg")),
+    ('m', include_str!("../../ideal-letters/lower-m.svg")),
+    ('n', include_str!("../../ideal-letters/lower-n.svg")),
+    ('o', include_str!("../../ideal-letters/lower-o.svg")),
+    ('p', include_str!("../../ideal-letters/lower-p.svg")),
+    ('q', include_str!("../../ideal-letters/lower-q.svg")),
+    ('r', include_str!("../../ideal-letters/lower-r.svg")),
+    ('s', include_str!("../../ideal-letters/lower-s.svg")),
+    ('t', include_str!("../../ideal-letters/lower-t.svg")),
+    ('u', include_str!("../../ideal-letters/lower-u.svg")),
+    ('v', include_str!("../../ideal-letters/lower-v.svg")),
+    ('w', include_str!("../../ideal-letters/lower-w.svg")),
+    ('x', include_str!("../../ideal-letters/lower-x.svg")),
+    ('y', include_str!("../../ideal-letters/lower-y.svg")),
+    ('z', include_str!("../../ideal-letters/lower-z.svg")),
+    ('A', include_str!("../../ideal-letters/upper-a.svg")),
+    ('B', include_str!("../../ideal-letters/upper-b.svg")),
+    ('C', include_str!("../../ideal-letters/upper-c.svg")),
+    ('D', include_str!("../../ideal-letters/upper-d.svg")),
+    ('E', include_str!("../../ideal-letters/upper-e.svg")),
+    ('F', include_str!("../../ideal-letters/upper-f.svg")),
+    ('G', include_str!("../../ideal-letters/upper-g.svg")),
+    ('H', include_str!("../../ideal-letters/upper-h.svg")),
+    ('I', include_str!("../../ideal-letters/upper-i.svg")),
+    ('J', include_str!("../../ideal-letters/upper-j.svg")),
+    ('K', include_str!("../../ideal-letters/upper-k.svg")),
+    ('L', include_str!("../../ideal-letters/upper-l.svg")),
+    ('M', include_str!("../../ideal-letters/upper-m.svg")),
+    ('N', include_str!("../../ideal-letters/upper-n.svg")),
+    ('O', include_str!("../../ideal-letters/upper-o.svg")),
+    ('P', include_str!("../../ideal-letters/upper-p.svg")),
+    ('Q', include_str!("../../ideal-letters/upper-q.svg")),
+    ('R', include_str!("../../ideal-letters/upper-r.svg")),
+    ('S', include_str!("../../ideal-letters/upper-s.svg")),
+    ('T', include_str!("../../ideal-letters/upper-t.svg")),
+    ('U', include_str!("../../ideal-letters/upper-u.svg")),
+    ('V', include_str!("../../ideal-letters/upper-v.svg")),
+    ('W', include_str!("../../ideal-letters/upper-w.svg")),
+    ('X', include_str!("../../ideal-letters/upper-x.svg")),
+    ('Y', include_str!("../../ideal-letters/upper-y.svg")),
+    ('Z', include_str!("../../ideal-letters/upper-z.svg")),
 ];

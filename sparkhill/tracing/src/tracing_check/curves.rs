@@ -23,6 +23,7 @@ use super::geometry::{Strokes, Xy, distance, normalize};
 use super::paths::{Ink, frechet, ink, length, resample, warped_average};
 use super::points::MIN_POINTS;
 use super::{Measure, Path, Reason, TracingCheck, Verdict};
+use crate::letters::LetterSet;
 
 /// Points each stroke is resampled to before two strokes are compared.
 const POINTS_PER_STROKE: usize = 48;
@@ -38,8 +39,9 @@ const DROP: f64 = 20.0;
 /// more strokes than the letter has.
 const TAP_LENGTH: f64 = 4.0;
 
-/// The check that knows the letter's strokes, their order and direction.
-pub struct Curves;
+/// The check that knows the letter's strokes, their order and direction,
+/// judging by the letters of one set (the `letters` mode).
+pub struct Curves(pub LetterSet);
 
 impl TracingCheck for Curves {
     fn name(&self) -> &'static str {
@@ -47,7 +49,7 @@ impl TracingCheck for Curves {
     }
 
     fn verdict(&self, expression: &str, recording: &Path) -> Verdict {
-        crate::letters::patterns(expression).map_or_else(
+        crate::letters::patterns(self.0, expression).map_or_else(
             || Verdict::failed(Reason::Unreadable),
             |patterns| Self::check(&patterns, recording),
         )

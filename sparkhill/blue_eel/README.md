@@ -75,7 +75,8 @@ later.
 
 That is the `points` check, the default. The `curves` check
 (`../tracing/src/tracing_check/curves.rs`) also judges stroke order and direction
-against the letter files (`../tracing/letters/`); the
+against the letter files of the learner's letter set (`../tracing/letters/`
+or `../tracing/ideal-letters/`, the `letters` mode); the
 [tracing scorecard](../docs/tracing-scorecard.md) scores both. Which one
 decides is the `tracing-check` mode (`src/modes.rs`): a domain expert
 picks `points`, `curves` or `compare` under Check in Settings ("For domain
@@ -128,13 +129,22 @@ The letters fitted as curves, the checks and the scorecard are in their
 own crate, [`../tracing`](../tracing/README.md), with no Dioxus in them;
 the app uses it as a path dependency.
 
-`public/fonts/blue-eel-letters.ttf` is Blue Eel's own font, built from
-those letter files by `src/font.rs` (a test, so it adds nothing to the
-app's download): each stroke widened with round ends, `a` to `z`, `A` to
-`Z` and the space, about 11 KB. The `font` mode (`src/modes.rs`) switches
-all of the app's words to it for one learner; the browser fetches it only
-then. Rebuild it after a letter changes with
-`UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while it is
+There are two sets of the same letters: `traced`, as fitted from the
+recordings, and `ideal`, with straight lines straight and round parts
+perfect circles (`../tracing/ideal-letters/`). The `letters` mode
+(`src/modes.rs`) picks the set a learner's demonstration, `curves` check
+and letters font use, `traced` by default. Each set has a lettering
+version, such as `traced 1.0`, which Settings, the compare strip and every
+saved tracing show, so feedback names the exact shapes.
+
+`public/fonts/blue-eel-letters.ttf` and `blue-eel-letters-ideal.ttf` are
+Blue Eel's own fonts, one per set, built from the letter files by
+`src/font.rs` (a test, so it adds nothing to the app's download): each
+stroke widened with round ends, `a` to `z`, `A` to `Z` and the space, about
+10 KB each, with the set's lettering version in the font's version string.
+The `font` mode switches all of the app's words to the learner's set's font;
+the browser fetches it only then. Rebuild them after a letter changes with
+`UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while one is
 out of date.
 
 ## Technology

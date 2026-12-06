@@ -2,6 +2,7 @@ use crate::Route;
 use crate::SettingsSaved;
 use crate::canvas_js::CANVAS_JS;
 use crate::labelled::{self, Label, LabelledTracing};
+use crate::letters::LetterSet;
 use crate::modes::{self, CheckMode};
 use crate::patterns::demonstration_js;
 use crate::place::{self, Place};
@@ -34,6 +35,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let mut technique = use_signal(Technique::default);
     // Which check judges the learner's tracings (`modes.rs`), read on Start.
     let mut check_mode = use_signal(CheckMode::default);
+    // Which letters are demonstrated and judged by (the `letters` mode),
+    // read on Start.
+    let mut letter_set = use_signal(LetterSet::default);
     // Both checks' verdicts on the last tracing, in `compare` mode.
     let mut compared = use_signal(Vec::<(&'static str, Verdict)>::new);
     // The last tracing (expression, technique, recording), so the expert
@@ -91,6 +95,14 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .await
             .unwrap_or_default();
         check_mode.set(CheckMode::parse(&mode));
+        let set = eval(&modes::load_choice_js(
+            &modes::LETTER_SET,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        letter_set.set(LetterSet::parse(&set));
         let live = eval(&modes::load_choice_js(
             &modes::LIVE_FEEDBACK,
             &settings::learner(&chosen),
@@ -173,7 +185,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             phase.set(PracticePhase::Watching);
             eval(&format!(
                 "window.eelCanvas.clear(); window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }}); {}",
-                demonstration_js(&letter, technique())
+                demonstration_js(letter_set(), &letter, technique())
             ));
         }
     };
@@ -200,7 +212,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .await
             .ok();
         let recording = recording.unwrap_or_default();
-        let judgement = tracing_check::judge(check_mode(), &expr, &recording);
+        let judgement = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
         let success = judgement.passed;
         let hint = judgement.hint;
         if check_mode() == CheckMode::Compare {
@@ -250,7 +262,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             phase.set(PracticePhase::Watching);
             eval(&format!(
                 "window.eelCanvas.clear(); {}",
-                demonstration_js(&next, technique())
+                demonstration_js(letter_set(), &next, technique())
             ));
         }
     };
@@ -362,28 +374,32 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // for the domain experts. Its space is kept from Start, so the
             // canvas doesn't change size (and drop strokes) when it fills.
             if check_mode() == CheckMode::Compare && *phase.read() != PracticePhase::Start {
-                ComparePanel { compared: compared(), last: last_tracing() }
+                ComparePanel { compared: compared(), last: last_tracing(), lettering: letter_set().version() }
             }
         }
     }
 }
 
 /// Both checks' verdicts on the last tracing: passed or missed, each
-/// reason, and the measures behind them; and the expert's "Save this
-/// tracing" with a label (`labelled.rs`), which downloads it to the device.
+/// reason, and the measures behind them, under the lettering version of
+/// the letters shown; and the expert's "Save this tracing" with a label
+/// (`labelled.rs`), which downloads it to the device with that version.
 #[component]
 fn ComparePanel(
     compared: Vec<(&'static str, Verdict)>,
     last: Option<(String, Technique, String)>,
+    lettering: String,
 ) -> Element {
     let mut label = use_signal(|| Label::Right);
     let mut saved = use_signal(|| None::<String>);
     let can_save = last.is_some();
+    let version = lettering.clone();
     let save = move |_| {
         let Some((expr, technique, recording)) = last.clone() else {
             return;
         };
-        let file = LabelledTracing::new(&expr, technique.as_str(), label(), &recording);
+        let file = LabelledTracing::new(&expr, technique.as_str(), label(), &recording)
+            .map(|t| t.with_lettering(version.clone()));
         if let Some(js) = file.as_ref().and_then(labelled::download_js) {
             eval(&js);
             saved.set(Some(format!("Saved {expr} as {}.", label().words())));
@@ -393,6 +409,7 @@ fn ComparePanel(
         section {
             class: "practice-compare",
             aria_label: "Both checks",
+            p { class: "lettering-version", style: "margin: 0 0 6px; color: #555;", "Lettering version {lettering}" }
             if compared.is_empty() {
                 p { style: "margin: 0;", "Press ✓ to see both checks' verdicts." }
             }

@@ -1,6 +1,7 @@
 //! The letters as curves: one SVG file per letter in `tracing/letters/`
 //! (`lower-a.svg` to `upper-z.svg`), design section 1 of the tracing
-//! accuracy plan (`docs/plans/2026-12-tracing-accuracy.md`).
+//! accuracy plan (`docs/plans/2026-12-tracing-accuracy.md`), and the same
+//! letters idealized in `tracing/ideal-letters/` (`set.rs`, `ideal/`).
 //!
 //! Each file has one `<path>` per stroke, in the order the strokes are
 //! written; a path runs the way its stroke is drawn. A path uses only "move
@@ -10,20 +11,26 @@
 //! diff. The first set was fitted from `patterns.json` by `fit.rs`; the
 //! files are the truth from then on.
 //!
-//! The `curves` check reads the letters from here. The app's demonstration
-//! still draws `patterns.json` until phase 4 of the plan.
+//! The demonstration, the `curves` check and the letters font read the
+//! letters from here, from the set the `letters` mode picks.
 
 mod files;
 #[cfg(test)]
 mod fit;
+#[cfg(test)]
+mod ideal;
 mod layout;
+mod set;
 #[cfg(test)]
 mod sheet;
 mod svg;
-
-pub use layout::demonstration_json;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod versions;
+
+pub use layout::demonstration_json;
+pub use set::{Change, LETTER_SET, LetterSet, Lettering};
 
 use crate::tracing_check::{Boundary, Path, Point};
 use std::sync::LazyLock;
@@ -45,19 +52,39 @@ pub struct Letter {
 /// length anyway, so this only needs to follow the curve closely.
 const POINTS_PER_SEGMENT: u32 = 16;
 
-static LETTERS: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| {
-    files::FILES
+/// The letters of a set that parse.
+fn parsed(set: LetterSet) -> Vec<(char, Letter)> {
+    files::files(set)
         .iter()
         .filter_map(|&(c, file)| svg::parse(file).ok().map(|l| (c, l)))
         .collect()
-});
+}
 
-/// The letter `c`, when there is a file for it that parses.
-pub fn letter(c: char) -> Option<&'static Letter> {
-    LETTERS
+static TRACED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| parsed(LetterSet::Traced));
+static IDEAL: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| parsed(LetterSet::Ideal));
+
+/// The letter `c` in `set`, when there is a file for it that parses.
+#[must_use]
+pub fn letter(set: LetterSet, c: char) -> Option<&'static Letter> {
+    let letters = match set {
+        LetterSet::Traced => &TRACED,
+        LetterSet::Ideal => &IDEAL,
+    };
+    letters
         .iter()
         .find(|(l, _)| *l == c)
         .map(|(_, letter)| letter)
+}
+
+#[cfg(test)]
+/// The folder that holds `set`'s files.
+#[must_use]
+pub fn folder(set: LetterSet) -> String {
+    let dir = match set {
+        LetterSet::Traced => "letters",
+        LetterSet::Ideal => "ideal-letters",
+    };
+    format!("{}/{dir}", env!("CARGO_MANIFEST_DIR"))
 }
 
 impl Letter {
@@ -107,12 +134,13 @@ impl Letter {
     }
 }
 
-/// The letters of `expression` as patterns, or `None` when one has no file.
+/// The letters of `expression` in `set` as patterns, or `None` when one
+/// has no file.
 #[must_use]
-pub fn patterns(expression: &str) -> Option<Vec<Path>> {
+pub fn patterns(set: LetterSet, expression: &str) -> Option<Vec<Path>> {
     let paths: Option<Vec<Path>> = expression
         .chars()
-        .map(|c| letter(c).map(Letter::as_path))
+        .map(|c| letter(set, c).map(Letter::as_path))
         .collect();
     paths.filter(|p| !p.is_empty())
 }
