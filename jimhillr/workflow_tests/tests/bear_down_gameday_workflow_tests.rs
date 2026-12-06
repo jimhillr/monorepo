@@ -68,3 +68,44 @@ fn test_it_reads_only_and_never_cancels_a_running_deploy() {
         "a person can start a rebuild by hand"
     );
 }
+
+#[test]
+fn test_it_rebuilds_only_when_the_check_says_the_guide_is_stale() {
+    let wf = workflow();
+    let check = &wf["jobs"]["check"];
+    assert_eq!(
+        check["outputs"]["rebuild"].as_str(),
+        Some("${{ steps.stale.outputs.rebuild }}")
+    );
+    let steps = check["steps"].as_sequence().expect("check has steps");
+    let stale = steps
+        .iter()
+        .find(|step| step["id"].as_str() == Some("stale"))
+        .expect("a step with id stale");
+    let run = stale["run"]
+        .as_str()
+        .expect("the stale step runs a command");
+    assert!(
+        run.contains("bear_down_cli -- stale --live \"$LIVE_GUIDE\""),
+        "the check is the bear_down CLI's stale subcommand, not an inline script: {run}"
+    );
+    assert!(
+        run.ends_with(">> \"$GITHUB_OUTPUT\""),
+        "its one stdout line is the job's output: {run}"
+    );
+    assert!(
+        stale["env"]["LIVE_GUIDE"]
+            .as_str()
+            .is_some_and(|url| url.starts_with("https://jimhillr-bear-down.pages.dev/")),
+        "it reads the guide the live site serves"
+    );
+
+    let redeploy = &wf["jobs"]["redeploy"];
+    assert_eq!(redeploy["needs"].as_str(), Some("check"));
+    let condition = redeploy["if"].as_str().expect("redeploy has a condition");
+    assert!(condition.contains("needs.check.outputs.rebuild == 'true'"));
+    assert!(
+        condition.contains("github.event_name == 'workflow_dispatch'"),
+        "a run started by hand always rebuilds"
+    );
+}
