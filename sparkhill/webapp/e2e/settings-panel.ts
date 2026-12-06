@@ -11,6 +11,8 @@ export type SettingsChoice = {
   live?: string;
   /** The font mode, `system` or `letters`. */
   font?: string;
+  /** The letters mode, `traced` or `ideal`. */
+  letters?: string;
 };
 
 /**
@@ -27,6 +29,8 @@ export async function saveSettings(page: Page, choice: SettingsChoice): Promise<
   if (choice.check !== undefined) await panel.getByLabel('Check').selectOption(choice.check);
   if (choice.live !== undefined) await panel.getByLabel('While drawing').selectOption(choice.live);
   if (choice.font !== undefined) await panel.getByLabel('Font').selectOption(choice.font);
+  // By name: other modes' descriptions say "letters" too.
+  if (choice.letters !== undefined) await panel.locator('select[name="letters"]').selectOption(choice.letters);
   await panel.getByRole('button', { name: 'Save' }).click();
   await expect(panel).toBeHidden();
 }

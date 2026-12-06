@@ -99,14 +99,14 @@ fn practice_menu() -> [(Route, &'static str, &'static str); 3] {
 /// app, so a teacher reporting a problem can say which one they have.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The font stack for the app's words: Blue Eel's letters font (it has
-/// only the letters and the space) before the device's own, or the device's.
-fn shell_font(letters: bool) -> String {
+/// The font stack for the app's words: the letters font of a letter set
+/// (it has only the letters and the space) before the device's own, or the
+/// device's.
+fn shell_font(letters: Option<modes::LetterSet>) -> String {
     const DEVICE: &str = "system-ui, -apple-system, sans-serif";
-    if letters {
-        format!("'{}', {DEVICE}", modes::LETTERS_FONT_FAMILY)
-    } else {
-        DEVICE.to_string()
+    match letters {
+        Some(set) => format!("'{}', {DEVICE}", modes::letters_font_family(set)),
+        None => DEVICE.to_string(),
     }
 }
 
@@ -124,8 +124,9 @@ fn Shell() -> Element {
     let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
     let mut settings_button = use_signal(|| None::<Rc<MountedData>>);
     let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
-    // The font mode (src/modes.rs): the learner's choice, read again after
-    // every save of the settings panel.
+    // The font and letters modes (src/modes.rs): the letters font of the
+    // learner's letter set, if they chose it, read again after every save
+    // of the settings panel.
     let letters_font = use_resource(move || async move {
         let _ = saved();
         let chosen = Settings::parse(
@@ -134,16 +135,19 @@ fn Shell() -> Element {
                 .await
                 .unwrap_or_default(),
         );
-        let font = eval(&modes::load_choice_js(
-            &modes::LETTERS_FONT,
-            &settings::learner(&chosen),
-        ))
-        .join::<String>()
-        .await
-        .unwrap_or_default();
-        modes::chosen(&modes::LETTERS_FONT, &font) == "letters"
+        let learner = settings::learner(&chosen);
+        let font = eval(&modes::load_choice_js(&modes::LETTERS_FONT, &learner))
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        let set = eval(&modes::load_choice_js(&modes::LETTER_SET, &learner))
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        (modes::chosen(&modes::LETTERS_FONT, &font) == "letters")
+            .then(|| modes::LetterSet::parse(&set))
     });
-    let letters_font = letters_font().unwrap_or(false);
+    let letters_font = letters_font().flatten();
 
     let mut close_menu = move || {
         menu_open.set(false);
@@ -156,7 +160,7 @@ fn Shell() -> Element {
 
     rsx! {
         div {
-            class: if letters_font { "letters-font" } else { "" },
+            class: if letters_font.is_some() { "letters-font" } else { "" },
             style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
             header {

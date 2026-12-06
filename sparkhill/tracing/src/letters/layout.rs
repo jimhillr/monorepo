@@ -3,7 +3,7 @@
 //! the pen moves at an even speed. This is the one copy of the word layout;
 //! the canvas (`canvas_js.rs`) only fits it to its guide lines.
 
-use super::{Xy, letter};
+use super::{LetterSet, Xy, letter};
 use serde_json::{Value, json};
 
 /// Space between the letters of a word, in line units. The `points` check
@@ -12,12 +12,13 @@ pub const LETTER_GAP: f64 = 15.0;
 /// Distance between the demonstration's points, in line units.
 const STEP: f64 = 2.0;
 
-/// The demonstration of `expression` as the JSON `eelCanvas.drawLetter`
-/// takes: the guide lines in line units and every point, with each
-/// stroke's `start` and `end`. `None` when a letter has no file.
+/// The demonstration of `expression`, in the letters of `set`, as the JSON
+/// `eelCanvas.drawLetter` takes: the guide lines in line units and every
+/// point, with each stroke's `start` and `end`. `None` when a letter has no
+/// file.
 #[must_use]
-pub fn demonstration_json(expression: &str) -> Option<String> {
-    let strokes = laid_out(expression)?;
+pub fn demonstration_json(set: LetterSet, expression: &str) -> Option<String> {
+    let strokes = laid_out(set, expression)?;
     let mut path: Vec<Value> = Vec::new();
     for stroke in strokes {
         let last = stroke.len().saturating_sub(1);
@@ -37,12 +38,13 @@ pub fn demonstration_json(expression: &str) -> Option<String> {
     Some(json!({"boundary": boundary, "path": path}).to_string())
 }
 
-/// The strokes of `expression`'s letters, each letter's leftmost ink
-/// `LETTER_GAP` right of the last letter's rightmost, the first at x = 0.
-pub fn laid_out(expression: &str) -> Option<Vec<Vec<Xy>>> {
+/// The strokes of `expression`'s letters in `set`, each letter's leftmost
+/// ink `LETTER_GAP` right of the last letter's rightmost, the first at
+/// x = 0.
+pub fn laid_out(set: LetterSet, expression: &str) -> Option<Vec<Vec<Xy>>> {
     let mut out: Vec<Vec<Xy>> = Vec::new();
     for c in expression.chars() {
-        let strokes: Vec<Vec<Xy>> = letter(c)?.points().iter().map(|s| even(s)).collect();
+        let strokes: Vec<Vec<Xy>> = letter(set, c)?.points().iter().map(|s| even(s)).collect();
         let min_x = min_x(&strokes);
         let offset = if out.is_empty() {
             0.0
@@ -112,8 +114,11 @@ mod tests {
 
     #[test]
     fn points_are_evenly_spaced_so_the_pen_moves_evenly() {
-        for c in ['b', 'm', 'G', 'Q'] {
-            for stroke in laid_out(&c.to_string()).unwrap_or_default() {
+        for (set, c) in LetterSet::ALL
+            .into_iter()
+            .flat_map(|s| ['b', 'm', 'G', 'Q'].map(|c| (s, c)))
+        {
+            for stroke in laid_out(set, &c.to_string()).unwrap_or_default() {
                 let gaps: Vec<f64> = stroke.windows(2).map(|w| distance(w[0], w[1])).collect();
                 // Each point is one step along the stroke from the last, so
                 // no gap is longer; a gap across a corner is shorter, as a
@@ -129,8 +134,8 @@ mod tests {
 
     #[test]
     fn a_word_puts_its_letters_side_by_side_with_the_gap() {
-        let h = laid_out("h").unwrap_or_default();
-        let hi = laid_out("hi").unwrap_or_default();
+        let h = laid_out(LetterSet::Traced, "h").unwrap_or_default();
+        let hi = laid_out(LetterSet::Traced, "hi").unwrap_or_default();
         let i_left = min_x(&hi[h.len()..]);
         assert!((i_left - (max_x(&h) + LETTER_GAP)).abs() < 1e-9);
         assert!(min_x(&hi).abs() < 1e-9);
@@ -138,13 +143,13 @@ mod tests {
 
     #[test]
     fn a_dot_keeps_its_start_and_end() {
-        let i = laid_out("i").unwrap_or_default();
+        let i = laid_out(LetterSet::Traced, "i").unwrap_or_default();
         assert!(i.iter().all(|s| s.len() >= 2));
     }
 
     #[test]
     fn the_json_marks_every_stroke_and_has_the_guide_lines() {
-        let json = demonstration_json("t").unwrap_or_default();
+        let json = demonstration_json(LetterSet::Traced, "t").unwrap_or_default();
         let v: Value = serde_json::from_str(&json).unwrap_or_default();
         assert_eq!(v["boundary"]["capLine"], 0);
         assert_eq!(v["boundary"]["baseLine"], 100);
@@ -152,7 +157,15 @@ mod tests {
             p.iter().filter_map(|q| q["type"].as_str()).collect()
         });
         assert_eq!(kinds, ["start", "end", "start", "end"]);
-        assert_eq!(demonstration_json("é"), None);
-        assert_eq!(demonstration_json(""), None);
+        assert_eq!(demonstration_json(LetterSet::Traced, "é"), None);
+        assert_eq!(demonstration_json(LetterSet::Traced, ""), None);
+    }
+
+    #[test]
+    fn the_set_picks_the_shapes() {
+        assert_ne!(
+            demonstration_json(LetterSet::Traced, "o"),
+            demonstration_json(LetterSet::Ideal, "o")
+        );
     }
 }

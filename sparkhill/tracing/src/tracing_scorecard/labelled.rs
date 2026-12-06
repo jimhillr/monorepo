@@ -95,7 +95,7 @@ pub fn render(tracings: &[LabelledTracing]) -> String {
     out.push_str("| --- | --- | --- | --- | --- | --- |\n");
     let tallies: Vec<(&str, Tally)> = CHECKS
         .iter()
-        .map(|c| (c.name(), tally(tracings, *c)))
+        .map(|(name, c)| (*name, tally(tracings, *c)))
         .collect();
     for (name, t) in &tallies {
         let mut on = t
@@ -110,7 +110,7 @@ pub fn render(tracings: &[LabelledTracing]) -> String {
         }
         let _ = writeln!(
             out,
-            "| `{name}` | {} | {} | {} | {} | {on} |",
+            "| {name} | {} | {} | {} | {} | {on} |",
             tracings.len(),
             t.agree,
             t.wrong_passes,
@@ -120,7 +120,7 @@ pub fn render(tracings: &[LabelledTracing]) -> String {
     out.push_str("\nBy the experts' label, how many tracings each check agreed with:\n\n");
     out.push_str("| Label | Tracings |");
     for (name, _) in &tallies {
-        let _ = write!(out, " `{name}` agrees |");
+        let _ = write!(out, " {name} agrees |");
     }
     out.push_str("\n| --- | --- |");
     out.push_str(&" --- |".repeat(tallies.len()));

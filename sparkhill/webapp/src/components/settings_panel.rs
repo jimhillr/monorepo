@@ -1,6 +1,9 @@
 use crate::SettingsSaved;
 use crate::components::focus_trap;
-use crate::modes::{self, CheckMode, LETTERS_FONT, LIVE_FEEDBACK, ModeDeclaration, TRACING_CHECK};
+use crate::modes::{
+    self, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, LetterSet, ModeDeclaration,
+    TRACING_CHECK,
+};
 use crate::place;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
@@ -27,6 +30,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut check_mode = use_signal(CheckMode::default);
     let mut live_choice = use_signal(|| LIVE_FEEDBACK.default.to_string());
     let mut font_choice = use_signal(|| LETTERS_FONT.default.to_string());
+    let mut letters_choice = use_signal(|| LETTER_SET.default.to_string());
     let mut saved = use_context::<SettingsSaved>().0;
 
     // Fill in what was saved last time on this device.
@@ -52,6 +56,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 .await
                 .unwrap_or_default();
             let font = modes::chosen(&LETTERS_FONT, &font);
+            let letters = eval(&modes::load_choice_js(&LETTER_SET, &learner))
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            letters_choice.set(modes::chosen(&LETTER_SET, &letters).to_string());
             let mode = CheckMode::parse(&mode);
             check_mode.set(mode);
             live_choice.set(live.to_string());
@@ -78,6 +87,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             &LETTERS_FONT,
             &learner,
             &font_choice(),
+        ));
+        eval(&modes::save_choice_js(
+            &LETTER_SET,
+            &learner,
+            &letters_choice(),
         ));
         // A new technique applies now, in place of the learner's round.
         if chosen.technique != was() {
@@ -164,7 +178,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 fieldset {
                     style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 18px;",
                     legend { style: "padding: 0 6px; color: #0E7A80; font-weight: bold;", "For domain experts" }
-                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing and its own letters. Each choice is kept on this device for this student." }
+                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing, its two letter sets and its own font. Each choice is kept on this device for this student." }
                     label {
                         style: LABEL_STYLE,
                         "{TRACING_CHECK.name}"
@@ -183,6 +197,15 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                         span { style: HINT_STYLE, "{TRACING_CHECK.description} {check_mode().description()}. For domain experts; kept on this device for this learner." }
                     }
                     ModeSelect { mode: &LIVE_FEEDBACK, choice: live_choice }
+                    ModeSelect { mode: &LETTER_SET, choice: letters_choice }
+                    // The exact shapes, for feedback about them (Jim,
+                    // 2026-12-06: "Every change to curves or lettering
+                    // should have a lettering version on it").
+                    span {
+                        class: "lettering-version",
+                        style: HINT_STYLE,
+                        "Lettering version {LetterSet::parse(&letters_choice()).version()}. Please name it in any feedback about the letter shapes."
+                    }
                     ModeSelect { mode: &LETTERS_FONT, choice: font_choice }
                 }
                 button {

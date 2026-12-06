@@ -14,12 +14,18 @@
     <title>{app_title}</title>
     <style>
       body { margin: 0; }
-      /* Blue Eel's letters font, built from the letter files (src/font.rs).
-         The browser fetches it only when the font mode (src/modes.rs) puts
-         it in use, and draws anything but letters in the next font. */
+      /* Blue Eel's letters fonts, one per letter set, built from the letter
+         files (src/font.rs). The browser fetches one only when the font and
+         letters modes (src/modes.rs) put it in use, and draws anything but
+         letters in the next font. */
       @font-face {
         font-family: 'Blue Eel Letters';
         src: url('/assets/fonts/blue-eel-letters.ttf') format('truetype');
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Blue Eel Letters Ideal';
+        src: url('/assets/fonts/blue-eel-letters-ideal.ttf') format('truetype');
         font-display: swap;
       }
       .letters-font button, .letters-font input, .letters-font select { font-family: inherit; }

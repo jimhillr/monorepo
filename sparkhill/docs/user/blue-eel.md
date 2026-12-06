@@ -140,6 +140,13 @@ still get today's check. To try the new one on your own device:
      check.
 4. Press **Save**, then **Start**, and practise as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
+   Under **Letters**, choose **traced** for the letters as traced by hand,
+   small wobbles and all, or **ideal** for the same strokes with the
+   straight lines straight and the round parts perfect circles. The
+   demonstration draws them and the new check judges by them. The line
+   under it names the **lettering version** (for example "traced 1.0");
+   please name it whenever you tell us about the shapes, so we know which
+   ones you mean.
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
    Under **While drawing**, choose **on** to see ink that leaves the
@@ -152,12 +159,15 @@ still get today's check. To try the new one on your own device:
 In **compare**, under the verdicts, you can also save the tracing you
 just drew: pick what it is next to **This tracing is** ("Right", or
 "Wrong:" and why) and press **Save this tracing**. It downloads one small
-file to your device, with the letter, your strokes and your label, and no
-name. Send the files to Jim; they help set how strict the new check is.
+file to your device, with the letter, your strokes, your label and the
+lettering version, and no name. Send the files to Jim; they help set how strict the new check is.
 
 The choice is kept for that student on that device only; nothing is sent
 anywhere. To go back, choose **points** and save. Tell Jim which letters
-the two checks disagree on and which one was right.
+the two checks disagree on and which one was right. To see every letter
+of a set at once, open its contact sheet:
+[traced](../letters.svg) or [ideal](../letters-ideal.svg); each is
+titled with its lettering version.
 
 ## Getting help
 

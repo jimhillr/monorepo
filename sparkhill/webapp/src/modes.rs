@@ -1,7 +1,9 @@
 //! Modes: switches a domain expert sets for one learner, with no git
-//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares three:
+//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares four:
 //! `tracing-check` and `live-feedback` from the tracing accuracy plan
-//! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), and `font`.
+//! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
+//! and `letters` (the letter set, `traced` or `ideal`, in
+//! `sparkhill_tracing`).
 //!
 //! Decision 0018's flags service and Blue Eel's management app don't exist
 //! yet, so for now a mode is set on the device: the settings panel shows
@@ -14,6 +16,7 @@
 use crate::progress::js_string;
 
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
+pub use sparkhill_tracing::letters::{LETTER_SET, LetterSet};
 
 /// The live feedback mode (phase 9): whether the canvas shows a learner,
 /// while they draw, that the ink has left the letter or is going the wrong
@@ -32,8 +35,14 @@ pub const LIVE_FEEDBACK: ModeDeclaration = ModeDeclaration {
     default: "off",
 };
 
-/// The letters font's family name, as `index.html`'s `@font-face` names it.
-pub const LETTERS_FONT_FAMILY: &str = "Blue Eel Letters";
+/// The letters font's family name for `set`, as `index.html`'s
+/// `@font-face` rules name them.
+pub fn letters_font_family(set: LetterSet) -> &'static str {
+    match set {
+        LetterSet::Traced => "Blue Eel Letters",
+        LetterSet::Ideal => "Blue Eel Letters Ideal",
+    }
+}
 
 /// The font mode: whether Blue Eel's text uses the device's font or Blue
 /// Eel's own letters font, built from the letter files (`src/font.rs`).
@@ -45,7 +54,7 @@ pub const LETTERS_FONT: ModeDeclaration = ModeDeclaration {
         ("system", "The device's own font, as today"),
         (
             "letters",
-            "Blue Eel's own letters, the shapes the demonstration draws",
+            "Blue Eel's own letters, the shapes the demonstration draws (from the letter set Letters picks)",
         ),
     ],
     default: "system",
@@ -143,6 +152,20 @@ mod tests {
                 .contains(r#"localStorage.setItem("blueeel.mode.font.Ada", "letters")"#)
         );
         assert!(save_choice_js(&LETTERS_FONT, "Ada", "system").contains("removeItem"));
+    }
+
+    #[test]
+    fn the_letters_are_the_traced_set_unless_chosen() {
+        assert_eq!(chosen(&LETTER_SET, ""), "traced");
+        assert_eq!(chosen(&LETTER_SET, " Ideal "), "ideal");
+        assert!(
+            save_choice_js(&LETTER_SET, "Ada", "ideal")
+                .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "ideal")"#)
+        );
+        assert_ne!(
+            letters_font_family(LetterSet::Traced),
+            letters_font_family(LetterSet::Ideal)
+        );
     }
 
     #[test]

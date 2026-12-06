@@ -1,13 +1,15 @@
 //! The JavaScript that starts a demonstration, drawn from the letter files
 //! in `sparkhill_tracing` (`../../tracing/`).
 
+use crate::letters::LetterSet;
 use crate::technique::Technique;
 
 /// JavaScript that demonstrates `expression` on the canvas the way
-/// `technique` shows it (`technique.rs`), drawn from the letter files, or
-/// marks the demonstration done at once when a letter has none.
-pub fn demonstration_js(expression: &str, technique: Technique) -> String {
-    match crate::letters::demonstration_json(expression) {
+/// `technique` shows it (`technique.rs`), drawn from the letter files of
+/// `set` (the `letters` mode), or marks the demonstration done at once when
+/// a letter has none.
+pub fn demonstration_js(set: LetterSet, expression: &str, technique: Technique) -> String {
+    match crate::letters::demonstration_json(set, expression) {
         // A JSON object is a valid JavaScript literal.
         Some(json) => format!(
             "window.eelCanvas.drawLetter(JSON.stringify({json}), '{}');",
@@ -40,11 +42,12 @@ mod tests {
     #[test]
     fn unknown_characters_fall_back() {
         assert_eq!(
-            demonstration_js("?", Technique::Tracing),
+            demonstration_js(LetterSet::Traced, "?", Technique::Tracing),
             "window._eelAnimDone = true;"
         );
         assert!(
-            demonstration_js("a", Technique::Tracing).starts_with("window.eelCanvas.drawLetter(")
+            demonstration_js(LetterSet::Traced, "a", Technique::Tracing)
+                .starts_with("window.eelCanvas.drawLetter(")
         );
     }
 
@@ -52,7 +55,8 @@ mod tests {
     fn the_demonstration_uses_the_technique() {
         for t in Technique::ALL {
             assert!(
-                demonstration_js("a", t).ends_with(&format!(", '{}');", t.as_str())),
+                demonstration_js(LetterSet::Ideal, "a", t)
+                    .ends_with(&format!(", '{}');", t.as_str())),
                 "{t:?}"
             );
         }
@@ -61,7 +65,7 @@ mod tests {
     #[test]
     fn no_runtime_fetch() {
         for t in Technique::ALL {
-            assert!(!demonstration_js("a", t).contains("fetch"));
+            assert!(!demonstration_js(LetterSet::Ideal, "a", t).contains("fetch"));
         }
     }
 }
