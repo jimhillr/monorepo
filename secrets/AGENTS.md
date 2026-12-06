@@ -37,8 +37,8 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   2026-12-02).** Every deployed dev-plane endpoint sits behind Cloudflare
   Access by default (with Workers verifying `Cf-Access-Jwt-Assertion` and
   failing closed `503` when Access vars are absent, and an explicit minimal
-  bypass allow-list only for status/version, device-flow, or verified CI
-  OIDC routes). Prefer Service Bindings, Access human sign-in, CI OIDC, and
-  browser-approved short-lived sessions (`chores creds login`) over static
-  API keys or Basic Auth passwords. Plan:
+  bypass allow-list only for status/version, device-flow, verified webhook
+  HMAC, or verified CI OIDC routes). Prefer Service Bindings, Access human
+  sign-in, CI OIDC, and browser-approved short-lived sessions (`chores creds
+  login`) over static API keys or Basic Auth passwords. Plan:
   [2026-12-zero-trust-dev-plane.md](docs/plans/2026-12-zero-trust-dev-plane.md).
