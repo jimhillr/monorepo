@@ -21,6 +21,15 @@ web = []
 
 [profile]
 
+# A small download for phones on slow connections (PERF-703, WEB-307):
+# `dx bundle --release` builds with this. `cargo test` doesn't use it.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
 [profile.wasm-dev]
 inherits = "dev"
 opt-level = 1
