@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-06T05:27:20.777039480Z",
+  "generated_at": "2026-12-06T06:31:31.668499565Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.7,
-    "musts_percent": 25.4,
-    "judged_percent": 10.0,
+    "percent": 10.5,
+    "musts_percent": 28.8,
+    "judged_percent": 11.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1116,10 +1116,10 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 10,
-        "met": 3,
-        "percent": 30.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 6,
+        "percent": 60.0,
+        "musts_met": 2,
+        "musts_percent": 33.3,
         "warning": true
       },
       "requirements": [
@@ -1129,8 +1129,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "first-session-judged has no judge results yet",
-            "home-page-live failed 2 of its last 7 cd runs"
+            "first-session-judged has no judge results yet"
           ]
         },
         {
@@ -1139,7 +1138,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "app-loads-live failed 2 of its last 7 cd runs",
             "demonstrations-judged has no judge results yet"
           ]
         },
@@ -1149,18 +1147,14 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "tracing-judged has no judge results yet",
-            "tracing-page-live failed 2 of its last 7 cd runs"
+            "tracing-judged has no judge results yet"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "capital-level-live failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-005",
@@ -1168,7 +1162,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live-for-progress failed 2 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
         },
@@ -1176,21 +1169,13 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "home-screen-icon-live failed 2 of its last 7 cd runs",
-            "manifest-live failed 2 of its last 7 cd runs",
-            "no-zoom-live failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
