@@ -551,122 +551,126 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
         .fold(0.0_f64, f64::max);
 
     rsx! {
-        section { class: "ds-hero bears",
-            if let Some(banner) = rooting.banner.as_ref().filter(|_| !archived) {
-                div { class: "banner", role: "status",
-                    p { class: "banner-headline", "{banner.headline}" }
-                    for line in &banner.lines {
-                        p { class: "banner-line", "{line}" }
+        div { class: "guide",
+            // Beside the ranked games on a wide screen, above them on a phone.
+            div { class: "guide-side",
+                section { class: "ds-hero bears",
+                    if let Some(banner) = rooting.banner.as_ref().filter(|_| !archived) {
+                        div { class: "banner", role: "status",
+                            p { class: "banner-headline", "{banner.headline}" }
+                            for line in &banner.lines {
+                                p { class: "banner-line", "{line}" }
+                            }
+                        }
                     }
-                }
-            }
-            div { class: "hero-body",
-                div { class: "hero-head",
-                    div {
-                        p { class: "ds-eyebrow week", "{week}" }
-                        h2 {
-                            "{name} "
-                            span { class: "ds-num record", "{record}" }
+                    div { class: "hero-body",
+                        div { class: "hero-head",
+                            div {
+                                p { class: "ds-eyebrow week", "{week}" }
+                                h2 {
+                                    "{name} "
+                                    span { class: "ds-num record", "{record}" }
+                                }
+                            }
+                        }
+                        dl { class: "odds",
+                            Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
+                            Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
+                            Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
+                            if nfc_north {
+                                Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
+                            }
                         }
                     }
                 }
-                dl { class: "odds",
-                    Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
-                    Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
-                    Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
-                    if nfc_north {
-                        Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
-                    }
+
+                if let Some(text) = teaser {
+                    schedule::ScheduleLink { prefs, text }
                 }
-            }
-        }
 
-        if let Some(text) = teaser {
-            schedule::ScheduleLink { prefs, text }
-        }
-
-        section { class: "games",
-            div { class: "games-head",
-                div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
-                    button {
-                        class: if goal_now == Goal::SuperBowl { "active" },
-                        aria_pressed: goal_now == Goal::SuperBowl,
-                        onclick: move |_| goal.set(Goal::SuperBowl),
-                        "{nick} Super Bowl"
-                    }
-                    if goals.contains(&Goal::Playoffs) {
+                div { class: "games-head",
+                    div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
                         button {
-                            class: if goal_now == Goal::Playoffs { "active" },
-                            aria_pressed: goal_now == Goal::Playoffs,
-                            onclick: move |_| goal.set(Goal::Playoffs),
-                            "Make the playoffs"
+                            class: if goal_now == Goal::SuperBowl { "active" },
+                            aria_pressed: goal_now == Goal::SuperBowl,
+                            onclick: move |_| goal.set(Goal::SuperBowl),
+                            "{nick} Super Bowl"
                         }
-                    }
-                    if goals.contains(&Goal::NfcNorth) {
-                        button {
-                            class: if goal_now == Goal::NfcNorth { "active" },
-                            aria_pressed: goal_now == Goal::NfcNorth,
-                            onclick: move |_| goal.set(Goal::NfcNorth),
-                            "NFC North"
+                        if goals.contains(&Goal::Playoffs) {
+                            button {
+                                class: if goal_now == Goal::Playoffs { "active" },
+                                aria_pressed: goal_now == Goal::Playoffs,
+                                onclick: move |_| goal.set(Goal::Playoffs),
+                                "Make the playoffs"
+                            }
                         }
-                    }
-                }
-            }
-            p { class: "explain",
-                match goal_now {
-                    Goal::SuperBowl => format!("Games ranked by how much they move the {nick}' chance of winning the Super Bowl."),
-                    Goal::Playoffs => format!("Games ranked by how much they move the {nick}' chance of making the playoffs."),
-                    Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.".to_string(),
-                }
-            }
-            if week_now.is_some() && !voting_allowed() {
-                p { class: "votes-off", role: "note",
-                    "Voting on these verdicts is off because your browser asks sites not to track you (Do Not Track or Global Privacy Control), so nothing is sent. To vote, turn that setting off or use another browser."
-                }
-            }
-            if rooting.eliminated() {
-                p { class: "status", "The {nick} have been eliminated from the playoffs, so there is nothing left to root for this season." }
-            } else if games.is_empty() {
-                p { class: "status", "No games this week." }
-            } else {
-                ol {
-                    for (idx, game) in games.into_iter().enumerate() {
-                        GameRow {
-                            key: "{goal_now.tab()}-{game.id}",
-                            rank: idx + 1,
-                            game: game.clone(),
-                            goal: goal_now,
-                            max_swing,
-                            season: rooting.season,
-                            week: week_now,
-                            arm,
-                            team: rooting.team.clone(),
-                            live: !archived,
-                            watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
-                            prefs,
+                        if goals.contains(&Goal::NfcNorth) {
+                            button {
+                                class: if goal_now == Goal::NfcNorth { "active" },
+                                aria_pressed: goal_now == Goal::NfcNorth,
+                                onclick: move |_| goal.set(Goal::NfcNorth),
+                                "NFC North"
+                            }
                         }
                     }
                 }
+                p { class: "explain",
+                    match goal_now {
+                        Goal::SuperBowl => format!("Games ranked by how much they move the {nick}' chance of winning the Super Bowl."),
+                        Goal::Playoffs => format!("Games ranked by how much they move the {nick}' chance of making the playoffs."),
+                        Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.".to_string(),
+                    }
+                }
+                if week_now.is_some() && !voting_allowed() {
+                    p { class: "votes-off", role: "note",
+                        "Voting on these verdicts is off because your browser asks sites not to track you (Do Not Track or Global Privacy Control), so nothing is sent. To vote, turn that setting off or use another browser."
+                    }
+                }
             }
-        }
+            section { class: "games",
+                if rooting.eliminated() {
+                    p { class: "status", "The {nick} have been eliminated from the playoffs, so there is nothing left to root for this season." }
+                } else if games.is_empty() {
+                    p { class: "status", "No games this week." }
+                } else {
+                    ol {
+                        for (idx, game) in games.into_iter().enumerate() {
+                            GameRow {
+                                key: "{goal_now.tab()}-{game.id}",
+                                rank: idx + 1,
+                                game: game.clone(),
+                                goal: goal_now,
+                                max_swing,
+                                season: rooting.season,
+                                week: week_now,
+                                arm,
+                                team: rooting.team.clone(),
+                                live: !archived,
+                                watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
+                                prefs,
+                            }
+                        }
+                    }
+                }
+            }
 
-
-        footer {
-            if voting_allowed() && week_now.is_some() {
-                p { class: "privacy",
-                    "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, the team whose guide you are reading, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
+            footer {
+                if voting_allowed() && week_now.is_some() {
+                    p { class: "privacy",
+                        "Votes go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: the game, the verdict shown, the team whose guide you are reading, your answer and any note. Opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. Notes stay private and are kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in, and Do Not Track or Global Privacy Control turns votes and ranking views off."
+                    }
                 }
-            }
-            p {
-                if archived { "Rebuilt " } else { "Updated " }
-                "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
-            }
-            if let Some(g) = &rooting.latest_game {
                 p {
-                    "Latest game included: {teams::nickname(&g.away)} {g.away_score} at {teams::nickname(&g.home)} {g.home_score} ({g.gameday})."
+                    if archived { "Rebuilt " } else { "Updated " }
+                    "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
                 }
-            } else {
-                p { "No games of this season are included yet." }
+                if let Some(g) = &rooting.latest_game {
+                    p {
+                        "Latest game included: {teams::nickname(&g.away)} {g.away_score} at {teams::nickname(&g.home)} {g.home_score} ({g.gameday})."
+                    }
+                } else {
+                    p { "No games of this season are included yet." }
+                }
             }
         }
     }
