@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-06T15:30:09.015946190Z",
+  "generated_at": "2026-12-06T16:50:57.736984412Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 10.4,
-    "musts_percent": 28.8,
-    "judged_percent": 11.0,
+    "percent": 9.6,
+    "musts_percent": 25.4,
+    "judged_percent": 10.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -308,7 +308,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed 2 of its last 7 cd runs",
             "setting auth0-cahokia-app has never been checked"
           ]
         },
@@ -490,7 +489,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh failed 2 of its last 4 cd runs"
+            "nightly-downloads-are-fresh failed 2 of its last 5 cd runs"
           ]
         },
         {
@@ -1116,10 +1115,10 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 11,
-        "met": 6,
-        "percent": 54.5,
-        "musts_met": 2,
-        "musts_percent": 33.3,
+        "met": 3,
+        "percent": 27.3,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -1129,7 +1128,8 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "first-session-judged has no judge results yet"
+            "first-session-judged has no judge results yet",
+            "home-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1138,6 +1138,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
+            "app-loads-live failed 2 of its last 7 cd runs",
             "demonstrations-judged has no judge results yet"
           ]
         },
@@ -1147,14 +1148,18 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "tracing-judged has no judge results yet"
+            "tracing-judged has no judge results yet",
+            "tracing-page-live failed 2 of its last 7 cd runs"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "capital-level-live failed 2 of its last 7 cd runs"
+          ]
         },
         {
           "requirement": "SPRK-005",
@@ -1162,6 +1167,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
+            "home-page-live-for-progress failed 2 of its last 7 cd runs",
             "progress-judged has no judge results yet"
           ]
         },
@@ -1169,13 +1175,21 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
+          ]
         },
         {
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "home-screen-icon-live failed 2 of its last 7 cd runs",
+            "manifest-live failed 2 of its last 7 cd runs",
+            "no-zoom-live failed 2 of its last 7 cd runs"
+          ]
         },
         {
           "requirement": "SPRK-008",
