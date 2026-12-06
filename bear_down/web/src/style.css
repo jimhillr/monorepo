@@ -476,13 +476,7 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 
 /* "Watch every game" (BEAR-013): the cheapest way to watch at home. */
-.watch {
-  background: var(--ds-color-surface-raised);
-  border: var(--ds-border-width) solid var(--ds-color-border);
-  border-radius: var(--ds-radius-lg);
-  margin-top: var(--ds-space-6);
-  padding: var(--ds-space-5);
-}
+.watch { margin-top: var(--ds-space-2); }
 .watch h2 { margin: 0 0 var(--ds-space-2); }
 .watch h3 { font-size: var(--ds-text-base); margin: var(--ds-space-4) 0 var(--ds-space-2); }
 .watch .market { font-size: var(--ds-text-sm); margin: var(--ds-space-3) 0; }
@@ -508,3 +502,110 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch-games .teams { font-size: var(--ds-text-base); }
 .watch-when { color: var(--ds-color-text-muted); font-size: var(--ds-text-xs); }
 .watch .status { font-size: var(--ds-text-sm); }
+.sponsor-link {
+  align-items: center;
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text-muted);
+  display: inline-flex;
+  font-size: var(--ds-text-sm);
+  min-height: max(var(--ds-target-min), 40px);
+  padding: 0 var(--ds-space-3);
+  text-decoration: none;
+}
+.sponsor-link:hover, .sponsor-link:focus-visible { border-color: var(--ds-color-accent); color: var(--ds-color-text); }
+.market-picker {
+  align-items: center;
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text-muted);
+  display: inline-flex;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  gap: var(--ds-space-1);
+  min-height: max(var(--ds-target-min), 40px);
+  padding: 0 var(--ds-space-3);
+}
+.market-picker select {
+  background: transparent;
+  border: 0;
+  color: var(--ds-color-text);
+  font: inherit;
+}
+.market-help { position: relative; }
+.market-help summary {
+  align-items: center;
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: 50%;
+  color: var(--ds-color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  height: max(var(--ds-target-min), 40px);
+  justify-content: center;
+  list-style: none;
+  width: max(var(--ds-target-min), 40px);
+}
+.market-help summary::-webkit-details-marker { display: none; }
+.market-help-body {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-2);
+  font-size: var(--ds-text-sm);
+  max-width: min(320px, 90vw);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--ds-space-2));
+  width: max-content;
+  z-index: 10;
+}
+.market-help-body p { margin: 0 0 var(--ds-space-2); }
+.schedule-link {
+  display: inline-block;
+  font-weight: var(--ds-weight-strong);
+  margin: 0 0 var(--ds-space-4);
+}
+.watch-on { font-size: var(--ds-text-sm); }
+.watch-on .schedule-link { font-weight: normal; margin: 0; }
+.watch-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  justify-content: space-between;
+}
+.watch-columns {
+  display: grid;
+  gap: var(--ds-space-2) var(--ds-space-6);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 760px) {
+  .watch-columns { grid-template-columns: 3fr 2fr; }
+}
+/* The design system caps paragraphs and list items at 65ch for reading;
+ * game cards and schedule rows are layout, so they span the guide's width
+ * and line up with the scoreboard above them. */
+li.game, .watch-games li { max-width: none; }
+.watch-head { margin-bottom: var(--ds-space-3); }
+.watch-head h2 { margin: 0; }
+/* On a phone the help opens in the page flow, under the masthead controls,
+ * instead of as a popover that would run off the screen. */
+@media (max-width: 699px) {
+  .market-help[open] { flex-basis: 100%; }
+  .market-help-body {
+    box-shadow: none;
+    margin-top: var(--ds-space-2);
+    max-width: none;
+    position: static;
+    width: auto;
+  }
+}
+.watch-head h2 { font-size: var(--ds-text-xl); }
+/* On a phone the masthead keeps to two rows: the sponsor link shows only
+ * its heart (its name stays in aria-label), and the TV label goes. */
+@media (max-width: 560px) {
+  .sponsor-link { justify-content: center; min-width: max(var(--ds-target-min), 40px); padding: 0; }
+  .sponsor-text, .market-picker-label { display: none; }
+}
