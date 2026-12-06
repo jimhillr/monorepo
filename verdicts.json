@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-06T09:11:26.547327260Z",
+  "generated_at": "2026-12-06T09:18:36.156376495Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 10.4,
-    "musts_percent": 28.8,
-    "judged_percent": 11.0,
+    "percent": 9.6,
+    "musts_percent": 25.4,
+    "judged_percent": 10.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -308,7 +308,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "home-page-live failed 3 of its last 7 cd runs",
+            "home-page-live failed 2 of its last 7 cd runs",
             "setting auth0-cahokia-app has never been checked"
           ]
         },
@@ -490,7 +490,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh failed in cd at 2026-12-05 23:54:48.494596101 UTC"
+            "nightly-downloads-are-fresh failed 2 of its last 4 cd runs"
           ]
         },
         {
@@ -1116,10 +1116,10 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 11,
-        "met": 6,
-        "percent": 54.5,
-        "musts_met": 2,
-        "musts_percent": 33.3,
+        "met": 3,
+        "percent": 27.3,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -1127,55 +1127,66 @@
           "requirement": "SPRK-001",
           "title": "A learner can start practising straight away",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "first-session-judged has no judge results yet"
+            "home-page-live failed in cd at 2026-12-06 08:57:57.009946511 UTC"
           ]
         },
         {
           "requirement": "SPRK-002",
           "title": "Every letter is shown being written before the learner tries it",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "demonstrations-judged has no judge results yet"
+            "app-loads-live failed in cd at 2026-12-06 08:57:57.009946511 UTC"
           ]
         },
         {
           "requirement": "SPRK-003",
           "title": "A tracing is checked fairly",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "tracing-judged has no judge results yet"
+            "tracing-page-live failed in cd at 2026-12-06 08:57:57.009946511 UTC"
           ]
         },
         {
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "capital-level-live failed in cd at 2026-12-06 08:57:57.009946511 UTC"
+          ]
         },
         {
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "progress-judged has no judge results yet"
+            "home-page-live-for-progress failed in cd at 2026-12-06 08:57:57.009946511 UTC"
           ]
         },
         {
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "connects-only-to-itself-live failed in cd at 2026-12-06 08:57:57.009946511 UTC"
+          ]
         },
         {
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "home-screen-icon-live failed in cd at 2026-12-06 08:57:57.009946511 UTC",
+            "manifest-live failed in cd at 2026-12-06 08:57:57.009946511 UTC",
+            "no-zoom-live failed in cd at 2026-12-06 08:57:57.009946511 UTC"
+          ]
         },
         {
           "requirement": "SPRK-008",
