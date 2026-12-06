@@ -76,6 +76,28 @@ in any order. Anything else there is the description.
 Any other `## ` section, such as `## Notes`, is kept in the file but not
 read yet.
 
+### Recipes found on the web
+
+The placeholders are being replaced with real recipes found on the web
+(Jim, 2026-12-06: "365 diversified recipes ... A mix of different cultures
+and styles while not requiring any super specific ingredients that a
+typical American grocery store wouldn't have"). A recipe's wording is its
+author's work, so:
+
+- **Write it in our own words.** Take the dish and its proportions from the
+  source; write the headnote and every step fresh. Never paste a page's text.
+- **Credit the source** in `Source:` as `Inspired by <author or site>,
+  <recipe title> (<link>); written in our own words, not yet
+  kitchen-tested`. The credit stays when a curator tests the recipe.
+- **Mark it `draft`**, never `tested`: only a curator who cooked it sets that.
+- **Everyday ingredients only**, the kind a typical American supermarket
+  carries, with the quantity first so the shopping list adds them up.
+- **Vary the week**: different cuisines, proteins and techniques across the
+  seven days, a quick dish midweek and a slower one at the weekend, and a
+  real `Theme:` for the week.
+- **One week per pull request**, the next week on the calendar that still
+  has placeholders first ([issue](../issues/real-recipes-week-by-week.md)).
+
 ### Status
 
 Every recipe file in `content/` states its status, so progress toward the
