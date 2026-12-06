@@ -1,9 +1,7 @@
 mod canvas_js;
 mod components;
-// Read by the curves check only, until the demonstration draws them
-// (phase 4 of the tracing accuracy plan).
-#[cfg(test)]
 mod letters;
+mod modes;
 mod pages;
 mod patterns;
 mod place;

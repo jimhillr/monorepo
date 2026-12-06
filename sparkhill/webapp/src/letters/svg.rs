@@ -4,7 +4,9 @@
 //! absolute coordinates only, with `C` written before every segment.
 
 use super::{Cubic, Letter, Xy};
-use std::fmt::{self, Write as _};
+use std::fmt;
+#[cfg(test)]
+use std::fmt::Write as _;
 
 /// Why a letter file doesn't parse.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,6 +103,7 @@ fn numbers_in(text: &str) -> Result<Vec<f64>, ParseError> {
         .collect()
 }
 
+#[cfg(test)]
 /// `letter` as the text of its file, coordinates to one decimal place.
 /// `title` names it for a person opening the file.
 pub fn write(letter: &Letter, title: &str) -> String {
@@ -134,6 +137,7 @@ pub fn write(letter: &Letter, title: &str) -> String {
     out
 }
 
+#[cfg(test)]
 /// `v` to one decimal place, without a trailing `.0` or a `-0`.
 pub fn number(v: f64) -> String {
     let rounded = (v * 10.0).round() / 10.0;

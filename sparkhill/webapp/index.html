@@ -23,16 +23,20 @@
       }
       .practice-card { border-radius: 8px 8px 0 0; }
       .practice-canvas { flex: 1; min-height: 0; min-width: 0; width: 100%; border-radius: 0 0 8px 8px; }
+      /* The experts' compare panel (the tracing-check mode): a strip under
+         the canvas that scrolls rather than grows. */
+      .practice-compare { flex-shrink: 0; max-height: 22%; overflow-y: auto; padding: 8px 12px; background: white; color: #072A40; font-size: 0.9rem; }
       /* A phone in landscape is too short to stack them: the card and
          buttons go on the left, the canvas takes the full height. */
       @media (orientation: landscape) and (max-height: 500px) {
         .practice {
           display: grid; max-width: none;
-          grid-template-columns: minmax(180px, 32%) 1fr; grid-template-rows: auto 1fr;
+          grid-template-columns: minmax(180px, 32%) 1fr; grid-template-rows: auto auto 1fr;
         }
         .practice-card { grid-column: 1; grid-row: 1; border-radius: 8px 0 0 0; }
         .practice-actions { grid-column: 1; grid-row: 2; align-self: start; }
-        .practice-canvas { grid-column: 2; grid-row: 1 / span 2; height: 100%; border-radius: 0 8px 8px 0; }
+        .practice-compare { grid-column: 1; grid-row: 3; max-height: none; }
+        .practice-canvas { grid-column: 2; grid-row: 1 / span 3; height: 100%; border-radius: 0 8px 8px 0; }
       }
     </style>
 </head>

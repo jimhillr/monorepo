@@ -1,13 +1,14 @@
 use crate::Route;
 use crate::SettingsSaved;
 use crate::canvas_js::CANVAS_JS;
+use crate::modes::{self, CheckMode};
 use crate::patterns::demonstration_js;
 use crate::place::{self, Place};
 use crate::progress;
 use crate::settings::{self, Settings};
 use crate::state::{AppState, PracticePhase, next_level, practice_from_query};
 use crate::technique::Technique;
-use crate::tracing_check;
+use crate::tracing_check::{self, Verdict};
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
@@ -30,6 +31,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let level_name = use_signal(|| level.clone());
     // How the demonstration shows each letter, chosen on Start.
     let mut technique = use_signal(Technique::default);
+    // Which check judges the learner's tracings (`modes.rs`), read on Start.
+    let mut check_mode = use_signal(CheckMode::default);
+    // Both checks' verdicts on the last tracing, in `compare` mode.
+    let mut compared = use_signal(Vec::<(&'static str, Verdict)>::new);
 
     // Initialize the canvas JS library once
     use_effect(move || {
@@ -77,6 +82,12 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             Some(next) => technique.set(next),
             None => technique.set(Technique::choose(&query, chosen.technique.as_str())),
         }
+        let mode = eval(&modes::load_js(&settings::learner(&chosen)))
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        check_mode.set(CheckMode::parse(&mode));
+        compared.set(Vec::new());
         let level = level_name.read().clone();
         if let Some(expressions) = practice_from_query(&query) {
             progress_key.set(None);
@@ -171,7 +182,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .join::<String>()
             .await
             .ok();
-        let success = recording.is_some_and(|json| tracing_check::recording_matches(&expr, &json));
+        let judgement = tracing_check::judge(check_mode(), &expr, &recording.unwrap_or_default());
+        let success = judgement.passed;
+        compared.set(judgement.compared);
 
         let mut state_write = state.write();
         state_write.record_attempt(success);
@@ -322,8 +335,59 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                     eval(&format!("window.eelCanvas && window.eelCanvas.init('{CANVAS_ID}', function() {{ window._eelAnimDone = true; }});"));
                 }
             }
+
+            // In `compare` mode, both checks' verdicts on the last tracing,
+            // for the domain experts. Its space is kept from Start, so the
+            // canvas doesn't change size (and drop strokes) when it fills.
+            if check_mode() == CheckMode::Compare && *phase.read() != PracticePhase::Start {
+                ComparePanel { compared: compared() }
+            }
         }
     }
+}
+
+/// Both checks' verdicts on the last tracing: passed or missed, each
+/// reason, and the measures behind them.
+#[component]
+fn ComparePanel(compared: Vec<(&'static str, Verdict)>) -> Element {
+    rsx! {
+        section {
+            class: "practice-compare",
+            aria_label: "Both checks",
+            if compared.is_empty() {
+                p { style: "margin: 0;", "Press ✓ to see both checks' verdicts." }
+            }
+            for (name, verdict) in compared {
+                p {
+                    style: "margin: 0 0 6px;",
+                    b { "{name}: " }
+                    span { "{summary(&verdict)}" }
+                    br {}
+                    small { style: "color: #555;", "{measures(&verdict)}" }
+                }
+            }
+        }
+    }
+}
+
+/// "passed", or "missed: " and the reasons.
+fn summary(verdict: &Verdict) -> String {
+    if verdict.passed() {
+        "passed".to_string()
+    } else {
+        let reasons: Vec<String> = verdict.reasons.iter().map(ToString::to_string).collect();
+        format!("missed: {}", reasons.join("; "))
+    }
+}
+
+/// The measures, as "name 1.23" pairs.
+fn measures(verdict: &Verdict) -> String {
+    let parts: Vec<String> = verdict
+        .measures
+        .iter()
+        .map(|m| format!("{} {:.2}", m.name, m.value))
+        .collect();
+    parts.join(", ")
 }
 
 /// Where "Go" leads once `level` is done.
@@ -345,5 +409,25 @@ mod tests {
         assert_eq!(next_route("letter"), Route::Word {});
         assert_eq!(next_route("word"), Route::Capital {});
         assert_eq!(next_route("capital"), Route::Congratulations {});
+    }
+
+    #[test]
+    fn the_compare_panel_says_why_and_by_how_much() {
+        use crate::tracing_check::{Measure, Reason};
+        let passed = Verdict {
+            reasons: Vec::new(),
+            measures: vec![Measure::new("scale", 1.0)],
+        };
+        assert_eq!(summary(&passed), "passed");
+        assert_eq!(measures(&passed), "scale 1.00");
+        let missed = Verdict {
+            reasons: vec![Reason::Direction { stroke: 1 }, Reason::Size],
+            measures: vec![Measure::new("scale", 0.5), Measure::new("drop", 3.25)],
+        };
+        assert_eq!(
+            summary(&missed),
+            "missed: stroke 1 is drawn backwards; too small or too large"
+        );
+        assert_eq!(measures(&missed), "scale 0.50, drop 3.25");
     }
 }

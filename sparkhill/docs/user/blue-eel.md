@@ -116,6 +116,32 @@ they reached, and a level they finished without pressing **Go** still
 shows **Go**. After the congratulations page, **Begin** starts the course
 again.
 
+## How to compare the two checks
+
+This is for the domain experts helping to make Blue Eel's checking
+better. Blue Eel has a new way of checking a tracing that also looks at the
+order of the strokes and the way each one is drawn, and forgives a letter
+written a little off the lines, a little small or a little wobbly. Learners
+still get today's check. To try the new one on your own device:
+
+1. Open <https://jimhillr-sparkhill-webapp.pages.dev/letter?modes>. The
+   `?modes` at the end is what shows the extra setting.
+2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
+   own, so your practice is kept apart from any learner's.
+3. Under **Check**, choose:
+   - **points**: today's check, which looks at where the ink is.
+   - **curves**: the new check decides.
+   - **compare**: today's check decides, and a strip under the writing
+     area shows what both checks made of each tracing: passed, or missed
+     and why (for example "stroke 2 is drawn backwards"), with the
+     numbers behind it.
+4. Press **Save**, then **Start**, and practise as a learner would. Try
+   letters drawn well, drawn badly and drawn the way children often do.
+
+The choice is kept for that student on that device only; nothing is sent
+anywhere. To go back, choose **points** and save. Tell Jim which letters
+the two checks disagree on and which one was right.
+
 ## Getting help
 
 - **Drawing does nothing.** Press **Start**, watch the letter, then press

@@ -1,5 +1,6 @@
 use crate::SettingsSaved;
 use crate::components::focus_trap;
+use crate::modes::{self, CheckMode, TRACING_CHECK};
 use crate::place;
 use crate::settings::{self, Settings};
 use crate::technique::Technique;
@@ -13,7 +14,9 @@ const HINT_STYLE: &str = "font-size: 0.85rem; color: #555;";
 
 /// The settings panel behind the top-right button, as on the live app:
 /// Student, Sequence and Technique (`settings.rs`). Save keeps them on this
-/// device and starts the open level again with them.
+/// device and starts the open level again with them. A link with `?modes`,
+/// or a learner already on a mode other than the default, adds the
+/// experts' Check picker (`modes.rs`).
 #[component]
 pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut student = use_signal(String::new);
@@ -21,16 +24,30 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut technique = use_signal(Technique::default);
     // The technique as saved, to tell when the teacher picks a new one.
     let mut was = use_signal(Technique::default);
+    let mut check_mode = use_signal(CheckMode::default);
+    let mut show_modes = use_signal(|| false);
     let mut saved = use_context::<SettingsSaved>().0;
 
     // Fill in what was saved last time on this device.
     use_future(move || async move {
         if let Ok(loaded) = eval(&settings::load_js()).join::<String>().await {
             let loaded = Settings::parse(&loaded);
+            let learner = settings::learner(&loaded);
             student.set(loaded.student);
             sequence.set(loaded.sequence);
             technique.set(loaded.technique);
             was.set(loaded.technique);
+            let mode = eval(&modes::load_js(&learner))
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            let query = eval("return window.location.search;")
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            let mode = CheckMode::parse(&mode);
+            check_mode.set(mode);
+            show_modes.set(modes::picker_asked(&query) || mode != CheckMode::default());
         }
     });
 
@@ -42,6 +59,9 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             technique: technique(),
         };
         eval(&chosen.save_js());
+        if show_modes() {
+            eval(&modes::save_js(&settings::learner(&chosen), check_mode()));
+        }
         // A new technique applies now, in place of the learner's round.
         if chosen.technique != was() {
             eval(&place::reset_round_js(&place::key(&settings::learner(
@@ -119,6 +139,25 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                                 "{t.as_str()}"
                             }
                         }
+                    }
+                }
+                if show_modes() {
+                    label {
+                        style: LABEL_STYLE,
+                        "{TRACING_CHECK.name}"
+                        select {
+                            name: "{TRACING_CHECK.key}",
+                            style: FIELD_STYLE,
+                            onchange: move |e| check_mode.set(CheckMode::parse(&e.value())),
+                            for m in CheckMode::ALL {
+                                option {
+                                    value: m.as_str(),
+                                    selected: check_mode() == m,
+                                    "{m.as_str()}"
+                                }
+                            }
+                        }
+                        span { style: HINT_STYLE, "{TRACING_CHECK.description} {check_mode().description()}. For domain experts; kept on this device for this learner." }
                     }
                 }
                 button {

@@ -11,8 +11,7 @@
 //! files are the truth from then on.
 //!
 //! The `curves` check reads the letters from here. The app's demonstration
-//! still draws `patterns.json` until phase 4 of the plan, so until then
-//! this module is compiled only for tests and adds nothing to the download.
+//! still draws `patterns.json` until phase 4 of the plan.
 
 mod files;
 #[cfg(test)]
@@ -24,7 +23,6 @@ mod svg;
 mod tests;
 
 use crate::tracing_check::{Boundary, Path, Point};
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
 /// A point in line units, (x, y).
@@ -44,7 +42,7 @@ pub struct Letter {
 /// length anyway, so this only needs to follow the curve closely.
 const POINTS_PER_SEGMENT: u32 = 16;
 
-static LETTERS: LazyLock<HashMap<char, Letter>> = LazyLock::new(|| {
+static LETTERS: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| {
     files::FILES
         .iter()
         .filter_map(|&(c, file)| svg::parse(file).ok().map(|l| (c, l)))
@@ -53,7 +51,10 @@ static LETTERS: LazyLock<HashMap<char, Letter>> = LazyLock::new(|| {
 
 /// The letter `c`, when there is a file for it that parses.
 pub fn letter(c: char) -> Option<&'static Letter> {
-    LETTERS.get(&c)
+    LETTERS
+        .iter()
+        .find(|(l, _)| *l == c)
+        .map(|(_, letter)| letter)
 }
 
 impl Letter {

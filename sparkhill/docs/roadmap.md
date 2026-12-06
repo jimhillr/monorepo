@@ -23,10 +23,10 @@ the rest of its roadmap are still to be written.
   scored: the `curves` column of the [scorecard](tracing-scorecard.md)
   gets every settled case right; learners get it once the experts have
   compared the two.
-- **Domain experts compare the two checks** on their own tablet and save
+- **Domain experts compare the two checks** on their own tablet (done:
+  [how to](user/blue-eel.md#how-to-compare-the-two-checks)) and save
   labelled tracings
-  ([tracing-check-mode-on-device](../issues/tracing-check-mode-on-device.md),
-  [labelled-tracings-and-save-button](../issues/labelled-tracings-and-save-button.md)).
+  ([labelled-tracings-and-save-button](../issues/labelled-tracings-and-save-button.md)).
 
 ### Later
 
