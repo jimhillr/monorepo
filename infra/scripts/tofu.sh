@@ -33,6 +33,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
+AUTH0_SCHEME=${AUTH0_SCHEME:-https}
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -159,6 +161,46 @@ cf_sync_pane_access_vars() {
   echo "Synced \`ACCESS_TEAM\` and \`ACCESS_AUD\` to Worker \`jimhillr-pane\`." | summary
 }
 
+# Ensure the bootstrap Auth0 infra-credentials M2M app's Management API grant
+# carries every scope listed in standards/docs/runbooks/infra-credentials-environment.md
+# (preserving any existing scopes) so `apply credentials (auth0)` picks up newly
+# added resource types (resource servers, roles, actions) without manual dashboard
+# edits. OpenTofu then requests a fresh Management API token with those scopes.
+auth0_ensure_credentials_grant() {
+  local d=$AUTH0_INFRA_CREDENTIALS_DOMAIN aud="https://$AUTH0_INFRA_CREDENTIALS_DOMAIN/api/v2/"
+  local out token cid_q aud_q grants grant_id current missing merged body
+  out=$(A0_SECRET=$AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET jq -cn \
+    --arg id "$AUTH0_INFRA_CREDENTIALS_CLIENT_ID" \
+    --arg aud "$aud" \
+    '{grant_type: "client_credentials", client_id: $id, client_secret: env.A0_SECRET, audience: $aud}' |
+    curl -sS --fail -X POST -H "Content-Type: application/json" --data-binary @- \
+      "$AUTH0_SCHEME://$d/oauth/token") ||
+    die "auth0: failed to mint management token for credentials grant sync"
+  token=$(jq -r '.access_token // empty' <<<"$out")
+  [ -n "$token" ] || die "auth0: empty management token for credentials grant sync"
+  echo "::add-mask::$token"
+  cid_q=$(jq -rn --arg c "$AUTH0_INFRA_CREDENTIALS_CLIENT_ID" '$c | @uri')
+  aud_q=$(jq -rn --arg a "$aud" '$a | @uri')
+  grants=$(curl -sS --fail -K - \
+    "$AUTH0_SCHEME://$d/api/v2/client-grants?client_id=$cid_q&audience=$aud_q" \
+    <<<"header = \"Authorization: Bearer $token\"") ||
+    die "auth0: failed to list client grants for infra-credentials"
+  grant_id=$(jq -r '.[0].id // empty' <<<"$grants")
+  [ -n "$grant_id" ] || die "auth0: no Management API client grant found for infra-credentials"
+  current=$(jq -c '.[0].scope // []' <<<"$grants")
+  missing=$(jq -cn --argjson have "$current" --argjson req "$AUTH0_CREDENTIALS_SCOPES" \
+    '$req - $have | length')
+  if [ "$missing" -gt 0 ]; then
+    merged=$(jq -cn --argjson have "$current" --argjson req "$AUTH0_CREDENTIALS_SCOPES" \
+      '$have + ($req - $have)')
+    body=$(jq -cn --argjson s "$merged" '{scope: $s}')
+    curl -sS --fail -X PATCH -H "Content-Type: application/json" -K - --data-binary "$body" \
+      "$AUTH0_SCHEME://$d/api/v2/client-grants/$grant_id" \
+      <<<"header = \"Authorization: Bearer $token\"" >/dev/null ||
+      die "auth0: failed to update infra-credentials client grant scopes"
+  fi
+}
+
 # Map the role's secrets to the provider's own variable names.
 credentials() {
   local r
@@ -166,6 +208,9 @@ credentials() {
   case "$1" in
     auth0)
       local d="AUTH0_INFRA_${r}_DOMAIN" i="AUTH0_INFRA_${r}_CLIENT_ID" s="AUTH0_INFRA_${r}_CLIENT_SECRET"
+      if [ "$r" = CREDENTIALS ]; then
+        auth0_ensure_credentials_grant
+      fi
       export AUTH0_DOMAIN=${!d} AUTH0_CLIENT_ID=${!i} AUTH0_CLIENT_SECRET=${!s}
       ;;
     cloudflare)
