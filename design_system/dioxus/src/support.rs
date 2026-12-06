@@ -32,9 +32,6 @@ pub const MONEY_PATH: &str = "/money";
 pub const NOT_DEDUCTIBLE: &str =
     "Gifts aren't tax-deductible: jimhillr is a person, not a charity.";
 
-/// The words on the sponsor link.
-pub const SPONSOR_LABEL: &str = "Sponsor on GitHub";
-
 /// The words on the ledger link.
 pub const LEDGER_LABEL: &str = "See where the money goes";
 
@@ -43,8 +40,10 @@ pub const LEDGER_LABEL: &str = "See where the money goes";
 pub struct Support {
     /// The app's name, as people see it.
     pub app: String,
-    /// The sponsor page, once one exists (GitHub Sponsors first). `None`
-    /// means we don't take money yet, and nothing asks for it.
+    /// The sponsor page on the app's own sponsorship portal, once it
+    /// exists (cost/docs/plans/2026-12-sponsorship-portal.md); never a
+    /// forge, since apps never link to GitHub. `None` means we don't take
+    /// money yet, and nothing asks for it.
     pub sponsor_url: Option<String>,
     /// The app's "where the money goes" page ([`MONEY_PATH`] by default).
     pub ledger_url: String,
@@ -82,6 +81,12 @@ impl Support {
         )
     }
 
+    /// The words on the sponsor link: "Sponsor Bear Down".
+    #[must_use]
+    pub fn sponsor_label(&self) -> String {
+        format!("Sponsor {}", self.app)
+    }
+
     /// The second line: how to help, or that we don't take money yet.
     #[must_use]
     pub fn ask(&self) -> String {
@@ -91,7 +96,8 @@ impl Support {
                 self.app
             )
         } else {
-            "We don't take money yet. When we do, it will be through GitHub Sponsors, and paying will never be needed to use it.".to_string()
+            "We don't take money yet. If we ever do, paying will never be needed to use it."
+                .to_string()
         }
     }
 }
@@ -156,6 +162,7 @@ impl Runway {
 #[component]
 pub fn SupportNote(support: Support) -> Element {
     let promise = support.promise();
+    let label = support.sponsor_label();
     let ask = support.ask();
     rsx! {
         details { id: "support", class: "ds-support",
@@ -164,7 +171,7 @@ pub fn SupportNote(support: Support) -> Element {
             p { "{ask}" }
             ul { class: "ds-support-links",
                 if let Some(url) = &support.sponsor_url {
-                    li { a { href: "{url}", rel: "noopener", {SPONSOR_LABEL} } }
+                    li { a { href: "{url}", rel: "noopener", "{label}" } }
                 }
                 li { a { href: "{support.ledger_url}", rel: "noopener", {LEDGER_LABEL} } }
             }
@@ -180,6 +187,7 @@ pub fn SupportNote(support: Support) -> Element {
 /// only (nothing is stored). Shows nothing for `Funded` or `Unknown`.
 #[component]
 pub fn FundingBanner(support: Support, runway: Runway) -> Element {
+    let label = support.sponsor_label();
     let mut dismissed = use_signal(|| false);
     let Some(message) = runway.message(&support) else {
         return rsx! {};
@@ -193,7 +201,7 @@ pub fn FundingBanner(support: Support, runway: Runway) -> Element {
             p { "{message}" }
             if !daily {
                 if let Some(url) = &support.sponsor_url {
-                    a { href: "{url}", rel: "noopener", {SPONSOR_LABEL} }
+                    a { href: "{url}", rel: "noopener", "{label}" }
                 }
                 a { href: "{support.ledger_url}", rel: "noopener", {LEDGER_LABEL} }
             }
@@ -207,7 +215,7 @@ mod tests {
     use super::*;
 
     fn sponsored() -> Support {
-        Support::new("Bear Down").with_sponsor(Some("https://github.com/sponsors/example"))
+        Support::new("Bear Down").with_sponsor(Some("https://sponsor.example.com/bear-down"))
     }
 
     #[test]
@@ -215,6 +223,9 @@ mod tests {
         let s = Support::new("Bear Down");
         assert!(s.sponsor_url.is_none());
         assert!(s.ask().contains("don't take money yet"));
+        // Apps never link to or name GitHub as a way to pay (AGENTS.md).
+        assert!(!s.ask().contains("GitHub"));
+        assert_eq!(sponsored().sponsor_label(), "Sponsor Bear Down");
         assert_eq!(Runway::Out.message(&s), None);
         assert_eq!(Runway::Low { months: 2.0 }.message(&s), None);
     }
@@ -233,7 +244,7 @@ mod tests {
         assert!(s.sponsor_url.is_none());
         assert_eq!(
             sponsored().sponsor_url.as_deref(),
-            Some("https://github.com/sponsors/example")
+            Some("https://sponsor.example.com/bear-down")
         );
     }
 

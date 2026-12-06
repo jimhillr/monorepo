@@ -235,13 +235,11 @@ Analytics counts visits without cookies or a personal id.
 
 Bear Down is free and stays free, with no ads, and nothing about you is
 ever sold. Open **Support Bear Down** at the bottom of the page to see how
-it is paid for. If it helps you, **Sponsor on GitHub** there opens
-[GitHub Sponsors](https://github.com/sponsors/jimhillr). Sponsoring
-unlocks nothing, and not sponsoring locks nothing. **See where the money
-goes** there opens Bear Down's own money page (`/money`): any money it
-costs or receives goes only to running and improving the app, and a public
-page with every dollar in and out is coming soon. Gifts aren't
-tax-deductible: jimhillr is a person, not a charity.
+it is paid for. We don't take money yet; if we ever do, paying will
+never unlock anything and not paying will never lock anything. **See
+where the money goes** there opens Bear Down's own money page
+(`/money`): any money it costs or receives goes only to running and improving the app, and a public
+page with every dollar in and out is coming soon.
 
 ## Getting help
 
