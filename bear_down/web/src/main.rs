@@ -7,6 +7,7 @@
 mod cries;
 mod data;
 mod feedback;
+mod gameday;
 mod kickoff;
 mod schedule;
 mod teams;
@@ -549,6 +550,10 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
             watch::teaser(watch, inside)
         )
     });
+    // Gameday hype, a recent win or the next game; none on a past week.
+    let header = (!archived)
+        .then(|| gameday::header(&rooting, js_sys::Date::now()))
+        .flatten();
     let max_swing = games
         .iter()
         .map(|g| goal_now.swing(g).swing.abs())
@@ -559,11 +564,14 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
             // Beside the ranked games on a wide screen, above them on a phone.
             div { class: "guide-side",
                 section { class: "ds-hero bears",
-                    if let Some(banner) = rooting.banner.as_ref().filter(|_| !archived) {
+                    if let Some(header) = header {
                         div { class: "banner", role: "status",
-                            p { class: "banner-headline", "{banner.headline}" }
-                            for line in &banner.lines {
+                            p { class: "banner-headline", "{header.headline}" }
+                            for line in &header.lines {
                                 p { class: "banner-line", "{line}" }
+                            }
+                            if let Some(cry) = &header.cry {
+                                p { class: "banner-cry", "{cry}" }
                             }
                         }
                     }

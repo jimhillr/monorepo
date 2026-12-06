@@ -157,6 +157,16 @@ main {
   font-size: var(--ds-text-sm);
   margin-top: var(--ds-space-1) !important;
 }
+/* The team's rallying cry on game day, in its colours (gameday.rs). */
+.banner-cry {
+  font-family: var(--ds-font-display);
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-display);
+  letter-spacing: var(--ds-tracking-display);
+  line-height: var(--ds-leading-heading);
+  margin-top: var(--ds-space-2) !important;
+  text-transform: uppercase;
+}
 .hero-body { padding: var(--ds-space-5) var(--ds-space-6) var(--ds-space-6); }
 .hero-head {
   align-items: baseline;
