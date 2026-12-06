@@ -171,7 +171,7 @@ pub fn ScheduleView(
                     " for {counted} of {plan.games.len()} games"
                 }
                 div { class: "watch-columns",
-                    div {
+                    div { class: "watch-schedule",
                         h3 { "Game by game" }
                         ul { class: "watch-games",
                             for game in plan.games.iter() {
@@ -188,8 +188,8 @@ pub fn ScheduleView(
                             }
                         }
                     }
-                    div {
-                        if !plan.subscriptions.is_empty() {
+                    if !plan.subscriptions.is_empty() {
+                        div { class: "watch-steps",
                             h3 { "Subscribe and cancel" }
                             ol { class: "watch-plan",
                                 for subscription in plan.subscriptions.iter() {
@@ -200,6 +200,8 @@ pub fn ScheduleView(
                                 }
                             }
                         }
+                    }
+                    div { class: "watch-costs",
                         h3 { "Prices" }
                         ul { class: "watch-prices",
                             for offer in used.iter() {
