@@ -1,6 +1,7 @@
 # 0012. Revenue: a public financial ledger and GitHub Sponsors first, HTTP 402 (x402) staged
 
 - Status: Accepted
+- Amended by: [cost 0001](../../cost/docs/decisions/0001-sponsorship-portal-and-payments.md) (proposed 2026-12-06): our own sponsorship portal replaces GitHub Sponsors (point 4), following Jim's rule that GitHub is only a forge
 - Decided by: Jim (project thread, 2026-11-27: "That all seems pretty reasonable", with every recommended answer)
 - Date: 2026-11-27
 - Asked by: Jim
