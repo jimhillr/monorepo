@@ -8,6 +8,10 @@ snake_case, NAM-002 on a Cargo or npm package name that matches neither
 rule above, and NAM-004 on a project whose package name or path says `poc`
 or `proof` without the `poc_` prefix (`standards/scripts/project-check.sh`).
 
+A name people see (a product, a feature, a slogan, a domain, a published
+package) also needs a trademark and language check before it ships:
+[name-check.md](name-check.md) (NAM-101 to NAM-106).
+
 ## Cloudflare Pages projects
 
 Every Cloudflare Pages project MUST be named `jimhillr-<project>` (Jim,
