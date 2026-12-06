@@ -12,12 +12,14 @@
 
 mod curves;
 mod geometry;
+mod hints;
 mod paths;
 mod points;
 #[cfg(test)]
 mod tests;
 
 pub use curves::Curves;
+pub use hints::TRY_AGAIN;
 pub use points::Points;
 
 use crate::modes::CheckMode;
@@ -145,6 +147,10 @@ pub struct Judgement {
     pub passed: bool,
     /// Both checks' verdicts, by name, when the mode is `compare`.
     pub compared: Vec<(&'static str, Verdict)>,
+    /// What to say after a miss: [`TRY_AGAIN`] with `points`, and with
+    /// `curves` and `compare` the line for the `curves` check's reasons
+    /// (SPRK-012).
+    pub hint: &'static str,
 }
 
 /// Judges the canvas recording `recording_json` (from
@@ -159,11 +165,16 @@ pub fn judge(mode: CheckMode, expression: &str, recording_json: &str) -> Judgeme
         CheckMode::Points => Judgement {
             passed: verdict(&Points).passed(),
             compared: Vec::new(),
+            hint: TRY_AGAIN,
         },
-        CheckMode::Curves => Judgement {
-            passed: verdict(&Curves).passed(),
-            compared: Vec::new(),
-        },
+        CheckMode::Curves => {
+            let curves = verdict(&Curves);
+            Judgement {
+                passed: curves.passed(),
+                compared: Vec::new(),
+                hint: hints::hint(&curves.reasons),
+            }
+        }
         CheckMode::Compare => {
             let compared = vec![
                 (Points.name(), verdict(&Points)),
@@ -171,6 +182,7 @@ pub fn judge(mode: CheckMode, expression: &str, recording_json: &str) -> Judgeme
             ];
             Judgement {
                 passed: compared[0].1.passed(),
+                hint: hints::hint(&compared[1].1.reasons),
                 compared,
             }
         }

@@ -140,3 +140,17 @@ load it since 2026-11-27; the gaps that turned up are in
   and Technique, which Save keeps on the device and which starts the open
   level again with them; Escape or a tap outside closes either. It has no
   Upload Practice switch, since nothing leaves the device (SPRK-006).
+
+## SPRK-012: After a miss, Blue Eel says what to change
+
+- Priority: should
+- Why: "Try again!" tells a learner that a letter was wrong but not what
+  to do about it; naming the one thing to change (a stroke backwards, a
+  line missing) helps them get it right next time. SPRK-011 is kept for
+  the feedback and support buttons.
+- Accept: with the `curves` or `compare` check (the experts' choices of
+  the `tracing-check` mode), a missed tracing that gets another try shows
+  one short line, at most six words, for its most useful reason in place
+  of "Try again!": a missing or extra stroke, then order, direction, where
+  a stroke starts, shape, size and place on the lines. The default check
+  still says "Try again!" until the domain experts agree on the words.

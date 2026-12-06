@@ -190,6 +190,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let recording = recording.unwrap_or_default();
         let judgement = tracing_check::judge(check_mode(), &expr, &recording);
         let success = judgement.passed;
+        let hint = judgement.hint;
         if check_mode() == CheckMode::Compare {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
         }
@@ -220,7 +221,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             phase.set(PracticePhase::BatchComplete);
             feedback.set("Amazing!".to_string());
         } else if try_again {
-            feedback.set("Try again!".to_string());
+            feedback.set(hint.to_string());
             eval(&format!(
                 "{} window.eelCanvas.startRecording();",
                 technique().drawing_canvas_js()

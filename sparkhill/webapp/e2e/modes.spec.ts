@@ -42,12 +42,12 @@ test('the choice is kept for the student, so the picker stays without the link',
   await expect(page.getByRole('dialog', { name: 'Settings' }).getByLabel('Check')).toHaveValue('curves');
 });
 
-test('curves asks for the strokes the right way round', async ({ page }) => {
+test('curves asks for the strokes the right way round, and says so @req:SPRK-012', async ({ page }) => {
   await page.goto('/letter?modes');
   await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'curves' });
   await page.getByRole('button', { name: 'Start' }).click();
   await trace(page, { backwards: true });
-  await expect(page.getByText('Try again!')).toBeVisible();
+  await expect(page.getByText('Start at the other end!')).toBeVisible();
   await trace(page, { again: true });
   await expect(page.getByText('Great job!')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Both checks' })).toHaveCount(0);
