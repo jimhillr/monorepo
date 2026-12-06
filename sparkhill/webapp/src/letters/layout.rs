@@ -147,10 +147,9 @@ mod tests {
         let v: Value = serde_json::from_str(&json).unwrap_or_default();
         assert_eq!(v["boundary"]["capLine"], 0);
         assert_eq!(v["boundary"]["baseLine"], 100);
-        let kinds: Vec<&str> = v["path"]
-            .as_array()
-            .map(|p| p.iter().filter_map(|q| q["type"].as_str()).collect())
-            .unwrap_or_default();
+        let kinds: Vec<&str> = v["path"].as_array().map_or_else(Vec::new, |p| {
+            p.iter().filter_map(|q| q["type"].as_str()).collect()
+        });
         assert_eq!(kinds, ["start", "end", "start", "end"]);
         assert_eq!(demonstration_json("é"), None);
         assert_eq!(demonstration_json(""), None);
