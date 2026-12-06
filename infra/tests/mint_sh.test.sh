@@ -99,7 +99,10 @@ env -i PATH="$PATH" bash "$script" run all >/dev/null 2>&1 || code=$?
 reset
 mint bash "$script" run all >"$work/run.log" 2>&1 || fail "first run: $(grep -v add-mask "$work/run.log" | tail -15)"
 [ -n "$(secret repo TOFU_STATE_READ_PASSWORD)" ] && [ -n "$(secret infra TOFU_STATE_WRITE_PASSWORD)" ] &&
-  [ -n "$(secret repo TOFU_STATE_PASSPHRASE)" ] && ok "state passwords: read and passphrase in the repo, write in infra" || fail "state secrets"
+  [ -n "$(secret infra-credentials TOFU_STATE_WRITE_PASSWORD)" ] &&
+  [ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" = "$(secret infra-credentials TOFU_STATE_WRITE_PASSWORD)" ] &&
+  [ -n "$(secret repo TOFU_STATE_PASSPHRASE)" ] &&
+  ok "state passwords: read and passphrase in the repo, same write password in infra and infra-credentials" || fail "state secrets"
 [ ! -e "$work/gh/repo/TOFU_STATE_WRITE_PASSWORD" ] && ok "the write password is never a repository secret" || fail "write password in repo"
 [ "$(secret repo TOFU_STATE_READ_PASSWORD)" != "$(secret infra TOFU_STATE_WRITE_PASSWORD)" ] &&
   [ "$(secret repo TOFU_STATE_READ_PASSWORD | wc -c)" -ge 40 ] && ok "passwords are long and distinct" || fail "password quality"
@@ -125,7 +128,9 @@ grep -q 'PATCH https://a0.example/api/v2/client-grants/g-read {"scope":\["read:c
 grep -q "keystore with $(secret repo ANDROID_KEYSTORE_PASSWORD)" <(secret repo ANDROID_KEYSTORE_BASE64 | base64 -d) &&
   ok "the Android keystore matches its password" || fail "android"
 grep -q "deploy=true" "$work/out" && ok "a changed password asks for a Worker redeploy" || fail "deploy output"
-grep -q "TOFU_STATE_WRITE_PASSWORD" "$work/summary" && ok "summary lists what was set" || fail "summary"
+grep -q '| `TOFU_STATE_WRITE_PASSWORD` | infra |' "$work/summary" &&
+  grep -q '| `TOFU_STATE_WRITE_PASSWORD` | infra-credentials |' "$work/summary" &&
+  ok "summary lists what was set in each environment" || fail "summary"
 ! grep -rqF "$(secret infra TOFU_STATE_WRITE_PASSWORD)" "$work/calls.log" "$work/curl.log" "$work/summary" &&
   ok "no value on a command line or in the summary" || fail "a value leaked into a log"
 grep -q "::add-mask::$(secret infra TOFU_STATE_WRITE_PASSWORD)" "$work/run.log" && ok "values are masked" || fail "mask"
@@ -137,9 +142,28 @@ mint bash "$script" run all >/dev/null 2>&1 || fail "second run"
 [ "$(secret repo TOFU_STATE_READ_PASSWORD)" = "$before" ] && ! grep -q "secret set" "$work/calls.log" &&
   [ ! -s "$work/curl.log" ] && grep -q "deploy=false" "$work/out" && ok "a repeat run makes nothing" || fail "second run changed things"
 
+# If a multi-environment secret is missing from one target environment, a run
+# remakes it and writes the same new value to every target environment.
+rm -f "$work/gh/infra-credentials/TOFU_STATE_WRITE_PASSWORD"
+write_before=$(secret infra TOFU_STATE_WRITE_PASSWORD)
+: >"$work/calls.log"; : >"$work/out"
+mint bash "$script" run state >/dev/null 2>&1 || fail "backfill missing env"
+[ -n "$(secret infra-credentials TOFU_STATE_WRITE_PASSWORD)" ] &&
+  [ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" = "$(secret infra-credentials TOFU_STATE_WRITE_PASSWORD)" ] &&
+  [ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" != "$write_before" ] &&
+  grep -q "deploy=true" "$work/out" &&
+  ok "missing target environment remakes and syncs the secret to every target" || fail "backfill missing env"
+
 # MINT_ROTATE remakes only what it names.
 mint MINT_ROTATE="TOFU_STATE_READ_PASSWORD" bash "$script" run state >/dev/null 2>&1 || fail "rotate run"
 [ "$(secret repo TOFU_STATE_READ_PASSWORD)" != "$before" ] && ok "rotate remakes the named secret" || fail "rotate"
+write_before=$(secret infra TOFU_STATE_WRITE_PASSWORD)
+: >"$work/out"
+mint MINT_ROTATE="TOFU_STATE_WRITE_PASSWORD" bash "$script" run state >/dev/null 2>&1 || fail "rotate write password"
+[ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" != "$write_before" ] &&
+  [ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" = "$(secret infra-credentials TOFU_STATE_WRITE_PASSWORD)" ] &&
+  grep -q "deploy=true" "$work/out" &&
+  ok "rotate writes the same new write password to infra and infra-credentials" || fail "rotate write password"
 code=0
 mint MINT_ROTATE="TOFU_STATE_PASSPHRASE" bash "$script" run state >/dev/null 2>&1 || code=$?
 [ "$code" != 0 ] && ok "the state passphrase is never rotated here" || fail "passphrase rotated"
@@ -154,7 +178,9 @@ key_before=$(secret repo ANDROID_KEYSTORE_BASE64)
 write_before=$(secret infra TOFU_STATE_WRITE_PASSWORD)
 : >"$work/out"
 mint MINT_ROTATE=auto bash "$script" run all >/dev/null 2>&1 || fail "auto rotation run"
-[ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" != "$write_before" ] && [ "$(secret repo AUTH0_INFRA_READ_CLIENT_SECRET)" = rotated-read ] &&
+[ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" != "$write_before" ] &&
+  [ "$(secret infra TOFU_STATE_WRITE_PASSWORD)" = "$(secret infra-credentials TOFU_STATE_WRITE_PASSWORD)" ] &&
+  [ "$(secret repo AUTH0_INFRA_READ_CLIENT_SECRET)" = rotated-read ] &&
   grep -q "PUT https://cf/accounts/acct/tokens/tok-deploy/value" "$work/curl.log" && grep -q "deploy=true" "$work/out" &&
   ok "auto rotation remakes the passwords and tokens" || fail "auto rotation"
 [ "$(secret repo TOFU_STATE_PASSPHRASE)" = "$pass_before" ] && [ "$(secret repo ANDROID_KEYSTORE_BASE64)" = "$key_before" ] &&

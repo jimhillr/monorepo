@@ -39,13 +39,15 @@ log() { echo "mint: $*"; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
 
-# The secrets this script makes, and where each lives: "repo" or an
-# environment name. Read credentials are repository secrets because PR plans
-# use them; anything that can change a vendor is only in `infra`.
+# The secrets this script makes, and where each lives: "repo" or one or more
+# space-separated environment names. Read credentials are repository secrets
+# because PR plans use them; anything that can change a vendor is only in
+# `infra` (`TOFU_STATE_WRITE_PASSWORD` also goes to `infra-credentials` so
+# credential applies can lock and write state).
 declare -A WHERE=(
   [TOFU_STATE_READ_PASSWORD]=repo
   [TOFU_STATE_PASSPHRASE]=repo
-  [TOFU_STATE_WRITE_PASSWORD]=infra
+  [TOFU_STATE_WRITE_PASSWORD]="infra infra-credentials"
   [CLOUDFLARE_API_TOKEN]=repo
   [CLOUDFLARE_INFRA_READ_TOKEN]=repo
   [CLOUDFLARE_INFRA_APPLY_TOKEN]=infra
@@ -107,8 +109,8 @@ ready() {
 
 declare -A HAVE=()
 load_existing() {
-  local env name
-  for env in repo infra; do
+  local env name names
+  for env in repo infra infra-credentials; do
     if [ "$env" = repo ]; then
       names=$(gh secret list --repo "$GITHUB_REPOSITORY" --json name -q '.[].name')
     else
@@ -118,29 +120,34 @@ load_existing() {
   done
 }
 
-# wanted NAME: true if NAME should be (re)made in this run.
+# wanted NAME: true if NAME should be (re)made in this run (missing from any
+# target environment, or named in MINT_ROTATE).
 wanted() {
-  local name=$1
-  [ -z "${HAVE["${WHERE[$name]}/$name"]:-}" ] && return 0
+  local name=$1 env
+  for env in ${WHERE[$name]}; do
+    [ -z "${HAVE["$env/$name"]:-}" ] && return 0
+  done
   [[ " ${MINT_ROTATE:-} " == *" $name "* ]]
 }
 
 changed=no
-# put NAME VALUE: store VALUE as the GitHub secret NAME, without it touching
-# a file or the command line.
+# put NAME VALUE: store VALUE as the GitHub secret NAME in every target listed
+# in WHERE[NAME], without it touching a file or the command line.
 put() {
-  local name=$1 value=$2 env=${WHERE[$1]}
+  local name=$1 value=$2 env line
   [ -n "$value" ] || die "empty value for $name; not storing it"
   # Mask every line (a keystore or key can span several).
   while IFS= read -r line; do [ -n "$line" ] && echo "::add-mask::$line"; done <<<"$value"
-  if [ "$env" = repo ]; then
-    printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY"
-  else
-    printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY" --env "$env"
-  fi
-  HAVE["$env/$name"]=1
-  log "set $name ($([ "$env" = repo ] && echo repository secret || echo "secret of $env"))"
-  echo "| \`$name\` | $([ "$env" = repo ] && echo repository || echo "$env") |" >>"$summary_rows"
+  for env in ${WHERE[$name]}; do
+    if [ "$env" = repo ]; then
+      printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY"
+    else
+      printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY" --env "$env"
+    fi
+    HAVE["$env/$name"]=1
+    log "set $name ($([ "$env" = repo ] && echo repository secret || echo "secret of $env"))"
+    echo "| \`$name\` | $([ "$env" = repo ] && echo repository || echo "$env") |" >>"$summary_rows"
+  done
 }
 
 # --- generated passwords ----------------------------------------------------

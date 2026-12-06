@@ -113,7 +113,7 @@ never written to git, state or a file, and no one sees it (Jim, 2026-11-27).
 | Minted | Where | From |
 | --- | --- | --- |
 | `TOFU_STATE_READ_PASSWORD`, `TOFU_STATE_PASSPHRASE` | repository secrets | `openssl rand` |
-| `TOFU_STATE_WRITE_PASSWORD` | `infra` | `openssl rand` |
+| `TOFU_STATE_WRITE_PASSWORD` | `infra`, `infra-credentials` | `openssl rand` |
 | `TOFU_STATE_ORIGIN` | repository variable | the account's workers.dev subdomain |
 | `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`: Pages, Workers Scripts, D1 Write, Account Analytics Read, Access: Apps and Policies Read) | repository secret | Cloudflare account-owned token |
 | `CLOUDFLARE_INFRA_READ_TOKEN` / `_APPLY_TOKEN` | repository / `infra` | Cloudflare account-owned tokens (`Account Settings` + `Access: Apps and Policies` Read/Write) |

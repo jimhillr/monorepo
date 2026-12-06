@@ -20,7 +20,7 @@ setting = "github-secrets-tofu-state"
 name = "TOFU_STATE_WRITE_PASSWORD"
 where = "github"
 used_by = ["infra-apply.yml"]
-scope = "Reads, writes and locks state; infra environment only"
+scope = "Reads, writes and locks state; infra and infra-credentials environments only"
 setting = "github-secrets-tofu-state"
 
 [[secret]]

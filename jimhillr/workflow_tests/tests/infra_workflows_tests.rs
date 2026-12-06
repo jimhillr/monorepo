@@ -3,6 +3,7 @@
 //! decisions 0007, 0009 and 0010.
 
 use serde_yaml::Value;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use workflow_tests::*;
 
@@ -308,4 +309,138 @@ fn the_github_stack_plans_with_the_read_app_and_applies_with_the_infra_app() {
             .unwrap_or_default()
             .contains("head.repo.full_name == github.repository")
     );
+}
+
+fn parse_mint_where() -> BTreeMap<String, Vec<String>> {
+    let text = fs::read_to_string(get_repo_root().join("infra/scripts/mint.sh"))
+        .expect("read infra/scripts/mint.sh");
+    let mut map = BTreeMap::new();
+    let mut in_where = false;
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with("declare -A WHERE=(") {
+            in_where = true;
+            continue;
+        }
+        if !in_where {
+            continue;
+        }
+        if line == ")" {
+            break;
+        }
+        if let Some((key, value)) = line.strip_prefix('[').and_then(|s| s.split_once("]=")) {
+            let envs: Vec<String> = value
+                .trim_matches('"')
+                .split_whitespace()
+                .map(String::from)
+                .collect();
+            assert!(!envs.is_empty(), "empty WHERE entry for {key}");
+            map.insert(key.to_string(), envs);
+        }
+    }
+    assert!(
+        map.contains_key("TOFU_STATE_WRITE_PASSWORD")
+            && map.contains_key("TOFU_STATE_READ_PASSWORD"),
+        "failed to parse WHERE table from infra/scripts/mint.sh: {map:?}"
+    );
+    map
+}
+
+fn referenced_secrets(text: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut rest = text;
+    while let Some(pos) = rest.find("secrets.") {
+        let after = &rest[pos + "secrets.".len()..];
+        let name: String = after
+            .chars()
+            .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_')
+            .collect();
+        if !name.is_empty() && name != "GITHUB_TOKEN" {
+            out.insert(name);
+        }
+        rest = after;
+    }
+    out
+}
+
+fn secret_visible_in_env(targets: &[String], job_env: Option<&str>) -> bool {
+    targets
+        .iter()
+        .any(|t| t == "repo" || job_env == Some(t.as_str()))
+}
+
+#[test]
+fn every_infra_job_secret_is_provisioned_in_its_environment() {
+    let minted = parse_mint_where();
+    let mut provisioned = minted.clone();
+    for (name, env) in [
+        ("CLOUDFLARE_ACCOUNT_ID", "repo"),
+        ("GH_INFRA_READ_APP_KEY", "repo"),
+        ("GH_INFRA_CREDENTIALS_APP_KEY", "infra-credentials"),
+        ("AUTH0_INFRA_CREDENTIALS_DOMAIN", "infra-credentials"),
+        ("AUTH0_INFRA_CREDENTIALS_CLIENT_ID", "infra-credentials"),
+        ("AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET", "infra-credentials"),
+        ("CLOUDFLARE_INFRA_CREDENTIALS_TOKEN", "infra-credentials"),
+    ] {
+        assert!(
+            provisioned
+                .insert(name.to_string(), vec![env.to_string()])
+                .is_none(),
+            "bootstrap secret {name} should not also be in mint.sh WHERE"
+        );
+    }
+
+    for wf_name in [
+        "infra-plan.yml",
+        "infra-apply.yml",
+        "infra-drift.yml",
+        "infra-mint.yml",
+        "tofu-state-deploy.yml",
+    ] {
+        let (_, wf) = load(wf_name);
+        for (job_id, job) in wf["jobs"].as_mapping().expect("jobs") {
+            let job_env = job["environment"]
+                .as_str()
+                .or_else(|| job["environment"]["name"].as_str());
+            let job_text = serde_yaml::to_string(job).expect("job yaml");
+            for secret in referenced_secrets(&job_text) {
+                let targets = provisioned.get(&secret).unwrap_or_else(|| {
+                    panic!("{wf_name} job {job_id:?} reads unknown secret {secret}")
+                });
+                assert!(
+                    secret_visible_in_env(targets, job_env),
+                    "{wf_name} job {job_id:?} (environment: {job_env:?}) reads {secret}, \
+                     which is only provisioned in {targets:?}"
+                );
+            }
+        }
+    }
+
+    let dir = get_repo_root().join(".github/workflows");
+    for entry in fs::read_dir(&dir).expect("read workflows") {
+        let path = entry.expect("entry").path();
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if !(name.ends_with(".yml") || name.ends_with(".yaml")) {
+            continue;
+        }
+        let (_, wf) = load(name);
+        let Some(jobs) = wf["jobs"].as_mapping() else {
+            continue;
+        };
+        for (job_id, job) in jobs {
+            let job_env = job["environment"]
+                .as_str()
+                .or_else(|| job["environment"]["name"].as_str());
+            let job_text = serde_yaml::to_string(job).expect("job yaml");
+            for secret in referenced_secrets(&job_text) {
+                if let Some(targets) = minted.get(&secret) {
+                    assert!(
+                        secret_visible_in_env(targets, job_env),
+                        "{name} job {job_id:?} (environment: {job_env:?}) reads minted secret \
+                         {secret}, which mint.sh only writes to {targets:?}"
+                    );
+                }
+            }
+        }
+    }
 }

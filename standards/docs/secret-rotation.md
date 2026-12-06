@@ -33,7 +33,7 @@ state").
 | Secret | Where | Rotated by | Every | Reminder |
 | --- | --- | --- | --- | --- |
 | `TOFU_STATE_READ_PASSWORD` | repository | Infra Mint (auto), which redeploys the state Worker | 90 days | scheduled Infra Mint run |
-| `TOFU_STATE_WRITE_PASSWORD` | `infra` | Infra Mint (auto), which redeploys the state Worker | 90 days | scheduled Infra Mint run |
+| `TOFU_STATE_WRITE_PASSWORD` | `infra`, `infra-credentials` | Infra Mint (auto), which redeploys the state Worker | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`) | repository | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_INFRA_READ_TOKEN` | repository | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_INFRA_APPLY_TOKEN` | `infra` | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
