@@ -1,24 +1,36 @@
-//! The `cloudflare` stack: account settings for our Pages projects.
+//! The `cloudflare` stack: account settings for our Pages projects and
+//! Cloudflare Zero Trust Access applications for internal Workers.
 //!
-//! Wrangler still creates the Pages projects and deploys their content
-//! (`free-tiers.sh pages-project` guards how many). This stack starts with
-//! Web Analytics on each production site. Its beacon isn't auto-installed
-//! (Cloudflare allows that only on proxied zone hostnames), so each app adds
-//! the beacon script itself. The account ID comes from the
-//! `cloudflare_account_id` variable (`TF_VAR_cloudflare_account_id`, from the
-//! `CLOUDFLARE_ACCOUNT_ID` secret) and the token from `CLOUDFLARE_API_TOKEN`,
-//! never from this code.
+//! Wrangler still creates the Pages projects and Workers and deploys their
+//! content (`free-tiers.sh` guards how many). This stack manages:
+//! - Web Analytics on each production Pages site (not auto-installed:
+//!   Cloudflare allows that only on proxied zone hostnames, so each app adds
+//!   the beacon script itself).
+//! - Cloudflare Zero Trust Access self-hosted applications and policies for
+//!   internal tools (starting with `pane`), restricting access to members of
+//!   this Cloudflare account (`cloudflare_account_member`) so no personal email
+//!   enters git, with a path-scoped Bypass application for `/version.json`
+//!   (deploy decision 0002) and outputs for `ACCESS_TEAM` and `ACCESS_AUD`.
+//!
+//! The account ID comes from the `cloudflare_account_id` variable
+//! (`TF_VAR_cloudflare_account_id`, from the `CLOUDFLARE_ACCOUNT_ID` secret)
+//! and the token from `CLOUDFLARE_API_TOKEN`, never from this code.
 
-use crate::constructs::WebApp;
+use crate::constructs::{AccessApp, WebApp};
 use crate::synth::Synth;
-use crate::tfschema::cloudflare::{BuildProviderCloudflare, BuildWebAnalyticsSite};
-use terrars::{BuildStack, BuildVariable, Variable};
+use crate::tfschema::cloudflare::{
+    BuildProviderCloudflare, BuildWebAnalyticsSite, BuildZeroTrustAccessApplication,
+    BuildZeroTrustAccessPolicy, ZeroTrustAccessApplicationDestination,
+    ZeroTrustAccessApplicationPolicy, ZeroTrustAccessPolicyRule,
+    ZeroTrustAccessPolicyRuleCloudflareAccountMember,
+};
+use terrars::{BuildOutput, BuildStack, BuildVariable, PrimField, Variable};
 
 /// The stack's name, which is also its directory under `out/`.
 pub const NAME: &str = "cloudflare";
 
-/// Synthesize the stack for these web apps.
-pub fn synth(apps: &[WebApp]) -> anyhow::Result<Synth> {
+/// Synthesize the stack for these web apps and Zero Trust Access applications.
+pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth> {
     let mut stack = BuildStack {}.build();
     stack.set_command("tofu");
     BuildProviderCloudflare {}.build(&mut stack);
@@ -41,12 +53,117 @@ pub fn synth(apps: &[WebApp]) -> anyhow::Result<Synth> {
         // IaC never destroys (decision 0007, item 8).
         .set_prevent_destroy(true);
     }
+
+    for access in access_apps {
+        add_access_app(&mut stack, &account_id, access);
+        add_bypass_app(&mut stack, &account_id, access);
+    }
+
     Synth::new(NAME).finish(&stack)
+}
+
+fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, access: &AccessApp) {
+    let allow_policy = BuildZeroTrustAccessPolicy {
+        tf_id: format!("{}_allow", access.project),
+        account_id: account_id.into(),
+        decision: "allow".into(),
+        name: format!("{} allow account members", access.name).into(),
+    }
+    .build(stack)
+    .set_include(vec![
+        ZeroTrustAccessPolicyRule::default().set_cloudflare_account_member(
+            ZeroTrustAccessPolicyRuleCloudflareAccountMember {
+                account_id: Some(account_id.into()),
+            },
+        ),
+    ])
+    .set_prevent_destroy(true);
+
+    let app = BuildZeroTrustAccessApplication {
+        tf_id: access.project.clone(),
+    }
+    .build(stack)
+    .set_account_id(account_id)
+    .set_name(access.name.as_str())
+    .set_type("self_hosted")
+    .set_domain(access.domain.as_str())
+    .set_session_duration(access.session_duration.as_str())
+    .set_app_launcher_visible(true)
+    .set_http_only_cookie_attribute(true)
+    .set_same_site_cookie_attribute("lax")
+    .set_enable_binding_cookie(true)
+    .set_policies(vec![ZeroTrustAccessApplicationPolicy {
+        id: Some(allow_policy.id().into()),
+        precedence: Some(PrimField::from(1.0)),
+    }])
+    .set_prevent_destroy(true);
+
+    BuildOutput {
+        tf_id: format!("{}_access_aud", access.project),
+        value: app.aud().into(),
+    }
+    .build(stack);
+
+    BuildOutput {
+        tf_id: format!("{}_access_team", access.project),
+        value: access.team.as_str().into(),
+    }
+    .build(stack);
+}
+
+fn add_bypass_app(stack: &mut terrars::Stack, account_id: &Variable<String>, access: &AccessApp) {
+    let bypass_uris = access.bypass_uris();
+    let Some(primary_bypass_uri) = bypass_uris.first() else {
+        return;
+    };
+    let bypass_policy = BuildZeroTrustAccessPolicy {
+        tf_id: format!("{}_bypass", access.project),
+        account_id: account_id.into(),
+        decision: "bypass".into(),
+        name: format!("{} public bypass", access.name).into(),
+    }
+    .build(stack)
+    .set_include(vec![ZeroTrustAccessPolicyRule::default().set_everyone()])
+    .set_prevent_destroy(true);
+
+    let destinations = bypass_uris
+        .iter()
+        .map(|uri| ZeroTrustAccessApplicationDestination {
+            type_: Some("public".into()),
+            uri: Some(uri.as_str().into()),
+        })
+        .collect::<Vec<_>>();
+
+    BuildZeroTrustAccessApplication {
+        tf_id: format!("{}_bypass", access.project),
+    }
+    .build(stack)
+    .set_account_id(account_id)
+    .set_name(format!("{} bypass", access.name))
+    .set_type("self_hosted")
+    .set_domain(primary_bypass_uri.as_str())
+    .set_destinations(destinations)
+    .set_app_launcher_visible(false)
+    .set_policies(vec![ZeroTrustAccessApplicationPolicy {
+        id: Some(bypass_policy.id().into()),
+        precedence: Some(PrimField::from(1.0)),
+    }])
+    .set_prevent_destroy(true);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pane_access() -> AccessApp {
+        AccessApp::new(
+            "pane",
+            "jimhillr-pane",
+            "jimhillr-pane.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .bypass_path("/version.json")
+    }
 
     #[test]
     fn web_analytics_is_on_for_each_production_host() -> anyhow::Result<()> {
@@ -55,7 +172,7 @@ mod tests {
             WebApp::new("bear_down").web_analytics(),
             WebApp::new("quiet"),
         ];
-        let synth = synth(&apps)?;
+        let synth = synth(&apps, &[])?;
         let sites = &synth.json["resource"]["cloudflare_web_analytics_site"];
         assert_eq!(sites["cookbook"]["host"], "jimhillr-cookbook.pages.dev");
         assert_eq!(sites["bear_down"]["host"], "jimhillr-bear-down.pages.dev");
@@ -72,8 +189,94 @@ mod tests {
     }
 
     #[test]
+    fn access_app_synthesizes_allow_policy() -> anyhow::Result<()> {
+        let synth = synth(&[], &[pane_access()])?;
+        let allow = &synth.json["resource"]["cloudflare_zero_trust_access_policy"]["pane_allow"];
+        assert_eq!(allow["account_id"], "${var.cloudflare_account_id}");
+        assert_eq!(allow["decision"], "allow");
+        assert_eq!(
+            allow["include"],
+            serde_json::json!([{
+                "cloudflare_account_member": {
+                    "account_id": "${var.cloudflare_account_id}"
+                }
+            }])
+        );
+        assert_eq!(allow["lifecycle"]["prevent_destroy"], true);
+        Ok(())
+    }
+
+    #[test]
+    fn access_app_synthesizes_application_and_outputs() -> anyhow::Result<()> {
+        let synth = synth(&[], &[pane_access()])?;
+        let pane = &synth.json["resource"]["cloudflare_zero_trust_access_application"]["pane"];
+        assert_eq!(pane["account_id"], "${var.cloudflare_account_id}");
+        assert_eq!(pane["name"], "jimhillr-pane");
+        assert_eq!(pane["type"], "self_hosted");
+        assert_eq!(pane["domain"], "jimhillr-pane.jim-hill-r.workers.dev");
+        assert_eq!(pane["session_duration"], "24h");
+        assert_eq!(pane["http_only_cookie_attribute"], true);
+        assert_eq!(pane["same_site_cookie_attribute"], "lax");
+        assert_eq!(pane["enable_binding_cookie"], true);
+        assert_eq!(
+            pane["policies"],
+            serde_json::json!([{
+                "id": "${cloudflare_zero_trust_access_policy.pane_allow.id}",
+                "precedence": 1.0
+            }])
+        );
+        assert_eq!(pane["lifecycle"]["prevent_destroy"], true);
+
+        let outputs = &synth.json["output"];
+        assert_eq!(
+            outputs["pane_access_aud"]["value"],
+            "${cloudflare_zero_trust_access_application.pane.aud}"
+        );
+        assert_eq!(outputs["pane_access_team"]["value"], "jimhillr");
+        Ok(())
+    }
+
+    #[test]
+    fn access_app_synthesizes_bypass_app_for_version_json() -> anyhow::Result<()> {
+        let synth = synth(&[], &[pane_access()])?;
+        let bypass_policy =
+            &synth.json["resource"]["cloudflare_zero_trust_access_policy"]["pane_bypass"];
+        assert_eq!(bypass_policy["decision"], "bypass");
+        assert_eq!(
+            bypass_policy["include"],
+            serde_json::json!([{"everyone": {}}])
+        );
+        assert_eq!(bypass_policy["lifecycle"]["prevent_destroy"], true);
+
+        let pane_bypass =
+            &synth.json["resource"]["cloudflare_zero_trust_access_application"]["pane_bypass"];
+        assert_eq!(pane_bypass["type"], "self_hosted");
+        assert_eq!(
+            pane_bypass["domain"],
+            "jimhillr-pane.jim-hill-r.workers.dev/version.json"
+        );
+        assert_eq!(
+            pane_bypass["destinations"],
+            serde_json::json!([{
+                "type": "public",
+                "uri": "jimhillr-pane.jim-hill-r.workers.dev/version.json"
+            }])
+        );
+        assert_eq!(pane_bypass["app_launcher_visible"], false);
+        assert_eq!(
+            pane_bypass["policies"],
+            serde_json::json!([{
+                "id": "${cloudflare_zero_trust_access_policy.pane_bypass.id}",
+                "precedence": 1.0
+            }])
+        );
+        assert_eq!(pane_bypass["lifecycle"]["prevent_destroy"], true);
+        Ok(())
+    }
+
+    #[test]
     fn account_id_is_a_variable_not_a_value() -> anyhow::Result<()> {
-        let synth = synth(&[WebApp::new("cookbook").web_analytics()])?;
+        let synth = synth(&[WebApp::new("cookbook").web_analytics()], &[])?;
         assert!(
             synth.json["variable"]
                 .get("cloudflare_account_id")
@@ -84,7 +287,7 @@ mod tests {
 
     #[test]
     fn provider_is_pinned() -> anyhow::Result<()> {
-        let synth = synth(&[])?;
+        let synth = synth(&[], &[])?;
         let provider = &synth.json["terraform"]["required_providers"]["cloudflare"];
         assert_eq!(provider["source"], "cloudflare/cloudflare");
         assert_eq!(

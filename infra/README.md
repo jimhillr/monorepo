@@ -27,7 +27,7 @@ How it works:
 | Stack | Manages | Credentials |
 | --- | --- | --- |
 | `auth0` | The cookbook and cahokia Auth0 applications (callback, web origin and logout URLs for production, Pages previews `https://*.<pages project>.pages.dev` and localhost, Single Page Application type), plus each management app's API (`auth0_resource_server`), permission (`auth0_resource_server_scope`), manager role (`auth0_role`, `auth0_role_permission`) and the Post-Login Action (`auth0_action`, `auth0_trigger_action`) requiring MFA for manager roles (decision 0018, item 6) | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` from the environment |
-| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, not auto-installed: Cloudflare allows that only on proxied zone hostnames, so each app adds the beacon script with its site token); wrangler still creates and deploys the Pages projects | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
+| `cloudflare` | Web Analytics on each production Pages site (`cloudflare_web_analytics_site`, not auto-installed: Cloudflare allows that only on proxied zone hostnames, so each app adds the beacon script with its site token); and Cloudflare Zero Trust Access self-hosted applications and policies (`cloudflare_zero_trust_access_application`, `cloudflare_zero_trust_access_policy`) protecting `jimhillr-pane.jim-hill-r.workers.dev` for Cloudflare account members with a public Bypass app for `/version.json`. During `apply credentials (cloudflare)`, `scripts/tofu.sh` mints a short-lived ephemeral token from `CLOUDFLARE_INFRA_CREDENTIALS_TOKEN` (deleted on exit), applies the plan, and syncs the non-secret `pane_access_team` and `pane_access_aud` outputs straight to the `jimhillr-pane` Worker's plain-text vars (`keep_vars = true`); wrangler still creates and deploys Pages projects and Workers | `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from the environment |
 | `github` | This repository (imported, with every setting written out), secret scanning and push protection, Dependabot alerts and security updates, and a `CI` ruleset that requires `CI result` from GitHub Actions on `main`. Never the `Default` ruleset (provider 6.13.0 can't express its unattributed-changes rule, so an update would drop it), any bypass list or the `infra-credentials` environment | `GITHUB_TOKEN` from the environment: a token minted per run from the read-only infra GitHub App for plans, and from the infra GitHub App for applies |
 
 Every resource that already exists is brought in with an `import` block, and
@@ -115,8 +115,8 @@ never written to git, state or a file, and no one sees it (Jim, 2026-11-27).
 | `TOFU_STATE_READ_PASSWORD`, `TOFU_STATE_PASSPHRASE` | repository secrets | `openssl rand` |
 | `TOFU_STATE_WRITE_PASSWORD` | `infra` | `openssl rand` |
 | `TOFU_STATE_ORIGIN` | repository variable | the account's workers.dev subdomain |
-| `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`: Pages, Workers Scripts, D1 Write, Account Analytics Read) | repository secret | Cloudflare account-owned token |
-| `CLOUDFLARE_INFRA_READ_TOKEN` / `_APPLY_TOKEN` | repository / `infra` | Cloudflare account-owned tokens |
+| `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`: Pages, Workers Scripts, D1 Write, Account Analytics Read, Access: Apps and Policies Read) | repository secret | Cloudflare account-owned token |
+| `CLOUDFLARE_INFRA_READ_TOKEN` / `_APPLY_TOKEN` | repository / `infra` | Cloudflare account-owned tokens (`Account Settings` + `Access: Apps and Policies` Read/Write) |
 | `CLOUDFLARE_BILLING_READ_TOKEN` (`jimhillr-billing-read`: Billing Read) | `infra` | Cloudflare account-owned token, for the weekly billing check |
 | `AUTH0_INFRA_READ_*` / `AUTH0_INFRA_APPLY_*` | repository / `infra` | Auth0 Machine to Machine apps `infra-read` and `infra-apply` |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | repository secrets | `keytool`, in the job |
