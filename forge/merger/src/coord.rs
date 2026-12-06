@@ -1308,7 +1308,7 @@ mod tests {
         );
         s.refused(&told[0].0, &told[0].1, &told[0].2);
         s.observe(snap("github", "m0", vec![agents]), T0 + 1);
-        assert!(s.to_refuse().is_empty());
+        assert_eq!(s.to_refuse(), []);
         // The refused mark doesn't move the change: it has no front.
         assert!(s.queue[0].front().is_none());
     }
