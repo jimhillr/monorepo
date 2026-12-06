@@ -144,7 +144,8 @@ The full simulation stays at build time
 is far too heavy for a Worker (10 ms of CPU) or a phone (82 seconds a
 team on a fast core). What changes is when and how fast it runs:
 
-1. **Now (phase 1):** the same build, hourly while games finish.
+1. **Now (phase 1):** the same build, hourly while games finish, and
+   only when a game the live guide lists has gone final.
 2. **Next (phase 3):** only when a game has gone final, and in minutes:
    simulate the 100,000 seasons once and read all 32 teams' answers from
    them, instead of 32 separate runs; reuse the app bundle already built
@@ -185,7 +186,7 @@ ships.
 
 | Phase | A fan sees | We build | Needs |
 | --- | --- | --- | --- |
-| **1. Game-day rebuilds** (this PR) | Finals reach the guide within about an hour or two on game days, not the next morning | [`bear-down-gameday.yml`](../../../.github/workflows/bear-down-gameday.yml): the existing build and deploy, hourly while games finish | Nothing |
+| **1. Game-day rebuilds** (this PR) | Finals reach the guide within about an hour or two on game days, not the next morning | [`bear-down-gameday.yml`](../../../.github/workflows/bear-down-gameday.yml): the existing build and deploy, hourly while games finish, skipped when no listed game has gone final (`bear_down stale`) | Nothing |
 | **2. Live scores** | The score, quarter and clock on every game card, updating every 15 seconds, with their age and source; the header shows the team's own game | The live Worker and its Durable Object, the source adapters, `bear-down-live/1`, the page's poller and the freshness rules above | The keyed vendor picked and signed off (below) |
 | **3. Fast guide** | Picks and odds that include a final within about 5 minutes of the whistle | One simulation for all 32 teams, a data-only redeploy, started only when a game has gone final, finals taken from the live feed | Phase 2 for the trigger; the speed-up is independent |
 | **4. The live picture** | Live odds for the team, the playoff picture if scores hold, games ordered by what matters now, and "what if" taps on any game | The in-game win chance model with its scorecard, standings in the page, the estimate labels | Phase 2 |
@@ -297,9 +298,11 @@ Nothing here is booked in the financial ledger: these are estimates.
 - **More moving parts.** Bear Down goes from no backend to one Worker
   and one Durable Object, with the health endpoints, load eval, threat
   model entry and isolation guide that brings.
-- **Hourly rebuilds redeploy unchanged data** on a quiet hour until
-  phase 3 adds the "anything new?" check. It costs runner minutes, which
-  are free, and nothing else.
+- **A rebuild waits for the hourly check.** Each game-day run first asks
+  whether a game the live guide lists has gone final (`bear_down stale`,
+  a minute or two) and rebuilds only then, so quiet hours cost almost
+  nothing; but a final still waits up to an hour for the next run, plus
+  nflverse's lag, until phase 3 checks more often.
 - **Durable Object alarms are a scheduled process.** They live in the
   Worker's code in the repo, and phase 2 adds them to the schedule
   inventory so they aren't a hidden cron.
