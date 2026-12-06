@@ -1,10 +1,13 @@
-//! Letter stroke patterns for the tracing demonstrations, bundled with the app.
+//! The live app's hand-recorded letter patterns, bundled with the app, and
+//! the JavaScript that starts a demonstration.
 //!
-//! `patterns.json` holds one pattern per letter, lowercase and capital, in the format the
-//! canvas's `drawLetter` takes: the letter, its guide-line `boundary` and a
-//! `path` of points where `type` marks each stroke's `start` and `end`. They
-//! are the live app's hand-recorded letters (its `master.json` patterns),
-//! copied once so the app fetches nothing at runtime (README.md).
+//! `patterns.json` holds one pattern per letter, lowercase and capital: the
+//! letter, its guide-line `boundary` and a `path` of points where `type`
+//! marks each stroke's `start` and `end`. They are the live app's letters
+//! (its `master.json` patterns), copied once so the app fetches nothing at
+//! runtime (README.md). Today's `points` check still reads them; the
+//! demonstration draws the letter files (`letters/`), which were fitted
+//! from them.
 
 use crate::technique::Technique;
 use serde_json::{Map, Value};
@@ -29,11 +32,11 @@ pub fn patterns_json(expression: &str) -> Option<String> {
 }
 
 /// JavaScript that demonstrates `expression` on the canvas the way
-/// `technique` shows it (`technique.rs`), or marks the demonstration done at
-/// once when there is no pattern for it.
+/// `technique` shows it (`technique.rs`), drawn from the letter files, or
+/// marks the demonstration done at once when a letter has none.
 pub fn demonstration_js(expression: &str, technique: Technique) -> String {
-    match patterns_json(expression) {
-        // A JSON array is a valid JavaScript literal.
+    match crate::letters::demonstration_json(expression) {
+        // A JSON object is a valid JavaScript literal.
         Some(json) => format!(
             "window.eelCanvas.drawLetter(JSON.stringify({json}), '{}');",
             technique.as_str()

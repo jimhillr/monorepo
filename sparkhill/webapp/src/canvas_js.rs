@@ -121,30 +121,8 @@ window.eelCanvas = (function() {
     return {min:mn, max:mx, w:mx.x-mn.x, h:mx.y-mn.y, c:{x:0.5*(mn.x+mx.x), y:0.5*(mn.y+mx.y)}};
   }
 
-  function normalizePattern(p) {
-    const bnd = p.boundary;
-    const s   = 100 / (bnd.baseLine - bnd.capLine);
-    const scaled = scalePath(p.path, s);
-    const bounds = getBounds(scaled);
-    return { letter: p.letter, boundary: {top:bnd.top*s, capLine:bnd.capLine*s,
-      meanLine:bnd.meanLine*s, baseLine:bnd.baseLine*s,
-      beardLine:bnd.beardLine*s, bottom:bnd.bottom*s},
-      path: translatePath(scaled, {x:-bounds.min.x, y:0}) };
-  }
-
-  function combinePatterns(patterns) {
-    const gap = 15;
-    const normed = patterns.map(p => normalizePattern(p));
-    let combined = [];
-    for (const n of normed) {
-      const offset = combined.length ? getBounds(combined).max.x + gap : 0;
-      combined = combined.concat(translatePath(n.path, {x:offset, y:0}));
-    }
-    return { boundary: normed[0].boundary, path: combined };
-  }
-
-  // The combined patterns in canvas pixels: their cap and base lines on the
-  // canvas's, centred across it.
+  // The laid-out demonstration in canvas pixels: its cap and base lines on
+  // the canvas's, centred across it.
   function fitToCanvas(combined) {
     const srcH = combined.boundary.baseLine - combined.boundary.capLine;
     const dstH = boundary.baseLine - boundary.capLine;
@@ -350,11 +328,11 @@ window.eelCanvas = (function() {
     // `start` and `end`. The Playwright tests trace it to pass a letter.
     demonstrationPath() { return demonstration; },
 
-    drawLetter(patternsJson, technique) {
+    // Demonstrates a letter or word laid out by Rust (src/letters/layout.rs):
+    // its guide lines and evenly spaced points in line units.
+    drawLetter(demonstrationJson, technique) {
       if (!canvas) return;
-      const patterns = JSON.parse(patternsJson);
-      const combined = combinePatterns(patterns);
-      lastCombined = combined;
+      lastCombined = JSON.parse(demonstrationJson);
       lastTechnique = technique;
       view = 'demo';
       const fitted = fitLast();

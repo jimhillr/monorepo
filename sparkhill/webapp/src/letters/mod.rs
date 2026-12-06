@@ -16,9 +16,12 @@
 mod files;
 #[cfg(test)]
 mod fit;
+mod layout;
 #[cfg(test)]
 mod sheet;
 mod svg;
+
+pub use layout::demonstration_json;
 #[cfg(test)]
 mod tests;
 

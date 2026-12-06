@@ -36,10 +36,11 @@ load it since 2026-11-27; the gaps that turned up are in
   the demonstration must draw each letter the way Blue Eel teaches it.
 - Accept: every lowercase letter, capital and practice word has a
   demonstration which, with the Tracing technique (the default, see
-  SPRK-009), is drawn stroke by stroke from the live app's own recorded
-  pattern on the four writing guide lines (cap, mean, base and beard), in
-  Blue Eel's colours; the patterns ship with the app, so a demonstration
-  never waits on another site.
+  SPRK-009), is drawn stroke by stroke, at an even speed, from Blue Eel's
+  letter shapes (which began as the live app's own recorded patterns) on
+  the four writing guide lines (cap, mean, base and beard), in Blue Eel's
+  colours; the letter shapes ship with the app, so a demonstration never
+  waits on another site.
 
 ## SPRK-003: A tracing is checked fairly
 

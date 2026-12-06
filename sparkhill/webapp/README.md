@@ -57,7 +57,7 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
 The canvas component faithfully replicates blue.eel.education's `EelCanvas`:
 - Writing guidelines at the correct ratios (cap, mean, base, beard lines)
 - Color scheme: `#178CA4` user strokes, `#F9F7F0` background
-- Letter and word demonstration animations from stroke patterns bundled in `src/patterns.json` (see "Letter patterns")
+- Letter and word demonstration animations drawn from the letter files bundled from `letters/` (see "Letters as curves")
 
 ### Checking a tracing
 
@@ -104,10 +104,11 @@ grouped from straight strokes to curves:
 
 ### Letter patterns
 
-The demonstrations draw from `src/patterns.json`, bundled into the app, so
-the app fetches nothing at runtime and needs no outside host. There is one
-pattern per letter, lowercase and capital, and a word joins its
-letters' patterns.
+`src/patterns.json`, bundled into the app, holds the patterns today's
+`points` check reads, so the app fetches nothing at runtime and needs no
+outside host. There is one pattern per letter, lowercase and capital, and
+a word joins its letters' patterns. The letter files below were fitted
+from them.
 
 They are the live app's own hand-recorded letters (Jim confirmed they are his
 to publish, 2026-11-27): each is a copy of
@@ -128,7 +129,10 @@ stroke in writing order, running the way the stroke is drawn, in line units
 `C` commands. Open one in a browser or a drawing tool to see it; the
 [contact sheet](../docs/letters.svg) shows all 52 on their guide lines
 with each stroke's start, number and direction. The new `curves` check
-reads them (`src/letters/`); the demonstration moves to them next. To
+reads them (`src/letters/`), and so does the demonstration:
+`src/letters/layout.rs` lays out a letter or word in line units, 15 units
+between letters, with points evenly spaced so the pen moves at an even
+speed, and the canvas only fits it to its guide lines. To
 correct a letter, edit its file: the tests in `src/letters/tests.rs` hold
 the format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws
 the contact sheet.

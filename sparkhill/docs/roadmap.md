@@ -49,8 +49,7 @@ the rest of its roadmap are still to be written.
 ### Next
 
 - **The demonstration drawn from the curves**, with the word layout in
-  one place
-  ([demonstration-drawn-from-curves](../issues/demonstration-drawn-from-curves.md)).
+  one place. Done: `webapp/src/letters/layout.rs`.
 
 ### Later
 

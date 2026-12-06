@@ -325,7 +325,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | 1 | Done: [tracing-scorecard](../tracing-scorecard.md) | The made-up tracings as Rust tests and the scorecard command, run on today's check |
 | 2 | Done: `webapp/src/tracing_check/` | The check returns measures and reasons behind one interface; no change for learners |
 | 3 | Done: `webapp/letters/`, [contact sheet](../letters.svg) | The 52 SVG letter files, the fitter, the format test and the contact sheet; the `curves` check reads them |
-| 4 | [demonstration-drawn-from-curves](../../issues/demonstration-drawn-from-curves.md) | The demonstration and word layout use the curves |
+| 4 | Done: `webapp/src/letters/layout.rs` | The demonstration and word layout use the curves |
 | 5 | Done: `webapp/src/tracing_check/curves.rs` | The `curves` check, scored beside `points` |
 | 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the `?modes` link, the picker and the `compare` panel |
 | 7 | [labelled-tracings-and-save-button](../../issues/labelled-tracings-and-save-button.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
