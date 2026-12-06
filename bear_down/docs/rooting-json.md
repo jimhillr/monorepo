@@ -27,6 +27,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `banner` | object or null | The celebration banner, worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, the first that apply in this order: the next playoff round, the NFC North race (clinched, alone in first or tied for it), a clear move in Super Bowl or playoff odds since just before that week (from a second simulation as of then), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
 | `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
+| `watch` | object | The cheapest way to watch the team's remaining regular-season games at home (BEAR-013), described below. Missing in older files and in archived weeks, and when no broadcast file covers the season. |
 
 Each game has `id`, `gameday`, `gametime`, `away`, `home`,
 `home_win_probability`, `odds_source` and one swing object per goal.
@@ -80,6 +81,36 @@ A swing object has:
   `favors` (the team whose win it helps), `share` (its size, as a
   probability), `std_error` and `seasons` (the share of simulated seasons
   in that channel and cause). Empty for `nfc_north`.
+
+## The cheapest way to watch
+
+`watch` answers [BEAR-013](requirements.md#bear-013-the-cheapest-way-to-watch-every-game)
+for both answers to the page's one question, so nothing is worked out in
+the browser ([plan](plans/2026-12-cheapest-way-to-watch.md)). No antenna
+is counted. The solver is `bear_down_core::watch::cheapest`: exact, over
+30-day monthly passes that start on a game day and season passes, with ties
+to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
+
+- `market`: the team's home TV market from `data/watch/markets.toml`:
+  `name`, `description` (plain words for the page), `source`, `checked`.
+- `in_market` and `out_of_market`: one plan each, for a fan whose local
+  CBS and FOX stations are the team's and for anyone else in the US.
+  - `total_cents`: the total in US cents, before tax.
+  - `subscriptions`: in date order, each with `offer` (an id in `offers`),
+    `start` (the day to subscribe), `cancel_by` (the last day before a
+    monthly offer renews, or null for a season offer), `price_cents` and
+    `games` (the game ids it is bought for).
+  - `games`: every remaining regular-season game in date order, with `id`,
+    `gameday`, `gametime`, `away`, `home`, `outlets` (codes from the data
+    files such as `CBS`, `PRIME` or `LOCAL`, the local station in the two
+    teams' home markets; empty when not yet known) and `watch`: the offer
+    id it is watched on, `free`, `unavailable` (nothing this fan can buy
+    shows it) or `unknown` (its outlet isn't set yet, as for week 18 until
+    the season file lists it). Those three are left out of the total.
+- `offers`: every offer either plan buys, from `data/watch/services.toml`,
+  with `id`, `name`, `price_cents`, `period` (`month` or `season`),
+  `source`, `vendor_page`, `checked` and `note`, so the page can show each
+  price's source and date.
 
 ## Example
 

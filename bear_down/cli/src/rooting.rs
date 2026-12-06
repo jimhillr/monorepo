@@ -39,6 +39,11 @@ pub struct Guide {
     pub nfc_north_divisional: f64,
     /// The current week's remaining games, in schedule order.
     pub games: Vec<GameEntry>,
+    /// The cheapest way to watch the team's remaining games (BEAR-013),
+    /// or `None` when no broadcast file covers the season. Missing in older
+    /// files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watch: Option<crate::watch::Watch>,
 }
 
 /// The latest played game.
@@ -199,6 +204,7 @@ impl Guide {
                     })
                 })
                 .collect(),
+            watch: None,
         }
     }
 }

@@ -1,0 +1,266 @@
+//! The `watch` section of each team's guide: the cheapest way to watch the
+//! team's remaining games, in market and out (BEAR-013). The format is in
+//! `docs/rooting-json.md`; change both together.
+
+use std::collections::BTreeSet;
+
+use bear_down_core::watch::{
+    BROADCASTS_2026, Coverage, FanMarket, MARKETS, Offer, Period, Plan, SERVICES, SeasonFile,
+    WatchGame, cheapest, parse_markets, parse_offers, remaining_games,
+};
+use bear_down_core::{Game, Season, Team};
+use serde::{Deserialize, Serialize};
+
+/// The whole section.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Watch {
+    /// The team's home TV market, for the in-market question.
+    pub market: MarketEntry,
+    /// The cheapest plan for a fan in the team's home market.
+    pub in_market: PlanEntry,
+    /// The cheapest plan for a fan anywhere else in the US.
+    pub out_of_market: PlanEntry,
+    /// Every offer either plan buys, with its price's source and date.
+    pub offers: Vec<OfferEntry>,
+}
+
+/// The team's home market in plain words.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct MarketEntry {
+    pub name: String,
+    pub description: String,
+    pub source: String,
+    pub checked: String,
+}
+
+/// One fan's cheapest plan.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PlanEntry {
+    /// The total in US cents, before tax.
+    pub total_cents: u64,
+    /// What to subscribe to and when, in date order.
+    pub subscriptions: Vec<SubscriptionEntry>,
+    /// Every remaining regular-season game, in date order.
+    pub games: Vec<GameEntry>,
+}
+
+/// One subscription in a plan.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct SubscriptionEntry {
+    /// The offer's id, in `offers`.
+    pub offer: String,
+    /// The day to subscribe, `YYYY-MM-DD`.
+    pub start: String,
+    /// The last day before a monthly offer renews, or null for a season
+    /// offer.
+    pub cancel_by: Option<String>,
+    /// Its price in US cents.
+    pub price_cents: u32,
+    /// The games it is bought for.
+    pub games: Vec<String>,
+}
+
+/// One remaining game and how this fan watches it.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GameEntry {
+    pub id: String,
+    pub gameday: String,
+    pub gametime: Option<String>,
+    pub away: String,
+    pub home: String,
+    /// The channels and streams that show it, as data file codes such as
+    /// `CBS` or `PRIME`; `LOCAL` is the local station in the two teams'
+    /// home markets. Empty when not yet known.
+    pub outlets: Vec<String>,
+    /// The offer id it is watched on, or `free`, `unavailable` (nothing
+    /// this fan can buy shows it) or `unknown` (its outlet isn't set yet).
+    pub watch: String,
+}
+
+/// An offer a plan buys.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct OfferEntry {
+    pub id: String,
+    pub name: String,
+    pub price_cents: u32,
+    /// `month` or `season`.
+    pub period: String,
+    pub source: String,
+    /// Whether `source` is the vendor's own page.
+    pub vendor_page: bool,
+    pub checked: String,
+    pub note: String,
+}
+
+/// `team`'s watch section for `season`, or `None` when no broadcast file
+/// covers that season.
+///
+/// # Errors
+///
+/// When a committed data file doesn't parse or the solver refuses the
+/// schedule.
+pub fn section(season: &Season, team: Team) -> anyhow::Result<Option<Watch>> {
+    let file = SeasonFile::parse(BROADCASTS_2026).map_err(anyhow::Error::msg)?;
+    if file.season != season.year {
+        return Ok(None);
+    }
+    let offers = parse_offers(SERVICES).map_err(anyhow::Error::msg)?;
+    let markets = parse_markets(MARKETS).map_err(anyhow::Error::msg)?;
+    let market = markets
+        .get(team.abbr())
+        .ok_or_else(|| anyhow::anyhow!("{team}: no market"))?;
+    let games = remaining_games(season, &file, team.abbr());
+    let schedule: Vec<&Game> = games
+        .iter()
+        .filter_map(|game| season.games().iter().find(|g| g.id == game.id))
+        .collect();
+    let in_market = cheapest(&games, &offers, FanMarket::In).map_err(anyhow::Error::msg)?;
+    let out_of_market = cheapest(&games, &offers, FanMarket::Out).map_err(anyhow::Error::msg)?;
+    let used: BTreeSet<usize> = [&in_market, &out_of_market]
+        .iter()
+        .flat_map(|plan| plan.subscriptions.iter().map(|s| s.offer))
+        .collect();
+    Ok(Some(Watch {
+        market: MarketEntry {
+            name: market.name.clone(),
+            description: market.description.clone(),
+            source: market.source.clone(),
+            checked: market.checked.clone(),
+        },
+        in_market: plan_entry(&in_market, &games, &schedule, &offers),
+        out_of_market: plan_entry(&out_of_market, &games, &schedule, &offers),
+        offers: used
+            .into_iter()
+            .map(|index| offer_entry(&offers[index]))
+            .collect(),
+    }))
+}
+
+fn plan_entry(plan: &Plan, games: &[WatchGame], schedule: &[&Game], offers: &[Offer]) -> PlanEntry {
+    PlanEntry {
+        total_cents: plan.total_cents,
+        subscriptions: plan
+            .subscriptions
+            .iter()
+            .map(|subscription| SubscriptionEntry {
+                offer: offers[subscription.offer].id.clone(),
+                start: subscription.start.to_string(),
+                cancel_by: subscription.cancel_by.map(|date| date.to_string()),
+                price_cents: offers[subscription.offer].price_cents,
+                games: subscription
+                    .games
+                    .iter()
+                    .map(|&game| games[game].id.clone())
+                    .collect(),
+            })
+            .collect(),
+        games: games
+            .iter()
+            .zip(schedule)
+            .zip(&plan.coverage)
+            .map(|((watch_game, game), coverage)| GameEntry {
+                id: game.id.clone(),
+                gameday: game.gameday.to_string(),
+                gametime: game.gametime.map(|kickoff| kickoff.to_string()),
+                away: game.away_team.clone(),
+                home: game.home_team.clone(),
+                outlets: watch_game
+                    .broadcasts
+                    .iter()
+                    .map(|broadcast| broadcast.outlet.code().to_owned())
+                    .collect(),
+                watch: match coverage {
+                    Coverage::Free => "free".to_owned(),
+                    Coverage::Subscription(index) => {
+                        offers[plan.subscriptions[*index].offer].id.clone()
+                    }
+                    Coverage::Unavailable => "unavailable".to_owned(),
+                    Coverage::Unknown => "unknown".to_owned(),
+                },
+            })
+            .collect(),
+    }
+}
+
+fn offer_entry(offer: &Offer) -> OfferEntry {
+    OfferEntry {
+        id: offer.id.clone(),
+        name: offer.name.clone(),
+        price_cents: offer.price_cents,
+        period: match offer.period {
+            Period::Month => "month",
+            Period::Season => "season",
+        }
+        .to_owned(),
+        source: offer.source.clone(),
+        vendor_page: offer.vendor_page,
+        checked: offer.checked.clone(),
+        note: offer.note.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bear_down_core::Schedule;
+
+    const CSV: &str = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game
+2026_14_CLE_CHI,2026,REG,14,2026-12-13,13:00,CLE,,CHI,,Home,,,0
+2026_16_GB_CHI,2026,REG,16,2026-12-25,20:15,GB,,CHI,,Home,,,1
+2026_17_CHI_SF,2026,REG,17,2026-12-27,16:25,CHI,,SF,,Home,,,0
+2026_18_CHI_DET,2026,REG,18,2027-01-10,13:00,CHI,,DET,,Home,,,1
+";
+
+    #[test]
+    fn writes_both_plans_for_the_bears() -> anyhow::Result<()> {
+        let schedule = Schedule::parse(CSV)?;
+        let season = schedule
+            .latest_season()
+            .ok_or_else(|| anyhow::anyhow!("no season"))?;
+        let watch = section(
+            &season,
+            Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?,
+        )?
+        .ok_or_else(|| anyhow::anyhow!("no section"))?;
+        assert!(watch.market.description.contains("Chicago"));
+        for plan in [&watch.in_market, &watch.out_of_market] {
+            assert_eq!(plan.games.len(), 4);
+            assert_eq!(plan.games[3].watch, "unknown");
+            assert!(plan.total_cents > 0);
+            let sum: u64 = plan
+                .subscriptions
+                .iter()
+                .map(|s| u64::from(s.price_cents))
+                .sum();
+            assert_eq!(sum, plan.total_cents);
+            for game in &plan.games[..3] {
+                assert!(
+                    watch.offers.iter().any(|offer| offer.id == game.watch),
+                    "{}",
+                    game.watch
+                );
+            }
+        }
+        // Out of market, the Sunday afternoon game needs Sunday Ticket.
+        assert!(
+            watch.out_of_market.games[0]
+                .watch
+                .starts_with("sunday-ticket")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn no_section_without_a_broadcast_file() -> anyhow::Result<()> {
+        let schedule = Schedule::parse(
+            &CSV.replace("2026,REG", "2025,REG")
+                .replace("2026_", "2025_"),
+        )?;
+        let season = schedule
+            .latest_season()
+            .ok_or_else(|| anyhow::anyhow!("no season"))?;
+        let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
+        assert!(section(&season, team)?.is_none());
+        Ok(())
+    }
+}

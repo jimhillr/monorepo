@@ -33,6 +33,7 @@ mod money;
 mod page;
 mod rooting;
 mod scorecard;
+mod watch;
 mod why;
 
 /// Where nflverse publishes `games.csv` (decision 0006).
@@ -204,7 +205,10 @@ fn write_guide(
     team: Team,
     out: &str,
 ) -> anyhow::Result<()> {
-    let guide = build(schedule, simulations, generated_at.to_string(), team)?;
+    let mut guide = build(schedule, simulations, generated_at.to_string(), team)?;
+    if let Some(season) = schedule.latest_season() {
+        guide.watch = watch::section(&season, team)?;
+    }
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
     eprintln!(
