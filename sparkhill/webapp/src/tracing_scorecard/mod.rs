@@ -7,6 +7,7 @@
 //! every change to a check shows up as a change to this file.
 
 pub mod cases;
+mod labelled;
 
 use crate::tracing_check::{Curves, Points, TracingCheck};
 use cases::{Rng, Strokes, letters, recording, strokes};
@@ -246,7 +247,9 @@ mod tests {
     #[test]
     fn tracing_scorecard_is_current() {
         let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/tracing-scorecard.md");
-        let fresh = render();
+        let tracings = labelled::read(concat!(env!("CARGO_MANIFEST_DIR"), "/tracings"))
+            .unwrap_or_else(|e| panic!("a labelled tracing doesn't read: {e}"));
+        let fresh = format!("{}\n{}", render(), labelled::render(&tracings));
         if std::env::var_os("UPDATE_TRACING_SCORECARD").is_some()
             && let Err(e) = std::fs::write(file, &fresh)
         {

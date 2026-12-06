@@ -15,6 +15,10 @@ window.eelCanvas = (function() {
   let prevPoint = null;
   let recordedPoints = [];
   let isRecording = false;
+  // When recording started, so each point can carry its time in ms (`t`),
+  // for the experts' saved tracings (src/labelled.rs).
+  let recordStart = 0;
+  function stamp(pt) { pt.t = Math.round(performance.now() - recordStart); return pt; }
   let isAnimating = false;
   let animationPoints = [];
   let animationSegment = 0;
@@ -252,7 +256,7 @@ window.eelCanvas = (function() {
       // A stroke ends where the pen or finger lifts or leaves the canvas.
       const endStroke = () => {
         if (!drawing) return;
-        if (prevPoint && isRecording) recordedPoints.push({x: prevPoint.x, y: prevPoint.y, type: 'end'});
+        if (prevPoint && isRecording) recordedPoints.push(stamp({x: prevPoint.x, y: prevPoint.y, type: 'end'}));
         drawing = false;
       };
       // Set up mouse listeners
@@ -262,14 +266,14 @@ window.eelCanvas = (function() {
         const r = canvas.getBoundingClientRect();
         const pt = {x: e.clientX - r.left, y: e.clientY - r.top, type: 'start'};
         prevPoint = pt;
-        if (isRecording) recordedPoints.push(pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
       });
       canvas.addEventListener('mousemove', e => {
         if (!drawing) return;
         const r = canvas.getBoundingClientRect();
         const pt = {x: e.clientX - r.left, y: e.clientY - r.top};
         paintLine(prevPoint, pt);
-        if (isRecording) recordedPoints.push(pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       });
       canvas.addEventListener('mouseup',    endStroke);
@@ -283,7 +287,7 @@ window.eelCanvas = (function() {
         const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top, type: 'start'};
         prevPoint = pt;
-        if (isRecording) recordedPoints.push(pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
       }, {passive: false});
       canvas.addEventListener('touchmove', e => {
         if (!drawing) return;
@@ -291,7 +295,7 @@ window.eelCanvas = (function() {
         const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top};
         paintLine(prevPoint, pt);
-        if (isRecording) recordedPoints.push(pt);
+        if (isRecording) recordedPoints.push(stamp(pt));
         prevPoint = pt;
       }, {passive: true});
       canvas.addEventListener('touchend',    endStroke);
@@ -315,7 +319,7 @@ window.eelCanvas = (function() {
     // The technique the last demonstration used.
     technique() { return lastTechnique; },
 
-    startRecording() { recordedPoints = []; isRecording = true; },
+    startRecording() { recordedPoints = []; recordStart = performance.now(); isRecording = true; },
 
     // The learner's strokes and the guide lines, as JSON; src/tracing_check/
     // checks them against the letter's pattern.

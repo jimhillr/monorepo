@@ -81,7 +81,9 @@ decides is the `tracing-check` mode (`src/modes.rs`): a domain expert opens
 the app with `?modes`, picks `points`, `curves` or `compare` under Check in
 Settings, and the choice is kept on the device for that student. In
 `compare`, today's check decides and a strip under the canvas shows both
-verdicts with their reasons and measures.
+verdicts with their reasons and measures, and lets the expert save the
+tracing with a label as a file on the device (`src/labelled.rs`); saved
+files are committed to `tracings/` and scored by the scorecard.
 
 ### Letter Sequences
 

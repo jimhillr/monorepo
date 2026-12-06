@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { saveSettings } from './settings-panel';
 import { trace } from './trace';
@@ -50,4 +51,25 @@ test('curves asks for the strokes the right way round', async ({ page }) => {
   await trace(page, { again: true });
   await expect(page.getByText('Great job!')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Both checks' })).toHaveCount(0);
+});
+
+test('in compare, an expert saves a labelled tracing to the device, with no name in it', async ({ page }) => {
+  await page.goto('/letter?modes');
+  await saveSettings(page, { student: 'Zephyrina', sequence: 'o', check: 'compare' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await trace(page, { backwards: true });
+  const both = page.getByRole('region', { name: 'Both checks' });
+  await both.getByLabel('This tracing is').selectOption('wrong-direction');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    both.getByRole('button', { name: 'Save this tracing' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^blue-eel-o-wrong-\d+\.json$/);
+  const path = await download.path();
+  const saved = JSON.parse(readFileSync(path, 'utf8'));
+  expect(saved).toMatchObject({ format: 1, expression: 'o', label: 'wrong', reason: 'direction' });
+  expect(saved.recording.path.length).toBeGreaterThan(10);
+  expect(typeof saved.recording.path[1].t).toBe('number');
+  expect(JSON.stringify(saved)).not.toContain('Zephyrina');
+  await expect(both.getByRole('status')).toHaveText('Saved o as Wrong: a stroke drawn backwards.');
 });

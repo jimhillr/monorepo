@@ -1,6 +1,7 @@
 use crate::Route;
 use crate::SettingsSaved;
 use crate::canvas_js::CANVAS_JS;
+use crate::labelled::{self, Label, LabelledTracing};
 use crate::modes::{self, CheckMode};
 use crate::patterns::demonstration_js;
 use crate::place::{self, Place};
@@ -35,6 +36,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let mut check_mode = use_signal(CheckMode::default);
     // Both checks' verdicts on the last tracing, in `compare` mode.
     let mut compared = use_signal(Vec::<(&'static str, Verdict)>::new);
+    // The last tracing (expression, technique, recording), so the expert
+    // can save it with a label from the compare panel.
+    let mut last_tracing = use_signal(|| None::<(String, Technique, String)>);
 
     // Initialize the canvas JS library once
     use_effect(move || {
@@ -88,6 +92,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .unwrap_or_default();
         check_mode.set(CheckMode::parse(&mode));
         compared.set(Vec::new());
+        last_tracing.set(None);
         let level = level_name.read().clone();
         if let Some(expressions) = practice_from_query(&query) {
             progress_key.set(None);
@@ -182,8 +187,12 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .join::<String>()
             .await
             .ok();
-        let judgement = tracing_check::judge(check_mode(), &expr, &recording.unwrap_or_default());
+        let recording = recording.unwrap_or_default();
+        let judgement = tracing_check::judge(check_mode(), &expr, &recording);
         let success = judgement.passed;
+        if check_mode() == CheckMode::Compare {
+            last_tracing.set(Some((expr.clone(), technique(), recording)));
+        }
         compared.set(judgement.compared);
 
         let mut state_write = state.write();
@@ -340,16 +349,33 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // for the domain experts. Its space is kept from Start, so the
             // canvas doesn't change size (and drop strokes) when it fills.
             if check_mode() == CheckMode::Compare && *phase.read() != PracticePhase::Start {
-                ComparePanel { compared: compared() }
+                ComparePanel { compared: compared(), last: last_tracing() }
             }
         }
     }
 }
 
 /// Both checks' verdicts on the last tracing: passed or missed, each
-/// reason, and the measures behind them.
+/// reason, and the measures behind them; and the expert's "Save this
+/// tracing" with a label (`labelled.rs`), which downloads it to the device.
 #[component]
-fn ComparePanel(compared: Vec<(&'static str, Verdict)>) -> Element {
+fn ComparePanel(
+    compared: Vec<(&'static str, Verdict)>,
+    last: Option<(String, Technique, String)>,
+) -> Element {
+    let mut label = use_signal(|| Label::Right);
+    let mut saved = use_signal(|| None::<String>);
+    let can_save = last.is_some();
+    let save = move |_| {
+        let Some((expr, technique, recording)) = last.clone() else {
+            return;
+        };
+        let file = LabelledTracing::new(&expr, technique.as_str(), label(), &recording);
+        if let Some(js) = file.as_ref().and_then(labelled::download_js) {
+            eval(&js);
+            saved.set(Some(format!("Saved {expr} as {}.", label().words())));
+        }
+    };
     rsx! {
         section {
             class: "practice-compare",
@@ -364,6 +390,29 @@ fn ComparePanel(compared: Vec<(&'static str, Verdict)>) -> Element {
                     span { "{summary(&verdict)}" }
                     br {}
                     small { style: "color: #555;", "{measures(&verdict)}" }
+                }
+            }
+            if can_save {
+                div {
+                    style: "display: flex; gap: 8px; align-items: center; flex-wrap: wrap;",
+                    label {
+                        "This tracing is "
+                        select {
+                            name: "label",
+                            onchange: move |e| {
+                                if let Some(l) = Label::parse(&e.value()) {
+                                    label.set(l);
+                                }
+                            },
+                            for l in Label::all() {
+                                option { value: l.key(), selected: label() == l, "{l.words()}" }
+                            }
+                        }
+                    }
+                    button { r#type: "button", onclick: save, "Save this tracing" }
+                    if let Some(note) = saved() {
+                        span { role: "status", "{note}" }
+                    }
                 }
             }
         }

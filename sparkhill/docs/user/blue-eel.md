@@ -138,6 +138,12 @@ still get today's check. To try the new one on your own device:
 4. Press **Save**, then **Start**, and practise as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
 
+In **compare**, under the verdicts, you can also save the tracing you
+just drew: pick what it is next to **This tracing is** ("Right", or
+"Wrong:" and why) and press **Save this tracing**. It downloads one small
+file to your device, with the letter, your strokes and your label, and no
+name. Send the files to Jim; they help set how strict the new check is.
+
 The choice is kept for that student on that device only; nothing is sent
 anywhere. To go back, choose **points** and save. Tell Jim which letters
 the two checks disagree on and which one was right.

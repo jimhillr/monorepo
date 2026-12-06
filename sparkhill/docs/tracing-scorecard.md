@@ -33,3 +33,13 @@ it by hand. Rewrite it with
 | as another letter | no | 2652 | 0 |  | 0 |  |
 | as a word, at the app's letter spacing | yes | 3 | 3 |  | 3 |  |
 | as a word with letters 10 units further apart | yes | 3 | 0 | hi have fun | 3 |  |
+
+## Labelled tracings
+
+How each check agrees with tracings the domain experts drew and
+labelled right or wrong (`webapp/tracings/`, whose README says how
+they are added). A wrong pass is a tracing the experts call wrong
+that the check passed; a wrong miss is one they call right that it
+failed.
+
+No labelled tracings yet.

@@ -328,7 +328,7 @@ Each is an issue file in [issues/](../../issues/) under the epic
 | 4 | Done: `webapp/src/letters/layout.rs` | The demonstration and word layout use the curves |
 | 5 | Done: `webapp/src/tracing_check/curves.rs` | The `curves` check, scored beside `points` |
 | 6 | Done: `webapp/src/modes.rs`, [user guide](../user/blue-eel.md#how-to-compare-the-two-checks) | The mode, the `?modes` link, the picker and the `compare` panel |
-| 7 | [labelled-tracings-and-save-button](../../issues/labelled-tracings-and-save-button.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
+| 7 | Done: `webapp/src/labelled.rs`, [webapp/tracings/](../../webapp/tracings/README.md); the experts' part is [label-blue-eel-tracings](../../../issues/human/label-blue-eel-tracings.md) | The save button, the tracing file format, the scorecard reading labelled tracings, and the human task for the experts |
 | 8 | [tracing-default-becomes-curves](../../issues/tracing-default-becomes-curves.md) | The decision record, SPRK-003's new wording, the default change and the clean-up |
 | 9 | [tracing-feedback-says-what-to-fix](../../issues/tracing-feedback-says-what-to-fix.md) | Feedback that names the reason, and live feedback while drawing |
 | 10 | [bevy-practice-screen-experiment](../../issues/bevy-practice-screen-experiment.md) | The shared core crate, the Bevy practice screen behind the `practice-screen` mode, its measures and the decision record |

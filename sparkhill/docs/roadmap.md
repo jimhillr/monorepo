@@ -25,8 +25,8 @@ the rest of its roadmap are still to be written.
   compared the two.
 - **Domain experts compare the two checks** on their own tablet (done:
   [how to](user/blue-eel.md#how-to-compare-the-two-checks)) and save
-  labelled tracings
-  ([labelled-tracings-and-save-button](../issues/labelled-tracings-and-save-button.md)).
+  labelled tracings (built: the experts' part is the human task
+  [label-blue-eel-tracings](../../issues/human/label-blue-eel-tracings.md)).
 
 ### Later
 
