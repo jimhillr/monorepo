@@ -43,10 +43,16 @@
    worth doing even if the repository stayed public, because they also cut
    GitLab's 400 minutes and make CI independent of either forge. Phase 7,
    flipping visibility, is Jim's tap, and only after a week under budget.
-5. **Two money questions come later, one at a time**: GitHub Pro at $4 a
-   month to keep rulesets on a private repository (phase 7), and which
-   runner carries heavy CI (phase 4). Neither is spent by approving this
-   plan.
+5. **No GitHub upgrade.** GitHub Free stops enforcing rulesets on a private
+   repository, and we don't buy them back (Jim, 2026-12-06: "I'm trying to
+   reduce my dependency on GitHub not upgrade it"). Instead `main` is
+   guarded by what we own: only the gate's credential can write it, agents
+   push through a guard that refuses `main`, GitLab's protected branches
+   (free on private projects) hold the enforced copy, and the gate puts
+   back any commit on `main` it didn't land. See "Guarding main without
+   rulesets".
+6. **One money question comes later**: which runner carries heavy CI
+   (phase 4). Nothing is spent by approving this plan.
 
 ## Long-term vision
 
@@ -96,8 +102,8 @@ with usage paused 2026-12-01 to 12-04.
 | **Total** | **about 1,000** | **about 6,000 (about 180,000 a month)** | |
 
 Free private allowances: GitHub Free 2,000 minutes a month and 500 MB of
-artifacts ([free-tiers.md](../../../standards/docs/free-tiers.md)); GitHub
-Pro 3,000 minutes; GitLab Free 400. So we need a cut of about 99% from
+artifacts ([free-tiers.md](../../../standards/docs/free-tiers.md)); GitLab
+Free 400. So we need a cut of about 99% from
 forge-hosted runners, which only moving compute off them can give.
 
 **What already runs off runners:** the merge gate and coordinator
@@ -111,7 +117,7 @@ project's `ci`), which costs no forge minutes.
 
 | Dependency | Where | Fix (phase 6) |
 | --- | --- | --- |
-| Rulesets (only the gate writes `main`) | GitHub Free enforces rulesets on public repos only ([docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)) | GitHub Pro, $4 a month, or accept no enforcement (phase 7 question) |
+| Rulesets (only the gate writes `main`) | GitHub Free enforces rulesets on public repos only ([docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)) | Guard `main` ourselves: a push guard for agents, GitLab protected branches, and the gate restoring stray commits (below, phase 6) |
 | CodeQL | `all-codeql.yml`; private needs paid Code Security ([docs](https://docs.github.com/en/code-security/how-tos/scan-code-for-vulnerabilities/troubleshooting/troubleshooting-analysis-errors/cannot-enable-codeql-in-a-private-repository)) | Semgrep and osv-scanner in the checks, already planned (forge phase 1) |
 | Private vulnerability reporting, secret scanning push protection | GitHub security settings; free on public repos only | A security contact we own (`SECURITY.md`, `security.txt` on each origin); gitleaks in hooks and checks |
 | Pane's anonymous GitHub API reads | `pane/model/src/queue.rs`, `approvals.rs`, `acks.rs` | An authenticated read route on `forge/merger` (it already holds an App token) |
@@ -127,7 +133,9 @@ answers once, faster, from the same command they run themselves.
 
 - **Agents** clone and push through the secrets broker with short-lived
   App tokens already ([decision 0005](../decisions/0005-machine-identities.md)),
-  so private changes nothing for them. Git hooks keep running the same
+  so private changes little for them. From phase 6 their GitHub pushes go
+  through the broker's push guard, which refuses `main`; nothing else
+  about pushing a branch changes. Git hooks keep running the same
   checks before every push, and stay the place a draft gets feedback.
 - **One command everywhere.** `mise run //:pr-ci` is the hook, the trusted
   run and the break-glass run. If it passes in a sandbox it passes on the
@@ -155,7 +163,7 @@ Phases 1 to 3 can run in parallel; 4 needs 2; 5 needs 4's artifacts; 6 and
 | 3. Product schedules off runners | Bear Down scores live from a Worker, so game day needs no rebuild ([real-time plan](../../../bear_down/docs/plans/2026-12-real-time.md) phase 2); game downloads to R2 with macOS built weekly; eval and feedback crons move to their domains' Cron Triggers | about 300, and no hourly game-day rebuilds | No scheduled product build on a forge runner |
 | 4. Our own runner | One fixed-price runner we control runs the trusted `mise run //:pr-ci` and posts `jimhillr/checks` to both forges. A GitHub self-hosted runner and GitLab Runner on the same box use neither forge's minutes. Jim picks the runner seat first (decision 0009, question 2). | the rest of PR CI | One change checked once, on our runner, with its status on both forges ([forge-independent CI](../issues/forge-independent-ci.md) done) |
 | 5. Deploys off runners | The deploy Worker releases the artifacts the trusted run built (stored in R2), through Cloudflare's API, under its leases ([deploy plan](../../../deploy/docs/plans/2026-11-multi-forge-deploys.md)). OpenTofu runs on our runner. Pane redeploys the same way. | about 1,700 | `push-main.yml` and `nightly-cd.yml` deleted |
-| 6. Public dependencies cleared | Every row in the table above fixed or answered: pane's reads authenticated, no github.com links in apps, downloads on R2, security contact on our origins, Dependabot verified | n/a | `chores` check finds no anonymous GitHub read or link in deployed code |
+| 6. Public dependencies cleared, main guarded | Every row in the table above fixed or answered, and `main` guarded without rulesets (below): pane's reads authenticated, no github.com links in apps, downloads on R2, security contact on our origins, Dependabot verified | n/a | `chores` check finds no anonymous GitHub read or link in deployed code, and a drill shows a stray push to `main` refused or put back |
 | 7. Flip to private | Seven days in a row under 60% of the private allowance (projected), then Jim flips GitHub and GitLab to private from a runbook, and the free-tier check expects private | n/a | Both forges private, 0 hosted minutes on a normal day |
 
 ### What stays on a forge's runners
@@ -167,6 +175,47 @@ about 200 changes on Actions at today's 10 to 15 minutes each, or about
 two to three days of a full outage. Past that, landings wait, which is the
 free-tier rule (stop, never pay).
 
+### Guarding main without rulesets
+
+Today a GitHub ruleset keeps everyone but the gate off `main`. GitHub
+Free doesn't enforce rulesets on a private repository, and Jim won't
+upgrade GitHub to get them back (2026-12-06). Users' trust still needs
+"nothing unreviewed reaches `main`", so phase 6 builds it from parts we
+own, in three layers:
+
+1. **Prevent: only the gate can write `main`.**
+   - **GitLab** protects `main` with its own protected branches, free on
+     private projects: only `jimhillr-gate` may push, nobody may merge.
+     GitLab becomes the enforced copy.
+   - **GitHub agents never hold a token that can write `main`.** The
+     secrets broker stops handing agent sessions a GitHub token with
+     `contents: write`. Agents push branches through a small push guard
+     on the broker (git smart-HTTP, the same protocol the gate already
+     speaks) that holds the agent App's write token itself and refuses
+     any update to `refs/heads/main`, any tag and any force-push to a
+     branch it didn't create. API calls that write contents go through
+     the same guard. Dependabot only writes its own branches.
+   - **People.** Jim's own account can still push or press a merge
+     button on GitHub, and nothing there can stop it without rulesets.
+     Auto-merge stays off ([the gate lands every PR](../../../AGENTS.md)),
+     and layer 2 catches the rest.
+2. **Detect: the gate checks `main` on both forges.** Its coordinator
+   already knows the canonical `main` from its ledger. On every webhook
+   push to `main` and on its existing cron it compares each forge's
+   `main` with the ledger. A SHA the gate didn't land stops all landings
+   at once and opens an incident
+   ([incident process](../../../operate/docs/decisions/0001-incident-process.md)).
+3. **Restore: the gate puts `main` back.** With landings stopped, the gate
+   pushes the ledger's `main` back to the forge that drifted (the one
+   force-push it is allowed), keeps the stray commit on a
+   `stray/<sha>` branch for review, and pages Jim. Deploys only ever
+   release SHAs from the ledger (deploy leases), so a stray commit is
+   never deployed even before it's put back.
+
+The gap left is the minutes between a stray push and the gate noticing
+it on GitHub, during which nothing lands or deploys from it. GitLab has
+no such gap.
+
 ### What we rejected
 
 - **Trust the agents' own hook runs as CI.** It costs nothing, but a
@@ -177,8 +226,10 @@ free-tier rule (stop, never pay).
   ([limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)),
   and it is meant for building Workers. It is a good second seat for
   Worker deploys in phase 5, not for the checks.
-- **Buy GitHub Team or Actions minutes.** GitHub only as a forge (Jim,
-  2026-12-06), and per-minute billing has no hard cap.
+- **Buy GitHub Pro, Team or Actions minutes**, including Pro at $4 a
+  month for private rulesets. Jim, 2026-12-06: "I'm trying to reduce my
+  dependency on GitHub not upgrade it." Per-minute billing also has no
+  hard cap.
 
 ## Cost at scale
 
@@ -189,9 +240,9 @@ run is estimated at 8 runner-minutes after phase 2.
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | 31 | $4 GitHub Pro if Jim picks it (phase 7), plus the runner: about $15 to $30 for one 4 vCPU box (FluxCloud, priced in phase 4) or about $40 to $60 metered on Cloudflare Containers ($5 Workers Paid plus usage). $0 for phases 1 to 3, 5 and 6 (Workers Free) | Runner: about 4 hours a day of a box with 24. Workers Free requests about 5,000 of 100,000 a day. GitHub private minutes 0 of 2,000 on a normal day | About 25 to 35 PRs once across the seven phases, then about 2 a month |
-| 5x | 155 | $4 plus 2 boxes, about $30 to $60 (Containers about $200) | Runner hours: about 20 a day, so a second box | About 4 PRs a month for runner care and caches |
-| 100x | 3,100 | $4 plus about 15 to 25 boxes, $300 to $600, which is the trigger to buy our own FluxNodes ([decision 0002](../decisions/0002-hosting-direction-flux-oxide.md)); Containers would be about $4,000 | Runner hours (about 400 a day) and Workers Free requests, past 100,000 a day, so Workers Paid at $5 | About 10 PRs a month; batching and merge trains from the gate roadmap phase 6 are required |
+| Now | 31 | The runner: about $15 to $30 for one 4 vCPU box (FluxCloud, priced in phase 4) or about $40 to $60 metered on Cloudflare Containers ($5 Workers Paid plus usage). $0 for phases 1 to 3, 5 and 6 (Workers Free) | Runner: about 4 hours a day of a box with 24. Workers Free requests about 5,000 of 100,000 a day. GitHub private minutes 0 of 2,000 on a normal day | About 25 to 35 PRs once across the seven phases, then about 2 a month |
+| 5x | 155 | 2 boxes, about $30 to $60 (Containers about $200) | Runner hours: about 20 a day, so a second box | About 4 PRs a month for runner care and caches |
+| 100x | 3,100 | About 15 to 25 boxes, $300 to $600, which is the trigger to buy our own FluxNodes ([decision 0002](../decisions/0002-hosting-direction-flux-oxide.md)); Containers would be about $4,000 | Runner hours (about 400 a day) and Workers Free requests, past 100,000 a day, so Workers Paid at $5 | About 10 PRs a month; batching and merge trains from the gate roadmap phase 6 are required |
 
 What gives first as it grows, and what we would do then: runner hours at
 5x (add a box; caches and changed-only builds keep each run small), then
@@ -200,6 +251,10 @@ minutes never give, because they are only a reserve.
 
 ## Downsides
 
+- **Without rulesets GitHub can't refuse a stray write to `main`**, only
+  have it found and put back within minutes. Agents can't make one (the
+  push guard), GitLab refuses it outright, and nothing lands or deploys
+  from it, so the exposure is a short window on one forge.
 - **A runner we run can go down.** Mitigated by break-glass on each
   forge's own runners, and by a second box at 5x. Its outage pauses
   landings, never lets an unchecked change land.
@@ -214,8 +269,8 @@ minutes never give, because they are only a reserve.
   land, so phase 7 waits for them.
 - **Stars, watchers and public forks** are lost or detached when a public
   repository goes private. That part can't be undone by flipping back.
-- **New spend**: $4 a month for Pro and a runner. Both are Jim's call, as
-  separate questions, with the cheaper path offered beside them.
+- **New spend**: a runner, Jim's call at phase 4, with the cheaper path
+  offered beside it.
 - **The minutes sample is one Sunday.** Phase 1 adds a daily minutes
   ledger so later phases are judged on a week of numbers.
 
@@ -227,7 +282,3 @@ minutes never give, because they are only a reserve.
    price, hard cap, approved vendor), Cloudflare Containers (metered, needs
    Workers Paid), or stay on forge minutes and keep GitHub public.
    Recommended: FluxCloud, Containers as the second seat.
-3. **At phase 7: GitHub Pro for $4 a month** to keep rulesets on a private
-   repository, or no enforcement and rely on the gate noticing a stray
-   write? Recommended: Pro, because only-the-gate-writes-main protects
-   users from an unreviewed change.

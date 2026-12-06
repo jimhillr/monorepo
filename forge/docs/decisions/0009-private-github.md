@@ -42,19 +42,26 @@ plan has the measurements and the full list.
    start on approval. Phase 7 (flipping visibility) is a human task with a
    runbook, done by Jim only after seven days in a row under 60% of the
    private allowance and with every public dependency cleared.
-5. **Two later choices are asked separately**, each with its cost, when
-   their phase starts: the runner seat (FluxCloud box, Cloudflare
-   Containers, or stay public) at phase 4, and GitHub Pro ($4 a month, for
-   rulesets on a private repository) at phase 7. Approving this decision
-   spends nothing.
+5. **No GitHub upgrade; `main` is guarded by what we own** (Jim,
+   2026-12-06: "I'm trying to reduce my dependency on GitHub not upgrade
+   it"). GitHub Free stops enforcing rulesets on a private repository, so:
+   GitLab protected branches (free on private projects) let only the gate
+   write `main` there; agents push to GitHub only through a push guard on
+   the secrets broker that refuses `main`, and never hold a GitHub write
+   token themselves; and the gate compares both forges' `main` with its
+   ledger, stops landings, restores a stray commit and pages Jim. Details
+   in the plan, "Guarding main without rulesets".
+6. **One later choice is asked separately**, with its cost, when phase 4
+   starts: the runner seat (FluxCloud box, Cloudflare Containers, or stay
+   public). Approving this decision spends nothing.
 
 ## Options
 
 | Option | Money a month now | Private allowance used | Verdict |
 | --- | --- | --- | --- |
-| A. Move compute off forge runners, then flip (recommended) | $0 for phases 1 to 3, 5, 6; runner about $15 to $30 (box) or $40 to $60 (Containers); $4 Pro | About 0 on a normal day | Fits every rule: forge only, two forges, Cloudflare first, hard cap |
+| A. Move compute off forge runners, then flip (recommended) | $0 for phases 1 to 3, 5, 6; runner about $15 to $30 (box) or $40 to $60 (Containers) | About 0 on a normal day | Fits every rule: forge only, two forges, Cloudflare first, hard cap |
 | B. Trim Actions CI only and flip | $0, or overage | 2,000 a month can't hold about 30 changes a day at even 5 minutes each (about 4,500) | Stalls CI within days each month |
-| C. Pay for GitHub Team or extra minutes | $4 a user plus about $0.008 a minute, about $1,400 at today's pace | Billed, no hard cap | Breaks "GitHub only as a forge" and free plans first |
+| C. Pay GitHub (Pro for rulesets, Team, or extra minutes) | $4 a month (Pro) or $4 a user (Team), plus about $0.008 a minute, about $1,400 at today's pace | Billed, no hard cap | Rejected by Jim, 2026-12-06: less GitHub, not an upgrade |
 | D. Stay public | $0 | n/a | Leaves Jim's goal undone; still worth phases 1 to 3 for GitLab's minutes |
 
 ## Cost at scale
@@ -63,9 +70,9 @@ From the plan (31 projects now; about 30, 150 and 3,000 changes a day):
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | 31 | $4 Pro plus a $15 to $30 box (or $40 to $60 on Containers) | Runner hours, about 4 of 24 a day | About 25 to 35 PRs once |
-| 5x | 155 | $4 plus $30 to $60 (two boxes) | Runner hours, about 20 a day | About 4 PRs a month |
-| 100x | 3,100 | $4 plus $300 to $600, the trigger for our own FluxNodes | Runner hours and Workers Free requests (Workers Paid $5) | About 10 PRs a month |
+| Now | 31 | A $15 to $30 box (or $40 to $60 on Containers) | Runner hours, about 4 of 24 a day | About 25 to 35 PRs once |
+| 5x | 155 | $30 to $60 (two boxes) | Runner hours, about 20 a day | About 4 PRs a month |
+| 100x | 3,100 | $300 to $600, the trigger for our own FluxNodes | Runner hours and Workers Free requests (Workers Paid $5) | About 10 PRs a month |
 
 ## Downsides
 
@@ -74,5 +81,8 @@ From the plan (31 projects now; about 30, 150 and 3,000 changes a day):
   safe once the repository is private.
 - Going private removes GitHub's free CodeQL, push protection and private
   vulnerability reporting; phase 7 waits for our replacements.
+- Without rulesets, GitHub can't refuse a stray write to `main`; the
+  gate finds and restores it within minutes, and nothing lands or deploys
+  from it meanwhile. GitLab refuses it outright.
 - Stars, watchers and public forks are lost or detached by the flip, and
   that part can't be undone.
