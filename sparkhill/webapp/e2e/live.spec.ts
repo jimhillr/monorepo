@@ -2,10 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 
+const wrongWayPoints = (page: Page) =>
+  page.evaluate(() => (window as any).eelCanvas.wrongWayPoints() as number);
+
 /**
  * The live-feedback mode (src/modes.rs, phase 9 of the tracing accuracy
- * plan): with it on, ink that leaves the letter is drawn orange and thin
- * while the learner draws. It is off unless a domain expert turns it on.
+ * plan): with it on, ink that leaves the letter is drawn orange and thin,
+ * and ink going the wrong way along it purple and dashed, while the
+ * learner draws. It is off unless a domain expert turns it on.
  */
 
 /** Draws one stroke along the bottom of the canvas, far below an o. */
@@ -32,9 +36,27 @@ test('ink on the letter is not marked', async ({ page }) => {
   await page.goto('/letter?modes');
   await saveSettings(page, { student: 'Expert', sequence: 'o', live: 'on' });
   await page.getByRole('button', { name: 'Start' }).click();
-  await trace(page);
-  await expect(page.getByText('Great job!')).toBeVisible();
+  await trace(page, { done: false });
   expect(await page.evaluate(() => (window as any).eelCanvas.offLetterPoints())).toBe(0);
+  expect(await wrongWayPoints(page)).toBe(0);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('Great job!')).toBeVisible();
+});
+
+test('with live feedback on, ink going the wrong way along the letter is marked @req:SPRK-012', async ({ page }) => {
+  await page.goto('/letter?modes');
+  await saveSettings(page, { student: 'Expert', sequence: 'o', live: 'on' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await trace(page, { backwards: true, done: false });
+  expect(await wrongWayPoints(page)).toBeGreaterThan(0);
+});
+
+test('a stem drawn down and back up is not marked as the wrong way', async ({ page }) => {
+  await page.goto('/letter?modes');
+  await saveSettings(page, { student: 'Expert', sequence: 'n', live: 'on' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await trace(page, { done: false });
+  expect(await wrongWayPoints(page)).toBe(0);
 });
 
 test('live feedback is off unless an expert turns it on', async ({ page }) => {
@@ -42,4 +64,12 @@ test('live feedback is off unless an expert turns it on', async ({ page }) => {
   await saveSettings(page, { student: 'Learner', sequence: 'o' });
   await page.getByRole('button', { name: 'Start' }).click();
   expect(await scribbleBelow(page)).toBe(0);
+});
+
+test('live feedback off marks no wrong way either', async ({ page }) => {
+  await page.goto('/letter');
+  await saveSettings(page, { student: 'Learner', sequence: 'o' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await trace(page, { backwards: true, done: false });
+  expect(await wrongWayPoints(page)).toBe(0);
 });

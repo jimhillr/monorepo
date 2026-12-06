@@ -17,14 +17,18 @@ use crate::progress::js_string;
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
 
 /// The live feedback mode (phase 9): whether the canvas shows a learner,
-/// while they draw, that the ink has left the letter.
+/// while they draw, that the ink has left the letter or is going the wrong
+/// way along it.
 pub const LIVE_FEEDBACK: ModeDeclaration = ModeDeclaration {
     key: "live-feedback",
     name: "While drawing",
-    description: "Whether the canvas shows the learner, as they draw, that they have left the letter.",
+    description: "Whether the canvas shows the learner, as they draw, that they have left the letter or are going the wrong way.",
     choices: &[
         ("off", "Nothing while drawing, as today"),
-        ("on", "Ink that leaves the letter turns orange and thin"),
+        (
+            "on",
+            "Ink that leaves the letter turns orange; going the wrong way, purple",
+        ),
     ],
     default: "off",
 };

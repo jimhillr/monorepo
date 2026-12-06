@@ -44,9 +44,19 @@ window.eelCanvas = (function() {
   // Live feedback (the live-feedback mode, src/modes.rs): while recording,
   // ink farther than `reach` line units from the letter is drawn orange
   // and thin, so the learner sees they have left it. Off by default.
+  // Ink heading against the letter's stroke there (an o drawn clockwise)
+  // is drawn purple and dashed instead.
   let live = false;
   let reach = 0;
   let offPoints = 0;
+  let wrongWayPoints = 0;
+  // Each demonstration point's direction along its stroke, as a unit
+  // vector (zero for a one-point stroke such as a dot).
+  let demoDirections = [];
+  // Where the pen was when its heading was last judged, and the verdict,
+  // which holds until the pen has moved far enough to judge it again.
+  let headingFrom = null;
+  let wrongWay = false;
 
   function computeBoundary() {
     // Lines drawn closer together stay centred on the canvas.
@@ -71,6 +81,9 @@ window.eelCanvas = (function() {
         ctx.strokeStyle = '#178CA4'; ctx.lineWidth = 15; break;
       case 'OFF_LETTER':
         ctx.strokeStyle = '#D9661F'; ctx.lineWidth = 7; break;
+      case 'WRONG_WAY':
+        ctx.strokeStyle = '#6B3FA0'; ctx.lineWidth = 7;
+        ctx.setLineDash([10, 8]); break;
       case 'EEL':
         ctx.strokeStyle = '#18B7BE'; ctx.lineWidth = 8; break;
       case 'START_CIRCLE':
@@ -106,14 +119,70 @@ window.eelCanvas = (function() {
     return best > far * far;
   }
 
-  // Draws the learner's ink from `a` to `b`, orange and thin when live
-  // feedback is on and `b` has left the letter.
-  function paintInk(a, b) {
-    const off = live && isRecording && offLetter(b);
-    if (off) { offPoints++; setStyle('OFF_LETTER'); }
-    paintLine(a, b);
-    if (off) setStyle('USER');
+  // Each point's direction along its stroke: toward the next point, or
+  // from the previous one at a stroke's end.
+  function directions(points) {
+    return points.map((p, i) => {
+      const next = points[i + 1];
+      const prev = points[i - 1];
+      let v = {x: 0, y: 0};
+      if (next && next.type !== 'start') v = sub(next, p);
+      else if (prev && p.type !== 'start') v = sub(p, prev);
+      const m = mag(v);
+      return m > 0 ? {x: v.x / m, y: v.y / m} : {x: 0, y: 0};
+    });
   }
+
+  // Whether the pen, heading `v` at `pt`, goes against the letter: every
+  // stroke point within half the leash heads more than 120 degrees away.
+  // One that agrees (a stem drawn down and then back up) clears it.
+  function againstLetter(pt, v) {
+    const m = mag(v);
+    if (m === 0 || demonstration.length === 0) return false;
+    const unit = (boundary.baseLine - boundary.capLine) / 100;
+    const near = reach * unit / 2;
+    let seen = false;
+    for (let i = 0; i < demonstration.length; i++) {
+      const d = demonstration[i], dir = demoDirections[i];
+      const dx = d.x - pt.x, dy = d.y - pt.y;
+      if (dx * dx + dy * dy > near * near) continue;
+      if (dir.x === 0 && dir.y === 0) return false;
+      if ((v.x * dir.x + v.y * dir.y) / m > -0.5) return false;
+      seen = true;
+    }
+    return seen;
+  }
+
+  // Judges the pen's heading again once it has moved 4 line units since
+  // the last judgement, so a shaky hand doesn't flip it point by point.
+  function judgeHeading(b) {
+    if (!headingFrom) { headingFrom = b; wrongWay = false; return; }
+    const unit = (boundary.baseLine - boundary.capLine) / 100;
+    const v = sub(b, headingFrom);
+    if (mag(v) < 4 * unit) return;
+    wrongWay = againstLetter(b, v);
+    headingFrom = b;
+  }
+
+  // Draws the learner's ink from `a` to `b`. With live feedback on, ink
+  // that has left the letter is orange and thin, and ink going the wrong
+  // way along it is purple and dashed.
+  function paintInk(a, b) {
+    let style = null;
+    if (live && isRecording) {
+      judgeHeading(b);
+      if (offLetter(b)) style = 'OFF_LETTER';
+      else if (wrongWay) style = 'WRONG_WAY';
+    }
+    if (style === 'OFF_LETTER') offPoints++;
+    if (style === 'WRONG_WAY') wrongWayPoints++;
+    if (style) setStyle(style);
+    paintLine(a, b);
+    if (style) setStyle('USER');
+  }
+
+  // A new stroke: its heading is judged afresh.
+  function startInk(pt) { headingFrom = pt; wrongWay = false; }
 
   function paintCircle(p, r) {
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 2 * Math.PI, false);
@@ -211,6 +280,7 @@ window.eelCanvas = (function() {
     if (lineScale < 1) clearCanvas();
     const fitted = fitToCanvas(lastCombined);
     demonstration = fitted.map(p => ({x: p.x, y: p.y, type: p.type}));
+    demoDirections = directions(demonstration);
     return fitted;
   }
 
@@ -298,6 +368,7 @@ window.eelCanvas = (function() {
         const r = canvas.getBoundingClientRect();
         const pt = {x: e.clientX - r.left, y: e.clientY - r.top, type: 'start'};
         prevPoint = pt;
+        startInk(pt);
         if (isRecording) recordedPoints.push(stamp(pt));
       });
       canvas.addEventListener('mousemove', e => {
@@ -319,6 +390,7 @@ window.eelCanvas = (function() {
         const t = e.targetTouches[0];
         const pt = {x: t.clientX - r.left, y: t.clientY - r.top, type: 'start'};
         prevPoint = pt;
+        startInk(pt);
         if (isRecording) recordedPoints.push(stamp(pt));
       }, {passive: false});
       canvas.addEventListener('touchmove', e => {
@@ -351,7 +423,7 @@ window.eelCanvas = (function() {
     // The technique the last demonstration used.
     technique() { return lastTechnique; },
 
-    startRecording() { recordedPoints = []; offPoints = 0; recordStart = performance.now(); isRecording = true; },
+    startRecording() { recordedPoints = []; offPoints = 0; wrongWayPoints = 0; recordStart = performance.now(); isRecording = true; },
 
     // Turns live feedback on or off; `units` is how far, in line units, ink
     // may stray from the letter (the curves check's leash).
@@ -360,6 +432,10 @@ window.eelCanvas = (function() {
     // How many points of this recording were drawn off the letter; for the
     // Playwright tests.
     offLetterPoints() { return offPoints; },
+
+    // How many points of this recording were drawn the wrong way along the
+    // letter; for the Playwright tests.
+    wrongWayPoints() { return wrongWayPoints; },
 
     // The learner's strokes and the guide lines, as JSON; src/tracing_check/
     // checks them against the letter's pattern.
