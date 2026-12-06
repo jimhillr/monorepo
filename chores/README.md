@@ -161,6 +161,12 @@ c forge mr update 60 --repo gitlab --ready      # or --draft, --title, --body-fi
 c forge mr comment 60 --repo gitlab --body-file note.md
 c forge mr status --repo gitlab  # the current branch's MR; exit 1 unless checks passed
 c forge budget --repo gitlab     # writes left this hour, MRs left today
+
+# CI minutes and job times on both forges (yesterday back --days days, UTC):
+# by workflow, job, trigger and week with p50/p90, checked against
+# forge/ci-budgets.toml with --check (exit 1 when one is OVER). Reads only.
+c forge minutes --days 7 --out jobs.jsonl      # both forges; --repo github for one
+c forge minutes --from jobs.jsonl --days 7 --check --json
 ```
 
 `create` opens nothing when the branch already has an open MR; it prints
@@ -210,6 +216,7 @@ project with no baseline yet, saying how to write one.
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
+| `forge minutes` | none (the CI minutes job in All Free Tier Usage) | Nothing: no one saw that CI bills about 28,500 minutes a week, mostly in one-minute jobs |
 
 ## Adding a command
 

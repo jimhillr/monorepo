@@ -95,3 +95,52 @@ jobs:
           POSTHOG_BILLING_READ_KEY: ${{ secrets.POSTHOG_BILLING_READ_KEY }}
           POSTHOG_API_HOST: ${{ vars.POSTHOG_API_HOST || 'https://us.posthog.com' }}
         run: bash standards/scripts/billing-check.sh all
+
+  # CI minutes: yesterday's GitHub Actions jobs by workflow, job,
+  # event and week, checked against forge/ci-budgets.toml (`chores forge
+  # minutes`, forge/docs/research/2026-12-ci-minutes.md). Public repos run
+  # standard runners free, but a private repo or another forge bills these
+  # minutes, so a workflow that grows shows up here within a day. An OVER
+  # line fails the job; WARN lines only show in the summary. Reads only,
+  # with the job's own token, and uses the prebuilt chores so it compiles
+  # nothing.
+  ci-minutes:
+    name: CI minutes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read  # the prebuilt chores release
+      actions: read  # workflow runs and their jobs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get chores, prebuilt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="chores-$(git rev-parse HEAD:chores)"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores"
+          (cd "$RUNNER_TEMP/chores" && sha256sum -c chores-x86_64-linux.sha256)
+          chmod +x "$RUNNER_TEMP/chores/chores-x86_64-linux"
+      - name: Minutes against budgets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: ${{ runner.temp }}/ci-jobs.jsonl
+        run: |
+          set -euo pipefail
+          status=0
+          "$RUNNER_TEMP/chores/chores-x86_64-linux" forge minutes --repo github --days 1 \
+            --threads 4 --check --out "$JOBS" > "$RUNNER_TEMP/minutes.md" || status=$?
+          cat "$RUNNER_TEMP/minutes.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Keep the jobs as JSON Lines
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-minutes
+          path: ${{ runner.temp }}/ci-jobs.jsonl
+          if-no-files-found: ignore
+          # RES-003: a month of daily files is enough for the trend.
+          retention-days: 35

@@ -1,0 +1,62 @@
+# CI minute budgets, checked by `chores forge minutes --check` (the daily
+# "CI minutes" job in .github/workflows/all-free-tier-usage.yml).
+# Minutes are what the forge bills: GitHub rounds each job up to the whole
+# minute and counts macOS at 10x; GitLab counts duration times the runner's
+# cost factor. "monthly" is projected from the days read (one day in CI).
+#
+# These are a ratchet, like the code quality one: lower a number once a cut
+# lands, never raise one without Jim (`cost` label, cost-changed tag). The
+# measured baseline and the cuts that bring it down are in
+# forge/docs/research/2026-12-ci-minutes.md. Today GitHub runs standard
+# runners free because the repo is public; a private repo gets 2,000
+# minutes a month on GitHub Free, so the end goal is under that.
+
+[forge.github]
+# Measured 2026-11-29 to 12-05: 28,500 billed minutes a week, about
+# 122,000 a month (busiest days near 140,000).
+monthly_minutes = 150000
+warn_at = 0.8
+
+[forge.gitlab]
+# GitLab Free gives 400 compute minutes a month; agents stop opening GitLab
+# MRs at 300 (standards/docs/pull-requests.md).
+monthly_minutes = 300
+warn_at = 0.8
+
+# Regression guards for the biggest workflows: a p90 job time well over
+# today's, or a month's minutes well over today's, fails the check.
+[[workflow]]
+forge = "github"
+name = "Pull Request CI"
+monthly_minutes = 60000
+p90_seconds = 180
+
+[[workflow]]
+forge = "github"
+name = "Push Main CI/CD"
+monthly_minutes = 50000
+p90_seconds = 420
+
+[[workflow]]
+forge = "github"
+name = "Nightly downloads"
+monthly_minutes = 25000
+p90_seconds = 1300
+
+[[workflow]]
+forge = "github"
+name = "All CodeQL Security Scanning"
+monthly_minutes = 12000
+p90_seconds = 90
+
+[[workflow]]
+forge = "github"
+name = "Human review"
+monthly_minutes = 8000
+p90_seconds = 60
+
+[[workflow]]
+forge = "github"
+name = "Pane redeploy"
+monthly_minutes = 7000
+p90_seconds = 400

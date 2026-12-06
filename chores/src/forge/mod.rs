@@ -9,6 +9,7 @@ mod client;
 mod github;
 mod gitlab;
 mod http;
+mod minutes;
 mod mr;
 
 use std::path::{Path, PathBuf};
@@ -35,6 +36,9 @@ pub enum Command {
         #[command(flatten)]
         target: Target,
     },
+    /// CI minutes and job run times on each forge, by workflow, job,
+    /// event and week, checked against `forge/ci-budgets.toml` with --check.
+    Minutes(minutes::Args),
 }
 
 #[derive(Args, Clone)]
@@ -170,6 +174,7 @@ pub fn run_with(env: &Env, command: Command) -> Result<bool> {
             Ok(true)
         }
         Command::Mr { command } => run_mr(env, command),
+        Command::Minutes(args) => minutes::run(env.root, &args),
     }
 }
 
