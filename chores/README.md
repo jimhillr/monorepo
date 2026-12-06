@@ -127,12 +127,14 @@ c conflict-markers
 c shell-scripts
 
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
-# Cloudflare Worker crons) as one table, read from the repo: no hidden
-# crons. --check (run by the audit) fails a task doc without valid front
-# matter (SCH-001); --live compares a list_triggers export with the docs
-# (SCH-002). standards/docs/scheduled-tasks/README.md has the rules.
+# Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
+# hidden crons. --check (run by the audit) fails a task doc without valid
+# front matter (SCH-001) or a file defining a schedule it can't read
+# (SCH-004); --live compares a list_triggers export with the docs (SCH-002);
+# --live-workers compares the crons Cloudflare runs (SCH-003).
+# standards/docs/scheduled-tasks/README.md has the rules.
 c schedules
-c schedules --live triggers.json
+c schedules --live triggers.json --live-workers workers.json
 
 # Warnings-only audit checks that run another project's CLI and always exit
 # 0: EVL-* (evals check, once a project has requirements or evals) and THR-*

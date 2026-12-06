@@ -386,6 +386,10 @@ enum Command {
         /// (the JSON of a `list_triggers` call; `-` for stdin).
         #[arg(long)]
         live: Option<PathBuf>,
+        /// Compare with this export of the crons Cloudflare runs: a JSON
+        /// array of {"id": <Worker script>, "crons": [...]} (`-` for stdin).
+        #[arg(long)]
+        live_workers: Option<PathBuf>,
         /// Print JSON instead of a Markdown table.
         #[arg(long)]
         json: bool,
@@ -970,9 +974,15 @@ fn run() -> Result<ExitCode> {
         Command::PythonFiles { json } => {
             return only_shrinks(&root, shell_scripts::PYTHON, json);
         }
-        Command::Schedules { check, live, json } => {
+        Command::Schedules {
+            check,
+            live,
+            live_workers,
+            json,
+        } => {
             let live = live.map(|p| read_input(&p)).transpose()?;
-            return schedules::run(&root, check, live.as_deref(), json);
+            let workers = live_workers.map(|p| read_input(&p)).transpose()?;
+            return schedules::run(&root, check, live.as_deref(), workers.as_deref(), json);
         }
         Command::NewIssue {
             folder,
