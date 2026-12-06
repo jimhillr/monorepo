@@ -90,7 +90,20 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
 - **Queue:** changes keyed by head SHA, so a commit's GitHub PR and GitLab
   MR are one change. It is ready when one forge's gate rules pass on that
   forge's approvals and one forge's checks passed on that commit. Ready
-  changes land in the order they became ready.
+  changes land in the order they became ready, except front changes
+  (below).
+- **Front of the line** ([`src/front.rs`](src/front.rs), the
+  [roadmap's](../docs/plans/2026-12-merge-gate-roadmap.md) "Front of the
+  line"): Jim adds the `merge-next` label to a pull request (or MR) and,
+  once it is ready, it lands ahead of every other waiting change; among
+  several, the earliest label first. A labelled change is read on every
+  GitHub poll, plus one read of its label events to see who added it. The
+  label counts only when a human named in a grant in
+  `standards/reviewers.toml` added it (Jim today; not the catch-all
+  `collaborators`, never a machine). Anyone else's label is ignored and
+  the change is told so in one comment. It never skips approval, checks
+  or the gate's rules and never interrupts a lease that is out. The
+  landing commit records it as `Gate-priority: front, <login>, <when>`.
 - **Forge health:** down after 3 failed reads in 5 minutes, up after one
   success. Gate jobs go to GitHub Actions first, then GitLab CI.
 
@@ -153,7 +166,7 @@ the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
  "author_name": "...", "author_email": "...", "author_date": "2026-11-29T19:14:38Z",
  "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
  "committer_date": "2026-11-29T19:14:38Z",
- "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-run: ...\n",
+ "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-priority: ... (front changes only)\nGate-run: ...\n",
  "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
 ```
 

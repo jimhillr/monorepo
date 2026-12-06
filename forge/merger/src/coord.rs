@@ -18,7 +18,10 @@
 
 use std::collections::BTreeMap;
 
+use ci_gate::policy::parse_time;
 use serde::{Deserialize, Serialize};
+
+pub use crate::front::Front;
 
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
@@ -108,6 +111,14 @@ pub struct Seen {
     /// change as merged (`SHOW_MERGED`). Empty when unknown.
     #[serde(default)]
     pub branch: String,
+    /// A `merge-next` label a reviewer added: the change goes to the front
+    /// of the line (`crate::front`).
+    #[serde(default)]
+    pub front: Option<Front>,
+    /// Who added a `merge-next` label without a reviewer role; ignored, and
+    /// told once ([`State::to_refuse`]).
+    #[serde(default)]
+    pub front_refused: Option<String>,
 }
 
 impl Default for Seen {
@@ -125,6 +136,8 @@ impl Default for Seen {
             verdict: Err(String::new()),
             co_authors: vec![],
             branch: String::new(),
+            front: None,
+            front_refused: None,
         }
     }
 }
@@ -171,6 +184,24 @@ impl Change {
         self.blocked.is_none()
             && self.seen.values().any(|s| s.verdict.is_ok())
             && self.seen.values().any(|s| s.checks_ok)
+    }
+
+    /// The earliest reviewer's `merge-next` mark on any forge.
+    #[must_use]
+    pub fn front(&self) -> Option<&Front> {
+        self.seen
+            .values()
+            .filter_map(|s| s.front.as_ref())
+            .min_by_key(|f| parse_time(&f.at).unwrap_or(i64::MAX))
+    }
+
+    /// Its place in the line: front changes first, earliest mark first,
+    /// then the oldest ready one.
+    fn place(&self) -> (i64, Option<i64>, String) {
+        let front = self
+            .front()
+            .map_or(i64::MAX, |f| parse_time(&f.at).unwrap_or(i64::MAX - 1));
+        (front, self.ready_since, self.head_sha.clone())
     }
 }
 
@@ -272,6 +303,10 @@ pub struct State {
     /// [`State::to_alert`]); emptied when merges start again.
     #[serde(default)]
     pub alerted: Vec<(String, String)>,
+    /// Pull requests and MRs told that a `merge-next` label from someone
+    /// without a reviewer role is ignored: (forge, reference, login).
+    #[serde(default)]
+    pub refused: Vec<(String, String, String)>,
 }
 
 /// What the coordinator would do next.
@@ -589,7 +624,7 @@ impl State {
             .queue
             .iter()
             .filter(|c| c.ready())
-            .min_by_key(|c| (c.ready_since, c.head_sha.clone()))
+            .min_by_key(|c| c.place())
             .cloned();
         match pick {
             Some(c) => Next::Dispatch(Box::new(self.lease_for(
@@ -707,6 +742,30 @@ impl State {
             .collect()
     }
 
+    /// Pull requests and MRs whose `merge-next` label came from someone
+    /// without a reviewer role and that haven't been told yet, as (forge,
+    /// reference, login). Told once per person who added it.
+    #[must_use]
+    pub fn to_refuse(&self) -> Vec<(String, String, String)> {
+        self.queue
+            .iter()
+            .flat_map(|c| c.seen.values())
+            .filter_map(|s| {
+                let who = s.front_refused.clone()?;
+                Some((s.forge.clone(), s.reference.clone(), who))
+            })
+            .filter(|item| !self.refused.contains(item))
+            .collect()
+    }
+
+    /// Records that a refused label was said on this pull request or MR.
+    pub fn refused(&mut self, forge: &str, reference: &str, login: &str) {
+        let item = (forge.to_string(), reference.to_string(), login.to_string());
+        if !self.refused.contains(&item) {
+            self.refused.push(item);
+        }
+    }
+
     /// Records that a stop was said on this pull request or MR.
     pub fn alerted(&mut self, forge: &str, reference: &str) {
         let item = (forge.to_string(), reference.to_string());
@@ -818,6 +877,13 @@ pub fn landing_message(c: &Change, gate_run: &str) -> String {
     }
     if let Some(v) = seen.iter().find_map(|s| s.verdict.as_ref().ok()) {
         t.push(format!("Gate: {}", one_line(v)));
+    }
+    if let Some(f) = c.front() {
+        t.push(format!(
+            "Gate-priority: front, {}, {}",
+            one_line(&f.login),
+            one_line(&f.at)
+        ));
     }
     t.push(format!("Gate-run: {}", one_line(gate_run)));
     let mut co: Vec<String> = vec![];
@@ -950,6 +1016,8 @@ mod tests {
             } else {
                 String::new()
             },
+            front: None,
+            front_refused: None,
         }
     }
 
@@ -1106,6 +1174,143 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_reviewers_front_mark_lands_ahead_of_five_waiting_changes() {
+        let mut s = State::default();
+        let waiting: Vec<Seen> = (1..=5)
+            .map(|i| Seen {
+                reference: format!("#{i}"),
+                ..seen("github", &format!("h{i}"), true, true)
+            })
+            .collect();
+        s.observe(snap("github", "m0", waiting), T0);
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        let mut later = s.clone();
+        // Jim's labelled change became ready last.
+        let jims = Seen {
+            reference: "#9".into(),
+            front: Some(Front {
+                login: "jimhillr".into(),
+                at: "2026-12-06T11:00:00Z".into(),
+            }),
+            ..seen("github", "h9", true, true)
+        };
+        let mut all: Vec<Seen> = (1..=5)
+            .map(|i| Seen {
+                reference: format!("#{i}"),
+                ..seen("github", &format!("h{i}"), true, true)
+            })
+            .collect();
+        all.push(jims.clone());
+        later.observe(snap("github", "m0", all.clone()), T0 + 60_000);
+        let Next::Dispatch(l) = later.next(T0 + 60_001) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h9");
+        assert!(
+            l.message
+                .contains("Gate-priority: front, jimhillr, 2026-12-06T11:00:00Z\nGate-run:"),
+            "{}",
+            l.message
+        );
+        // Without the mark it waits its turn, and an earlier mark wins.
+        let mut plain = s.clone();
+        all.pop();
+        all.push(Seen {
+            front: None,
+            ..jims.clone()
+        });
+        plain.observe(snap("github", "m0", all.clone()), T0 + 60_000);
+        let Next::Dispatch(l) = plain.next(T0 + 60_001) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h1");
+        assert!(!l.message.contains("Gate-priority"));
+        all[3].front = Some(Front {
+            login: "jimhillr".into(),
+            at: "2026-12-06T10:00:00Z".into(),
+        });
+        all[5].front = jims.front.clone();
+        later.observe(snap("github", "m0", all), T0 + 120_000);
+        let Next::Dispatch(l) = later.next(T0 + 120_001) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h4");
+    }
+
+    #[test]
+    fn a_front_mark_never_skips_approval_or_a_landing_out() {
+        let mut s = State::default();
+        let mark = Some(Front {
+            login: "jimhillr".into(),
+            at: "2026-12-06T11:00:00Z".into(),
+        });
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    Seen {
+                        reference: "#9".into(),
+                        front: mark.clone(),
+                        ..seen("github", "h9", false, true)
+                    },
+                ],
+            ),
+            T0,
+        );
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        let Next::Dispatch(l) = s.next(T0 + 1) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h1", "the gate's rules still decide");
+        s.take(*l).expect("taken");
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    Seen {
+                        reference: "#9".into(),
+                        front: mark,
+                        ..seen("github", "h9", true, true)
+                    },
+                ],
+            ),
+            T0 + 2,
+        );
+        assert!(
+            matches!(s.next(T0 + 3), Next::Wait(_)),
+            "a landing that started keeps its lease"
+        );
+    }
+
+    #[test]
+    fn a_refused_label_is_told_once_per_person() {
+        let mut s = State::default();
+        let agents = Seen {
+            front_refused: Some("jimhillr-agt-app[bot]".into()),
+            ..seen("github", "h1", true, true)
+        };
+        s.observe(snap("github", "m0", vec![agents.clone()]), T0);
+        let told = s.to_refuse();
+        assert_eq!(
+            told,
+            [(
+                "github".to_string(),
+                "#12".to_string(),
+                "jimhillr-agt-app[bot]".to_string()
+            )]
+        );
+        s.refused(&told[0].0, &told[0].1, &told[0].2);
+        s.observe(snap("github", "m0", vec![agents]), T0 + 1);
+        assert!(s.to_refuse().is_empty());
+        // The refused mark doesn't move the change: it has no front.
+        assert!(s.queue[0].front().is_none());
     }
 
     #[test]
