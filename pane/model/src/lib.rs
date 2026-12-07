@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+pub mod backlog;
 pub mod health;
 pub mod signals;
 
@@ -57,6 +58,10 @@ pub struct Snapshot {
     /// them (the Requirements light is then grey).
     #[serde(default)]
     pub requirements: Option<requirements::Requirements>,
+    /// Open issue files per project, product work first, counted when the
+    /// snapshot was built.
+    #[serde(default)]
+    pub backlog: backlog::Backlog,
 }
 
 impl Snapshot {
@@ -77,6 +82,7 @@ impl Snapshot {
             thresholds: health::Thresholds::default(),
             audit: None,
             requirements: None,
+            backlog: backlog::Backlog::default(),
         }
     }
 
