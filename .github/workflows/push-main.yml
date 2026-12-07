@@ -1,7 +1,10 @@
 ---
-# On every push to main: `mise run ci` then `mise run deploy` in each project
-# the push touched. Most projects' deploy task does nothing; the cloudflare
-# projects build their web app and publish it to Cloudflare Pages. See
+# On every push to main: deploy each project the push touched. A push that
+# is one gate landing is deploy-only (Jim, 2026-12-06): only the projects
+# that deploy run, and each skips `mise run ci` when its PR's checks passed
+# on the same inputs (the `decide` job, `chores main-deploy`). Any other
+# push, and a hand-run deploy, runs `mise run ci` then `mise run deploy` in
+# every project it touched. Nightly CI still checks every project. See
 # mise-projects.yml and standards/docs/mise.md.
 name: Push Main CI/CD
 
@@ -107,9 +110,68 @@ jobs:
             echo "::warning::BREAK-GLASS deploy of $REF (PR #$PR) by $ACTOR, not on main. Record it in the incident and land the PR through the gate."
           fi
 
+  # A push to main: is it one gate landing whose PR's checks already cover
+  # the projects it deploys? Prints the plan in the job summary. If this job
+  # fails, ci-cd falls back to the full ci.
+  decide:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      verified: ${{ steps.plan.outputs.verified }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            evals
+            cost
+            chores
+            threat
+          shared-key: audit
+          save-if: false
+
+      - name: Plan the deploy
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/chores/target
+        run: |
+          args=(--before "$BEFORE" --repo "$GH_REPO" --json "$RUNNER_TEMP/plan.json")
+          pr=$(git log -1 --format='%(trailers:key=Merge-request,valueonly)' HEAD \
+            | sed -n "s|^https://github.com/$GH_REPO/pull/\([0-9][0-9]*\)\$|\1|p" | head -n1)
+          if [ -n "$pr" ]; then
+            gh api "repos/$GH_REPO/pulls/$pr" >"$RUNNER_TEMP/pr.json"
+            head=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")
+            # The head may be gone with its branch; then the plan is full ci.
+            git fetch --quiet --no-tags origin "$head" 2>/dev/null || true
+            args+=(--pr "$RUNNER_TEMP/pr.json")
+            for page in 1 2 3; do
+              gh api "repos/$GH_REPO/commits/$head/check-runs?per_page=100&page=$page" \
+                >"$RUNNER_TEMP/checks-$page.json"
+              args+=(--checks "$RUNNER_TEMP/checks-$page.json")
+            done
+          fi
+          cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
+            main-deploy "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "mode=$(jq -r .mode "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+          echo "verified=$(jq -c .verified "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+
   ci-cd:
-    needs: guard
-    # Runs after the guard passed, or with no guard (a push to main).
+    needs: [guard, decide]
+    # Runs after the guard passed, or with no guard (a push to main). A
+    # failed decide job means the full ci, never a skipped deploy.
     if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') }}
     uses: ./.github/workflows/mise-projects.yml
     with:
@@ -120,6 +182,11 @@ jobs:
       # billed minutes a week). Nightly CI still checks every project.
       changed_only: true
       deploy: true
+      # Deploy-only: just the projects that deploy, with no audit (the
+      # PR's `ci / plan` passed) and no ci where the PR's checks cover it.
+      deploy_only: ${{ needs.decide.outputs.mode == 'deploy-only' }}
+      audit: ${{ needs.decide.outputs.mode != 'deploy-only' }}
+      verified: ${{ needs.decide.outputs.mode == 'deploy-only' && needs.decide.outputs.verified || '[]' }}
       project: ${{ inputs.project || '' }}
       ref: ${{ inputs.ref || '' }}
     secrets:

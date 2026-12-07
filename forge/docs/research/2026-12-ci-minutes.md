@@ -100,7 +100,7 @@ already plan the tool store; the issue here lists the call sites to switch.
 | Cut | Saves a week (billed) | Issue |
 | --- | ---: | --- |
 | Run the macOS and Android game builds on the nightly schedule only, not on PRs | about 3,000 | `ci-minutes-downloads-off-prs` |
-| On main, deploy what the PR checked instead of a second full `ci` (needs Jim) | up to 5,000 | `ci-minutes-main-deploy-only` |
+| On main, deploy what the PR checked instead of a second full `ci` (Jim chose it 2026-12-06) | up to 5,000 | done: `chores main-deploy` ([mise.md](../../standards/docs/mise.md#deploys)) |
 | One PR checks job, prebuilt binaries, instead of six one-minute jobs | about 1,900 | `ci-minutes-pr-checks-one-job` |
 | Label, summary and cleanup jobs to a webhook Worker | about 1,900 | `ci-minutes-event-jobs-to-worker` |
 | CodeQL only when JavaScript, TypeScript or workflows change, plus weekly | about 1,300 | `ci-minutes-codeql-paths` |

@@ -44,7 +44,7 @@ artifact ([evals.md](evals.md#in-ci)).
 | Workflow | Projects | Runs |
 | --- | --- | --- |
 | `pull-request-ci.yml` | changed since the PR base | `ci` |
-| `push-main.yml` | changed by the push | `ci`, then `deploy` |
+| `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
 | `nightly-ci.yml` | all | `ci` |
 | `nightly-cd.yml` | those with `DEPLOY_URL` | `ci`, then `deploy` |
 
@@ -85,13 +85,39 @@ Pages projects" in [naming.md](naming.md)). If Cloudflare still gives
 a project a suffixed subdomain, because another account has the name, take
 `DEPLOY_URL` from the "Deployment complete" line in the deploy job's log.
 
-A deploy runs only after `mise run ci` passed in the same job, and only for
+A deploy runs only after `mise run ci` passed, and only for
 the latest version of main: `standards/scripts/deploy-check.sh` skips it
 (and says so in the job summary) when a newer commit on main changes the
 project, because that commit's own run deploys it. "Changes" is decided by
 `affected.sh`, so path dependencies and `# affected-by:` count. The nightly
 run deploys every project this way, so each site is rebuilt and republished
 from main at least once a day.
+
+`mise run ci` passes either in the same job or on the landed PR's head
+with the same inputs (Jim, 2026-12-06, decision card in the CI minutes
+thread). The gate lands only PRs whose checks are green, so a push to main
+that is one gate landing is *deploy-only*: the `decide` job in
+`push-main.yml` runs `chores main-deploy`, and then only the projects with
+`DEPLOY_URL` run, with no audit, and each skips `ci` (and its ci-stage
+evals) when
+
+- the push is one commit on the previous tip whose `Merge-request:` trailer
+  names one GitHub PR of this repository;
+- that PR's head passed `ci / plan` and `ci / ci (<project>)` in Pull
+  Request CI; and
+- `affected.sh --deploy --files`, in full mode over `git diff <head>
+  <landed>`, doesn't list the project, so nothing it depends on changed on
+  main since the PR head (most PRs land behind main, so the whole trees
+  rarely match).
+
+Everything else keeps the old path: a batch landing, a direct push, a hand
+run, a project the PR didn't check or main changed since, and a site built
+from the whole repo (always listed by `--deploy`) run `ci` before they
+deploy. If the `decide` job fails, the push runs the full `ci`. The `cd`
+evals still run after each deploy, and Nightly CI still checks every
+project. Pull Request CI checks the PR's merge with the base at the time,
+so a change made on main and reverted before the landing is the one case
+the head comparison can miss; the nightly run catches it.
 
 A site built from the whole repo, such as pane (its snapshot reads every
 project), has a `# deploy-on-every-push` line in its `mise.toml`. Push runs
@@ -154,3 +180,4 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
 | 2026-11-26 | Publish game builds for playtesting: the web build to Cloudflare Pages, and macOS and Android builds to a nightly GitHub prerelease per game (`RELEASE_TAG`). |
 | 2026-11-26 | Record each deploying project's production URL as `DEPLOY_URL` in its `mise.toml`, deploy in a `production` GitHub environment, and roll back by redeploying one project at a ref ([decision 0001](decisions/0001-deploy-feedback-loop.md)). |
 | 2026-11-26 | Pull request CI checks only the projects a change touches; shared scripts and root config no longer run every project (`affected.sh --changed-only`). |
+| 2026-12-06 | After one gate landing, main deploys what the PR checked instead of re-running `ci` (`chores main-deploy`); batch landings and the nightly run keep the full `ci`. |
