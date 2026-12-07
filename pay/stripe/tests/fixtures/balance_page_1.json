@@ -1,0 +1,49 @@
+{
+  "object": "list",
+  "url": "/v1/balance_transactions",
+  "has_more": true,
+  "data": [
+    {
+      "id": "txn_3",
+      "object": "balance_transaction",
+      "amount": -1000,
+      "currency": "usd",
+      "fee": 1500,
+      "net": -2500,
+      "created": 1765300000,
+      "type": "adjustment",
+      "reporting_category": "dispute",
+      "source": { "id": "du_1", "object": "dispute", "charge": "ch_1", "metadata": {} }
+    },
+    {
+      "id": "txn_2",
+      "object": "balance_transaction",
+      "amount": -500,
+      "currency": "usd",
+      "fee": 0,
+      "net": -500,
+      "created": 1765200000,
+      "type": "refund",
+      "reporting_category": "refund",
+      "source": { "id": "re_1", "object": "refund", "charge": "ch_2", "metadata": {} }
+    },
+    {
+      "id": "txn_1",
+      "object": "balance_transaction",
+      "amount": 1000,
+      "currency": "usd",
+      "fee": 59,
+      "net": 941,
+      "created": 1765100000,
+      "type": "charge",
+      "reporting_category": "charge",
+      "source": {
+        "id": "ch_1",
+        "object": "charge",
+        "invoice": null,
+        "payment_intent": "pi_1",
+        "metadata": { "app": "bear-down", "placement": "footer" }
+      }
+    }
+  ]
+}

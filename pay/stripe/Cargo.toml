@@ -1,0 +1,19 @@
+[package]
+name = "pay_stripe"
+description = "The Stripe seat: create a hosted Checkout Session with attribution, and read settled balance transactions. No SDK, no JavaScript."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pay_core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+form_urlencoded.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
