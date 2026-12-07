@@ -153,6 +153,43 @@ Judged without counting who we already use, as Jim asked:
   sale in its history. Gandi, Squarespace (Google Domains) and Hover have
   changed hands, and Gandi's prices rose sharply after.
 
+### Choice of TLDs for new names
+
+Jim (2026-12-07): "Different registrars support different domain
+suffixes. I would also want the greatest selection for new domains."
+
+No registrar sells every TLD. Approximate counts from third-party
+trackers (they disagree, and counts change): Dynadot 620 to 800, Porkbun
+550 to 700, Namecheap about 550, Cloudflare over 400 by its own docs
+(no internationalized names, and several country codes such as `.it`,
+`.au` and `.dk` still requested by users). Gandi and INWX are strongest on
+European country codes, and both offer local-presence services for some.
+DNSimple's count wasn't found.
+
+What matters more than the count:
+
+- **Country codes have their own rules.** `.us` needs a US connection and
+  forbids WHOIS privacy; `.ca`, `.eu` and `.au` need local presence; some
+  registrars offer a trustee to meet them, others just don't sell them.
+- **Renewal price per TLD varies far more than per registrar.** `.io` and
+  `.ai` renew for many times a `.com`, and premium names carry a registry
+  price that renews high every year. Check the renewal price of the exact
+  name before buying it.
+- **The API and provider must cover the TLD**, not just the website.
+  Cloudflare's Registrar API beta covers only some of its TLDs.
+- **A second registrar is fine** because DNS is separate: each name's
+  nameservers point at Cloudflare whichever registrar holds it. The cost
+  is one more account, secret and provider per registrar, so the rule is:
+  Porkbun by default, and a name it doesn't sell goes to the cheapest
+  registrar that does, added as a stack only if it has a provider.
+
+This favours Porkbun over Cloudflare Registrar further, and doesn't
+change the pick.
+
+Sources: [Cloudflare TLD support](https://developers.cloudflare.com/registrar/top-level-domains/),
+[registrar TLD counts](https://instantdomainsearch.com/learn/guides/best-domain-registrars-2026),
+[Porkbun count](https://stackscored.pages.dev/pricing/domain-registrars/porkbun/).
+
 ### If price mattered less
 
 Jim (2026-12-07): "What if total price optimization wasn't the most
