@@ -31,17 +31,18 @@ approve credentials (decisions
 
 ## Steps
 
-Make each key at **Developers > API keys > Create restricted key** >
-"Providing this key to your own website or app" (not a third party). Give
+Make each key on the API keys page (live: <https://dashboard.stripe.com/apikeys>,
+test: <https://dashboard.stripe.com/test/apikeys>) > **Create restricted
+key** > "Providing this key to your own website or app" (not a third party). Give
 it the name shown, set **every** permission to None except the ones
 listed, then create it. Copy the value straight into its GitHub secret
-(jimhillr/monorepo > Settings > Environments > `infra-credentials` > Add
-environment secret) and close the dialog. Don't save it anywhere else.
+(<https://github.com/jimhillr/monorepo/settings/environments> >
+`infra-credentials` > Add environment secret) and close the dialog. Don't save it anywhere else.
 
-1. Switch the dashboard to **Test mode** (the toggle top right) and make:
+1. On the **test** API keys page, make:
    - Name `jimhillr-portal-test`, permission **Checkout Sessions: Write**.
      Secret: `STRIPE_PORTAL_TEST_KEY`.
-2. Switch to **live mode** and make:
+2. On the **live** API keys page, make:
    - Name `jimhillr-portal`, permission **Checkout Sessions: Write**.
      Secret: `STRIPE_PORTAL_KEY`.
    - Name `jimhillr-ledger-read`, permissions **Charges: Read**,
@@ -50,7 +51,8 @@ environment secret) and close the dialog. Don't save it anywhere else.
      app is read through its invoice). Secret: `STRIPE_LEDGER_READ_KEY`.
    - Name `jimhillr-infra-read`, permissions **Products: Read** and
      **Prices: Read**. Secret: `STRIPE_INFRA_READ_KEY`, but as a
-     **repository** secret (Settings > Secrets and variables > Actions),
+     **repository** secret
+     (<https://github.com/jimhillr/monorepo/settings/secrets/actions>),
      since every PR plan reads with it.
    - Name `jimhillr-infra-apply`, permissions **Products: Write** and
      **Prices: Write**. Secret: `STRIPE_INFRA_APPLY_KEY`, in the `infra`
@@ -83,7 +85,7 @@ key, without printing either value. Then an agent deletes
 
 ## Undo or rotate
 
-Developers > API keys > the key > **Roll key**: pick "now" (or a short
+<https://dashboard.stripe.com/apikeys> > the key > **Roll key**: pick "now" (or a short
 overlap for the live portal key), and paste the new value over the same
 GitHub secret; the next portal deploy picks it up. To retire a key, delete
 it in Stripe and its secret in GitHub. Roll a key at once if it might
