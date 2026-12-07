@@ -15,6 +15,7 @@ mod gate;
 mod isolation;
 mod issues;
 mod land;
+mod main_deploy;
 mod memory;
 mod mr_budget;
 mod new_issue;
@@ -171,6 +172,10 @@ enum Command {
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
+    /// After a push to main: deploy-only when it is one gate landing, and
+    /// which deploying projects skip ci because their PR's checks passed on
+    /// the same inputs. Prints the record for the job summary.
+    MainDeploy(main_deploy::Args),
     Land {
         /// The lease from the coordinator, as a JSON file.
         #[arg(long)]
@@ -854,6 +859,7 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::Land { lease, dry_run } => {
             let text = std::fs::read_to_string(&lease)
                 .with_context(|| format!("reading {}", lease.display()))?;

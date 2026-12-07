@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::dependabot;
+use crate::generated;
 use crate::policy::{Cell, Policy, describe, parse_time};
 use crate::{Result, no};
 
@@ -156,6 +157,8 @@ fn has_blocking_attention_tag(pr: &Value) -> bool {
 /// - Case 2: Dependabot PR (`dependabot[bot]`) across `product`/`shared`/`dev`
 ///   whose bumps (the title, or a group's table and `Updates` lines) are all
 ///   safe patch/minor bumps of no pinned dep ([`dependabot::check_bumps`]).
+/// - Case 3: generated change (forge decision 0010) from a generator App
+///   declared in `[generators]`, passing [`generated::check`].
 #[must_use]
 pub fn auto_review_eligible(
     policy: &Policy,
@@ -179,6 +182,29 @@ pub fn auto_review_eligible(
     if policy.is_auto_reviewer("github", author) {
         return false;
     }
+    if let Some((name, generator)) = generated::generator_for(policy, author) {
+        let input = generated::GeneratedPr {
+            author,
+            head_ref: at(pr, &["head", "ref"])
+                .and_then(Value::as_str)
+                .unwrap_or(""),
+            same_repo: same_repo(pr),
+            body: s(pr, "body").unwrap_or_default(),
+            additions: pr
+                .get("additions")
+                .and_then(Value::as_u64)
+                .unwrap_or(u64::MAX),
+            deletions: pr
+                .get("deletions")
+                .and_then(Value::as_u64)
+                .unwrap_or(u64::MAX),
+        };
+        return generated::check(policy, name, generator, &input, file_paths)
+            // The gate sees no commits here yet, so this fails closed until
+            // the merger passes them (forge decision 0010 phase 3).
+            .and_then(|()| generated::check_signatures(name, &[]))
+            .is_ok();
+    }
     if AGENT_AUTHORS.contains(&author) {
         return touched
             .iter()
@@ -201,6 +227,15 @@ pub fn auto_review_eligible(
         return dependabot::check_bumps(title, body, file_paths).is_ok();
     }
     false
+}
+
+/// Whether the head branch lives in the base repository (not a fork).
+/// Fails closed when either name is missing.
+#[must_use]
+pub fn same_repo(pr: &Value) -> bool {
+    let head = at(pr, &["head", "repo", "full_name"]).and_then(Value::as_str);
+    let base = at(pr, &["base", "repo", "full_name"]).and_then(Value::as_str);
+    matches!((head, base), (Some(h), Some(b)) if h == b)
 }
 
 /// Convenience wrapper for callers (such as `forge/merger`) that have raw PR
@@ -560,6 +595,60 @@ mod tests {
                 "{res}"
             );
         }
+    }
+
+    #[test]
+    fn auto_reviewer_never_counts_generated_changes_before_signatures() {
+        const PANE: &str = "jimhillr-pane-app[bot]";
+        let mut policy = real();
+        let generated_pr = |head_repo: &str, path_note: &str| {
+            vec![json!({
+                "number": 42, "state": "open", "draft": false,
+                "title": "pane: claim cookbook", "labels": [],
+                "body": format!("{path_note}\n\nGenerated-by: pane-claims"),
+                "base": {"ref": "main", "repo": {"full_name": "jimhillr/monorepo",
+                         "owner": {"login": "jimhillr", "type": "User"}}},
+                "head": {"sha": SHA, "ref": "generated/pane-claims/1",
+                         "repo": {"full_name": head_repo}},
+                "user": {"login": PANE}, "changed_files": 1,
+                "additions": 2, "deletions": 0,
+            })]
+        };
+        let data = files(&["pane/data/claims/cookbook.toml"]);
+        let pulls = generated_pr("jimhillr/monorepo", "claim");
+        // Undeclared: the bot is nobody, so its approval doesn't count.
+        assert!(decide(&policy, SHA, &pulls, &[ok(AUTO_REV)], &data, &[]).is_err());
+        policy.generators.insert(
+            "pane-claims".into(),
+            generated::Generator {
+                github: PANE.into(),
+                paths: vec!["pane/data/claims/*.toml".into()],
+                max_files: 5,
+                max_lines: 50,
+            },
+        );
+        // Declared and inside its paths: still a person until signatures
+        // are verified (forge decision 0010 phase 3).
+        let (name, generator) = generated::generator_for(&policy, PANE).expect("declared");
+        let input = generated::GeneratedPr {
+            author: PANE,
+            head_ref: "generated/pane-claims/1",
+            same_repo: true,
+            body: "Generated-by: pane-claims",
+            additions: 2,
+            deletions: 0,
+        };
+        let paths = vec!["pane/data/claims/cookbook.toml".to_string()];
+        assert_eq!(
+            generated::check(&policy, name, generator, &input, &paths),
+            Ok(())
+        );
+        assert!(decide(&policy, SHA, &pulls, &[ok(AUTO_REV)], &data, &[]).is_err());
+        // Outside its paths, or from a fork: a person must approve.
+        let code = files(&["pane/src/lib.rs"]);
+        assert!(decide(&policy, SHA, &pulls, &[ok(AUTO_REV)], &code, &[]).is_err());
+        let fork = generated_pr("someone/monorepo", "claim");
+        assert!(decide(&policy, SHA, &fork, &[ok(AUTO_REV)], &data, &[]).is_err());
     }
 
     #[test]

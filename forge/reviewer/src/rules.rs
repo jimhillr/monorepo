@@ -11,9 +11,10 @@ use serde_json::Value;
 
 use crate::checks::{CI_RESULT_CHECK, PR_SUMMARY_CHECK, checks_green};
 use ci_gate::dependabot::check_bumps;
+use ci_gate::generated::{GeneratedPr, check, check_commits, check_signatures, generator_for};
 
 /// Rules version written into every approval review body.
-pub const RULES_VERSION: &str = "v4-decision-0008";
+pub const RULES_VERSION: &str = "v5-decision-0010";
 
 /// Size caps for Agent PRs, matching `standards/scripts/auto-review.sh`.
 pub const MAX_AGENT_FILES: usize = 100;
@@ -53,6 +54,9 @@ pub struct PullRequestInput {
     pub draft: bool,
     pub base_ref: String,
     pub head_sha: String,
+    pub head_ref: String,
+    /// The head branch is in this repository, not a fork.
+    pub same_repo: bool,
     pub author: String,
     pub title: String,
     pub body: String,
@@ -97,6 +101,12 @@ impl PullRequestInput {
             draft: v.get("draft").and_then(Value::as_bool).unwrap_or(true),
             base_ref: req_str("/base/ref", "base.ref")?,
             head_sha: req_str("/head/sha", "head.sha")?,
+            head_ref: v
+                .pointer("/head/ref")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+            same_repo: ci_gate::github::same_repo(v),
             author: req_str("/user/login", "user.login")?,
             title: opt_str("title"),
             body: opt_str("body"),
@@ -119,6 +129,9 @@ pub struct ReviewContext<'a> {
     pub check_runs: &'a Value,
     pub combined_status: &'a Value,
     pub reviews: &'a [Value],
+    /// The PR's commits (`pulls/{n}/commits`). Fetched only for a generated
+    /// change; empty otherwise.
+    pub commits: &'a [Value],
 }
 
 /// Result of evaluating a pull request against the auto-review policy.
@@ -134,24 +147,33 @@ pub enum Decision {
 enum AuthorKind {
     Agent,
     Dependabot,
+    Generated,
 }
 
-fn classify_author(login: &str) -> Option<AuthorKind> {
+fn classify_author(policy: &Policy, login: &str) -> Option<AuthorKind> {
     match login.to_ascii_lowercase().as_str() {
         "jimhillr-agt" | "jimhillr-agt-app[bot]" => Some(AuthorKind::Agent),
         "dependabot[bot]" => Some(AuthorKind::Dependabot),
-        _ => None,
+        _ => generator_for(policy, login).map(|_| AuthorKind::Generated),
     }
+}
+
+/// Whether `login` is a generator declared in `standards/reviewers.toml`, so
+/// the glue knows to fetch the PR's commits (forge decision 0010).
+#[must_use]
+pub fn is_generator(policy: &Policy, login: &str) -> bool {
+    generator_for(policy, login).is_some()
 }
 
 /// Evaluates a pull request against Jim's 2026-12-02 approved scope (forge
 /// decision 0008) using `standards/reviewers.toml` parsed via [`Policy`].
+#[must_use]
 pub fn evaluate(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
     if let Err(reason) = check_common_pr_state(ctx.pr, ctx.files, ctx.reviews) {
         return Decision::Skip(reason);
     }
 
-    let Some(kind) = classify_author(&ctx.pr.author) else {
+    let Some(kind) = classify_author(policy, &ctx.pr.author) else {
         return Decision::Skip(format!(
             "author '{}' is not eligible for auto-review",
             ctx.pr.author
@@ -165,6 +187,7 @@ pub fn evaluate(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
     match kind {
         AuthorKind::Agent => evaluate_agent(policy, ctx),
         AuthorKind::Dependabot => evaluate_dependabot(policy, ctx),
+        AuthorKind::Generated => evaluate_generated(policy, ctx),
     }
 }
 
@@ -372,6 +395,52 @@ fn evaluate_dependabot(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
     );
     Decision::Approve {
         rule: "dependabot-patch-minor",
+        body,
+    }
+}
+
+/// A generated change (forge decision 0010): the shared
+/// [`ci_gate::generated::check`] the gate also runs, every commit by the
+/// generator itself and signed with a broker-issued certificate (refused
+/// until the verifier lands), then green CI. No `## Attention` or `PR summary`: the
+/// generator writes a fixed description and the diff is data only.
+fn evaluate_generated(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
+    let pr = ctx.pr;
+    let Some((name, generator)) = generator_for(policy, &pr.author) else {
+        return Decision::Skip(format!("'{}' is not a declared generator", pr.author));
+    };
+    let input = GeneratedPr {
+        author: &pr.author,
+        head_ref: &pr.head_ref,
+        same_repo: pr.same_repo,
+        body: &pr.body,
+        additions: pr.additions,
+        deletions: pr.deletions,
+    };
+    if let Err(e) = check(policy, name, generator, &input, ctx.files) {
+        return Decision::Skip(e.0);
+    }
+    if let Err(e) = check_commits(generator, ctx.commits) {
+        return Decision::Skip(e.0);
+    }
+    if let Err(e) = check_signatures(name, ctx.commits) {
+        return Decision::Skip(e.0);
+    }
+    if let Err(reason) = checks_green(ctx.check_runs, ctx.combined_status, &[CI_RESULT_CHECK]) {
+        return Decision::Skip(reason);
+    }
+    let short = &pr.head_sha[..pr.head_sha.len().min(7)];
+    let body = format!(
+        "Approved by `jimhillr-reviewer-app` (rule: `generated-data`, {RULES_VERSION}): \
+         all checks green on `{short}`, generated by `{name}` ({}), {} data file(s) inside \
+         its declared paths (+{}/-{}). Post-merge review on pane's Acknowledge page.",
+        generator.github,
+        ctx.files.len(),
+        pr.additions,
+        pr.deletions
+    );
+    Decision::Approve {
+        rule: "generated-data",
         body,
     }
 }
