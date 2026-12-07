@@ -25,7 +25,9 @@ the owner's issues rather than copying them.
   wherever we control it, a software bill of materials and a
   cryptography inventory from `chores`, and a ratchet on classical
   public-key uses ([decision 0002](decisions/0002-post-quantum-cryptography.md),
-  [plan](plans/2026-12-sbom-and-crypto-inventory.md)). Owner: risk.
+  [plan](plans/2026-12-sbom-and-crypto-inventory.md)). The Rust
+  dependency floors and their check are in
+  [rust-post-quantum.md](rust-post-quantum.md). Owner: risk.
 
 ### Next
 
