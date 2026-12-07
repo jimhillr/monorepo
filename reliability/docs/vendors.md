@@ -28,7 +28,7 @@ How to read it:
 | 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock: `designed` (decided 2026-11-28, not yet on) | A second object store: `named` | An S3-compatible store on FluxCloud: `named` | All serve |
 | 14 | AI coding agents | standards | B | `AGENTS.md`, Agent Skills and `chores` | Claude Code: `on` | A second coding agent: `named` | Open-weight models: `named` | Accept any |
 | 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
-| 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, proposed) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
+| 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, accepted 2026-12-06; `on` once the portal takes its first payment) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
 
 ## Notes on each

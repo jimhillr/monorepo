@@ -1,6 +1,6 @@
 # cost 0001. Our own sponsorship portal on Stripe, in place of GitHub Sponsors
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim approved PR 1245 on 2026-12-06)
 - Date: 2026-12-06
 - Asked by: Jim (project thread, 2026-12-06: "I am not really happy with
   our sponsorship going through GitHub ... We likely need our own
@@ -32,7 +32,7 @@ phases had no concrete build plan, 0016 left the card processor open
 ("Polar when a card sale is needed"), and Bogan's payments were left to
 their own decision.
 
-## Decision (proposed)
+## Decision
 
 1. **One sponsorship portal of ours, in the shared plane**, at
    `sponsor.jimhillr.com` (working name; the name check runs before it

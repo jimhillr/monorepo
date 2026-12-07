@@ -849,6 +849,28 @@
     }
   },
   {
+    "name": "Stripe",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Approved 2026-12-06 (cost decision 0001) as the first payment seat for the shared-plane sponsorship portal: hosted Checkout only, so card data never touches us, and restricted keys that can not refund or pay out. 2.9% + 30 cents a US card, no monthly fee, no card on file. People sponsor an app they use: support for a service provided, which Stripe allows; never called a donation (Stripe takes those only for charities).",
+    "exemplars": [
+      "cost"
+    ],
+    "sources": [
+      "cost/docs/decisions/0001-sponsorship-portal-and-payments.md",
+      "cost/docs/plans/2026-12-sponsorship-portal.md"
+    ],
+    "claude": "Stripe MCP server and the official Terraform provider stripe/stripe; no SDK in our code (a thin Rust client in the pay project).",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "stripe-account-settings",
+      "note": "No fixed fee exists to watch: fees come only out of payments received and are booked from balance transactions by the money run. The settings check confirms no paid product or card on file."
+    }
+  },
+  {
     "name": "RapidAPI (Zillow data)",
     "ring": "Trial",
     "quadrant": "Platforms",

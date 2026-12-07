@@ -29,6 +29,10 @@ Rules the `cost` project owns: vendors, free tiers, the financial ledger and mon
     - Porkbun, the registrar for our domains (Jim, infra decision 0001,
       [infra/docs/decisions/0001-domain-registrar.md](../infra/docs/decisions/0001-domain-registrar.md)):
       domain renewals only, no hosting, email or other add-ons.
+    - Stripe, the first payment seat of the sponsorship portal (Jim,
+      2026-12-06, [cost decision 0001](docs/decisions/0001-sponsorship-portal-and-payments.md)):
+      hosted Checkout and restricted keys only, no paid add-ons and no
+      card on file; fees come only out of money received.
   - **Prefer what Claude supports (Jim, 2026-11-26).** After cost, prefer
     technologies Claude knows well and vendors with a Claude Code plugin or
     MCP server, enabled read-only for context. The tech radar notes which

@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "Sponsorship portal / Phase 1: Stripe and the pay libraries"
 order: 20
