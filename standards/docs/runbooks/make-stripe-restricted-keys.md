@@ -45,8 +45,9 @@ environment secret) and close the dialog. Don't save it anywhere else.
    - Name `jimhillr-portal`, permission **Checkout Sessions: Write**.
      Secret: `STRIPE_PORTAL_KEY`.
    - Name `jimhillr-ledger-read`, permissions **Charges: Read**,
-     **Balance: Read** (covers balance transactions, which carry the fees)
-     and **Disputes: Read**. Secret: `STRIPE_LEDGER_READ_KEY`.
+     **Balance: Read** (covers balance transactions, which carry the fees),
+     **Disputes: Read** and **Invoices: Read** (a monthly sponsorship's
+     app is read through its invoice). Secret: `STRIPE_LEDGER_READ_KEY`.
    - Name `jimhillr-infra-read`, permissions **Products: Read** and
      **Prices: Read**. Secret: `STRIPE_INFRA_READ_KEY`, but as a
      **repository** secret (Settings > Secrets and variables > Actions),
@@ -65,7 +66,7 @@ after your second approval (decision 0010):
 | --- | --- | --- | --- |
 | `STRIPE_PORTAL_TEST_KEY` | test | create Checkout Sessions | the portal's test deploy, so phase 2 is tried end to end with test cards and no money |
 | `STRIPE_PORTAL_KEY` | live | create Checkout Sessions | the portal Worker: its deploy copies the key into the Worker secret, never into git or OpenTofu state |
-| `STRIPE_LEDGER_READ_KEY` | live | read charges, balance transactions and disputes | the daily money run |
+| `STRIPE_LEDGER_READ_KEY` | live | read charges, balance transactions, disputes and invoices | the daily money run |
 | `STRIPE_INFRA_READ_KEY` (repository secret) | live | read products and prices | the `stripe` stack's PR plans in `infra` |
 | `STRIPE_INFRA_APPLY_KEY` (`infra` environment) | live | write products and prices | the `stripe` stack's applies from `main`: one product per app and its preset sponsorship amounts, so Stripe config changes only by PR (zero trust, risk decision 0003) |
 

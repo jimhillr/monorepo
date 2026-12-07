@@ -444,7 +444,7 @@ every = "90d"
 id = "rotate-stripe-keys"
 vendor = "Stripe"
 where = "dashboard.stripe.com > Developers > API keys > Restricted keys"
-expect = "Once made (standards/docs/runbooks/make-stripe-restricted-keys.md): exactly five restricted keys, jimhillr-portal-test (test mode) and jimhillr-portal (Checkout Sessions write only), jimhillr-ledger-read (Charges, Balance and Disputes read only), and jimhillr-infra-read and jimhillr-infra-apply (Products and Prices read, and write), each rolled within the last 365 days with the new value in its infra-credentials secret, and no standard secret key in use."
+expect = "Once made (standards/docs/runbooks/make-stripe-restricted-keys.md): exactly five restricted keys, jimhillr-portal-test (test mode) and jimhillr-portal (Checkout Sessions write only), jimhillr-ledger-read (Charges, Balance, Disputes and Invoices read only), and jimhillr-infra-read and jimhillr-infra-apply (Products and Prices read, and write), each rolled within the last 365 days with the new value in its infra-credentials secret, and no standard secret key in use."
 why = "The portal and the money run hold these keys; neither may refund or pay out, and a key nobody rolls stays valid forever."
 every = "365d"
 
