@@ -12,6 +12,9 @@ pub enum ReceiptKind {
     Refund,
     /// A card dispute, or its reversal when we win (fee included).
     Dispute,
+    /// Money moved from the vendor to our bank: a transfer between our own
+    /// accounts, never income. The bank statement checks it.
+    Payout,
     /// Anything else the vendor moved (an adjustment, a payout fee): booked
     /// by hand once someone has looked at it.
     Other,

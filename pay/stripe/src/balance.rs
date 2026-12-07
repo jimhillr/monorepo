@@ -83,6 +83,7 @@ fn kind(t: &Transaction) -> ReceiptKind {
         ("charge" | "payment", _) => ReceiptKind::Payment,
         ("refund" | "payment_refund", _) => ReceiptKind::Refund,
         (_, Some("dispute" | "dispute_reversal")) => ReceiptKind::Dispute,
+        ("payout", _) => ReceiptKind::Payout,
         _ => ReceiptKind::Other,
     }
 }
@@ -116,7 +117,7 @@ pub fn parse_balance_page(body: &str) -> Result<BalancePage, SeatError> {
                 ReceiptKind::Refund | ReceiptKind::Dispute => {
                     (s.charge.map(IdOrObject::id), None, None)
                 }
-                ReceiptKind::Other => (None, None, None),
+                ReceiptKind::Payout | ReceiptKind::Other => (None, None, None),
             },
             Some(Source::Id(id)) if kind == ReceiptKind::Payment => (Some(id), None, None),
             Some(Source::Id(_)) | None => (None, None, None),

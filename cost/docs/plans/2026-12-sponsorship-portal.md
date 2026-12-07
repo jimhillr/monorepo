@@ -209,13 +209,73 @@ over, so it is written once and reviewed once:
   `source = "sponsor:stripe:<payment id>"` and `received_by = "jim"`
   (until the project account in decision 0016 exists); the processor fee as
   an expense of the same project; a refund or dispute as negative revenue
-  plus its fee. Every entry's postings sum to zero (GAAP books).
+  plus its fee. Every entry's postings sum to zero (GAAP books); the
+  postings and the reconciliation are in
+  ["One path in"](#one-path-in-and-how-it-reconciles).
 - **Unattributed money** (someone picks "all apps" on `/`): split equally
   across the apps listed that month, in whole cents, the remainder cents
   going one each to the apps in name order. A stated rule, so the projects
   still sum to the total.
 - **Sponsor names stay private.** We never copy names or emails into the
   ledger or the portal; the processor keeps them for receipts.
+
+### One path in, and how it reconciles
+
+Jim, 2026-12-07: "I want as few paths as possible. If stripe goes
+directly to our bank account, how does that get reconciled in our ledger.
+A big reason for doing our own portal was to ensure traffic goes through
+our systems making keeping our ledger much easier."
+
+**One path.** Sponsor money has exactly one way in:
+
+```mermaid
+flowchart LR
+  A[App link ?from=] --> P[Portal /go]
+  P --> C[Stripe Checkout]
+  C --> B[(Stripe balance)]
+  B -->|automatic payout| K[(Bank: Jim's, then the project's)]
+  B -. daily read-only read .-> M[Money run]
+  M -->|PR| L[(Ledger files)]
+  K -. monthly statement line .-> L
+```
+
+- The Stripe account is used **only** by the portal: no Payment Links,
+  invoices, manual charges or dashboard sales (the `stripe-account-settings`
+  check says so). Every payment therefore starts at `/go` and carries its
+  attribution.
+- The ledger never books from the bank. It books from Stripe's **balance
+  transactions**, which list every movement (payment, fee, refund,
+  dispute, payout) with gross, fee and net in cents. The bank only ever
+  sees Stripe's payouts, one deposit per payout, never single sponsorships.
+- A balance transaction without the portal's attribution is not booked
+  silently: the money run lists it in its PR for Jim to name (it should
+  never happen; if it does, something outside the one path took money).
+
+**Booking** (double entry, every entry sums to zero; `asset:stripe` is
+money Stripe holds for us before it pays out):
+
+| Movement | From | To | Project |
+| --- | --- | --- | --- |
+| Payment of $10.00, fee $0.59 | `income:sponsorship` $10.00 | `asset:stripe` $9.41, `expense:stripe-fees` $0.59 | The app on the payment |
+| Refund or lost dispute | `asset:stripe` | `income:sponsorship` (negative), `expense:stripe-fees` for a dispute fee | The original payment's app (`payment_id`) |
+| Payout to the bank | `asset:stripe` | `asset:held-by-jim` (now) or `asset:bank` (once decision 0016's account exists) | `standards`: a transfer, neither income nor expense |
+
+**Reconciliation**, both automatic in the money run:
+
+1. **Stripe side, daily.** The ledger's `asset:stripe` balance must equal
+   Stripe's own balance (available plus pending), read with the read-only
+   key. A difference fails the run and names the movements since the last
+   match.
+2. **Bank side, monthly.** Each Stripe deposit on the bank statement must
+   equal one payout in the ledger, same amount, within a few days. Jim's
+   monthly statement entry already records the closing bank balance
+   ([money.md](../money.md)); a Stripe deposit with no matching payout, or
+   a payout with no deposit, is flagged. Because every deposit is a whole
+   payout, this is one line per payout, not one per sponsor.
+
+So the books follow the money through our systems: portal, then Stripe's
+balance, then one transfer to the bank. The bank statement is only a
+check, never a source.
 
 ### Seats, toggles and hard caps
 

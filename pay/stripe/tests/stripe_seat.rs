@@ -178,7 +178,8 @@ fn reads_settled_movements_with_attribution() -> Result<(), Box<dyn std::error::
         }),
         "a monthly charge reads its attribution through the invoice"
     );
-    assert_eq!(payout.kind, ReceiptKind::Other);
+    assert_eq!(payout.kind, ReceiptKind::Payout);
+    assert_eq!(payout.net, Money::usd(-900));
     assert_eq!(payout.payment_id, None);
 
     let requests = canned.sent.borrow();
