@@ -66,9 +66,21 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    `wrangler` deploy, secret or remote D1 command, a connector write
    action, a dashboard). The change goes in a pull request and is applied
    by automation from `main`: `infra` for settings, Push Main CI/CD for
-   code, Infra Mint for secrets. Reading to debug is fine. The only
-   exception is a [break-glass procedure](../../reliability/docs/plans/2026-12-break-glass-dr.md)
+   code. Reading to debug is fine. The only exception is a
+   [break-glass procedure](../../reliability/docs/plans/2026-12-break-glass-dr.md)
    that Jim starts. Same decision as rule 7.
+9. **Credentials are minted, short-lived and easy to rotate (Jim,
+   2026-12-07).** "Secrets and credentials are excluded from the IaC
+   rule, but we should state that we should minimize the number of human
+   processes to build root credentials and use IaC and broker designs to
+   mint new credentials as much as possible making credential lifetimes
+   as short as possible and rotation as simple as possible." People make
+   only the bootstrap root credentials no automation can, and that count
+   only goes down; every other credential is minted by Infra Mint or the
+   secrets broker, never pasted in by hand; lifetimes are per job or
+   session where the vendor allows, else the shortest it offers; and
+   rotating one is re-running its mint. Rule 3 of
+   [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 
 ## Checks
 

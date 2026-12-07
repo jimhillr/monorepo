@@ -383,7 +383,8 @@ source holds the full rule. Terms are in alphabetical order.
   settings, the Auth0 tenant, vendor account settings and secrets, each
   forge's settings and each forge's `main`. Agents change one only
   through IaC: a change landed by the gate and applied by automation
-  from `main` (`infra`, Push Main CI/CD, Infra Mint).
+  from `main` (`infra`, Push Main CI/CD). Secrets and credentials are
+  outside that rule: they are minted instead (rule 9).
 - **Not:** the repo's other branches, pull requests and issue files,
   which are how a change is proposed. Not a local `wrangler dev` either.
 - **Source:** Jim, 2026-12-07 ("No agent can ever write to a live system

@@ -52,8 +52,9 @@ depend on. That makes this a risk decision: it protects end users.
   change is committed to the repo, reviewed and landed by the gate, and
   then applied by automation that runs code from `main`. Today that is
   OpenTofu in [`infra`](../../../infra/README.md) for settings, Push Main
-  CI/CD for code, schema migrations and deploy-time configuration, and
-  the Infra Mint workflow for secrets (which must not be in state).
+  CI/CD for code, schema migrations and deploy-time configuration.
+  Secrets and credentials are not part of it (rule 3): they never go in
+  git or state, so they follow their own minting rule.
 - **Just-in-time access** is access granted for one task, to one
   identity, for a short time, that expires on its own. There is no
   standing access to a live system: nobody, person or machine, holds a
@@ -87,15 +88,39 @@ depend on. That makes this a risk decision: it protects end users.
      (Access temporary authentication, at most 24 hours). Vendor
      dashboards are used only for what no provider can express, with
      passkeys, and are the break-glass path for everything else.
-3. **The only exception is a break-glass procedure.** The procedures in
+3. **Secrets and credentials are outside the IaC rule, and are minted,
+   short-lived and easy to rotate (Jim, 2026-12-07).** "Secrets and
+   credentials are excluded from the IaC rule, but we should state that
+   we should minimize the number of human processes to build root
+   credentials and use IaC and broker designs to mint new credentials as
+   much as possible making credential lifetimes as short as possible and
+   rotation as simple as possible." So:
+   - **Few root credentials, made by hand only when nothing else can.**
+     A person makes only the bootstrap roots that no automation can
+     ([runbook](../../../standards/docs/runbooks/infra-credentials-environment.md)),
+     and every new hand-made root needs a reason no workflow or broker
+     can mint it. Their number only goes down.
+   - **Everything else is minted.** A new credential is minted by a
+     workflow from `main` (Infra Mint,
+     [decision 0011](../../../standards/docs/decisions/0011-mint-secrets-by-workflow.md))
+     or by the secrets broker per job, never pasted in by a person or an
+     agent.
+   - **Shortest lifetime that works.** Per-job or per-session first
+     (minutes to hours), then the shortest the vendor allows; a
+     long-lived credential is a gap with an issue file.
+   - **Rotation is one step.** Rotating any credential is re-running its
+     mint (or does nothing, because it expires), never a manual
+     procedure; each is listed in
+     [secret-rotation.md](../../../standards/docs/secret-rotation.md).
+4. **The only exception is a break-glass procedure.** The procedures in
    the [break-glass DR plan](../../../reliability/docs/plans/2026-12-break-glass-dr.md)
    are the only way to write to a live system outside IaC. Jim, and only
    Jim, starts one; an agent may carry out its steps inside an incident;
    each use leaves its record; and back-to-normal puts the change into
    the repo. Anything not on that list is an incident to ask Jim about,
    not a shortcut.
-4. **A gap is an issue, and the count only goes down.** Every place
-   that breaks rule 1 or 2 today is an issue file in its owning project,
+5. **A gap is an issue, and the count only goes down.** Every place
+   that breaks rule 1, 2 or 3 today is an issue file in its owning project,
    and new work never adds one. A check (`chores live-writes`, planned)
    fails a workflow, task file, script or skill that writes to a live
    system outside the allowed change path.
@@ -157,5 +182,6 @@ seat is a second verifier configuration, not a rewrite.
 ## Questions for Jim
 
 1. Accept this decision, with "IaC" meaning any change committed,
-   landed by the gate and applied by automation from `main` (OpenTofu,
-   Push Main CI/CD and Infra Mint), not OpenTofu alone?
+   landed by the gate and applied by automation from `main` (OpenTofu
+   and Push Main CI/CD), not OpenTofu alone? Secrets and credentials
+   are outside it either way (rule 3, Jim, 2026-12-07).

@@ -226,8 +226,11 @@ repo, rather than in any one agent tool's settings.
   credentials that expire within hours, people go through Cloudflare
   Access with expiring approvals. Never write to a live system by hand
   (vendor API, `wrangler`, connector, dashboard); put the change in a PR
-  for `infra`, Push Main CI/CD or Infra Mint. Only a break-glass Jim
-  starts is exempt: rules 7 and 8 in
+  for `infra` or Push Main CI/CD. Only a break-glass Jim starts is
+  exempt. Secrets and credentials are outside the IaC rule but are
+  minted (Infra Mint or the broker), as short-lived as possible and
+  rotated by re-minting, with as few hand-made roots as possible: rules
+  7 to 9 in
   [standards/docs/security.md](standards/docs/security.md#rules),
   [risk decision 0003](risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
