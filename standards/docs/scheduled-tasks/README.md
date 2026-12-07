@@ -19,10 +19,14 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- schedules
 | `agent:<runner>` | one doc per task in this folder, with front matter |
 | `github-actions` | the `schedule:` `cron:` lines of `.github/workflows/*.yml` |
 | `cloudflare-cron` | `[triggers] crons` in each Worker's `wrangler.toml` |
+| `dependabot` | each `updates` entry's `schedule` in `.github/dependabot.yml`, one row per ecosystem and schedule |
 
 A new kind of scheduled process (a GitLab pipeline schedule, another
 agent vendor, a self-hosted cron) adds its reader to `chores schedules`
 in the same PR that adds the first one, so it shows up in the inventory.
+`chores schedules --check` fails (SCH-004) on a file that defines a
+schedule it can't read yet: a Worker cron in `wrangler.json` or
+`wrangler.jsonc`, or a GitLab CI job for a pipeline schedule.
 
 ## Rules
 
@@ -55,3 +59,14 @@ in the same PR that adds the first one, so it shows up in the inventory.
   doc here in the same PR (or the next one, when the change came first).
   A task that starts fresh runs can't be edited in place: delete and
   recreate it, then update `trigger`.
+- **SCH-003:** the Worker crons match what Cloudflare runs. Export each
+  Worker's crons (`GET /accounts/{account}/workers/scripts` for the
+  names, then `.../workers/scripts/{name}/schedules` for each) as a JSON
+  array of `{"id": "<script name>", "crons": ["..."]}` and run
+  `chores schedules --live-workers <file>`. It fails on a cron that runs
+  with no `wrangler.toml` defining it (a hidden cron), and shows a
+  defined cron that doesn't run, such as a Worker not deployed yet, as
+  `off`. An agent runs it with SCH-002 whenever it changes a Worker's
+  crons by hand, and when it audits the schedules.
+- **SCH-004:** no file defines a schedule `chores schedules` can't read
+  (see "The inventory" above). Add the reader in the same PR.

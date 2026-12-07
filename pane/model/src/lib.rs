@@ -7,7 +7,9 @@
 
 use std::fmt;
 
+pub mod backlog;
 pub mod health;
+pub mod resources;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -57,6 +59,14 @@ pub struct Snapshot {
     /// them (the Requirements light is then grey).
     #[serde(default)]
     pub requirements: Option<requirements::Requirements>,
+    /// Open issue files per project, product work first, counted when the
+    /// snapshot was built.
+    #[serde(default)]
+    pub backlog: backlog::Backlog,
+    /// Every resource the repo declares, and what the weekly sweep found
+    /// live when the snapshot was given its report.
+    #[serde(default)]
+    pub resources: resources::Resources,
 }
 
 impl Snapshot {
@@ -77,6 +87,8 @@ impl Snapshot {
             thresholds: health::Thresholds::default(),
             audit: None,
             requirements: None,
+            backlog: backlog::Backlog::default(),
+            resources: resources::Resources::default(),
         }
     }
 

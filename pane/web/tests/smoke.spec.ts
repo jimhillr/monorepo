@@ -41,11 +41,13 @@ const test = base.extend<{ consoleErrors: string[]; githubApi: void }>({
 const NAV: [string, string, string][] = [
   // [nav label, path, page heading]
   ['Today', '/', 'Today'],
+  ['Backlog', '/backlog', 'Backlog'],
   ['Approve', '/approve', 'Approve'],
   ['Acknowledge', '/acknowledge', 'Acknowledge'],
   ['Health', '/health', 'Health'],
   ['Projects', '/projects', 'Projects'],
   ['Money', '/money', 'Money'],
+  ['Resources', '/resources', 'Resources'],
   ['Deliverables', '/deliverables', 'Deliverables'],
   ['Reviews', '/reviews', 'Reviews'],
   ['Human issues', '/human-issues', 'Human issues'],
@@ -364,4 +366,22 @@ test('accessible mode makes pane text bigger', async ({ page }) => {
   const normal = await size();
   await page.evaluate(() => document.documentElement.setAttribute('data-a11y', 'on'));
   expect(await size()).toBeGreaterThan(normal);
+});
+
+test('the backlog page totals open issues by half @smoke', async ({ page }) => {
+  await page.goto('/backlog');
+
+  await expect(page.getByTestId('backlog-summary')).toContainText(/\d+ open issues across \d+ projects/);
+  await expect(page.getByTestId('product-work').getByRole('heading', { level: 2 })).toContainText('Product work');
+  await expect(page.getByTestId('other-work').getByRole('heading', { level: 2 })).toContainText('Other work');
+  await expect(page.getByTestId('other-work').locator('tfoot')).toContainText('Total');
+});
+
+test('the resources page lists what the repo declares by vendor @smoke', async ({ page }) => {
+  await page.goto('/resources');
+
+  await expect(page.getByTestId('resources-summary')).toContainText(/\d+ resources? in the inventory/);
+  await expect(page.getByTestId('drift').getByRole('heading', { level: 2 })).toContainText('Drift');
+  await expect(page.getByTestId('resources-cloudflare').getByRole('heading', { level: 2 })).toContainText('Cloudflare');
+  await expect(page.getByTestId('resources-cloudflare')).toContainText('jimhillr-pane');
 });

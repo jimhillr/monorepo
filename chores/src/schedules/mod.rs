@@ -10,12 +10,20 @@
 //!            matches the docs: every enabled recurring task has a doc that
 //!            names its trigger, is `live` and has the same schedule, and
 //!            every `live` doc has an enabled task.
+//!   SCH-003  With `--live-workers`, an export of the crons Cloudflare runs
+//!            matches the `wrangler.toml` crons: a cron with no definition
+//!            is an error, a defined cron that doesn't run is shown `off`.
+//!   SCH-004  No file defines a schedule this command can't read (a
+//!            `wrangler.json(c)` cron, a GitLab pipeline schedule job).
 //!
 //! The rules and the doc format are in
 //! `standards/docs/scheduled-tasks/README.md`.
 
+mod dependabot;
+mod guard;
 mod live;
 mod sources;
+mod workers;
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -32,10 +40,11 @@ pub const DOCS_DIR: &str = "standards/docs/scheduled-tasks";
 /// One scheduled process.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Entry {
-    /// What runs it: `agent:<runner>`, `github-actions` or `cloudflare-cron`.
+    /// What runs it: `agent:<runner>`, `github-actions`, `cloudflare-cron`
+    /// or `dependabot`.
     pub kind: String,
     pub name: String,
-    /// The cron expression.
+    /// The cron expression (for `dependabot`, its interval, day and time).
     pub schedule: String,
     pub timezone: String,
     /// `live` or `off` (workflows and Worker crons on main are `live`).
@@ -62,6 +71,8 @@ pub fn inventory(root: &Path) -> Result<Inventory> {
     }
     inv.entries.extend(sources::workflows(root)?);
     inv.entries.extend(sources::worker_crons(root)?);
+    inv.entries.extend(dependabot::entries(root)?);
+    inv.problems.extend(guard::unread(root)?);
     Ok(inv)
 }
 
@@ -96,11 +107,16 @@ pub fn run(
     root: &Path,
     check: bool,
     live: Option<&str>,
+    live_workers: Option<&str>,
     json: bool,
 ) -> Result<std::process::ExitCode> {
     let mut inv = inventory(root)?;
     if let Some(export) = live {
         inv.problems.extend(compare_live(root, export)?);
+    }
+    if let Some(export) = live_workers {
+        let problems = workers::compare(&mut inv.entries, export)?;
+        inv.problems.extend(problems);
     }
     if json {
         println!("{}", serde_json::to_string_pretty(&inv)?);

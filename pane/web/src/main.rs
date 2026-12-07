@@ -10,15 +10,19 @@ use pane_model::{
 
 mod acknowledge;
 mod approve;
+mod backlog;
 mod markdown;
 mod money;
 mod requirements;
+mod resources;
 mod view;
 mod visits;
 
 use acknowledge::{Acknowledge, AutoApprovedStat};
 use approve::Approve;
+use backlog::{Backlog, BacklogStat};
 use money::Money;
+use resources::{Resources, ResourcesStat};
 use view::{Bucket, WorkFilter};
 use visits::Visits;
 
@@ -98,6 +102,8 @@ mod route {
         #[layout(Shell)]
         #[route("/")]
         Today {},
+        #[route("/backlog")]
+        Backlog {},
         #[route("/approve")]
         Approve {},
         #[route("/acknowledge")]
@@ -108,6 +114,8 @@ mod route {
         Projects {},
         #[route("/money")]
         Money {},
+        #[route("/resources")]
+        Resources {},
         #[route("/projects/:..path")]
         ProjectPage { path: Vec<String> },
         #[route("/deliverables")]
@@ -132,14 +140,16 @@ mod route {
 use route::Route;
 
 /// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 11] {
+fn nav() -> [(Route, &'static str); 13] {
     [
         (Route::Today {}, "Today"),
+        (Route::Backlog {}, "Backlog"),
         (Route::Approve {}, "Approve"),
         (Route::Acknowledge {}, "Acknowledge"),
         (Route::Health {}, "Health"),
         (Route::Projects {}, "Projects"),
         (Route::Money {}, "Money"),
+        (Route::Resources {}, "Resources"),
         (Route::Deliverables {}, "Deliverables"),
         (Route::Reviews {}, "Reviews"),
         (Route::HumanIssues {}, "Human issues"),
@@ -311,6 +321,8 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                     " open TODOs and FIXes"
                 }
             }
+            BacklogStat { backlog: s.backlog.clone() }
+            ResourcesStat { counts: s.resources.counts(), checked: s.resources.live.is_some() }
             li {
                 Link { to: Route::HumanIssues {},
                     strong { "{human}" }

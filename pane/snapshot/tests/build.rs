@@ -655,3 +655,35 @@ fn splits_shared_costs_by_merged_prs_from_git() -> TestResult {
     assert_eq!((oct.month.as_str(), oct.merged_prs), ("2026-10", 0));
     Ok(())
 }
+
+#[test]
+fn counts_the_backlog_by_top_level_folder() -> TestResult {
+    let repo_dir = FixtureRepo::new("backlog")?;
+    let s = repo::build(&repo_dir.0, "abc", "2026-11-26T12:00:00Z")?;
+    let rows: Vec<_> = s
+        .backlog
+        .rows
+        .iter()
+        .map(|r| {
+            (
+                r.project.as_str(),
+                r.status,
+                r.open,
+                r.priority,
+                r.fixes,
+                r.held,
+            )
+        })
+        .collect();
+    // Code comments are left out; every fixture issue is agent-ignore.
+    assert_eq!(
+        rows,
+        [
+            ("app", ProjectStatus::Priority, 4, 3, 1, 4),
+            ("repo-wide", ProjectStatus::Active, 1, 1, 0, 1),
+        ]
+    );
+    assert_eq!(s.backlog.rows[0].oldest.as_deref(), Some("2026-11-20"));
+    assert_eq!(s.backlog.human, u32::try_from(s.human_issues.len())?);
+    Ok(())
+}
