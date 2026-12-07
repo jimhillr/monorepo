@@ -12,9 +12,7 @@ This document describes the organization and structure of this monorepo to help 
 │   └── dependabot.yml    # Dependency update configuration
 ├── jimhillr/            # Code about the repository itself (workflow tests)
 │   └── workflow_tests/  # Tests for GitHub Actions workflows
-├── profiles/            # User profiles and personal content
-│   ├── jimhillr/        # Personal profile website for jimhillr
-│   └── content_provider/ # Content provider library
+├── me/                  # Jim Hill's personal site (jimhillr.com), prerendered with Dioxus
 ├── standards/           # Standards (standards/docs/), shared mise tasks (standards/tasks/) and repo scripts
 ├── athenaeum/           # Learning resources (algorithms, system design, etc.)
 ├── docs/reviews/        # Weekly deep project review decks (Marp), see docs/reviews/README.md
@@ -32,11 +30,9 @@ This document describes the organization and structure of this monorepo to help 
 Contains code about the repository itself rather than any one project:
 - `workflow_tests/` - Rust-based tests for GitHub Actions workflows
 
-### `/profiles/`
-Contains:
-- User profiles and personal content
-- Personal profile websites (e.g., jimhillr)
-- Content provider library for generating profile content
+### `/me/`
+Jim Hill's personal site, served at jimhillr-me.pages.dev and later
+jimhillr.com: Markdown content prerendered to static HTML with Dioxus.
 
 ### `/standards/`
 Contains the repository's standards and conventions in `standards/docs/` (Rust, testing, documentation, issue management, workflow conventions, toolchain, mise), the shared task files every project includes (`standards/tasks/`), and the scripts behind `//:audit` and `//:affected` (`standards/scripts/`).

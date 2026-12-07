@@ -38,8 +38,8 @@ here turns into a rule, move it to the owning doc and leave a link.
 ## Starting threads
 
 - Keep at least 5 threads working on different projects, and prefer
-  product work (at least half; "Product share" in AGENTS.md). Luggage,
-  starcraft and profiles are on hold (`issues/README.md`).
+  product work (at least half; "Product share" in AGENTS.md). Luggage and
+  starcraft are on hold (`issues/README.md`).
 - Start no threads while any session reports overage, or when the credit
   window check says HOLD.
 - Read-only audit runs (agent actors) start only with headroom in both the

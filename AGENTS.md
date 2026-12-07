@@ -188,8 +188,8 @@ repo, rather than in any one agent tool's settings.
   run by default), not by deleting branches by hand or with a local script.
 - **Pinned dependencies — do not bump:**
   - `dioxus` in `cahokia` is deliberately pinned to an older version.
-  - `sycamore` in `sparkhill/website` and `profiles/jimhillr` must stay on
-    0.8, which `perseus` 0.4.2 requires.
+  - `sycamore` in `sparkhill/website` must stay on 0.8, which `perseus`
+    0.4.2 requires.
   - `terrars` in `infra` is pinned with `=`: its generated bindings in
     `infra/src/tfschema/` must be regenerated with the same version, so bump
     it only together with them (see `infra/README.md`).

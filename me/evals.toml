@@ -1,0 +1,90 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+
+prefix = "ME"
+
+# ME-001: The home page says who Jim is
+
+[[eval]]
+id = "home-shows-cards"
+requirement = "ME-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "home_page_has_every_card"
+
+[[eval]]
+id = "live-home-names-jim"
+requirement = "ME-001"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "Be better, build better."
+
+# ME-002: The resume is one click away
+
+[[eval]]
+id = "every-page-links-resume"
+requirement = "ME-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_links_the_resume"
+
+[[eval]]
+id = "live-resume"
+requirement = "ME-002"
+stages = ["cd"]
+kind = "http"
+path = "/resume"
+body_contains = "Experience as an Engineer"
+
+# ME-003: The site meets the web standard
+
+[[eval]]
+id = "pages-meet-web-standard"
+requirement = "ME-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "pages_meet_the_web_standard"
+
+[[eval]]
+id = "live-llms-txt"
+requirement = "ME-003"
+stages = ["cd"]
+kind = "http"
+path = "/llms.txt"
+body_contains = "# Jim Hill"
+
+# ME-004: Every deploy says what it is and that it is healthy
+
+[[eval]]
+id = "status-files-written"
+requirement = "ME-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "status_files_are_written"
+
+[[eval]]
+id = "live-readyz"
+requirement = "ME-004"
+stages = ["cd"]
+kind = "http"
+path = "/readyz"
+body_contains = "ok"
+
+# ME-005: The site never exposes Jim's private details or links to GitHub
+
+[[eval]]
+id = "no-private-details-or-github"
+requirement = "ME-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_private_details_or_github_links"
+
+[[eval]]
+id = "live-csp-blocks-scripts"
+requirement = "ME-005"
+stages = ["cd"]
+kind = "http"
+path = "/"
+header = "content-security-policy: default-src 'none'"
+body_contains = "Jim Hill"

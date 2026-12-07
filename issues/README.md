@@ -20,7 +20,6 @@ committed).
 # On Hold Projects
 - luggage
 - starcraft
-- profiles
 
 # Epic notes
 

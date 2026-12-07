@@ -309,7 +309,6 @@
     "kind": "technology",
     "description": "Don't start new sites on them; use Dioxus. The existing sites stay pinned to sycamore 0.8 because perseus 0.4.2 needs it.",
     "exemplars": [
-      "profiles/jimhillr",
       "sparkhill/website"
     ],
     "sources": [

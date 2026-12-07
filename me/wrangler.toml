@@ -1,0 +1,7 @@
+# Cloudflare Pages configuration for Jim Hill's site (jimhillr-me.pages.dev).
+# The deploy task (standards/tasks/cloudflare-pages.toml) creates the
+# project on the first deploy from main and uploads dist/.
+
+name = "jimhillr-me"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "dist"
