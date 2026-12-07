@@ -47,6 +47,7 @@ const NAV: [string, string, string][] = [
   ['Health', '/health', 'Health'],
   ['Projects', '/projects', 'Projects'],
   ['Money', '/money', 'Money'],
+  ['Resources', '/resources', 'Resources'],
   ['Deliverables', '/deliverables', 'Deliverables'],
   ['Reviews', '/reviews', 'Reviews'],
   ['Human issues', '/human-issues', 'Human issues'],
@@ -374,4 +375,13 @@ test('the backlog page totals open issues by half @smoke', async ({ page }) => {
   await expect(page.getByTestId('product-work').getByRole('heading', { level: 2 })).toContainText('Product work');
   await expect(page.getByTestId('other-work').getByRole('heading', { level: 2 })).toContainText('Other work');
   await expect(page.getByTestId('other-work').locator('tfoot')).toContainText('Total');
+});
+
+test('the resources page lists what the repo declares by vendor @smoke', async ({ page }) => {
+  await page.goto('/resources');
+
+  await expect(page.getByTestId('resources-summary')).toContainText(/\d+ resources? in the inventory/);
+  await expect(page.getByTestId('drift').getByRole('heading', { level: 2 })).toContainText('Drift');
+  await expect(page.getByTestId('resources-cloudflare').getByRole('heading', { level: 2 })).toContainText('Cloudflare');
+  await expect(page.getByTestId('resources-cloudflare')).toContainText('jimhillr-pane');
 });

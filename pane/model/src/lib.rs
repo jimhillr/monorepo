@@ -9,6 +9,7 @@ use std::fmt;
 
 pub mod backlog;
 pub mod health;
+pub mod resources;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -62,6 +63,10 @@ pub struct Snapshot {
     /// snapshot was built.
     #[serde(default)]
     pub backlog: backlog::Backlog,
+    /// Every resource the repo declares, and what the weekly sweep found
+    /// live when the snapshot was given its report.
+    #[serde(default)]
+    pub resources: resources::Resources,
 }
 
 impl Snapshot {
@@ -83,6 +88,7 @@ impl Snapshot {
             audit: None,
             requirements: None,
             backlog: backlog::Backlog::default(),
+            resources: resources::Resources::default(),
         }
     }
 

@@ -45,3 +45,15 @@ Issue files a reviewer filed by signing off on a review deck
 sign-off. Work them like any other issue; deleting the file marks the item
 done on the deck's Review page.
 
+
+## Resources inventory
+
+Jim, 2026-12-07: "we likely need a live resources inventory as a part of
+pane so we can track what exists". Phase 1 is the Resources page: the
+snapshot lists what the repo declares (`wrangler.toml`, the `infra`
+stacks, `standards/resources.toml`) and merges the weekly resource sweep's
+`report.json` when the build has it, flagging drift. Phase 2 puts the
+sweep's report into every build; phase 3 has the sweep list every kind the
+page shows; phase 4 adds scheduled processes and the shared store's
+per-project tables. The rules for claims, keeps and retirements stay in
+[standards/docs/resources.md](../../standards/docs/resources.md).
