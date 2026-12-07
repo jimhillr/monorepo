@@ -16,7 +16,7 @@
 
 Sealed objects will sit with storage vendors for years, which is the
 exact case "harvest now, decrypt later" describes, so luggage's
-public-key steps must be post-quantum from the first byte (LUG-107). The
+public-key steps must be post-quantum from the first byte (LUGG-107). The
 code must also build for browsers and phones (WebAssembly and mobile
 targets), where the `aws-lc-rs` library the repo uses for TLS is awkward
 or unavailable. And luggage is the first place in the repo where we seal

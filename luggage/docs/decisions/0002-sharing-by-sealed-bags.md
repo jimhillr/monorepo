@@ -18,7 +18,7 @@ Not legal advice.
 
 ## Context
 
-The third requirement (LUG-201 to LUG-209) is the hard one. A company's
+The third requirement (LUGG-201 to LUGG-209) is the hard one. A company's
 service must get some fields of a person's data, for a time, without the
 storage vendors or anyone else gaining anything, and with as much of the
 "for a time" enforced as can be. Jim's ask ends "So we can enforce it

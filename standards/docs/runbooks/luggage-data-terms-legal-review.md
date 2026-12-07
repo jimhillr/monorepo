@@ -80,7 +80,7 @@ public terms go in the repo.
 
 - `luggage/docs/terms/` holds the legal text, the summary and the
   purposes, each naming the lawyer's review date.
-- The luggage evals for LUG-204 pass against the real text.
+- The luggage evals for LUGG-204 pass against the real text.
 - Tell the luggage thread "done" so it deletes the human issue.
 
 ## Undo or rotate

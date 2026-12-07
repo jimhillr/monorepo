@@ -17,8 +17,8 @@
 ## Context
 
 Luggage's first two requirements are that no vendor holds a person
-(LUG-001 to LUG-005) and that storage vendors see nothing and do nothing
-but store (LUG-101 to LUG-107). The question is where a person's data and
+(LUGG-001 to LUGG-005) and that storage vendors see nothing and do nothing
+but store (LUGG-101 to LUGG-107). The question is where a person's data and
 keys live, and what a storage vendor is asked to do. Vendor register row
 4 called luggage "typed, backend-agnostic persistence, SQL underneath";
 this decision says what that means for end users' data. Our own

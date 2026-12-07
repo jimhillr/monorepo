@@ -75,7 +75,7 @@ with it.
 ## What technology can and can't enforce
 
 Jim: "I understand once it is decrypted that it can be copied". This
-table is the line, and every consent screen draws from it (LUG-206).
+table is the line, and every consent screen draws from it (LUGG-206).
 
 | Promise | Enforced by | How |
 | --- | --- | --- |
@@ -175,16 +175,16 @@ Per field, a definition can say:
   the other (a street and a house number). The default is one compartment
   per top-level field.
 - **Alias:** the field can be replaced by a per-recipient value (an email
-  alias), for LUG-208.
+  alias), for LUGG-208.
 - **Answers:** derived values the field can give instead of itself ("is
-  over 18"), for LUG-209.
+  over 18"), for LUGG-209.
 
 Definitions are plain JSON, not Linked Data: Solid's experience is that
 RDF raised the bar for app makers. Where a shared vocabulary exists
 (vCard, iCalendar, schema.org, the Data Transfer Project's models) a
 definition maps to it. Every definition a closet uses is stored in the
 closet too, so the data explains itself without any registry of ours
-(LUG-103).
+(LUGG-103).
 
 A sealed cube has two parts, sealed under different keys:
 
@@ -242,12 +242,12 @@ flowchart TD
   generation key is destroyed on every device.
 - **Partition keys.** One per cube definition, wrapped under the
   generation key. A partition key wraps the cube keys of that definition.
-  This is the unit an app on the device is given (LUG-301).
+  This is the unit an app on the device is given (LUGG-301).
 - **Cube keys.** Random, one per cube, kept in the closet's index, which
   is itself sealed under the partition keys. Random, not derived, so a
   single cube can be erased: remove its key from the index, start a new
   generation, destroy the old one, and no copy any locker kept can be
-  opened (LUG-302). The index is small, so this is cheap.
+  opened (LUGG-302). The index is small, so this is cheap.
 - **Tag and compartment keys.** Derived from the cube key, the
   compartment's path and the version counter, so every sealed part has its
   own key and a part's key is never reused.
@@ -273,24 +273,24 @@ of objects with random names, none ever changed in place.
 
 Why this shape:
 
-- **Vendors need no logic** (LUG-102). Every write is "store a new
+- **Vendors need no logic** (LUGG-102). Every write is "store a new
   object". There is nothing to update, lock or query.
-- **Mirroring is set difference** (LUG-002). List both lockers, copy what
+- **Mirroring is set difference** (LUGG-002). List both lockers, copy what
   is missing. Any device can do it, in any order, and be interrupted.
-- **Moving is mirroring, then switching** (LUG-001). No key or object
+- **Moving is mirroring, then switching** (LUGG-001). No key or object
   changes, so it is as fast as the two vendors' networks.
 - **Devices don't collide.** Each writes only its own log segments and
   packs. Merging happens on the device when it reads: per compartment,
   the latest change wins, ordered by a hybrid logical clock with the
   device id as tie-break. A definition can ask for a richer merge
   (Automerge) where that matters; that is later work.
-- **Homelab first is a setting** (LUG-003): which locker a device writes
+- **Homelab first is a setting** (LUGG-003): which locker a device writes
   to first and waits for, and which get copies in the background.
-- **Tampering shows** (LUG-104). A changed object fails to open. Each
+- **Tampering shows** (LUGG-104). A changed object fails to open. Each
   device remembers the newest log head it has seen from every device, so
   a locker serving an older state is caught, and with two lockers the
   honest one supplies what the other withheld.
-- **Sizes say little** (LUG-105). Packs hide how many cubes there are and
+- **Sizes say little** (LUGG-105). Packs hide how many cubes there are and
   how big each is. Large files (photos, video) are split into chunks
   across packs.
 
@@ -324,7 +324,7 @@ vendor allows: one bucket or one app folder.
 
 A **conformance suite** runs against every adapter: the four calls, large
 objects, interrupted uploads, listing thousands of objects, and the
-LUG-101 check that nothing readable was stored.
+LUGG-101 check that nothing readable was stored.
 
 ## 5. Devices, recovery and updates
 
@@ -334,7 +334,7 @@ LUG-101 check that nothing readable was stored.
 - **Recovery kit:** made at setup, as a printable code. It wraps the root
   key under a key stretched from a high-entropy secret (Argon2id). The app
   asks the person to prove they still have it at setup and at long
-  intervals (LUG-303). Recovery by trusted contacts (split among friends)
+  intervals (LUGG-303). Recovery by trusted contacts (split among friends)
   is later work.
 - **Removing a device:** starts a new generation, so the removed device's
   copy of the old keys opens nothing written afterwards. What it had
@@ -433,7 +433,7 @@ or by way of the bellhop. The person's device files them into the closet.
 This is how "apps get data from you, not the other way around" starts:
 new data is born in the closet.
 
-**Who is asking** (LUG-207). A recipient publishes its keys and legal
+**Who is asking** (LUGG-207). A recipient publishes its keys and legal
 name at a fixed path on its own web address, and requests are signed with
 them. The consent screen shows the address and name. A registry of vetted
 recipients, like the Data Transfer Initiative's, is later work; until
@@ -493,10 +493,10 @@ having to read new text each time.
 when, until when, plus luggage's own events (accepted, released, deleted,
 overdue, ended early). Each is signed by whoever did the thing, and all
 of them are stored as cubes in the person's closet, so the record of who
-has their data is theirs and moves with them (LUG-205).
+has their data is theirs and moves with them (LUGG-205).
 
 **Markers.** For fields marked as aliasable, the bag carries a value
-unique to the grant (LUG-208). When that value turns up somewhere it
+unique to the grant (LUGG-208). When that value turns up somewhere it
 shouldn't, the receipt says whose it was.
 
 ## 8. Trolley: what apps call
@@ -546,13 +546,13 @@ a locker.
 ## 10. Bringing data in
 
 Importers turn a vendor's export archive into cubes on the device
-(LUG-005). The first is whichever export has the most of Jim's own data;
+(LUGG-005). The first is whichever export has the most of Jim's own data;
 each importer is its own small crate with test archives. The Data
 Transfer Project's data models are the starting vocabulary.
 
 ## Stronger modes, later
 
-- **Answers instead of data** (LUG-209): the device computes the derived
+- **Answers instead of data** (LUGG-209): the device computes the derived
   value and signs it.
 - **Run their logic here:** a recipient ships a small sandboxed
   WebAssembly function, the person's device runs it on the data and
@@ -599,13 +599,13 @@ luggage off hold.
 | Phase | Builds | Done when |
 | --- | --- | --- |
 | 0. Format and review | The byte-level format and key hierarchy as a public spec with test vectors; the pure-Rust post-quantum crates approved by the risk domain; an outside cryptographic review arranged | The spec is reviewed and its findings are fixed or filed |
-| 1. A sealed closet on one locker | `luggage_cube`, `luggage_seal`, `luggage_locker` (folder and S3), `luggage_closet`; a command-line closet tool; the stand-alone reader | LUG-004, 101 to 103, 106, 107, 302 pass on test data |
-| 2. Many lockers | Mirror, move, homelab first, rollback detection, the conformance suite, a consumer drive adapter | LUG-001 to 003, 104, 105 pass; Jim's own data moves between two vendors and a homelab |
-| 3. Devices and apps | Device joining, recovery kit, removal; trolley on the device; one of our products keeps its users' data in closets | LUG-301, 303, 304 pass |
-| 4. Bags | Grants, bags, half-keys, the bellhop, receipts, recipient identity, trolley for recipients, with one of our own services as the first recipient | LUG-201 to 207 pass |
-| 5. Terms | The reviewed legal text, its machine-readable form, standard terms by purpose, markers | The lawyer signs off; LUG-204, 208 pass with real terms |
-| 6. Imports | The first vendor export importer | LUG-005 passes on Jim's own export |
-| 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUG-209 passes; the rest by decision |
+| 1. A sealed closet on one locker | `luggage_cube`, `luggage_seal`, `luggage_locker` (folder and S3), `luggage_closet`; a command-line closet tool; the stand-alone reader | LUGG-004, 101 to 103, 106, 107, 302 pass on test data |
+| 2. Many lockers | Mirror, move, homelab first, rollback detection, the conformance suite, a consumer drive adapter | LUGG-001 to 003, 104, 105 pass; Jim's own data moves between two vendors and a homelab |
+| 3. Devices and apps | Device joining, recovery kit, removal; trolley on the device; one of our products keeps its users' data in closets | LUGG-301, 303, 304 pass |
+| 4. Bags | Grants, bags, half-keys, the bellhop, receipts, recipient identity, trolley for recipients, with one of our own services as the first recipient | LUGG-201 to 207 pass |
+| 5. Terms | The reviewed legal text, its machine-readable form, standard terms by purpose, markers | The lawyer signs off; LUGG-204, 208 pass with real terms |
+| 6. Imports | The first vendor export importer | LUGG-005 passes on Jim's own export |
+| 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUGG-209 passes; the rest by decision |
 
 Real people's data enters only after phase 0's review and phase 3.
 Outside recipients only after phase 5.
