@@ -4,7 +4,7 @@ summary = "The sponsorship portal: a public Cloudflare Worker with one page per 
 
 [[surface]]
 name = "pages"
-kind = "web"
+kind = "worker"
 access = "public"
 data = "public"
 notes = "GET /, /<app>, /<app>/thanks, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
