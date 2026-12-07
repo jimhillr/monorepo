@@ -1,0 +1,31 @@
+# TEMPORARY: captures the live Netlify site so the `me` rebuild can copy it.
+# Removed in the same PR before it is marked ready.
+name: Me capture live site
+on:
+  push:
+    branches: [claude/project-thread-haahgc]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mirror the live site
+        run: |
+          set -x
+          mkdir site && cd site
+          for h in jimhillr.com www.jimhillr.com me.jimhillr.com app.jimhillr.com jimhillr.netlify.app; do
+            curl -sSIL -m 20 "https://$h/" | grep -iE '^(HTTP|location|content-type|server)' || true
+          done
+          wget -q -e robots=off --mirror --page-requisites --convert-links=off --adjust-extension \
+            --span-hosts --domains=jimhillr.com,www.jimhillr.com,me.jimhillr.com,app.jimhillr.com,jimhillr.netlify.app \
+            https://jimhillr.com/ https://me.jimhillr.com/ https://app.jimhillr.com/ https://jimhillr.com/robots.txt https://jimhillr.com/sitemap.xml || true
+          find . -type f -exec ls -l {} \;
+          cd ..
+          tar czf site.tgz site
+          ls -l site.tgz
+          echo "BEGIN-SITE-TGZ"
+          base64 -w 0 site.tgz
+          echo
+          echo "END-SITE-TGZ"
