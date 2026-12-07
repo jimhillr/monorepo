@@ -61,7 +61,7 @@ on any error or unknown path:
    from a generator App declared under `[generators.<name>]` in
    `standards/reviewers.toml`, on a `generated/<name>/` branch of this
    repository, with a `Generated-by: <name>` line in the description and
-   every commit by the generator. Every changed file (renames' old names
+   every commit by the generator and signed with a broker-issued certificate (signature verification is not built yet, so this rule approves nothing today). Every changed file (renames' old names
    included) must be a `.toml`, `.json`, `.jsonl` or `.csv` file under the
    generator's declared globs, within its file and line caps, and `CI
    result` must be green. The check is

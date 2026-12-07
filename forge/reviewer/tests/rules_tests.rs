@@ -578,7 +578,9 @@ fn pane_commit() -> Value {
 }
 
 #[test]
-fn approves_a_declared_generated_data_change() {
+fn a_declared_generated_change_waits_until_signatures_are_verified() {
+    // Passes every path, flag and commit-author rule, but signatures can't
+    // be verified yet (forge decision 0010 phase 3), so it fails closed.
     let p = generator_policy();
     let d = eval_generated(
         &p,
@@ -587,13 +589,7 @@ fn approves_a_declared_generated_data_change() {
         &[pane_commit()],
     );
     assert!(
-        matches!(
-            d,
-            Decision::Approve {
-                rule: "generated-data",
-                ..
-            }
-        ),
+        matches!(&d, Decision::Skip(reason) if reason.contains("can't be verified yet")),
         "{d:?}"
     );
 }

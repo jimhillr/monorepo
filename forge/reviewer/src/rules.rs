@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::checks::{CI_RESULT_CHECK, PR_SUMMARY_CHECK, checks_green};
 use ci_gate::dependabot::check_bumps;
-use ci_gate::generated::{GeneratedPr, check, check_commits, generator_for};
+use ci_gate::generated::{GeneratedPr, check, check_commits, check_signatures, generator_for};
 
 /// Rules version written into every approval review body.
 pub const RULES_VERSION: &str = "v5-decision-0010";
@@ -401,7 +401,8 @@ fn evaluate_dependabot(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
 
 /// A generated change (forge decision 0010): the shared
 /// [`ci_gate::generated::check`] the gate also runs, every commit by the
-/// generator itself, then green CI. No `## Attention` or `PR summary`: the
+/// generator itself and signed with a broker-issued certificate (refused
+/// until the verifier lands), then green CI. No `## Attention` or `PR summary`: the
 /// generator writes a fixed description and the diff is data only.
 fn evaluate_generated(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
     let pr = ctx.pr;
@@ -420,6 +421,9 @@ fn evaluate_generated(policy: &Policy, ctx: &ReviewContext<'_>) -> Decision {
         return Decision::Skip(e.0);
     }
     if let Err(e) = check_commits(generator, ctx.commits) {
+        return Decision::Skip(e.0);
+    }
+    if let Err(e) = check_signatures(name, ctx.commits) {
         return Decision::Skip(e.0);
     }
     if let Err(reason) = checks_green(ctx.check_runs, ctx.combined_status, &[CI_RESULT_CHECK]) {

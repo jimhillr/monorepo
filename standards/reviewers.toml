@@ -161,8 +161,10 @@ github = ["jimhillr-reviewer-app[bot]"]
 # pane writing its data into the repo, opens PRs as its own GitHub App. The
 # reviewer approves one, and the gate counts it, only when every file is a
 # .toml/.json/.jsonl/.csv under that generator's `paths`, within its caps,
-# from a `generated/<name>/` branch with a `Generated-by: <name>` line
-# (forge/ci/gate/src/generated.rs). No generator is declared yet. Shape:
+# from a `generated/<name>/` branch with a `Generated-by: <name>` line, and
+# every commit is signed with a broker-issued certificate
+# (forge/ci/gate/src/generated.rs). No generator is declared yet, and the
+# signature check refuses everything until its verifier lands. Shape:
 #
 # [generators.pane-claims]
 # github = "jimhillr-pane-app[bot]"

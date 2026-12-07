@@ -199,7 +199,11 @@ pub fn auto_review_eligible(
                 .and_then(Value::as_u64)
                 .unwrap_or(u64::MAX),
         };
-        return generated::check(policy, name, generator, &input, file_paths).is_ok();
+        return generated::check(policy, name, generator, &input, file_paths)
+            // The gate sees no commits here yet, so this fails closed until
+            // the merger passes them (forge decision 0010 phase 3).
+            .and_then(|()| generated::check_signatures(name, &[]))
+            .is_ok();
     }
     if AGENT_AUTHORS.contains(&author) {
         return touched
@@ -594,7 +598,7 @@ mod tests {
     }
 
     #[test]
-    fn auto_reviewer_counts_only_declared_generated_changes() {
+    fn auto_reviewer_never_counts_generated_changes_before_signatures() {
         const PANE: &str = "jimhillr-pane-app[bot]";
         let mut policy = real();
         let generated_pr = |head_repo: &str, path_note: &str| {
@@ -623,9 +627,23 @@ mod tests {
                 max_lines: 50,
             },
         );
-        let res = decide(&policy, SHA, &pulls, &[ok(AUTO_REV)], &data, &[])
-            .expect("declared generated change should pass");
-        assert!(res.contains("auto-reviewer"), "{res}");
+        // Declared and inside its paths: still a person until signatures
+        // are verified (forge decision 0010 phase 3).
+        let (name, generator) = generated::generator_for(&policy, PANE).expect("declared");
+        let input = generated::GeneratedPr {
+            author: PANE,
+            head_ref: "generated/pane-claims/1",
+            same_repo: true,
+            body: "Generated-by: pane-claims",
+            additions: 2,
+            deletions: 0,
+        };
+        let paths = vec!["pane/data/claims/cookbook.toml".to_string()];
+        assert_eq!(
+            generated::check(&policy, name, generator, &input, &paths),
+            Ok(())
+        );
+        assert!(decide(&policy, SHA, &pulls, &[ok(AUTO_REV)], &data, &[]).is_err());
         // Outside its paths, or from a fork: a person must approve.
         let code = files(&["pane/src/lib.rs"]);
         assert!(decide(&policy, SHA, &pulls, &[ok(AUTO_REV)], &code, &[]).is_err());

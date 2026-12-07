@@ -4,8 +4,9 @@
 //! counts that approval, only when the diff itself is safe: every file is a
 //! data file under a path the generator declared in `standards/reviewers.toml`
 //! (read from main, Jim-only), the change is small, and it touches only the
-//! plain `change` domain. Who opened it only picks which rule applies; the
-//! paths decide. Because such a change can't touch code, CI on it runs
+//! plain `change` domain, and every commit is signed with a 15-minute
+//! certificate the secrets broker issued ([`check_signatures`]). Who opened it
+//! only picks which rule applies. Because such a change can't touch code, CI on it runs
 //! main's own checks and validators.
 //!
 //! The reviewer and the gate both call [`check`], so a generated change the
@@ -254,6 +255,22 @@ pub fn check_commits(generator: &Generator, commits: &[serde_json::Value]) -> Re
     Ok(())
 }
 
+/// Point 6 of forge decision 0010: every commit carries a hybrid signature
+/// (Ed25519 SSH and ML-DSA-65) from a 15-minute certificate the broker
+/// issued for `generator:<name>`. The verifier is phase 3 and not built
+/// yet, so this refuses every change: nothing is approved on its paths
+/// alone.
+///
+/// # Errors
+///
+/// Always, until the verifier lands.
+pub fn check_signatures(name: &str, commits: &[serde_json::Value]) -> Result<()> {
+    no(format!(
+        "signatures on generator '{name}' commits ({} listed) can't be verified yet (forge decision 0010 phase 3)",
+        commits.len()
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -382,6 +399,13 @@ mod tests {
             .paths
             .push("pane/**".into());
         assert!(run(&p, &pr(), &["pane/data/claims/cookbook.toml"]).is_err());
+    }
+
+    #[test]
+    fn signatures_fail_closed_until_the_verifier_lands() {
+        let mine = json!({"sha": "aaaaaaa1", "author": {"login": APP}});
+        assert!(check_signatures("pane-claims", &[mine]).is_err());
+        assert!(check_signatures("pane-claims", &[]).is_err());
     }
 
     #[test]
