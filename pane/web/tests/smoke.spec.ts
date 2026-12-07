@@ -41,6 +41,7 @@ const test = base.extend<{ consoleErrors: string[]; githubApi: void }>({
 const NAV: [string, string, string][] = [
   // [nav label, path, page heading]
   ['Today', '/', 'Today'],
+  ['Backlog', '/backlog', 'Backlog'],
   ['Approve', '/approve', 'Approve'],
   ['Acknowledge', '/acknowledge', 'Acknowledge'],
   ['Health', '/health', 'Health'],
@@ -364,4 +365,13 @@ test('accessible mode makes pane text bigger', async ({ page }) => {
   const normal = await size();
   await page.evaluate(() => document.documentElement.setAttribute('data-a11y', 'on'));
   expect(await size()).toBeGreaterThan(normal);
+});
+
+test('the backlog page totals open issues by half @smoke', async ({ page }) => {
+  await page.goto('/backlog');
+
+  await expect(page.getByTestId('backlog-summary')).toContainText(/\d+ open issues across \d+ projects/);
+  await expect(page.getByTestId('product-work').getByRole('heading', { level: 2 })).toContainText('Product work');
+  await expect(page.getByTestId('other-work').getByRole('heading', { level: 2 })).toContainText('Other work');
+  await expect(page.getByTestId('other-work').locator('tfoot')).toContainText('Total');
 });

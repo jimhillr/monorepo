@@ -10,6 +10,7 @@ use pane_model::{
 
 mod acknowledge;
 mod approve;
+mod backlog;
 mod markdown;
 mod money;
 mod requirements;
@@ -18,6 +19,7 @@ mod visits;
 
 use acknowledge::{Acknowledge, AutoApprovedStat};
 use approve::Approve;
+use backlog::{Backlog, BacklogStat};
 use money::Money;
 use view::{Bucket, WorkFilter};
 use visits::Visits;
@@ -98,6 +100,8 @@ mod route {
         #[layout(Shell)]
         #[route("/")]
         Today {},
+        #[route("/backlog")]
+        Backlog {},
         #[route("/approve")]
         Approve {},
         #[route("/acknowledge")]
@@ -132,9 +136,10 @@ mod route {
 use route::Route;
 
 /// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 11] {
+fn nav() -> [(Route, &'static str); 12] {
     [
         (Route::Today {}, "Today"),
+        (Route::Backlog {}, "Backlog"),
         (Route::Approve {}, "Approve"),
         (Route::Acknowledge {}, "Acknowledge"),
         (Route::Health {}, "Health"),
@@ -311,6 +316,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                     " open TODOs and FIXes"
                 }
             }
+            BacklogStat { backlog: s.backlog.clone() }
             li {
                 Link { to: Route::HumanIssues {},
                     strong { "{human}" }

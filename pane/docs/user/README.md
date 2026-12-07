@@ -39,6 +39,17 @@ with the rule that approved it. Read each one and press **Acknowledge**, or
 switch at the top shows every pull request merged since your first visit
 instead. Acknowledgements are kept in this browser only.
 
+## How to see how much work is outstanding
+
+**Backlog** (also the "open issues" tile on Today) counts every open issue
+file, one table for product work and one for other work, a row per project
+with its status, the issues an agent can pick now, priority issues, fixes,
+issues held with `agent-ignore` and the oldest date. The line at the top
+turns the pickable issues into weeks of all Claude usage at about 60
+threads a week. That is a floor: it counts one thread per issue and only
+work already written as issue files. Each project name opens its issues
+folder.
+
 ## How to look into a project
 
 - **Projects** lists every project, priority ones first; open one for its
