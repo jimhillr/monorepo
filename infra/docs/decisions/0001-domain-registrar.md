@@ -233,6 +233,51 @@ flexibility. DNSimple is the choice if Jim values that polish.
 | Netlify DNS (today) | $0 | Not a vendor we use; leaves with Netlify |
 | Route 53 | $0.50 a month a zone plus queries | AWS, never used |
 
+### Free SSL certificates
+
+Jim (2026-12-07): "When considering dns providers, support for free SSL
+certificates and ease of SSL is an important factor. Analyze our dns
+decision."
+
+Certificates come from whoever serves the site or answers DNS, not from
+the registrar, so this weighs on the DNS host and leaves the Porkbun
+choice alone. It strengthens Cloudflare as the DNS host:
+
+- **Automatic and free on Cloudflare.** Every proxied record, Pages
+  custom domain and Worker custom domain gets a certificate that
+  Cloudflare issues and renews itself (Universal SSL, free on every
+  plan), with nothing to set up. That matters more each year: the most a
+  public certificate may last drops to 200 days (March 2026), 100 days
+  (March 2027) and 47 days (March 2029), so only automatic renewal is
+  workable.
+- **One level of subdomain.** Universal SSL covers `jimhillr.com` and
+  `*.jimhillr.com`, not `a.b.jimhillr.com`. Our names are one level deep
+  (`cookbook.jimhillr.com`), so keep them that way; deeper names would
+  need Advanced Certificate Manager (about $10 a month).
+- **Sites hosted elsewhere still work.** A DNS-only (grey cloud) record
+  pointing at another host, like the four names on Netlify today, gets
+  its certificate from that host, which proves control over HTTP.
+- **Our own servers later** (Flux nodes, a self-hosted seat) get free
+  Let's Encrypt certificates by the DNS-01 challenge: a scoped Cloudflare
+  API token lets the server write the challenge `TXT` record. deSEC and
+  Hetzner DNS support the same through their APIs.
+- **`CAA` records become code.** The cloudflare stack publishes `CAA`
+  records naming only the authorities we use (Let's Encrypt, Google Trust
+  Services and SSL.com for Cloudflare; Let's Encrypt for Netlify), so no
+  other authority can issue for the name. Cloudflare adds its own
+  authorities automatically when `CAA` records exist.
+- **A second DNS host needs care.** If one ever answers beside
+  Cloudflare, Cloudflare's certificate checks and any DNS-01 challenge
+  must see the same `TXT` records on both; the second-seat research
+  covers it.
+- **Porkbun's free certificates** only work with Porkbun's own DNS, so
+  they don't apply here, and nothing is lost by not using them.
+
+Sources: [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/),
+[Universal SSL limits](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/limitations),
+[certificate lifetimes](https://kb.wisc.edu/sslservercerts/156631),
+[Porkbun free SSL](https://kb.porkbun.com/article/71-how-your-free-ssl-certificates-work).
+
 ## Downsides
 
 - **A new vendor.** Porkbun is one more account, one more bill and one
