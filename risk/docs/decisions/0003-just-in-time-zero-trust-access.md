@@ -176,12 +176,14 @@ seat is a second verifier configuration, not a rewrite.
   broker fronts them, listed as gaps.
 - The deploy pipeline uses `wrangler` with committed config rather than
   OpenTofu. This decision counts it as IaC, because the change is code
-  from `main` applied by automation; if Jim means OpenTofu only, the
-  deploy domain needs its own plan.
+  from `main` applied by automation (Jim confirmed, 2026-12-07). Its
+  deploy-time `wrangler secret put` follows rule 3, not rule 1.
 
 ## Questions for Jim
 
-1. Accept this decision, with "IaC" meaning any change committed,
-   landed by the gate and applied by automation from `main` (OpenTofu
-   and Push Main CI/CD), not OpenTofu alone? Secrets and credentials
-   are outside it either way (rule 3, Jim, 2026-12-07).
+1. Accept this decision?
+
+Answered: "IaC" means any change committed, landed by the gate and
+applied by automation from `main` (OpenTofu and Push Main CI/CD), not
+OpenTofu alone; secrets and credentials are outside it and follow rule 3
+(Jim, 2026-12-07).
