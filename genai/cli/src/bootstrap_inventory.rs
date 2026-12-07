@@ -12,7 +12,7 @@ use genai_model::pacing::parse_rfc3339_utc_secs;
 use crate::repo::{self, GitHubPull, GitHubPullsResult, SecretToken};
 
 const ACTIVE_PR_WINDOW_SECS: u64 = 2 * 3600;
-const AGENT_LOGIN: &str = "jimhillr-agt";
+const AGENT_LOGINS: &[&str] = &["jimhillr-agt", "jimhillr-agt-app[bot]"];
 
 /// Summary of an active `jimhillr-agt` draft PR updated within the last 2 hours.
 #[derive(Debug, Serialize)]
@@ -150,7 +150,7 @@ fn inspect_pull(root: &Path, pr: &GitHubPull, now_secs: u64, acc: &mut Inventory
 }
 
 fn is_active_agent_draft(pr: &GitHubPull, now_secs: u64) -> bool {
-    if pr.user.login != AGENT_LOGIN || !pr.draft {
+    if !AGENT_LOGINS.contains(&pr.user.login.as_str()) || !pr.draft {
         return false;
     }
     parse_rfc3339_utc_secs(&pr.updated_at)
@@ -292,6 +292,10 @@ mod tests {
             },
         };
         assert!(is_active_agent_draft(&fresh, now));
+
+        let mut bot = fresh.clone();
+        bot.user.login = "jimhillr-agt-app[bot]".to_string();
+        assert!(is_active_agent_draft(&bot, now));
 
         let mut ready = fresh.clone();
         ready.draft = false;
