@@ -781,6 +781,25 @@
     }
   },
   {
+    "name": "Porkbun",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Domain registrar for jimhillr.com (infra decision 0001): at-cost-plus pricing, any nameservers, a full API and an OpenTofu provider. Domain renewals only.",
+    "exemplars": [],
+    "sources": [
+      "infra/docs/decisions/0001-domain-registrar.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "porkbun-billing",
+      "note": "No billing read API. Only domain renewals, about $11.81 a year per .com."
+    }
+  },
+  {
     "name": "Auth0",
     "ring": "Adopt",
     "quadrant": "Platforms",
