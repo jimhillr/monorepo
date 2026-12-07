@@ -1,0 +1,3 @@
+# genai: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-06"
+summary = "Rust CLI and orchestration domain docs for agent profiles, six-day pacing, and bootstrap inventory; uses no new paid services ($0 a month beyond existing agent plans)."
