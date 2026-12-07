@@ -1,0 +1,91 @@
+# luggage: threat model. Format and rules: standards/docs/security.md
+# The long form, for the system as designed, is docs/threat.md.
+reviewed = "2026-12-07"
+summary = "On hold and not deployed: a prototype bellhop API that runs only locally with an in-memory database. The designed system (docs/threat.md) seals a person's data on their devices, stores it with vendors that can't read it, and shares fields by sealed, time-boxed bags."
+notes = "The [[threat]] entries below are the designed system's main threats, so the design is checked from the start. Surfaces, secrets and sign-in are added when something is first deployed."
+
+[[surface]]
+name = "bellhop prototype"
+kind = "api"
+access = "none"
+data = "personal"
+notes = "The Axum service in src/bellhop, with a Swagger UI. Not deployed anywhere; runs on localhost with an in-memory SurrealDB and holds only test data. It has no sign-in and must not be deployed as it is. The architecture plan replaces it (docs/plans/2026-12-architecture.md)."
+
+[[surface]]
+name = "luggage crate"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "Cube, closet and bellhop types. Not published. No cryptography yet."
+
+[[threat]]
+id = "LUG-T1"
+stride = "information-disclosure"
+what = "A storage vendor, an attacker inside it, or an authority with an order reads a person's data."
+mitigation = "Design: everything, names and tags included, is sealed on the person's device under keys the vendor never holds; a locker is asked only to store, fetch, list and delete (requirements LUG-101, 102, 106; decision 0001)."
+
+[[threat]]
+id = "LUG-T2"
+stride = "information-disclosure"
+what = "Ciphertext recorded at a vendor today is opened later by a quantum computer."
+mitigation = "Design: every public-key step is a hybrid of post-quantum and classical algorithms (HPKE with X-Wing, ML-DSA with Ed25519) and symmetric keys are 256 bits; an outside review of the format is the gate before real data (LUG-107; decision 0003)."
+
+[[threat]]
+id = "LUG-T5"
+stride = "tampering"
+what = "A storage vendor changes objects, serves an old state or hides recent ones."
+mitigation = "Design: authenticated sealing, signed and hash-chained log segments, devices that remember the newest state seen, and a second locker to compare against (LUG-104)."
+
+[[threat]]
+id = "LUG-T6"
+stride = "denial-of-service"
+what = "A storage vendor loses or withholds the data, or closes the account."
+mitigation = "Design: two or more lockers kept in step, a homelab as the main copy if wanted, and a working copy on the device (LUG-002, 003, 304)."
+
+[[threat]]
+id = "LUG-T13"
+stride = "information-disclosure"
+what = "The bellhop operator, which is us by default, learns who shares with whom."
+mitigation = "Design: the bellhop holds only half-keys that open nothing and per-recipient sender ids, deletes grant state when a grant ends, and can be run by the person instead. Pseudonymous sharing patterns remain visible while a grant is live (docs/threat.md, model 3)."
+
+[[threat]]
+id = "LUG-T17"
+stride = "tampering"
+what = "We, or someone who breaks our build or update channel, ship code that sends a person's keys elsewhere."
+mitigation = "Design: open source, reproducible and signed builds, native or installed apps only (no web closet at first), pinned dependencies. This is the largest technical exposure left; a person who installs a malicious build has no defence."
+
+[[threat]]
+id = "LUG-T19"
+stride = "spoofing"
+what = "A fake recipient asks for a person's data under a trusted name."
+mitigation = "Design: requests are signed with keys published at the recipient's own web address, and the consent screen shows the verified name and address; unverified requests are refused or marked (LUG-207)."
+
+[[threat]]
+id = "LUG-T21"
+stride = "information-disclosure"
+what = "A recipient keeps, copies or passes on data after the grant ends."
+mitigation = "Not preventable by technology once a bag is opened. Design: only granted fields are ever sent, for the shortest time; the recipient signs terms with a duty to delete before it can open anything; signed receipts and per-recipient markers make a breach provable and sometimes traceable; the product says plainly that this part is contractual (LUG-201 to 208; decision 0002)."
+
+[[threat]]
+id = "LUG-T23"
+stride = "elevation-of-privilege"
+what = "A recipient opens a bag after its end date, after the grant was ended, or without accepting the terms."
+mitigation = "Design: the bag key is in two halves, and a gatekeeper releases its half only for a signed acceptance, inside the grant's window, while the grant is live. A recipient that saved the key or the data during the window is LUG-T21."
+
+[[threat]]
+id = "LUG-T29"
+stride = "information-disclosure"
+what = "An app on the person's device reads cubes it was not given."
+mitigation = "Design: an app receives only the partition keys for the cube definitions the person approved for it (LUG-301)."
+
+[[threat]]
+id = "LUG-T33"
+stride = "information-disclosure"
+what = "Malware on a person's device, or a stolen unlocked device, reads keys and plain data."
+mitigation = "Keys sit in the operating system's key store behind the device lock, and removing a device rotates the keys it knew (LUG-303). A compromised device is a compromised closet; the user guide says so."
+
+[[threat]]
+id = "LUG-T37"
+stride = "denial-of-service"
+what = "A person loses every device and the recovery kit and can never open their closet again."
+mitigation = "No reset by us, by design (LUG-106). The app requires proof of the recovery kit at setup and at intervals, pushes for a second device and locker, and says in its first screen that we can't recover a closet (LUG-303). Some people will still lose data; this is Jim's informed choice in decision 0001."

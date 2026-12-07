@@ -1,0 +1,712 @@
+# Plan: luggage architecture
+
+Started 2026-12-07 from Jim's ask in the project thread, quoted in full in
+the [product definition](../product.md). In short:
+
+> The main goal is to invert end users dependence on a single vendor. ...
+> I want it to be one click to move your data from one vendor to another,
+> sync to two vendors or even sync to a homelab and only to vendors as a
+> backup. ... The second requirement is zero trust with vendors. They are
+> just a storage solution ... Finally ... share our data for a limited
+> time with some companies that have a SaaS ... field level decryption
+> where a user provides only what they are permitting for the saas which
+> expires. ... the payload should include legal bindings ...
+
+Status: **proposed**, waiting on Jim. Luggage stays on hold for building
+([issues/README.md](../../../issues/README.md)); Jim asked for the design
+now. The choices are in three decision records:
+[0001](../decisions/0001-sealed-closet-on-dumb-lockers.md) (where data and
+keys live), [0002](../decisions/0002-sharing-by-sealed-bags.md) (how
+sharing works) and [0003](../decisions/0003-cryptographic-suite.md) (the
+cryptography). The work is issue files with `epic: Architecture / ...` in
+[luggage/issues/](../../issues/).
+
+It builds on, and doesn't repeat:
+
+- the [product definition](../product.md) and
+  [requirements](../requirements.md) (the LUG ids used below);
+- the [prior art survey](../prior-art.md): what exists, and what we reuse;
+- the [threat model](../threat.md): who can attack what, and what is left;
+- [user trust](../../../standards/docs/user-trust.md),
+  [security rule 6](../../../standards/docs/security.md#rules)
+  (post-quantum where feasible) and
+  [risk decision 0002](../../../risk/docs/decisions/0002-post-quantum-cryptography.md);
+- [vendor redundancy](../../../reliability/docs/vendor-redundancy.md)
+  (two SaaS seats and one self-hosted) and
+  [planes](../../../standards/docs/planes.md);
+- the [SQLite store issue](../../../reliability/issues/sqlite-store-port.md)
+  from PR 1275, which is a plain storage layer for our own services'
+  rows. It can sit under a luggage service as one backend. It carries none
+  of luggage's promises.
+
+Not legal advice. Not a finished cryptographic specification either: this
+plan fixes the shape, and [phase 0](#phases) writes the byte-level format
+that an outside reviewer checks before any real person's data is sealed
+with it.
+
+## Summary
+
+- **Seal on the device, store anywhere.** Every cube is sealed field by
+  field on the person's device. A locker (a vendor bucket, a consumer
+  drive, a disk at home) gets opaque, randomly named objects and is asked
+  only to store, fetch, list and delete them.
+- **A closet is a set of immutable objects**, like a backup repository.
+  Mirroring is copying the objects a locker lacks, and moving is mirroring
+  then switching. Nothing is re-sealed, because the keys were never the
+  vendor's.
+- **Keys stay with the person**, wrapped for each of their devices and for
+  a recovery kit. Nobody else can open or reset a closet, us included.
+- **Sharing is a new sealed bag, not a key to the closet.** The person's
+  device builds a bag with only the granted fields, sealed for one
+  recipient. The recipient needs a second half-key from a gatekeeper,
+  which hands it over only after the recipient signs the terms, and only
+  until the grant ends. The gatekeeper can open nothing.
+- **Terms and receipts are part of the format.** A bag names its terms by
+  hash, and acceptance, opening and deletion are signed records.
+- **Standard, hybrid post-quantum cryptography** put together
+  conservatively: HPKE with X-Wing, ML-DSA with Ed25519, 256-bit
+  symmetric keys. No proxy re-encryption, no attribute-based encryption,
+  no searchable encryption.
+- **One small service, the bellhop**, relays requests and plays
+  gatekeeper. A person can run their own or use another.
+- **Technology stops at decryption.** The section below is the contract
+  between this design and the truth.
+
+## What technology can and can't enforce
+
+Jim: "I understand once it is decrypted that it can be copied". This
+table is the line, and every consent screen draws from it (LUG-206).
+
+| Promise | Enforced by | How |
+| --- | --- | --- |
+| A storage vendor can't read anything | Technology | Sealed on the device; the vendor never has a key |
+| A storage vendor can't change or roll back data unnoticed | Technology | Authenticated sealing, signed and chained logs, a second locker to compare |
+| A storage vendor keeps an object after "delete" | Technology makes it useless | The key is destroyed, so the kept copy can't be opened |
+| A recipient gets only the granted fields | Technology | Nothing else is in the bag, and no closet key is |
+| A recipient can't open a bag before signing the terms | Technology | The gatekeeper holds half the key until it has the signature |
+| A recipient can't open a bag for the first time after the end date or after the grant is ended | Technology, if the gatekeeper is honest | The gatekeeper stops releasing its half |
+| A recipient can't read what is written after the grant ends | Technology | No bag is made for it |
+| Who received what, when, under which terms | Technology | Signed receipts held by the person |
+| A recipient deletes what it opened when the grant ends | **Terms only** | Signed duty; a signed deletion receipt; nothing can check the disk |
+| A recipient doesn't copy, pass on, or train on what it opened | **Terms only** | Signed duty; per-recipient markers make some leaks traceable |
+| A recipient doesn't keep the opened key to re-read its own copy | **Terms only** | It already has the data |
+| A recipient uses the data only for the stated purpose | **Terms only** | Signed duty, and the law where it applies |
+| The recipient runs only code that deletes on time | Technology, later and only for recipients that opt in | Hardware attestation ([stronger modes](#stronger-modes-later)) |
+| The recipient never has the data at all | Technology, where an answer is enough | Derived answers; running the recipient's logic on the person's device |
+
+The rows marked "Terms only" are not weaknesses of this design. They are
+true of every design, and the [survey](../prior-art.md) found no system
+that honestly claims otherwise.
+
+## Parties and what each is trusted for
+
+The diagram shows who holds what: plain data and keys exist only on the
+person's devices and, after a handover, the granted fields at a
+recipient.
+
+```mermaid
+flowchart LR
+    accTitle: Parties in luggage and what each can see
+    accDescr: The person's devices hold keys and plain data. Lockers hold sealed objects only. The bellhop relays messages and holds half-keys that open nothing alone. A recipient gets a sealed bag and can open only the granted fields.
+    subgraph person ["The person's devices"]
+        app["Closet app and apps using trolley"]
+        keys["Keys and plain data"]
+    end
+    subgraph lockers ["Lockers: store only"]
+        la["Vendor A"]
+        lb["Vendor B"]
+        lh["Homelab"]
+    end
+    bell["Bellhop: relay and gatekeeper"]
+    rec["Recipient's service"]
+    app -->|"sealed objects"| la
+    app -->|"sealed objects"| lb
+    app -->|"sealed objects"| lh
+    app -->|"grant, gatekeeper half-key"| bell
+    app -->|"sealed bag"| rec
+    rec -->|"signed terms"| bell
+    bell -->|"half-key while the grant is live"| rec
+```
+
+| Party | Trusted for | Not trusted for |
+| --- | --- | --- |
+| The person's devices | Everything: they hold the keys | Being online, or not being lost |
+| A locker | Keeping objects available, most of the time | Privacy, integrity, honest deletion, or being the only copy |
+| The bellhop (ours, another's, or the person's own) | Being reachable, and stopping the release of half-keys on time | Reading anything; it has no key that opens data |
+| An app on the device | The cube definitions the person approved for it | The rest of the closet |
+| A recipient | Keeping its signed word | Anything technical after it has opened a bag |
+| Us, as authors of the code | Shipping the code we publish | Being trusted blindly: builds are reproducible and signed |
+
+## Layers
+
+Each layer is a small crate with one job
+([small files](../../../AGENTS.md)), and each depends only on the ones
+above it in this list.
+
+| Layer | Crate (working name) | Job |
+| --- | --- | --- |
+| Cube model | `luggage_cube` | Cube definitions (schemas), cubes, tags, field paths |
+| Sealing | `luggage_seal` | Keys, the key hierarchy, sealing and opening fields, signatures |
+| Locker port | `luggage_locker` | Store, fetch, list, delete; one adapter per kind of store |
+| Closet | `luggage_closet` | The repository of immutable objects: packs, logs, index, merge, mirror, move, delete |
+| Bags | `luggage_bag` | Grants, bags, half-keys, receipts |
+| Terms | `luggage_terms` | The terms' machine-readable form, and consent records |
+| Trolley | `trolley` | What an app calls: typed read and write on the device; open a bag in a recipient's service |
+| Bellhop | `bellhop` | Relay and gatekeeper, as a library with a thin Worker or container around it |
+
+This is the split [crates/README.md](../../crates/README.md) already asks
+for. Everything from Sealing down to Bags must build for native targets
+and for WebAssembly, since apps run in browsers and on phones.
+
+## 1. Cubes, definitions and tags
+
+A **cube** is one item of data in a public shape: a contact, a recipe, a
+bank transaction. Its shape is a **cube definition**: a JSON Schema, as
+the code already generates with `schemars`, plus a few luggage notes on
+each field. A definition's id is the hash of its text, so it can't change
+underneath data that uses it; a new version is a new id that names the one
+it follows.
+
+Per field, a definition can say:
+
+- **Sensitivity** (ordinary, personal, special), used to warn on the
+  consent screen.
+- **Compartment:** fields sealed together because one is useless without
+  the other (a street and a house number). The default is one compartment
+  per top-level field.
+- **Alias:** the field can be replaced by a per-recipient value (an email
+  alias), for LUG-208.
+- **Answers:** derived values the field can give instead of itself ("is
+  over 18"), for LUG-209.
+
+Definitions are plain JSON, not Linked Data: Solid's experience is that
+RDF raised the bar for app makers. Where a shared vocabulary exists
+(vCard, iCalendar, schema.org, the Data Transfer Project's models) a
+definition maps to it. Every definition a closet uses is stored in the
+closet too, so the data explains itself without any registry of ours
+(LUG-103).
+
+A sealed cube has two parts, sealed under different keys:
+
+- the **tag**: the "header data so we know what it is". Cube id,
+  definition id, version counter, created and changed times, the list of
+  compartments, and one salted hash per compartment;
+- the **compartments**: the field values.
+
+The salted hashes are SD-JWT's idea. A bag that carries some compartments
+plus the tag lets a recipient check, against the signature covering the
+tag, that each value it got is genuine and unaltered, without seeing the
+others.
+
+Nothing in a tag is visible to a locker. The only cleartext on a stored
+object is a fixed marker, the format version and the suite id.
+
+## 2. Sealing and keys
+
+The diagram shows the key hierarchy: each level wraps the one below it,
+and the two dashed arrows are the only keys that ever leave the person's
+devices, both new and both narrow.
+
+```mermaid
+flowchart TD
+    accTitle: Luggage key hierarchy
+    accDescr: Device keys and a recovery kit wrap the closet root key. The root wraps generation keys. A generation key wraps one partition key per cube definition. A partition key wraps each cube's own key, from which tag and compartment keys are derived. Apps get partition keys. Recipients get only fresh bag keys.
+    dev["Device keys, one set per device"]
+    kit["Recovery kit"]
+    root["Closet root key"]
+    gen["Generation key"]
+    part["Partition key, one per cube definition"]
+    cube["Cube key, random, one per cube"]
+    tag["Tag key"]
+    comp["Compartment keys"]
+    appk["App on the device: partition keys it was granted"]
+    bag["Bag key: fresh, for one recipient"]
+    dev --> root
+    kit --> root
+    root --> gen
+    gen --> part
+    part --> cube
+    cube --> tag
+    cube --> comp
+    part -.-> appk
+    comp -.->|"values re-sealed"| bag
+```
+
+- **Device keys.** Each device makes a sealing key pair and a signing key
+  pair, both hybrid ([decision 0003](../decisions/0003-cryptographic-suite.md)),
+  and keeps the private halves in the operating system's key store.
+- **Closet root key.** Random, 256 bits. It is stored only wrapped: once
+  for each device's sealing key and once for the recovery kit.
+- **Generation keys.** The root wraps a current generation key. Removing a
+  device, or erasing data for good, starts a new generation; the old
+  generation key is destroyed on every device.
+- **Partition keys.** One per cube definition, wrapped under the
+  generation key. A partition key wraps the cube keys of that definition.
+  This is the unit an app on the device is given (LUG-301).
+- **Cube keys.** Random, one per cube, kept in the closet's index, which
+  is itself sealed under the partition keys. Random, not derived, so a
+  single cube can be erased: remove its key from the index, start a new
+  generation, destroy the old one, and no copy any locker kept can be
+  opened (LUG-302). The index is small, so this is cheap.
+- **Tag and compartment keys.** Derived from the cube key, the
+  compartment's path and the version counter, so every sealed part has its
+  own key and a part's key is never reused.
+- **Bag keys.** Fresh for each bag. See [sharing](#6-sharing-grants-bags-and-the-gatekeeper).
+
+Signatures are not put on every cube: a hybrid post-quantum signature is
+about 3.4 KB, far larger than most cubes. Devices sign the **log
+segments** that list what they wrote, with each cube's tag hash in the
+segment, so one signature covers many cubes.
+
+## 3. The closet: a repository of immutable objects
+
+A closet on a locker looks like a restic or Kopia repository: a flat set
+of objects with random names, none ever changed in place.
+
+| Object | Holds | Written |
+| --- | --- | --- |
+| **Pack** | Many sealed tags and compartments, padded to one of a few sizes | When a device has enough changes, or on a timer |
+| **Log segment** | One device's signed, ordered list of changes (which cube, which version, where in which pack), with the hash of its previous segment | With each pack |
+| **Index snapshot** | The sealed index: cube ids, definitions, cube keys, where the latest version is | Now and then, to save reading every log |
+| **Keyring** | The root key wrapped for each device and the recovery kit; generation and partition keys wrapped | When devices or generations change |
+| **Closet card** | Sealed list of lockers and devices | Rarely |
+
+Why this shape:
+
+- **Vendors need no logic** (LUG-102). Every write is "store a new
+  object". There is nothing to update, lock or query.
+- **Mirroring is set difference** (LUG-002). List both lockers, copy what
+  is missing. Any device can do it, in any order, and be interrupted.
+- **Moving is mirroring, then switching** (LUG-001). No key or object
+  changes, so it is as fast as the two vendors' networks.
+- **Devices don't collide.** Each writes only its own log segments and
+  packs. Merging happens on the device when it reads: per compartment,
+  the latest change wins, ordered by a hybrid logical clock with the
+  device id as tie-break. A definition can ask for a richer merge
+  (Automerge) where that matters; that is later work.
+- **Homelab first is a setting** (LUG-003): which locker a device writes
+  to first and waits for, and which get copies in the background.
+- **Tampering shows** (LUG-104). A changed object fails to open. Each
+  device remembers the newest log head it has seen from every device, so
+  a locker serving an older state is caught, and with two lockers the
+  honest one supplies what the other withheld.
+- **Sizes say little** (LUG-105). Packs hide how many cubes there are and
+  how big each is. Large files (photos, video) are split into chunks
+  across packs.
+
+Deleting objects a closet no longer needs (after a merge into a new index
+snapshot, or an erasure) is the one step that needs care on a store with
+no locks: an object is first listed as retired in a signed log entry, and
+removed by any device only after a grace period, the two-step scheme
+backup tools use.
+
+**Search** happens on the device, over a local index rebuilt from the
+closet, and the index can be saved as a sealed object to save other
+devices the work. A locker is never asked to search.
+
+## 4. Lockers
+
+The port is four calls on opaque names: store, fetch, list, delete. A
+conditional store ("only if absent") is used where a store offers it and
+is never required.
+
+| Adapter | Covers | Notes |
+| --- | --- | --- |
+| Folder | A disk, a NAS, a USB drive, a synced folder | The reference adapter and the test double |
+| S3 API | Cloudflare R2, Backblaze B2, AWS S3, and self-hosted MinIO or Garage | One adapter for most vendors and most homelabs |
+| WebDAV | Nextcloud, many NAS boxes | Homelab |
+| Consumer drives | Google Drive, Dropbox, OneDrive, iCloud Drive | Storage people already pay for; each needs its own sign-in flow and rate limits |
+
+The person signs in to each locker themselves, and the credentials stay
+on their devices (sealed in the closet card for their other devices). We
+never hold them. Credentials for a locker should be as narrow as the
+vendor allows: one bucket or one app folder.
+
+A **conformance suite** runs against every adapter: the four calls, large
+objects, interrupted uploads, listing thousands of objects, and the
+LUG-101 check that nothing readable was stored.
+
+## 5. Devices, recovery and updates
+
+- **Adding a device:** an existing device shows a code; the new device
+  scans it, the two check each other's keys over a short authenticated
+  exchange, and the existing device wraps the root key for the new one.
+- **Recovery kit:** made at setup, as a printable code. It wraps the root
+  key under a key stretched from a high-entropy secret (Argon2id). The app
+  asks the person to prove they still have it at setup and at long
+  intervals (LUG-303). Recovery by trusted contacts (split among friends)
+  is later work.
+- **Removing a device:** starts a new generation, so the removed device's
+  copy of the old keys opens nothing written afterwards. What it had
+  already synced, it had.
+- **No reset by us.** A person who loses every device and the kit has
+  lost the closet. This is the main hazard to users in the whole design,
+  and the [threat model](../threat.md#the-person-loses-access) treats it
+  as one.
+- **Updates.** The code that holds the keys is the softest target: a bad
+  update could send keys anywhere. Apps are native or installed builds,
+  signed, and reproducible from the public source. A closet app delivered
+  as a web page from our origin would let whoever controls that origin
+  swap the code, which is at odds with "luggage is one of the vendors",
+  so a web closet is not in the plan until that is solved
+  ([question 6](#questions-for-jim)).
+
+## 6. Sharing: grants, bags and the gatekeeper
+
+A recipient never gets a key that opens anything in a locker. The
+person's device makes a new sealed object for that recipient alone.
+
+**Grant.** The person's signed decision: the recipient (by its verified
+keys), the cube definitions and compartments, which cubes (these ones, or
+all matching a filter), the purpose, the start and end, how often the
+data is refreshed, and the terms by hash.
+
+**Bag.** Made on the person's device from a grant:
+
+- a **manifest**, readable by the recipient before it opens anything:
+  grant id, a sender id used only with this recipient (so two recipients
+  can't match the same person by id), the definitions and compartment
+  names, purpose, end date, the terms' hash and machine-readable form, and
+  the gatekeeper's address;
+- the granted compartments' values and their tags' salted hashes,
+  re-sealed under a fresh **bag key**;
+- the person's signature over all of it.
+
+**Two half-keys.** The bag key is derived from two random halves. One is
+sealed to the recipient's public key inside the bag. The other is given
+to a **gatekeeper**, which releases it to the recipient only when all of
+these hold: the recipient has signed an acceptance naming this grant and
+these terms; the time is inside the grant's window; the grant has not
+been ended; the count of releases is within the grant's limit. Each
+release is logged and reported to the person as a receipt.
+
+The sequence below is one handover, from request to deletion receipt.
+
+```mermaid
+sequenceDiagram
+    accTitle: One handover from request to deletion receipt
+    accDescr: A recipient asks for fields. The person approves on their device, which makes a bag and gives the gatekeeper a half-key. The recipient signs the terms to get the half-key, opens the bag, and at the end confirms deletion.
+    participant R as Recipient
+    participant B as Bellhop
+    participant P as Person's device
+    R->>B: Request: fields, purpose, time, signed with published keys
+    B->>P: Request delivered
+    P->>P: Person checks who is asking and approves
+    P->>B: Grant record and gatekeeper half-key
+    P->>R: Sealed bag, by way of the bellhop or directly
+    R->>B: Signed acceptance of the terms for this grant
+    B->>R: Half-key, if the grant is live
+    B->>P: Receipt: accepted and released
+    R->>R: Open bag, use for the purpose
+    Note over R,P: Grant ends or the person ends it
+    B-->>R: No more releases
+    R->>B: Signed deletion receipt
+    B->>P: Receipt: deletion confirmed, or overdue
+```
+
+What this buys, precisely:
+
+- The gatekeeper can't open a bag: it has one half and, when it also
+  relays the bag, ciphertext it has no way into.
+- A recipient that never accepted the terms has nothing.
+- A recipient that follows the protocol can't open a bag after the end.
+  The recipient's library keeps the full key only in memory and asks again
+  each time, so "follows the protocol" is the default path.
+- A recipient that deliberately keeps the key or the plain data can. That
+  is the "Terms only" row, and its signed acceptance is the evidence.
+- A dishonest gatekeeper can refuse (the person sees no receipt and can
+  use another) or release late (no worse than a dishonest recipient,
+  since it needs the recipient's half too).
+
+**Ongoing grants.** "Share my transactions for 90 days" means new bags as
+data changes. The person's device makes them whenever it is online and
+the grant is live. A person who wants refreshes while their phone is off
+can run a **steward**: luggage's own agent on a machine they control,
+holding only the partition keys the live grants need. We do not host
+stewards, since a hosted steward would be a server holding the person's
+keys.
+
+**The other direction.** A service that makes data about a person (a
+bank, a lab, one of our products' servers) seals new cubes to the
+person's public sealing key and drops them at a locker's drop-off folder
+or by way of the bellhop. The person's device files them into the closet.
+This is how "apps get data from you, not the other way around" starts:
+new data is born in the closet.
+
+**Who is asking** (LUG-207). A recipient publishes its keys and legal
+name at a fixed path on its own web address, and requests are signed with
+them. The consent screen shows the address and name. A registry of vetted
+recipients, like the Data Transfer Initiative's, is later work; until
+then our own products are the recipients.
+
+**Apps on the device** are not recipients. They get partition keys
+through trolley and work on the person's device, so nothing is handed
+over at all. This is the preferred way to build on luggage, and what our
+own products should do wherever the work can happen on the device.
+
+### Why not the cleverer cryptography
+
+- **Giving the recipient keys to stored objects** (as Cryptree-style
+  systems do) is permanent until everything is re-sealed, lets a recipient
+  and a vendor together read the closet's past and future for those
+  fields, and makes vendors serve recipients.
+- **Proxy re-encryption** would let a vendor re-target ciphertext without
+  the person online. There is no practical post-quantum scheme
+  ([survey](../prior-art.md#3-sharing-by-the-field-for-a-time-on-terms)),
+  and it needs a vendor that computes.
+- **Attribute-based encryption** has the same post-quantum gap, plus an
+  authority that can open everything.
+- **A server that decrypts and applies access rules** is Solid's model,
+  and that server is a trusted vendor.
+
+Details and costs are in
+[decision 0002](../decisions/0002-sharing-by-sealed-bags.md).
+
+## 7. Terms and receipts
+
+The terms are a short, standard, versioned licence for personal data
+handed over in a bag, in three layers like a Creative Commons licence:
+
+1. **Legal text**, written with a lawyer
+   ([human task](../../../issues/human/luggage-data-terms-legal-review.md)).
+2. **A plain summary** shown on the consent screen and to the recipient's
+   developers.
+3. **A machine-readable policy** in the bag: an ODRL policy using the Data
+   Privacy Vocabulary for purposes, with the grant's values filled in.
+
+What they must say, at least: use only for the stated purpose; no copies
+beyond what the purpose needs; no passing on, selling, or use for
+training models; delete everything, derived copies and backups included,
+by the end date or on notice that the grant ended; confirm deletion with
+a signed receipt; tell the person of a breach; let the person end the
+grant at any time; which law governs and what a breach costs. Whether the
+recipient acts as a controller or a processor under the GDPR, how
+consumer law treats terms proposed by a consumer's software, and whether
+a breach amount holds up, are the lawyer's questions.
+
+A bag names its terms by the hash of the exact legal text, so "the terms"
+can never mean a later edit. A small set of standard terms (by purpose:
+provide a service, verify something once, research) keeps recipients from
+having to read new text each time.
+
+**Receipts** follow ISO/IEC TS 27560's consent record: who, what, purpose,
+when, until when, plus luggage's own events (accepted, released, deleted,
+overdue, ended early). Each is signed by whoever did the thing, and all
+of them are stored as cubes in the person's closet, so the record of who
+has their data is theirs and moves with them (LUG-205).
+
+**Markers.** For fields marked as aliasable, the bag carries a value
+unique to the grant (LUG-208). When that value turns up somewhere it
+shouldn't, the receipt says whose it was.
+
+## 8. Trolley: what apps call
+
+- **On the person's device:** an app defines a Rust struct, derives its
+  cube definition, and reads and writes cubes through trolley. Trolley
+  asks the closet app for the partition keys once, with the person's
+  approval, and never sees keys for other definitions.
+- **In a recipient's service:** trolley verifies a bag's signature and
+  terms, signs the acceptance, fetches the half-key, opens the bag in
+  memory, hands the values to the caller with their end date attached,
+  wipes keys after use, and sends the deletion receipt when the caller
+  confirms deletion. It makes keeping the promise the easy path. It can't
+  make it the only path.
+
+## 9. The bellhop
+
+The one service in the design, and it is small:
+
+- **Relay:** carries requests to the person's devices (a push
+  notification, as in the existing
+  [login flow](../architecture/README.md)) and bags to recipients, all
+  sealed end to end.
+- **Gatekeeper:** holds half-keys and the state of grants, and releases
+  or refuses.
+- **Receipt log:** forwards signed receipts to the person.
+
+What it sees: sender ids that differ per recipient, recipient ids, grant
+times and sizes. Not names, not fields, not values. That is still a
+record of who shares with whom, so it is kept only while a grant is live
+and its receipts are undelivered, and the person can run their own
+bellhop so that nobody else has even that.
+
+What it stores is a few small rows per live grant, written at runtime, so
+it needs a small database: the first hosted database luggage would need,
+which under [files before databases](../../../AGENTS.md) needs its own
+decision when phase 4 starts. The
+[SQLite store port](../../../reliability/issues/sqlite-store-port.md)
+fits.
+
+Luggage is a product, so by [planes](../../../standards/docs/planes.md)
+its bellhop is luggage's own service, at `luggage.jimhillr.com`. Our other
+products use the trolley library on the person's device and never route
+their requests through it. A person picks their bellhop the way they pick
+a locker.
+
+## 10. Bringing data in
+
+Importers turn a vendor's export archive into cubes on the device
+(LUG-005). The first is whichever export has the most of Jim's own data;
+each importer is its own small crate with test archives. The Data
+Transfer Project's data models are the starting vocabulary.
+
+## Stronger modes, later
+
+- **Answers instead of data** (LUG-209): the device computes the derived
+  value and signs it.
+- **Run their logic here:** a recipient ships a small sandboxed
+  WebAssembly function, the person's device runs it on the data and
+  returns only the result.
+- **Attested recipients:** a recipient that runs inside hardware which
+  proves what code it runs gets its half-key only for an approved build.
+  This moves some "Terms only" rows towards "Technology", at the price of
+  trusting the chip maker, and few services will do it.
+- **Split gatekeepers:** the gatekeeper's half split across two or three
+  operators, so one can't release late or refuse alone.
+
+## The code that exists
+
+The current crate (an Axum bellhop, cubes with JSON Schema, a SurrealDB
+closet) predates this plan. Cubes, definitions and ids carry over. The
+SurrealDB closet does not: SurrealDB is on Hold in the tech radar, and a
+closet is now objects in a locker, with SQLite at most as a local cache
+on the device. Phase 1 replaces it.
+
+## Seats
+
+By the [vendor rule](../../../reliability/docs/vendor-redundancy.md), each
+outside dependency has two SaaS seats and one self-hosted, behind one
+port. Luggage's whole purpose is that rule applied to a person's data.
+
+| Dependency | Port | SaaS A | SaaS B | Self-hosted |
+| --- | --- | --- | --- | --- |
+| A person's lockers | The locker port (four calls) | Any S3-style bucket, such as Cloudflare R2 | A second vendor, or a consumer drive | A folder, NAS, MinIO or Garage at home |
+| Bellhop compute | The service core with a thin adapter ([register row 3](../../../reliability/docs/vendors.md)) | Cloudflare Workers | As row 3 names | A container at home or on FluxCloud |
+| Bellhop rows | The SQLite store port ([register row 4](../../../reliability/docs/vendors.md)) | Cloudflare D1 | As row 4 names | SQLite on our own or the person's node |
+| Push delivery to devices | A "wake this device" call | Apple and Google push (no choice on phones) | Web Push | Polling |
+
+Lockers are the person's choice and cost, not ours, so no vendor is added
+to our approved list by this plan. The register gets its row when phase 2
+builds the port
+([issue](../../issues/architecture-phase-2-many-lockers.md)).
+
+## Phases
+
+Each phase is an issue file in [luggage/issues/](../../issues/), and
+each ends with something that works alone. None starts until Jim takes
+luggage off hold.
+
+| Phase | Builds | Done when |
+| --- | --- | --- |
+| 0. Format and review | The byte-level format and key hierarchy as a public spec with test vectors; the pure-Rust post-quantum crates approved by the risk domain; an outside cryptographic review arranged | The spec is reviewed and its findings are fixed or filed |
+| 1. A sealed closet on one locker | `luggage_cube`, `luggage_seal`, `luggage_locker` (folder and S3), `luggage_closet`; a command-line closet tool; the stand-alone reader | LUG-004, 101 to 103, 106, 107, 302 pass on test data |
+| 2. Many lockers | Mirror, move, homelab first, rollback detection, the conformance suite, a consumer drive adapter | LUG-001 to 003, 104, 105 pass; Jim's own data moves between two vendors and a homelab |
+| 3. Devices and apps | Device joining, recovery kit, removal; trolley on the device; one of our products keeps its users' data in closets | LUG-301, 303, 304 pass |
+| 4. Bags | Grants, bags, half-keys, the bellhop, receipts, recipient identity, trolley for recipients, with one of our own services as the first recipient | LUG-201 to 207 pass |
+| 5. Terms | The reviewed legal text, its machine-readable form, standard terms by purpose, markers | The lawyer signs off; LUG-204, 208 pass with real terms |
+| 6. Imports | The first vendor export importer | LUG-005 passes on Jim's own export |
+| 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUG-209 passes; the rest by decision |
+
+Real people's data enters only after phase 0's review and phase 3.
+Outside recipients only after phase 5.
+
+## Cost at scale
+
+Luggage's cost follows people, not projects, so the table gives both.
+"People" are active users of any product built on luggage. Storage is the
+person's own locker and is not our cost; that is the design's main cost
+decision ([0001](../decisions/0001-sealed-closet-on-dumb-lockers.md)).
+The bellhop is the only thing we run, and sync never touches it: assume
+about 20 bellhop requests a person a day while they have live grants.
+
+| Scale | Projects | People | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- | --- | --- |
+| Now | 27 (none use luggage) | 0 | $0: nothing is deployed | None | This design: 1 session. Phases 0 to 3: about 25 to 35 sessions. Phases 4 to 6: about 20 to 30 more |
+| 5x | 135 (about 5 products on luggage) | about 1,000 | $0 for the bellhop: about 20,000 requests a day against Workers' 100,000 | Workers requests a day; D1's 100,000 rows written a day is next | About 1 session a month of upkeep, plus an importer or adapter now and then (2 to 3 sessions each) |
+| 100x | 2,700 (about 100 products) | about 100,000 | About $20 to $30: 2 million requests a day is past the free plan, so Workers Paid ($5 plus about $0.30 a million requests past 10 million a month), which needs Jim's cost decision. Or people's own bellhops carry it | Workers free requests, passed at about 5,000 active people | A standing actor for the format and adapters, about 1 session a week |
+
+Two one-off costs sit outside the table and outside the free-plan rule,
+so both are [questions for Jim](#questions-for-jim):
+
+- **An outside cryptographic review** before real data: typically tens of
+  thousands of dollars for a focused review of a format and its Rust code
+  (an estimate from general knowledge, not a quote).
+- **A lawyer for the terms:** a few thousand dollars upward for drafting
+  and review (also an estimate).
+
+If we ever sold a locker ourselves, storage would dominate: at R2's list
+price of about $0.015 a GB-month, 100,000 people with 5 GB each is about
+$7,500 a month. That is why lockers are the person's.
+
+## Downsides
+
+- **It is a lot to build well**, and cryptography done slightly wrong is
+  worse than none, because people trust it. Hence the review gate and the
+  refusal to invent anything.
+- **No reset.** Some people will lose their closet. Every mitigation
+  (kit checks, a second device, trusted contacts later) is persuasion,
+  not a guarantee.
+- **Sharing needs the person's device online** to make a bag, or a
+  steward they run. A phone that is off means stale data for the
+  recipient. A hosted answer would break the first promise.
+- **The bellhop sees who shares with whom**, in pseudonymous form, while
+  a grant is live.
+- **Vendors still see shape and timing:** an account, a total size, when
+  it changes.
+- **The terms are untested.** Until a lawyer writes them and someone
+  relies on them, the contractual half of the third promise is an
+  intention.
+- **Recipients must integrate.** A company has to use trolley and accept
+  standard terms. Until the idea has pull, our own products are the only
+  recipients. Solid and others stalled here.
+- **Post-quantum pieces are young.** X-Wing is still a draft, and the
+  pure-Rust post-quantum crates were unaudited at the last public review.
+  The format carries a suite id so it can move.
+- **Field-level sealing costs bytes:** about 16 bytes of authentication
+  per compartment, plus padding. Fine for records; packs keep it small.
+- **Merging by "latest change wins" can drop a concurrent edit** to the
+  same compartment. Acceptable for records; richer merges come later.
+
+## Not doing
+
+- Proxy re-encryption, attribute-based encryption or searchable
+  encryption on a server.
+- Any server, ours included, that holds a key which opens a closet.
+- A hosted steward, a hosted locker, or account reset.
+- A blockchain or token for receipts. A signed log in the person's closet
+  is enough.
+- A web closet app, until its code delivery can be trusted.
+- Shared or family closets, in this plan.
+- Promising, anywhere, that a recipient is unable to keep a copy.
+
+## Questions for Jim
+
+1. **Paid outside review before real data?** Recommended: yes, as the
+   gate at the end of phase 0, priced then with real quotes. The
+   alternative ($0) is a public review call and our bug bounty
+   ([risk decision 0001](../../../risk/docs/decisions/0001-bug-bounty-program.md)),
+   which is slower and proves less.
+2. **A lawyer for the terms?** Recommended: yes, before any outside
+   recipient (phase 5), a few thousand dollars as an estimate. It is a
+   [human task](../../../issues/human/luggage-data-terms-legal-review.md).
+   $0 alternative: our own products only, under their own privacy
+   notices, with no outside recipients.
+3. **Is "we can't enforce it fully through technology" the right reading
+   of the ask?** The whole design assumes it.
+4. **Lockers are the person's own, and we sell no storage.** Recommended:
+   yes ($0 to us at every scale). Offering a paid locker later is a
+   separate decision.
+5. **Hybrid at the ML-KEM-768 level (X-Wing), not 1024?** Recommended:
+   X-Wing, the level `age` and TLS use and the one with Rust
+   implementations, with the suite id leaving room for a 1024 suite
+   ([decision 0003](../decisions/0003-cryptographic-suite.md)). Both are
+   $0.
+6. **No web closet app at first?** Recommended: native and installed
+   apps only until code delivery on the web can be pinned, at the price
+   of a slower first run for new users. $0 either way.
+7. **When does luggage come off hold?** Nothing here builds until then.
+   Phases 0 and 1 need no vendor, no money and no user data, so they are
+   the cheap place to start.
+8. **Which product goes first** as the app that keeps its users' data in
+   closets (phase 3)? Cookbook's curator data is small, private and
+   ours.

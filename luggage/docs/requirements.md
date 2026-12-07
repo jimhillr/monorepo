@@ -1,0 +1,236 @@
+# luggage requirements
+
+What luggage must do for the people who use it, in the format of
+[standards/docs/evals.md](../../standards/docs/evals.md). Written
+2026-12-07 from Jim's ask quoted in the [product definition](product.md).
+How we get there is in the
+[technical plan](plans/2026-12-architecture.md). Status: **proposed**;
+nothing here is built, and luggage is on hold for building.
+
+The numbers group the requirements: 0xx no vendor holds you, 1xx storage
+vendors see nothing, 2xx sharing, 3xx the person's own safety.
+
+## LUG-001: Move to another locker in one click
+
+- Priority: must
+- Why: Jim, 2026-12-07: "I want it to be one click to move your data from
+  one vendor to another."
+- Accept: from the app, picking a new locker and confirming copies every
+  object, checks each arrived intact, and switches over, with nothing
+  re-sealed and no key changed. It resumes after an interruption, and the
+  old locker can then be emptied.
+
+## LUG-002: Keep two or more lockers in step
+
+- Priority: must
+- Why: Jim: "sync to two vendors". Losing one vendor, or one vendor's
+  account, must lose nothing.
+- Accept: with two lockers on, a change made on any device reaches both,
+  and the closet opens in full from either one alone.
+
+## LUG-003: A homelab can be the main copy
+
+- Priority: must
+- Why: Jim: "or even sync to a homelab and only to vendors as a backup."
+- Accept: a locker on the person's own hardware can be marked as the main
+  one. Vendor lockers then receive copies only, and everything keeps
+  working while every vendor is unreachable.
+
+## LUG-004: A closet can be read without us
+
+- Priority: must
+- Why: inverting dependence on one vendor has to include luggage itself.
+- Accept: the format is published and versioned, and a stand-alone open
+  tool opens a closet given only a copy of its objects and the recovery
+  kit, with no luggage service running.
+
+## LUG-005: Data can come in from where it is today
+
+- Priority: should
+- Why: Jim: "Once on Google it's hard to get off Google." A closet is
+  empty until existing data can enter it.
+- Accept: at least one large vendor's standard export (an archive a person
+  can request today) imports into cubes of public definitions, with a
+  report of what was not understood.
+
+## LUG-101: A storage vendor can read nothing
+
+- Priority: must
+- Why: Jim: vendors "shouldn't be able to see my data".
+- Accept: every byte a locker receives is sealed on the device first:
+  content, tags, definitions in use, names and the list of other lockers.
+  Object names are random. A conformance test stores known values and
+  finds none of them in any stored object or name.
+
+## LUG-102: A storage vendor only stores
+
+- Priority: must
+- Why: Jim: vendors should not "interact with it at all, just store it."
+- Accept: luggage uses only store, fetch, list and delete on a locker. It
+  uses no vendor-held key, no vendor-side encryption setting it depends
+  on, no vendor compute and no vendor query feature. Any store that
+  offers those four calls can be a locker.
+
+## LUG-103: Every sealed item says what it is, to its owner
+
+- Priority: must
+- Why: Jim: "packages up data with some header data so we know what it
+  is." Data that can't be identified can't be moved between apps or read
+  years later.
+- Accept: each cube has a tag naming its definition, version, id and
+  times. The tag opens with a key that does not open the content. Every
+  definition in use is public, and a copy is kept in the closet.
+
+## LUG-104: Changed, hidden or rolled-back objects are noticed
+
+- Priority: must
+- Why: a vendor that can't read can still corrupt, withhold or serve an
+  old copy.
+- Accept: a changed object fails to open. A missing object or an older
+  state than a device has already seen is reported to the person, and
+  with two lockers the good copy is used.
+
+## LUG-105: A vendor learns as little as possible from shape and timing
+
+- Priority: should
+- Why: sizes, counts and timing say something even when content is
+  sealed.
+- Accept: small items are packed together and sizes are padded to a few
+  steps. The [threat model](threat.md) lists what a vendor can still
+  observe, and the app shows that list.
+
+## LUG-106: Only the person holds the keys
+
+- Priority: must
+- Why: a key anyone else holds is a way in for them, for an attacker who
+  breaks them, and for anyone who can compel them.
+- Accept: keys are made on the person's device and never leave their
+  devices unsealed. No luggage service, storage vendor or app maker can
+  open a closet or reset access to it.
+
+## LUG-107: Sealing holds against a future quantum computer
+
+- Priority: must
+- Why: [security rule 6](../../standards/docs/security.md#rules); sealed
+  objects sit with vendors for years, which is exactly what "harvest now,
+  decrypt later" is aimed at.
+- Accept: every public-key step is a hybrid of a post-quantum and a
+  classical algorithm, symmetric keys are 256 bits, and the cryptography
+  inventory lists no classical-only use for luggage.
+
+## LUG-201: A handover holds only the chosen fields
+
+- Priority: must
+- Why: Jim: "field level decryption where a user provides only what they
+  are permitting for the saas".
+- Accept: a bag contains the fields the person approved and nothing else
+  from those cubes: no other values, no keys that open them, and no key
+  that opens anything stored in a locker.
+
+## LUG-202: A handover ends
+
+- Priority: must
+- Why: Jim: "share our data for a limited time ... which expires."
+- Accept: every grant has an end date. After it, a recipient that has not
+  already opened a bag can't open it, no new bag is issued, and nothing
+  written to the closet afterwards is readable by that recipient.
+
+## LUG-203: The person can end a handover early
+
+- Priority: must
+- Why: consent that can't be withdrawn isn't consent.
+- Accept: ending a grant takes one action and has the same effect as its
+  end date arriving, within a minute.
+
+## LUG-204: Terms travel with the data and are signed before it opens
+
+- Priority: must
+- Why: Jim: "the payload should include legal bindings that state that
+  this is not allowed and any data retained MUST be deleted per the
+  payloads requirements."
+- Accept: every bag names its terms by a hash of their exact text and
+  states the purpose, the end date and the deletion duty in a form both a
+  person and a program can read. No bag can be opened until the recipient
+  has signed those terms for that bag.
+
+## LUG-205: Both sides hold receipts
+
+- Priority: must
+- Why: a duty nobody can prove was accepted can't be enforced.
+- Accept: the person holds a signed record of each grant, each acceptance
+  of terms, each opening and each confirmation of deletion, kept in their
+  closet. A recipient that doesn't confirm deletion when due is shown as
+  overdue.
+
+## LUG-206: The app is plain about what is enforced
+
+- Priority: must
+- Why: [user trust](../../standards/docs/user-trust.md) rule 3. Jim: "I
+  understand once it is decrypted that it can be copied".
+- Accept: every consent screen separates what technology enforces from
+  what the terms require, and nowhere says or implies a recipient is
+  unable to keep a copy.
+
+## LUG-207: A person knows who is asking
+
+- Priority: must
+- Why: a convincing fake recipient is the easiest way to take data.
+- Accept: a request shows the recipient's verified legal name and the
+  web address its keys are published at, and a recipient that can't be
+  verified is refused or clearly marked.
+
+## LUG-208: Leaks point back to who leaked
+
+- Priority: should
+- Why: the contractual part of the promise works only if a breach can be
+  noticed and pinned on someone.
+- Accept: where a field's type allows it (an email address, a phone
+  alias), a recipient gets a value unique to that grant, and the app can
+  say which grant a leaked value came from.
+
+## LUG-209: An answer instead of the data
+
+- Priority: could
+- Why: the only data a recipient can't keep is data it never got.
+- Accept: a definition can offer derived answers ("is over 18", "lives in
+  this country"), and a grant can hand over the answer without the field.
+
+## LUG-301: An app on the device gets only its own cubes
+
+- Priority: must
+- Why: an app built on luggage is also a party the person is trusting.
+- Accept: an app is given keys for the cube definitions the person
+  approved for it and no others, and can't read the rest of the closet.
+
+## LUG-302: Deleting something makes every copy unreadable
+
+- Priority: must
+- Why: a vendor may keep objects after being asked to delete them.
+- Accept: when a person deletes a cube, the key that opened it is
+  destroyed on every device, so no copy held by any locker can be opened
+  again, whatever the vendor kept.
+
+## LUG-303: Losing a device doesn't lose the closet, or open it
+
+- Priority: must
+- Why: with no reset by us, a lost phone must not be the end, and a found
+  phone must not be a way in.
+- Accept: a new device joins with another device or the recovery kit.
+  Removing a device rotates the keys it knew. The app checks, at setup and
+  now and then after, that the person still has a working recovery kit.
+
+## LUG-304: It works offline
+
+- Priority: should
+- Why: the data is the person's, so it should be on their device, not
+  behind a connection.
+- Accept: reading and changing cubes works with no network, and changes
+  reach the lockers when one is next reachable.
+
+## LUG-305: The core costs a person nothing beyond their own storage
+
+- Priority: should
+- Why: [cost/AGENTS.md](../../cost/AGENTS.md); a paywall around a
+  person's own data would be another kind of lock-in.
+- Accept: sealing, syncing, moving and sharing work with lockers the
+  person already has, with no payment to us.

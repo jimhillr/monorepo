@@ -5,6 +5,27 @@
 Portable Data Platform
 (Private, Personal, Portable)
 
+## Design
+
+Luggage is on hold for building. Its design, proposed 2026-12-07, is in
+`docs/`:
+
+- [Mission](docs/mission.md) and [product definition](docs/product.md):
+  what it is, who it is for, what it promises and what it can't.
+- [Requirements](docs/requirements.md): the testable LUG ids.
+- [Architecture plan](docs/plans/2026-12-architecture.md): how it is
+  built, in phases, with costs and questions for Jim.
+- [Decisions](docs/decisions/): 0001 where data and keys live, 0002 how
+  sharing works, 0003 the cryptography.
+- [Threat model](docs/threat.md) (and [threat.toml](docs/threat.toml)):
+  who can attack what, and what is left.
+- [Prior art](docs/prior-art.md): what others built, and what we reuse.
+- [Roadmap](docs/roadmap.md).
+
+The terms below are the ones the code uses today. The product definition
+[sharpens them and adds four](docs/product.md#words): tag, locker, grant
+and receipt.
+
 ## Key Terms
 
 Closet: This is like a user account. This contains all of your data (items), all your available bags and which cubes you would like to allow in your closet.  
