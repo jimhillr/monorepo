@@ -36,3 +36,18 @@ enabled = true
 #   jimhillr-pane.
 # - ACCESS_ALLOWED_EMAILS (optional): comma-separated allowlist of emails
 #   (case-insensitive) for defense-in-depth on top of the Access policy.
+# - ACCESS_ALLOWED_SERVICES (optional): comma-separated Access service token
+#   client IDs allowed to use /api/claims/ (and nothing else). Set by Jim in
+#   the dashboard beside the token (standards/docs/runbooks/pane-claims-service-token.md).
+
+# The shared store (pane decision 0002, widening decision 0021): one D1
+# database, a segment per project. pane owns only the `pane_` tables and
+# its own migrations table. Deploy fills in the real ID from the account
+# (free-tiers.sh d1-database) and applies the migrations; local dev and
+# tests use this placeholder.
+[[d1_databases]]
+binding = "STORE"
+database_name = "jimhillr-store"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+migrations_table = "pane_d1_migrations"

@@ -47,7 +47,7 @@ runs a resource is its owner and documents who uses it instead.
 | `telemetry-worker` | The `jimhillr-telemetry` Worker, its `telemetry` Analytics Engine dataset and the weekly export to the `feedback-data` branch | `telemetry` | `jimhillr-telemetry` | Deploy a copy of `telemetry` under a new name and point the client at it, or drop the events |
 | `posthog-project` | The one PostHog project, its public `phc_` key and its 5,000 free recordings a month | none (vendor account) | `phc_` | A new PostHog project or account and its own key in the page; old recordings stay behind |
 | `flags-service` | The `jimhillr-flags` Worker and D1 database ([0018](decisions/0018-feature-flags.md)), when it is built | none yet | `jimhillr-flags` | Deploy a copy of the flags service and export the project's modes |
-| `products-d1` | The `jimhillr-products` D1 database with tenant-scoped tables ([0021](decisions/0021-tenant-scoped-product-data.md)), when it is built | none yet | `jimhillr-products`, `tenant_store` | Export the tenant's rows to a new D1 database and point the binding at it |
+| `store-d1` | The `jimhillr-store` D1 database: one segment per project (its own `<project>_` tables and migrations table), widening the tenant-scoped `jimhillr-products` of [0021](decisions/0021-tenant-scoped-product-data.md) to every project ([pane decision 0002](../../pane/docs/decisions/0002-claims-api.md)); pane's claims are the first segment | none (shared by its segments) | `jimhillr-store`, `jimhillr-products`, `tenant_store` | Export the project's tables or tenant rows to a new D1 database and point the binding at it |
 
 A new shared resource is added in one PR: a row here, an entry in
 `SHARED` in `chores/src/isolation.rs` (a test checks they agree), and a

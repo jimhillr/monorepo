@@ -22,6 +22,12 @@ impl ApiResponse {
         }
     }
 
+    /// A `200` with a JSON value.
+    #[must_use]
+    pub fn ok_json(v: &serde_json::Value) -> Self {
+        Self::json(200, &v.to_string())
+    }
+
     #[must_use]
     pub fn error(status: u16, message: &str) -> Self {
         Self {

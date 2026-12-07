@@ -328,8 +328,9 @@ Each phase is one issue file and one PR (follow-ups in
    weeks-of-usage floor from section 4 at 60 threads a week, before any
    usage percentages exist. Phase 3 grows it into the Priorities page.
    Jim then added (2026-12-06) that agents must register and assign
-   themselves to projects so parallel agents don't collide: phase 2b,
-   [agent assignment](../../issues/agent-assignment-registry.md).
+   themselves to projects so parallel agents don't collide: phase 2b, built as a generic claims API in pane
+   ([pane decision 0002](../../../pane/docs/decisions/0002-claims-api.md)),
+   with [skills adopting it](../../issues/agents-claim-projects-in-skills.md).
 1. **Priorities file.** `genai/priorities.toml` seeded from Jim's current
    priorities, `genai/docs/priorities.md` (format, statuses, caps, who
    changes it), `chores priorities` (table with outstanding work and

@@ -42,3 +42,11 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   sign-in, CI OIDC, and browser-approved short-lived sessions (`chores creds
   login`) over static API keys or Basic Auth passwords. Plan:
   [2026-12-zero-trust-dev-plane.md](docs/plans/2026-12-zero-trust-dev-plane.md).
+- **The broker only issues tokens (Jim, 2026-12-07).** "Why would the
+  broker be involved in this at all other than issuing tokens?" The
+  secrets broker (`jimhillr-secrets`) mints, hands out, verifies and
+  revokes credentials, and nothing else: no application features, no
+  application data, and no proxying of another service's requests. A
+  feature that needs sessions to reach a service behind Cloudflare Access
+  gets an Access service token from the broker and calls the service
+  itself ([pane decision 0002](../pane/docs/decisions/0002-claims-api.md)).

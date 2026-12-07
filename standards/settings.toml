@@ -439,3 +439,11 @@ where = "A thread with an agent, reading reliability/docs/runbooks/disaster-reco
 expect = "You and an agent walked through restoring after losing a forge account and the Cloudflare account within the last 365 days, and the agent's PR fixed every wrong step."
 why = "A restore plan that has never been read against today's setup is out of date when it is needed."
 every = "365d"
+
+[[setting]]
+id = "rotate-pane-claims-service-token"
+vendor = "Cloudflare"
+where = "Zero Trust > Access controls > Service credentials > Service Tokens > jimhillr-claims-agents, the jimhillr-pane var ACCESS_ALLOWED_SERVICES and the jimhillr-secrets secrets PANE_CLIENT_ID and PANE_CLIENT_SECRET"
+expect = "One jimhillr-claims-agents token, expiring more than 30 days from now; its Client ID is the only entry in ACCESS_ALLOWED_SERVICES and the broker's PANE_CLIENT_ID (standards/docs/runbooks/pane-claims-service-token.md)."
+why = "Agents claim projects through pane's claims API with it; an expired token stops claims, a stale extra one widens who can reach pane's API."
+every = "180d"

@@ -6,16 +6,19 @@
 
 pub mod access;
 pub mod api;
+pub mod claims;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::access::{self, AccessError, AccessPolicy};
     use crate::api::{self, ApiResponse};
+    use crate::claims::{self, Db, rules::Refusal};
     use worker::js_sys::{self, Array, Function, JSON, Object, Promise, Reflect, Uint8Array};
     use worker::wasm_bindgen::{JsCast, JsValue};
     use worker::wasm_bindgen_futures::JsFuture;
     use worker::{
-        Context, Date, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, event,
+        Context, D1Database, Date, Env, Fetch, Headers, Method, Request, RequestInit, Response,
+        Result, event,
     };
 
     fn now_secs() -> u64 {
@@ -30,7 +33,9 @@ mod worker_glue {
         let team = read_var(env, "ACCESS_TEAM");
         let aud = read_var(env, "ACCESS_AUD");
         let allowed_emails = read_var(env, "ACCESS_ALLOWED_EMAILS");
+        let services = read_var(env, "ACCESS_ALLOWED_SERVICES");
         AccessPolicy::from_vars(team.as_deref(), aud.as_deref(), allowed_emails.as_deref())
+            .map(|p| p.with_services(services.as_deref()))
     }
 
     async fn fetch_jwks(url: &str) -> std::result::Result<serde_json::Value, AccessError> {
@@ -111,16 +116,93 @@ mod worker_glue {
             .with_headers(headers))
     }
 
+    /// D1 as the claims [`Db`]; the SQL is the SQL the tests run on SQLite.
+    struct D1(D1Database);
+
+    fn js(v: &serde_json::Value) -> JsValue {
+        match v {
+            serde_json::Value::Number(n) => JsValue::from_f64(n.as_f64().unwrap_or_default()),
+            serde_json::Value::String(s) => JsValue::from_str(s),
+            serde_json::Value::Bool(b) => JsValue::from_bool(*b),
+            _ => JsValue::NULL,
+        }
+    }
+
+    impl Db for D1 {
+        async fn run(
+            &self,
+            sql: &str,
+            params: &[serde_json::Value],
+        ) -> std::result::Result<i64, String> {
+            let args: Vec<JsValue> = params.iter().map(js).collect();
+            let stmt = self.0.prepare(sql).bind(&args).map_err(|e| e.to_string())?;
+            let res = stmt.run().await.map_err(|e| e.to_string())?;
+            let changes = res
+                .meta()
+                .map_err(|e| e.to_string())?
+                .and_then(|m| m.changes)
+                .unwrap_or(0);
+            Ok(i64::try_from(changes).unwrap_or(i64::MAX))
+        }
+
+        async fn rows(
+            &self,
+            sql: &str,
+            params: &[serde_json::Value],
+        ) -> std::result::Result<Vec<serde_json::Value>, String> {
+            let args: Vec<JsValue> = params.iter().map(js).collect();
+            let stmt = self.0.prepare(sql).bind(&args).map_err(|e| e.to_string())?;
+            let res = stmt.all().await.map_err(|e| e.to_string())?;
+            res.results::<serde_json::Value>()
+                .map_err(|e| e.to_string())
+        }
+    }
+
+    async fn claims_answer(
+        env: &Env,
+        actor: &str,
+        method: &str,
+        path: &str,
+        body: &str,
+    ) -> ApiResponse {
+        let run = async {
+            let (op, ask) = claims::prepare(actor, method, path, body)?;
+            let db = D1(env
+                .d1("DB")
+                .map_err(|e| Refusal(503, format!("no claims database: {e}")))?);
+            let now = i64::try_from(now_secs()).unwrap_or(i64::MAX);
+            claims::handle(&db, &op, &ask, now).await
+        };
+        match run.await {
+            Ok(v) => ApiResponse::ok_json(&v),
+            Err(Refusal(status, why)) => ApiResponse::error(status, &why),
+        }
+    }
+
     #[event(fetch)]
-    async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
         if !api::is_api(&path) {
             // Only reached if run_worker_first changes: hand the request to
             // the static assets as Cloudflare would.
             return env.assets("ASSETS")?.fetch_request(req).await;
         }
-        if let Err(err) = verify_access(&req, &env, now_secs()).await {
-            return json_response(ApiResponse::error(err.status, &err.message));
+        let actor = match verify_access(&req, &env, now_secs()).await {
+            Ok(actor) => actor,
+            Err(err) => return json_response(ApiResponse::error(err.status, &err.message)),
+        };
+        if path.starts_with(claims::PREFIX) {
+            let body = req.text().await.unwrap_or_default();
+            return json_response(
+                claims_answer(&env, &actor, req.method().as_ref(), &path, &body).await,
+            );
+        }
+        // A service token may use the claims API and nothing else.
+        if actor.starts_with(access::SERVICE_PREFIX) {
+            return json_response(ApiResponse::error(
+                403,
+                "service tokens may only use /api/claims/",
+            ));
         }
         let answer = api::route(req.method().as_ref(), &path);
         json_response(answer)

@@ -55,3 +55,10 @@ stride = "spoofing"
 what = "The Approve and Acknowledge pages show text from GitHub that anyone can write: a fork's PR title and body, made to look like a safe agent PR."
 mitigation = "It reads GitHub's public API with no token, so they can't approve anything, and a flag only opens GitHub's editor for Jim to commit; titles and summaries are shown as escaped text, links go only to the PR's html_url; a PR from an author outside jimhillr, jimhillr-agt and Dependabot gets an orange 'outside author' badge (decision 0014)."
 surface = "site"
+
+[[threat]]
+id = "PANE-T5"
+stride = "elevation-of-privilege"
+what = "The claims API's Access service token, if leaked, reads pane's other /api/* routes, poses as a person, or releases another holder's claim."
+mitigation = "pane decision 0002: a service token gets in only by Client ID in ACCESS_ALLOWED_SERVICES and only to /api/claims/ (403 elsewhere); it can never register as a person; a holder's id is its only handle and list never shows ids; every input is length-checked and projects must be repo paths; claims are advisory and lapse in 30 minutes. The token is rotated yearly (secret-rotation.md)."
+surface = "site"

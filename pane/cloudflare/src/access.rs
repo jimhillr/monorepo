@@ -69,6 +69,8 @@ pub struct AccessClaims {
     pub nbf: Option<u64>,
     pub email: Option<String>,
     pub sub: String,
+    /// A service token's client ID (Access sets it instead of an email).
+    pub common_name: Option<String>,
 }
 
 /// Decoded pieces of a Cloudflare Access JWT ready for RS256 verification.
@@ -86,6 +88,9 @@ pub struct AccessPolicy {
     pub team: String,
     pub aud: String,
     pub allowed_emails: Vec<String>,
+    /// Service token client IDs allowed in (`ACCESS_ALLOWED_SERVICES`). With
+    /// none, no service token gets past this check, whatever Access allowed.
+    pub allowed_services: Vec<String>,
 }
 
 impl AccessPolicy {
@@ -119,9 +124,22 @@ impl AccessPolicy {
             team: team.to_string(),
             aud: aud.to_string(),
             allowed_emails: parse_allowed_emails(allowed_emails),
+            allowed_services: Vec::new(),
         })
     }
 }
+
+impl AccessPolicy {
+    /// Allow these service tokens (comma-separated client IDs).
+    #[must_use]
+    pub fn with_services(mut self, raw: Option<&str>) -> Self {
+        self.allowed_services = parse_allowed_emails(raw);
+        self
+    }
+}
+
+/// The actor label prefix for a service token: `service:<client id>`.
+pub const SERVICE_PREFIX: &str = "service:";
 
 fn is_valid_team_name(team: &str) -> bool {
     !team.is_empty()
@@ -164,6 +182,8 @@ struct RawClaims {
     email: Option<String>,
     #[serde(default)]
     sub: String,
+    #[serde(default)]
+    common_name: Option<String>,
 }
 
 /// Parse a `Cf-Access-Jwt-Assertion` JWT without checking its signature yet.
@@ -234,6 +254,7 @@ pub fn parse_jwt(token: &str) -> Result<ParsedJwt, AccessError> {
             nbf: raw.nbf,
             email: raw.email.filter(|e| !e.trim().is_empty()),
             sub: raw.sub,
+            common_name: raw.common_name.filter(|c| !c.trim().is_empty()),
         },
     })
 }
@@ -270,6 +291,18 @@ pub fn validate_claims(
     }
     if claims.nbf.is_some_and(|nbf| now < nbf) {
         return Err(AccessError::unauthorized("Access JWT not yet valid"));
+    }
+    // A service token has a common_name and no email: it gets in only by
+    // name, and its actor label says it is a service.
+    if claims.email.is_none()
+        && let Some(cn) = claims.common_name.as_deref().map(str::trim)
+    {
+        if !policy.allowed_services.iter().any(|s| s.trim() == cn) {
+            return Err(AccessError::forbidden(
+                "Access service token is not allowed",
+            ));
+        }
+        return Ok(format!("{SERVICE_PREFIX}{cn}"));
     }
     if !policy.allowed_emails.is_empty() {
         let got = claims.email.as_deref().unwrap_or_default().trim();
@@ -363,6 +396,7 @@ mod tests {
             team: "jimhillr".to_string(),
             aud: "aud-123".to_string(),
             allowed_emails: vec!["jim@jimhillr.com".to_string()],
+            allowed_services: vec!["agents.access".to_string()],
         }
     }
 
@@ -397,6 +431,7 @@ mod tests {
                     "jim@jimhillr.com".to_string(),
                     "other@jimhillr.com".to_string(),
                 ],
+                allowed_services: Vec::new(),
             })
         );
     }
@@ -485,6 +520,7 @@ mod tests {
             nbf: Some(1_600),
             email: Some("jim@jimhillr.com".to_string()),
             sub: "u".to_string(),
+            common_name: None,
         };
         let pol = policy();
 
@@ -541,6 +577,34 @@ mod tests {
     }
 
     #[test]
+    fn service_tokens_get_in_only_by_name() {
+        let mut claims = AccessClaims {
+            aud: vec!["aud-123".to_string()],
+            iss: "https://jimhillr.cloudflareaccess.com".to_string(),
+            exp: 2_000,
+            nbf: None,
+            email: None,
+            sub: String::new(),
+            common_name: Some("agents.access".to_string()),
+        };
+        assert_eq!(
+            validate_claims(&claims, &policy(), 1_500).as_deref(),
+            Ok("service:agents.access")
+        );
+        claims.common_name = Some("other.access".to_string());
+        assert_eq!(
+            validate_claims(&claims, &policy(), 1_500).map_err(|e| e.status),
+            Err(403)
+        );
+        let none = policy().with_services(None);
+        claims.common_name = Some("agents.access".to_string());
+        assert_eq!(
+            validate_claims(&claims, &none, 1_500).map_err(|e| e.status),
+            Err(403)
+        );
+    }
+
+    #[test]
     fn enforces_allowed_emails_with_403() {
         let claims = AccessClaims {
             aud: vec!["aud-123".to_string()],
@@ -549,6 +613,7 @@ mod tests {
             nbf: None,
             email: Some("intruder@example.com".to_string()),
             sub: "u".to_string(),
+            common_name: None,
         };
         assert_eq!(
             validate_claims(&claims, &policy(), 1_500).map_err(|e| e.status),

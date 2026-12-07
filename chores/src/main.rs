@@ -5,6 +5,7 @@
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
 mod badges;
+mod claims;
 mod conflict_markers;
 mod creds;
 mod creds_session;
@@ -75,6 +76,11 @@ enum Command {
         /// separated or repeated.
         #[arg(long, value_delimiter = ',')]
         working: Vec<String>,
+        /// Also leave out what live claims hold (pane's claims API): add each
+        /// claimed project to --working, each claimed issue to --skip, and
+        /// each project at its cap of 2 to --exclude.
+        #[arg(long)]
+        claims: bool,
         /// Days of `main` history to count merged PRs by tier (0 for none).
         #[arg(long, default_value_t = 7)]
         days: u32,
@@ -162,6 +168,9 @@ enum Command {
     /// any other unless it is an approved break-glass. Prints the record for
     /// the job summary; exits 1 when it refuses.
     DeployRef(deploy_ref::Args),
+    /// Stake a claim on a project through pane's claims API (pane decision
+    /// 0002): register, heartbeat, claim, release, leave, list.
+    Claims(claims::Args),
     Land {
         /// The lease from the coordinator, as a JSON file.
         #[arg(long)]
@@ -720,11 +729,19 @@ fn run() -> Result<ExitCode> {
             exclude,
             skip,
             count,
+            claims,
             working,
             days,
             no_balance,
             json,
         } => {
+            let (mut exclude, mut skip, mut working) = (exclude, skip, working);
+            if claims {
+                let f = claims::live_filters()?;
+                working.extend(f.working);
+                skip.extend(f.skip);
+                exclude.extend(f.exclude);
+            }
             let options = next_task::Options {
                 projects: project,
                 exclude,
@@ -831,6 +848,7 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Claims(args) => claims::run(&args)?,
         Command::DeployRef(args) => {
             if !deploy_ref::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
