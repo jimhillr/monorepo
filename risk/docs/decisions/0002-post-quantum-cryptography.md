@@ -16,6 +16,9 @@
   ([security.md](../../../standards/docs/security.md#threat-models)),
   the code quality ratchet
   ([decision 0015](../../../standards/docs/decisions/0015-code-quality-process.md))
+- Further reading: the Rust Foundation's "Rust, Post-Quantum
+  Cryptography, and You" (2026-12-04), summarised in
+  [athenaeum](../../../athenaeum/resources/security/rust-post-quantum-cryptography.md)
 - Domain: risk (end users' privacy, data and security). Owner:
   `risk-reviewer` (today still named `threat-reviewer`, Jim).
 
