@@ -21,6 +21,7 @@ mod mr_budget;
 mod new_issue;
 mod next_task;
 mod plans;
+mod pqc_deps;
 mod pr_body;
 mod quality;
 mod retire;
@@ -371,6 +372,11 @@ enum Command {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// PQC-101 to PQC-106: the Rust Foundation's post-quantum dependency
+    /// checks (rustls 0.23.48+, no `ring`, ureq 3.6.0+, openssl-sys 0.9.110+,
+    /// native-tls) over every tracked Cargo.lock. Warnings only; see
+    /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
+    PqcDeps(pqc_deps::Args),
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -991,6 +997,11 @@ fn run() -> Result<ExitCode> {
             let cost = std::env::var("COST_PROJECTS").ok();
             let check = wrapped_checks::threat(&args, threat.as_deref(), cost.as_deref());
             run_wrapped(&root, &check);
+        }
+        Command::PqcDeps(args) => {
+            if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
         }
         Command::ShellScripts { json } => {
             return only_shrinks(&root, shell_scripts::SHELL, json);
