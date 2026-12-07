@@ -17,9 +17,12 @@ squarespace, but at the same time I want one in which IaC is possible.
 Can you do a tech selection to find the least expensive domain host that
 allows for easy IaC?"
 
-`jimhillr.com` is registered at AWS (Route 53 Domains). AWS is a vendor we
-never use, so it has to move. Standards 0031 already moves the domain's
-DNS to a free Cloudflare zone, but it leaves the registration where it is.
+`jimhillr.com` is registered at AWS (Route 53 Domains), and its DNS is on
+Netlify DNS: four names (the apex, `www`, `me` and `app`) all point at the
+Netlify site `jimhillr.netlify.app`, with no `MX` or `TXT` records, so no
+email (Jim's export, 2026-12-07). Neither AWS nor Netlify is a vendor we
+use, so both have to go. Standards 0031 moves the DNS to a free Cloudflare
+zone but leaves the registration where it is.
 The Cloudflare account has no `jimhillr.com` zone yet (checked through the
 Cloudflare API on 2026-12-07).
 
@@ -60,7 +63,12 @@ small: nameservers, auto-renew, the transfer lock and DNSSEC.
 
 ## Options
 
-Prices for a `.com`, a year, in US dollars, checked 2026-12-07. Sources are
+Prices for a `.com`, a year, in US dollars, checked 2026-12-07. Each is
+the whole yearly price of keeping the name: there is no separate domain
+fee. A registrar charges the registry's wholesale price, the $0.20 ICANN
+fee and its own markup; Cloudflare adds no markup. WHOIS privacy is free
+at all five except as noted. DNS hosting is separate and costs $0 on
+Cloudflare's free zone whichever registrar holds the name. Sources are
 under the table.
 
 | Registrar | Renewal | API for the registrar | OpenTofu provider | Fits our rules | Money a year | Claude Code effort |
@@ -69,7 +77,7 @@ under the table.
 | B. Porkbun | About $11.08 flat (third-party trackers; porkbun.com not reachable from our sandbox) | Yes, public REST: register, transfer, nameservers, DNS, DNSSEC | Two community providers on the OpenTofu registry; `jianyuan/porkbun` covers nameservers, auto-renew, DNSSEC and registration | New vendor, needs Jim's sign-off; an API secret per domain | About $11.08 | This PR, then about 4 PRs (terrars bindings, a registrar stack, a secret, the check) |
 | C. Squarespace Domains | About $20 (third-party; Squarespace shows no public price) | Reseller API only (nameservers, DNS, contacts); none for a domain owner | None | Approved vendor | About $20 | This PR, then 1 settings check; no registrar code possible |
 | D. Namecheap | $19.98 plus the $0.20 ICANN fee since 2026-11-01 | Yes, but only with 20 domains, a $50 balance or $50 spent, and a fixed IPv4 allowlist (CI runners have none) | `namecheap/namecheap` (official) | New vendor | About $20.18 | About 4 PRs, plus a fixed-IP runner we don't have |
-| E. Stay at AWS (Route 53) | $16 since 2026-07-01 | Yes, full | Official AWS provider | **No**: AWS is never used | $16 | None now, but breaks the vendor rule |
+| E. Stay at AWS (Route 53) | $16 since 2026-07-01, plus $0.50 a month if DNS were a Route 53 zone (ours is on Netlify) | Yes, full | Official AWS provider | **No**: AWS is never used | $16 | None now, but breaks the vendor rule |
 
 Sources: Cloudflare's own Registrar API (`domain-check`, run 2026-12-07,
 answered $11.17 registration and renewal for a standard `.com`);
@@ -126,13 +134,19 @@ Why A over the others:
 
 ## Consequences
 
-- Jim moves DNS first (the 0031 runbook, now known to be from Route 53),
-  then transfers the name
+- Jim moves DNS from Netlify to Cloudflare first
+  ([runbook](../../../standards/docs/runbooks/move-jimhillr-com-dns-to-cloudflare.md)),
+  keeping the four names pointed at the Netlify site, then transfers the
+  name
   ([human task](../../../issues/human/transfer-jimhillr-com-to-cloudflare-registrar.md)).
   The transfer costs $11.17 and adds a year to the registration, so
   nothing is lost.
-- After the transfer, the Route 53 hosted zone is deleted ($0.50 a month
-  saved) and nothing is left at AWS for this domain.
+- After the transfer nothing is left at AWS for this domain.
+- The Netlify site is rebuilt in the repo as a Dioxus app in
+  `profiles/jimhillr`, served from Cloudflare Pages (the `jimhillr.com
+  site` epic in `profiles/issues/`; profiles is on hold, so it waits
+  for Jim). Then Jim retires Netlify
+  ([human task](../../../issues/human/retire-netlify.md)).
 - `standards/settings.toml` gains `cloudflare-registrar-jimhillr-com`.
 - An agent records the domain as a yearly cost in `infra/docs/cost.toml`
   once Jim says the transfer is done, and the financial ledger records
@@ -147,6 +161,6 @@ product.
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | ~30 | $0.93 ($11.17 a year), down from $1.33 at AWS plus $0.50 for the Route 53 zone | No free tier for names; DNS limits as in 0031 | This PR and about 2 small PRs once, then nothing |
+| Now | ~30 | $0.93 ($11.17 a year), down from $1.33 at AWS | No free tier for names; DNS limits as in 0031 | This PR and about 2 small PRs once, then nothing |
 | 5x | ~150 | $0.93 for jimhillr.com, plus $0.93 per promoted product's own name | Same | Same |
 | 100x | ~3,000 | $0.93, plus $0.93 per promoted product's own name | Same | Same; registrations through the API, one check per name |

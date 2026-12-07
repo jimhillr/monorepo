@@ -7,8 +7,7 @@
 - **Cost:** $11.17, charged by Cloudflare at the start of the transfer
   (the at-cost `.com` price on 2026-12-07). It adds one year to the
   registration, so it replaces the next AWS renewal ($16). AWS charges
-  nothing for a transfer out. Deleting the Route 53 hosted zone afterwards
-  saves $0.50 a month.
+  nothing for a transfer out.
 
 ## What it's for
 
@@ -32,8 +31,9 @@ a person's step.
   ([move jimhillr.com's DNS to Cloudflare](move-jimhillr-com-dns-to-cloudflare.md),
   its AWS steps). Cloudflare only accepts a transfer for a domain whose
   zone is active in the same account.
-- Email on the domain (if any) has worked for a few days on Cloudflare's
-  nameservers, so the DNS move is settled before the registration moves.
+- The four names (apex, `www`, `me`, `app`) have loaded fine for a few
+  days on Cloudflare's nameservers, so the DNS move is settled before the
+  registration moves.
 - The domain was registered, or last transferred, more than 60 days ago,
   and its registrant contact hasn't changed in the last 60 days (an ICANN
   rule; Route 53 > Registered domains > jimhillr.com shows the dates).
@@ -72,9 +72,9 @@ a person's step.
    Configuration: **Auto renew** on, **Registrar lock** (transfer lock) on,
    WHOIS redaction on. These match the `cloudflare-registrar-jimhillr-com`
    entry in `standards/settings.toml`.
-9. **AWS: clean up**, a week after the transfer, once the sites and email
-   still work. Route 53 > Hosted zones > jimhillr.com: delete its records,
-   then the zone. Check Registered domains no longer lists jimhillr.com
+9. **AWS: clean up**, a week after the transfer, once the sites still
+   work. If Route 53 > Hosted zones lists jimhillr.com (DNS was on Netlify,
+   so it may not), delete its records, then the zone ($0.50 a month). Check Registered domains no longer lists jimhillr.com
    and that nothing else in the AWS account bills (Billing > Bills).
 10. **Cloudflare: DNSSEC**, only if it was on in step 2: jimhillr.com > DNS
     > Settings > **Enable DNSSEC**. Cloudflare Registrar adds the DS record
