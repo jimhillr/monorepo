@@ -323,6 +323,13 @@ repo, rather than in any one agent tool's settings.
   `rusqlite` and its `bundled` feature. A hosted database is a last resort,
   for data a deployed service must write at runtime; which one, and when, is
   decided in [decision 0004](standards/docs/decisions/0004-database-engine.md).
+  Jim, 2026-12-07: "Pane can likely just have everything stored in the
+  repo. I think that would be useful as then the context is there for
+  agents. Lets try very hard not to have a database for any features." So
+  a feature's live state goes in repo files too, on a data branch when it
+  changes faster than the gate lands PRs (the `claims` branch,
+  [genai decision 0003](genai/docs/decisions/0003-claims-in-the-repo.md));
+  a hosted database needs a decision saying why files can't do it.
 - **User docs in every project (Jim, 2026-11-27).** "All projects should
   have user docs for supporting our end users." Every top-level project
   has a user guide at `<project>/docs/user/README.md` with `## Who it's

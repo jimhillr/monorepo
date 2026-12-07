@@ -70,13 +70,9 @@ run = [
 description = "Serve the Worker and its assets locally with wrangler dev (run release first)"
 run = "wrangler dev"
 
-["deploy:prepare"]
-description = "Set up what the Worker binds before it deploys (a D1 database, say); override in mise.toml"
-run = "true"
-
 [deploy]
 description = "Deploy the Worker and its assets, creating the Worker only within the free tier Workers budget"
-depends = ["release", "deploy:prepare"]
+depends = ["release"]
 run = '''
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).

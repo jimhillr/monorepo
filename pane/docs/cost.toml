@@ -11,10 +11,3 @@ why = "The Worker `jimhillr-pane` serves the Dioxus build as Workers static asse
 workers = 1
 # One person's dashboard: a few hundred API calls a day at most.
 workers_requests_per_day = 500
-
-[[service]]
-blip = "Cloudflare D1"
-plan = "free"
-why = "pane's segment (pane_ tables) of the shared jimhillr-store database holds the claims API's holders and claims (pane decision 0002): a few KB, about 1,000 rows written a day from agent heartbeats."
-[service.usage]
-d1_databases = 1

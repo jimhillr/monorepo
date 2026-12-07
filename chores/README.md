@@ -25,17 +25,15 @@ c next-task --project cookbook            # scoped to one project
 c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for new threads
 c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
-c next-task --count 5 --claims        # also leave out what live claims hold (pane decision 0002)
+c next-task --count 5 --claims        # also leave out what live claims hold
 c next-task --json
 
-# Stake a claim on a project through pane's claims API (pane decision 0002),
-# so parallel agents don't collide. Needs the pane service token in
-# JIMHILLR_PANE_CLIENT_ID and JIMHILLR_PANE_CLIENT_SECRET for now.
-c claims register --label "claude: <thread title>" --link <thread url>
-c claims claim cookbook --item cookbook/issues/x.md   # at most 2 holders a project
-c claims heartbeat            # every 10 minutes; a claim lapses after 30
+# Claim a project so parallel agents don't collide (genai decision 0003).
+# One TOML file per holder on the `claims` data branch; no database.
+c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>
+c claims renew                # hourly during long work; a claim expires after 2 hours
 c claims list                 # who holds what
-c claims leave                # at the end of the session
+c claims release              # once the PR is open or the work stops
 
 # Forge credentials for agent sessions (forge decision 0005). Once per
 # session: git uses chores creds for github.com and gitlab.com, and the

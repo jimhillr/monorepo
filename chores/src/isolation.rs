@@ -100,10 +100,10 @@ pub const SHARED: [Resource; 6] = [
         files: &[],
     },
     Resource {
-        id: "store-d1",
-        name: "the shared jimhillr-store D1 database, a segment per project (decision 0021, pane decision 0002)",
+        id: "products-d1",
+        name: "the shared jimhillr-products D1 database (decision 0021)",
         owner: None,
-        patterns: &["jimhillr-store", "jimhillr-products", "tenant_store"],
+        patterns: &["jimhillr-products", "tenant_store"],
         files: &[],
     },
 ];

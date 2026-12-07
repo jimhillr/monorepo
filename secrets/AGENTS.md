@@ -49,4 +49,4 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   application data, and no proxying of another service's requests. A
   feature that needs sessions to reach a service behind Cloudflare Access
   gets an Access service token from the broker and calls the service
-  itself ([pane decision 0002](../pane/docs/decisions/0002-claims-api.md)).
+  itself (Jim said so while designing [claims](../genai/docs/decisions/0003-claims-in-the-repo.md)).

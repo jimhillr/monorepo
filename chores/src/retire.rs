@@ -13,7 +13,8 @@
 //! | Pages production deployment | older than 30 days and not the project's current deployment |
 //! | Branch | its newest PR closed more than 7 days ago, and no PR on it is open |
 //!
-//! Never deleted: the default branch, `evals-results` (the eval engine's
+//! Never deleted: the default branch, `claims` (live claims, genai decision
+//! 0003), `evals-results` (the eval engine's
 //! data branch), a branch with no PR (the sweep lists it and the digest
 //! asks Jim), and anything whose date can't be read.
 
@@ -35,7 +36,7 @@ pub const PRODUCTION_DAYS: i64 = 30;
 /// from the branch.
 pub const BRANCH_DAYS: i64 = 7;
 /// Branches that are never deleted, besides the default branch.
-pub const NEVER_DELETE: &[&str] = &["evals-results"];
+pub const NEVER_DELETE: &[&str] = &["evals-results", "claims"];
 
 /// What the workflow read from Cloudflare and GitHub.
 #[derive(Debug, Deserialize)]

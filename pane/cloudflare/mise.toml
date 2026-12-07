@@ -36,13 +36,3 @@ command -v worker-build >/dev/null || missing="$missing worker-build"
 echo "missing$missing, which tests/e2e.rs needs"
 exit 1
 '''
-
-# pane's segment of the shared jimhillr-store D1 database (pane decision
-# 0002): create the database within the free tier budget if it is missing, point wrangler.toml at it (in the CI
-# checkout only) and apply the migrations, before `deploy` runs wrangler.
-[tasks."deploy:prepare"]
-description = "Find or create the shared jimhillr-store D1 database and apply its migrations"
-run = [
-  "id=$(bash \"$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh\" d1-database jimhillr-store) && sed -i \"s/^database_id = .*/database_id = \\\"$id\\\"/\" wrangler.toml",
-  "wrangler d1 migrations apply STORE --remote",
-]
