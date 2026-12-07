@@ -57,3 +57,14 @@ sweep's report into every build; phase 3 has the sweep list every kind the
 page shows; phase 4 adds scheduled processes and the shared store's
 per-project tables. The rules for claims, keeps and retirements stay in
 [standards/docs/resources.md](../../standards/docs/resources.md).
+
+## Generated changes
+
+Jim, 2026-12-07: "try very hard not to have a database for any features",
+and pane needs "a way to make commits that are guaranteed to be safely
+auto-approved". [forge decision 0010](../../forge/docs/decisions/0010-generated-changes.md)
+lets the reviewer approve a pane write when its diff is only data files
+under paths declared in `standards/reviewers.toml`. Phase 1 gives pane its
+own App and a schema test in CI; phase 2 has pane open batched generated
+PRs and declares its generator. Short-lived claims stay on their data
+branch instead.

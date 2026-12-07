@@ -57,6 +57,17 @@ on any error or unknown path:
    also calls, so every Dependabot PR this Worker approves is one the gate
    counts.
 
+4. **Generated changes** ([forge decision 0010](../docs/decisions/0010-generated-changes.md)):
+   from a generator App declared under `[generators.<name>]` in
+   `standards/reviewers.toml`, on a `generated/<name>/` branch of this
+   repository, with a `Generated-by: <name>` line in the description and
+   every commit by the generator. Every changed file (renames' old names
+   included) must be a `.toml`, `.json`, `.jsonl` or `.csv` file under the
+   generator's declared globs, within its file and line caps, and `CI
+   result` must be green. The check is
+   [`ci_gate::generated`](../ci/gate/src/generated.rs), which the gate
+   also calls. No generator is declared yet.
+
 Everything else waits for Jim.
 
 ## Safety & Fail-Closed Behavior

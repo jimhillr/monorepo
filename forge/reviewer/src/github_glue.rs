@@ -245,7 +245,8 @@ impl GitHubClient {
     }
 
     /// Fetches changed file paths for a PR (up to 2 pages; >100 files will
-    /// exceed `MAX_AGENT_FILES` and skip).
+    /// exceed `MAX_AGENT_FILES` and skip), renames' old names included so a
+    /// file moved out of a protected path is still checked.
     pub async fn fetch_pr_files(&mut self, number: u64) -> Result<Vec<String>> {
         let mut out = Vec::new();
         for page in 1..=2 {
@@ -256,8 +257,10 @@ impl GitHubClient {
                 return Err(err(format!("PR #{number} files response was not an array")));
             };
             for item in arr {
-                if let Some(name) = item.get("filename").and_then(Value::as_str) {
-                    out.push(name.to_string());
+                for key in ["filename", "previous_filename"] {
+                    if let Some(name) = item.get(key).and_then(Value::as_str) {
+                        out.push(name.to_string());
+                    }
                 }
             }
             if arr.len() < 100 {
@@ -274,6 +277,22 @@ impl GitHubClient {
 
     pub async fn fetch_combined_status(&mut self, sha: &str) -> Result<Value> {
         self.get_repo_json(&format!("commits/{sha}/status")).await
+    }
+
+    /// Fetches a PR's commits, failing closed at 100 or more: one page is
+    /// all a generated change may have, so none goes unchecked.
+    pub async fn fetch_pr_commits(&mut self, number: u64) -> Result<Vec<Value>> {
+        let v = self
+            .get_repo_json(&format!("pulls/{number}/commits?per_page=100"))
+            .await?;
+        let commits = v
+            .as_array()
+            .cloned()
+            .ok_or_else(|| err(format!("PR #{number} commits response was not an array")))?;
+        if commits.len() >= 100 {
+            return Err(err(format!("PR #{number} has 100 or more commits")));
+        }
+        Ok(commits)
     }
 
     pub async fn fetch_reviews(&mut self, number: u64) -> Result<Vec<Value>> {

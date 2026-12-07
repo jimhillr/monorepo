@@ -156,3 +156,16 @@ scope = "repo"
 # protected domains and pinned dependencies).
 [auto_reviewer]
 github = ["jimhillr-reviewer-app[bot]"]
+
+# Generated changes (forge decision 0010): a well-known code path, such as
+# pane writing its data into the repo, opens PRs as its own GitHub App. The
+# reviewer approves one, and the gate counts it, only when every file is a
+# .toml/.json/.jsonl/.csv under that generator's `paths`, within its caps,
+# from a `generated/<name>/` branch with a `Generated-by: <name>` line
+# (forge/ci/gate/src/generated.rs). No generator is declared yet. Shape:
+#
+# [generators.pane-claims]
+# github = "jimhillr-pane-app[bot]"
+# paths = ["pane/data/claims/*.toml"]
+# max_files = 20   # default
+# max_lines = 500  # default

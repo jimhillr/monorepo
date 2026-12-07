@@ -25,6 +25,10 @@ pub struct Policy {
     /// hard-coded auto-review scope checks.
     #[serde(default)]
     pub auto_reviewer: BTreeMap<String, Vec<String>>,
+    /// Generated-change identities and the data paths each may write
+    /// (forge decision 0010, [`crate::generated`]). Never granted a role.
+    #[serde(default)]
+    pub generators: BTreeMap<String, crate::generated::Generator>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
