@@ -76,6 +76,7 @@ This enforces:
 - **On-hold exclusions:** skips `luggage`, `starcraft`, and `profiles`.
 - **Product share `>= 50%`:** prefers product-plane issues whenever working threads plus the last 7 days of `main` merges put products below half ([decision 0013](../../standards/docs/decisions/0013-credit-window-scheduler.md#product-share-2026-11-28)).
 - **Conflict avoidance:** picks at most one issue per project/epic so parallel PRs stay independent.
+- **Live claims:** with `--claims`, also leaves out issues and projects held on the `claims` data branch ([genai decision 0003](decisions/0003-claims-in-the-repo.md)); a worker claims its pick with `chores claims claim <project> --item <issue>`. Skills adopt it in [this issue](../issues/agents-claim-projects-in-skills.md).
 
 ### Step 5: Vendor-adapter spawn
 

@@ -25,7 +25,15 @@ c next-task --project cookbook            # scoped to one project
 c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for new threads
 c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
+c next-task --count 5 --claims        # also leave out what live claims hold
 c next-task --json
+
+# Claim a project so parallel agents don't collide (genai decision 0003).
+# One TOML file per holder on the `claims` data branch; no database.
+c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>
+c claims renew                # hourly during long work; a claim expires after 2 hours
+c claims list                 # who holds what
+c claims release              # once the PR is open or the work stops
 
 # Forge credentials for agent sessions (forge decision 0005). Once per
 # session: git uses chores creds for github.com and gitlab.com, and the
