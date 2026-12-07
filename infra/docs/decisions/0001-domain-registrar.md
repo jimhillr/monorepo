@@ -153,6 +153,39 @@ Judged without counting who we already use, as Jim asked:
   sale in its history. Gandi, Squarespace (Google Domains) and Hover have
   changed hands, and Gandi's prices rose sharply after.
 
+### If price mattered less
+
+Jim (2026-12-07): "What if total price optimization wasn't the most
+important. Say $30 a month might be worth it if there is better
+interfaces or features. What would you pick then?"
+
+- **DNSimple** is the premium pick: `.com` at $15.50 a year, plans from
+  $19 a month (Solo Pro) or $29 (Teams), $0.50 a month per hosted zone
+  ([plans](https://support.dnsimple.com/articles/dnsimple-plans/),
+  [.com price](https://dnsimple.com/tlds/com-domains)). Its OpenTofu
+  provider `dnsimple/dnsimple` is written by DNSimple itself, with a
+  `dnsimple_registered_domain` resource for nameservers, privacy,
+  auto-renew and DNSSEC
+  ([provider](https://support.dnsimple.com/articles/terraform-provider/)).
+  Its interface is built for managing many domains, and it accepts any
+  nameservers. Its own DNS could be a paid second seat beside Cloudflare.
+  About $20 a month in all.
+- **What the money buys:** a provider the vendor maintains instead of a
+  community one, a nicer portfolio interface and support. It doesn't buy
+  better DNS (Cloudflare's free DNS is already top tier) or more
+  flexibility (Porkbun accepts any nameservers too).
+- **Registry lock** is the one real security upgrade money buys:
+  Verisign's lock for `.com` through Namecheap's Domain Vault was $19.88
+  a month in 2022
+  ([report](https://domainnamewire.com/2022/07/19/namecheap-introduces-registry-lock-and-other-security-options/)).
+  It's for names whose theft would be a disaster; worth revisiting once a
+  product with paying users is promoted to its own domain.
+- IBM NS1 Connect (paid plans from about $99 a month) is enterprise
+  traffic steering we don't need.
+
+So the recommendation stays Porkbun: the extra money buys polish, not
+flexibility. DNSimple is the choice if Jim values that polish.
+
 ### DNS hosting, judged on its own
 
 | DNS host | Price | Notes |
