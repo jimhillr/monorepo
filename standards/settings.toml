@@ -147,6 +147,14 @@ why = "Every service stays on its free plan (standards/docs/free-tiers.md). The 
 every = "365d"
 
 [[setting]]
+id = "cloudflare-registrar-jimhillr-com"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > Domain Registration > Manage Domains > jimhillr.com > Configuration"
+expect = "Once the transfer is done (issues/human/transfer-jimhillr-com-to-cloudflare-registrar.md): jimhillr.com is active with auto renew on, registrar lock on, WHOIS redaction on, and expiry more than 60 days away."
+why = "A lapsed or unlocked name takes every jimhillr.com site and email down or lets it be stolen; the OpenTofu provider has no registrar resource since 5.28 (infra decision 0001)."
+every = "180d"
+
+[[setting]]
 id = "cloudflare-analytics-engine"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Workers & Pages > Analytics Engine"
