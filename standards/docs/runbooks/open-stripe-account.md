@@ -1,7 +1,7 @@
 # Open the Stripe account for the sponsorship portal
 
 - **Kind:** one-time
-- **Status:** open ([issues/human/open-stripe-account.md](../../../issues/human/open-stripe-account.md))
+- **Status:** done 2026-12-07 (kept for a rebuild)
 - **Time:** about 20 minutes, plus Stripe's review (usually minutes, can
   take a day or two)
 - **Cost:** $0. No monthly fee and no card on file. Stripe takes 2.9% +

@@ -325,10 +325,11 @@ the PR that turns its hop on.
 
 - **Card data never touches us**: hosted checkout only (PCI SAQ A scope).
 - **Keys can't move money.** The portal holds one Stripe *restricted* key
-  that can only create Checkout Sessions and read Prices; the money run
-  holds a read-only key. Neither can refund or pay out. Jim makes both in
-  Stripe's dashboard (no API mints them), and they go through
-  `infra-credentials` with the second approval (decisions 0010 and 0011).
+  that can only create Checkout Sessions; the money run holds a read-only
+  key. Neither can refund or pay out. Jim makes each in Stripe's dashboard
+  (no API mints them) and puts it once where its job reads it, the portal's
+  as its Worker secret, never in GitHub (Jim, 2026-12-07; stance rule 10;
+  [runbook](../../../standards/docs/runbooks/make-stripe-restricted-keys.md)).
   Refunds are Jim's own clicks.
 - **Threat model**: `sponsor/docs/threat.toml` covers a forged `from` tag
   (affects only reporting), a flood of `/go` (rate limit, and checkout
