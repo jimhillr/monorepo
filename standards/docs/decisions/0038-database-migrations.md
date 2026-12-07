@@ -92,6 +92,29 @@ Wrangler or something we write against the REST API.
    renumbers a migration already on `main`, which Wrangler alone doesn't
    catch because it keeps no checksums.
 
+### Why `rusqlite` and not `sqlx` for SQLite
+
+Jim asked (2026-12-07): "Does our rust that interacts with sqlite use
+sqlx? Why not?" Today no Rust in the repo talks to SQLite at all; the two
+D1 Workers use the `workers-rs` D1 binding, and `sqlx` can't run there
+(it needs a file or a socket, a Worker has neither). For committed
+SQLite, read by CLIs and tests:
+
+- **For `sqlx`:** queries checked against the schema at compile time
+  (`query!`), migrations built in, and one API for SQLite and Postgres if
+  Neon ever comes.
+- **Against it, for now:** it is async, so `chores` (synchronous today)
+  would take on tokio to read a local file; its checked queries need a
+  database or a committed `.sqlx` cache at build time; it builds slower;
+  its `libsqlite3-sys` can't share a binary with `rusqlite`; and its
+  `_sqlx_migrations` table differs from D1's `d1_migrations`, so a
+  database moved between the two would lose its history.
+
+So committed SQLite uses `rusqlite`, as decision 0004 said. A project
+whose queries are headed for Postgres, or which already runs on tokio,
+may pick `sqlx` instead in its own decision; the migrations folder stays
+the same either way.
+
 ### How this fits the vendor standard
 
 The port is the migrations folder and its format. The seats are D1 (SaaS,
