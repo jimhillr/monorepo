@@ -50,6 +50,21 @@ threads a week. That is a floor: it counts one thread per issue and only
 work already written as issue files. Each project name opens its issues
 folder.
 
+## How to see what resources exist
+
+**Resources** (also the "live resources" tile on Today) lists everything
+the repo says should exist, grouped by vendor: each Worker, Pages project,
+D1 database, KV namespace, R2 bucket, Durable Object, Cron Trigger and
+release from the `wrangler.toml` and `mise.toml` files, every resource the
+`infra` stacks define (Access applications, Auth0 clients, GitHub
+settings), and the kept and retired entries in `standards/resources.toml`.
+A resource more than one project uses is marked shared. The Live column
+comes from the weekly resource sweep: live and wanted, an orphan nobody
+declares, or declared but not found. Anything where the live account and
+the repo disagree is listed first, under Drift. Until a build has the
+sweep's report, every resource says "Not checked". Each name opens the
+file that declares it.
+
 ## How to look into a project
 
 - **Projects** lists every project, priority ones first; open one for its
