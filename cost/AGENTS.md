@@ -26,6 +26,9 @@ Rules the `cost` project owns: vendors, free tiers, the financial ledger and mon
       else that could push usage past the free quota.
     - Anthropic's Claude Code, our AI coding platform (Jim, 2026-11-26).
       It is the one paid service, with a budget of $25 a month.
+    - Porkbun, the registrar for our domains (Jim, infra decision 0001,
+      [infra/docs/decisions/0001-domain-registrar.md](../infra/docs/decisions/0001-domain-registrar.md)):
+      domain renewals only, no hosting, email or other add-ons.
   - **Prefer what Claude supports (Jim, 2026-11-26).** After cost, prefer
     technologies Claude knows well and vendors with a Claude Code plugin or
     MCP server, enabled read-only for context. The tech radar notes which

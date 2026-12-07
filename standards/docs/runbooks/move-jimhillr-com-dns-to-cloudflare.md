@@ -5,16 +5,16 @@
 - **Time:** about 20 minutes, plus up to a day for the nameservers to take
 - **Cost:** $0. One zone on Cloudflare's Free plan. The registration stays
   at AWS for now; moving it is the next runbook
-  ([transfer to Cloudflare Registrar](transfer-jimhillr-com-to-cloudflare-registrar.md)).
+  ([transfer to Porkbun](transfer-jimhillr-com-to-porkbun.md)).
 
 ## What it's for
 
 Every site moves to `<name>.jimhillr.com`
 ([decision 0031](../decisions/0031-jimhillr-com.md),
 [plan](../plans/2026-11-jimhillr-com.md)). Pages custom domains, Worker
-custom domains, DNS as code in `infra` and the registrar transfer
-([infra decision 0001](../../../infra/docs/decisions/0001-domain-registrar.md))
-all need the domain's zone on Cloudflare. Without it, phases 3 to 5 stay
+custom domains and DNS as code in `infra` all need the domain's zone on
+Cloudflare. The registrar moves separately, to Porkbun
+([infra decision 0001](../../../infra/docs/decisions/0001-domain-registrar.md)). Without it, phases 3 to 5 stay
 blocked.
 
 ## Where things are (Jim, 2026-12-07)

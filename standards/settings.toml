@@ -147,11 +147,11 @@ why = "Every service stays on its free plan (standards/docs/free-tiers.md). The 
 every = "365d"
 
 [[setting]]
-id = "cloudflare-registrar-jimhillr-com"
-vendor = "Cloudflare"
-where = "dash.cloudflare.com > Domain Registration > Manage Domains > jimhillr.com > Configuration"
-expect = "Once the transfer is done (issues/human/transfer-jimhillr-com-to-cloudflare-registrar.md): jimhillr.com is active with auto renew on, registrar lock on, WHOIS redaction on, and expiry more than 60 days away."
-why = "A lapsed or unlocked name takes every jimhillr.com site and email down or lets it be stolen; the OpenTofu provider has no registrar resource since 5.28 (infra decision 0001)."
+id = "porkbun-billing"
+vendor = "Porkbun"
+where = "porkbun.com > Account > Billing, and Domain Management > jimhillr.com > Details"
+expect = "Once the transfer is done (issues/human/transfer-jimhillr-com-to-porkbun.md): the only charges are domain renewals; jimhillr.com is active with auto renew on, transfer lock on, WHOIS privacy on, API access on, expiry more than 60 days away; the account has a WebAuthn security key and one API key, jimhillr-infra."
+why = "A lapsed or unlocked name takes every jimhillr.com site down or lets it be stolen, and Porkbun has no billing read API (infra decision 0001)."
 every = "180d"
 
 [[setting]]

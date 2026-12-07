@@ -1,166 +1,216 @@
-# infra 0001. Register jimhillr.com at Cloudflare Registrar
+# infra 0001. Register our domains at Porkbun, and keep DNS hosting separate
 
-- Status: Proposed (waiting on Jim)
+- Status: Proposed (waiting on Jim; adds Porkbun as a vendor, so it needs his sign-off)
 - Date: 2026-12-07
 - Asked by: Jim
 - Builds on: [standards 0031](../../../standards/docs/decisions/0031-jimhillr-com.md)
   (DNS on a free Cloudflare zone, records as code in `infra`),
   [standards 0007](../../../standards/docs/decisions/0007-infrastructure-as-code.md)
   (Rust synth to Terraform JSON, applied by OpenTofu)
-- Runbook: [Transfer jimhillr.com to Cloudflare Registrar](../../../standards/docs/runbooks/transfer-jimhillr-com-to-cloudflare-registrar.md)
+- Runbook: [Transfer jimhillr.com from AWS to Porkbun](../../../standards/docs/runbooks/transfer-jimhillr-com-to-porkbun.md)
 
 ## Context
 
-Jim (2026-12-07): "The domain is currently on AWS, but I don't really
-want to deal with it there. I think I want my domain vendor to be
-squarespace, but at the same time I want one in which IaC is possible.
-Can you do a tech selection to find the least expensive domain host that
-allows for easy IaC?"
+Jim (2026-12-07): "Can you do a tech selection to find the least
+expensive domain host that allows for easy IaC?" Then, after a first
+draft that picked Cloudflare Registrar: "Do a much deeper dive into the
+tech selection for dns? I have moved my dns several times and it costs
+every time. It's pretty annoying. I want to be sure I do the right thing
+this time. I want a home for my domains that is as flexible and cost
+effective as possible. Even if I were to drop cloudflare for everything
+else, is it still the best choice. I don't want to overvalue 'already a
+vendor' in this decision. I want to use the best vendor."
 
-`jimhillr.com` is registered at AWS (Route 53 Domains), and its DNS is on
-Netlify DNS: four names (the apex, `www`, `me` and `app`) all point at the
-Netlify site `jimhillr.netlify.app`, with no `MX` or `TXT` records, so no
-email (Jim's export, 2026-12-07). Neither AWS nor Netlify is a vendor we
-use, so both have to go. Standards 0031 moves the DNS to a free Cloudflare
-zone but leaves the registration where it is.
-The Cloudflare account has no `jimhillr.com` zone yet (checked through the
-Cloudflare API on 2026-12-07).
+Where things are (Jim's research, 2026-12-07):
 
-A domain involves two separate jobs, often sold together:
+- `jimhillr.com` is **registered at AWS** (Route 53 Domains).
+- Its **DNS is on Netlify DNS**: the apex, `www`, `me` and `app` all point
+  at the Netlify site `jimhillr.netlify.app`. No `MX` or `TXT` records, so
+  no email.
+- Jim also holds several domains at Squarespace (radar, 2026-11-27).
+- Neither AWS nor Netlify is a vendor we use, so both go.
 
-- **The registrar** holds the name: who owns it, when it renews, whether
-  it is locked against transfer, and which nameservers it points at. You
-  touch it about once a year.
-- **DNS hosting** answers queries for the name: every `A`, `CNAME`, `MX`
-  and `TXT` record. That's where `<name>.jimhillr.com` for each site lives,
-  and where the IaC work really is.
+### Two jobs, two choices
 
-So "easy IaC" mostly means DNS hosting, and 0031 already puts that on
-Cloudflare, in `infra`'s cloudflare stack. What a registrar adds to IaC is
-small: nameservers, auto-renew, the transfer lock and DNSSEC.
+A domain needs two separate services, which are often sold together:
+
+- **The registrar** holds the name: who owns it, when it renews, the
+  transfer lock, DNSSEC keys, and which nameservers it points at. Leaving
+  a registrar means a **transfer**: an auth code, a payment (which adds a
+  year), up to 5 to 7 days, and then a 60-day ICANN lock before the name
+  can move again.
+- **The DNS host** answers queries with the records. Leaving a DNS host
+  is only a **nameserver change** at the registrar: free, done in
+  minutes, live within a day, and reversible.
+
+Jim's past moves cost him because the two were tied together. The way to
+make this the last move is to pick a registrar that never forces a DNS
+host on us, so any later change (Cloudflare to something else, or a
+second DNS host beside Cloudflare) is a nameserver change, not a
+transfer.
+
+### The price floor
+
+Every `.com` costs every registrar the same: Verisign's wholesale fee
+($10.97 a year since 2026-11-01, up from $10.26) plus ICANN's $0.20, so
+**$11.17**. Verisign may raise it up to 7% a year through 2029 (about
+$13.42 by then), and every registrar passes that on. A registrar can only
+add a markup above the floor, or sell below it for a while to win
+customers. All prices below are the **renewal** price, which is the
+price that matters for a name we keep, and each is the whole yearly cost:
+nothing else is charged to keep the name.
 
 ## Decision (proposed)
 
-1. **Transfer the registration from AWS to Cloudflare Registrar**, in the
-   same Cloudflare account that holds the `jimhillr-*` Pages projects and
-   Workers, after the zone from 0031 is active. Jim does the transfer
-   ([runbook](../../../standards/docs/runbooks/transfer-jimhillr-com-to-cloudflare-registrar.md)).
-2. **Auto-renew and the transfer lock stay on**, and WHOIS redaction stays
-   on (Cloudflare's default).
-3. **DNS records are code** in `infra`, as 0031 decides. Nameservers need
-   no code: a domain registered at Cloudflare always uses Cloudflare's.
-4. **Registrar settings are checked, not applied, by code.** The Cloudflare
-   OpenTofu provider dropped `cloudflare_registrar_domain` in 5.28 (we pin
-   5.29.0), and its replacement Registrar API (beta) only changes
-   `auto_renew`. So the setting goes in `standards/settings.toml`
-   (decision 0007: "only what no provider can express stays by hand"),
-   and a read-only check of the Registrar API in the weekly domain check
-   fails when auto-renew is off or the name expires within 60 days
-   ([issue](../../issues/registrar-check.md)).
-5. **Porkbun is the named fallback registrar** (row 6 of the
-   [vendor register](../../../reliability/docs/vendors.md)), not approved:
-   the place to transfer to if Cloudflare Registrar stops fitting.
+1. **Porkbun is the registrar** for `jimhillr.com`, and for Jim's other
+   domains as they come up for renewal (each a later, separate transfer).
+2. **Cloudflare's free zone stays the DNS host** (standards 0031),
+   reached through nameservers set at Porkbun. Cloudflare is the best free
+   DNS host we found, and our Workers' custom domains need their zone on
+   Cloudflare. Choosing Porkbun means this stays a choice, not a lock.
+3. **Both are code in `infra`.** A new `porkbun` stack (provider
+   `jianyuan/porkbun` through terrars) owns the name's nameservers,
+   auto-renew and DNSSEC `DS` records; the cloudflare stack owns the
+   records ([issue](../../issues/registrar-stack.md)). Moving DNS later is a
+   one-line change to the nameservers in the porkbun stack.
+4. **Auto-renew, the transfer lock and WHOIS privacy stay on**, and the
+   Porkbun account uses a hardware security key (WebAuthn).
+5. **A second DNS host stays possible.** Because nameservers aren't locked,
+   a second free DNS host such as deSEC or Hetzner DNS can later answer
+   beside Cloudflare (row 5 of the
+   [vendor register](../../../reliability/docs/vendors.md);
+   [research issue](../../../reliability/docs/issues/dns-second-seat-research.md)).
+6. **Cloudflare Registrar is the fallback registrar** if Porkbun stops
+   fitting: same price floor, but it would lock DNS to Cloudflare.
 
-## Options
+## Registrars compared
 
-Prices for a `.com`, a year, in US dollars, checked 2026-12-07. Each is
-the whole yearly price of keeping the name: there is no separate domain
-fee. A registrar charges the registry's wholesale price, the $0.20 ICANN
-fee and its own markup; Cloudflare adds no markup. WHOIS privacy is free
-at all five except as noted. DNS hosting is separate and costs $0 on
-Cloudflare's free zone whichever registrar holds the name. Sources are
-under the table.
+`.com` renewal, a year, US dollars, as of 2026-12-07 (after the
+2026-11-01 Verisign increase unless noted). "Locks DNS" means the
+registrar refuses other nameservers.
 
-| Registrar | Renewal | API for the registrar | OpenTofu provider | Fits our rules | Money a year | Claude Code effort |
-| --- | --- | --- | --- | --- | --- | --- |
-| **A. Cloudflare Registrar (recommended)** | $11.17, at cost, no markup, same at renewal | Yes, beta: register, transfer in, read status, set `auto_renew` | Official provider dropped its registrar resource in 5.28; DNS is fully covered | Approved vendor; same account as the zone | $11.17 (saves $4.83 on AWS) | This PR, then about 2 small PRs (the check, the cost entry) |
-| B. Porkbun | About $11.08 flat (third-party trackers; porkbun.com not reachable from our sandbox) | Yes, public REST: register, transfer, nameservers, DNS, DNSSEC | Two community providers on the OpenTofu registry; `jianyuan/porkbun` covers nameservers, auto-renew, DNSSEC and registration | New vendor, needs Jim's sign-off; an API secret per domain | About $11.08 | This PR, then about 4 PRs (terrars bindings, a registrar stack, a secret, the check) |
-| C. Squarespace Domains | About $20 (third-party; Squarespace shows no public price) | Reseller API only (nameservers, DNS, contacts); none for a domain owner | None | Approved vendor | About $20 | This PR, then 1 settings check; no registrar code possible |
-| D. Namecheap | $19.98 plus the $0.20 ICANN fee since 2026-11-01 | Yes, but only with 20 domains, a $50 balance or $50 spent, and a fixed IPv4 allowlist (CI runners have none) | `namecheap/namecheap` (official) | New vendor | About $20.18 | About 4 PRs, plus a fixed-IP runner we don't have |
-| E. Stay at AWS (Route 53) | $16 since 2026-07-01, plus $0.50 a month if DNS were a Route 53 zone (ours is on Netlify) | Yes, full | Official AWS provider | **No**: AWS is never used | $16 | None now, but breaks the vendor rule |
+| Registrar | `.com` renewal | Locks DNS | API and OpenTofu | Account security | Owner and track record |
+| --- | --- | --- | --- | --- | --- |
+| **Porkbun (recommended)** | **$11.81**, same to register, renew or transfer in | No | Full public API (register, renew, transfer, nameservers, DNS, DNSSEC); provider `jianyuan/porkbun` on the OpenTofu registry covers nameservers, auto-renew, DNSSEC and registration with a price ceiling | App 2FA and WebAuthn security keys; free WHOIS privacy | Independent, founder-led since 2015; 4 million names in 2026, grown without acquisitions |
+| Cloudflare Registrar | $11.17, at cost, no markup | **Yes**: only Cloudflare nameservers | Registrar API in beta (register, transfer in, `auto_renew` only); the OpenTofu resource was removed in provider 5.28 | Cloudflare account 2FA and security keys | Public company; registrar since 2018 |
+| Spaceship | $10.88 (third-party trackers), below the $11.17 floor, so it will likely rise | No | Public REST API; no OpenTofu provider found | 2FA | Namecheap's sister brand since 2023 |
+| Dynadot | $11.62 | No | API; community providers only manage nameservers | 2FA | Independent, since 2002 |
+| INWX | $18.50, plus $5.03 a year for WHOIS privacy | No | API and an official provider `inwx/inwx` (nameservers, DNSSEC) | 2FA | Independent, Germany |
+| Namecheap | $18.48 to $19.98, plus $0.20 | No | API only with 20 names or $50 spent, from allowlisted fixed IPv4 addresses (CI runners have none); official provider | 2FA | Independent |
+| NameSilo | $19.99 ($12.00 with its free discount program) | No | API; no maintained provider found | 2FA | Public company (Canada) |
+| Hover | $19.99 | No | No public API | 2FA | Tucows |
+| Squarespace Domains | about $20 (no public price page) | No | Reseller API only; nothing for a domain owner | 2FA | Bought Google Domains in 2023; taken private by Permira in 2024 |
+| Gandi | Not found for `.com`; a tracked portfolio rose 84% from 2024 to 2026 | No | API and provider | 2FA | Sold twice since 2019 (now Your.Online) |
+| AWS Route 53 | $16 | No | Full | IAM | AWS, a vendor we never use |
 
-Sources: Cloudflare's own Registrar API (`domain-check`, run 2026-12-07,
-answered $11.17 registration and renewal for a standard `.com`);
-[Cloudflare changelog, transfers in the Registrar API beta, 2026-09-30](https://developers.cloudflare.com/changelog/post/2026-09-30-registrar-transfer-api-beta/);
-[terraform-provider-cloudflare #7360](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7360)
-(resource removed in 5.28, closed 2026-11-07);
-[Porkbun's Terraform page](https://porkbun.com/terraform) and
-[Porkbun pricing tracker](https://frontdeskreview.com/software/domain-registrars/porkbun/);
-[Squarespace reseller domains API](https://developers.squarespace.com/reseller/domains-overview)
-and [Squarespace Domains pricing tracker](https://frontdeskreview.com/software/domain-registrars/squarespace-domains/);
-[Namecheap .com price change, 2026-11-01](https://www.namecheap.com/support/knowledgebase/article.aspx/10840/2201/com-price-change-november-1-2026/)
-and [Namecheap API docs](https://www.namecheap.com/support/api/intro/);
-[Route 53 TLD price change, July 2026](https://dev.classmethod.jp/en/articles/route53-tld-pricing-change-2026/).
+Sources: Cloudflare's own Registrar API (`domain-check`, 2026-12-07:
+$11.17); [Verisign increase](https://domainnamewire.com/2026/04/23/breaking-verisign-raising-wholesale-com-prices/)
+and [floor](https://tldes.com/pages/com-price-increase-2026);
+[Porkbun on the .com increase](https://kb.porkbun.com/article/201-why-did-com-prices-go-up-and-how-high-will-they-go),
+[Porkbun with Terraform](https://porkbun.com/terraform),
+[Porkbun WebAuthn](https://kb.porkbun.com/article/119-how-to-secure-your-account-with-a-physical-security-key-using-webauthn),
+[Porkbun growth](https://domainnamewire.com/2026/08/05/porkbun-4-million/);
+[Cloudflare Registrar FAQ (Cloudflare nameservers only)](https://developers.cloudflare.com/registrar/faq/),
+[transfers in the Registrar API](https://developers.cloudflare.com/changelog/post/2026-09-30-registrar-transfer-api-beta/),
+[provider issue #7360](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7360);
+[Spaceship price](https://domainoffer.net/tld/com/spaceship);
+[Dynadot price](https://costgoat.com/pricing/dynadot-domains),
+[Dynadot providers](https://github.com/parklogic/terraform-provider-dynadot);
+[INWX price](https://domainoffer.net/tld/com/inwx),
+[INWX provider](https://search.opentofu.org/provider/inwx/inwx/v1.6.0);
+[Namecheap .com price](https://www.namecheap.com/support/knowledgebase/article.aspx/10840/2201/com-price-change-november-1-2026/),
+[Namecheap API](https://www.namecheap.com/support/api/intro/);
+[NameSilo price](https://www.namesilo.com/blog/en/discount-program/why-com-prices-went-up-in-2026-and-how-to-pay-less);
+[Hover price](https://pricingsaas.com/companies/hover);
+[Squarespace reseller API](https://developers.squarespace.com/reseller/domains-overview),
+[Squarespace and Permira](https://namepros.com/articles/domain-registrar-site-builder-squarespace-purchased-by-permira-for-6-9-billion.1330149);
+[Gandi portfolio prices](https://jan.wildeboer.net/2026/04/Domain-Prices-2026/);
+[Route 53 prices](https://dev.classmethod.jp/en/articles/route53-tld-pricing-change-2026/).
+Third-party price trackers can lag; each figure is checked at checkout.
 
-Why A over the others:
+### Why Porkbun
 
-- **Cheapest approved vendor.** Porkbun is $0.09 a year cheaper, which
-  isn't "clearly cheaper" under the vendor rule (cost/AGENTS.md), so it
-  doesn't earn a new vendor, a new account and a new secret.
-- **Easy IaC where it counts.** DNS records are code in the cloudflare
-  stack we already run, with no nameserver step to keep in sync. The
-  registrar part is one setting, checked weekly.
-- **One fewer hand-off.** Registration, zone and certificates sit in one
-  account, so 0031's custom domains need nothing at the registrar.
-- **Squarespace** costs about $9 more a year and gives us no registrar
-  API at all. It would still work (DNS is on Cloudflare either way), so
-  it's the choice if Jim prefers it over a card on Cloudflare (Downsides).
+Judged without counting who we already use, as Jim asked:
+
+- **Flexibility, the main ask.** Porkbun takes any nameservers, so every
+  later DNS change is free and reversible. Cloudflare Registrar, the only
+  cheaper option that will last, refuses other nameservers: leaving
+  Cloudflare, or adding a second DNS host, would mean another transfer,
+  the kind of move Jim wants to stop making.
+- **Best IaC for a registrar.** It's the only low-cost registrar with a
+  public API that covers the whole job and an OpenTofu provider that
+  manages nameservers, auto-renew and DNSSEC. Cloudflare's provider has
+  none; Spaceship, Dynadot and NameSilo have no full provider; INWX does
+  but costs about $12 a year more.
+- **Price within $0.64 of the floor.** $11.81 against Cloudflare's $11.17.
+  Spaceship's $10.88 is below what the registry charges, so it can't last;
+  everyone else is $6 to $9 a year more.
+- **No card on Cloudflare.** Cloudflare Registrar would need a payment
+  method on the Cloudflare account, which has no hard spending cap. With
+  Porkbun, the card sits where it can only buy domains, and every
+  Cloudflare service stays on its free plan with no card on file.
+- **Stable ownership.** Independent and founder-led since 2015, with no
+  sale in its history. Gandi, Squarespace (Google Domains) and Hover have
+  changed hands, and Gandi's prices rose sharply after.
+
+### DNS hosting, judged on its own
+
+| DNS host | Price | Notes |
+| --- | --- | --- |
+| **Cloudflare (chosen, standards 0031)** | $0 on the Free plan | Anycast, DNSSEC, the official OpenTofu provider, and needed for Worker custom domains and proxied sites. "Multi-provider DNS" lets another host answer beside it (to confirm on Free) |
+| deSEC | $0, non-profit (Berlin) | DNSSEC by default; community OpenTofu provider; a candidate second seat |
+| Hetzner DNS | $0, 25 zones | API in the Hetzner Cloud API; a candidate second seat |
+| Netlify DNS (today) | $0 | Not a vendor we use; leaves with Netlify |
+| Route 53 | $0.50 a month a zone plus queries | AWS, never used |
 
 ## Downsides
 
-- **A payment method on the Cloudflare account.** Cloudflare Registrar
-  bills the account's card. Today every vendor runs with no card on file,
-  so nothing can bill us ([payment-method-check](../../../standards/docs/runbooks/payment-method-check.md)).
-  Cloudflare has no hard spending cap, so with a card, a pay-as-you-go
-  product (R2, Workers Paid) turned on by mistake could bill until
-  someone notices. Mitigation: the weekly billing check already reads
-  Cloudflare's subscriptions; it changes from "no payment method" to "one
-  payment method and no subscriptions", and fails on any subscription
-  ([issue](../../issues/registrar-check.md)). If Jim doesn't accept
-  this, option C (Squarespace) keeps Cloudflare card-free.
-- **Nameservers are locked to Cloudflare.** A domain registered at
-  Cloudflare can't point at another DNS host. The DNS second seat (row 5
-  of the vendor register) then can't fail over by a nameserver change; it
-  would need a transfer out (about 5 to 7 days), and a name can't move
-  again for 60 days after a transfer. That's acceptable while DNS has one
-  seat; if a second DNS host is ever turned on, this decision is revisited
-  and Porkbun is the transfer target.
-- **One account holds it all.** Losing the Cloudflare account loses the
-  name, the DNS and the sites together. The account recovery codes
-  ([runbook](../../../standards/docs/runbooks/account-recovery-codes.md))
-  and the transfer lock are the guard.
-- **The Registrar API is beta** and can't yet renew or change contacts.
-  Renewal runs on auto-renew, which needs no API.
+- **A new vendor.** Porkbun is one more account, one more bill and one
+  more API secret. The secret (`PORKBUN_API_KEY`, `PORKBUN_SECRET_KEY`)
+  can register domains, so it's held only by the `infra-credentials`
+  environment, whose runs Jim approves (standards 0010), and the stack
+  sets a price ceiling and never registers anything new without a plan
+  Jim reviews.
+- **$0.64 a year more than Cloudflare Registrar**, for each `.com`.
+- **The community provider.** `jianyuan/porkbun` isn't Porkbun's own. If
+  it stalls, the API is small enough to call from `chores`, and the
+  settings check covers the registrar by hand meanwhile.
+- **No registry lock.** We found no low-cost registrar that offers
+  registry-level lock for `.com` to an account like ours; the transfer
+  lock, a hardware key on the account and the weekly domain check are the
+  guard.
+- **A transfer now.** One more move, $11.81, which adds a year, so the
+  money isn't lost. It's the move meant to make every later one a
+  nameserver change.
 
 ## Consequences
 
-- Jim moves DNS from Netlify to Cloudflare first
+- Jim first moves DNS from Netlify to Cloudflare
   ([runbook](../../../standards/docs/runbooks/move-jimhillr-com-dns-to-cloudflare.md)),
-  keeping the four names pointed at the Netlify site, then transfers the
-  name
-  ([human task](../../../issues/human/transfer-jimhillr-com-to-cloudflare-registrar.md)).
-  The transfer costs $11.17 and adds a year to the registration, so
-  nothing is lost.
-- After the transfer nothing is left at AWS for this domain.
+  keeping the four names on the Netlify site, then transfers the name to
+  Porkbun ([human task](../../../issues/human/transfer-jimhillr-com-to-porkbun.md)).
+  Either order works now that the registrar doesn't decide the DNS host;
+  doing DNS first changes one thing at a time.
 - The Netlify site is rebuilt in the repo as a Dioxus app in
   `profiles/jimhillr`, served from Cloudflare Pages (the `jimhillr.com
-  site` epic in `profiles/issues/`; profiles is on hold, so it waits
-  for Jim). Then Jim retires Netlify
+  site` epic in `profiles/issues/`; profiles is on hold, so it waits for
+  Jim). Then Jim retires Netlify
   ([human task](../../../issues/human/retire-netlify.md)).
-- `standards/settings.toml` gains `cloudflare-registrar-jimhillr-com`.
-- An agent records the domain as a yearly cost in `infra/docs/cost.toml`
-  once Jim says the transfer is done, and the financial ledger records
-  what he actually paid.
+- Porkbun becomes an approved vendor (cost/AGENTS.md, the tech radar)
+  when this decision is accepted.
+- `standards/settings.toml` gains `porkbun-billing`.
+- Jim's Squarespace domains can follow the same way, each at its own
+  renewal, once their list exists
+  ([human task](../../../issues/human/list-squarespace-domains.md)).
 
 ## Cost at scale
 
 Projects now: about 30 (2026-12-07). Every project is a subdomain of the
 one name (decision 0029), so project count doesn't add domains. Only a
-promoted product buys its own, at the same at-cost price, paid by that
-product.
+promoted product buys its own, at the same price, paid by that product.
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | ~30 | $0.93 ($11.17 a year), down from $1.33 at AWS | No free tier for names; DNS limits as in 0031 | This PR and about 2 small PRs once, then nothing |
-| 5x | ~150 | $0.93 for jimhillr.com, plus $0.93 per promoted product's own name | Same | Same |
-| 100x | ~3,000 | $0.93, plus $0.93 per promoted product's own name | Same | Same; registrations through the API, one check per name |
+| Now | ~30 | $0.98 ($11.81 a year), down from $1.33 at AWS | No free tier for names; DNS limits as in 0031 | This PR, then about 3 small PRs (terrars bindings, the porkbun stack, the domain check) |
+| 5x | ~150 | $0.98, plus $0.98 per promoted product's own name | Same | Same; each new name is a few lines in the stack |
+| 100x | ~3,000 | $0.98, plus $0.98 per promoted product's own name; Verisign's increases could take `.com` to about $1.12 a month by 2029 | Same | Same |
