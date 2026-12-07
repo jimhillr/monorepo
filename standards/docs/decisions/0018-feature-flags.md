@@ -206,6 +206,7 @@ Option F. Each item is a default, so Jim can answer "yes to all".
    following a runbook added with phase 2, and a settings check in the
    weekly digest lists every manager so Jim can confirm the list. A pane
    page for Jim to appoint managers can follow later.
+   *Replaced 2026-12-07 by [auth_sdk decision 0001](../../../auth_sdk/docs/decisions/0001-roles-in-the-repo-sealed-grants.md) (proposed): roles live in a public schema and grants are sealed files in the repo.*
 7. **Modes never grant permissions.** A mode changes how an app looks or
    behaves for a person; it is never what lets someone read or change data
    they otherwise couldn't, and never makes someone a manager. Who may do
