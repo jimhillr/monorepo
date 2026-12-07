@@ -6,7 +6,7 @@ runbook: standards/docs/runbooks/make-stripe-restricted-keys.md
 
 ## Requirement
 
-Make the Stripe restricted keys one at a time, when the job that holds each exists, and put each only where that job reads it. Now: the portal key (Checkout Sessions write only), test mode first, as the Worker secret STRIPE_PORTAL_KEY on jimhillr-sponsor once it is deployed (until then, only in your password manager); then the live one. Later, when asked: the money run's read-only key and the infra stripe stack's keys. None can refund or pay out.
+Make the Stripe restricted keys one at a time, when the job that holds each exists, and put each only where that job reads it. Now: the portal key (Checkout Sessions write only), test mode first, as the Worker secret STRIPE_PORTAL_KEY on jimhillr-sponsor once it is deployed, created and pasted in one sitting and kept nowhere else (Jim, 2026-12-07); then the live one the same way. Later, when asked: the money run's read-only key and the infra stripe stack's keys. None can refund or pay out.
 
 ## Why it can't be automated
 

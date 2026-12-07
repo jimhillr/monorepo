@@ -36,6 +36,10 @@ a live system by hand (risk decision 0003).
 
 ## Before you start
 
+- Keys are never kept anywhere but their target secret ("A key lives only
+  in its target secret" in [secrets/AGENTS.md](../../../secrets/AGENTS.md)).
+  If one is lost or might have leaked, roll it (below); never look for a
+  copy.
 - [Open the Stripe account](open-stripe-account.md) is done.
 - An agent has told you the portal Worker `jimhillr-sponsor` is deployed.
 - Signed in to dashboard.stripe.com as the account owner, and to
@@ -49,15 +53,20 @@ dashboard and type the setting's name.
 
 ### The portal key (now)
 
-1. Open the **test** API keys page:
+Do steps 1 and 2 in one sitting, only after an agent says the Worker is
+deployed: the key goes straight from Stripe into its Worker secret and
+nowhere else, not even a password manager (Jim, 2026-12-07: "If we lose
+it, we rotate it").
+
+1. In one tab open the Worker's secrets: <https://dash.cloudflare.com> >
+   Workers & Pages > `jimhillr-sponsor` > Settings > Variables and Secrets
+   > **Add**, type **Secret**, name `STRIPE_PORTAL_KEY`.
+2. In another tab open the **test** API keys page,
    <https://dashboard.stripe.com/test/apikeys>. Press **Create restricted
    key**, choose "Providing this key to your own website or app", name it
    `jimhillr-portal-test`, set every permission to None except
-   **Checkout Sessions: Write**, and create it. Leave the page open.
-2. In Cloudflare: <https://dash.cloudflare.com> > Workers & Pages >
-   `jimhillr-sponsor` > Settings > Variables and Secrets > **Add**. Type
-   **Secret**, name `STRIPE_PORTAL_KEY`, paste the key, **Deploy**. Close
-   the Stripe dialog; don't save the key anywhere else.
+   **Checkout Sessions: Write**, and create it. Copy the value into the
+   Cloudflare field, press **Deploy**, and close the Stripe dialog.
 3. Reply "test key on" in the thread. An agent lands the PR that turns the
    Stripe seat on and tries a checkout with Stripe's test card
    (4242 4242 4242 4242); it shows you the payment in Stripe's test
