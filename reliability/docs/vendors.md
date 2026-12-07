@@ -30,6 +30,7 @@ How to read it:
 | 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
 | 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, proposed) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
+| 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and the broker's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
 
 ## Notes on each
 
@@ -125,6 +126,14 @@ Not live. [Cost decision 0001](../../cost/docs/decisions/0001-sponsorship-portal
 ### 17. Rented compute for self-hosted seats
 
 "Self-hosted" on FluxCloud is still rented from one company. It counts as the self-hosted seat because the software is ours to move: the same container runs on a plain VPS (the fallback in forge decision 0002) and on our own FluxNodes. The seat becomes fully ours in years 1 to 3 of that decision.
+
+### 18. Just-in-time access to live systems
+
+Every live system is reached only through just-in-time, zero trust access ([risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md)). The port is the identity token, so a seat is a verifier configuration in the `secrets_access` crate ([zero-trust plan](../../secrets/docs/plans/2026-12-zero-trust-dev-plane.md)), not a rewrite.
+
+- **SaaS A:** Cloudflare Access on the Zero Trust Free plan, 50 users. $0 now, at 5x and at 100x while operators stay under 50 people (seats count people, not projects).
+- **SaaS B:** Tailscale or Pomerium Zero, free personal tiers as last known (unverified). A new vendor either way: Jim's sign-off first.
+- **Self-hosted:** Pomerium Core (open source) in a container on FluxCloud, about $1 to $2 a month when turned on. It guards secrets-holding services, so it can't share nodes with untrusted work (REL-110).
 
 ## What turning seats on would cost
 

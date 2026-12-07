@@ -54,6 +54,39 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    [risk decision 0002](../../risk/docs/decisions/0002-post-quantum-cryptography.md),
    with the bill of materials and inventory tooling in its
    [plan](../../risk/docs/plans/2026-12-sbom-and-crypto-inventory.md).
+7. **Every live system needs just-in-time, zero trust access (Jim,
+   2026-12-07).** "Any live system requires just in time access via zero
+   trust." Nobody, person or machine, holds standing access to a live
+   system (a deployed service, its data, DNS, a vendor account or a
+   forge's settings or `main`). Machines get a credential minted per job
+   that expires within hours (forge OIDC or the secrets broker); people
+   reach operator pages through Cloudflare Access with short sessions,
+   and a page that changes a live system asks for an approval that
+   expires. No new long-lived token is added; existing ones are issue
+   files that only go down. Owned by the risk domain:
+   [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md),
+   built by the [zero-trust plan](../../secrets/docs/plans/2026-12-zero-trust-dev-plane.md).
+8. **Agents change live systems only through IaC (Jim, 2026-12-07).**
+   "No agent can ever write to a live system without using IaC." An
+   agent never writes to a live system by hand (a vendor write API, a
+   `wrangler` deploy, secret or remote D1 command, a connector write
+   action, a dashboard). The change goes in a pull request and is applied
+   by automation from `main`: `infra` for settings, Push Main CI/CD for
+   code. Reading to debug is fine. The only exception is a
+   [break-glass procedure](../../reliability/docs/plans/2026-12-break-glass-dr.md)
+   that Jim starts. Same decision as rule 7.
+9. **Credentials are minted, short-lived and easy to rotate (Jim,
+   2026-12-07).** "Secrets and credentials are excluded from the IaC
+   rule, but we should state that we should minimize the number of human
+   processes to build root credentials and use IaC and broker designs to
+   mint new credentials as much as possible making credential lifetimes
+   as short as possible and rotation as simple as possible." People make
+   only the bootstrap root credentials no automation can, and that count
+   only goes down; every other credential is minted by Infra Mint or the
+   secrets broker, never pasted in by hand; lifetimes are per job or
+   session where the vendor allows, else the shortest it offers; and
+   rotating one is re-running its mint. Rule 3 of
+   [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 
 ## Checks
 
