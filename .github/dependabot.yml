@@ -56,6 +56,20 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/sponsor"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/bear_down"
     schedule:
       interval: "weekly"

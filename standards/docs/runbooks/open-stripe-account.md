@@ -57,14 +57,24 @@ must never hold a credential that can move money.
      receipts.
    - **Bank account for payouts:** the account from "Before you start".
 3. **No card on file, no paid add-ons.** Settings > Billing should show no
-   subscription. Don't turn on Stripe Tax, Managed Payments, Radar for
-   Fraud Teams, Billing or any other paid product.
+   subscription or plan of ours. Don't turn on Stripe Tax, Managed
+   Payments, Radar for Fraud Teams, a Billing Scale plan or any other paid
+   product. Monthly sponsorships use Stripe Billing on its pay-as-you-go
+   rate, 0.7% of each monthly payment (7 cents on $10), taken from the
+   payment like the card fee; that needs nothing turned on.
 4. **Radar:** leave the default rules on (included in the fee).
 5. **Payouts:** Settings > Payouts: daily automatic payouts are fine.
 6. **Customer emails:** Settings > Customer emails: turn on "Successful
    payments" so supporters get a receipt from Stripe (we never email
    them ourselves).
-7. Reply "done" in any thread, with the account's display name. Don't send
+7. **Let monthly sponsors cancel themselves.** Settings > Billing >
+   Customer portal: turn it on (included in Billing, no fee), allow
+   "Cancel subscriptions" and "Update payment methods", nothing else; then
+   Settings > Billing > Subscriptions and emails: include the customer
+   portal link in emails. The portal's thank-you page and user guide tell
+   people to cancel from that link. Don't add a custom domain to it ($10 a
+   month).
+8. Reply "done" in any thread, with the account's display name. Don't send
    the account ID, keys or any screenshot with your tax or bank details.
 
 **Why "sponsor", never "donation".** Stripe's rules (its help page

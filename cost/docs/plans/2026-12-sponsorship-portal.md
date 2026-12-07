@@ -162,9 +162,12 @@ flowchart LR
 | `/version.json`, `/livez`, `/readyz`, `/healthz` | As every deploy must ([deploy/AGENTS.md](../../../deploy/AGENTS.md)). |
 | `/llms.txt` | The web standard's agent file (WEB-2xx). |
 
-All pages except `/go` are static files built by the Worker's build step
-in Rust and served as Worker static assets. No JavaScript is needed: the
-amount picker is a plain HTML form.
+The Worker renders every page itself (plain string templates in Rust),
+because an app page has to carry the link's `from=` tag into its form, and
+with no JavaScript only the server can do that; it also gives the funnel
+count a place to happen. Only the style sheet, `robots.txt` and
+`version.json` are static assets. No JavaScript is needed: the amount
+picker is a plain HTML form. (Built 2026-12-07 in `sponsor/`.)
 
 ### The money story (centralized disclaimer)
 

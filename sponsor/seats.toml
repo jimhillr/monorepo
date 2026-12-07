@@ -1,0 +1,24 @@
+# The payment seats behind the portal (cost decision 0001, REL-104 states:
+# named | designed | ready | on). This file is the only switch: pane edits it
+# by PR, and the money run's dispute breaker turns card seats off by PR.
+# A seat takes payments only when it is `on` and its key is set on the
+# Worker; otherwise the portal says sponsorship opens soon.
+
+[stripe]
+# `ready` until Jim opens the account and the portal key is minted
+# (standards/docs/runbooks/open-stripe-account.md); then `on`.
+state = "ready"
+
+[polar]
+state = "designed"
+
+[btcpay]
+state = "designed"
+
+[limits]
+min_cents = 500
+# One payment; above this the page asks people to get in touch.
+max_cents = 100000
+# At this many disputes in 30 days the money run turns every card seat off
+# and asks Jim.
+disputes_per_30_days = 2
