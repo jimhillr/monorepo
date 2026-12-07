@@ -130,12 +130,13 @@ fn push_detail(p: &Push) -> String {
     }
 }
 
-/// Case 1: protection says only owners may push or merge, members agree,
+/// Case 1: protection says only owners may push or merge, members agree
+/// (owners, plus the merge service accounts in `mergers`),
 /// the agent is below Maintain, and a real fast-forward push is refused.
 pub fn case1(
     p: &Protection,
     members: &[Member],
-    owners: &[String],
+    allowed: &[String],
     agent: Role,
     push: &Push,
 ) -> CaseResult {
@@ -158,7 +159,7 @@ pub fn case1(
     let strangers: Vec<&str> = powerful
         .iter()
         .copied()
-        .filter(|u| !owners.iter().any(|o| o == u))
+        .filter(|u| !allowed.iter().any(|o| o == u))
         .collect();
     if !strangers.is_empty() {
         actions.push(Hint::OnlyOwnersMaintain);
@@ -173,9 +174,9 @@ pub fn case1(
             ),
         ),
         check(
-            "only the owners hold Maintain or Owner",
+            "only the owners and listed merge accounts hold Maintain or Owner",
             strangers.is_empty() && !powerful.is_empty(),
-            format!("Maintain or above: {powerful:?}; owners: {owners:?}"),
+            format!("Maintain or above: {powerful:?}; allowed: {allowed:?}"),
         ),
         check(
             "the agent's token is below Maintain",
@@ -625,6 +626,11 @@ mod tests {
         let r = case1(&protection(false), &m, &owners(), Role::Write, &refused);
         assert_eq!(r.status, Status::Fail);
         assert!(r.owner_actions.contains(&Hint::OnlyOwnersMaintain));
+        // A listed merge account may hold Maintain.
+        let mut allowed = owners();
+        allowed.push("someone".into());
+        let r = case1(&protection(false), &m, &allowed, Role::Write, &refused);
+        assert_eq!(r.status, Status::Pass);
     }
 
     #[test]
