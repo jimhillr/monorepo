@@ -220,8 +220,8 @@ The remaining bullets are the plain consequences:
 ## What NFTs and token-gated content show
 
 Jim, 2026-12-08: "I am pretty sure this is possible since they do it for
-NFTs." (He first wrote ETFs and corrected it.) They do part of it, and
-it is worth being exact about which part.
+ETFs", then "by ETF I meant NFT". NFTs do part of it, and it is worth
+being exact about which part.
 
 ### What an NFT is
 
