@@ -7,6 +7,7 @@
 
 pub mod apps;
 pub mod content;
+pub mod favicon;
 pub mod pages;
 pub mod site;
 

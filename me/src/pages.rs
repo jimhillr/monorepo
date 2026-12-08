@@ -131,8 +131,14 @@ fn head(page: Page, title: &str, description: &str, content: &Content) -> Vec<St
             escape(description)
         ),
         r##"<meta name="theme-color" content="#16233f">"##.to_string(),
-        r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
-        r#"<link rel="apple-touch-icon" href="/apple-touch-icon.png">"#.to_string(),
+        format!(
+            r#"<link rel="icon" href="{}" type="image/svg+xml">"#,
+            crate::favicon::svg()
+        ),
+        format!(
+            r#"<link rel="apple-touch-icon" href="{}">"#,
+            crate::favicon::touch()
+        ),
         r#"<link rel="stylesheet" href="/tokens.css">"#.to_string(),
         r#"<link rel="stylesheet" href="/base.css">"#.to_string(),
         r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
@@ -226,7 +232,7 @@ fn Header(sections: Vec<String>) -> Element {
         header { class: "site-header",
             nav { "aria-label": "Site",
                 a { href: "/", class: "brand",
-                    img { src: "/favicon.svg", alt: "", width: "32", height: "32" }
+                    img { src: crate::favicon::svg(), alt: "", width: "32", height: "32" }
                     "Jim Hill"
                 }
                 div { class: "nav-links",

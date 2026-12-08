@@ -36,6 +36,11 @@ fn home_page_has_every_card() {
     let home = read(&out, "index.html");
     assert!(home.contains(">Jim Hill</h1>"));
     assert!(home.contains(r#"<link rel="stylesheet" href="/tokens.css">"#));
+    // The tab icon and the header mark are the same versioned "hi" file, so
+    // a browser never keeps showing an old cached favicon.
+    let icon = me::favicon::svg();
+    assert!(home.contains(&format!(r#"<link rel="icon" href="{icon}""#)));
+    assert!(home.contains(&format!(r#"class="brand"><img src="{icon}""#)));
     assert!(home.contains("Be better, build better."));
     for section in ["My Passion", "My Projects", "My Hobbies"] {
         assert!(home.contains(&format!("<h2>{section}</h2>")), "{section}");
