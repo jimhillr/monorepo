@@ -95,6 +95,9 @@ browsers that ask for it without a link:
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ```
 
+The root `.gitignore` hides every `public` folder, so commit a new output
+there with `git add -f`; the audit reports it missing on CI otherwise.
+
 Dioxus apps put the outputs in `public/`, which `dx` copies to the site's
 root; a Dioxus app without an `index.html` adds the same two links with
 `document::Link`.
