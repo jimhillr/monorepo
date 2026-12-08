@@ -143,13 +143,15 @@ still get today's check. To try the new one on your own device:
      check.
 4. Press **Save**, then **Start**, and practice as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
-   Under **Letters**, choose **traced** for the letters as traced by hand,
-   small wobbles and all, **rigid** for the same strokes with the
-   straight lines straight and the round parts perfect circles, or
-   **ideal** for the same strokes drawn smoothly on the guide lines, like
-   a computer font's letters. The
+   Under **Letters**, choose a lettering version: **v0 (traced)** for the
+   letters as traced by hand, small wobbles and all, **v1 (rigid)** for the
+   same strokes with the straight lines straight and the round parts
+   perfect circles, or the latest, **v2**, for the same strokes drawn
+   smoothly on the guide lines like a computer font's letters. Each time
+   we change the letters we add a new version, so the one you looked at
+   never changes. The
    demonstration draws them and the new check judges by them. The line
-   under it names the **lettering version** (for example "traced 1.0");
+   under it names the **lettering version** (for example "v2 (ideal)");
    please name it whenever you tell us about the shapes, so we know which
    ones you mean.
    Under **Aligned letters**, choose **on** to stretch each letter onto

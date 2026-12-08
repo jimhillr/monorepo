@@ -34,7 +34,7 @@ mod tests;
 mod versions;
 
 pub use layout::demonstration_json;
-pub use set::{ALIGNED, Change, LETTER_SET, LetterSet, Lettering, Letters};
+pub use set::{ALIGNED, LETTER_SET, LetterSet, Lettering, Letters};
 
 use crate::tracing_check::{Boundary, Path, Point};
 use std::sync::LazyLock;

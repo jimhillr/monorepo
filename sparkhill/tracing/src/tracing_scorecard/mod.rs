@@ -18,13 +18,16 @@ use std::fmt::Write as _;
 /// `curves` check once per letter set.
 const CHECKS: [(&str, &dyn TracingCheck); 4] = [
     ("`points`", &Points),
-    ("`curves`", &Curves(Letters::of(LetterSet::Traced))),
     (
-        "`curves` on rigid letters",
+        "`curves` on v0 (traced)",
+        &Curves(Letters::of(LetterSet::Traced)),
+    ),
+    (
+        "`curves` on v1 (rigid)",
         &Curves(Letters::of(LetterSet::Rigid)),
     ),
     (
-        "`curves` on ideal letters",
+        "`curves` on v2 (ideal)",
         &Curves(Letters::of(LetterSet::Ideal)),
     ),
 ];

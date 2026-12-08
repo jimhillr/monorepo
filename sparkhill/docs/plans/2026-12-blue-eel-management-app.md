@@ -116,6 +116,12 @@ move. Never a link to GitHub from any page in it.
 
 ### 3. Lettering versions are the key for everything
 
+Since 2026-12-08 a lettering version is a whole numbered set (`v0 (traced)`,
+`v1 (rigid)`, `v2 (ideal)`) that never changes once made: new shapes are a
+new version ([tracing crate](../../tracing/README.md#adding-a-lettering-version)),
+so "now `traced 1.1`" below reads "now `v3`". The rest of this section
+still holds.
+
 Each letter set has a lettering version (`traced 1.0`, `ideal 1.0`) and a
 short change log in its `lettering.json`, with a test that fails when a
 letter file changes without a new entry ([tracing crate](../../tracing/README.md)). The management app is built from the repo, so it

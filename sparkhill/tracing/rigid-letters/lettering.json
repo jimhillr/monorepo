@@ -1,17 +1,7 @@
 {
-  "set": "rigid",
-  "changes": [
-    {
-      "version": "1.0",
-      "date": "2026-12-06",
-      "files": "fnv1a64:738fcb4fb6099d82",
-      "what": "The first ideal set: made from traced 1.0 by shapes.txt, with each stroke's start, end and direction kept, straight parts exact lines, round parts arcs of perfect circles and the rest smooth curves."
-    },
-    {
-      "version": "1.1",
-      "date": "2026-12-08",
-      "files": "fnv1a64:70a375e5ed955eca",
-      "what": "Renamed from ideal to rigid (Jim, 2026-12-08: the domain expert found it too rigid). The shapes are unchanged; only each file's title says rigid."
-    }
-  ]
+  "version": "v1",
+  "name": "rigid",
+  "date": "2026-12-06",
+  "files": "fnv1a64:70a375e5ed955eca",
+  "what": "Made from v0 by shapes.txt, with each stroke's start, end and direction kept, straight parts exact lines, round parts arcs of perfect circles and the rest smooth curves. Called ideal 1.0 until 2026-12-08, when the domain expert found it too rigid and it was renamed (only each file's title changed)."
 }

@@ -18,20 +18,21 @@ test('Settings names the lettering version of the chosen letters', async ({ page
   await page.goto('/letter');
   await page.getByRole('button', { name: 'Settings' }).click();
   const letters = page.getByRole('dialog', { name: 'Settings' }).locator('select[name="letters"]');
-  await expect(letters).toHaveValue('traced');
-  await expect(version(page)).toContainText('Lettering version traced 1.');
-  await letters.selectOption('rigid');
-  await expect(version(page)).toContainText('Lettering version rigid 1.');
-  await letters.selectOption('ideal');
-  await expect(version(page)).toContainText('Lettering version ideal 1.');
+  await expect(letters).toHaveValue('v0');
+  await expect(version(page)).toContainText('Lettering version v0 (traced)');
+  await expect(letters.locator('option')).toHaveText(['v0 (traced)', 'v1 (rigid)', 'v2 (latest)']);
+  await letters.selectOption('v1');
+  await expect(version(page)).toContainText('Lettering version v1 (rigid)');
+  await letters.selectOption('v2');
+  await expect(version(page)).toContainText('Lettering version v2 (ideal)');
 });
 
 test('the rigid letters are demonstrated, judged by and saved with their version', async ({ page }) => {
   await page.goto('/letter');
-  await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'compare', letters: 'rigid' });
+  await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'compare', letters: 'v1' });
   await page.getByRole('button', { name: 'Start' }).click();
   const both = page.getByRole('region', { name: 'Both checks' });
-  await expect(both).toContainText('Lettering version rigid 1.');
+  await expect(both).toContainText('Lettering version v1 (rigid)');
   await trace(page, { backwards: true });
   await expect(both).toContainText('curves: missed: stroke 1 is drawn backwards');
   const [download] = await Promise.all([
@@ -39,12 +40,12 @@ test('the rigid letters are demonstrated, judged by and saved with their version
     both.getByRole('button', { name: 'Save this tracing' }).click(),
   ]);
   const saved = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  expect(saved.lettering).toMatch(/^rigid 1\.\d+$/);
+  expect(saved.lettering).toBe('v1 (rigid)');
 });
 
 test('with the font on, the rigid letters use their own font', async ({ page }) => {
   await page.goto('/letter');
-  await saveSettings(page, { student: 'Expert', font: 'letters', letters: 'rigid' });
+  await saveSettings(page, { student: 'Expert', font: 'letters', letters: 'v1' });
   const family = () =>
     page.evaluate(() => {
       const title = document.querySelector('header a');
@@ -61,7 +62,7 @@ test('aligned letters are demonstrated aligned and name it in their version', as
   const aligned = page.getByRole('dialog', { name: 'Settings' }).locator('select[name="aligned"]');
   await expect(aligned).toHaveValue('off');
   await aligned.selectOption('on');
-  await expect(version(page)).toContainText(/Lettering version traced 1\.\d+ aligned/);
+  await expect(version(page)).toContainText('Lettering version v0 (traced) aligned');
   await page.keyboard.press('Escape');
 
   // The t's top reaches the top line once aligned.
@@ -77,5 +78,5 @@ test('aligned letters are demonstrated aligned and name it in their version', as
 
   await saveSettings(page, { check: 'compare' });
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('region', { name: 'Both checks' })).toContainText(/Lettering version traced 1\.\d+ aligned/);
+  await expect(page.getByRole('region', { name: 'Both checks' })).toContainText('Lettering version v0 (traced) aligned');
 });

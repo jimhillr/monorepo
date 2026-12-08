@@ -1,11 +1,10 @@
-//! Holds each letter set's lettering version to its files: the newest
-//! change in a set's `lettering.json` records the hash of the set's letter
-//! files, so a test fails when a letter file changes without a new version.
+//! Holds each lettering version to its files: a version's `lettering.json`
+//! records the hash of its letter files, and a test fails when they change,
+//! so feedback that names a version always means the same shapes.
 //!
-//! To change a letter: edit its file (or, for the rigid set, the traced
-//! file or `rigid-letters/shapes.txt`, then regenerate it), add a change at
-//! the end of the set's `lettering.json` with the next version, the date,
-//! what changed and `"files": ""`, and run
+//! To change the letters, don't edit a version: add the next one, as
+//! "Adding a lettering version" in `tracing/README.md` says. Its
+//! `lettering.json` starts with `"files": ""`; run
 //! `UPDATE_LETTERING=1 cargo test lettering` in `tracing` to fill in the
 //! hash.
 
@@ -26,12 +25,6 @@ pub fn hash(set: LetterSet) -> String {
     format!("fnv1a64:{h:016x}")
 }
 
-/// `major.minor` as numbers.
-fn number(version: &str) -> Option<(u32, u32)> {
-    let (major, minor) = version.split_once('.')?;
-    Some((major.parse().ok()?, minor.parse().ok()?))
-}
-
 fn path(set: LetterSet) -> String {
     format!("{}/lettering.json", folder(set))
 }
@@ -43,13 +36,11 @@ fn lettering(set: LetterSet) -> Lettering {
 }
 
 #[test]
-fn every_change_to_the_letters_has_a_new_lettering_version() {
+fn a_lettering_version_never_changes() {
     for set in LetterSet::ALL {
         let fresh = hash(set);
-        let Some(last) = lettering(set).changes.last().cloned() else {
-            panic!("{}: no changes", path(set));
-        };
-        if last.files.is_empty() && std::env::var_os("UPDATE_LETTERING").is_some() {
+        let recorded = lettering(set).files;
+        if recorded.is_empty() && std::env::var_os("UPDATE_LETTERING").is_some() {
             let file = path(set);
             let text = std::fs::read_to_string(&file).unwrap_or_default();
             let filled = text.replacen("\"files\": \"\"", &format!("\"files\": \"{fresh}\""), 1);
@@ -59,40 +50,22 @@ fn every_change_to_the_letters_has_a_new_lettering_version() {
             continue;
         }
         assert!(
-            last.files == fresh,
-            "{}: the {} letter files changed since version {}. Add a change \
-             with the next version and \"files\": \"\", then run \
-             UPDATE_LETTERING=1 cargo test lettering",
+            recorded == fresh,
+            "{}: the letter files of {} changed. A version experts have seen \
+             never changes: put the change in a new version (\"Adding a \
+             lettering version\" in tracing/README.md)",
             path(set),
-            set.as_str(),
-            last.version,
+            set.version(),
         );
     }
 }
 
 #[test]
-fn lettering_versions_go_up_and_each_has_its_own_files() {
-    for set in LetterSet::ALL {
-        let changes = lettering(set).changes;
-        for c in &changes {
-            assert!(number(&c.version).is_some(), "{}: {}", path(set), c.version);
-            assert!(!c.what.trim().is_empty(), "{}: {}", path(set), c.version);
-            assert_eq!(c.date.len(), 10, "{}: {}", path(set), c.date);
-        }
-        for pair in changes.windows(2) {
-            assert!(
-                number(&pair[0].version) < number(&pair[1].version),
-                "{}: {} then {}",
-                path(set),
-                pair[0].version,
-                pair[1].version
-            );
-            assert_ne!(pair[0].files, pair[1].files, "{}", path(set));
+fn every_version_has_its_own_files() {
+    let hashes: Vec<String> = LetterSet::ALL.iter().map(|s| hash(*s)).collect();
+    for (i, a) in hashes.iter().enumerate() {
+        for b in &hashes[i + 1..] {
+            assert_ne!(a, b);
         }
     }
-}
-
-#[test]
-fn the_sets_have_different_files() {
-    assert_ne!(hash(LetterSet::Traced), hash(LetterSet::Rigid));
 }
