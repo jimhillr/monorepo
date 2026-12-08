@@ -6,7 +6,7 @@
 //! On the team's game day it is hype for that game: the opponent, kickoff
 //! and the team's rallying cry (`cries.rs`), then "Game on!" once it kicks
 //! off. Other days it is the nightly build's win banner for a few days
-//! after a win, then the team's next game. Its colours are the team's,
+//! after a win, then the team's next game. Its colors are the team's,
 //! since the header uses the theme's accent (decision 0012).
 
 use crate::cries;

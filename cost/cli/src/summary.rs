@@ -260,7 +260,7 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_change_is_labelled_cost() {
+    fn test_usage_change_is_labeled_cost() {
         let dir = repo();
         write(
             dir.path(),

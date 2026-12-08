@@ -32,7 +32,7 @@ It builds on, and doesn't repeat:
 
 A buyer who opens a Bogan listing can see who made the item, where its
 materials came from, each hop it took to reach them, and how well each of
-those claims is backed, and can trust that nothing on Bogan is a relabelled
+those claims is backed, and can trust that nothing on Bogan is a relabeled
 generic or a knock-off. A small maker can show the work behind their goods
 and reach buyers who care about it.
 
@@ -41,7 +41,7 @@ and reach buyers who care about it.
 | Person | What they want from Bogan | What they do |
 | --- | --- | --- |
 | **Buyer** | Real choice beyond big marketplaces; to know where a thing comes from before buying it. | Browses and searches listings, reads the supply chain, follows the link to buy, reports a listing that looks wrong. |
-| **Seller** (a maker, a small workshop, a farm, a reseller of named makers' goods) | To be found for what makes their goods different, without competing with relabelled generics. | Applies, describes each item and its supply chain, backs claims with evidence, keeps listings current. |
+| **Seller** (a maker, a small workshop, a farm, a reseller of named makers' goods) | To be found for what makes their goods different, without competing with relabeled generics. | Applies, describes each item and its supply chain, backs claims with evidence, keeps listings current. |
 | **Curator** (Jim at first, later anyone he names) | To keep the rule and the claims honest. | Reviews applications and listings, checks evidence, handles reports, removes listings and sellers. |
 
 Sellers and buyers are the product's users. The curator works in Bogan's
@@ -113,7 +113,7 @@ apply to every listing:
 
 ## Enforcing the no white-label rule
 
-A white-labelled listing is a generic product relabelled as the seller's
+A white-labeled listing is a generic product relabeled as the seller's
 own brand; a copy-cat is a knock-off of another maker's design. Both pass
 as "made by us", so the rule is enforced at the `making` hop, in layers,
 cheapest first:

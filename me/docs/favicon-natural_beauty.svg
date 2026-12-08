@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Natural Beauty: mountains under the sun</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#2f6f9f"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <circle cx="22.5" cy="8" r="3" fill="#ffd166"/>
+    <path d="M4 23L12 10.5L16.5 17L19.5 13L28 23Z" fill="#fffaf0"/>
+    <path d="M12 10.5L14.3 14L12.8 13.3L11 14.6L9.9 13.8Z" fill="#2f6f9f" fill-opacity="0.35"/>
+  </g>
+</svg>

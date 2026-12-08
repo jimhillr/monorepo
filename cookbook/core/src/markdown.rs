@@ -19,7 +19,7 @@
 pub enum Inline {
     /// Plain text.
     Text(String),
-    /// Emphasised text (`*text*`), usually shown in italics.
+    /// Emphasized text (`*text*`), usually shown in italics.
     Emphasis(String),
     /// Strong text (`**text**`), usually shown in bold.
     Strong(String),

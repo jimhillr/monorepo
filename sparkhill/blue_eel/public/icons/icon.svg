@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Blue Eel icon: a traced "e" on the app's guide lines. -->
-  <rect width="512" height="512" rx="96" fill="#178CA4"/>
-  <g stroke="#F9F7F0" stroke-opacity="0.45" stroke-width="6">
-    <line x1="64" y1="176" x2="448" y2="176"/>
-    <line x1="64" y1="368" x2="448" y2="368"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Blue Eel: a traced e on guide lines</title>
+  <!-- Generated from sparkhill/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#178ca4"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M4 7H28M4 19H28" stroke="#f9f7f0" stroke-opacity="0.45" stroke-width="0.5"/>
+    <path d="M10.5 13.25H21.5C21.5 9.5 19 7 16 7C12.5 7 10 9.75 10 13C10 16.5 12.5 19 16 19C18.25 19 19.9 18 21 16.4" fill="none" stroke="#f9f7f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <path d="M168 276 H344 C344 216 304 176 256 176 C200 176 160 220 160 272 C160 328 200 368 256 368 C292 368 318 352 336 326"
-        fill="none" stroke="#F9F7F0" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -1,0 +1,173 @@
+# me's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a speech bubble saying hi"
+sky = "#16233f"
+accent = "#ffd166"
+art = '''
+<path d="M8.5 5.5H23.5A3 3 0 0 1 26.5 8.5V15.5A3 3 0 0 1 23.5 18.5H14L9.5 22V18.5H8.5A3 3 0 0 1 5.5 15.5V8.5A3 3 0 0 1 8.5 5.5Z" fill="{ink}"/>
+<path d="M12 8V15.5M12 11.8C12 10.6 13 10 14 10C15 10 16 10.6 16 11.8V15.5M20 11V15.5" fill="none" stroke="{sky}" stroke-width="2" stroke-linecap="round"/>
+<circle cx="20" cy="8.2" r="1.2" fill="{sky}"/>
+'''
+
+[[output]]
+path = "assets/favicon.svg"
+
+[[output]]
+path = "assets/favicon.ico"
+
+[[output]]
+path = "assets/apple-touch-icon.png"
+size = 180
+
+# The card pictures on the home page: one tile per passion and hobby, in
+# the same favicon system as the app icons beside them, so every card on
+# the site wears the same jimhillr frame (Jim, 2026-12-08, asked for card
+# imagery that matches the new jimhillr design). home.md names them with
+# `Icon: <name>`.
+
+[[extra]]
+name = "responsible_computing"
+motif = "a shield with a check mark"
+sky = "#2f4858"
+accent = "#ffd166"
+art = '''
+<path d="M16 4.5L24.5 7.5V13C24.5 17.5 21 20.8 16 22.5C11 20.8 7.5 17.5 7.5 13V7.5Z" fill="{ink}"/>
+<path d="M12 13.2L14.8 16L20.2 10.4" fill="none" stroke="{sky}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/responsible_computing.svg"
+
+[[extra]]
+name = "health_and_wellness"
+motif = "a heart with a pulse line"
+sky = "#a33a4a"
+art = '''
+<path d="M16 22C9 17.5 6 13.8 6 10.3A4.8 4.8 0 0 1 16 8.2A4.8 4.8 0 0 1 26 10.3C26 13.8 23 17.5 16 22Z" fill="{ink}"/>
+<path d="M9 13.5H13L14.5 10.5L17 16.5L18.5 13.5H23" fill="none" stroke="{sky}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/health_and_wellness.svg"
+
+[[extra]]
+name = "climate_impact"
+motif = "the earth"
+sky = "#1f5f8b"
+accent = "#8fd16f"
+art = '''
+<circle cx="16" cy="13" r="8.5" fill="{ink}"/>
+<path d="M10.5 8.5C12.5 8 14 9.5 13.5 11.5C13 13 10.5 13 10 15C9.7 16.2 8.5 16 8 15M18 5.5C17.5 7.5 19 8.5 20.5 8.5C22.5 8.5 23 10.5 21.5 12C20 13.5 21 15.5 22.5 16M15.5 21.5C15.5 19.5 17 18.5 18.5 19" fill="none" stroke="{sky}" stroke-width="1.6" stroke-linecap="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/climate_impact.svg"
+
+[[extra]]
+name = "education_reform"
+motif = "an open book"
+sky = "#5b4a9e"
+art = '''
+<path d="M5.5 8.5C9 7.5 13 7.8 16 10C19 7.8 23 7.5 26.5 8.5V20C23 19 19 19.3 16 21.5C13 19.3 9 19 5.5 20Z" fill="{ink}"/>
+<path d="M16 10.5V20.5M8.5 11.5C10.5 11.2 12 11.5 13.5 12.3M8.5 15C10.5 14.7 12 15 13.5 15.8M18.5 12.3C20 11.5 21.5 11.2 23.5 11.5M18.5 15.8C20 15 21.5 14.7 23.5 15" fill="none" stroke="{sky}" stroke-width="1.5" stroke-linecap="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/education_reform.svg"
+
+[[extra]]
+name = "financial_freedom"
+motif = "a coin taking flight"
+sky = "#24425f"
+accent = "#ffd166"
+art = '''
+<path d="M9.5 12C7 10.5 5.5 11 4.5 12.5C6.5 12.8 7.5 13.8 9 14.5M22.5 12C25 10.5 26.5 11 27.5 12.5C25.5 12.8 24.5 13.8 23 14.5" fill="{ink}"/>
+<circle cx="16" cy="13.5" r="7.5" fill="{accent}"/>
+<path d="M18.6 10.8C18.1 10 17.2 9.6 16 9.6C14.5 9.6 13.4 10.4 13.4 11.5C13.4 14.2 18.6 12.8 18.6 15.5C18.6 16.7 17.4 17.5 16 17.5C14.6 17.5 13.6 17 13.2 16.1M16 8V19" fill="none" stroke="{sky}" stroke-width="1.6" stroke-linecap="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/financial_freedom.svg"
+
+[[extra]]
+name = "space_exploration"
+motif = "a rocket among stars"
+sky = "#231f4f"
+accent = "#ff9f43"
+art = '''
+<circle cx="7.5" cy="7" r="1" fill="{ink}"/>
+<circle cx="25" cy="9.5" r="1" fill="{ink}"/>
+<circle cx="8.5" cy="17" r="0.8" fill="{ink}"/>
+<path d="M12.5 13L9.5 17.5H13Z M19.5 13L22.5 17.5H19Z" fill="{accent}"/>
+<path d="M16 4C19.5 7 20.5 11 20 17H12C11.5 11 12.5 7 16 4Z" fill="{ink}"/>
+<circle cx="16" cy="10.5" r="1.9" fill="{sky}"/>
+<path d="M14 18.5H18L16 22.5Z" fill="{accent}"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/space_exploration.svg"
+
+[[extra]]
+name = "fitness"
+motif = "a stopwatch"
+sky = "#b4502a"
+art = '''
+<rect x="14" y="4" width="4" height="2.5" rx="1" fill="{ink}"/>
+<path d="M22.5 7.5L24.5 9.5" stroke="{ink}" stroke-width="2" stroke-linecap="round"/>
+<circle cx="16" cy="14" r="7.5" fill="{ink}"/>
+<path d="M16 14V9.5M16 14L19 16" fill="none" stroke="{sky}" stroke-width="2" stroke-linecap="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/fitness.svg"
+
+[[extra]]
+name = "natural_beauty"
+motif = "mountains under the sun"
+sky = "#2f6f9f"
+accent = "#ffd166"
+art = '''
+<circle cx="22.5" cy="8" r="3" fill="{accent}"/>
+<path d="M4 23L12 10.5L16.5 17L19.5 13L28 23Z" fill="{ink}"/>
+<path d="M12 10.5L14.3 14L12.8 13.3L11 14.6L9.9 13.8Z" fill="{sky}" fill-opacity="0.35"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/natural_beauty.svg"
+
+[[extra]]
+name = "physics_and_math"
+motif = "an atom"
+sky = "#155e63"
+accent = "#ffd166"
+art = '''
+<g fill="none" stroke="{ink}" stroke-width="1.5">
+<ellipse cx="16" cy="13" rx="9.5" ry="3.6"/>
+<ellipse cx="16" cy="13" rx="9.5" ry="3.6" transform="rotate(60 16 13)"/>
+<ellipse cx="16" cy="13" rx="9.5" ry="3.6" transform="rotate(-60 16 13)"/>
+</g>
+<circle cx="16" cy="13" r="2" fill="{accent}"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/physics_and_math.svg"
+
+[[extra]]
+name = "first_robotics"
+motif = "a friendly robot"
+sky = "#4f5b93"
+accent = "#ffd166"
+art = '''
+<path d="M16 8V5" stroke="{ink}" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="16" cy="4.5" r="1.5" fill="{accent}"/>
+<rect x="7" y="11.5" width="2.5" height="4.5" rx="1" fill="{ink}"/>
+<rect x="22.5" y="11.5" width="2.5" height="4.5" rx="1" fill="{ink}"/>
+<rect x="9" y="8" width="14" height="12" rx="3.5" fill="{ink}"/>
+<circle cx="13.2" cy="13" r="1.7" fill="{sky}"/>
+<circle cx="18.8" cy="13" r="1.7" fill="{sky}"/>
+<path d="M13.5 16.8H18.5" stroke="{sky}" stroke-width="1.6" stroke-linecap="round"/>
+'''
+
+[[extra.output]]
+path = "assets/icons/first_robotics.svg"

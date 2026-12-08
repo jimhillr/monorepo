@@ -1,0 +1,42 @@
+# sparkhill's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a spark on the hill"
+sky = "#0f766e"
+accent = "#fde047"
+art = '''
+<path d="M16 4C16.8 10 18 11.2 24 12C18 12.8 16.8 14 16 20C15.2 14 14 12.8 8 12C14 11.2 15.2 10 16 4Z" fill="{accent}"/>
+<path d="M23.5 3.5C23.8 5.2 24.3 5.7 26 6C24.3 6.3 23.8 6.8 23.5 8.5C23.2 6.8 22.7 6.3 21 6C22.7 5.7 23.2 5.2 23.5 3.5Z" fill="{ink}"/>
+<circle cx="8.5" cy="18" r="1" fill="{ink}"/>
+'''
+
+[[output]]
+path = "website/static/favicon.svg"
+
+[[output]]
+path = "website/static/favicon.ico"
+
+[[extra]]
+name = "blue_eel"
+motif = "a traced e on guide lines"
+sky = "#178ca4"
+ink = "#f9f7f0"
+art = '''
+<path d="M4 7H28M4 19H28" stroke="{ink}" stroke-opacity="0.45" stroke-width="0.5"/>
+<path d="M10.5 13.25H21.5C21.5 9.5 19 7 16 7C12.5 7 10 9.75 10 13C10 16.5 12.5 19 16 19C18.25 19 19.9 18 21 16.4" fill="none" stroke="{ink}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+'''
+
+[[extra.output]]
+path = "blue_eel/public/icons/icon.svg"
+
+[[extra.output]]
+path = "blue_eel/public/icons/apple-touch-icon.png"
+size = 180
+
+[[extra.output]]
+path = "blue_eel/public/icons/icon-192.png"
+size = 192
+
+[[extra.output]]
+path = "blue_eel/public/icons/icon-512.png"
+size = 512

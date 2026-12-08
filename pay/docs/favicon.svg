@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Pay: a wallet</title>
+  <!-- Generated from pay/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#ffedd5"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#8a6fc4"/>
+    <path d="M8.5 9.5L20 6L21.2 9.5" fill="none" stroke="#7c2d12" stroke-width="1.6" stroke-linejoin="round"/>
+    <rect x="6" y="9.5" width="20" height="12.5" rx="2.5" fill="#7c2d12"/>
+    <rect x="18" y="13.3" width="8" height="5" rx="1.5" fill="#f59e0b"/>
+    <circle cx="21" cy="15.8" r="1.1" fill="#7c2d12"/>
+  </g>
+</svg>

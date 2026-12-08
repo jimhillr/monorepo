@@ -102,7 +102,7 @@ fn App() -> Element {
         in_market: use_signal(watch::saved_in_market),
         schedule: use_signal(schedule::initial_schedule),
     };
-    // The picked team's colours (decision 0012) and rallying cry (decision 0014).
+    // The picked team's colors (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
     let rooting = use_resource(move || load(team()));
@@ -292,7 +292,7 @@ fn system_prefers_dark() -> bool {
 }
 
 /// Sets the tab's title, as `Dioxus.toml` does for the Bears (decision 0014).
-/// Set straight on the document, like the colours, so it never needs a
+/// Set straight on the document, like the colors, so it never needs a
 /// script the CSP would refuse.
 fn set_title(title: &str) {
     if let Some(document) = web_sys::window().and_then(|w| w.document()) {
@@ -300,7 +300,7 @@ fn set_title(title: &str) {
     }
 }
 
-/// Shows `team`'s colours: sets `data-variant` on `<html>` to its variant of
+/// Shows `team`'s colors: sets `data-variant` on `<html>` to its variant of
 /// the "bears" theme, or removes it for the Bears.
 fn set_team_colors(team: &str) {
     let Some(html) = web_sys::window()

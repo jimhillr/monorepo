@@ -37,7 +37,7 @@ project files), not in the repo.
 
 What worked: the game loads in about 3 s locally, shows no errors in the
 console other than the blocked telemetry, takes taps, clicks and keys,
-plays a full game to "GAME OVER", keeps the colour and accessible
+plays a full game to "GAME OVER", keeps the color and accessible
 settings across a reload in `localStorage`, starts accessible mode on
 under `prefers-contrast: more`, never scrolls sideways, and fits a phone
 in landscape with a four-card hand.
@@ -51,14 +51,14 @@ in landscape with a four-card hand.
    (CHAOS-003).
 2. **From round 4 there are no choices.** Three starting cards, one draw
    and two cards spent a turn empty the hand by round 4; after that each
-   move is forced and every defence is lost. My keyboard game ended
+   move is forced and every defense is lost. My keyboard game ended
    80 to 80, a draw, in about 50 seconds. This is the biggest gap against
    "fun". [every-turn-keeps-a-choice.md](../../issues/every-turn-keeps-a-choice.md)
-3. **Card category colours never reach the screen**, though the README
+3. **Card category colors never reach the screen**, though the README
    and CHAOS-004 say they do. `CardRenderPlugin` draws only `Card`
    entities, which the game never spawns, and the evals test palette
    functions rather than the screen.
-   [draw-category-colours-on-cards.md](../../issues/draw-category-colours-on-cards.md)
+   [draw-category-colors-on-cards.md](../../issues/draw-category-colors-on-cards.md)
 4. **No way to play again**, and the stale "Phase: Draw | Round: 13 |
    Active: Player 1" line stays on the game over screen.
    [play-again-at-game-over.md](../../issues/play-again-at-game-over.md)
@@ -109,7 +109,7 @@ in landscape with a four-card hand.
 
 ## Not checked
 
-- The live site itself, its real response headers, CSP and 404 behaviour,
+- The live site itself, its real response headers, CSP and 404 behavior,
   and the deployed commit: the sandbox network blocks the host. A later
   run with the host allowed should repeat the walk against production.
 - Telemetry events reaching the Worker (host blocked).

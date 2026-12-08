@@ -129,7 +129,7 @@ Wait for what the test needs, never for `waitForLoadState('networkidle')`:
 Playwright discourages it, and the Auth0 discovery request can keep the
 network busy past the test timeout on CI. After `page.goto` or
 `page.reload`, call `pageReady(page)` from `nav.ts`, which waits for the
-page's `#content h1`, its stylesheets and its colour transitions. After a click
+page's `#content h1`, its stylesheets and its color transitions. After a click
 that navigates, assert the new URL with `await expect(page).toHaveURL(...)`,
 which waits for it. Then use web-first assertions (`await
 expect(locator).toBeVisible()` and the like), which retry until they pass.

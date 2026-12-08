@@ -4,7 +4,9 @@ The public jimhillr site: one page that sells every product we make, with
 its icon, its stage and what's next, and asks people to sponsor them all
 over. Jim, 2026-12-08: "a marketing website for all of our jimhillr work
 ... It needs to look good and sell our projects", and "should only surface
-our product pane" (plane).
+our product pane" (plane), and only the apps in Jim's free app suite:
+"We should include metadata in project.toml if a project should show up
+there."
 
 - Live: <https://jimhillr-www.pages.dev> (moves to `www.jimhillr.com` with
   the DNS move, [issue](../issues/www-serve-www-jimhillr-com.md))
@@ -18,7 +20,7 @@ repository root:
 
 | What | From |
 | --- | --- |
-| Which projects to show | Every top-level folder whose `docs/project.toml` says `plane = "product"` |
+| Which projects to show | Every top-level folder whose `docs/project.toml` says `showcase = true` (product plane only) |
 | Each card's words, stage, link and rank | That product's own `docs/public.toml` (below) |
 | Each card's icon | The jimhillr favicon system, `docs/favicon.svg` ([favicons](../../design_system/docs/favicons.md)), or a plain tile with the initial until a product has one |
 | The sponsor button | The portal's [apps.toml](../../sponsor/apps.toml): an app with the same project and URL |
@@ -30,8 +32,13 @@ deploy task adds `/version.json`.
 
 ## `docs/public.toml`
 
-One file per product, owned by the product, so parallel PRs never touch a
-shared list. A product-plane project without one fails the build.
+A product joins the site by adding `showcase = true` to its
+`docs/project.toml`; the build fails if that project isn't in the product
+plane or has no `docs/public.toml`. Product-plane projects that aren't part
+of Jim's free app suite (sparkhill's Blue Eel and Spark Hill, Jim
+2026-12-08) leave it out and keep no `public.toml`. The card is one file
+per product, owned by the product, so parallel PRs never touch a shared
+list.
 
 ```toml
 [[listing]]
@@ -44,9 +51,7 @@ icon = "docs/favicon.svg"             # optional; an .svg inside the project
 rank = 1                              # optional; lower first, then by stage and name
 ```
 
-A project with two things people use (sparkhill: Blue Eel and the Spark
-Hill website) has two `[[listing]]` tables. One that shouldn't be shown
-says `listed = false` and a `reason`.
+A project with two things people use would have two `[[listing]]` tables.
 
 Customer words only: no internal names, no links to the repo or any forge
 (applications never link to GitHub). Say "sponsor", never "donate" or

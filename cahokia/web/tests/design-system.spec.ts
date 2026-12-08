@@ -75,7 +75,7 @@ test.describe('Design system themes', () => {
     await page.locator('.sidebar-toggle').click();
     const picker = page.locator('.ds-theme-picker');
     await picker.getByLabel('Theme').selectOption('gamey');
-    await picker.getByLabel('Colours').selectOption('dark');
+    await picker.getByLabel('Colors').selectOption('dark');
     await expect(html).toHaveAttribute('data-theme', 'gamey');
     await expect(html).toHaveAttribute('data-scheme', 'dark');
 
