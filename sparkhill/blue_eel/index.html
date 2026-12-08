@@ -14,6 +14,10 @@
     <title>{app_title}</title>
     <style>
       body { margin: 0; }
+      /* The first paint (WEB-306): shown only while the app has drawn
+         nothing into #main. */
+      #first-paint { display: none; }
+      #main:empty + #first-paint { display: block; }
       /* Blue Eel's letters fonts, one per letter set, built from the letter
          files (src/font.rs). The browser fetches one only when the font and
          letters modes (src/modes.rs) put it in use, and draws anything but
@@ -62,5 +66,57 @@
 </head>
 <body>
     <div id="main"></div>
+    <!-- WEB-306: the first paint, before the 1 MB wasm has downloaded and
+         run. A copy of the app's header (src/main.rs, Shell) and of the page
+         it will draw first: the home page's heading and Begin link
+         (src/pages/home.rs) or a practice page's Welcome card and Start
+         button (src/components/practice.rs), with the same inline styles so
+         nothing moves. It shows only while #main is
+         empty, so it goes in the same frame the app draws its first page.
+         tests/first_paint.rs keeps it in step with the Rust markup. -->
+    <div id="first-paint" style="font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; background-color: #f9f9f9;">
+        <header style="background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;">
+            <button type="button" disabled aria-hidden="true" tabindex="-1" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;">☰</button>
+            <a href="/" style="color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;">Blue Eel</a>
+            <div style="flex: 1;"></div>
+            <button type="button" disabled aria-hidden="true" tabindex="-1" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;">⋮</button>
+        </header>
+        <main style="padding: 16px;">
+            <div id="first-paint-home" class="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; gap: 24px;">
+                <h1 class="text-primary" style="font-size: 3rem; color: #178CA4; margin: 0;">Blue Eel</h1>
+                <h2 class="text-primary" style="font-size: 1.8rem; color: #178CA4; margin: 0; font-weight: 400;">Writing made simple!</h2>
+                <a href="/letter" class="btn-begin" style="background-color: #0E7A80; color: white; padding: 14px 40px; border-radius: 8px; font-size: 1.2rem; text-decoration: none; border: none; cursor: pointer;">Begin</a>
+            </div>
+            <div id="first-paint-practice" class="practice">
+                <div class="practice-card" style="background-color: #11768C; color: white; padding: 16px; text-align: center;">
+                    <h1 style="font-size: 1.3rem; font-weight: 600; margin: 0 0 4px;"><span>Welcome!</span></h1>
+                    <div style="font-size: 1rem; opacity: 0.9;"><span>Click start when you are ready to begin.</span></div>
+                </div>
+                <div class="practice-actions" style="display: flex; justify-content: center; align-items: center; box-sizing: border-box; height: 64px; flex-shrink: 0; padding: 8px; background-color: #f5f5f5;">
+                    <button type="button" disabled aria-hidden="true" tabindex="-1" style="background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;">Start</button>
+                </div>
+                <div class="practice-canvas" style="background-color: #F9F7F0;"></div>
+            </div>
+        </main>
+    </div>
+    <!-- Each route is a copy of this file: keep the part for this page (the
+         practice pages share one), and only the header elsewhere. -->
+    <script>
+      (function () {
+        var path = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+        var keep = path === "/" ? "first-paint-home" : /^\/(letter|word|capital)$/.test(path) ? "first-paint-practice" : "";
+        ["first-paint-home", "first-paint-practice"].forEach(function (id) {
+          if (id !== keep) document.getElementById(id).remove();
+        });
+        // Gone from the page, not just hidden, once the app draws (one h1,
+        // one Begin), before the browser paints the app's first frame.
+        var main = document.getElementById("main");
+        new MutationObserver(function (_, observer) {
+          observer.disconnect();
+          var copy = document.getElementById("first-paint");
+          if (copy) copy.remove();
+        }).observe(main, { childList: true });
+      })();
+    </script>
 </body>
 </html>
