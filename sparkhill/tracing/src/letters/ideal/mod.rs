@@ -1,64 +1,35 @@
-//! Makes the ideal letter set (`tracing/ideal-letters/`) from the traced
-//! one (`tracing/letters/`) and the hand list in
-//! `tracing/ideal-letters/shapes.txt`, which says which parts of each
-//! stroke are straight lines, which are arcs of a circle and which are
-//! other smooth curves (Jim, 2026-12-06: "a second set that follows the
-//! start and end points of the existing but makes all the straight lines
-//! straight and curves perfect circles where normal for English
-//! lettering").
+//! Draws the ideal letter set (`tracing/ideal-letters/`) from the hand list
+//! `tracing/ideal-letters/design.txt` (Jim, 2026-12-08: "use the ideal term
+//! for something in which it looks and feels like a computer font but still
+//! has the same stroke start and end and directions"). The list says, for
+//! each stroke, its lines and the parts of ovals it is made of, drawn on the
+//! guide lines; this turns them into the cubic Bézier curves every letter
+//! file holds.
 //!
 //! Generated, never edited by hand: a test fails when the files are out of
-//! date. After changing a traced letter or `shapes.txt`, rewrite them with
-//! `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters` in `tracing`, then
-//! give the ideal set a new lettering version (`versions.rs`).
+//! date. After changing `design.txt`, rewrite them with
+//! `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters` in `tracing`, then give
+//! the set a new lettering version (`versions.rs`).
 
-mod oval;
-mod shapes;
-
+use super::aligned::aligned;
 use super::fit::{file_stem, title};
 use super::{Cubic, Letter, LetterSet, Xy, folder, letter, point_at, svg};
 
-/// Points each traced segment is sampled at to find anchors and fit.
-const SAMPLES: u32 = 200;
-/// The farthest a piece's end, as written in `shapes.txt`, may be from the
-/// traced stroke, in line units.
-const SNAP: f64 = 6.0;
+/// How much squarer than an ellipse an oval is: its control points sit this
+/// much farther out than an ellipse's, as a font's bowls do.
+const SQUARENESS: f64 = 1.1;
+/// The farthest an oval may start from where its stroke is, in line units.
+const JOIN: f64 = 0.6;
 
-/// The kinds of piece a stroke is made of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
-    /// A straight line.
-    Line,
-    /// An arc of a perfect circle.
-    Arc,
-    /// An arc of an oval, for round capitals a circle would squash.
-    Oval,
-    /// A smooth curve.
-    Smooth,
-    /// The traced curve as it is (a dot); only as a whole stroke.
-    Keep,
-}
-
-/// One piece of a stroke as `shapes.txt` writes it: its kind, and the point
-/// near the traced stroke where it ends (none for the last piece).
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Piece {
-    kind: Kind,
-    until: Option<Xy>,
-}
-
-/// A letter and its strokes, each a list of pieces.
-type Shape = (char, Vec<Vec<Piece>>);
-
-/// Every letter's strokes, each its pieces, from `shapes.txt`.
-fn read_shapes(text: &str) -> Result<Vec<Shape>, String> {
+/// Every letter's strokes, from `design.txt`.
+fn read_design(text: &str) -> Result<Vec<(char, Letter)>, String> {
     let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let line = line.split('#').next().unwrap_or_default().trim();
         if line.is_empty() {
             continue;
         }
-        let at = |e: String| format!("shapes.txt line {}: {e}", n + 1);
+        let at = |e: String| format!("design.txt line {}: {e}", n + 1);
         let (c, strokes) = line
             .split_once(':')
             .ok_or_else(|| at("no \"letter:\"".to_owned()))?;
@@ -71,199 +42,134 @@ fn read_shapes(text: &str) -> Result<Vec<Shape>, String> {
             .map(read_stroke)
             .collect::<Result<Vec<_>, _>>()
             .map_err(at)?;
-        out.push((c, strokes));
+        out.push((c, flush_left(&Letter { strokes })));
     }
     Ok(out)
 }
 
-/// One stroke's pieces: kinds `L`, `A`, `O`, `S` or `K`, each but the last
-/// followed by `x,y`.
-fn read_stroke(text: &str) -> Result<Vec<Piece>, String> {
-    let mut pieces: Vec<Piece> = Vec::new();
-    for token in text.split_whitespace() {
-        if let Some((x, y)) = token.split_once(',') {
-            let (Ok(x), Ok(y)) = (x.parse::<f64>(), y.parse::<f64>()) else {
-                return Err(format!("{token:?} isn't a point"));
-            };
-            match pieces.last_mut() {
-                Some(p) if p.until.is_none() => p.until = Some((x, y)),
-                _ => return Err(format!("{token:?} has no piece before it")),
-            }
-            continue;
-        }
-        let kind = match token {
-            "L" => Kind::Line,
-            "A" => Kind::Arc,
-            "O" => Kind::Oval,
-            "S" => Kind::Smooth,
-            "K" => Kind::Keep,
-            _ => return Err(format!("{token:?} isn't L, A, O, S, K or a point")),
-        };
-        if let Some(p) = pieces.last()
-            && p.until.is_none()
-        {
-            return Err(format!("the piece before {token} has no end point"));
-        }
-        pieces.push(Piece { kind, until: None });
-    }
-    match pieces.last() {
-        None => Err("a stroke with no pieces".to_owned()),
-        Some(p) if p.until.is_some() => {
-            Err("the last piece ends where the stroke ends: drop its point".to_owned())
-        }
-        _ if pieces.len() > 1 && pieces.iter().any(|p| p.kind == Kind::Keep) => {
-            Err("K keeps a whole stroke".to_owned())
-        }
-        _ => Ok(pieces),
+/// A point written `x,y`.
+fn point(token: Option<&str>) -> Result<Xy, String> {
+    let token = token.ok_or("a point is missing")?;
+    let (x, y) = token
+        .split_once(',')
+        .ok_or_else(|| format!("{token:?} isn't x,y"))?;
+    match (x.parse::<f64>(), y.parse::<f64>()) {
+        (Ok(x), Ok(y)) => Ok((x, y)),
+        _ => Err(format!("{token:?} isn't x,y")),
     }
 }
 
-/// Points along every segment of a traced stroke, close together.
-fn dense(segments: &[Cubic]) -> Vec<Xy> {
-    let mut out: Vec<Xy> = Vec::new();
-    for (i, seg) in segments.iter().enumerate() {
-        let first = u32::from(i > 0);
-        out.extend((first..=SAMPLES).map(|k| point_at(seg, f64::from(k) / f64::from(SAMPLES))));
+/// A number, such as an angle.
+fn number(token: Option<&str>) -> Result<f64, String> {
+    let token = token.ok_or("a number is missing")?;
+    token
+        .parse::<f64>()
+        .map_err(|_| format!("{token:?} isn't a number"))
+}
+
+/// One stroke: `M x,y` and its pieces.
+fn read_stroke(text: &str) -> Result<Vec<Cubic>, String> {
+    let mut tokens = text.split_whitespace();
+    if tokens.next() != Some("M") {
+        return Err("a stroke starts with M".to_owned());
     }
-    out
+    let mut at = point(tokens.next())?;
+    let mut out: Vec<Cubic> = Vec::new();
+    while let Some(kind) = tokens.next() {
+        match kind {
+            "L" => {
+                let to = point(tokens.next())?;
+                out.push(line(at, to));
+                at = to;
+            }
+            "E" => {
+                let center = point(tokens.next())?;
+                let radii = point(tokens.next())?;
+                let (from, to) = (number(tokens.next())?, number(tokens.next())?);
+                let start = on_oval(center, radii, from);
+                if distance(start, at) > JOIN {
+                    return Err(format!(
+                        "the oval starts at {start:?}, not where the stroke is, {at:?}"
+                    ));
+                }
+                let arc = oval(center, radii, from, to);
+                if let Some(last) = arc.last() {
+                    at = last[3];
+                }
+                out.extend(arc);
+            }
+            _ => return Err(format!("{kind:?} isn't L or E")),
+        }
+    }
+    if out.is_empty() {
+        return Err("a stroke with no pieces".to_owned());
+    }
+    Ok(out)
 }
 
 fn distance(a: Xy, b: Xy) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
-/// The index of each piece's end among `points`: after the last piece's
-/// end, the first stretch of the stroke that comes within [`SNAP`] of the
-/// piece's `until` after being farther away, and the point nearest it
-/// there (so a stroke that goes back over itself, as n does, ends a piece
-/// the first time it passes); the stroke's end last.
-fn anchors(points: &[Xy], pieces: &[Piece]) -> Result<Vec<usize>, String> {
-    let last = points.len() - 1;
-    let mut out = vec![0];
-    for piece in pieces {
-        let from = out.last().copied().unwrap_or(0) + 1;
-        let Some(want) = piece.until else {
-            out.push(last);
-            continue;
-        };
-        let i = first_pass(points, from, last, want)
-            .ok_or_else(|| format!("{want:?} isn't within {SNAP} units of the stroke"))?;
-        out.push(i);
-    }
-    Ok(out)
+/// A straight line as a cubic segment, its control points a third of the
+/// way along.
+fn line(a: Xy, b: Xy) -> Cubic {
+    let at = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    [a, at(1.0 / 3.0), at(2.0 / 3.0), b]
 }
 
-/// The index, from `from` up to `last`, of the point nearest `want` on the
-/// first stretch of `points` within [`SNAP`] of it. A loop (an o) passes
-/// its end near where it started, so the stroke must first have been
-/// farther away.
-fn first_pass(points: &[Xy], from: usize, last: usize, want: Xy) -> Option<usize> {
-    let mut best: Option<(f64, usize)> = None;
-    let mut away = false;
-    for (i, &p) in points.iter().enumerate().take(last).skip(from) {
-        let d = distance(p, want);
-        away |= d > SNAP;
-        let near = away && d <= SNAP;
-        if near && best.is_none_or(|(b, _)| d < b) {
-            best = Some((d, i));
-        } else if !near && best.is_some() {
-            break;
-        }
-    }
-    best.map(|(_, i)| i)
+/// The point at `degrees` on the oval.
+fn on_oval(center: Xy, radii: Xy, degrees: f64) -> Xy {
+    let a = degrees.to_radians();
+    (center.0 + radii.0 * a.cos(), center.1 + radii.1 * a.sin())
 }
 
-/// The traced stroke's direction at `points[i]`.
-fn traced_direction(points: &[Xy], i: usize) -> Xy {
-    let (a, b) = (i.saturating_sub(2), (i + 2).min(points.len() - 1));
-    shapes::unit((points[b].0 - points[a].0, points[b].1 - points[a].1))
-}
-
-/// One ideal stroke from a traced stroke and its pieces.
-fn ideal_stroke(traced: &[Cubic], pieces: &[Piece]) -> Result<Vec<Cubic>, String> {
-    if pieces.iter().any(|p| p.kind == Kind::Keep) {
-        return Ok(traced.to_vec());
+/// Part of an oval from `from` to `to` degrees, cut at its top, bottom and
+/// sides (so the squarer curve never pokes past a guide line it touches),
+/// its control points `SQUARENESS` times farther out than an ellipse's.
+fn oval(center: Xy, radii: Xy, from: f64, to: f64) -> Vec<Cubic> {
+    let up = to > from;
+    // The cuts: `from`, each multiple of 90 degrees strictly between, `to`.
+    let mut cuts = vec![from];
+    let mut q = if up {
+        (from / 90.0).floor() + 1.0
+    } else {
+        (from / 90.0).ceil() - 1.0
+    };
+    while (up && q * 90.0 < to - 1e-9) || (!up && q * 90.0 > to + 1e-9) {
+        cuts.push(q * 90.0);
+        q += if up { 1.0 } else { -1.0 };
     }
-    let points = dense(traced);
-    let at = anchors(&points, pieces)?;
-    // Lines and arcs first, so a smooth piece can leave and arrive the way
-    // its neighbours do.
-    let mut built: Vec<Option<Vec<Cubic>>> = pieces
-        .iter()
-        .zip(at.windows(2))
-        .map(|(piece, w)| {
-            let (a, b) = (points[w[0]], points[w[1]]);
-            match piece.kind {
-                Kind::Line => Some(vec![shapes::line(a, b)]),
-                Kind::Arc => Some(shapes::arc(a, b, &points[w[0]..=w[1]])),
-                Kind::Oval => oval::oval_arc(a, b, &points[w[0]..=w[1]]),
-                Kind::Smooth | Kind::Keep => None,
-            }
+    cuts.push(to);
+    // The direction of travel at an angle, as a step along the oval.
+    let tangent = |degrees: f64| {
+        let a = degrees.to_radians();
+        (-radii.0 * a.sin(), radii.1 * a.cos())
+    };
+    cuts.windows(2)
+        .filter(|w| (w[1] - w[0]).abs() > 1e-9)
+        .map(|w| {
+            let (a, b) = (w[0], w[1]);
+            let k = SQUARENESS * 4.0 / 3.0 * ((b - a).to_radians() / 4.0).tan();
+            let (p0, p3) = (on_oval(center, radii, a), on_oval(center, radii, b));
+            let (t0, t3) = (tangent(a), tangent(b));
+            [
+                p0,
+                (p0.0 + k * t0.0, p0.1 + k * t0.1),
+                (p3.0 - k * t3.0, p3.1 - k * t3.1),
+                p3,
+            ]
         })
-        .collect();
-    for (n, w) in at.windows(2).enumerate() {
-        if built[n].is_some() {
-            continue;
-        }
-        let before = n.checked_sub(1).and_then(|m| built[m].as_ref());
-        let after = built.get(n + 1).and_then(Option::as_ref);
-        let out_dir = before.map_or_else(
-            || traced_direction(&points, w[0]),
-            |s| shapes::end_direction(s, false),
-        );
-        let in_dir = after.map_or_else(
-            || traced_direction(&points, w[1]),
-            |s| shapes::end_direction(s, true),
-        );
-        let (a, b) = (points[w[0]], points[w[1]]);
-        built[n] = Some(vec![shapes::smooth(
-            a,
-            b,
-            out_dir,
-            in_dir,
-            &points[w[0]..=w[1]],
-        )]);
-    }
-    Ok(built.into_iter().flatten().flatten().collect())
-}
-
-/// Every ideal letter, made from the traced set and `shapes.txt`.
-fn ideal_letters() -> Result<Vec<(char, Letter)>, String> {
-    let shapes = read_shapes(include_str!("../../../ideal-letters/shapes.txt"))?;
-    let mut out = Vec::new();
-    for c in ('a'..='z').chain('A'..='Z') {
-        let traced = letter(LetterSet::Traced, c).ok_or(format!("{c}: no traced letter"))?;
-        let strokes = shapes
-            .iter()
-            .find(|(l, _)| *l == c)
-            .map(|(_, s)| s)
-            .ok_or(format!("{c}: not in shapes.txt"))?;
-        if strokes.len() != traced.strokes.len() {
-            return Err(format!(
-                "{c}: shapes.txt has {} strokes, the traced letter {}",
-                strokes.len(),
-                traced.strokes.len()
-            ));
-        }
-        let strokes = traced
-            .strokes
-            .iter()
-            .zip(strokes)
-            .map(|(t, p)| ideal_stroke(t, p))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("{c}: {e}"))?;
-        out.push((c, flush_left(&Letter { strokes })));
-    }
-    Ok(out)
+        .collect()
 }
 
 /// `letter` moved sideways so its leftmost ink is at x = 0, as in every
-/// letter file: a circle can bulge past where the traced ink did.
+/// letter file.
 fn flush_left(letter: &Letter) -> Letter {
     let left = letter
-        .strokes
+        .points()
+        .concat()
         .iter()
-        .flat_map(|s| dense(s))
         .map(|p| p.0)
         .fold(f64::INFINITY, f64::min);
     let shift = |p: Xy| (p.0 - left, p.1);
@@ -281,9 +187,13 @@ fn ideal_title(c: char) -> String {
     format!("{}, ideal", title(c))
 }
 
+fn design() -> Vec<(char, Letter)> {
+    read_design(include_str!("../../../ideal-letters/design.txt")).unwrap_or_else(|e| panic!("{e}"))
+}
+
 #[test]
 fn ideal_letters_are_current() {
-    let letters = ideal_letters().unwrap_or_else(|e| panic!("{e}"));
+    let letters = design();
     let dir = folder(LetterSet::Ideal);
     let update = std::env::var_os("UPDATE_IDEAL_LETTERS").is_some();
     let mut stale = Vec::new();
@@ -305,20 +215,155 @@ fn ideal_letters_are_current() {
 }
 
 #[test]
-fn shapes_txt_reads_and_says_what_is_wrong() {
-    assert!(read_shapes("a: A 41,62 L").is_ok());
-    assert!(read_shapes("# a comment\n\nt: L | L").is_ok());
-    for bad in [
-        "a A",
-        "ab: L",
-        "a: L 3",
-        "a: X",
-        "a: L L",
-        "a: L 1,2",
-        "a: 1,2 L",
-        "a: K 1,2 L",
-        "a: |",
-    ] {
-        assert!(read_shapes(bad).is_err(), "{bad}");
+fn every_letter_is_designed_once() {
+    let letters = design();
+    let mut chars: Vec<char> = letters.iter().map(|(c, _)| *c).collect();
+    chars.sort_unstable();
+    let mut want: Vec<char> = ('A'..='Z').chain('a'..='z').collect();
+    want.sort_unstable();
+    assert_eq!(chars, want);
+}
+
+/// The farthest an ideal stroke starts or ends from the traced stroke
+/// aligned to the guide lines (`aligned.rs`), in line units: the ideal
+/// letters are drawn on the lines, so they are compared with the traced
+/// ones put there too.
+const ENDS_APART: f64 = 17.0;
+
+/// Twice the area a stroke's points wind round, signed: positive when the
+/// stroke turns clockwise on the screen.
+fn winding(points: &[Xy]) -> f64 {
+    points
+        .windows(2)
+        .map(|w| w[0].0 * w[1].1 - w[1].0 * w[0].1)
+        .sum()
+}
+
+#[test]
+fn ideal_strokes_start_end_and_run_as_the_traced_ones_do() {
+    for (c, ideal) in design() {
+        let Some(traced) = letter(LetterSet::Traced, c) else {
+            panic!("{c}: no traced letter");
+        };
+        let traced = aligned(c, traced);
+        assert_eq!(ideal.strokes.len(), traced.strokes.len(), "{c}: strokes");
+        // The traced letter put where the ideal one sits sideways.
+        let left = |l: &Letter| {
+            l.points()
+                .concat()
+                .iter()
+                .map(|p| p.0)
+                .fold(f64::INFINITY, f64::min)
+        };
+        let dx = left(&ideal) - left(&traced);
+        for (n, (i, t)) in ideal.points().iter().zip(traced.points()).enumerate() {
+            let t: Vec<Xy> = t.iter().map(|p| (p.0 + dx, p.1)).collect();
+            let (Some(i0), Some(t0), Some(i1), Some(t1)) =
+                (i.first(), t.first(), i.last(), t.last())
+            else {
+                continue;
+            };
+            assert!(
+                distance(*i0, *t0) <= ENDS_APART,
+                "{c} stroke {}: starts at {i0:?}, traced {t0:?}",
+                n + 1
+            );
+            assert!(
+                distance(*i1, *t1) <= ENDS_APART,
+                "{c} stroke {}: ends at {i1:?}, traced {t1:?}",
+                n + 1
+            );
+            // A loop (an o) turns the same way round.
+            let (wi, wt) = (winding(i), winding(&t));
+            if wi.abs() > 800.0 && wt.abs() > 800.0 {
+                assert!(
+                    wi.signum() == wt.signum(),
+                    "{c} stroke {}: turns the other way",
+                    n + 1
+                );
+            }
+        }
     }
+}
+
+#[test]
+fn strokes_that_go_back_over_themselves_lie_on_one_line() {
+    // d goes up its stem and back down it; the two must be one line.
+    let Some(d) = design()
+        .into_iter()
+        .find(|(c, _)| *c == 'd')
+        .map(|(_, l)| l)
+    else {
+        panic!("no d");
+    };
+    let stem: Vec<Xy> = d.strokes[0]
+        .iter()
+        .rev()
+        .take(2)
+        .flat_map(|seg| [seg[0], seg[3]])
+        .collect();
+    let xs: Vec<f64> = stem.iter().map(|p| p.0).collect();
+    for x in &xs {
+        assert!((x - xs[0]).abs() < 0.01, "d's stem: {xs:?}");
+    }
+}
+
+#[test]
+fn small_letters_reach_the_mean_line_and_tails_the_beard_line() {
+    let extent = |l: &Letter| {
+        let ys: Vec<f64> = l.points().concat().iter().map(|p| p.1).collect();
+        (
+            ys.iter().copied().fold(f64::MAX, f64::min),
+            ys.iter().copied().fold(f64::MIN, f64::max),
+        )
+    };
+    for (c, l) in design() {
+        let (top, bottom) = extent(&l);
+        let near = |y: f64, line: f64| (y - line).abs() <= 0.5;
+        if "acemnorsuvwxz".contains(c) {
+            assert!(
+                near(top, 50.0) && near(bottom, 100.0),
+                "{c}: {top} to {bottom}"
+            );
+        }
+        if "bdhklt".contains(c) || (c.is_ascii_uppercase() && c != 'Q') {
+            assert!(near(top, 0.0), "{c}: top {top}");
+        }
+        if "gjpqy".contains(c) {
+            assert!(near(bottom, 150.0), "{c}: bottom {bottom}");
+        }
+    }
+}
+
+#[test]
+fn design_txt_reads_and_says_what_is_wrong() {
+    assert!(read_design("l: M 0,0 L 0,100").is_ok());
+    assert!(read_design("o: M 36,75 E 18,75 18,25 0 360").is_ok());
+    for bad in [
+        "l M 0,0 L 0,100",
+        "lo: M 0,0 L 0,100",
+        "l: L 0,100",
+        "l: M 0,0",
+        "l: M 0,0 L 0",
+        "l: M 0,0 X 1,1",
+        "o: M 0,0 E 18,75 18,25 0 360",
+        "o: M 36,75 E 18,75 18,25 0",
+    ] {
+        assert!(read_design(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn an_oval_is_closed_and_smooth() {
+    let o = oval((18.0, 75.0), (18.0, 25.0), 0.0, 360.0);
+    assert_eq!(o.len(), 4);
+    let (first, last) = (o[0][0], o[3][3]);
+    assert!(distance(first, last) < 1e-9);
+    // Each join's control points lie on one line through it.
+    for w in o.windows(2) {
+        let (a, j, b) = (w[0][2], w[0][3], w[1][1]);
+        let cross = (j.0 - a.0) * (b.1 - j.1) - (j.1 - a.1) * (b.0 - j.0);
+        assert!(cross.abs() < 1e-6);
+    }
+    assert!((point_at(&o[0], 0.5).0 - 18.0).abs() > 10.0);
 }

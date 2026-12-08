@@ -2,8 +2,8 @@
 //! change in a set's `lettering.json` records the hash of the set's letter
 //! files, so a test fails when a letter file changes without a new version.
 //!
-//! To change a letter: edit its file (or, for the ideal set, the traced
-//! file or `ideal-letters/shapes.txt`, then regenerate it), add a change at
+//! To change a letter: edit its file (or, for the rigid set, the traced
+//! file or `rigid-letters/shapes.txt`, then regenerate it), add a change at
 //! the end of the set's `lettering.json` with the next version, the date,
 //! what changed and `"files": ""`, and run
 //! `UPDATE_LETTERING=1 cargo test lettering` in `tracing` to fill in the
@@ -94,5 +94,5 @@ fn lettering_versions_go_up_and_each_has_its_own_files() {
 
 #[test]
 fn the_sets_have_different_files() {
-    assert_ne!(hash(LetterSet::Traced), hash(LetterSet::Ideal));
+    assert_ne!(hash(LetterSet::Traced), hash(LetterSet::Rigid));
 }

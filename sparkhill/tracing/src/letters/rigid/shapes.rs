@@ -1,4 +1,4 @@
-//! The ideal pieces of a stroke as cubic segments: an exact line, an arc of
+//! The rigid pieces of a stroke as cubic segments: an exact line, an arc of
 //! a perfect circle fitted to the traced points it replaces, and a smooth
 //! curve fitted the same way. Every piece starts and ends exactly on its
 //! two anchors, so pieces join and a stroke keeps its start and end.

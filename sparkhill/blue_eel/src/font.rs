@@ -1,8 +1,9 @@
 //! Builds the Blue Eel letters fonts from the letter files in
 //! `sparkhill_tracing`, one per letter set: `public/fonts/blue-eel-letters.ttf`
 //! from the traced set (`../../tracing/letters/`) and
-//! `public/fonts/blue-eel-letters-ideal.ttf` from the ideal set
-//! (`../../tracing/ideal-letters/`), so text in the app can use the very
+//! `public/fonts/blue-eel-letters-rigid.ttf` from the rigid set
+//! (`../../tracing/rigid-letters/`) and `public/fonts/blue-eel-letters-ideal.ttf`
+//! from the ideal set (`../../tracing/ideal-letters/`), so text in the app can use the very
 //! shapes the demonstration draws. Each font's version string names its
 //! set's lettering version.
 //!
@@ -358,6 +359,7 @@ mod tests {
     fn file(set: LetterSet) -> String {
         let name = match set {
             LetterSet::Traced => "blue-eel-letters.ttf",
+            LetterSet::Rigid => "blue-eel-letters-rigid.ttf",
             LetterSet::Ideal => "blue-eel-letters-ideal.ttf",
         };
         format!("{}/public/fonts/{name}", env!("CARGO_MANIFEST_DIR"))

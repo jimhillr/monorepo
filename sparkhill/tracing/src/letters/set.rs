@@ -1,13 +1,18 @@
 //! The letter sets and their lettering versions.
 //!
-//! Blue Eel has two sets of the same 52 letters, with the same strokes
+//! Blue Eel has three sets of the same 52 letters, with the same strokes
 //! starting and ending in the same places and running the same way:
 //!
 //! - `traced` (`tracing/letters/`): fitted from the hand-recorded
 //!   patterns, so it keeps the small wobbles of a person's hand.
-//! - `ideal` (`tracing/ideal-letters/`): made from the traced set by
-//!   `ideal/`, with straight lines straight and round parts arcs of perfect
-//!   circles (Jim, 2026-12-06).
+//! - `rigid` (`tracing/rigid-letters/`): made from the traced set by
+//!   `rigid/`, with straight lines straight and round parts arcs of perfect
+//!   circles (Jim, 2026-12-06); called `ideal` until 2026-12-08, when the
+//!   domain expert found it too rigid.
+//! - `ideal` (`tracing/ideal-letters/`): drawn by `ideal/` from a hand
+//!   list on the guide lines to look like a plain computer font's letters,
+//!   keeping the traced strokes' starts, ends and directions (Jim,
+//!   2026-12-08).
 //!
 //! The `letters` mode picks the set a learner's demonstration, `curves`
 //! check and letters font use.
@@ -27,6 +32,7 @@ use std::sync::LazyLock;
 pub enum LetterSet {
     #[default]
     Traced,
+    Rigid,
     Ideal,
 }
 
@@ -41,8 +47,12 @@ pub const LETTER_SET: ModeDeclaration = ModeDeclaration {
             "The shapes as traced by hand, small wobbles and all, as today",
         ),
         (
-            "ideal",
+            "rigid",
             "The same strokes with straight lines straight and round parts perfect circles",
+        ),
+        (
+            "ideal",
+            "The same strokes drawn smoothly on the guide lines, like a computer font's letters",
         ),
     ],
     default: "traced",
@@ -139,17 +149,20 @@ pub struct Lettering {
 
 static TRACED: LazyLock<Option<Lettering>> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../letters/lettering.json")).ok());
+static RIGID: LazyLock<Option<Lettering>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../../rigid-letters/lettering.json")).ok());
 static IDEAL: LazyLock<Option<Lettering>> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../ideal-letters/lettering.json")).ok());
 
 impl LetterSet {
-    pub const ALL: [LetterSet; 2] = [LetterSet::Traced, LetterSet::Ideal];
+    pub const ALL: [LetterSet; 3] = [LetterSet::Traced, LetterSet::Rigid, LetterSet::Ideal];
 
     /// The choice's key, as declared in [`LETTER_SET`].
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
             LetterSet::Traced => "traced",
+            LetterSet::Rigid => "rigid",
             LetterSet::Ideal => "ideal",
         }
     }
@@ -169,6 +182,7 @@ impl LetterSet {
     pub fn lettering(self) -> Option<&'static Lettering> {
         match self {
             LetterSet::Traced => TRACED.as_ref(),
+            LetterSet::Rigid => RIGID.as_ref(),
             LetterSet::Ideal => IDEAL.as_ref(),
         }
     }
@@ -202,15 +216,15 @@ mod tests {
         for s in LetterSet::ALL {
             assert_eq!(LetterSet::parse(s.as_str()), s);
         }
-        assert_eq!(LetterSet::parse(" Ideal "), LetterSet::Ideal);
+        assert_eq!(LetterSet::parse(" Rigid "), LetterSet::Rigid);
         assert_eq!(LetterSet::parse("<script>"), LetterSet::Traced);
     }
 
     #[test]
     fn aligned_letters_say_so_in_their_version() {
         assert_eq!(
-            Letters::parse("ideal", " On "),
-            Letters::aligned(LetterSet::Ideal)
+            Letters::parse("rigid", " On "),
+            Letters::aligned(LetterSet::Rigid)
         );
         assert_eq!(Letters::parse("", "<script>"), Letters::default());
         assert!(

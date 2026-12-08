@@ -40,7 +40,7 @@ One JSON object per line (format 1, `src/labelled.rs`):
 | `reason` | On a wrong one: `order`, `direction`, `shape`, `size`, `lines` or `other` |
 | `recording` | The canvas recording: `boundary` (its guide lines in pixels) and `path` (points with `x`, `y`, `t` in ms from the start, and `type` `start` or `end` at each stroke's ends) |
 | `app` | The commit the app was built from, or `dev` |
-| `lettering` | The lettering version of the letters the app showed and judged by, such as `traced 1.0` or `ideal 1.0` (missing from files saved before lettering versions) |
+| `lettering` | The lettering version of the letters the app showed and judged by, such as `traced 1.0`, `rigid 1.0` (called `ideal 1.0` in files saved before 2026-12-08) or `ideal 1.0` (missing from files saved before lettering versions) |
 
 There is no name, Student, device or time of day in a file. About 2 KB a
 tracing, so 5,000 tracings is 10 MB; past that, keep a sample per letter

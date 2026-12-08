@@ -1,5 +1,5 @@
-# How the ideal letters (this folder) are made from the traced ones
-# (../letters/): src/letters/ideal/ reads this list. Each stroke keeps its
+# How the rigid letters (this folder) are made from the traced ones
+# (../letters/): src/letters/rigid/ reads this list. Each stroke keeps its
 # start, its end and the way it runs; what is in between becomes:
 #
 #   L   a straight line
@@ -17,7 +17,7 @@
 # the first time the stroke passes it. The last piece ends where the stroke
 # does. Units are the letter files': cap line y = 0, base line y = 100.
 #
-# After a change: UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters, then
+# After a change: UPDATE_RIGID_LETTERS=1 cargo test rigid_letters, then
 # UPDATE_LETTER_SHEET=1 cargo test letter_sheet, and add a new version to
 # lettering.json (UPDATE_LETTERING=1 cargo test lettering fills its hash).
 

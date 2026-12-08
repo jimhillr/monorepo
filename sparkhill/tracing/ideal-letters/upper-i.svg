@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 60.3 180" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 56 180" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
   <title>Capital I, strokes in writing order, ideal</title>
-  <path d="M 21.3 4.5 C 21.5 36.9 21.8 69.3 22 101.7"/>
-  <path d="M 0 5.6 C 13.4 5 26.9 4.4 40.3 3.8"/>
-  <path d="M 4.9 101.7 C 14.9 101.7 24.8 101.6 34.8 101.6"/>
+  <path d="M 18 0 C 18 33.3 18 66.7 18 100"/>
+  <path d="M 0 0 C 12 0 24 0 36 0"/>
+  <path d="M 0 100 C 12 100 24 100 36 100"/>
 </svg>

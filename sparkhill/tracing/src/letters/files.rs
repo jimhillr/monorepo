@@ -8,6 +8,7 @@ use super::set::LetterSet;
 pub fn files(set: LetterSet) -> &'static [(char, &'static str); 52] {
     match set {
         LetterSet::Traced => &TRACED,
+        LetterSet::Rigid => &RIGID,
         LetterSet::Ideal => &IDEAL,
     }
 }
@@ -68,7 +69,64 @@ const TRACED: [(char, &str); 52] = [
     ('Z', include_str!("../../letters/upper-z.svg")),
 ];
 
-/// The ideal set, `tracing/ideal-letters/`, generated from the traced set
+/// The rigid set, `tracing/rigid-letters/`, generated from the traced set
+/// (`rigid/`).
+const RIGID: [(char, &str); 52] = [
+    ('a', include_str!("../../rigid-letters/lower-a.svg")),
+    ('b', include_str!("../../rigid-letters/lower-b.svg")),
+    ('c', include_str!("../../rigid-letters/lower-c.svg")),
+    ('d', include_str!("../../rigid-letters/lower-d.svg")),
+    ('e', include_str!("../../rigid-letters/lower-e.svg")),
+    ('f', include_str!("../../rigid-letters/lower-f.svg")),
+    ('g', include_str!("../../rigid-letters/lower-g.svg")),
+    ('h', include_str!("../../rigid-letters/lower-h.svg")),
+    ('i', include_str!("../../rigid-letters/lower-i.svg")),
+    ('j', include_str!("../../rigid-letters/lower-j.svg")),
+    ('k', include_str!("../../rigid-letters/lower-k.svg")),
+    ('l', include_str!("../../rigid-letters/lower-l.svg")),
+    ('m', include_str!("../../rigid-letters/lower-m.svg")),
+    ('n', include_str!("../../rigid-letters/lower-n.svg")),
+    ('o', include_str!("../../rigid-letters/lower-o.svg")),
+    ('p', include_str!("../../rigid-letters/lower-p.svg")),
+    ('q', include_str!("../../rigid-letters/lower-q.svg")),
+    ('r', include_str!("../../rigid-letters/lower-r.svg")),
+    ('s', include_str!("../../rigid-letters/lower-s.svg")),
+    ('t', include_str!("../../rigid-letters/lower-t.svg")),
+    ('u', include_str!("../../rigid-letters/lower-u.svg")),
+    ('v', include_str!("../../rigid-letters/lower-v.svg")),
+    ('w', include_str!("../../rigid-letters/lower-w.svg")),
+    ('x', include_str!("../../rigid-letters/lower-x.svg")),
+    ('y', include_str!("../../rigid-letters/lower-y.svg")),
+    ('z', include_str!("../../rigid-letters/lower-z.svg")),
+    ('A', include_str!("../../rigid-letters/upper-a.svg")),
+    ('B', include_str!("../../rigid-letters/upper-b.svg")),
+    ('C', include_str!("../../rigid-letters/upper-c.svg")),
+    ('D', include_str!("../../rigid-letters/upper-d.svg")),
+    ('E', include_str!("../../rigid-letters/upper-e.svg")),
+    ('F', include_str!("../../rigid-letters/upper-f.svg")),
+    ('G', include_str!("../../rigid-letters/upper-g.svg")),
+    ('H', include_str!("../../rigid-letters/upper-h.svg")),
+    ('I', include_str!("../../rigid-letters/upper-i.svg")),
+    ('J', include_str!("../../rigid-letters/upper-j.svg")),
+    ('K', include_str!("../../rigid-letters/upper-k.svg")),
+    ('L', include_str!("../../rigid-letters/upper-l.svg")),
+    ('M', include_str!("../../rigid-letters/upper-m.svg")),
+    ('N', include_str!("../../rigid-letters/upper-n.svg")),
+    ('O', include_str!("../../rigid-letters/upper-o.svg")),
+    ('P', include_str!("../../rigid-letters/upper-p.svg")),
+    ('Q', include_str!("../../rigid-letters/upper-q.svg")),
+    ('R', include_str!("../../rigid-letters/upper-r.svg")),
+    ('S', include_str!("../../rigid-letters/upper-s.svg")),
+    ('T', include_str!("../../rigid-letters/upper-t.svg")),
+    ('U', include_str!("../../rigid-letters/upper-u.svg")),
+    ('V', include_str!("../../rigid-letters/upper-v.svg")),
+    ('W', include_str!("../../rigid-letters/upper-w.svg")),
+    ('X', include_str!("../../rigid-letters/upper-x.svg")),
+    ('Y', include_str!("../../rigid-letters/upper-y.svg")),
+    ('Z', include_str!("../../rigid-letters/upper-z.svg")),
+];
+
+/// The ideal set, `tracing/ideal-letters/`, drawn from its `design.txt`
 /// (`ideal/`).
 const IDEAL: [(char, &str); 52] = [
     ('a', include_str!("../../ideal-letters/lower-a.svg")),
