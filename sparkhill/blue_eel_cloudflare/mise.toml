@@ -27,6 +27,8 @@ dir = "{{config_root}}/../blue_eel"
 run = [
   "mise run release",
   "cp \"{{config_root}}/_headers\" dist/public/_headers",
+  # WEB-305: a year, immutable, for each file dx named with its content hash.
+  "for file in dist/public/assets/*-????????????????.js dist/public/assets/*-????????????????.wasm; do [ -e \"$file\" ] || { echo \"no hashed bundle file like $file\"; exit 1; }; printf '\\n/assets/%s\\n  Cache-Control: public, max-age=31536000, immutable\\n' \"${file##*/}\" >> dist/public/_headers; done",
   "for route in letter word capital congratulations; do cp dist/public/index.html dist/public/$route.html; done",
   "cp dist/public/index.html dist/public/404.html",
 ]
