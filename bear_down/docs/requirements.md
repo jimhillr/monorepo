@@ -108,8 +108,8 @@ net is, including when the net is close to zero.
   judgment, and fans are the ones who can tell (Jim, 2026-11-26;
   [plans/2026-11-fan-feedback.md](plans/2026-11-fan-feedback.md)).
 - Accept: every game in every tab of this week's guide, on every team's
-  guide, has an "I disagree with your assessment and would like to say
-  why" button whose form names the game and the verdict shown, says
+  guide, has a "Disagree? Tell us why" button (Jim, 2026-12-08: keep it
+  short) whose form names the game and the verdict shown, says
   exactly what is sent and where, and sends only on Send, with the fan's
   reason; it is offered under Do Not Track and Global Privacy Control,
   since the fan sends it on purpose (Jim, 2026-12-05: "So maybe rather

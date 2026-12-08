@@ -45,7 +45,10 @@ are refused, so nothing unexpected is ever stored.
 
 ## Privacy
 
-- Requests with `DNT: 1` or `Sec-GPC: 1` get a 202 and are not stored.
+- Requests with `DNT: 1` or `Sec-GPC: 1` get a 202 and are not stored,
+  except `feedback`: a fan writes it and taps Send in a form that says
+  what is sent, so it is kept (Bear Down BEAR-010; Jim's live check on
+  2026-12-06 found his reason dropped behind a "sent" thanks).
 - So do requests with `x-jimhillr-synthetic: 1` or a user agent containing
   `jimhillr-evals` (UAT, evals and smoke tests; eval engine phase 3), so
   test traffic never counts as fans. Browsers in tests only need the user

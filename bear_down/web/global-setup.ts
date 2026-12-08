@@ -14,7 +14,12 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
   });
   try {
+    // Like every test, it must never reach the real telemetry Worker: until
+    // 2026-12-08 this page stored one real-looking exposure per CI run.
     const page = await browser.newPage();
+    await page.route('**/jimhillr-telemetry.*/event', (route) =>
+      route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
+    );
     await page.goto(baseURL, { waitUntil: 'load', timeout: 600 * 1000 });
     await page.waitForLoadState('networkidle', { timeout: 600 * 1000 });
   } finally {
