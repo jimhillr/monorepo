@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-08T04:33:13.745965042Z",
+  "generated_at": "2026-12-08T05:02:55.761369646Z",
   "coverage": {
-    "projects": 34,
-    "projects_with_requirements": 14,
-    "percent": 9.4,
-    "musts_percent": 18.5,
-    "judged_percent": 10.0,
+    "projects": 36,
+    "projects_with_requirements": 15,
+    "percent": 11.6,
+    "musts_percent": 23.3,
+    "judged_percent": 12.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -828,7 +828,7 @@
       "musts": 22,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 34,
+        "requirements": 36,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -1141,6 +1141,69 @@
           "reasons": [
             "no evals"
           ]
+        },
+        {
+          "requirement": "LUGG-406",
+          "title": "Any copy of a work opens with any valid deed for it",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-407",
+          "title": "A holder alone can't release a work's key",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "me",
+      "musts": 5,
+      "musts_in_production": 5,
+      "coverage": {
+        "requirements": 5,
+        "met": 5,
+        "percent": 100.0,
+        "musts_met": 5,
+        "musts_percent": 100.0,
+        "warning": false
+      },
+      "requirements": [
+        {
+          "requirement": "ME-001",
+          "title": "The home page says who Jim is",
+          "priority": "must",
+          "verdict": "met"
+        },
+        {
+          "requirement": "ME-002",
+          "title": "The resume is one click away",
+          "priority": "must",
+          "verdict": "met"
+        },
+        {
+          "requirement": "ME-003",
+          "title": "The site meets the web standard",
+          "priority": "must",
+          "verdict": "met"
+        },
+        {
+          "requirement": "ME-004",
+          "title": "Every deploy says what it is and that it is healthy",
+          "priority": "must",
+          "verdict": "met"
+        },
+        {
+          "requirement": "ME-005",
+          "title": "The site never exposes Jim's private details or links to GitHub",
+          "priority": "must",
+          "verdict": "met"
         }
       ]
     },
@@ -1209,7 +1272,7 @@
       "requirements": []
     },
     {
-      "project": "performance",
+      "project": "pay",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
@@ -1222,7 +1285,7 @@
       "requirements": []
     },
     {
-      "project": "profiles",
+      "project": "performance",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
@@ -1526,6 +1589,19 @@
           ]
         }
       ]
+    },
+    {
+      "project": "sponsor",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
     },
     {
       "project": "standards",
