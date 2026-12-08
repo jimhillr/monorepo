@@ -100,7 +100,7 @@ mitigation = "No reset by us, by design (LUGG-106). The app requires proof of th
 id = "LUGG-T42"
 stride = "information-disclosure"
 what = "Final stage (owned things, not built): a work bought with a deed is copied and passed on."
-mitigation = "Design: by default each release is one sealed file under its own work key, the same for every buyer, and each deed holds that key wrapped for its owner, so copies travel freely and open only with a valid deed. Any one holder can still publish the work key or a plain copy, which opens that release for everyone; a key per release limits it. Hardware-bound keys that would stop it are left out by choice, since they end player choice and backups. A seller who wants traceable copies seals per owner and marks them instead (docs/threat.md model 7; plan section 12)."
+mitigation = "Design: by default each release is one sealed file under its own work key, the same for every buyer, double sealed: each deed holds half the key wrapped for its owner and players whose makers signed the player terms hold the other half, so copies travel freely, open only with a valid deed, and a holder alone can't release the key. A holder who digs the key out of a player or breaks signed player terms can still publish it, which opens that release for everyone; a key per release limits it. Hardware-bound keys that would stop it are left out by choice, since they end player choice and backups. A seller who wants traceable copies seals per owner and marks them instead (docs/threat.md model 7; plan section 12)."
 
 [[threat]]
 id = "LUGG-T43"

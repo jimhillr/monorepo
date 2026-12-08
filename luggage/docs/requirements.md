@@ -333,3 +333,14 @@ in order of writing within a group, so LUGG-210 follows LUGG-209.
   for the same release can swap files and each still plays it with their
   own deed. The player checks the file's hash against the deed. Someone
   with the file and no deed can't open it.
+
+## LUGG-407: A holder alone can't release a work's key
+
+- Priority: could
+- Why: Jim, 2026-12-08: "the deed would be sealed from a deed holder, so
+  a dishonest deed holder can't release it ... the player would need
+  your key and the songs key".
+- Accept: for a double-sealed work, nothing in the person's closet opens
+  the work without a player that holds the players' key. Any maker gets
+  that key by signing the player terms, with no seller's approval. Play
+  works offline, and reports nothing about the person or what they play.

@@ -182,10 +182,17 @@ passed around freely, and it plays for anyone who holds a valid deed for
 it: if you lose your download, a friend who also bought it can give you
 theirs and your own deed opens it. Without a deed the file is useless.
 
-The limit is the same honest one. Every owner's player uses the same
-key for a release, so an owner who sets out to publish that key, or a
-plain copy, can, and that opens the release for everyone. Each release
-has its own key, so the damage stops there. Stopping that
+The key is double sealed. Your deed holds only half of it. The other
+half is held by players, whose makers sign terms to get it, and any
+maker may sign, so you still choose the player. You can copy your file
+and your deed as much as you like, and neither opens the work for
+someone who didn't buy it.
+
+The limit is the same honest one. The two halves meet inside a player
+on a device its owner controls, so an owner who digs the key out of a
+player, or signs the player terms and breaks them, can still publish
+it, and that opens the release for everyone. Each release has its own
+key, so the damage stops there. Stopping that
 would take keys locked in hardware the seller controls, which ends both
 the choice of player and backups without the seller, so luggage doesn't
 build it. A deed proves what you own and gates every service around it.
