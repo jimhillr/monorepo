@@ -1,8 +1,0 @@
-# How this project appears on the public jimhillr site (jimhillr/www,
-# www.jimhillr.com). Customer words only: no internal names, no links to the
-# repo or any forge. Format: jimhillr/www/README.md.
-
-[[listing]]
-name = "my_lang"
-tagline = "A small programming language built around pure functions."
-next = "Strings, friendlier error messages and checks that keep functions pure."

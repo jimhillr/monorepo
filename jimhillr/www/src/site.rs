@@ -140,7 +140,7 @@ pub fn markdown(listings: &[Listing]) -> String {
     }
     let _ = write!(
         out,
-        "\n## Where the money goes\n\nEvery app is free. Sponsorships go only to the app you choose. Open books are coming soon.\n\n[Sponsor an app]({})\n",
+        "\n## Where the money goes\n\nEvery app is free. Sponsorships pay for the whole suite of apps; the app you pick tells us what brings people here, not where the money goes. Open books are coming soon.\n\n[Sponsor an app]({})\n",
         pages::sponsor_home("money-page")
     );
     out

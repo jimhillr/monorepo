@@ -49,6 +49,8 @@ fn lists_only_showcased_products() {
         "design_system",
         "sparkhill",
         "blueeel",
+        "psy_ents",
+        "my_lang",
     ] {
         assert!(
             listings.iter().all(|l| l.project != hidden),
@@ -113,12 +115,21 @@ fn pages_follow_the_product_rules() {
         for word in ["donat", " tip ", " tips ", "tip jar"] {
             assert!(!text.contains(word), "{file} says {word:?}");
         }
+        // Sponsorships support the whole suite; never promise the money goes
+        // to the app picked (Jim, 2026-12-08).
+        for claim in ["only to the app", "booked to the app", "pays for that app"] {
+            assert!(!text.contains(claim), "{file} promises {claim:?}");
+        }
     }
     let html = read(&out, "index.html");
     // No JavaScript: the only script is the JSON-LD description.
     assert_eq!(html.matches("<script").count(), 1);
     assert!(html.contains(r#"<script type="application/ld+json">"#));
     assert!(html.contains("Coming soon"), "financials say coming soon");
+    assert!(
+        html.contains("whole suite"),
+        "sponsorships support the whole suite"
+    );
     for stage in [Stage::Live, Stage::Building] {
         assert!(html.contains(&format!(r#"data-stage="{}""#, stage.slug())));
     }

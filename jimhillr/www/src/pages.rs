@@ -246,9 +246,9 @@ fn HomePage(listings: Vec<Listing>) -> Element {
             section { class: "ds-band",
                 div { class: "wrap band-inner",
                     div {
-                        h2 { "Sponsor the app you use" }
+                        h2 { "Sponsor the apps you use" }
                         p {
-                            "Our apps are free for everyone. A sponsorship pays for that app's hosting, its upkeep and its next feature, and every dollar is booked to the app you pick."
+                            "Our apps are free for everyone. Sponsorships keep the whole suite running: hosting, upkeep and new features. Pick the app that brought you here, so we know what people find useful."
                         }
                     }
                     a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
@@ -273,11 +273,11 @@ fn HomePage(listings: Vec<Listing>) -> Element {
                 div { class: "wrap",
                     h2 { "Where the money goes" }
                     p {
-                        "Every app is free to use. Sponsorships go only to the app you choose: its hosting, its upkeep and its next feature. Nothing goes to ads, and we never sell data to make up the difference."
+                        "Every app is free to use. Sponsorships pay for the whole suite: hosting, upkeep and new features. You pick an app when you sponsor so we can see what brings people here, but the money isn't set aside for that app. Nothing goes to ads, and we never sell data to make up the difference."
                     }
                     p { class: "soon",
                         span { class: "ds-pill", "data-tone": "neutral", "Coming soon" }
-                        " Open books: what each app costs to run and what its sponsors pay, in plain numbers."
+                        " Open books: what the apps cost to run and what sponsors pay, in plain numbers."
                     }
                     a { href: sponsor_home("money-page"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
                 }
