@@ -26,8 +26,8 @@ here turns into a rule, move it to the owning doc and leave a link.
   "Approve MR !N".
 - **He works from his phone.** Prefer steps he can do with a tap (Approve
   in GitLab, a decision card) over pasting or typing. Never ask him to
-  paste CI configuration again unless the frozen bootstrap
-  (`forge/ci/gitlab/bootstrap.yml`) itself changes (2026-11-29).
+  paste CI configuration: GitLab CI is the root `.gitlab-ci.yml`, a
+  Jim-only path changed by normal PRs (forge decision 0012).
 - **Moved PRs keep their description (2026-11-28).** When work moves to
   another forge or a new PR, copy the original description word for word.
   If it is truly lost, regenerate it with `chores pr-body` and say so at

@@ -1,6 +1,6 @@
 # Who may approve what (decision 0019's matrix: review domains x planes).
-# Read from main by the GitLab merge gate (forge/ci/gate.py, forge decision
-# 0004), never from the change being checked. `chores gate` and the gate
+# Read from main by the merge gate (forge/merger, forge decisions 0004,
+# 0007 and 0012), never from the change being checked. `chores gate` and the gate
 # Worker (forge/gate) read it too once they land.
 #
 # A change touches cells: (domain, project). Every file is in the `change`
@@ -87,9 +87,11 @@ paths = ["infra/**", "tofu_state/**", "**/secrets.toml"]
 # A project.toml names its plane, which decides who approves its changes,
 # so like reviewers.toml it is minting (decision 0022: "Adding a
 # project.toml or changing its tier counts as a [dev plane] change").
+# .gitlab-ci.yml decides what GitLab calls green, so it is Jim-only too
+# (forge decision 0012).
 [domains.minting]
 paths = ["infra/scripts/mint.sh", ".github/workflows/infra-mint.yml",
-  "standards/reviewers.toml", "*/docs/project.toml"]
+  "standards/reviewers.toml", "*/docs/project.toml", ".gitlab-ci.yml"]
 
 # Grants: who holds each domain's role, and over what scope: "repo",
 # "plane:<name>" or "project:<name>". `collaborators` means every human

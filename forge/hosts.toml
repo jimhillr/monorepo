@@ -46,5 +46,6 @@ owners = ["jim.hill.r"]
 # The gate's merge service account (forge decision 0005: Maintainer on
 # GitLab, merges and pushes main, never approves). Jim invited it 2026-11-29.
 mergers = ["jimhillr-gate"]
-expected_ci = "conformance/monorepo-gitlab-ci.yml"
+# The monorepo runs its own root .gitlab-ci.yml (forge decision 0012).
+expected_ci = "../.gitlab-ci.yml"
 max_writes = 4

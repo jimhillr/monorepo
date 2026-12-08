@@ -21,9 +21,7 @@ Until phase 3, GitHub (`jimhillr/monorepo`) is the primary, and GitLab (`jimhill
 
 ### Approving a merge
 
-On GitLab, tap **Approve** on the MR (Jim, 2026-11-28). The required `jimhillr-gate` job passes only when a reviewer from `forge/reviewers.toml` who holds every role (today only you) has approved after the MR's latest commit. A new push needs a new approval. Approvals from the agent or any bot never count. After you approve, a running gate retries the job for you. Otherwise, tap Retry on the `jimhillr-gate` job and merge once the pipeline is green.
-
-The job reads the MR through `GATE_READ_TOKEN`, a masked Reporter token with only `read_api`. If it's missing or the API is down, the job fails closed. Setup steps are in [forge-ci-gate-job.md](../issues/human/forge-ci-gate-job.md).
+On GitLab, tap **Approve** on the MR (Jim, 2026-11-28). The gate lands it once a reviewer from `standards/reviewers.toml` who holds the role for every cell it touches (today only you) has approved after the MR's latest commit and its `checks` pipeline is green. A new push needs a new approval. Approvals from the agent or any bot never count. There is no CI job to retry: since forge decision 0012 the gate applies the rules itself, and GitLab CI is the repo's own `.gitlab-ci.yml`, which only you can approve changes to.
 
 ### If a host goes down
 

@@ -15,7 +15,7 @@
 
 ## Why the CI job doesn't call the Worker
 
-The required check is the `jimhillr-gate` job in [`../conformance/gitlab-ci.yml`](../conformance/gitlab-ci.yml), run from forge-ci where a change can't edit it. It applies the same rule itself, through the API with a read-only token, and fails closed. So the merge block never depends on this Worker being up or reachable. The Worker's status and retries make it smoother, and it's where signed approvals, merge trains and mirroring go in phase 2. `cargo test` fails if the job's `GATE_APPROVERS` drift from the reviewers in `reviewers.toml` who hold every role.
+The required check was the `jimhillr-gate` job in [`../conformance/gitlab-ci.yml`](../conformance/gitlab-ci.yml), run from forge-ci where a change couldn't edit it; forge decision 0012 retired forge-ci, and the merger Worker now applies the rules itself. It applies the same rule itself, through the API with a read-only token, and fails closed. So the merge block never depends on this Worker being up or reachable. The Worker's status and retries make it smoother, and it's where signed approvals, merge trains and mirroring go in phase 2. `cargo test` fails if the job's `GATE_APPROVERS` drift from the reviewers in `reviewers.toml` who hold every role.
 
 ## Run it
 
