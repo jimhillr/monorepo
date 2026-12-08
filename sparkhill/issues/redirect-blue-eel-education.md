@@ -1,0 +1,8 @@
+---
+kind: todo
+priority: backlog
+tags: [agent-generated, agent-ignore]
+added: 2026-12-08
+---
+
+Jim (2026-12-08) chose to retire the original Blue Eel app at `blue.eel.education` (served from Amazon S3 behind CloudFront) and redirect its learners to our Blue Eel ([plan](../../infra/docs/plans/2026-12-move-domains-off-aws.md#what-still-runs-on-aws-after-this)). The redirect goes live only on the retirement date that the old app's 30-day notice published (step A of [the shutdown runbook](../../standards/docs/runbooks/shut-down-original-blue-eel-on-aws.md), the `retired` gate in [product-lifecycle.md](../../standards/docs/product-lifecycle.md#into-retired)), and only once the `eel.education` zone is active on Cloudflare (issues/human/move-eel-education-dns-to-cloudflare.md). Then: have infra's cloudflare stack own the zone's records (as phase 3 does for jimhillr.com, issues/jimhillr-com-phase-3-dns-as-code.md), make `blue` a proxied record and add a free Single Redirect rule sending every path on `blue.eel.education` with a 301 to the same path on our Blue Eel's live address (`jimhillr-blue-eel.pages.dev` today, its `<name>.jimhillr.com` address after phase 4, read from one place). Add a `cd` eval that `blue.eel.education` answers 301 to our address, change the sparkhill website's Blue Eel link (`website/src/templates/index.rs`) to our app, and update docs that call blue.eel.education "the live app" (sparkhill/issues/README.md, docs/requirements.md, docs/user/website.md, blue_eel/README.md). Learners' progress lived in the old app's browser storage and doesn't carry over; say so on our app's home page for a while. Never read the old bucket's `practice/` files. Remove agent-ignore when the zone is active and the date is set.

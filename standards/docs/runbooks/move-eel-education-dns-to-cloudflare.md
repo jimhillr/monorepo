@@ -17,8 +17,8 @@ like `jimhillr.com`'s
 ([plan](../../../infra/docs/plans/2026-12-move-domains-off-aws.md),
 [infra decision 0001](../../../infra/docs/decisions/0001-domain-registrar.md)).
 `blue.eel.education` keeps being served by the same CloudFront
-distribution; only who answers DNS changes. Moving the app itself is a
-[separate issue](../../../sparkhill/issues/move-live-blue-eel-off-aws.md).
+distribution; only who answers DNS changes. Retiring the app itself is a
+[separate issue](../../../sparkhill/issues/redirect-blue-eel-education.md).
 
 ## Why a person
 

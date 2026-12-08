@@ -123,11 +123,28 @@ Blue Eel app at `blue.eel.education` is served from S3 and CloudFront,
 and loads its letter shapes from the public `eel3-data` S3 bucket, whose
 `practice/` folder holds real learners' tracings
 ([sparkhill issues README](../../../sparkhill/issues/README.md#blue-eel-parity)).
-Taking that off AWS is a product choice for Jim (rehost it, replace it
-with our Blue Eel, or retire it) and decides what happens to the learners'
-data, so it is a separate issue,
-[move the live Blue Eel app off AWS](../../../sparkhill/issues/move-live-blue-eel-off-aws.md),
-held until he chooses. The AWS account can't be closed until then.
+Jim chose on 2026-12-08 to **retire the original app** and send its
+learners to our Blue Eel. It retires the way the
+[`retired` gate](../../../standards/docs/product-lifecycle.md#into-retired)
+asks, because the bucket holds learners' data:
+
+1. **Notice, day 0.** Jim puts a banner on the old app with a retirement
+   date at least 30 days away and a contact for anyone who wants their
+   uploaded tracings, or wants them deleted sooner.
+2. **Requests, days 1 to 30.** Jim sends each person who asks only their
+   own files, and keeps no copy. Agents never read the `practice/` files.
+3. **On the date.** An agent turns on a Cloudflare redirect from every
+   path on `blue.eel.education` to our Blue Eel
+   ([issue](../../../sparkhill/issues/redirect-blue-eel-education.md)),
+   then Jim deletes the CloudFront distribution, its certificate and both
+   buckets, `practice/` included, and closes the AWS account once the
+   transfers are done
+   ([human task](../../../issues/human/shut-down-original-blue-eel-on-aws.md),
+   [runbook](../../../standards/docs/runbooks/shut-down-original-blue-eel-on-aws.md)).
+
+Learners' progress lived in the old app's browser storage, so it doesn't
+carry over; our app says so for a while. The redirect stays at least
+until `eel.education`'s next renewal, so no link breaks.
 
 ## Downsides
 
@@ -136,8 +153,8 @@ held until he chooses. The AWS account can't be closed until then.
 - **A hosted zone on Route 53 is guesswork from here.** If `eel.education`
   has records nobody remembers (old mail, a verification `TXT`), the scan
   and Jim's list are the only check.
-- **`blue.eel.education` still depends on AWS** until the app itself
-  moves, so the "nothing on AWS" goal isn't met by this plan alone.
+- **`blue.eel.education` still depends on AWS** until the old app is
+  shut down, at least 30 days after its notice.
 
 ## Cost at scale
 
