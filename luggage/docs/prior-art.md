@@ -116,6 +116,9 @@ Looked up 2026-12-07:
   [IACR ePrint 2024/1977](https://eprint.iacr.org/2024/1977),
   [SAC 2025 slides](https://www.sacworkshop.org/SAC25/slides/Sato.pdf);
   Umbral in Rust: [umbral-pre on docs.rs](https://docs.rs/crate/umbral-pre/latest).
+- Post-quantum HPKE, with MLKEM1024-P384 (looked up 2026-12-08, from
+  search results): [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/html/draft-ietf-hpke-pq-05),
+  [concrete hybrid KEMs](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-concrete-hybrid-kems).
 - X-Wing: [draft-connolly-cfrg-xwing-kem](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/)
   (draft 11, September 2026, per search results);
   [RustCrypto x-wing](https://docs.rs/x-wing/0.1.0-rc.0/src/x_wing/lib.rs.html),

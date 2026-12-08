@@ -28,7 +28,7 @@ mitigation = "Design: everything, names and tags included, is sealed on the pers
 id = "LUGG-T2"
 stride = "information-disclosure"
 what = "Ciphertext recorded at a vendor today is opened later by a quantum computer."
-mitigation = "Design: every public-key step is a hybrid of post-quantum and classical algorithms (HPKE with X-Wing, ML-DSA with Ed25519) and symmetric keys are 256 bits; a public review of the format (open call, bug bounty, second implementation) is the gate before real data (LUGG-107; decision 0003)."
+mitigation = "Design: every public-key step is a hybrid of post-quantum and classical algorithms (HPKE with the highest-level standard hybrid KEM available, ML-DSA with a classical signature) and symmetric keys are 256 bits; a public review of the format (open call, bug bounty, second implementation) is the gate before real data (LUGG-107; decision 0003)."
 
 [[threat]]
 id = "LUGG-T5"

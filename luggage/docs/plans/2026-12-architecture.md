@@ -72,7 +72,9 @@ with it.
   and nothing leaks. A store sees more only at explicit, opt-in levels
   that say what they leak.
 - **Standard, hybrid post-quantum cryptography** put together
-  conservatively: HPKE with X-Wing, ML-DSA with Ed25519, 256-bit
+  conservatively: HPKE with the highest-level hybrid KEM we can pick up
+  ready-made (MLKEM1024-P384, else X-Wing), ML-DSA with a classical
+  signature, 256-bit
   symmetric keys. No proxy re-encryption, no attribute-based encryption,
   no searchable encryption.
 - **One small service, the bellhop**, relays requests and plays
@@ -264,7 +266,7 @@ flowchart TD
 - **Bag keys.** Fresh for each bag. See [sharing](#6-sharing-grants-bags-and-the-gatekeeper).
 
 Signatures are not put on every cube: a hybrid post-quantum signature is
-about 3.4 KB, far larger than most cubes. Devices sign the **log
+about 3.4 to 4.7 KB, far larger than most cubes. Devices sign the **log
 segments** that list what they wrote, with each cube's tag hash in the
 segment, so one signature covers many cubes.
 
@@ -632,8 +634,8 @@ estimates from general knowledge, not measurements:
 | Step | Expected | What bounds it |
 | --- | --- | --- |
 | Sealing or opening on the device | Hundreds of MB a second per core | Never the bottleneck next to the network |
-| Wrapping a key for a device or recipient (hybrid) | Under a millisecond, about 1.1 KB | Done once per device or bag, not per cube |
-| Signing a log segment (hybrid) | About a millisecond, about 3.4 KB | Once per segment, not per cube |
+| Wrapping a key for a device or recipient (hybrid) | Under a millisecond, about 1.1 to 1.7 KB | Done once per device or bag, not per cube |
+| Signing a log segment (hybrid) | About a millisecond, about 3.4 to 4.7 KB | Once per segment, not per cube |
 | A query on the local index | Milliseconds | SQLite on the device |
 | First sync of a new device | Seconds to minutes | Number of packs holding tags, and the locker's speed |
 | Mirror or move | The two lockers' network speed | Nothing is re-sealed |
@@ -869,11 +871,18 @@ rules today, so turning it on is part of that cost decision.
    suggests a second locker somewhere else, and leaving it is the same
    one-click move. It is built after phase 2 and needs its own cost
    decision first ([issue](../../issues/our-own-locker.md)).
-5. **Hybrid at the ML-KEM-768 level (X-Wing), not 1024?** Recommended:
-   X-Wing, the level `age` and TLS use and the one with Rust
-   implementations, with the suite id leaving room for a 1024 suite
-   ([decision 0003](../decisions/0003-cryptographic-suite.md)). Both are
-   $0.
+5. **Hybrid at the ML-KEM-768 level (X-Wing), not 1024?** **Answered
+   (Jim, 2026-12-08): "Lets use the highest level possible without
+   building our own, but let's keep a todo to track this and update it
+   to higher levels as soon as possible."** So phase 0 takes
+   MLKEM1024-P384 from the IETF's post-quantum HPKE draft if a maintained
+   Rust implementation exists, and X-Wing at 768 if not; ML-DSA-87 for
+   signatures where a crate offers it. We never compose a hybrid
+   ourselves. A
+   [standing issue](../../issues/raise-the-cryptographic-level.md) moves
+   luggage up as higher rungs become available
+   ([decision 0003](../decisions/0003-cryptographic-suite.md), point 9).
+   $0 either way.
 6. **No web closet app at first?** Recommended: native and installed
    apps only until code delivery on the web can be pinned, at the price
    of a slower first run for new users. $0 either way.

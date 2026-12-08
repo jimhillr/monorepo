@@ -44,8 +44,8 @@ post-quantum proxy re-encryption or attribute-based encryption exists.
 
    | Job | Choice |
    | --- | --- |
-   | Sealing to a public key (devices, recipients, drop-offs) | HPKE (RFC 9180) with the X-Wing hybrid KEM (X25519 with ML-KEM-768) |
-   | Signatures (log segments, grants, bags, receipts) | ML-DSA-65 and Ed25519 together; both must verify |
+   | Sealing to a public key (devices, recipients, drop-offs) | HPKE (RFC 9180) with the highest-level hybrid KEM that exists without our building it (point 9): MLKEM1024-P384 if phase 0 finds a maintained Rust implementation, otherwise X-Wing (X25519 with ML-KEM-768) |
+   | Signatures (log segments, grants, bags, receipts) | ML-DSA at the highest level a maintained crate offers (ML-DSA-87 today) and a classical signature together; both must verify |
    | Sealing data (tags, compartments, packs, the index) | ChaCha20-Poly1305 with a 256-bit key used for one message only |
    | Deriving keys | HKDF with SHA-512 |
    | Hashes (definition ids, salted field hashes, log chains) | SHA-512, cut to 256 bits where a short id is needed |
@@ -73,6 +73,24 @@ post-quantum proxy re-encryption or attribute-based encryption exists.
    with its post-quantum recipients, so a person can open them with a
    common tool.
 8. **Listed in the cryptography inventory** with no classical-only use.
+9. **The highest level available, never one we build** (Jim, 2026-12-08:
+   "Lets use the highest level possible without building our own, but
+   let's keep a todo to track this and update it to higher levels as soon
+   as possible."). For each public-key job, phase 0 takes the strongest
+   construction that is (a) specified by a standards body, as an RFC or
+   a working-group draft, and (b) implemented in a maintained Rust crate
+   that builds for our targets. Today that ladder is:
+
+   | Job | First choice | Falls back to |
+   | --- | --- | --- |
+   | Hybrid KEM for HPKE | MLKEM1024-P384, defined in the IETF's post-quantum HPKE draft (draft-ietf-hpke-pq, revision 05, July 2026) | X-Wing (ML-KEM-768 with X25519), which `age` ships and RustCrypto and `libcrux` implement |
+   | Signature | ML-DSA-87 with a classical signature | ML-DSA-65 with Ed25519 |
+
+   We don't write a combiner or an HPKE KEM ourselves to reach a higher
+   level. A [standing issue](../../issues/raise-the-cryptographic-level.md)
+   re-checks the ladder and moves luggage up as soon as a higher rung
+   meets (a) and (b); the suite id makes that a new suite, not a new
+   format.
 
 ## Options
 
@@ -83,14 +101,16 @@ person's device. They differ in exposure and in what exists to build on.
 | --- | --- | --- | --- | --- | --- |
 | A. Classical only (X25519, Ed25519) | What most sealed-storage tools shipped until recently | No | Yes | Mature, audited | $0 / $0 / $0 |
 | B. Post-quantum only (ML-KEM-1024, ML-DSA-87), the CNSA 2.0 levels | No classical half | Yes | No | Young crates | $0 / $0 / $0 |
-| **C. Hybrid at the ML-KEM-768 level: X-Wing (recommended)** | This decision | Yes | Yes | Release-candidate crates; the construction `age` ships | $0 / $0 / $0 |
-| D. Hybrid at the ML-KEM-1024 level | A stronger post-quantum half | Yes | Yes | No standard combiner with implementations; we would be composing our own | $0 / $0 / $0 |
+| C. Hybrid at the ML-KEM-768 level: X-Wing (the fallback, and what we first recommended) | The rung below | Yes | Yes | Release-candidate crates; the construction `age` ships | $0 / $0 / $0 |
+| **D. Hybrid at the ML-KEM-1024 level (Jim's choice, where it exists without our building it)** | MLKEM1024-P384 from the post-quantum HPKE draft | Yes | Yes | Specified in a working-group draft; a maintained Rust implementation is not confirmed, so phase 0 checks | $0 / $0 / $0 |
 
-A fails rule 6. B bets everything on algorithms standardised in 2024. D
-is where rule 1 (invent nothing) and the wish for the highest level
-collide: there is no widely implemented, analysed hybrid at that level
-to pick up. C is the level TLS and `age` use, and the suite id keeps D
-open for when a standard exists.
+A fails rule 6. B bets everything on algorithms standardised in 2024. C
+is the level TLS and `age` use and has Rust code today. D is stronger
+and is specified (an earlier version of this record wrongly said no
+standard hybrid existed at that level; the post-quantum HPKE draft
+defines one), but we found no maintained Rust implementation on
+2026-12-08. Jim's rule settles it: D wherever it can be picked up, C
+until then, and never a hybrid of our own making.
 
 ## Consequences
 
@@ -108,9 +128,13 @@ open for when a standard exists.
 - **Young parts.** X-Wing is a draft and could change before it is an
   RFC; the suite id is the hedge. The pure-Rust crates lack independent
   audits.
-- **768, not 1024.** Below the CNSA 2.0 level that risk decision 0002
-  cites for national security systems. The classical half and the
-  256-bit symmetric keys are unaffected.
+- **It may start at 768.** If phase 0 finds no maintained Rust
+  implementation of MLKEM1024-P384, luggage starts on X-Wing, below the
+  CNSA 2.0 level that risk decision 0002 cites, until the standing issue
+  moves it up. The classical half and the 256-bit symmetric keys are
+  unaffected.
+- **Higher levels are bigger.** At the 1024 level a sealed key is about
+  1.7 KB and a hybrid signature about 4.7 KB.
 - **No paid outside review.** Jim chose the free public review. It costs
   $0 and proves less: nobody is paid to read every line, so a quiet flaw
   can outlast the open call. The design answers by composing only
@@ -135,8 +159,9 @@ not planned: Jim chose the free public review, at $0.
 
 ## Questions for Jim
 
-1. Accept suite 1 at the X-Wing level? Recommended: yes ($0). The 1024
-   alternative is also $0 but means composing a hybrid ourselves.
+1. Accept suite 1 at the X-Wing level? **Answered (Jim, 2026-12-08): the
+   highest level possible without building our own, with a todo to move
+   higher as soon as possible** ($0). See point 9.
 2. Pay for an outside review before real data? **Answered (Jim,
    2026-12-08): no, free review only** ($0): a public review call plus
    the bug bounty, as the plan's question 1 sets out.
