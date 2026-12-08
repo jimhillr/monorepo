@@ -2,7 +2,7 @@
 # (design_system/docs/favicons.md). Run `mise run favicons` in design_system
 # after editing; the check fails while the generated files are stale.
 motif = "a speech bubble saying hi"
-sky = "#1d4ed8"
+sky = "#16233f"
 accent = "#ffd166"
 art = '''
 <path d="M8.5 5.5H23.5A3 3 0 0 1 26.5 8.5V15.5A3 3 0 0 1 23.5 18.5H14L9.5 22V18.5H8.5A3 3 0 0 1 5.5 15.5V8.5A3 3 0 0 1 8.5 5.5Z" fill="{ink}"/>

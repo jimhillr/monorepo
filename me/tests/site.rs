@@ -43,6 +43,23 @@ fn home_page_has_every_card() {
 }
 
 #[test]
+fn home_nav_links_land_on_their_sections() {
+    let out = build("nav");
+    let home = read(&out, "index.html");
+    for anchor in ["passion", "projects", "hobbies"] {
+        assert!(
+            home.contains(&format!(r#"href="/#{anchor}""#)),
+            "{anchor} link"
+        );
+        assert!(
+            home.contains(&format!(r#"id="{anchor}""#)),
+            "{anchor} section"
+        );
+    }
+    assert!(home.contains("Engineer · Educator · Entrepreneur"));
+}
+
+#[test]
 fn every_page_links_the_resume() {
     let out = build("links");
     for page in PAGES {

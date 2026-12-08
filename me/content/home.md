@@ -2,9 +2,13 @@
 
 Be better, build better.
 
+More than 20 years in software, mechanical and manufacturing engineering, teaching and founding startups.
+
 Description: Jim Hill, engineer, educator and entrepreneur: the passions, projects and hobbies behind the work, and how to get in touch.
 
 ## My Passion
+
+What I care about, and why it shapes the work.
 
 ### Responsible Computing
 
@@ -37,6 +41,8 @@ Not everyone is an entrepreneur. Creators and builders should be unencumbered by
 Image: financial-freedom.webp
 
 ## My Projects
+
+Things I have started building toward those passions.
 
 ### Luggage
 
@@ -71,6 +77,8 @@ Financial planning tools for everyone so they can better understand the conseque
 Image: fire.webp
 
 ## My Hobbies
+
+What keeps me curious away from the keyboard.
 
 ### Space Exploration
 
