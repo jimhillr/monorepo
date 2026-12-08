@@ -12,6 +12,10 @@ use crate::{SITE_NAME, SITE_URL};
 /// link to GitHub (AGENTS.md, Jim 2026-12-05).
 pub const LINKEDIN: &str = "https://www.linkedin.com/in/jimhillr/";
 
+/// The design system theme: jimhillr, the look every jimhillr app shares
+/// unless it names another (`design_system/README.md`).
+pub const THEME: &str = "jimhillr";
+
 /// One page of the site.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -111,7 +115,7 @@ pub fn document(page: Page, content: &Content) -> String {
     };
     let head = head(page, &title, &description, content);
     format!(
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n{}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
+        "<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"{THEME}\">\n<head>\n{}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
         head.join("\n")
     )
 }
@@ -128,6 +132,8 @@ fn head(page: Page, title: &str, description: &str, content: &Content) -> Vec<St
         ),
         r##"<meta name="theme-color" content="#16233f">"##.to_string(),
         r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
+        r#"<link rel="stylesheet" href="/tokens.css">"#.to_string(),
+        r#"<link rel="stylesheet" href="/base.css">"#.to_string(),
         r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
     ];
     if page.indexed() {
@@ -227,7 +233,7 @@ fn Header(sections: Vec<String>) -> Element {
                         a { href: "/#{anchor(&title)}", "{title.trim_start_matches(\"My \")}" }
                     }
                     a { href: "/resume", "Resume" }
-                    a { href: LINKEDIN, rel: "me", class: "btn btn-light btn-small", "LinkedIn" }
+                    a { href: LINKEDIN, rel: "me", class: "ds-btn outline", "data-size": "sm", "LinkedIn" }
                 }
             }
         }
@@ -241,8 +247,8 @@ fn Footer() -> Element {
             div { class: "footer-cta",
                 p { "Join me in building a better world." }
                 nav { "aria-label": "Elsewhere",
-                    a { href: LINKEDIN, rel: "me", class: "btn btn-primary", "Jim Hill on LinkedIn" }
-                    a { href: "/resume", class: "btn btn-outline", "Jim Hill's resume" }
+                    a { href: LINKEDIN, rel: "me", class: "ds-btn", "data-tone": "sun", "Jim Hill on LinkedIn" }
+                    a { href: "/resume", class: "ds-btn outline", "Jim Hill's resume" }
                 }
             }
             p { class: "fine", "No cookies, no trackers and no JavaScript on this site." }
@@ -258,18 +264,18 @@ fn HomePage(doc: Doc, roles: String, apps: Vec<App>) -> Element {
     rsx! {
         Header { sections }
         main {
-            div { class: "hero",
+            section { class: "ds-sunrise hero",
                 div { class: "hero-inner",
                     div { class: "hero-text",
-                        p { class: "eyebrow", "{roles}" }
-                        h1 { "{doc.title}" }
+                        p { class: "ds-eyebrow eyebrow", "{roles}" }
+                        h1 { class: "ds-display", "{doc.title}" }
                         p { class: "tagline", "{tagline}" }
                         if let Some(intro) = intro {
                             p { class: "lede", "{intro}" }
                         }
                         div { class: "hero-actions",
-                            a { href: "/resume", class: "btn btn-primary btn-large", "Read my resume" }
-                            a { href: LINKEDIN, rel: "me", class: "btn btn-outline btn-large", "Connect on LinkedIn" }
+                            a { href: "/resume", class: "ds-btn", "data-tone": "sun", "data-size": "lg", "Read my resume" }
+                            a { href: LINKEDIN, rel: "me", class: "ds-btn outline", "data-size": "lg", "Connect on LinkedIn" }
                         }
                     }
                     img {
@@ -327,7 +333,7 @@ fn Card(item: Item) -> Element {
         }
     };
     rsx! {
-        article { class: "card",
+        article { class: "ds-card card",
             img {
                 class: "thumb",
                 src: "/images/{image}",
@@ -351,7 +357,7 @@ fn ResumePage(doc: Doc) -> Element {
     rsx! {
         Header { sections: Vec::new() }
         main { class: "resume",
-            div { class: "resume-hero",
+            div { class: "ds-band resume-hero",
                 div { class: "resume-head",
                     img {
                         class: "headshot",
@@ -364,7 +370,7 @@ fn ResumePage(doc: Doc) -> Element {
                         h1 { "{doc.title}" }
                         p { class: "roles", "{roles}" }
                         p {
-                            a { href: LINKEDIN, rel: "me", class: "btn btn-primary btn-small", "Jim Hill on LinkedIn" }
+                            a { href: LINKEDIN, rel: "me", class: "ds-btn", "data-tone": "sun", "data-size": "sm", "Jim Hill on LinkedIn" }
                         }
                     }
                 }
@@ -383,7 +389,7 @@ fn ResumePage(doc: Doc) -> Element {
 fn ResumeSection(section: Section) -> Element {
     let skills = section.title == "Skills";
     rsx! {
-        section { class: if skills { "resume-section skills" } else { "resume-section" },
+        section { class: if skills { "ds-card resume-section skills" } else { "ds-card resume-section" },
             h2 { "{section.title}" }
             for paragraph in section.block.paragraphs.iter().cloned() {
                 p { "{paragraph}" }
@@ -412,7 +418,7 @@ fn ResumeItem(item: Item) -> Element {
                     }
                 }
                 if let Some(years) = years {
-                    p { class: "years", "{years}" }
+                    p { class: "ds-pill years", "data-tone": "info", "{years}" }
                 }
             }
             if let Some(note) = note {
@@ -440,8 +446,8 @@ fn NotFoundPage() -> Element {
             h1 { "Page not found" }
             p { "That page isn't here. Try the home page or the resume." }
             p { class: "hero-actions",
-                a { href: "/", class: "btn btn-primary", "Jim Hill's home page" }
-                a { href: "/resume", class: "btn btn-ghost", "Jim Hill's resume" }
+                a { href: "/", class: "ds-btn", "Jim Hill's home page" }
+                a { href: "/resume", class: "ds-btn", "data-tone": "ghost", "Jim Hill's resume" }
             }
         }
         Footer {}
@@ -486,19 +492,19 @@ fn AppCard(app: App) -> Element {
         }
     };
     rsx! {
-        article { class: "card app",
+        article { class: "ds-card card app",
             img {
-                class: "thumb icon",
+                class: "ds-app-icon",
                 src: "{icon}",
                 alt: "",
-                width: "72",
-                height: "72",
+                width: "64",
+                height: "64",
                 loading: "lazy",
                 decoding: "async",
             }
             div {
                 h3 { {title} }
-                span { class: "stage stage-{app.stage.slug()}", "{app.stage.label()}" }
+                span { class: "ds-pill", "data-tone": app.stage.tone(), "data-stage": app.stage.slug(), "{app.stage.label()}" }
                 p { "{app.tagline}" }
             }
         }

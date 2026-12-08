@@ -40,6 +40,17 @@ impl Stage {
         }
     }
 
+    /// The design system pill tone for its badge.
+    #[must_use]
+    pub fn tone(self) -> &'static str {
+        match self {
+            Stage::Live => "success",
+            Stage::Preview => "info",
+            Stage::Building => "warning",
+            Stage::Planned | Stage::Paused => "neutral",
+        }
+    }
+
     /// The CSS class suffix.
     #[must_use]
     pub fn slug(self) -> &'static str {

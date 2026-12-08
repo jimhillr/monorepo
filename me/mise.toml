@@ -1,5 +1,8 @@
 # me: Jim Hill's personal site, a cloudflare-pages project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
+# The look is the design system's jimhillr theme, and the projects section
+# reads every product's docs/public.toml and favicon, all at build time:
+# affected-by: ../design_system
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

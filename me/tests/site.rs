@@ -34,18 +34,22 @@ const PAGES: [&str; 3] = ["index.html", "resume.html", "404.html"];
 fn home_page_has_every_card() {
     let out = build("home");
     let home = read(&out, "index.html");
-    assert!(home.contains("<h1>Jim Hill</h1>"));
+    assert!(home.contains(">Jim Hill</h1>"));
+    assert!(home.contains(r#"<link rel="stylesheet" href="/tokens.css">"#));
     assert!(home.contains("Be better, build better."));
     for section in ["My Passion", "My Projects", "My Hobbies"] {
         assert!(home.contains(&format!("<h2>{section}</h2>")), "{section}");
     }
-    assert_eq!(home.matches("class=\"card\"").count(), 10);
+    assert_eq!(home.matches("class=\"ds-card card\"").count(), 10);
     // The projects section: the six most complete product apps, each with
     // its favicon, from their docs/public.toml and docs/favicon.svg.
-    assert_eq!(home.matches("class=\"card app\"").count(), me::apps::SHOWN);
+    assert_eq!(
+        home.matches("class=\"ds-card card app\"").count(),
+        me::apps::SHOWN
+    );
     assert!(home.contains(">Bear Down</a>"));
     assert!(
-        !home.contains("/favicon.svg\" alt=\"\" width=\"72\""),
+        !home.contains("/favicon.svg\" alt=\"\" width=\"64\""),
         "an app without its icon"
     );
 }
@@ -93,11 +97,11 @@ fn pages_meet_the_web_standard_in_html() {
     for page in PAGES {
         let html = read(&out, page);
         assert!(
-            html.starts_with("<!DOCTYPE html>\n<html lang=\"en\">"),
+            html.starts_with("<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"jimhillr\">"),
             "{page}"
         );
         assert!(html.contains("<meta charset=\"utf-8\">"), "{page}");
-        assert_eq!(html.matches("<h1>").count(), 1, "{page}: one h1");
+        assert_eq!(html.matches("<h1").count(), 1, "{page}: one h1");
         assert!(html.contains("<main"), "{page}: main landmark");
         assert!(!html.contains("<script src"), "{page}: no JavaScript");
         let title = html
