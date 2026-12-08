@@ -320,7 +320,18 @@ pub struct State {
     /// without a reviewer role is ignored: (forge, reference, login).
     #[serde(default)]
     pub refused: Vec<(String, String, String)>,
+    /// The pull request or MR where the gate paged Jim that it is broken
+    /// (see [`State::to_page`]), as (forge, reference); cleared once no
+    /// ready change has waited [`PAGE_AFTER_MS`], so the next outage pages
+    /// again.
+    #[serde(default)]
+    pub paged: Option<(String, String)>,
 }
+
+/// How long a ready change may wait before the gate counts itself broken
+/// and pages Jim (Jim, 2026-12-08: "a monitor / page go out if our gate is
+/// broken for more than 30 minutes").
+pub const PAGE_AFTER_MS: i64 = 30 * 60 * 1000;
 
 /// What the coordinator would do next.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -760,6 +771,65 @@ impl State {
             .map(|s| (s.forge.clone(), s.reference.clone()))
             .filter(|(f, r)| !self.alerted.iter().any(|(af, ar)| af == f && ar == r))
             .collect()
+    }
+
+    /// The oldest ready change (approved, green, not blocked) that has
+    /// waited [`PAGE_AFTER_MS`] or more, as (forge, reference, why): the
+    /// gate is broken, whatever the cause (a stop, a forge that won't catch
+    /// up, leases that keep failing), and Jim is paged once on it. On
+    /// 2026-12-08 the gate couldn't land for an hour without ever being
+    /// stopped, so stop alerts alone didn't fire. `None` once paged.
+    #[must_use]
+    pub fn to_page(&self, now: i64) -> Option<(String, String, String)> {
+        if self.paged.is_some() {
+            return None;
+        }
+        let c = self.waiting_too_long(now)?;
+        let since = c.ready_since?;
+        let s = c.seen.get("github").or_else(|| c.seen.values().next())?;
+        let mut why = format!(
+            "{} has been ready to land for {} minutes",
+            s.reference,
+            (now - since) / 60_000
+        );
+        if let Some(stop) = &self.stopped {
+            why.push_str("; merges are stopped: ");
+            why.push_str(stop);
+        }
+        let main = self.main.clone().unwrap_or_default();
+        let behind: Vec<&str> = self
+            .forge_main
+            .iter()
+            .filter(|(_, m)| **m != main)
+            .map(|(f, _)| f.as_str())
+            .collect();
+        if !behind.is_empty() {
+            why.push_str("; ");
+            why.push_str(&behind.join(", "));
+            why.push_str(" can't catch up to the ledger's main ");
+            why.push_str(&main);
+        }
+        Some((s.forge.clone(), s.reference.clone(), why))
+    }
+
+    fn waiting_too_long(&self, now: i64) -> Option<&Change> {
+        self.queue
+            .iter()
+            .filter(|c| c.ready())
+            .filter(|c| c.ready_since.is_some_and(|t| now - t >= PAGE_AFTER_MS))
+            .min_by_key(|c| c.ready_since)
+    }
+
+    /// Records that Jim was paged on this pull request or MR.
+    pub fn page_done(&mut self, forge: &str, reference: &str) {
+        self.paged = Some((forge.to_string(), reference.to_string()));
+    }
+
+    /// Lets the next outage page again once this one is over.
+    pub fn rearm_page(&mut self, now: i64) {
+        if self.paged.is_some() && self.waiting_too_long(now).is_none() {
+            self.paged = None;
+        }
     }
 
     /// Pull requests and MRs whose `merge-next` label came from someone
@@ -1358,6 +1428,33 @@ mod tests {
         assert_eq!(l.main_sha, "m1");
         // A catch-up push names the behind forge's main as the old value.
         assert_eq!(l.forge_main.get("github").map(String::as_str), Some("m0"));
+    }
+
+    #[test]
+    fn a_change_ready_for_30_minutes_pages_once_per_outage() {
+        let mut s = State::default();
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.advance("m1");
+        s.observe(snap("gitlab", "m1", vec![]), T0);
+        // GitHub can't catch up, and a ready change waits behind it.
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        assert_eq!(s.to_page(T0 + PAGE_AFTER_MS - 1), None);
+        let (forge, reference, why) = s.to_page(T0 + PAGE_AFTER_MS).expect("page");
+        assert_eq!((forge.as_str(), reference.as_str()), ("github", "#12"));
+        assert!(why.contains("30 minutes"), "{why}");
+        assert!(why.contains("github can't catch up"), "{why}");
+        s.page_done(&forge, &reference);
+        assert_eq!(s.to_page(T0 + PAGE_AFTER_MS + 60_000), None);
+        // Still broken: no second page.
+        s.rearm_page(T0 + PAGE_AFTER_MS + 120_000);
+        assert!(s.paged.is_some());
+        // The change lands (it leaves the queue): the next outage pages again.
+        s.queue.clear();
+        s.rearm_page(T0 + PAGE_AFTER_MS + 180_000);
+        assert!(s.paged.is_none());
     }
 
     #[test]

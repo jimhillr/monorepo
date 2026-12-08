@@ -77,13 +77,45 @@ impl fmt::Display for Stage {
     }
 }
 
+/// A project's SDLC phase, from `phase` in its `docs/project.toml`: the
+/// one source of truth for how far along it is (standards decision 0039,
+/// `standards/docs/product-lifecycle.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Phase {
+    Planned,
+    Building,
+    Preview,
+    Live,
+    Promoted,
+    /// Not worked on, not supported, not retired.
+    OnHold,
+    Retired,
+}
+
+impl Phase {
+    /// The badge a visitor sees, or none for a retired project, which
+    /// leaves the site. An on-hold project shows as paused, and a
+    /// promoted one is simply live (on its own domain).
+    #[must_use]
+    pub fn stage(self) -> Option<Stage> {
+        match self {
+            Phase::Retired => None,
+            Phase::Planned => Some(Stage::Planned),
+            Phase::Building => Some(Stage::Building),
+            Phase::Preview => Some(Stage::Preview),
+            Phase::Live | Phase::Promoted => Some(Stage::Live),
+            Phase::OnHold => Some(Stage::Paused),
+        }
+    }
+}
+
 /// One product card as `docs/public.toml` writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {
     pub name: String,
     pub tagline: String,
-    pub stage: Stage,
     /// What's next, in one line.
     pub next: String,
     /// Where people use it; none while it isn't usable.
@@ -108,6 +140,8 @@ pub struct Listing {
     /// The project folder, such as `bear_down`.
     pub project: String,
     pub entry: Entry,
+    /// The badge, from the project's phase.
+    pub stage: Stage,
     /// The icon's file name in the build output's `icons/` folder.
     pub icon_file: String,
     /// The icon's SVG; a plain hill tile when the project has none yet.
@@ -133,6 +167,8 @@ struct ProjectToml {
     /// Listed on the jimhillr site, part of Jim's free app suite.
     #[serde(default)]
     showcase: bool,
+    /// The SDLC phase; required once a project is showcased.
+    phase: Option<Phase>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -157,7 +193,7 @@ struct App {
 pub fn load(root: &Path) -> anyhow::Result<Vec<Listing>> {
     let apps = load_apps(&root.join("sponsor/apps.toml"))?;
     let mut listings = Vec::new();
-    for project in product_projects(root)? {
+    for (project, stage) in product_projects(root)? {
         let dir = root.join(&project);
         let path = dir.join("docs/public.toml");
         anyhow::ensure!(
@@ -191,6 +227,7 @@ pub fn load(root: &Path) -> anyhow::Result<Vec<Listing>> {
             });
             listings.push(Listing {
                 project: project.clone(),
+                stage,
                 entry,
                 icon_file,
                 icon_svg,
@@ -199,23 +236,19 @@ pub fn load(root: &Path) -> anyhow::Result<Vec<Listing>> {
         }
     }
     listings.sort_by(|a, b| {
-        (
-            a.entry.rank.unwrap_or(u32::MAX),
-            a.entry.stage,
-            &a.entry.name,
-        )
-            .cmp(&(
-                b.entry.rank.unwrap_or(u32::MAX),
-                b.entry.stage,
-                &b.entry.name,
-            ))
+        (a.entry.rank.unwrap_or(u32::MAX), a.stage, &a.entry.name).cmp(&(
+            b.entry.rank.unwrap_or(u32::MAX),
+            b.stage,
+            &b.entry.name,
+        ))
     });
     Ok(listings)
 }
 
 /// The top-level folders whose `docs/project.toml` says `showcase = true`,
-/// each checked to be a product-plane project.
-fn product_projects(root: &Path) -> anyhow::Result<Vec<String>> {
+/// each checked to be a product-plane project with a phase, paired with
+/// the badge that phase shows. Retired projects leave the site.
+fn product_projects(root: &Path) -> anyhow::Result<Vec<(String, Stage)>> {
     let mut out = Vec::new();
     for entry in fs::read_dir(root)? {
         let entry = entry?;
@@ -231,7 +264,14 @@ fn product_projects(root: &Path) -> anyhow::Result<Vec<String>> {
                 project.plane.as_deref() == Some("product"),
                 "{name}: showcase = true is only for product-plane projects"
             );
-            out.push(name);
+            let phase = project.phase.ok_or_else(|| {
+                anyhow::anyhow!(
+                    "{name}: showcase = true needs a phase in docs/project.toml (standards/docs/product-lifecycle.md)"
+                )
+            })?;
+            if let Some(stage) = phase.stage() {
+                out.push((name, stage));
+            }
         }
     }
     out.sort();

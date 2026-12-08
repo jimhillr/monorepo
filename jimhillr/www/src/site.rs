@@ -128,7 +128,7 @@ pub fn markdown(listings: &[Listing]) -> String {
         let _ = writeln!(
             out,
             "- **{name}** ({}): {} Next: {}",
-            e.stage, e.tagline, e.next
+            l.stage, e.tagline, e.next
         );
         if let Some(link) = l.sponsor_link(SPONSOR_URL) {
             let _ = writeln!(out, "  [Sponsor {}]({link})", e.name);

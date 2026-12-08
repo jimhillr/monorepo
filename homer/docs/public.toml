@@ -5,6 +5,5 @@
 [[listing]]
 name = "Homer"
 tagline = "Score a house against your must-haves before you fall for it."
-stage = "building"
 next = "A web page where you set your must-haves once and score any house."
 rank = 6
