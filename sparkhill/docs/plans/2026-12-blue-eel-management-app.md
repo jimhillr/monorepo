@@ -90,8 +90,8 @@ move. Never a link to GitHub from any page in it.
 ### 2. Sign-in and who may use it
 
 > Replaced by [sparkhill decision 0002](../decisions/0002-blue-eel-accounts-and-roles.md)
-> (2026-12-08): Auth0 holds no Blue Eel role or permission; the domain
-> expert is a sealed grant checked against `sparkhill/authz/schema.zed`,
+> (2026-12-08): Auth0 holds no Blue Eel role or permission; Jim is the admin as a
+> sealed grant and appoints domain experts in the app checked against `sparkhill/authz/schema.zed`,
 > and parents, educators and learners come in later phases. The text
 > below is kept as it was approved.
 
