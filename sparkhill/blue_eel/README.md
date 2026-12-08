@@ -47,7 +47,9 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
   much the demonstration shows (`src/technique.rs`). Tracing, the default,
   animates every stroke; Pattern shows only each stroke's start and end
   dots, which stay on the canvas while the learner draws; Freeform shows
-  nothing. The choice is kept in `localStorage`, and moving on to the next
+  nothing. After "I'm Ready to Try", Tracing leaves the dots on the canvas
+  too, and a small "Hide dots" button lets the learner draw that letter
+  freeform (Jim 2026-12-08, from the domain expert). The choice is kept in `localStorage`, and moving on to the next
   technique after a level (see Levels) keeps that one
 
 ## Technical Details

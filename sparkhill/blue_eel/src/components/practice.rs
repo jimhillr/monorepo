@@ -43,6 +43,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // The last tracing (expression, technique, recording), so the expert
     // can save it with a label from the compare panel.
     let mut last_tracing = use_signal(|| None::<(String, Technique, String)>);
+    // Whether the learner hid the stroke dots to try this letter freeform
+    // ("Hide dots"); the next letter brings them back.
+    let mut dots_hidden = use_signal(|| false);
 
     // Initialize the canvas JS library once
     use_effect(move || {
@@ -116,6 +119,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             tracing_check::LEASH
         ));
         compared.set(Vec::new());
+        dots_hidden.set(false);
         last_tracing.set(None);
         let level = level_name.read().clone();
         if let Some(expressions) = practice_from_query(&query) {
@@ -198,7 +202,18 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         feedback.set("Begin!".to_string());
         eval(&format!(
             "{} window.eelCanvas.startRecording();",
-            technique().drawing_canvas_js()
+            technique().drawing_canvas_js(dots_hidden())
+        ));
+    };
+
+    // "Hide dots" or "Show dots": the learner starts this letter again on a
+    // clean canvas, without the dots or with them.
+    let on_toggle_dots = move |_| {
+        let hidden = !dots_hidden();
+        dots_hidden.set(hidden);
+        eval(&format!(
+            "{} window.eelCanvas.startRecording();",
+            technique().drawing_canvas_js(hidden)
         ));
     };
 
@@ -248,9 +263,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             feedback.set(hint.to_string());
             eval(&format!(
                 "{} window.eelCanvas.startRecording();",
-                technique().drawing_canvas_js()
+                technique().drawing_canvas_js(dots_hidden())
             ));
         } else if let Some(next) = next_expr {
+            dots_hidden.set(false);
             feedback.set(
                 if success {
                     "Great job!"
@@ -342,6 +358,17 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         "I'm Ready to Try"
                     }
                 } else if *phase.read() == PracticePhase::Drawing {
+                    // After Tracing or Pattern the learner draws between
+                    // the stroke dots; this small button lets them hide the
+                    // dots and try the letter freeform, or bring them back.
+                    if technique() != Technique::Freeform {
+                        button {
+                            style: "background-color: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; margin-right: 8px; white-space: nowrap; flex-shrink: 0;",
+                            aria_pressed: if dots_hidden() { "true" } else { "false" },
+                            onclick: on_toggle_dots,
+                            if dots_hidden() { "Show dots" } else { "Hide dots" }
+                        }
+                    }
                     button {
                         style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
                         aria_label: "Done",
