@@ -759,7 +759,7 @@ recommended signature suites are classical only
 | Work key | The release's key wrapped to the holder key, or only the holder half of it when the work is double sealed |
 | Rights | An ODRL policy, as in section 7: play, keep private copies, change format, on any device and any player, with no end date. Whether it may be given, lent, sold or inherited is stated, never implied |
 | Sale | Date, and a salted hash of the price and payment reference, so the person can prove the purchase without showing the price to every player |
-| Kind | Open, sealed to the work, double sealed or sealed to the owner (see "Requiring a deed to use the work"), kept or transferable, and whether the copy is marked |
+| Kind | Open, sealed to the work, double sealed or sealed to the owner ([design thinking](2026-12-digital-ownership.md)), kept or transferable, and whether the copy is marked |
 | Proof | The seller's hybrid signature (ML-DSA with a classical signature, [decision 0003](../decisions/0003-cryptographic-suite.md)), plus the seller's key history at the time of sale |
 
 ### How it stays the person's forever
@@ -795,189 +795,27 @@ recommended signature suites are classical only
 
 ### Requiring a deed to use the work
 
-Jim, 2026-12-08: "without copy protection how can we require a deed to
-use the content. Like does the deed contain a secret key that unencrypts
-the content, and then we need to have copy protection on the deed, but
-that goes against our backups strategy."
+The thinking, Jim's questions and the options are written out in
+[Design thinking: owning digital things](2026-12-digital-ownership.md).
+In short:
 
-He has found the real knot. Three things are wanted, and only two can be
-had together:
-
-1. **Any player** can play the work.
-2. **The person can back up and move** everything they own, with no
-   seller's help.
-3. **Nobody without a deed can ever play it**, whatever an owner does.
-
-To hold (3) against an owner who wants to leak, the key that opens the
-work must sit somewhere its owner can't copy it from. In practice that is hardware which answers
-to the seller, and only players the seller approves are given it, so
-(1) goes. A key that can't be copied also can't be backed up, so every
-new device must ask the seller's server again, and (2) goes with it.
-Every copy protection scheme in use picks (3) and gives up the other
-two. Luggage picks (1) and (2), because they are what "yours forever"
-and "your choice of player" mean. So a deed is required of everyone
-except someone an owner chooses to leak to, and this plan doesn't
-pretend otherwise.
-
-What the deed can do is make the honest path easy and the dishonest one
-deliberate. Jim then made the requirement sharper (2026-12-08):
-"Copying a file should be allowed, but that file should be able to play
-with SOME valid deed, not just the specific deed I own. So lets say
-person A owns a deed for song A and person B also owns a deed for song
-A. Person B loses their download of song A, then Person A can copy
-theirs to Person B and Person B's deed should still open it. Maybe
-deeds are tied to some metadata on the file or a hash or something."
-That is the default below: the file is the same for everyone, and the
-deed is what differs.
-
-- **One sealed file per release, the same for every buyer.** The seller
-  seals each release of a work (this recording, in this format) once,
-  under one random **work key**. Every buyer gets the same bytes, named
-  by their hash. The file can be copied, mirrored, posted and passed
-  between people freely; it is useless without a deed.
-- **Each deed carries the work key, or half of it, wrapped for its
-  owner** (the half is "double sealing", below). A deed
-  names the release by the hash of its sealed file and holds the work
-  key sealed to the deed's holder key. So any copy of the file opens
-  with any valid deed for that release: when B loses their download, A
-  copies theirs across and B's own deed opens it. The hash in the deed
-  also tells B the copy is the genuine file, unaltered, whoever it came
-  from.
-- **The deed is not the secret, so it needs no protection.** A deed is
-  a signed statement that names a holder key. Copying it gains nothing:
-  only the closet with the matching private key can unwrap the work key
-  or prove ownership. That private key is an ordinary closet key, so it
-  is backed up, mirrored and moved with the closet like everything
-  else. This is how the backup clash goes away: the thing we protect is
-  the person's own key, which their own backups are meant to carry.
-- **The file never has to come from the seller again.** Friends, public
-  mirrors and other stores can all hold the sealed file. A seller that
-  closes takes nothing with it, and nobody needs an account to fetch a
-  copy. The identical file also carries nothing about who bought it.
-- **Players built to the spec** play a sealed work only with a deed
-  that names its hash and a proof that the closet holds the deed's key.
-- **Everything that needs a server really does require the deed.** A
-  better format, updates to a game or an app, online play, giving,
-  selling and leaving it to someone: each is a request a server answers
-  only for a live proof of the holder key, checked against the transfer
-  log. For works that are mostly a service, the deed is fully
-  enforceable.
-
-The price of one file for everyone is one key for everyone, and it is
-stated here plainly:
-
-- **With a single seal, any deed holder can take the work key out**,
-  because it is in their own deed. Double sealing, below, keeps half of
-  it from them. One buyer who publishes that key opens every copy of
-  that release for everyone, deed or no deed, and it can't be taken
-  back for files already out. A published plain copy does the same
-  harm, so this is no worse than selling files without locks, but it is
-  no better than that either against someone who sets out to leak.
-- **A key per release limits the damage.** Each release, format and
-  edition has its own work key, so a leaked key opens that one release,
-  never a seller's catalogue. A seller can issue a new release under a
-  new key and give existing owners deeds for it; the old file stays
-  open to the leak.
-- **A shared file can't be marked per buyer.** Marking each sold copy
-  with the deed id (as LUGG-208 does for shared fields) needs a
-  different file per buyer, and then A's copy is no use to B. A seller
-  picks one or the other.
-- **The work key is a secret between the seller and all buyers,** not
-  the person's own secret. It is held in the deed, sealed in the closet
-  like any cube.
-
-#### Double sealing: keeping the work key from its holder
-
-Jim, 2026-12-08: "the deed would be sealed from a deed holder, so a
-dishonest deed holder can't release it. So some mechanism where a deed
-is double sealed. like it can only be opened by the holder but also the
-internals can only be opened by the owner of the song, so when you go
-to play it in a player, the player would need your key and the songs
-key".
-
-Luggage already has this shape: a bag's key is in two halves, and the
-second comes from a gatekeeper (section 6). Here the work key is split
-the same way:
-
-- The **holder half** is in the deed, wrapped to the holder's key.
-- The **seller half** is never given to the holder. It reaches the
-  player.
-- The player joins the two in memory, plays, and forgets the result.
-
-The hard fact is where the joining happens. The player runs on a device
-the holder controls, so for a moment the whole key is on that device. A
-holder who replaces or inspects the player can take it. So a double
-seal can't make release impossible. What it changes is who has to
-misbehave, and how hard that is. It depends on where the seller half
-comes from:
-
-| The seller half comes from | Offline play | If the seller closes | Player choice | What a dishonest holder must do | What else it costs |
-| --- | --- | --- | --- | --- | --- |
-| **A. Nowhere** (single seal, as above) | Yes | Nothing changes | Any player | Read the key out of their own deed | Nothing |
-| **B. Signed players** (recommended) | Yes, once a player has enrolled | Enrolled players keep working; new players enroll through the other gatekeeper seats | Any player whose maker signs the open player terms. No seller's approval and no fee | Dig the key out of a player's code or memory, or sign the player terms under a name and break them | An enrolment service (the gatekeeper), and a leaked player key must be replaced for later releases |
-| **C. A service, on every play** | No | Needs an escrow of several operators that outlives the seller | Any player | The same as B: capture the key while it plays | Every play is reported to a service, against LUGG-404, and it stops when the network does |
-| **D. Hardware that proves which player runs** | Yes | Depends on the chip maker and the seller's approval list | Approved players only | Break the hardware | Backups need the seller. It is the copy protection this stage exists to remove |
-
-**B is the recommendation**, and it is Jim's sketch made concrete:
-
-- The seller seals each release's seller half to a **players' key**. A
-  player's maker gets the players' key from a gatekeeper once it has
-  signed the **player terms**: use the key only to play for a holder
-  who presents a valid deed, never store or reveal a joined work key,
-  never export a plain copy unless the deed allows it. This is the
-  bag machinery again: signed terms, then a key
-  ([decision 0002](../decisions/0002-sharing-by-sealed-bags.md)).
-- Enrolment is open. Any maker who signs gets the key, so the choice of
-  player stays with the person; the seller never picks players. It is
-  per player app, not per person or per play, so nobody learns what
-  anyone plays.
-- The player keeps the players' key, so play works offline and after
-  the seller is gone. The gatekeeper has the usual three seats, and the
-  players' key is split between them so no one seat can hand it out or
-  lose it.
-- A holder now holds only half of what opens the work. With ordinary
-  tools they can copy the file and their deed, and neither opens it for
-  anyone else. Releasing the work takes pulling a key out of a player,
-  or enrolling a player of their own under a signature and breaking the
-  terms they signed, which is a traceable breach by a named party.
-- **What is left, plainly:** a players' key lives in software, and
-  software keys get dug out in time, as they were for film discs. When
-  one is, the seller issues later releases under a new players' key;
-  releases already out stay exposed to anyone who also holds a deed's
-  half. A work key or plain copy that gets published still opens that
-  release for everyone. Double sealing raises the effort and puts a
-  name on the breach. It does not make a leak impossible, and only D
-  claims to.
-
-So a seller picks one of four kinds for each deed, and the deed says
-which:
-
-| Kind | The work is | A copied file | Fits |
-| --- | --- | --- | --- |
-| **Open** | A plain file, with the deed as proof of purchase | Plays anywhere | Sellers who already sell without locks |
-| **Sealed to the work** | One sealed file per release, the same for everyone; each deed holds the whole work key wrapped for its owner (row A) | Opens with any valid deed for that release, in any player at all; a holder can read the work key out of their own deed | Sellers who want no enrolment step for players |
-| **Double sealed** (the proposed default; Jim, 2026-12-08) | The same one file per release; each deed holds half the work key, and signed players hold the other half (row B) | Opens with any valid deed for that release, in any signed player; a holder alone can't release the key | Most sellers: copies travel freely, a deed is needed to play, and a leak takes real effort and a broken signature |
-| **Sealed to the owner** | Sealed separately for each buyer, and can be marked with the deed id | Opens only with that owner's closet key, so one owner's copy is no use to another | Sellers who put a traceable copy above sharing between owners |
-
-A fifth kind, **hardware-bound** (row D), where the key lives only in
-chips that prove which player is running, is the only one that claims a
-holder can never take the key out. It is not in this plan: it limits people to approved
-players and breaks backups without the seller, which are the two things
-this stage is for. If a seller ever insists on it, that is a separate
-decision for Jim, stated on the deed as a lesser kind of ownership.
-
-The remaining bullets are the plain consequences:
-
-- **We don't build copy protection that fights the owner.** Sealing
-  protects the work from people with no deed, which is what luggage does
-  for all data.
-- **A deed proves a purchase, opens any copy of the release and gates
-  every service. It does not make a leak impossible.** An owner who
-  publishes the work key or a plain copy breaks the deed's terms, as
-  with a bag (section 6): the answer is the terms, not technology.
-- **Sellers must choose this.** Many large rights holders won't.
-  Independent music has sold plain files for years; that is where this
-  starts.
+- **Copies are free; deeds are what count** (Jim, 2026-12-08). Each
+  release of a work is sealed once, the same for every buyer, and named
+  by its hash. Any valid deed for that release opens any copy, so owners
+  can pass files to each other and nobody has to fetch from the seller.
+- **The deed is not the secret.** It names a holder key, which is an
+  ordinary closet key, so backups carry it.
+- **The work key is double sealed** (proposed default): half is in the
+  deed and half is held by players whose makers signed open player
+  terms, so a holder alone can't release it.
+- **The limit:** the halves meet in a player on the holder's device. A
+  holder who digs the key out of a player, or signs the player terms and
+  breaks them, can still publish it. Only keys locked in hardware claim
+  otherwise, and that ends player choice and backups, so it is not in
+  this plan.
+- **Open:** which kind of sealing is the default. The recommendation is
+  the double seal with signed players
+  ([the open question](2026-12-digital-ownership.md#the-open-question)).
 
 ### Giving, selling and inheriting
 

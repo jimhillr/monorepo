@@ -199,7 +199,9 @@ build it. A deed proves what you own and gates every service around it.
 It does not make a leak impossible. Sellers choose whether to sell this way,
 and many large ones won't, so this starts with our own products and
 independent sellers who already sell files without locks. The sketch is
-[section 12 of the plan](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch).
+[section 12 of the plan](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch),
+and the thinking behind it, with the options weighed, is in
+[Design thinking: owning digital things](plans/2026-12-digital-ownership.md).
 
 ## Words
 
