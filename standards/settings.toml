@@ -453,8 +453,8 @@ every = "365d"
 [[setting]]
 id = "account-recovery-codes"
 vendor = "GitHub"
-where = "Your password manager and the paper sheet, for GitHub, GitLab, Cloudflare, Auth0, PostHog, Squarespace, Claude and your email"
-expect = "Every account in standards/docs/runbooks/account-recovery-codes.md has 2FA on and saved, unused recovery codes or a second passkey."
+where = "Bitwarden (items named jimhillr recovery: <account>) and the paper sheet, for every account in secrets/docs/vault/"
+expect = "Every account in secrets/docs/vault/ has 2FA on and saved, unused recovery codes or a second passkey, and its file's last_rotated is within 365 days."
 why = "Losing an account is the one disaster no backup undoes."
 every = "365d"
 

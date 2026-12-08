@@ -52,6 +52,15 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   it only once its target exists, and has an "Undo or rotate" section that
   makes rotating as easy as making; a lost key is rotated, never
   recovered.
+- **Bitwarden holds account recovery only, and every item is listed
+  (Jim, 2026-12-08).** "I will store some secrets in my bitwarden
+  account. Let's document exactly what secrets are there and when they
+  were last rotated." Jim's Bitwarden holds only the recovery codes (or
+  where a second passkey is kept) of the accounts the repo stands on,
+  never a key or token. Each item has one file in
+  [docs/vault/](docs/vault/README.md) with its `last_rotated` date, never
+  its value; a PR that adds or drops such an account adds or deletes its
+  file.
 - **The broker only issues tokens (Jim, 2026-12-07).** "Why would the
   broker be involved in this at all other than issuing tokens?" The
   secrets broker (`jimhillr-secrets`) mints, hands out, verifies and
