@@ -3,7 +3,7 @@
 //! the pen moves at an even speed. This is the one copy of the word layout;
 //! the canvas (`canvas_js.rs`) only fits it to its guide lines.
 
-use super::{LetterSet, Xy, letter};
+use super::{Letters, Xy, letter};
 use serde_json::{Value, json};
 
 /// Space between the letters of a word, in line units. The `points` check
@@ -17,7 +17,7 @@ const STEP: f64 = 2.0;
 /// point, with each stroke's `start` and `end`. `None` when a letter has no
 /// file.
 #[must_use]
-pub fn demonstration_json(set: LetterSet, expression: &str) -> Option<String> {
+pub fn demonstration_json(set: impl Into<Letters>, expression: &str) -> Option<String> {
     let strokes = laid_out(set, expression)?;
     let mut path: Vec<Value> = Vec::new();
     for stroke in strokes {
@@ -41,7 +41,8 @@ pub fn demonstration_json(set: LetterSet, expression: &str) -> Option<String> {
 /// The strokes of `expression`'s letters in `set`, each letter's leftmost
 /// ink `LETTER_GAP` right of the last letter's rightmost, the first at
 /// x = 0.
-pub fn laid_out(set: LetterSet, expression: &str) -> Option<Vec<Vec<Xy>>> {
+pub fn laid_out(set: impl Into<Letters>, expression: &str) -> Option<Vec<Vec<Xy>>> {
+    let set: Letters = set.into();
     let mut out: Vec<Vec<Xy>> = Vec::new();
     for c in expression.chars() {
         let strokes: Vec<Vec<Xy>> = letter(set, c)?.points().iter().map(|s| even(s)).collect();
@@ -107,6 +108,7 @@ fn tenths(v: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::letters::LetterSet;
 
     fn distance(a: Xy, b: Xy) -> f64 {
         (a.0 - b.0).hypot(a.1 - b.1)

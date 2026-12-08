@@ -1,9 +1,9 @@
 //! Modes: switches a domain expert sets for one learner, with no git
-//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares four:
+//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares five:
 //! `tracing-check` and `live-feedback` from the tracing accuracy plan
 //! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
-//! and `letters` (the letter set, `traced` or `ideal`, in
-//! `sparkhill_tracing`).
+//! `letters` (the letter set, `traced` or `ideal`, in `sparkhill_tracing`)
+//! and `aligned` (the letters stretched onto the guide lines).
 //!
 //! Decision 0018's flags service and Blue Eel's management app don't exist
 //! yet, so for now a mode is set on the device: the settings panel shows
@@ -16,7 +16,7 @@
 use crate::progress::js_string;
 
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
-pub use sparkhill_tracing::letters::{LETTER_SET, LetterSet};
+pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
 
 /// The live feedback mode (phase 9): whether the canvas shows a learner,
 /// while they draw, that the ink has left the letter or is going the wrong

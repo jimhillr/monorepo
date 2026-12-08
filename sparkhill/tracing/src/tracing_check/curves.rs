@@ -23,7 +23,7 @@ use super::geometry::{Strokes, Xy, distance, normalize};
 use super::paths::{Ink, frechet, ink, length, resample, warped_average};
 use super::points::MIN_POINTS;
 use super::{Measure, Path, Reason, TracingCheck, Verdict};
-use crate::letters::LetterSet;
+use crate::letters::Letters;
 
 /// Points each stroke is resampled to before two strokes are compared.
 const POINTS_PER_STROKE: usize = 48;
@@ -40,8 +40,9 @@ const DROP: f64 = 20.0;
 const TAP_LENGTH: f64 = 4.0;
 
 /// The check that knows the letter's strokes, their order and direction,
-/// judging by the letters of one set (the `letters` mode).
-pub struct Curves(pub LetterSet);
+/// judging by the letters of one set (the `letters` mode), aligned or not
+/// (the `aligned` mode).
+pub struct Curves(pub Letters);
 
 impl TracingCheck for Curves {
     fn name(&self) -> &'static str {

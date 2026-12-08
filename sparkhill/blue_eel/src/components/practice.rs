@@ -2,7 +2,7 @@ use crate::Route;
 use crate::SettingsSaved;
 use crate::canvas_js::CANVAS_JS;
 use crate::labelled::{self, Label, LabelledTracing};
-use crate::letters::LetterSet;
+use crate::letters::Letters;
 use crate::modes::{self, CheckMode};
 use crate::patterns::demonstration_js;
 use crate::place::{self, Place};
@@ -35,9 +35,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let mut technique = use_signal(Technique::default);
     // Which check judges the learner's tracings (`modes.rs`), read on Start.
     let mut check_mode = use_signal(CheckMode::default);
-    // Which letters are demonstrated and judged by (the `letters` mode),
-    // read on Start.
-    let mut letter_set = use_signal(LetterSet::default);
+    // Which letters are demonstrated and judged by (the `letters` and
+    // `aligned` modes), read on Start.
+    let mut letter_set = use_signal(Letters::default);
     // Both checks' verdicts on the last tracing, in `compare` mode.
     let mut compared = use_signal(Vec::<(&'static str, Verdict)>::new);
     // The last tracing (expression, technique, recording), so the expert
@@ -105,7 +105,14 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         .join::<String>()
         .await
         .unwrap_or_default();
-        letter_set.set(LetterSet::parse(&set));
+        let aligned = eval(&modes::load_choice_js(
+            &modes::ALIGNED,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        letter_set.set(Letters::parse(&set, &aligned));
         let live = eval(&modes::load_choice_js(
             &modes::LIVE_FEEDBACK,
             &settings::learner(&chosen),

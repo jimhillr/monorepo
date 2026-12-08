@@ -9,7 +9,7 @@
 pub mod cases;
 mod labelled;
 
-use crate::letters::LetterSet;
+use crate::letters::{LetterSet, Letters};
 use crate::tracing_check::{Curves, Points, TracingCheck};
 use cases::{Rng, Strokes, letters, recording, strokes};
 use std::fmt::Write as _;
@@ -18,8 +18,11 @@ use std::fmt::Write as _;
 /// `curves` check once per letter set.
 const CHECKS: [(&str, &dyn TracingCheck); 3] = [
     ("`points`", &Points),
-    ("`curves`", &Curves(LetterSet::Traced)),
-    ("`curves` on ideal letters", &Curves(LetterSet::Ideal)),
+    ("`curves`", &Curves(Letters::of(LetterSet::Traced))),
+    (
+        "`curves` on ideal letters",
+        &Curves(Letters::of(LetterSet::Ideal)),
+    ),
 ];
 
 /// Whether a case's tracings should pass.
@@ -314,7 +317,7 @@ mod tests {
     #[test]
     fn the_curves_check_gets_every_settled_case_right() {
         for case in all_cases() {
-            let passed = passes(&case, &Curves(LetterSet::Traced));
+            let passed = passes(&case, &Curves(Letters::of(LetterSet::Traced)));
             assert_eq!(surprises(&case, &passed), "", "{}", case.name);
         }
     }

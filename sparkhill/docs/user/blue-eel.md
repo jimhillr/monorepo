@@ -150,6 +150,12 @@ still get today's check. To try the new one on your own device:
    under it names the **lettering version** (for example "traced 1.0");
    please name it whenever you tell us about the shapes, so we know which
    ones you mean.
+   Under **Aligned letters**, choose **on** to stretch each letter onto
+   the guide lines: the tops of small letters on the dashed line, tall
+   letters and capitals up to the top line, every letter on the base line
+   and tails down to the bottom dotted line. The strokes, their order and
+   direction stay the same, and the lettering version gets "aligned"
+   after it. Tell us whether the letters sit where you would teach them.
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
    Under **While drawing**, choose **on** to see ink that leaves the
@@ -169,7 +175,8 @@ The choice is kept for that student on that device only; nothing is sent
 anywhere. To go back, choose **points** and save. Tell Jim which letters
 the two checks disagree on and which one was right. To see every letter
 of a set at once, open its contact sheet:
-[traced](../letters.svg) or [ideal](../letters-ideal.svg); each is
+[traced](../letters.svg), [ideal](../letters-ideal.svg) or [traced and
+aligned](../letters-aligned.svg); each is
 titled with its lettering version.
 
 ## Getting help

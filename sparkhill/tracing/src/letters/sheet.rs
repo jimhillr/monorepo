@@ -1,6 +1,7 @@
 //! The contact sheets: every letter file of a set on its guide lines, in
 //! one picture, for the domain experts to review (`docs/letters.svg` for
-//! the traced set, `docs/letters-ideal.svg` for the ideal one), titled with
+//! the traced set, `docs/letters-ideal.svg` for the ideal one,
+//! `docs/letters-aligned.svg` for the traced set aligned), titled with
 //! the set's lettering version. Each stroke shows a green dot where it
 //! starts, its number in writing order, and an arrow where it ends.
 //!
@@ -10,7 +11,7 @@
 
 use super::fit::file_stem;
 use super::svg::number;
-use super::{Letter, LetterSet, letter};
+use super::{Letter, LetterSet, Letters, letter};
 use std::fmt::Write as _;
 
 const COLUMNS: u8 = 13;
@@ -22,7 +23,8 @@ const ORIGIN: (f64, f64) = (12.0, 20.0);
 const HEADER: f64 = 28.0;
 
 /// The contact sheet of `set` as SVG text.
-pub fn render(set: LetterSet) -> String {
+pub fn render(set: impl Into<Letters>) -> String {
+    let set: Letters = set.into();
     let all: Vec<char> = ('a'..='z').chain('A'..='Z').collect();
     let rows = all.len().div_ceil(usize::from(COLUMNS));
     let (width, height) = (
@@ -134,8 +136,9 @@ fn draw(out: &mut String, letter: &Letter) {
 #[test]
 fn letter_sheets_are_current() {
     for (set, name) in [
-        (LetterSet::Traced, "letters.svg"),
-        (LetterSet::Ideal, "letters-ideal.svg"),
+        (Letters::of(LetterSet::Traced), "letters.svg"),
+        (LetterSet::Ideal.into(), "letters-ideal.svg"),
+        (Letters::aligned(LetterSet::Traced), "letters-aligned.svg"),
     ] {
         let file = format!("{}/../docs/{name}", env!("CARGO_MANIFEST_DIR"));
         let fresh = render(set);

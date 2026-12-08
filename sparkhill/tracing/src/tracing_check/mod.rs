@@ -23,7 +23,7 @@ pub use hints::TRY_AGAIN;
 pub use points::Points;
 
 use crate::check_mode::CheckMode;
-use crate::letters::LetterSet;
+use crate::letters::Letters;
 use serde::Deserialize;
 
 /// Where the guide lines are, in the units of the points that go with them.
@@ -162,7 +162,13 @@ pub struct Judgement {
 /// `mode` chooses; the `curves` check judges by the letters of `set`. A
 /// recording that doesn't parse fails every check.
 #[must_use]
-pub fn judge(mode: CheckMode, set: LetterSet, expression: &str, recording_json: &str) -> Judgement {
+pub fn judge(
+    mode: CheckMode,
+    set: impl Into<Letters>,
+    expression: &str,
+    recording_json: &str,
+) -> Judgement {
+    let set: Letters = set.into();
     let verdict = |check: &dyn TracingCheck| match serde_json::from_str::<Path>(recording_json) {
         Ok(recording) => check.verdict(expression, &recording),
         Err(_) => Verdict::failed(Reason::Unreadable),
