@@ -6,7 +6,7 @@ A dev-plane project, whose main piece will be a service (the broker). It owns ho
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
 - The model: every secret has a domain, plane, kind and credential level ([plan section 2](docs/plans/2026-11-secrets-vision.md#2-the-model))
 - Our current stance, in one page: [docs/stance.md](docs/stance.md)
-- Decisions: [0001 A secrets domain](docs/decisions/0001-secrets-domain.md), [0002 Broker hardening](docs/decisions/0002-broker-hardening.md)
+- Decisions: [docs/decisions](docs/decisions) (latest: [0003 Declared secrets, named by kind](docs/decisions/0003-declared-secrets-named-by-kind.md), Proposed)
 - Plans: [long-term vision and the Flux path](docs/plans/2026-11-secrets-vision.md), [Zero-trust dev plane and Claude migration](docs/plans/2026-12-zero-trust-dev-plane.md)
 - Issues: [docs/issues](docs/issues)
 - User docs: [docs/user/README.md](docs/user/README.md)
