@@ -1,6 +1,6 @@
 # Uptime, failure domains and recovery
 
-Jim, 2026-11-29: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc?"
+Jim, 2026-11-29: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc?" <!-- spellchecker:disable-line -->
 
 These are the reliability domain's rules for that (REL-2xx). The vendor rules are in [vendor-redundancy.md](vendor-redundancy.md) (REL-1xx). Jim set the class A and B uptime targets on 2026-11-29 (decision card: "A 99.9%, B 99.5%"); only he changes them, and a change to one is a change to a requirement.
 
@@ -80,7 +80,7 @@ Most outages are our own changes (failure domain 6). Deploy's rules already cove
 | A database | Restore from last night's encrypted export | Promote the follower |
 | A bad deploy | Automatic rollback and a pin | The same, and the other seat never got the change |
 | The Auth0 tenant | Nobody can sign in. Rebuild from `infra`; users sign up again | Sign-in continues on the second issuer |
-| The DNS name | Everything is unreachable under that name | No second seat exists. Locks, auto-renew and recovery codes are the defence |
+| The DNS name | Everything is unreachable under that name | No second seat exists. Locks, auto-renew and recovery codes are the defense |
 | Jim's access to an account | Recovery codes | The same |
 
 ## REL-208 Drills and reviews

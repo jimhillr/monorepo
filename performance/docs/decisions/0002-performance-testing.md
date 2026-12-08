@@ -63,7 +63,7 @@ daily quotas last.
 
 For the load generator (the part that is new):
 
-| | Money | Language of a test | Licence | Fits | Notes |
+| | Money | Language of a test | License | Fits | Notes |
 | --- | --- | --- | --- | --- | --- |
 | **A. oha, driven by TOML in `evals`** | $0 | TOML budgets in `evals.toml`; no script | MIT | Rust CLI, one binary; fixed rate (`-q`), duration (`-z`), connections (`-c`), method, headers and body; JSON summary with latency percentiles, status counts and errors | One endpoint per run, no multi-step flows; our Workers' calls are single requests, so a scenario is a list of endpoints. The `evals` CLI runs it and checks the budgets |
 | B. k6 | $0 (open source; Grafana Cloud k6 not used) | JavaScript | AGPL-3.0 | Best known; scenarios, arrival-rate executors, thresholds that fail the run | Brings JavaScript test code into the repo, against the languages rule; its thresholds would duplicate the eval engine's budgets |

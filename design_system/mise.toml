@@ -23,6 +23,7 @@ run = [
   "cargo build",
   "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
   "cargo run --quiet -p design_system_cli -- check",
+  "cargo run --quiet -p design_system_favicons -- check",
 ]
 
 [tasks.render]
@@ -32,6 +33,10 @@ run = "cargo run --quiet -p design_system_cli -- render"
 [tasks.check]
 description = "Contrast check across every theme, scheme and mode, and generated files up to date"
 run = "cargo run --quiet -p design_system_cli -- check"
+
+[tasks.favicons]
+description = "Render every project's favicon (docs/favicon.svg and its PNG, ICO and SVG outputs) from its docs/favicon.toml"
+run = "cargo run --quiet -p design_system_favicons -- render"
 
 [tasks.fix]
 description = "Format, apply safe clippy fixes and regenerate outputs"

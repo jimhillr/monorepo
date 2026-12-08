@@ -1,0 +1,15 @@
+# homer's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a little house"
+sky = "#bae6fd"
+ink = "#0c4a6e"
+accent = "#dc2626"
+art = '''
+<rect x="20" y="7.5" width="2.6" height="5" fill="{accent}"/>
+<rect x="9" y="13" width="14" height="9.5" fill="#ffffff"/>
+<path d="M6.5 14.5L16 6.5L25.5 14.5" fill="none" stroke="{accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="14.2" y="17" width="3.6" height="5.5" rx="0.8" fill="{ink}"/>
+<rect x="18.9" y="15" width="2.6" height="2.6" fill="{ink}"/>
+<rect x="10.5" y="15" width="2.6" height="2.6" fill="{ink}"/>
+'''

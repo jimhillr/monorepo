@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Genai: a friendly robot</title>
+  <!-- Generated from genai/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#4338ca"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M16 5V8" stroke="#fffaf0" stroke-width="1.6"/>
+    <circle cx="16" cy="4.5" r="1.5" fill="#f472b6"/>
+    <rect x="6" y="11.5" width="2.5" height="4.5" rx="1" fill="#f472b6"/>
+    <rect x="23.5" y="11.5" width="2.5" height="4.5" rx="1" fill="#f472b6"/>
+    <rect x="8" y="7.5" width="16" height="13" rx="3.5" fill="#fffaf0"/>
+    <circle cx="12.5" cy="13" r="1.9" fill="#4338ca"/>
+    <circle cx="19.5" cy="13" r="1.9" fill="#4338ca"/>
+    <path d="M13 16.8Q16 18.8 19 16.8" fill="none" stroke="#4338ca" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+</svg>

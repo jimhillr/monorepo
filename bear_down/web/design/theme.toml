@@ -1,11 +1,11 @@
 # bear_down's custom theme: Chicago Bears navy and orange on top of the
 # stadium theme. Everything not set here (display font, type scale, radii,
-# glass blur, shadows, motion, status colours, the data palette and
+# glass blur, shadows, motion, status colors, the data palette and
 # accessible-mode rules) comes from stadium. Checked for WCAG contrast with
 # the standard themes; results in design_system/docs/contrast.md. Regenerate
 # design/theme.css with `mise run render` in design_system.
 #
-# Colours only: no team marks or logos ship with the design system.
+# Colors only: no team marks or logos ship with the design system.
 
 name = "bears"
 label = "Chicago Bears"
@@ -66,13 +66,13 @@ accent = "#ffa77d"
 accent-hover = "#ffc2a6"
 accent-soft = "#182644"
 
-# Team variants (decision 0012): every other team's colours, switched with
+# Team variants (decision 0012): every other team's colors, switched with
 # data-variant="<team>" on <html> when a fan picks the team. A variant sets
-# only the accent and the hero band; the page, text and status colours stay
+# only the accent and the hero band; the page, text and status colors stay
 # the Bears' theme. The Bears are the theme itself and have no variant.
-# Each team's colours keep its hue and are darkened or lightened until they
+# Each team's colors keep its hue and are darkened or lightened until they
 # pass the same contrast pairs as every theme (AA, and AAA in accessible
-# mode). Colours only: no team marks or logos.
+# mode). Colors only: no team marks or logos.
 
 [variants.ari]
 label = "Arizona Cardinals"

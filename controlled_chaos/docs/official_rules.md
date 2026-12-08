@@ -22,7 +22,7 @@ In the game you play against the CPU.
 
 One shared deck of 14 different cards, with at most two copies of any card
 (`src/card_library.rs`).  Each card has a **value** from 1 to 14 and a
-**category**, which sets its colour on screen.
+**category**, which sets its color on screen.
 
 | Card          | Value | Category    | Copies |
 |---------------|-------|-------------|--------|

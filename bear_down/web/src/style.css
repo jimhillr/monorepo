@@ -1,4 +1,4 @@
-/* bear_down's broadcast layout. Every colour, font, size, space and radius
+/* bear_down's broadcast layout. Every color, font, size, space and radius
  * comes from the design system's --ds- tokens (the "bears" theme in
  * ../../design/theme.toml, extending stadium). */
 * { box-sizing: border-box; }
@@ -157,7 +157,7 @@ main {
   font-size: var(--ds-text-sm);
   margin-top: var(--ds-space-1) !important;
 }
-/* The team's rallying cry on game day, in its colours (gameday.rs). */
+/* The team's rallying cry on game day, in its colors (gameday.rs). */
 .banner-cry {
   font-family: var(--ds-font-display);
   font-size: var(--ds-text-2xl);

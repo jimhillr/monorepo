@@ -170,9 +170,31 @@ fn show_merged(env: &Env) -> bool {
         .is_ok_and(|v| v.to_string().trim() == "1")
 }
 
-/// Every forge's remote, in runner order. GitHub gets a one-hour
-/// contents-write token from the gate App, which main's ruleset lets push;
-/// GitLab the merger's Maintainer token.
+/// The gate App's push token for GitHub: contents and workflows write.
+/// GitHub declines any App push that changes `.github/workflows/` without
+/// the workflows permission (2026-12-08: GH013 "refusing to allow a GitHub
+/// App to create or update workflow ... without `workflows` permission",
+/// #1193). Until Jim grants the App that permission the mint fails, so it
+/// falls back to contents only, as before, and such changes are refused
+/// on GitHub and land nowhere.
+async fn push_token(env: &Env) -> Result<Hub> {
+    match Hub::sign_in_with(
+        env,
+        json!({"contents": "write", "workflows": "write", "metadata": "read"}),
+    )
+    .await
+    {
+        Ok(hub) => Ok(hub),
+        Err(e) => {
+            console_log!("land: no workflows-write token ({e}); pushing with contents only");
+            Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await
+        }
+    }
+}
+
+/// Every forge's remote, in runner order. GitHub gets a one-hour push
+/// token from the gate App ([`push_token`]), which main's ruleset lets
+/// push; GitLab the merger's Maintainer token.
 async fn remotes(env: &Env) -> Result<Vec<Remote>> {
     let var = |k: &str, d: &str| env.var(k).map_or_else(|_| d.into(), |v| v.to_string());
     let mut out = vec![];
@@ -181,8 +203,7 @@ async fn remotes(env: &Env) -> Result<Vec<Remote>> {
             if !crate::github_glue::enabled(env) {
                 continue;
             }
-            let hub =
-                Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await?;
+            let hub = push_token(env).await?;
             Remote {
                 forge: forge.into(),
                 url: format!(
@@ -355,7 +376,17 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
         match out {
             Ok(Outcome::Landed) => landed.push(r.forge.clone()),
             Ok(Outcome::Diverged(why)) => diverged.push(format!("{} ({why})", r.forge)),
-            Ok(Outcome::Missing(why) | Outcome::Failed(why)) => {
+            Ok(Outcome::Refused(why)) if landed.is_empty() && diverged.is_empty() => {
+                // GitHub goes first (RUNNERS): a forge that declines the
+                // commit by its own rules will decline the catch-up too, so
+                // landing it on the others alone would split main.
+                console_log!("land: {} refused main: {why}", r.forge);
+                return Ok(Some(failed(
+                    lease,
+                    format!("{} refused main: {why}", r.forge),
+                )));
+            }
+            Ok(Outcome::Refused(why) | Outcome::Missing(why) | Outcome::Failed(why)) => {
                 console_log!("land: push to {} failed: {why}", r.forge);
             }
             Err(e) => console_log!("land: push to {} failed: {e}", r.forge),
@@ -407,8 +438,9 @@ async fn swap(
             Merged::Done { root, new } => return Ok(Ok((hex(&root), new))),
             Merged::Conflict(path) => {
                 return Ok(Err(format!(
-                    "this branch and main both changed {path} since {} {}: update the branch onto main",
+                    "this branch and main both changed {path} since {}, {} {}: update the branch onto main",
                     &mb[..8],
+                    crate::coord::BASE_NOTE,
                     crate::coord::LINES_NOTE
                 )));
             }
@@ -519,7 +551,7 @@ async fn catch_up(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
             match to.land_one(&u, &objs, None).await {
                 Ok(Outcome::Landed) => landed.push(to.forge.clone()),
                 Ok(Outcome::Diverged(why)) => diverged.push(format!("{} ({why})", to.forge)),
-                Ok(Outcome::Missing(why) | Outcome::Failed(why)) => {
+                Ok(Outcome::Refused(why) | Outcome::Missing(why) | Outcome::Failed(why)) => {
                     console_log!("land: catch-up push to {} failed: {why}", to.forge);
                 }
                 Err(e) => console_log!("land: catch-up push to {} failed: {e}", to.forge),

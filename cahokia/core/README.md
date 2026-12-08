@@ -12,7 +12,7 @@ mobile. It has no dependencies and no UI code.
 - **Ancestry Events**: Track significant life events (Birth, Death, Marriage, Divorce, Adoption, etc.)
 - **Family Tree**: Build and query a graph-based family tree structure
 - **Layout**: Arrange a family tree into generation rows, then into boxes and lines with coordinates for drawing
-- **Pan, zoom and focus**: `Viewport` maps layout coordinates to the screen (pan, zoom around a point, fit, centre on a person), and `FamilyTree::lineage()` gives a focus person's ancestors and descendants and which lines join them, for highlighting
+- **Pan, zoom and focus**: `Viewport` maps layout coordinates to the screen (pan, zoom around a point, fit, center on a person), and `FamilyTree::lineage()` gives a focus person's ancestors and descendants and which lines join them, for highlighting
 - **Sample family**: `sample::sample_family_tree()` returns a made-up three-generation family of ten people, which the apps show until a user enters their own
 
 ## Usage
@@ -121,7 +121,7 @@ link, with its route already worked out. Parent-child lines are routed per
 family: a couple's children hang from the middle of their spouse line, and a
 single parent's from the bottom of their box. Each family gets its own bar in
 the gap above the children, and families whose bars would overlap get
-different bar heights, so neighbouring families never merge into one line:
+different bar heights, so neighboring families never merge into one line:
 
 ```rust
 use core::{EdgeKind, FamilyTree, Person, Point, Sex};

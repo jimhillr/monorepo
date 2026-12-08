@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Cost: a stack of coins</title>
+  <!-- Generated from cost/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#065f46"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <rect x="7" y="18.5" width="13" height="3.4" rx="1.7" fill="#ffd166" stroke="#065f46" stroke-width="0.9"/>
+    <rect x="7" y="15.2" width="13" height="3.4" rx="1.7" fill="#ffd166" stroke="#065f46" stroke-width="0.9"/>
+    <rect x="7" y="11.9" width="13" height="3.4" rx="1.7" fill="#ffd166" stroke="#065f46" stroke-width="0.9"/>
+    <circle cx="21.5" cy="9.5" r="5" fill="#ffd166" stroke="#065f46" stroke-width="0.9"/>
+    <circle cx="21.5" cy="9.5" r="3" fill="none" stroke="#065f46" stroke-width="0.9"/>
+  </g>
+</svg>

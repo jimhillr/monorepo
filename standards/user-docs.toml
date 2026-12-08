@@ -1,6 +1,6 @@
 # User docs baseline: the projects that don't have a passing user guide
 # yet (DOC-005 to DOC-007), each with the issue file that tracks writing it,
-# or "on hold" for a project under "# On Hold Projects" in issues/README.md.
+# or "on hold" for a project with status = "hold" in genai/priorities.toml.
 # Checked by `chores user-docs` in `mise run //:audit` (DOC-008). Rules in
 # "User docs" in standards/docs/documentation.md, decision 0017.
 #

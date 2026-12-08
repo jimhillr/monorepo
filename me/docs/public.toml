@@ -1,6 +1,0 @@
-# How this project appears on the public jimhillr site (jimhillr/www,
-# www.jimhillr.com). Customer words only: no internal names, no links to the
-# repo or any forge. Format: jimhillr/www/README.md.
-
-listed = false
-reason = "Jim's own site, linked from the footer as the maker rather than shown as an app."

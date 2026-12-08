@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Controlled Chaos: two cards and a bolt of chaos</title>
+  <!-- Generated from controlled_chaos/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#14532d"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <rect x="7" y="7" width="10" height="14" rx="1.8" fill="#fffaf0" transform="rotate(-14 12 14)"/>
+    <rect x="14.5" y="6" width="10" height="14" rx="1.8" fill="#fbbf24" transform="rotate(12 19.5 13)"/>
+    <path d="M20.5 8L16.8 13.8H19.4L17.8 18.8L22.8 12.2H20L21.8 8Z" fill="#14532d"/>
+  </g>
+</svg>

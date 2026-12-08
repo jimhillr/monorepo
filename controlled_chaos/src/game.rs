@@ -160,7 +160,7 @@ fn setup(mut commands: Commands, seed: Option<Res<ShuffleSeed>>) {
         action_deck.remaining()
     );
 
-    // Initialise the rules engine with two players.
+    // Initialize the rules engine with two players.
     let mut engine = RulesEngine::new(Player::new("Player 1", 20), Player::new("CPU", 20));
 
     // Deal starting hands to each player.
@@ -547,7 +547,7 @@ fn ai_handle_end_phase(
 /// pixels tall): both players' stats sit side by side, the hand is a row of
 /// buttons, and the touch targets are at least 48 pixels tall.
 ///
-/// Colours come from the gamey theme in the player's chosen scheme and mode
+/// Colors come from the gamey theme in the player's chosen scheme and mode
 /// ([`GameTheme`]): the screen is `surface`, headings and the hand are
 /// `text`, the phase line is `accent` and the reminders are `text-muted`.
 fn spawn_game_ui(mut commands: Commands, theme: Res<GameTheme>) {
@@ -673,7 +673,7 @@ fn spawn_game_ui(mut commands: Commands, theme: Res<GameTheme>) {
 /// Spawns a column with one player's life, civilians and happiness.
 ///
 /// Life is in `text` and the others in `text-muted`. The players are told
-/// apart by name and position, not colour.
+/// apart by name and position, not color.
 fn spawn_player_stats(parent: &mut ChildBuilder, theme: &GameTheme, player: usize, name: &str) {
     let tokens = theme.tokens();
     let (text, muted) = (theme::color(tokens.text), theme::color(tokens.text_muted));
@@ -788,7 +788,7 @@ fn shown_hand(engine: &RulesEngine, ai_present: bool) -> Option<&[Card]> {
     (!(ai_present && idx == 1)).then(|| engine.players[idx].hand.as_slice())
 }
 
-/// Shows, labels and colours the on-screen [`ActionButton`]s for the
+/// Shows, labels and colors the on-screen [`ActionButton`]s for the
 /// current state: one button per card in the shown hand (live in the Play
 /// and Battle phases), and the Draw card / End turn button.
 fn update_action_buttons(
@@ -969,7 +969,7 @@ fn battle_text(engine: &RulesEngine, battle: &BattleReport) -> String {
     let defender = &engine.players[1 - battle.attacker].name;
     let card = |c: &Card| format!("{} ({})", c.name, c.value);
     let attack = card(&battle.attacker_card);
-    let defence = if battle.defender_card.name == EMPTY_HAND_CARD {
+    let defense = if battle.defender_card.name == EMPTY_HAND_CARD {
         format!("{defender} had no cards to defend against {attack}")
     } else {
         format!(
@@ -988,7 +988,7 @@ fn battle_text(engine: &RulesEngine, battle: &BattleReport) -> String {
         BattleOutcome::DefenderWins => won(defender, attacker),
         BattleOutcome::Draw => "a tie, nobody loses Life".to_string(),
     };
-    format!("{defence}: {result}.")
+    format!("{defense}: {result}.")
 }
 
 /// Returns what to do next: "CPU is taking its turn..." while the AI acts,

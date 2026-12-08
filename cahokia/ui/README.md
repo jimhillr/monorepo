@@ -42,7 +42,7 @@ fitted in view. The user moves around it like a map:
 
 The focus person's ancestors and descendants and the lines between them are
 outlined in gold and everyone else is dimmed; a line under the drawing says
-how many of each there are. Choosing someone from the list also centres the
+how many of each there are. Choosing someone from the list also centers the
 view on them. The zoom stays between 20% and 400%. All of the maths
 (`core::Viewport` for pan and zoom, `FamilyTree::lineage()` and
 `core::Lineage` for highlighting) lives in `core`, so every platform behaves

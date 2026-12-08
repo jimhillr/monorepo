@@ -141,7 +141,7 @@ The book (epic "Book").
    approved vendors first.
 
 Reader features the review listed but that wait until the content is real:
-search and tags, favourites (without accounts, kept in the browser), tick
+search and tags, favorites (without accounts, kept in the browser), tick
 boxes and a printable view for the shopping list.
 
 ### Brand: the earthy theme

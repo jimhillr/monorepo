@@ -31,7 +31,7 @@ product does what *Jim* wants, in production, for real users. Before this
 process, "what Jim wants" lived in READMEs, plans and review decks, and
 nothing checked it after a deploy. The eval process makes that intent
 explicit and checkable, and gives every project the same simple light:
-green (met), amber (at risk), red (not met) or grey (unknown).
+green (met), amber (at risk), red (not met) or gray (unknown).
 
 The design is in the
 [eval engine plan](../../../evals/docs/plans/2026-11-eval-engine.md) and
@@ -92,7 +92,7 @@ All 20 remaining eval engine issues are in the backlog, none in priority.
 
 ### By project
 
-| Project | Requirements (musts) | Evals | Green | Amber | Grey |
+| Project | Requirements (musts) | Evals | Green | Amber | Gray |
 | --- | --- | --- | --- | --- | --- |
 | bear_down | 9 (6) | 17 | 6 | 0 | 3 |
 | cahokia | 7 (2) | 25 | 1 | 1 | 5 |
@@ -101,12 +101,12 @@ All 20 remaining eval engine issues are in the backlog, none in priority.
 | **Total** | **35 (13)** | **88** | **12** | **1** | **22** |
 
 - Every must requirement has at least one production check on paper, but
-  cookbook's COOK-005 (accessibility) is still grey: its production check is
+  cookbook's COOK-005 (accessibility) is still gray: its production check is
   a Playwright test, and no project runs Playwright against production yet.
 - Cahokia's CAHO-003 (sign-in) is amber only because its Auth0 setting has
   never been checked by hand. The first weekly digest that asks will clear
   it.
-- Most should and could requirements are grey because they have only CI
+- Most should and could requirements are gray because they have only CI
   evals, and the rules deliberately refuse green without a production
   result.
 - No requirements yet for Blue Eel (`sparkhill/blue_eel`, the top priority),
@@ -124,7 +124,7 @@ catches anything.
 ## What is working
 
 - **One simple question, one light per promise.** The verdict rules are
-  strict in the right direction: no production evidence means grey, never
+  strict in the right direction: no production evidence means gray, never
   green, and a setting nobody checked is amber, never fine.
 - **It reuses what exists.** Evals read the test reports CI already writes,
   so nothing runs twice and most evals are existing tests with an ID.

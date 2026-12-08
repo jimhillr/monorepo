@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Deploy: a rocket lifting off</title>
+  <!-- Generated from deploy/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#1e3a8a"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M14 17.5Q16 24 18 17.5Z" fill="#f97316"/>
+    <path d="M12.6 13.5L9.5 17.5V19.5L12.9 17.6ZM19.4 13.5L22.5 17.5V19.5L19.1 17.6Z" fill="#f97316"/>
+    <path d="M16 4C20 7 20.5 12 19.5 17.6H12.5C11.5 12 12 7 16 4Z" fill="#fffaf0"/>
+    <circle cx="16" cy="10.5" r="1.9" fill="#1e3a8a"/>
+  </g>
+</svg>

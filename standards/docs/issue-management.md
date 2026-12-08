@@ -77,8 +77,9 @@ Prose that isn't one issue, such as an epic's goal, its plan link or what a
 phase needs first, goes in the folder's `README.md` under a heading named
 after the epic. `README.md` is never an issue.
 
-The root [`issues/README.md`](../../issues/README.md) also holds the
-`# Priority Projects` and `# On Hold Projects` lists.
+Which projects come first is not in any README: Jim sets it in
+[`genai/priorities.toml`](../../genai/priorities.toml)
+([format](../../genai/docs/priorities.md), genai decision 0002).
 
 ## TODO Comment Conventions
 
@@ -115,14 +116,14 @@ behind TODO markers.
 
 When looking for work to do, check these in priority order:
 
-1. **Root `issues/`** with `priority: priority`, then the priority projects
-   listed in `issues/README.md`.
-2. **Priority projects' `issues/`** with `priority: priority`.
+1. **Root `issues/`** with `priority: priority`.
+2. **Focus projects' `issues/`** with `priority: priority`: the projects
+   with a `usage` percentage in `genai/priorities.toml`, highest first.
 3. **Other `issues/` folders**, then backlog issues.
 4. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
 
-`mise run //:issues` lists them in that order apart from the priority
-projects, which you pick out by path. Within an epic, work the phases and
+`chores next-task` picks in that order; `mise run //:issues` lists them in
+it apart from the focus projects, which you pick out by path. Within an epic, work the phases and
 `order` in order.
 
 ## Searching for References
@@ -169,7 +170,7 @@ When creating issues that are too complex to tackle immediately:
 
 When working on an issue:
 
-1. **Check On Hold status** - Do not work on issues in projects listed under `# On Hold Projects`
+1. **Check the project's status** - Do not work on issues in a project with `status = "hold"` in `genai/priorities.toml`, and in a `status = "low"` one only on priority fixes
 2. **Start with tests** - Use Test-Driven Development when possible
 3. **Make minimal changes** - Only change what's necessary to fix the issue
 4. **Update documentation** - Update relevant docs for your changes
