@@ -1,0 +1,9 @@
+# Project metadata (decision 0022). Field names copied from forge/docs/project.toml.
+name = "pay"
+tier = "technical-platform"
+# Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
+plane = "shared"
+kind = "library"
+mission = "Every app can take a sponsorship that says which app and which link it came from, through any of our payment vendors, without card data or a money-moving key ever touching our code."
+owner = "jimhillr"
+status = "phase-1"

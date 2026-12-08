@@ -54,6 +54,7 @@ config_roots = [
   "pane/model",
   "pane/snapshot",
   "pane/web",
+  "pay",
   "performance",
   "profiles",
   "profiles/content_provider",

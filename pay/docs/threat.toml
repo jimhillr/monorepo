@@ -1,0 +1,28 @@
+# pay: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-07"
+summary = "Rust libraries that build Stripe Checkout Session requests and read settled balance transactions, for the sponsorship portal (cost decision 0001). No I/O of their own; the caller sends each request. They hold a restricted key only in memory, and see no card data (hosted checkout) and no personal data."
+
+[[surface]]
+name = "library"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Not published. The portal Worker's surfaces, its key handling and the vendor TLS hops live in its own threat model and the cryptography inventory."
+
+[[threat]]
+id = "PAY-T1"
+stride = "information-disclosure"
+what = "A Stripe key leaks through a log line, an error message or a debug print."
+mitigation = "SecretKey has no Display and a redacted Debug; HttpRequest's Debug hides the Authorization header; vendor errors carry only Stripe's message. Tested in core/src/transport.rs and stripe/tests/stripe_seat.rs. The keys themselves are restricted (Checkout Sessions write, or read only), so even a leaked key can't refund or pay out."
+
+[[threat]]
+id = "PAY-T2"
+stride = "tampering"
+what = "A crafted amount, app or placement makes a checkout for the wrong amount or books money to the wrong app."
+mitigation = "CheckoutRequest::new refuses amounts outside the limits (minimum $5, maximum $1,000) and non-https return URLs; AppId accepts only lower-case slugs; Placement is a closed enum and an unknown tag becomes `other`. The portal also checks the app against its apps.toml. A forged placement only skews reports."
+
+[[threat]]
+id = "PAY-T3"
+stride = "repudiation"
+what = "A refund or dispute can't be tied back to the payment and app it reverses, so the books don't balance per project."
+mitigation = "Every Receipt carries the vendor's id and the payment it belongs to (payment_id), so the money run carries the original payment's attribution to the refund or dispute; balance transactions give gross, fee and net in integer cents."

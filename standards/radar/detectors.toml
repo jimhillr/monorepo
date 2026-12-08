@@ -109,6 +109,12 @@ files = ["package.json", "Cargo.toml"]
 patterns = ['"posthog-(js|node)"\s*:', '^\s*posthog(-rs)?\s*=']
 
 [[detector]]
+id = "stripe-host"
+blip = "Stripe"
+why = "calls Stripe (fees only out of payments received, cost decision 0001)"
+hosts = ["stripe.com"]
+
+[[detector]]
 id = "auth0"
 blip = "Auth0"
 why = "signs in with Auth0"

@@ -17,7 +17,7 @@ and, two minutes later:
 > In general I'd like to reduce our dependence on GitHub as much as
 > possible and only use it as a forge.
 
-Status: **proposed**, waiting on Jim. The choices are in
+Status: **accepted** (Jim approved PR 1245 on 2026-12-06); phase 0 done, phase 1 in progress. The choices are in
 [cost decision 0001](../decisions/0001-sponsorship-portal-and-payments.md);
 the work is issue files with `epic: Sponsorship portal / ...` in
 [cost/issues/](../../issues/) and, for Bogan's cart,
@@ -209,13 +209,73 @@ over, so it is written once and reviewed once:
   `source = "sponsor:stripe:<payment id>"` and `received_by = "jim"`
   (until the project account in decision 0016 exists); the processor fee as
   an expense of the same project; a refund or dispute as negative revenue
-  plus its fee. Every entry's postings sum to zero (GAAP books).
+  plus its fee. Every entry's postings sum to zero (GAAP books); the
+  postings and the reconciliation are in
+  ["One path in"](#one-path-in-and-how-it-reconciles).
 - **Unattributed money** (someone picks "all apps" on `/`): split equally
   across the apps listed that month, in whole cents, the remainder cents
   going one each to the apps in name order. A stated rule, so the projects
   still sum to the total.
 - **Sponsor names stay private.** We never copy names or emails into the
   ledger or the portal; the processor keeps them for receipts.
+
+### One path in, and how it reconciles
+
+Jim, 2026-12-07: "I want as few paths as possible. If stripe goes
+directly to our bank account, how does that get reconciled in our ledger.
+A big reason for doing our own portal was to ensure traffic goes through
+our systems making keeping our ledger much easier."
+
+**One path.** Sponsor money has exactly one way in:
+
+```mermaid
+flowchart LR
+  A[App link ?from=] --> P[Portal /go]
+  P --> C[Stripe Checkout]
+  C --> B[(Stripe balance)]
+  B -->|automatic payout| K[(Bank: Jim's, then the project's)]
+  B -. daily read-only read .-> M[Money run]
+  M -->|PR| L[(Ledger files)]
+  K -. monthly statement line .-> L
+```
+
+- The Stripe account is used **only** by the portal: no Payment Links,
+  invoices, manual charges or dashboard sales (the `stripe-account-settings`
+  check says so). Every payment therefore starts at `/go` and carries its
+  attribution.
+- The ledger never books from the bank. It books from Stripe's **balance
+  transactions**, which list every movement (payment, fee, refund,
+  dispute, payout) with gross, fee and net in cents. The bank only ever
+  sees Stripe's payouts, one deposit per payout, never single sponsorships.
+- A balance transaction without the portal's attribution is not booked
+  silently: the money run lists it in its PR for Jim to name (it should
+  never happen; if it does, something outside the one path took money).
+
+**Booking** (double entry, every entry sums to zero; `asset:stripe` is
+money Stripe holds for us before it pays out):
+
+| Movement | From | To | Project |
+| --- | --- | --- | --- |
+| Payment of $10.00, fee $0.59 | `income:sponsorship` $10.00 | `asset:stripe` $9.41, `expense:stripe-fees` $0.59 | The app on the payment |
+| Refund or lost dispute | `asset:stripe` | `income:sponsorship` (negative), `expense:stripe-fees` for a dispute fee | The original payment's app (`payment_id`) |
+| Payout to the bank | `asset:stripe` | `asset:held-by-jim` (now) or `asset:bank` (once decision 0016's account exists) | `standards`: a transfer, neither income nor expense |
+
+**Reconciliation**, both automatic in the money run:
+
+1. **Stripe side, daily.** The ledger's `asset:stripe` balance must equal
+   Stripe's own balance (available plus pending), read with the read-only
+   key. A difference fails the run and names the movements since the last
+   match.
+2. **Bank side, monthly.** Each Stripe deposit on the bank statement must
+   equal one payout in the ledger, same amount, within a few days. Jim's
+   monthly statement entry already records the closing bank balance
+   ([money.md](../money.md)); a Stripe deposit with no matching payout, or
+   a payout with no deposit, is flagged. Because every deposit is a whole
+   payout, this is one line per payout, not one per sponsor.
+
+So the books follow the money through our systems: portal, then Stripe's
+balance, then one transfer to the bank. The bank statement is only a
+check, never a source.
 
 ### Seats, toggles and hard caps
 
@@ -294,6 +354,28 @@ before anything is built).
 | Hyperswitch (self-hosted) | 0% plus each processor's fee | Postgres, Redis and a server | No | Via processors | Via processors | Yes (Apache-2.0, Rust) | Not now: an orchestrator that still needs a processor, and puts card data routing in our PCI scope |
 | Coinbase CDP x402 facilitator | First 1,000 settlements a month free, then $0.001 each; verify free | $0 | No | n/a | No | No | **402 facilitator seat A** (from the revenue plan, unchanged) |
 | Cloudflare Monetization Gateway | Unpublished; waitlist since 2026-07 | n/a | No | n/a | No | No | Not yet (revenue plan: card on file and a zone needed) |
+
+**Re-checked 2026-12-07 (phase 1).** The sandbox still can't open
+stripe.com or polar.sh, so this is from search results quoting them, and
+the account opening is the real check. Stripe: 2.9% + 30¢ a US card, 1.5%
+more for a non-US card, 1% more for currency conversion, $15 a dispute
+(refunded if won), no monthly fee; unchanged. **Stripe's terms**: its help
+page "Requirements for accepting tips or donations" allows a *tip* for a
+good or service provided and a *donation* only for a specific charitable
+purpose, and forbids person-to-person transfers. A sole proprietor's free
+app is a service provided, so the portal, the receipts and the account's
+business description say **sponsor** (Jim, 2026-12-07: "Can we use
+language like sponsor rather than tip?"), described to Stripe as support
+for a free app the person uses, and never "donation" or charity. That is wording, not a blocker, so Stripe stays the first
+seat; if Stripe refuses the account anyway, Polar (which takes donations)
+becomes the first seat ([open-stripe-account.md](../../../standards/docs/runbooks/open-stripe-account.md)).
+**IaC**: Stripe publishes an official provider,
+[stripe/stripe](https://github.com/stripe/terraform-provider-stripe)
+(0.x, generated from its API). Products and prices go in an `infra`
+`stripe` stack ([issue](../../../infra/issues/stripe-stack.md)); webhook
+endpoints never do, because their signing secret would sit in state
+(IAC-002). The account, bank details and API keys stay by hand: no API
+makes them.
 
 **Recommendation: Stripe as the first seat.** It is the cheapest card
 processor for every amount we expect, has no monthly fee or card on file,
