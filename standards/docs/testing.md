@@ -127,6 +127,7 @@ workspace.
 | Rule | What it checks | Where | Status |
 | --- | --- | --- | --- |
 | COV-001 | A Rust project's line coverage is at least 80%. | `nightly-coverage.yml` | Warning (`::warning::` on the run) until Jim makes it an error |
+| COV-002 | A project's line coverage doesn't fall more than 0.5 points below its recorded best (a ratchet, [ci.md](ci.md#coverage-cov-002)). | Nightly coverage ratchet (issue) | Not yet |
 
 Results go to the `coverage-results` data branch (never merged into
 `main`): `projects/<project>.json` holds each project's latest number,
@@ -195,6 +196,10 @@ the others are for review. Aim for:
 - All edge cases and error conditions should be tested
 
 ## Continuous Integration
+
+How fast CI must be (under 10 minutes, never over 30), which tests may be
+picked instead of all run, and the full suite that passes before every
+deploy are the CI rules in [ci.md](ci.md) ([decision 0040](decisions/0040-ci-speed-and-full-suite.md)).
 
 All tests are automatically run in CI/CD pipelines:
 - Tests must pass before a PR can be merged

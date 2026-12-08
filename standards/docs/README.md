@@ -32,6 +32,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Resources](./resources.md) - Every live resource is claimed, and a renamed or removed one is retired and deleted safely
 - [Rust](./rust.md) - Rust coding standards
 - [Security](./security.md) - Security rules and the checks that enforce them (secret scanning, ignored secret files, Dependabot coverage)
+- [CI speed](./ci.md) - CI under 10 minutes and never over 30 (CI-1xx), which tests run where (CI-2xx), the full suite before every deploy (CI-3xx) and the coverage ratchet (COV-002)
 - [Testing](./testing.md) - Testing standards and requirements
 - [Toolchain](./toolchain.md) - Toolchain management and requirements
 - [Tech radar](./tech-radar.md) - Every approved, evaluated and held technology and vendor, with exemplar projects
