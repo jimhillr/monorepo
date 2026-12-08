@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T20:02:11.161403832Z",
+  "generated_at": "2026-12-08T20:07:24.349777382Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
@@ -1536,6 +1536,8 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
+            "canvas-keeps-its-size has no ci results yet",
+            "compare-shows-both-checks has no ci results yet",
             "tracing-judged has no judge results yet"
           ]
         },
@@ -1611,9 +1613,11 @@
           "requirement": "SPRK-014",
           "title": "A wrong address and the version are shown as on the live app",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "menu-shows-the-version has no ci results yet",
+            "unknown-address-routes-to-the-wrong-page has no ci results yet",
+            "wrong-page-screen has no ci results yet"
           ]
         }
       ]
