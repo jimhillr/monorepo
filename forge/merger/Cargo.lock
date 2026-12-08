@@ -141,6 +141,7 @@ dependencies = [
  "ci_gate",
  "forge_commit",
  "hmac",
+ "js-sys",
  "miniz_oxide",
  "serde",
  "serde_json",
@@ -148,6 +149,7 @@ dependencies = [
  "sha2",
  "similar",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "worker",
 ]
 

@@ -1,7 +1,8 @@
 # forge reviewer (README.md): GitHub App 3 (jimhillr-reviewer-app, App ID 6036432).
 # Free plan only: no usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
-# Zero Cron Triggers (forge decision 0008 Option A): webhook-driven, with fallback sweeps
-# triggered via POST /v1/sweep.
+# Zero Cron Triggers (forge decision 0008 Option A): webhook-driven, with a fallback sweep
+# that forge/merger calls every 10 minutes as the `sweep` RPC method over its service
+# binding (src/rpc.rs); it is not a route, so it needs no secret.
 
 name = "jimhillr-forge-reviewer"
 main = "build/worker/shim.mjs"
@@ -27,7 +28,4 @@ DRY_RUN = "0"
 # type Secret), never in git, state, or a chat:
 # - GITHUB_APP_KEY: private key (.pem text) for GitHub App 3 (jimhillr-reviewer-app, ID 6036432).
 # - GITHUB_WEBHOOK_SECRET: webhook secret configured on jimhillr-reviewer-app.
-# - SWEEP_SECRET (optional): bearer token for POST /v1/sweep fallback sweeps; when unset,
-#   POST /v1/sweep accepts GITHUB_WEBHOOK_SECRET as its bearer token (and fails closed 503 if
-#   neither secret is set).
 # Runbook: forge/docs/runbooks/github-apps.md#app-3-jimhillr-reviewer.

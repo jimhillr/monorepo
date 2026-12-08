@@ -30,6 +30,10 @@ sha2 = { version = "0.11.3", default-features = false }
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = "0.9.0"
+# The `sweep` RPC method (src/rpc.rs): an exported async function that
+# reads `env` from `cloudflare:workers`.
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
 
 [profile.release]
 opt-level = "s"
