@@ -43,6 +43,7 @@ config_roots = [
   "forge/merger",
   "forge/reviewer",
   "genai",
+  "gumby",
   "homer",
   "infra",
   "jimhillr",
