@@ -27,6 +27,7 @@ pub mod hub;
 pub mod land;
 pub mod lines;
 pub mod oidc;
+pub mod stack;
 pub mod trees;
 pub mod wire;
 

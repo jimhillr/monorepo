@@ -104,6 +104,16 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
   the change is told so in one comment. It never skips approval, checks
   or the gate's rules and never interrupts a lease that is out. The
   landing commit records it as `Gate-priority: front, <login>, <when>`.
+- **Stacks** ([`src/stack.rs`](src/stack.rs),
+  [decision 0011](../docs/decisions/0011-stacked-pull-requests.md)): every
+  forge read records each open change's head and reference. A change whose
+  history (fetched to land it anyway) holds another open change's head
+  waits for it (`waits_for` in the state), keeps its place, is told once in
+  a comment and is never paged as stuck. Once the lower change lands, the
+  upper one merges with the lower change's head as its merge base (the
+  lease carries the newest 50 landings), so it needs no update, CI run or
+  new approval. Jim's `merge-next` label on an upper change lands it with
+  the open changes below it inside, and closes those as landed.
 - **Forge health:** down after 3 failed reads in 5 minutes, up after one
   success. Gate jobs go to GitHub Actions first, then GitLab CI.
 

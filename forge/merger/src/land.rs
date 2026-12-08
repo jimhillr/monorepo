@@ -393,6 +393,7 @@ pub fn summary(
             new_sha: (!landed.is_empty()).then_some(new),
             forges: landed,
             error: Some(format!("diverged: {}", diverged.join(", "))),
+            ..Default::default()
         });
     }
     if landed.is_empty() {
@@ -404,6 +405,7 @@ pub fn summary(
         new_sha: Some(new),
         forges: landed,
         error: None,
+        ..Default::default()
     })
 }
 
@@ -441,6 +443,9 @@ mod tests {
             forges: vec!["github".into(), "gitlab".into()],
             forge_main: std::collections::BTreeMap::new(),
             branches: std::collections::BTreeMap::new(),
+            open_heads: vec![],
+            landed: vec![],
+            fold: false,
             taken_at: 0,
             expires_at: 0,
         }
