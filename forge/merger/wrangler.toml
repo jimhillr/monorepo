@@ -71,3 +71,13 @@ class_name = "Coordinator"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Coordinator"]
+
+# The reviewer bot (forge/reviewer), called every 10 minutes for its
+# fallback sweep (src/sweep.rs) so a missed GitHub webhook can't leave a PR
+# unreviewed. A service binding: free, and the call never leaves Cloudflare.
+# Secret SWEEP_SECRET, set by Jim only in the dashboard on BOTH this Worker
+# and jimhillr-forge-reviewer (the same random value); without it the sweep
+# is off. Runbook: standards/docs/runbooks/gate-webhook.md.
+[[services]]
+binding = "REVIEWER"
+service = "jimhillr-forge-reviewer"

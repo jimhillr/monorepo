@@ -5,7 +5,7 @@
 
 use ci_gate::policy::Policy;
 use forge_reviewer::rules::{
-    Decision, PullRequestInput, ReviewContext, already_approved, evaluate,
+    Decision, PullRequestInput, ReviewContext, already_approved, evaluate, worth_a_sweep,
 };
 use serde_json::{Value, json};
 
@@ -635,4 +635,31 @@ fn generated_changes_outside_their_paths_or_with_other_commits_wait() {
     unflagged.body = "Claim cookbook.".into();
     let d = eval_generated(&p, &unflagged, &ok, &[pane_commit()]);
     assert!(matches!(d, Decision::Skip(_)), "{d:?}");
+}
+
+#[test]
+fn a_sweep_reads_only_pull_requests_auto_review_could_approve() {
+    let policy = real_policy();
+    let listed = |login: &str, draft: bool, label: &str| json!({"draft": draft, "user": {"login": login}, "labels": [{"name": label}]});
+    assert!(worth_a_sweep(
+        &policy,
+        &listed("jimhillr-agt-app[bot]", false, "bear_down")
+    ));
+    assert!(worth_a_sweep(
+        &policy,
+        &listed("dependabot[bot]", false, "dependencies")
+    ));
+    assert!(!worth_a_sweep(
+        &policy,
+        &listed("jimhillr-agt-app[bot]", true, "bear_down")
+    ));
+    assert!(!worth_a_sweep(
+        &policy,
+        &listed("jimhillr", false, "bear_down")
+    ));
+    assert!(!worth_a_sweep(
+        &policy,
+        &listed("jimhillr-agt-app[bot]", false, "Human-Review")
+    ));
+    assert!(!worth_a_sweep(&policy, &json!({"draft": false})));
 }

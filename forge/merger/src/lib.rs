@@ -28,6 +28,7 @@ pub mod land;
 pub mod lines;
 pub mod oidc;
 pub mod stack;
+pub mod sweep;
 pub mod trees;
 pub mod wire;
 
@@ -41,6 +42,8 @@ mod github_glue;
 mod land_glue;
 #[cfg(target_arch = "wasm32")]
 mod oidc_glue;
+#[cfg(target_arch = "wasm32")]
+mod sweep_glue;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).
 /// `var` reads the `DEPLOY_*` vars that `mise run deploy` passes to
@@ -772,6 +775,9 @@ mod glue {
                 && let Err(e) = crate::land_glue::run(&crate::land_glue::Coord::Stub(&env)).await
             {
                 console_log!("landing run failed: {e}");
+            }
+            if crate::sweep::due(crate::sweep::minute_of(e.schedule())) {
+                crate::sweep_glue::run(&env).await;
             }
             return;
         }
