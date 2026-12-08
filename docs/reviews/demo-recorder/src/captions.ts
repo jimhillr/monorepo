@@ -67,7 +67,7 @@ function splitWords(text: string, max: number): string[] {
   return out;
 }
 
-// Joins neighbouring chunks that fit together, so a split at every comma
+// Joins neighboring chunks that fit together, so a split at every comma
 // doesn't leave captions of two words.
 function mergeShort(chunks: string[], max: number): string[] {
   const out: string[] = [];

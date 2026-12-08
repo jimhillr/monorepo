@@ -28,6 +28,7 @@ mod retire;
 mod retire_approved;
 mod schedules;
 mod shell_scripts;
+mod spelling;
 mod sweep;
 mod tiers;
 mod user_docs;
@@ -377,6 +378,10 @@ enum Command {
     /// native-tls) over every tracked Cargo.lock. Warnings only; see
     /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
     PqcDeps(pqc_deps::Args),
+    /// SPL-001 to SPL-004: spell check the repo in American English with
+    /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
+    /// Run by `mise run //:audit`.
+    Spelling(spelling::Args),
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -1000,6 +1005,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Spelling(args) => {
+            if !spelling::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

@@ -28,7 +28,7 @@ at `be6078a` and the `evals-results` branch as of 2026-11-28 11:23 UTC.
 
 **What it is:** a marketplace for small makers where every listing shows who
 made the item, each hop it took to the buyer, and how well each claim is
-backed. No white-labelled or copy-cat goods.
+backed. No white-labeled or copy-cat goods.
 
 **Where it stands:** designed, not built. The product brief was approved
 today (PR #968); there is no code, no site and no requirements yet.

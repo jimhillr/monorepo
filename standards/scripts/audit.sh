@@ -27,6 +27,8 @@
 #            standards/shell-scripts.toml (`chores shell-scripts`).
 #   QUAL-408 No new tracked .py files: the ones left to port are listed in
 #            standards/python-files.toml (`chores python-files`).
+#   SPL-*    Spelling in American English, with typos and each project's
+#            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
 #   SCH-001  Agent scheduled task docs have valid front matter
 #            (`chores schedules --check`, standards/docs/scheduled-tasks/).
 #   RES-*    Resources (resources.sh check, standards/docs/resources.md):
@@ -101,6 +103,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
   # QUAL-408: no new Python (standards/python-files.toml).
   "${chores[@]}" python-files || errors=$((errors + 1))
+  # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
+  "${chores[@]}" spelling || errors=$((errors + 1))
   # SCH-001: every agent scheduled task doc has valid front matter.
   "${chores[@]}" schedules --check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
@@ -109,7 +113,7 @@ if command -v cargo >/dev/null 2>&1; then
   # Warnings only until the "Project isolation" epic is done, then --strict.
   "${chores[@]}" isolation || true
 else
-  echo "warning: user docs, conflict marker, shell script, evals and threat checks skipped: cargo is not installed"
+  echo "warning: user docs, conflict marker, shell script, spelling, evals and threat checks skipped: cargo is not installed"
 fi
 
 # COST-*: per-project cost analyses against the budgets. Warnings only.

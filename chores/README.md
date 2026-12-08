@@ -141,6 +141,13 @@ c pqc-deps --strict cookbook/Cargo.lock
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
 
+# SPL-001 to SPL-004: spell check the repo in American English with typos
+# (pinned) and each project's docs/spelling.toml. Projects marked `pending`
+# only warn; --all <project> lists their findings, --json.
+# Rules: standards/docs/spelling.md.
+c spelling
+c spelling --all sparkhill
+
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
 # hidden crons. --check (run by the audit) fails a task doc without valid

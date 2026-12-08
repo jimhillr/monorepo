@@ -133,6 +133,7 @@ jobs:
         env:
           AFFECTED_BASE: ${{ inputs.base }}
           PROJECTS: ${{ steps.affected.outputs.projects }}
+          GITHUB_TOKEN: ${{ github.token }}  # mise's typos download (`chores spelling`)
         run: |
           if [ -n "$AFFECTED_BASE" ]; then
             COST_PROJECTS=$(jq -r 'join(",")' <<<"$PROJECTS")
