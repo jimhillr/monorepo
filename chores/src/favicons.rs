@@ -101,7 +101,7 @@ pub fn check(root: &Path) -> Result<Report> {
 pub fn render(report: &Report) -> String {
     let mut out = String::new();
     for f in &report.findings {
-        let _ = writeln!(out, "{} {}: {}", f.rule, f.project, f.message);
+        let _ = writeln!(out, "{} {}", f.rule, f.message);
     }
     let _ = writeln!(
         out,
@@ -147,7 +147,7 @@ path = "web/favicon.ico"
         project(dir.path(), "a", None);
         let r = check(dir.path()).unwrap();
         assert_eq!(rules(&r), ["FAV-001"]);
-        assert!(render(&r).contains("a: a: no docs/favicon.toml"));
+        assert!(render(&r).contains("FAV-001 a: no docs/favicon.toml"));
     }
 
     #[test]

@@ -1,0 +1,13 @@
+# pay's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a wallet"
+sky = "#ffedd5"
+ink = "#7c2d12"
+accent = "#f59e0b"
+art = '''
+<path d="M8.5 9.5L20 6L21.2 9.5" fill="none" stroke="{ink}" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="6" y="9.5" width="20" height="12.5" rx="2.5" fill="{ink}"/>
+<rect x="18" y="13.3" width="8" height="5" rx="1.5" fill="{accent}"/>
+<circle cx="21" cy="15.8" r="1.1" fill="{ink}"/>
+'''
