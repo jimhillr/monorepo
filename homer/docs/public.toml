@@ -1,0 +1,10 @@
+# How this project appears on the public jimhillr site (jimhillr/www,
+# www.jimhillr.com). Customer words only: no internal names, no links to the
+# repo or any forge. Format: jimhillr/www/README.md.
+
+[[listing]]
+name = "Homer"
+tagline = "Score a house against your must-haves before you fall for it."
+stage = "building"
+next = "A web page where you set your must-haves once and score any house."
+rank = 6

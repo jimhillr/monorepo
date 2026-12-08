@@ -77,8 +77,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; }
 .section-head { max-width: 72rem; margin: 0 auto 2rem; }
 .section-head h2 { margin: 0 0 0.4rem; font-size: clamp(1.8rem, 4vw, 2.4rem); }
 .section-head p { margin: 0; color: var(--muted); font-size: 1.1rem; }
-.grid { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
-.grid li { display: flex; }
+/* Flex, not grid, so a short last row sits centered. */
+.grid { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; }
+.grid li { display: flex; flex: 0 1 calc((100% - 2.5rem) / 3); min-width: 19rem; }
 .card { flex: 1; display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .thumb { flex: none; width: 72px; height: 72px; border-radius: 14px; object-fit: cover; box-shadow: 0 4px 10px rgba(24, 33, 47, 0.15); }
 .card h3 { margin: 0.1rem 0 0.35rem; font-size: 1.2rem; }
@@ -129,7 +130,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; }
   .nav-links a:not(.btn) { display: none; }
   .hero { padding: 5.5rem 1.25rem 7rem; }
   .hero::after { left: -70%; right: -70%; bottom: -16rem; }
-  .grid { grid-template-columns: 1fr; }
+  .grid li { flex-basis: 100%; min-width: 0; }
   .resume-section { padding: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {

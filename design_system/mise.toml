@@ -5,6 +5,8 @@
 # App theme folders (*/design) are listed below too, so check reruns when one changes.
 # affected-by: ../standards/docs/reset.css
 # affected-by: ../bear_down/web/design
+# ci checks the generated docs/contrast.md is current.
+# affected-by: docs/contrast.md
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

@@ -1,0 +1,3 @@
+[project]
+name = "gumby"
+description = "A climbing app for people learning to climb: log every session and watch yourself get better, like Strava for climbers."
