@@ -42,7 +42,13 @@ skip() {
 }
 npm ci || skip "couldn't install the npm packages"
 command -v dx >/dev/null 2>&1 || skip "dx (dioxus-cli) is not installed"
-if ! npx playwright install --with-deps; then
+# PLAYWRIGHT_BROWSERS (a project's [env], such as "chromium") installs only the
+# browsers its playwright.config.ts uses: every browser pulls in about 180
+# system packages (webkit and firefox media libraries), and on a slow Ubuntu
+# mirror that took over 45 minutes (Blue Eel PR 1301, 2026-12-08). Unset
+# installs them all.
+# shellcheck disable=SC2086 # a space-separated list of browsers
+if ! npx playwright install --with-deps ${PLAYWRIGHT_BROWSERS:-}; then
   # Outside CI, fall back to a Chromium the machine already has: the one in
   # PLAYWRIGHT_CHROMIUM_PATH, else a Claude Code cloud sandbox's own, for an
   # app whose playwright.config.ts launches PLAYWRIGHT_CHROMIUM_PATH.

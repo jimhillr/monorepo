@@ -11,4 +11,6 @@ node = "24"  # Playwright tests (package.json)
 includes = ["../../standards/tasks/dioxus-web.toml"]
 
 [env]
+# Install only the browser the Playwright projects use (standards/tasks/dioxus-web.toml).
+PLAYWRIGHT_BROWSERS = "chromium"
 DX_PACKAGE = "bear_down_web"  # app inside a Cargo workspace; see standards/tasks/dioxus-web.toml
