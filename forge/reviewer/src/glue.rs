@@ -16,7 +16,7 @@ use crate::rules::{Decision, already_approved, evaluate, is_generator};
 use crate::webhook::{WebhookTarget, parse_event};
 
 /// Minimum subrequests needed to evaluate and optionally approve one PR.
-// One more than the PR reads, for a project.toml read from main (cached per run).
+// One more than the PR reads, for one GraphQL read of its projects' planes from main.
 const CALLS_PER_PR: u32 = 10;
 
 fn json_response(status: u16, value: &Value) -> Result<Response> {
