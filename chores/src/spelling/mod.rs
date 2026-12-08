@@ -1,6 +1,6 @@
 //! `chores spelling`: the spell check (SPL rules in
-//! standards/docs/spelling.md). Text we write is American English (Jim,
-//! 2026-12-08: Blue Eel used the British spelling of "practice").
+//! standards/docs/spelling.md). Text we write is `en-US` (Jim,
+//! 2026-12-08: Blue Eel used the `en-GB` spelling of "practice").
 //!
 //! It runs [typos](https://github.com/crate-ci/typos) over the repo with
 //! the root `.typos.toml` (US locale, plus the British forms typos lets
@@ -141,7 +141,7 @@ pub fn render(report: &Report, all: bool) -> String {
     if !report.errors.is_empty() {
         let _ = writeln!(
             out,
-            "spelling: fix the spelling (American English), or add a word used on \
+            "spelling: fix the spelling (`en-US`), or add a word used on \
              purpose to the project's docs/spelling.toml (standards/docs/spelling.md)"
         );
     }

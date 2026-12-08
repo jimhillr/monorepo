@@ -386,6 +386,18 @@ source holds the full rule. Terms are in alphabetical order.
   the cookbook web UI is a product-plane app.
 - **Source:** [planes.md](planes.md).
 
+## Language tag
+
+- **Means:** the BCP 47 tag that names a language, with a region where it
+  matters: `en-US`, `en-GB`, `es-MX`, `pl`. We name languages this way in
+  docs, code, config and file paths (`locales/en-US/`).
+- **Not:** a phrase such as "American English" or "US Spanish". A language
+  picker people see still shows each language by its own name
+  ("Español").
+- **Source:** Jim, 2026-12-08 ("For any internationalization we should try
+  to use the standard language abbreviations");
+  [spelling.md](spelling.md).
+
 ## Live system
 
 - **Means:** anything deployed or hosted that serves people or runs our

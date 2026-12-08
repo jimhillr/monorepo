@@ -340,12 +340,13 @@ repo, rather than in any one agent tool's settings.
   multilingual language check, recorded in `<project>/docs/names/`, and a
   conflict or offensive meaning goes to Jim:
   [standards/docs/name-check.md](standards/docs/name-check.md).
-- **American English, spell checked (Jim, 2026-12-08).** "Spell check
+- **`en-US`, spell checked (Jim, 2026-12-08).** "Spell check
   all of our apps. For some reason practice is spelled practise in blue <!-- spellchecker:disable-line -->
   eel. We should definitely have some kind of spell check standard or
   process." Everything we write (app text, docs, comments, identifiers)
-  is American English. `chores spelling` runs typos in the audit, so the
-  hooks and PR CI fail a misspelling or a British spelling; a word used
+  is `en-US` (US English), and we name languages by their BCP 47
+  tags (`en-US`, `es-MX`). `chores spelling` runs typos in the audit, so the
+  hooks and PR CI fail a misspelling or an `en-GB` spelling; a word used
   on purpose goes in the project's `docs/spelling.toml` with its reason:
   [standards/docs/spelling.md](standards/docs/spelling.md).
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
