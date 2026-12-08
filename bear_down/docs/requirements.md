@@ -142,7 +142,7 @@ net is, including when the net is close to zero.
   without one opens on the team the fan starred, or else the Bears (Jim,
   2026-12-05: "Lets make sure it always defaults to bears", then "Put a
   star on a team and it will always load that team").
-  The page then reads as that team's page: its colours (decision 0012),
+  The page then reads as that team's page: its colors (decision 0012),
   and its fans' rallying cry as the heading and the tab title, such as
   "Who Dey" for the Bengals (Jim, 2026-12-06; decision 0014, sources in
   [team-cries.md](team-cries.md)).

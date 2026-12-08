@@ -26,7 +26,7 @@ pub const GUIDE: &str = "docs/user/README.md";
 /// The baseline file, from the repo root.
 pub const BASELINE: &str = "standards/user-docs.toml";
 
-/// A baseline value for a project under `# On Hold Projects`, which gets no
+/// A baseline value for a project with `status = "hold"` in `genai/priorities.toml`, which gets no
 /// issue file (write-issue skill).
 pub const ON_HOLD: &str = "on hold";
 

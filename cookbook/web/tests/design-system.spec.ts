@@ -47,7 +47,7 @@ test.describe('Design system themes', { tag: '@req:COOK-005' }, () => {
             await expect(html).toHaveAttribute('data-theme', theme);
             await expect(html).toHaveAttribute('data-scheme', scheme);
             await expect(html).toHaveAttribute('data-a11y', a11y);
-            // The theme's colours fade in once its attributes are set.
+            // The theme's colors fade in once its attributes are set.
             await animationsDone(page);
 
             const aa = await new AxeBuilder({ page })
@@ -75,7 +75,7 @@ test.describe('Design system themes', { tag: '@req:COOK-005' }, () => {
 
     const picker = page.locator('.ds-theme-picker');
     await picker.getByLabel('Theme').selectOption('gamey');
-    await picker.getByLabel('Colours').selectOption('dark');
+    await picker.getByLabel('Colors').selectOption('dark');
     await expect(html).toHaveAttribute('data-theme', 'gamey');
     await expect(html).toHaveAttribute('data-scheme', 'dark');
 

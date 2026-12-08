@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Telemetry: a radio mast sending signals</title>
+  <!-- Generated from telemetry/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#cffafe"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#8a6fc4"/>
+    <path d="M12.5 22.5L16 11.5L19.5 22.5M13.6 19H18.4" fill="none" stroke="#155e75" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="16" cy="10" r="2.1" fill="#ef4444"/>
+    <path d="M11.5 6.5Q9 10 11.5 13.5M8.5 4.5Q4.8 10 8.5 15.5M20.5 6.5Q23 10 20.5 13.5M23.5 4.5Q27.2 10 23.5 15.5" fill="none" stroke="#155e75" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

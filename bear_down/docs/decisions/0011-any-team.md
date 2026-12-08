@@ -48,7 +48,7 @@ pick.
   tables to the Bears' guide and counts each team under By team. The
   archive is still the Bears' only.
 
-The other options Jim was offered were per-team colours (32 themes through
+The other options Jim was offered were per-team colors (32 themes through
 the design system) and a team-neutral site name and address. Either can
 follow without redoing this.
 

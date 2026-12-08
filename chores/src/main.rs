@@ -10,6 +10,7 @@ mod conflict_markers;
 mod creds;
 mod creds_session;
 mod deploy_ref;
+mod favicons;
 mod forge;
 mod gate;
 mod isolation;
@@ -23,11 +24,14 @@ mod next_task;
 mod plans;
 mod pqc_deps;
 mod pr_body;
+mod priorities;
 mod quality;
+mod repo_health;
 mod retire;
 mod retire_approved;
 mod schedules;
 mod shell_scripts;
+mod spelling;
 mod sweep;
 mod tiers;
 mod user_docs;
@@ -173,6 +177,10 @@ enum Command {
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
+    /// Jim's work priorities from genai/priorities.toml (genai decision
+    /// 0002): a table per half with each project's usage target, actual
+    /// share, outstanding work and weeks to finish; `--check` for the audit.
+    Priorities(priorities::Args),
     /// After a push to main: deploy-only when it is one gate landing, and
     /// which deploying projects skip ci because their PR's checks passed on
     /// the same inputs. Prints the record for the job summary.
@@ -341,6 +349,15 @@ enum Command {
         #[arg(long)]
         json: Option<PathBuf>,
     },
+    /// Check every project has a favicon in the jimhillr favicon system
+    /// (FAV-001, FAV-002, design_system/docs/favicons.md): a
+    /// docs/favicon.toml and up-to-date generated SVGs. Exits 1 on any
+    /// finding. Run by `mise run //:audit`.
+    Favicons {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// Check that no tracked file holds an unresolved merge conflict marker
     /// (STD-005). Exits 1 on any. Run by `mise run //:audit`.
     ConflictMarkers {
@@ -377,6 +394,19 @@ enum Command {
     /// native-tls) over every tracked Cargo.lock. Warnings only; see
     /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
     PqcDeps(pqc_deps::Args),
+    /// SPL-001 to SPL-004: spell check the repo in American English with
+    /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
+    /// Run by `mise run //:audit`.
+    Spelling(spelling::Args),
+    /// HLT-001: check that the "Repo health" tables in README.md and
+    /// standards/docs/repo-health.md match standards/repo-health.toml, the
+    /// one source pane reads too. Exits 1 when one differs. Run by
+    /// `mise run //:audit`.
+    RepoHealth {
+        /// Rewrite the tables instead of checking them.
+        #[arg(long)]
+        write: bool,
+    },
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -860,6 +890,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::Claims(args) => claims::run(&root, &args)?,
+        Command::Priorities(args) => priorities::run(&root, &args)?,
         Command::DeployRef(args) => {
             if !deploy_ref::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
@@ -971,6 +1002,17 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Favicons { json } => {
+            let report = favicons::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", favicons::render(&report));
+            }
+            if !report.findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::ConflictMarkers { json } => {
             let findings = conflict_markers::check(&root)?;
             if json {
@@ -1001,6 +1043,29 @@ fn run() -> Result<ExitCode> {
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Spelling(args) => {
+            if !spelling::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::RepoHealth { write } => {
+            if write {
+                for file in repo_health::write(&root)? {
+                    println!("repo-health: wrote {file}");
+                }
+            } else {
+                let stale = repo_health::check(&root)?;
+                for file in &stale {
+                    println!(
+                        "error[HLT-001] {file}: its Repo health table differs from {}; run `chores repo-health --write`",
+                        repo_health::SOURCE
+                    );
+                }
+                if !stale.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
             }
         }
         Command::ShellScripts { json } => {

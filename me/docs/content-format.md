@@ -18,11 +18,20 @@ reads them; anything it doesn't recognize becomes paragraph text.
 | --- | --- | --- |
 | `Description` | page | The page's meta description (70 to 160 characters). |
 | `Roles` | resume page | The line under the name, also the JSON-LD `jobTitle`. |
-| `Image` | home card | A file in `assets/images/`. |
+| `Icon` | home card | The card's picture: the name of an `[[extra]]` in `docs/favicon.toml`, drawn by the jimhillr favicon system (`design_system/docs/favicons.md`) into `assets/icons/<name>.svg`. Run `mise run favicons` in `design_system` after editing it. |
 | `Link` | home card | Makes the card's title a link. Never a GitHub link. |
 | `Organization` | resume entry | Shown after the role. |
 | `Years` | resume entry | Shown on the right. |
 | `Note` | resume entry | A muted line under the heading. |
 
-The home page's first paragraph is the tagline under the name.
+The home page's first paragraph is the tagline under the name, and the
+second is the line under it.
+
+The `## My Projects` section has no items of its own: the build fills it
+with the six most complete product-plane apps (`src/apps.rs`), ranked by
+stage, then `rank`, then name. Each comes from a product's
+`docs/public.toml` (format in `jimhillr/www/README.md`, the same cards
+the public jimhillr site shows) and its icon from `docs/favicon.svg` or
+the listing's `icon`. To change a card, edit that product's file; nightly CD redeploys this site,
+so the change shows within a day.
 Each file is also served as-is at `/index.md` and `/resume.md` (WEB-203).

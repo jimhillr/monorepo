@@ -54,9 +54,9 @@ pub fn query(team: &str) -> String {
     }
 }
 
-/// The team's colour variant of the "bears" theme, set as `data-variant` on
+/// The team's color variant of the "bears" theme, set as `data-variant` on
 /// `<html>`: the lowercase abbreviation, or `None` for the Bears, whose
-/// colours are the theme itself (`design/theme.toml`, decision 0012).
+/// colors are the theme itself (`design/theme.toml`, decision 0012).
 pub fn variant(team: &str) -> Option<String> {
     (team != bear_down_core::BEARS).then(|| team.to_ascii_lowercase())
 }
@@ -144,7 +144,7 @@ mod tests {
     }
 
     #[test]
-    fn every_other_team_has_its_own_colours() {
+    fn every_other_team_has_its_own_colors() {
         let theme = include_str!("../design/theme.toml");
         assert_eq!(variant("CHI"), None);
         for team in ALL.into_iter().filter(|t| *t != bear_down_core::BEARS) {

@@ -263,7 +263,7 @@ its `gametime`.
    `watch` section for every team.
 3. **The page.** A "Watch every game" section under the guide: the in-market
    selector with the team's market description, the total, the dated plan and each game's channel, in the
-   team's colours from [0012](../decisions/0012-team-colours.md).
+   team's colors from [0012](../decisions/0012-team-colors.md).
    Playwright tests and phone screenshots; the user guide gains a "How to
    find the cheapest way to watch" section.
 4. **Freshness evals** and the ESPN cross-check.
@@ -287,9 +287,9 @@ its `gametime`.
   windows start from the base rate alone and the page words their
   chances as rough ("about 1 in 10"), not precise.
 - **Prices and deals change often**, and promotions (Sunday Ticket drops
-  late in the season) aren't modelled, so the total can be a little high.
+  late in the season) aren't modeled, so the total can be a little high.
   The page says the date and links the source.
-- **Regional Sunday coverage isn't modelled.** An out-of-market fan may
+- **Regional Sunday coverage isn't modeled.** An out-of-market fan may
   see some games free on their own CBS or FOX station; the page says
   "maybe" for those but plans as if they won't.
 - **Home market is self-reported.** A fan near the edge of a market may

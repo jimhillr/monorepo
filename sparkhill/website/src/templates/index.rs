@@ -227,6 +227,7 @@ pub fn shell(cx: Scope) -> View<SsrNode> {
             head {
                 meta(charset = "UTF-8")
                 meta(name = "viewport", content = "width=device-width, initial-scale=1.0")
+                link(rel = "icon", type = "image/svg+xml", href = ".perseus/static/favicon.svg")
                 link(rel = "icon", type = "image/x-icon", href = ".perseus/static/favicon.ico")
                 // The page's font, fetched at once rather than once theme.css
                 // asks for it, so the text rarely reflows after the page has
@@ -342,6 +343,7 @@ mod tests {
     fn the_shell_loads_the_icon_and_stylesheets() {
         let html = sycamore::render_to_string(shell);
         for href in [
+            "favicon.svg",
             "favicon.ico",
             "css/reset.css",
             "css/theme.css",

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Bogan: a market basket with a leaf</title>
+  <!-- Generated from bogan/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#c2410c"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M18 12.5C18 8.5 21 6.5 24.5 6.5C24.5 10 22 12.5 18 12.5Z" fill="#86c96f"/>
+    <path d="M9 13C9 6.5 23 6.5 23 13" fill="none" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/>
+    <path d="M6 12.5H26L23.5 22.5H8.5Z" fill="#fffaf0" stroke="#fffaf0" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M11.5 15V21M16 15V21M20.5 15V21M7.5 17.5H24.5" stroke="#c2410c" stroke-width="1"/>
+  </g>
+</svg>

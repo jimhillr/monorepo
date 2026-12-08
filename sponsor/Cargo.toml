@@ -22,7 +22,7 @@ unsafe_code = "forbid"
 [dependencies]
 pay_core = { path = "../pay/core" }
 serde = { version = "1", features = ["derive"] }
-toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 form_urlencoded = "1"
 
 # The Worker glue only builds for wasm, so `cargo test` checks the pages,
@@ -32,7 +32,7 @@ pay_stripe = { path = "../pay/stripe" }
 worker = "0.9"
 
 [dev-dependencies]
-pollster = "0.4"
+pollster = "1.0"
 
 [profile.release]
 opt-level = "s"

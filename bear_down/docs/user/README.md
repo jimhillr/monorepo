@@ -21,7 +21,7 @@ latest final scores.
 2. The top of the page shows the Bears' record, the week and season, and
    their odds of winning the Super Bowl, making the playoffs, reaching the
    divisional round, and all four NFC North teams reaching the divisional
-   round. A header above it, in your team's colours, follows the
+   round. A header above it, in your team's colors, follows the
    schedule: on game day it shows the opponent, the kickoff time and your
    team's rallying cry, then "Game on!" once it kicks off. For three days
    after a win it celebrates it with the score and a line or two about
@@ -47,7 +47,7 @@ with every explanation written for that team.
   make it open on your team every time, tap the star (☆) beside the
   picker; it fills in (★) and your browser remembers it. Tap it again
   to go back to the Bears.
-- The page takes on your team's colours: the scoreboard at the top and the
+- The page takes on your team's colors: the scoreboard at the top and the
   buttons and highlights change to match. They are adjusted where needed so
   text stays easy to read in light, dark and accessible mode.
 - The heading at the top and the tab title change to your team's fan
@@ -214,7 +214,7 @@ regular-season games at home, without an antenna.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
 
-## How to change the colours
+## How to change the colors
 
 In the top bar, **Dark** / **Light** switches between the night-stadium
 and daylight looks in one tap. Without a choice, the page matches your

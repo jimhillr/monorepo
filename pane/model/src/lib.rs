@@ -67,6 +67,11 @@ pub struct Snapshot {
     /// live when the snapshot was given its report.
     #[serde(default)]
     pub resources: resources::Resources,
+    /// The repo health badges from `standards/repo-health.toml`, the same
+    /// file the README's Repo health tables are written from. Empty when
+    /// the checkout has no such file.
+    #[serde(default)]
+    pub repo_health: repo_health::RepoHealth,
 }
 
 impl Snapshot {
@@ -89,6 +94,7 @@ impl Snapshot {
             requirements: None,
             backlog: backlog::Backlog::default(),
             resources: resources::Resources::default(),
+            repo_health: repo_health::RepoHealth::default(),
         }
     }
 
@@ -155,13 +161,13 @@ pub struct Project {
     pub status: ProjectStatus,
 }
 
-/// Where a project stands in the root `issues/README.md`.
+/// Where a project stands in `genai/priorities.toml` (genai decision 0002).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProjectStatus {
-    /// Listed under `# Priority Projects`.
+    /// Given a usage percentage (a focus project).
     Priority,
-    /// Listed under `# On Hold Projects`.
+    /// `status = "hold"`.
     OnHold,
     #[default]
     Active,
@@ -372,6 +378,7 @@ pub mod approvals;
 pub mod costs;
 pub mod money;
 pub mod queue;
+pub mod repo_health;
 pub mod requirements;
 pub mod signoff;
 

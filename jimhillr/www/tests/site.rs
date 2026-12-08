@@ -33,19 +33,35 @@ fn read(dir: &Path, file: &str) -> String {
 }
 
 #[test]
-fn lists_every_product_and_only_products() {
+fn lists_only_showcased_products() {
     let listings = catalog::load(&root().join("../..")).expect("catalog loads");
     let names: Vec<&str> = listings.iter().map(|l| l.entry.name.as_str()).collect();
-    for name in ["Bear Down", "Blue Eel", "Cookbook"] {
+    for name in ["Bear Down", "Cookbook"] {
         assert!(names.contains(&name), "{name} missing from {names:?}");
     }
-    for internal in ["pane", "forge", "chores", "pay", "sponsor", "design_system"] {
+    // Not products, or not part of Jim's free app suite (Jim, 2026-12-08).
+    for hidden in [
+        "pane",
+        "forge",
+        "chores",
+        "pay",
+        "sponsor",
+        "design_system",
+        "sparkhill",
+        "blueeel",
+    ] {
         assert!(
-            listings.iter().all(|l| l.project != internal),
-            "{internal} is not a product and must not be listed"
+            listings.iter().all(|l| l.project != hidden),
+            "{hidden} must not be listed"
         );
     }
-    assert_eq!(names[..3], ["Bear Down", "Blue Eel", "Cookbook"]);
+    for gone in ["Blue Eel", "Spark Hill"] {
+        assert!(
+            !names.contains(&gone),
+            "{gone} is not in the free app suite"
+        );
+    }
+    assert_eq!(names[..2], ["Bear Down", "Cookbook"]);
 }
 
 #[test]
@@ -55,7 +71,7 @@ fn sponsorable_apps_link_to_the_portal() {
         .iter()
         .filter_map(|l| l.sponsor.as_deref())
         .collect();
-    assert_eq!(sponsored, ["bear-down", "blue-eel", "cookbook"]);
+    assert_eq!(sponsored, ["bear-down", "cookbook"]);
     let html = read(&build("sponsor"), "index.html");
     assert!(html.contains("/bear-down?from=banner"));
     assert!(html.contains("?from=footer"));
@@ -109,13 +125,29 @@ fn pages_follow_the_product_rules() {
 }
 
 #[test]
-fn a_product_without_a_listing_fails_the_build() {
+fn showcase_is_opt_in_and_needs_a_listing() {
     let repo = std::env::temp_dir().join(format!("jimhillr-www-fake-{}", std::process::id()));
     let _ = fs::remove_dir_all(&repo);
     fs::create_dir_all(repo.join("widget/docs")).expect("dir");
     fs::write(
         repo.join("widget/docs/project.toml"),
         "plane = \"product\"\n",
+    )
+    .expect("write");
+    assert!(
+        catalog::load(&repo).expect("loads").is_empty(),
+        "a product is off the site until it opts in"
+    );
+    fs::write(
+        repo.join("widget/docs/project.toml"),
+        "plane = \"dev\"\nshowcase = true\n",
+    )
+    .expect("write");
+    let err = catalog::load(&repo).expect_err("only products");
+    assert!(err.to_string().contains("product-plane"));
+    fs::write(
+        repo.join("widget/docs/project.toml"),
+        "plane = \"product\"\nshowcase = true\n",
     )
     .expect("write");
     let err = catalog::load(&repo).expect_err("no public.toml");
@@ -128,9 +160,6 @@ fn a_product_without_a_listing_fails_the_build() {
     .expect("write");
     let err = catalog::load(&repo).expect_err("forge link");
     assert!(err.to_string().contains("forge"));
-
-    fs::write(repo.join("widget/docs/public.toml"), "listed = false\n").expect("write");
-    assert!(catalog::load(&repo).is_err(), "unlisted needs a reason");
 
     fs::write(
         repo.join("widget/docs/public.toml"),

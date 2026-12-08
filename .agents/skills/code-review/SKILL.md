@@ -14,8 +14,7 @@ Review one project and turn the findings into issues that the
 
 1. Candidates are top-level directories containing a `Cargo.toml` or
    `package.json` (not meta folders such as `.github` or `standards`).
-2. Drop any project listed under `# On Hold Projects` in the root
-   `issues/README.md`.
+2. Drop any project with `status = "hold"` in `genai/priorities.toml`.
 3. Prefer the project with the fewest issue files tagged `agent-generated` in
    its `issues/` folders (`mise run //:issues` lists them); a project with no
    `issues/` folder counts as zero. Break ties alphabetically.

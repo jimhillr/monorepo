@@ -1,0 +1,10 @@
+# genai: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-06"
+summary = "Rust CLI that validates agent profiles, computes six-day credit pacing, and inspects local/GitHub bootstrap status via chores and curl; holds no secrets on disk."
+
+[[surface]]
+name = "genai CLI"
+kind = "cli"
+access = "none"
+data = "public"
+notes = "Run locally by orchestrators on repo files and GitHub open-PR metadata via chores and curl (Authorization header piped on stdin, never printed or stored)."

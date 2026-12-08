@@ -35,7 +35,7 @@ results line that doesn't parse.
 | `projects[].kind` | The `<type>` of the project's `standards/tasks/<type>.toml` include (`unknown` if none) |
 | `projects[].deploy_url` | `DEPLOY_URL` in the project's `[env]` |
 | `projects[].summary` | The first prose paragraph of the project's README (headings, badges, quotes, lists, tables and code skipped) |
-| `projects[].status` | `# Priority Projects` and `# On Hold Projects` in the root `issues/README.md`; a sub-project takes its top-level project's status, and on hold wins |
+| `projects[].status` | `genai/priorities.toml` (genai decision 0002): `priority` for a project with a `usage` percentage, `on_hold` for `status = "hold"`, as the file reads on the snapshot day; a sub-project takes its top-level project's status, and on hold wins |
 | `work_items` (from issue files) | Every issue file (`issues/<slug>.md` or `<project>/issues/<slug>.md`, not `README.md`) with front matter: `kind` (`todo` or `fix`), the section from `priority` (`Priority Issues` or `Backlog`), `epic`, `tags`, the body as the text, the line the body starts on, the owning project (the longest config root containing the file), and `added` as the date. |
 | `work_items` (from code) | Every `TODO` / `FIX` that follows a comment opener (`//`, `#`, `/*`, `<!--`, `--`, `;`) in `.rs`, `.toml`, `.sh`, `.yml`, `.ts`, `.js`, `.py`, `.css`, `.html`, `.sql` and similar files. Openers inside a `"string"` or a `` `code span` `` are ignored. |
 | `human_issues` | Each file in the root `issues/human/` (not `README.md`), with its body as the text and `added` and `unblocks` from its front matter. Pane works out the age from `taken_at`. |

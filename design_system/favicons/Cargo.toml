@@ -1,0 +1,17 @@
+[package]
+name = "design_system_favicons"
+description = "Render every project's favicon (SVG, PNG and ICO) from its docs/favicon.toml, and check the files are up to date."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "favicons"
+path = "src/main.rs"
+
+[dependencies]
+design_system_favicon = { workspace = true }
+resvg = { version = "0.51", default-features = false }

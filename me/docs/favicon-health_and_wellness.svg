@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Health And Wellness: a heart with a pulse line</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#a33a4a"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M16 22C9 17.5 6 13.8 6 10.3A4.8 4.8 0 0 1 16 8.2A4.8 4.8 0 0 1 26 10.3C26 13.8 23 17.5 16 22Z" fill="#fffaf0"/>
+    <path d="M9 13.5H13L14.5 10.5L17 16.5L18.5 13.5H23" fill="none" stroke="#a33a4a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,4 +1,4 @@
-# A sold home: the price is the last sale, labelled with its year.
+# A sold home: the price is the last sale, labeled with its year.
 bin.name = "homer"
 args = [
   "--address", "2 Sold St, Seattle, WA 98101",

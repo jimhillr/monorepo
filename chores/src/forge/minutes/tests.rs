@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::stats::{Budgets, Level, check, summarise};
+use super::stats::{Budgets, Level, check, summarize};
 use super::{JobRun, fetch};
 
 fn job(workflow: &str, name: &str, seconds: u64, billed: f64) -> JobRun {
@@ -67,13 +67,13 @@ fn gitlab_uses_duration_times_the_cost_factor() {
 }
 
 #[test]
-fn summarises_and_checks_budgets() {
+fn summarizes_and_checks_budgets() {
     let jobs = vec![
         job("Pull Request CI", "ci (a)", 600, 10.0),
         job("Pull Request CI", "ci (b)", 60, 1.0),
         job("Nightly CI", "all", 1200, 20.0),
     ];
-    let s = summarise("github", 3, &jobs);
+    let s = summarize("github", 3, &jobs);
     assert_eq!(s.jobs, 3);
     assert!((s.monthly_minutes - 310.0).abs() < 1e-9);
     assert_eq!(s.by_workflow[0].name, "Nightly CI");

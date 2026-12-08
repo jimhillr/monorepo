@@ -7,7 +7,7 @@ transparency. It is for small sellers and makers, and for the buyers who
 want to see where their goods come from: each listing shows who made the
 item, where it came from and each hop it took on the way to the buyer.
 
-Bogan has one seller rule that big marketplaces lack: no white-labelled or
+Bogan has one seller rule that big marketplaces lack: no white-labeled or
 copy-cat listings. A seller may not relabel generic goods as their own
 brand or list knock-offs of another seller's product. How the rule is
 enforced, and what the first version is, are in the
