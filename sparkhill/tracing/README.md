@@ -35,6 +35,15 @@ nothing about how a page looks.
   [contact sheet](../docs/letters-ideal.svg) is beside the traced one.
   The `letters` mode (`traced` or `ideal`, `src/letters/set.rs`) picks the
   set the demonstration, the `curves` check and the font use.
+- Aligned letters (`src/letters/aligned.rs`, Jim 2026-12-08, from the
+  domain expert): the `aligned` mode stretches each letter of either set
+  up and down onto the guide lines (small letters' tops on the mean line,
+  tall letters and capitals to the cap line, tails to the beard line),
+  keeping every stroke's order and direction. Each letter's map of
+  heights is found from its shape, so there is no hand list; its
+  [contact sheet](../docs/letters-aligned.svg) is the traced set aligned.
+  The demonstration and the `curves` check use it; the letters font
+  doesn't yet.
 - Lettering versions: each set's `lettering.json` holds its version (such
   as `traced 1.0`) and a short change log. A change to a set's letter
   files needs a new entry there, or a test fails: add it with

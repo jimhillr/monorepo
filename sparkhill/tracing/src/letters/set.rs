@@ -48,6 +48,75 @@ pub const LETTER_SET: ModeDeclaration = ModeDeclaration {
     default: "traced",
 };
 
+/// The `aligned` mode (Jim, 2026-12-08, from the domain expert's first
+/// feedback): whether the letters are stretched onto the guide lines
+/// (`aligned.rs`), whichever set they come from.
+pub const ALIGNED: ModeDeclaration = ModeDeclaration {
+    key: "aligned",
+    name: "Aligned letters",
+    description: "Whether the letters are stretched to sit on the guide lines: small letters' tops on the dashed line, tall letters and capitals to the top line, tails down to the bottom dotted line.",
+    choices: &[
+        ("off", "The letters as their set draws them, as today"),
+        (
+            "on",
+            "Each letter stretched up or down onto the guide lines, keeping its strokes",
+        ),
+    ],
+    default: "off",
+};
+
+/// The letters a learner is shown and judged by: a set, and whether it is
+/// aligned to the guide lines.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Letters {
+    pub set: LetterSet,
+    pub aligned: bool,
+}
+
+impl From<LetterSet> for Letters {
+    fn from(set: LetterSet) -> Letters {
+        Letters::of(set)
+    }
+}
+
+impl Letters {
+    /// `set` as it is, not aligned.
+    #[must_use]
+    pub const fn of(set: LetterSet) -> Letters {
+        Letters {
+            set,
+            aligned: false,
+        }
+    }
+
+    /// `set`, aligned to the guide lines.
+    #[must_use]
+    pub const fn aligned(set: LetterSet) -> Letters {
+        Letters { set, aligned: true }
+    }
+
+    /// The letters for the `letters` and `aligned` choices as saved.
+    #[must_use]
+    pub fn parse(set: &str, aligned: &str) -> Letters {
+        Letters {
+            set: LetterSet::parse(set),
+            aligned: aligned.trim().eq_ignore_ascii_case("on"),
+        }
+    }
+
+    /// The lettering version, such as `traced 1.0`, with `aligned` after it
+    /// when the letters are aligned: what an expert names when giving
+    /// feedback on the shapes.
+    #[must_use]
+    pub fn version(self) -> String {
+        if self.aligned {
+            format!("{} aligned", self.set.version())
+        } else {
+            self.set.version()
+        }
+    }
+}
+
 /// One entry of a set's change log.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Change {
@@ -135,6 +204,25 @@ mod tests {
         }
         assert_eq!(LetterSet::parse(" Ideal "), LetterSet::Ideal);
         assert_eq!(LetterSet::parse("<script>"), LetterSet::Traced);
+    }
+
+    #[test]
+    fn aligned_letters_say_so_in_their_version() {
+        assert_eq!(
+            Letters::parse("ideal", " On "),
+            Letters::aligned(LetterSet::Ideal)
+        );
+        assert_eq!(Letters::parse("", "<script>"), Letters::default());
+        assert!(
+            Letters::aligned(LetterSet::Traced)
+                .version()
+                .ends_with(" aligned")
+        );
+        assert_eq!(
+            Letters::of(LetterSet::Traced).version(),
+            LetterSet::Traced.version()
+        );
+        assert_eq!(ALIGNED.default, "off");
     }
 
     #[test]

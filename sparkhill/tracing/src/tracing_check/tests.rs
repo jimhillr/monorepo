@@ -3,6 +3,7 @@
 use super::geometry::{LETTER_GAP, LINE_HEIGHT};
 use super::points::{MIN_POINTS, Points};
 use super::*;
+use crate::letters::LetterSet;
 use crate::patterns::patterns_json;
 
 fn traced_well(patterns: &[Path], recording: &Path) -> bool {

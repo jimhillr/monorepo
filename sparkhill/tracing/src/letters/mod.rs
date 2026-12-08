@@ -14,6 +14,7 @@
 //! The demonstration, the `curves` check and the letters font read the
 //! letters from here, from the set the `letters` mode picks.
 
+pub mod aligned;
 mod files;
 #[cfg(test)]
 mod fit;
@@ -30,7 +31,7 @@ mod tests;
 mod versions;
 
 pub use layout::demonstration_json;
-pub use set::{Change, LETTER_SET, LetterSet, Lettering};
+pub use set::{ALIGNED, Change, LETTER_SET, LetterSet, Lettering, Letters};
 
 use crate::tracing_check::{Boundary, Path, Point};
 use std::sync::LazyLock;
@@ -62,18 +63,29 @@ fn parsed(set: LetterSet) -> Vec<(char, Letter)> {
 
 static TRACED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| parsed(LetterSet::Traced));
 static IDEAL: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| parsed(LetterSet::Ideal));
+static TRACED_ALIGNED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| aligned_all(&TRACED));
+static IDEAL_ALIGNED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| aligned_all(&IDEAL));
 
-/// The letter `c` in `set`, when there is a file for it that parses.
-#[must_use]
-pub fn letter(set: LetterSet, c: char) -> Option<&'static Letter> {
-    let letters = match set {
-        LetterSet::Traced => &TRACED,
-        LetterSet::Ideal => &IDEAL,
-    };
+/// `letters`, each aligned to the guide lines.
+fn aligned_all(letters: &[(char, Letter)]) -> Vec<(char, Letter)> {
     letters
         .iter()
-        .find(|(l, _)| *l == c)
-        .map(|(_, letter)| letter)
+        .map(|(c, l)| (*c, aligned::aligned(*c, l)))
+        .collect()
+}
+
+/// The letter `c` in `letters` (a set, aligned or not), when there is a
+/// file for it that parses.
+#[must_use]
+pub fn letter(letters: impl Into<Letters>, c: char) -> Option<&'static Letter> {
+    let letters = letters.into();
+    let all = match (letters.set, letters.aligned) {
+        (LetterSet::Traced, false) => &TRACED,
+        (LetterSet::Ideal, false) => &IDEAL,
+        (LetterSet::Traced, true) => &TRACED_ALIGNED,
+        (LetterSet::Ideal, true) => &IDEAL_ALIGNED,
+    };
+    all.iter().find(|(l, _)| *l == c).map(|(_, letter)| letter)
 }
 
 #[cfg(test)]
@@ -134,10 +146,11 @@ impl Letter {
     }
 }
 
-/// The letters of `expression` in `set` as patterns, or `None` when one
+/// The letters of `expression` in `letters` as patterns, or `None` when one
 /// has no file.
 #[must_use]
-pub fn patterns(set: LetterSet, expression: &str) -> Option<Vec<Path>> {
+pub fn patterns(letters: impl Into<Letters>, expression: &str) -> Option<Vec<Path>> {
+    let set = letters.into();
     let paths: Option<Vec<Path>> = expression
         .chars()
         .map(|c| letter(set, c).map(Letter::as_path))

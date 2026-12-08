@@ -1,7 +1,7 @@
 use crate::SettingsSaved;
 use crate::components::focus_trap;
 use crate::modes::{
-    self, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, LetterSet, ModeDeclaration,
+    self, ALIGNED, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, Letters, ModeDeclaration,
     TRACING_CHECK,
 };
 use crate::place;
@@ -31,6 +31,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut live_choice = use_signal(|| LIVE_FEEDBACK.default.to_string());
     let mut font_choice = use_signal(|| LETTERS_FONT.default.to_string());
     let mut letters_choice = use_signal(|| LETTER_SET.default.to_string());
+    let mut aligned_choice = use_signal(|| ALIGNED.default.to_string());
     let mut saved = use_context::<SettingsSaved>().0;
 
     // Fill in what was saved last time on this device.
@@ -61,6 +62,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 .await
                 .unwrap_or_default();
             letters_choice.set(modes::chosen(&LETTER_SET, &letters).to_string());
+            let aligned = eval(&modes::load_choice_js(&ALIGNED, &learner))
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            aligned_choice.set(modes::chosen(&ALIGNED, &aligned).to_string());
             let mode = CheckMode::parse(&mode);
             check_mode.set(mode);
             live_choice.set(live.to_string());
@@ -92,6 +98,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             &LETTER_SET,
             &learner,
             &letters_choice(),
+        ));
+        eval(&modes::save_choice_js(
+            &ALIGNED,
+            &learner,
+            &aligned_choice(),
         ));
         // A new technique applies now, in place of the learner's round.
         if chosen.technique != was() {
@@ -198,13 +209,14 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                     }
                     ModeSelect { mode: &LIVE_FEEDBACK, choice: live_choice }
                     ModeSelect { mode: &LETTER_SET, choice: letters_choice }
+                    ModeSelect { mode: &ALIGNED, choice: aligned_choice }
                     // The exact shapes, for feedback about them (Jim,
                     // 2026-12-06: "Every change to curves or lettering
                     // should have a lettering version on it").
                     span {
                         class: "lettering-version",
                         style: HINT_STYLE,
-                        "Lettering version {LetterSet::parse(&letters_choice()).version()}. Please name it in any feedback about the letter shapes."
+                        "Lettering version {Letters::parse(&letters_choice(), &aligned_choice()).version()}. Please name it in any feedback about the letter shapes."
                     }
                     ModeSelect { mode: &LETTERS_FONT, choice: font_choice }
                 }

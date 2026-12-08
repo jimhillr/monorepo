@@ -13,6 +13,8 @@ export type SettingsChoice = {
   font?: string;
   /** The letters mode, `traced` or `ideal`. */
   letters?: string;
+  /** The aligned mode, `on` or `off`. */
+  aligned?: string;
 };
 
 /**
@@ -31,6 +33,7 @@ export async function saveSettings(page: Page, choice: SettingsChoice): Promise<
   if (choice.font !== undefined) await panel.getByLabel('Font').selectOption(choice.font);
   // By name: other modes' descriptions say "letters" too.
   if (choice.letters !== undefined) await panel.locator('select[name="letters"]').selectOption(choice.letters);
+  if (choice.aligned !== undefined) await panel.locator('select[name="aligned"]').selectOption(choice.aligned);
   await panel.getByRole('button', { name: 'Save' }).click();
   await expect(panel).toBeHidden();
 }
