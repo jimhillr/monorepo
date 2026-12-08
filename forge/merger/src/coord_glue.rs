@@ -911,6 +911,38 @@ pub async fn report(env: &Env, mut req: Request) -> Result<Response> {
     json_response(status, &v)
 }
 
+/// `POST /v1/webhooks/github`: the jimhillr-gate App's webhook. A verified
+/// event that can make a change ready ([`crate::hook::worth_a_read`]) runs a
+/// GitHub read now, as the odd-minute cron would, and the coordinator's
+/// alarm lands what is ready within seconds. Off (404) until the Worker
+/// has the secret `GITHUB_WEBHOOK_SECRET`; 401 for a bad signature.
+pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
+    let Ok(secret) = env.secret("GITHUB_WEBHOOK_SECRET") else {
+        return Response::error("webhooks are off", 404);
+    };
+    let sig = req.headers().get("X-Hub-Signature-256")?;
+    let event = req.headers().get("X-GitHub-Event")?.unwrap_or_default();
+    let body = req.bytes().await?;
+    if !crate::hook::verified(&secret.to_string(), &body, sig.as_deref()) {
+        return Response::error("bad signature", 401);
+    }
+    let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    if !live(env) || !crate::hook::worth_a_read(&event, &payload) {
+        return Ok(Response::empty()?.with_status(204));
+    }
+    console_log!("coordinator: webhook {event}: reading github now");
+    let minute = (now_ms() / 60_000) as usize;
+    let (path, body) = match github_snapshot(env, minute).await {
+        Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
+        Err(e) => {
+            console_log!("coordinator: reading github failed: {e}");
+            ("/failed", json!({ "forge": "github" }))
+        }
+    };
+    call_do(env, Method::Post, path, Some(&body)).await?;
+    Ok(Response::empty()?.with_status(202))
+}
+
 /// Closes landed changes that are still open, and while merges are
 /// stopped says so on the approved changes it holds up (live only, on the
 /// closing minutes): at most 3 a run, each a note and, for a landed one, a

@@ -793,7 +793,8 @@ impl State {
             (now - since) / 60_000
         );
         if let Some(stop) = &self.stopped {
-            why.push_str(&format!("; merges are stopped: {stop}"));
+            why.push_str("; merges are stopped: ");
+            why.push_str(stop);
         }
         let main = self.main.clone().unwrap_or_default();
         let behind: Vec<&str> = self
@@ -803,10 +804,10 @@ impl State {
             .map(|(f, _)| f.as_str())
             .collect();
         if !behind.is_empty() {
-            why.push_str(&format!(
-                "; {} can't catch up to the ledger's main {main}",
-                behind.join(", ")
-            ));
+            why.push_str("; ");
+            why.push_str(&behind.join(", "));
+            why.push_str(" can't catch up to the ledger's main ");
+            why.push_str(&main);
         }
         Some((s.forge.clone(), s.reference.clone(), why))
     }
