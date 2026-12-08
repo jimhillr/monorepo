@@ -1,11 +1,7 @@
 {
-  "set": "traced",
-  "changes": [
-    {
-      "version": "1.0",
-      "date": "2026-12-06",
-      "files": "fnv1a64:b4e41521841cbe0e",
-      "what": "The 52 letters fitted from the live app's hand-recorded patterns (tracing accuracy plan, phase 3), as they have been since 2026-12-06. The first lettering version."
-    }
-  ]
+  "version": "v0",
+  "name": "traced",
+  "date": "2026-12-06",
+  "files": "fnv1a64:b4e41521841cbe0e",
+  "what": "The 52 letters fitted from the live app's hand-recorded patterns (tracing accuracy plan, phase 3). Called traced 1.0 before lettering versions were numbered v0, v1, v2 (2026-12-08)."
 }

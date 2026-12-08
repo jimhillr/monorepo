@@ -1,8 +1,8 @@
 use crate::SettingsSaved;
 use crate::components::focus_trap;
 use crate::modes::{
-    self, ALIGNED, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, Letters, ModeDeclaration,
-    TRACING_CHECK,
+    self, ALIGNED, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, LetterSet, Letters,
+    ModeDeclaration, TRACING_CHECK,
 };
 use crate::place;
 use crate::settings::{self, Settings};
@@ -61,7 +61,9 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 .join::<String>()
                 .await
                 .unwrap_or_default();
-            letters_choice.set(modes::chosen(&LETTER_SET, &letters).to_string());
+            // A name saved before versions were numbered (`ideal`) reads as
+            // its version.
+            letters_choice.set(LetterSet::parse(&letters).as_str().to_string());
             let aligned = eval(&modes::load_choice_js(&ALIGNED, &learner))
                 .join::<String>()
                 .await
@@ -245,7 +247,7 @@ fn ModeSelect(mode: &'static ModeDeclaration, choice: Signal<String>) -> Element
                     option {
                         value: *key,
                         selected: choice() == *key,
-                        "{key}"
+                        "{modes::choice_label(mode, key)}"
                     }
                 }
             }

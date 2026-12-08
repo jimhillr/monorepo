@@ -2,7 +2,7 @@
 //! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares five:
 //! `tracing-check` and `live-feedback` from the tracing accuracy plan
 //! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
-//! `letters` (the letter set, `traced` or `rigid`, in `sparkhill_tracing`)
+//! `letters` (the lettering version, `v0`, `v1` or `v2`, in `sparkhill_tracing`)
 //! and `aligned` (the letters stretched onto the guide lines).
 //!
 //! Decision 0018's flags service and Blue Eel's management app don't exist
@@ -74,6 +74,17 @@ pub fn chosen(mode: &ModeDeclaration, saved: &str) -> &'static str {
 /// Whether `choice` (as saved for [`LIVE_FEEDBACK`]) turns live feedback on.
 pub fn live_on(choice: &str) -> bool {
     choice.trim().eq_ignore_ascii_case("on")
+}
+
+/// What a picker shows for `choice` in `mode`: the choice itself, or for
+/// the letters mode its version and name, such as `v0 (traced)` or
+/// `v2 (latest)`.
+pub fn choice_label(mode: &ModeDeclaration, choice: &str) -> String {
+    if mode.key == LETTER_SET.key {
+        LetterSet::parse(choice).label()
+    } else {
+        choice.to_string()
+    }
 }
 
 /// `choice`'s description in `mode`, or "" for a choice it doesn't have.
@@ -156,12 +167,16 @@ mod tests {
     }
 
     #[test]
-    fn the_letters_are_the_traced_set_unless_chosen() {
-        assert_eq!(chosen(&LETTER_SET, ""), "traced");
-        assert_eq!(chosen(&LETTER_SET, " Rigid "), "rigid");
+    fn the_letters_are_v0_unless_chosen() {
+        assert_eq!(chosen(&LETTER_SET, ""), "v0");
+        assert_eq!(chosen(&LETTER_SET, " V1 "), "v1");
+        assert_eq!(LetterSet::parse("ideal").as_str(), "v2");
+        assert_eq!(choice_label(&LETTER_SET, "v0"), "v0 (traced)");
+        assert_eq!(choice_label(&LETTER_SET, "v2"), "v2 (latest)");
+        assert_eq!(choice_label(&LIVE_FEEDBACK, "on"), "on");
         assert!(
-            save_choice_js(&LETTER_SET, "Ada", "rigid")
-                .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "rigid")"#)
+            save_choice_js(&LETTER_SET, "Ada", "v1")
+                .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "v1")"#)
         );
         assert_ne!(
             letters_font_family(LetterSet::Traced),

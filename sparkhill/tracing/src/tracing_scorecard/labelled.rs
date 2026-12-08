@@ -179,7 +179,10 @@ mod tests {
         let md = render(&tracings);
         // points passes the backwards o (a wrong pass); curves gets both.
         assert!(md.contains("| `points` | 2 | 1 | 1 | 0 | o |"), "{md}");
-        assert!(md.contains("| `curves` | 2 | 2 | 0 | 0 |  |"), "{md}");
+        assert!(
+            md.contains("| `curves` on v0 (traced) | 2 | 2 | 0 | 0 |  |"),
+            "{md}"
+        );
         assert!(md.contains("| direction | 1 | 0 | 1 |"), "{md}");
         assert!(md.contains("| right | 1 | 1 | 1 |"), "{md}");
     }

@@ -1,11 +1,7 @@
 {
-  "set": "ideal",
-  "changes": [
-    {
-      "version": "1.0",
-      "date": "2026-12-08",
-      "files": "fnv1a64:930e79340e08aec1",
-      "what": "A new ideal set (Jim, 2026-12-08, from the domain expert's first feedback): drawn on the guide lines from design.txt to look like a plain computer font's letters, keeping each traced stroke's start, end and direction, with strokes that go back over themselves on one line. The ideal set before it is now called rigid."
-    }
-  ]
+  "version": "v2",
+  "name": "ideal",
+  "date": "2026-12-08",
+  "files": "fnv1a64:930e79340e08aec1",
+  "what": "Drawn on the guide lines from design.txt to look like a plain computer font's letters (the domain expert's first feedback), keeping each v0 stroke's start, end and direction, with strokes that go back over themselves on one line."
 }

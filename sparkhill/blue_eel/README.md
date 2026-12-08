@@ -137,9 +137,13 @@ perfect circles (`../tracing/rigid-letters/`, called `ideal` until
 2026-12-08); and `ideal`, drawn on the guide lines like a computer
 font's letters with the same strokes (`../tracing/ideal-letters/`). The `letters` mode
 (`src/modes.rs`) picks the set a learner's demonstration, `curves` check
-and letters font use, `traced` by default. Each set has a lettering
-version, such as `traced 1.0`, which Settings, the compare strip and every
-saved tracing show, so feedback names the exact shapes.
+and letters font use. Each set is a numbered lettering version, `v0`
+(traced, the default), `v1` (rigid) and `v2` (ideal), shown in the picker
+as "v0 (traced)", "v1 (rigid)" and "v2 (latest)"; Settings, the compare
+strip and every saved tracing show it, such as `v2 (ideal)`, so feedback
+names the exact shapes. A version never changes once made; new shapes
+are a new version ("Adding a lettering version" in
+`../tracing/README.md`).
 
 `public/fonts/blue-eel-letters.ttf`, `blue-eel-letters-rigid.ttf` and
 `blue-eel-letters-ideal.ttf` are
