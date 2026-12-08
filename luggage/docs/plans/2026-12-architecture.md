@@ -362,8 +362,9 @@ LUGG-101 check that nothing readable was stored.
   signed, and reproducible from the public source. A closet app delivered
   as a web page from our origin would let whoever controls that origin
   swap the code, which is at odds with "luggage is one of the vendors",
-  so a web closet is not in the plan until that is solved
-  ([question 6](#questions-for-jim)).
+  so a web closet is not in the plan until that is solved (Jim,
+  2026-12-08: installed apps only at first,
+  [question 6](#questions-for-jim)).
 
 ## 6. Sharing: grants, bags and the gatekeeper
 
@@ -883,9 +884,12 @@ rules today, so turning it on is part of that cost decision.
    luggage up as higher rungs become available
    ([decision 0003](../decisions/0003-cryptographic-suite.md), point 9).
    $0 either way.
-6. **No web closet app at first?** Recommended: native and installed
-   apps only until code delivery on the web can be pinned, at the price
-   of a slower first run for new users. $0 either way.
+6. **No web closet app at first?** **Answered (Jim, 2026-12-08):
+   installed apps only at first.** The closet and its keys run only in
+   native and installed apps, signed and reproducible from the public
+   source. A web closet is its own later phase, and only once code
+   delivery on the web can be pinned and checked. The price is a slower
+   first run for new users. $0 either way.
 7. **When does luggage come off hold?** Nothing here builds until then.
    Phases 0 and 1 need no vendor, no money and no user data, so they are
    the cheap place to start.
