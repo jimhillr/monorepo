@@ -2,11 +2,13 @@
 # Run with: mise run <task>
 # The site reads every product's docs/public.toml, docs/project.toml and
 # icon at build time, and the sponsor portal's app list. A product's card
-# (docs/public.toml) or icon (docs/favicon.svg) runs this project's CI, so
+# (docs/public.toml), its showcase flag (docs/project.toml) or icon
+# (docs/favicon.svg) runs this project's CI, so
 # a broken card fails the PR that makes it; other product changes don't,
 # and Nightly CD redeploys the site within a day.
 # affected-by: ../../sponsor
 # affected-by: ../../*/docs/public.toml
+# affected-by: ../../*/docs/project.toml
 # affected-by: ../../*/docs/favicon.svg
 # The look is the design system's jimhillr theme, copied in at build time:
 # affected-by: ../../design_system
