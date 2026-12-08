@@ -16,17 +16,17 @@
   [repo decision 0028](../../../standards/docs/decisions/0028-web-checks.md)
   (web checks), [web.md](../../../standards/docs/web.md),
   [name-check.md](../../../standards/docs/name-check.md),
-  [user-trust.md](../../../standards/docs/user-trust.md), and the US-English
+  [user-trust.md](../../../standards/docs/user-trust.md), and the `en-US`
   spell check standard (typos-cli) that the "Add a spell check standard
   for all apps" thread is adding in parallel.
 
 ## Context
 
-Every app we ship is English only, and the English is in the code:
+Every app we ship is `en-US` only, and that text is in the code:
 `rsx!` text nodes, `<title>` and meta tags in `index.html`, and footer
 labels in `design_system_dioxus`. Nothing marks a string as user-facing,
 so nothing can find it, count it or translate it. A visitor who doesn't
-read English today gets the browser's machine translation, which garbles
+read English (`en`) today gets the browser's machine translation, which garbles
 product terms ("Bear Down"), mistranslates short UI labels that have no
 context, and can't fix grammar we build from pieces in code
 (`format!("{n} games")`).
@@ -128,12 +128,12 @@ and money, so it needs his sign-off under the vendor rule either way.
    showing a raw key. `en-US` is compiled into the binary; other locales
    are separate static files (see 5).
 
-4. **URLs: one URL per language, English unchanged.** `en-US` stays at
+4. **URLs: one URL per language, `en-US` unchanged.** `en-US` stays at
    the root, so no existing URL changes. Each other shipped locale is a
    path prefix on the app's own origin: `/es/`, `/pl/`, `/pt-br/`
    (lowercase; region only where a language ships more than one
    variant). Every page carries `<html lang dir>`, `hreflang` alternates
-   for each shipped locale plus `x-default` pointing to English, and
+   for each shipped locale plus `x-default` pointing to `en-US`, and
    each locale appears in the sitemap (WEB-1xx). No query strings, no
    cookies, no subdomains per language.
 
@@ -148,10 +148,10 @@ and money, so it needs his sign-off under the vendor rule either way.
      200`), so first paint, link previews and search results are in the
      right language before the WebAssembly loads. The app fetches
      `/locales/<locale>/<hash>.ftl` from its own origin, cached as
-     immutable. English pays nothing extra.
+     immutable. `en-US` pays nothing extra.
 
 6. **Locale detection: offer, never redirect.** The URL decides the
-   language, always. A first visit to an English page from a browser
+   language, always. A first visit to an `en-US` page from a browser
    whose `navigator.languages` matches a shipped locale shows a small
    dismissible offer in that language ("Ver en español"); choosing it or
    dismissing it is saved under `jimhillr.locale.v1` in `localStorage`, a
@@ -195,22 +195,22 @@ and money, so it needs his sign-off under the vendor rule either way.
     2. `chores i18n check` (in every app's CI) marks the message's other
        locales stale: each locale has a small review file per Fluent file
        (`schedule.review.toml`) holding, per message, the hash of the
-       English it was translated from, its state (`draft` or
+       `en-US` text it was translated from, its state (`draft` or
        `reviewed`), the reviewer's handle and the date.
     3. The `translate` agent skill drafts the stale messages for every
        locale being worked on, with the glossary, the comment beside the
-       English message and a screenshot of where it shows, and marks them
+       `en-US` message and a screenshot of where it shows, and marks them
        `draft`.
     4. A native reviewer reviews in context: drafts show to reviewers
        only, behind a per-user feature flag (repo decision 0018). At
        first the reviewer gets a review sheet (`chores i18n export`,
-       one row per message with English, draft, context and a screenshot
+       one row per message with the `en-US` text, draft, context and a screenshot
        link) and an agent applies the answers (`chores i18n import`).
        Later a review page in pane lets them approve or edit each string
        in place and writes signed data commits, the same path as other
        pane data.
     5. Only `reviewed` messages reach users. In a shipped locale an
-       unreviewed message falls back to English and `chores i18n status`
+       unreviewed message falls back to `en-US` and `chores i18n status`
        lists it, so a new feature never waits on a translator and never
        shows an unreviewed draft.
     6. A locale ships (is listed in the app's `docs/i18n.toml`
@@ -222,12 +222,12 @@ and money, so it needs his sign-off under the vendor rule either way.
 11. **Long-form content.** User guides, the privacy policy and other
     prerendered pages are translated as whole Markdown files
     (`docs/user/es/README.md`) whose front matter holds the hash of the
-    English they came from, so the same stale check applies. Until a
+    `en-US` text they came from, so the same stale check applies. Until a
     lawyer reviews a translated privacy policy or payment terms, the
-    page says that the English version governs, and links it.
+    page says that the `en-US` version governs, and links it.
 
 12. **Checks.** `chores i18n check` fails CI when a Fluent file doesn't
-    parse, a message in another locale uses an argument the English
+    parse, a message in another locale uses an argument the `en-US` message
     lacks, a locale misses a plural category its language needs, a
     shipped locale has a message or page that isn't reviewed and isn't
     allowed to fall back, or a review file names a message that no
@@ -238,7 +238,7 @@ and money, so it needs his sign-off under the vendor rule either way.
     prerendered page.
 
 13. **Spell check fits around this.** The spell check standard (typos-cli,
-    from the parallel thread) checks US English: Rust code and the
+    from the parallel thread) checks `en-US`: Rust code and the
     `en-US` Fluent files. The repo's typos config excludes every
     `locales/<locale>/` folder except `locales/en-US/`, and translated
     Markdown under `docs/user/<locale>/`. Translated text is checked by a
@@ -260,7 +260,7 @@ and money, so it needs his sign-off under the vendor rule either way.
   converted run only `en-US` plus the pseudo-locales, which already pays
   off: a full inventory of what users read, one place for the spell
   check to look, and layout tests for long and RTL text.
-- English users see nothing different and download nothing more.
+- `en-US` users see nothing different and download nothing more.
 - Adding a language to an app becomes a reviewer's work, not an
   engineer's: no code change, one `docs/i18n.toml` line, and Jim's
   approval.
@@ -295,9 +295,9 @@ Each phase is an issue file, epic "Internationalization".
 ## Open questions for Jim
 
 1. **Which language first, and for which product?** Recommendation:
-   Spanish for Bear Down first (Chicago's largest language after
-   English), with Polish as a strong second for the same audience. Blue
-   Eel's lessons are English letters and words, so a new language there
+   Spanish (`es-US`) for Bear Down first (Chicago's largest language after
+   English), with Polish (`pl`) as a strong second for the same audience. Blue
+   Eel's lessons are English (`en`) letters and words, so a new language there
    is new lesson content (letters, words, stroke order), a product
    decision beyond translating its buttons.
 2. **Where do native reviewers come from?** Volunteers we credit ($0,
@@ -307,7 +307,7 @@ Each phase is an issue file, epic "Internationalization".
    for the pilot language, and decide on paid review once a product has
    revenue.
 3. **Should an unreviewed string in a shipped language show the agent's
-   draft or English?** Recommendation: English (as written above),
+   draft or `en-US`?** Recommendation: `en-US` (as written above),
    because the point is that nothing unreviewed reaches users.
 
 ## Cost at scale
@@ -329,7 +329,7 @@ ICU4X, `spellbook`) are free and open source.
 ## Downsides
 
 - **Reviewers are the bottleneck.** A language with no reliable reviewer
-  falls behind English and drifts to mostly-English pages; the status
+  falls behind `en-US` and drifts to pages mostly in `en-US`; the status
   command makes that visible, and the fix is fewer languages, not
   unreviewed ones.
 - **Two formatting backends** (browser `Intl` and ICU4X) can disagree

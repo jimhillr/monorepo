@@ -4,7 +4,7 @@
 # from <project>/docs/spelling.toml. Plain `typos` (or an editor plugin)
 # reads only this file.
 #
-# American English (Jim, 2026-12-08): British spellings are errors.
+# `en-US` (Jim, 2026-12-08): `en-GB` spellings are errors.
 
 [files]
 extend-exclude = [
@@ -16,7 +16,7 @@ extend-exclude = [
   "infra/src/tfschema/",
   # Test data copied from elsewhere (game feeds, recorded responses).
   "**/fixtures/",
-  # Translations other than US English get their own checks later.
+  # Translations other than `en-US` get their own checks later.
   "**/locales/*/",
   "!**/locales/en-US/",
 ]
@@ -43,8 +43,8 @@ ein = "ein"
 # ffmpeg's audio output label in filter graphs.
 aout = "aout"
 
-# British spellings typos accepts in en-us because American English also
-# uses the word in another sense. We write the American form.
+# `en-GB` spellings typos accepts in en-us because `en-US` also
+# uses the word in another sense. We write the `en-US` form.
 grey = "gray"
 greys = "grays"
 greyed = "grayed"
