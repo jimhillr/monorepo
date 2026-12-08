@@ -89,6 +89,13 @@ move. Never a link to GitHub from any page in it.
 
 ### 2. Sign-in and who may use it
 
+> Replaced by [sparkhill decision 0002](../decisions/0002-blue-eel-accounts-and-roles.md)
+> (2026-12-08): Auth0 holds no Blue Eel role or permission; Jim is the admin, a
+> sealed grant, and appoints domain experts in the app; both are checked
+> against `sparkhill/authz/schema.zed`,
+> and parents, educators and learners come in later phases. The text
+> below is kept as it was approved.
+
 - The `infra` auth0 stack adds the API `blue-eel-manage`, the permission
   `manage:blue_eel`, the role `blue-eel-expert` and the multi-factor
   Action for that role, as it did for Cookbook. It is a credential change
