@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Turning a phone or tablet while practising refits the canvas
+ * Turning a phone or tablet while practicing refits the canvas
  * (src/canvas_js.rs `refit`): its bitmap matches its new box, and the
  * letter is traced right where it is shown at the new size (SPRK-003,
  * SPRK-007). Before, the bitmap kept its old size, the guide lines and
