@@ -64,13 +64,19 @@ mitigation = "Design: requests are signed with keys published at the recipient's
 id = "LUGG-T21"
 stride = "information-disclosure"
 what = "A recipient keeps, copies or passes on data after the grant ends."
-mitigation = "Not preventable by technology once a bag is opened. Design: only granted fields are ever sent, for the shortest time; the recipient signs terms with a duty to delete before it can open anything; signed receipts and per-recipient markers make a breach provable and sometimes traceable; the product says plainly that this part is contractual (LUGG-201 to 208; decision 0002)."
+mitigation = "Not preventable by technology once a bag is opened. Design: only granted fields are ever sent, for the shortest time; the recipient signs terms with a duty to delete before it can open anything; signed receipts and per-recipient markers make a breach provable and sometimes traceable; the person can revoke early and send a signed deletion demand (LUGG-210); the product says plainly that this part is contractual (LUGG-201 to 208; decision 0002)."
 
 [[threat]]
 id = "LUGG-T23"
 stride = "elevation-of-privilege"
 what = "A recipient opens a bag after its end date, after the grant was ended, or without accepting the terms."
 mitigation = "Design: the bag key is in two halves, and a gatekeeper releases its half only for a signed acceptance, inside the grant's window, while the grant is live. A recipient that saved the key or the data during the window is LUGG-T21."
+
+[[threat]]
+id = "LUGG-T38"
+stride = "information-disclosure"
+what = "A query store that the person opted into, holding hashed or open keys of their data for SQL-style queries, tells its vendor more than a sealed locker does."
+mitigation = "Design: level 0 (everything sealed, queries on the device) is the default. Higher exposure levels are opt-in per cube definition and per store, kept in a separate query store, never used for fields marked personal or special beyond hashed keys, and the app lists what the store sees. What each level leaks is written down (LUGG-108; decision 0004; docs/threat.md LUGG-T38 to T40). A leak can't be taken back."
 
 [[threat]]
 id = "LUGG-T29"

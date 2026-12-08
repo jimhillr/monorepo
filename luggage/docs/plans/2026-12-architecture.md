@@ -14,11 +14,13 @@ the [product definition](../product.md). In short:
 
 Status: **proposed**, waiting on Jim. Luggage stays on hold for building
 ([issues/README.md](../../../issues/README.md)); Jim asked for the design
-now. The choices are in three decision records:
+now. The choices are in four decision records:
 [0001](../decisions/0001-sealed-closet-on-dumb-lockers.md) (where data and
 keys live), [0002](../decisions/0002-sharing-by-sealed-bags.md) (how
-sharing works) and [0003](../decisions/0003-cryptographic-suite.md) (the
-cryptography). The work is issue files with `epic: Architecture / ...` in
+sharing works), [0003](../decisions/0003-cryptographic-suite.md) (the
+cryptography) and
+[0004](../decisions/0004-queries-and-exposure-levels.md) (queries and
+what a store may see). The work is issue files with `epic: Architecture / ...` in
 [luggage/issues/](../../issues/).
 
 It builds on, and doesn't repeat:
@@ -62,7 +64,12 @@ with it.
   which hands it over only after the recipient signs the terms, and only
   until the grant ends. The gatekeeper can open nothing.
 - **Terms and receipts are part of the format.** A bag names its terms by
-  hash, and acceptance, opening and deletion are signed records.
+  hash, and acceptance, opening and deletion are signed records. A person
+  can revoke any grant early, which also sends a signed demand to delete
+  now.
+- **Queries run on the device by default,** where SQL has all the data
+  and nothing leaks. A store sees more only at explicit, opt-in levels
+  that say what they leak.
 - **Standard, hybrid post-quantum cryptography** put together
   conservatively: HPKE with X-Wing, ML-DSA with Ed25519, 256-bit
   symmetric keys. No proxy re-encryption, no attribute-based encryption,
@@ -80,6 +87,7 @@ table is the line, and every consent screen draws from it (LUGG-206).
 | Promise | Enforced by | How |
 | --- | --- | --- |
 | A storage vendor can't read anything | Technology | Sealed on the device; the vendor never has a key |
+| A store sees more than sealed objects | Only by the person's explicit choice | Opt-in exposure levels on a separate query store, each listing what it leaks ([section 11](#11-queries-and-performance)) |
 | A storage vendor can't change or roll back data unnoticed | Technology | Authenticated sealing, signed and chained logs, a second locker to compare |
 | A storage vendor keeps an object after "delete" | Technology makes it useless | The key is destroyed, so the kept copy can't be opened |
 | A recipient gets only the granted fields | Technology | Nothing else is in the bag, and no closet key is |
@@ -87,7 +95,8 @@ table is the line, and every consent screen draws from it (LUGG-206).
 | A recipient can't open a bag for the first time after the end date or after the grant is ended | Technology, if the gatekeeper is honest | The gatekeeper stops releasing its half |
 | A recipient can't read what is written after the grant ends | Technology | No bag is made for it |
 | Who received what, when, under which terms | Technology | Signed receipts held by the person |
-| A recipient deletes what it opened when the grant ends | **Terms only** | Signed duty; a signed deletion receipt; nothing can check the disk |
+| The person revokes a grant and demands deletion now, before the end date | Technology for the cut-off and the demand; **terms only** for the deleting | The gatekeeper stops at once, a signed deletion demand reaches the recipient, and the terms give it a fixed time to delete and confirm |
+| A recipient deletes what it opened when the grant ends or is revoked | **Terms only** | Signed duty; a signed deletion receipt; nothing can check the disk |
 | A recipient doesn't copy, pass on, or train on what it opened | **Terms only** | Signed duty; per-recipient markers make some leaks traceable |
 | A recipient doesn't keep the opened key to re-read its own copy | **Terms only** | It already has the data |
 | A recipient uses the data only for the stated purpose | **Terms only** | Signed duty, and the law where it applies |
@@ -300,9 +309,11 @@ no locks: an object is first listed as retired in a signed log entry, and
 removed by any device only after a grace period, the two-step scheme
 backup tools use.
 
-**Search** happens on the device, over a local index rebuilt from the
-closet, and the index can be saved as a sealed object to save other
-devices the work. A locker is never asked to search.
+**Search and queries** happen on the device, over a local index rebuilt
+from the closet, and the index can be saved as a sealed object to save
+other devices the work. A locker is never asked to search.
+[Section 11](#11-queries-and-performance) covers performance, and the
+explicit, opt-in levels at which a separate query store may see more.
 
 ## 4. Lockers
 
@@ -398,8 +409,9 @@ sequenceDiagram
     B->>R: Half-key, if the grant is live
     B->>P: Receipt: accepted and released
     R->>R: Open bag, use for the purpose
-    Note over R,P: Grant ends or the person ends it
-    B-->>R: No more releases
+    Note over R,P: Grant ends, or the person revokes it early
+    P->>B: Revoke: stop releases, signed deletion demand
+    B-->>R: No more releases, deletion demand delivered
     R->>B: Signed deletion receipt
     B->>P: Receipt: deletion confirmed, or overdue
 ```
@@ -417,6 +429,28 @@ What this buys, precisely:
 - A dishonest gatekeeper can refuse (the person sees no receipt and can
   use another) or release late (no worse than a dishonest recipient,
   since it needs the recipient's half too).
+
+**Revoke and delete now.** A person can see every grant and end any of
+them before its end date (LUGG-203, LUGG-210). Revoking does three
+things at once:
+
+1. The gatekeeper stops releasing the half-key, so nothing unopened can
+   be opened and no refresh is made.
+2. The person's device signs a **deletion demand** naming the grant, and
+   the bellhop delivers it to the recipient, retrying until it is
+   acknowledged.
+3. A clock starts. The terms give the recipient a fixed time to delete
+   everything it holds from that grant, backups and derived copies
+   included, and to return a signed deletion receipt. Past that time the
+   grant shows as overdue, with the signed acceptance and the demand as
+   the person's evidence.
+
+The recipient library handles the demand for a recipient that uses it:
+it drops cached keys at once, calls the service's own delete hook, and
+sends the receipt when the hook reports done. "Revoke everything" does
+the same for every live grant. A demand can also be sent after a grant
+has ended, to a recipient that never confirmed. As everywhere, the
+cut-off is technical and the deleting is the recipient's signed word.
 
 **Ongoing grants.** "Share my transactions for 90 days" means new bags as
 data changes. The person's device makes them whenever it is online and
@@ -477,8 +511,9 @@ handed over in a bag, in three layers like a Creative Commons licence:
 What they must say, at least: use only for the stated purpose; no copies
 beyond what the purpose needs; no passing on, selling, or use for
 training models; delete everything, derived copies and backups included,
-by the end date or on notice that the grant ended; confirm deletion with
-a signed receipt; tell the person of a breach; let the person end the
+by the end date, or within a fixed time of a deletion demand when the
+person revokes early (the time is the lawyer's to set; we propose 72
+hours, longer only for backups); confirm deletion with a signed receipt; tell the person of a breach; let the person end the
 grant at any time; which law governs and what a breach costs. Whether the
 recipient acts as a controller or a processor under the GDPR, how
 consumer law treats terms proposed by a consumer's software, and whether
@@ -490,8 +525,8 @@ provide a service, verify something once, research) keeps recipients from
 having to read new text each time.
 
 **Receipts** follow ISO/IEC TS 27560's consent record: who, what, purpose,
-when, until when, plus luggage's own events (accepted, released, deleted,
-overdue, ended early). Each is signed by whoever did the thing, and all
+when, until when, plus luggage's own events (accepted, released, revoked, deletion
+demanded, deleted, overdue). Each is signed by whoever did the thing, and all
 of them are stored as cubes in the person's closet, so the record of who
 has their data is theirs and moves with them (LUGG-205).
 
@@ -549,6 +584,106 @@ Importers turn a vendor's export archive into cubes on the device
 (LUGG-005). The first is whichever export has the most of Jim's own data;
 each importer is its own small crate with test archives. The Data
 Transfer Project's data models are the starting vocabulary.
+
+## 11. Queries and performance
+
+Jim, 2026-12-07: "We should talk about technical performance. SQL is
+pretty performant because it has access to all the data. There might be
+some tradeoffs there, but I think it might be okay to expose the keys of
+data, just not the data itself so that we can build some SQL support or
+something similar based on keys even if the data itself is encrypted
+(there will be a ton of design trade-offs in this space, but we can't
+sacrifice privacy without being explicit about it)."
+
+We read "keys" as the identifying parts of a record (which cube, which
+definition, field names, chosen index fields), not cryptographic keys.
+The choice is recorded in
+[decision 0004](../decisions/0004-queries-and-exposure-levels.md).
+
+### Where SQL has all the data: the device
+
+A database is fast because it sits next to plain data. In luggage the one
+place that is true without giving anything up is the person's device. So
+the default is:
+
+- **A local SQLite index on each device,** built from the closet's tags
+  and, for definitions that ask for it, chosen fields. It lives only on
+  the device, inside the operating system's protected storage, and is
+  rebuilt from the closet at any time.
+- **Trolley gives apps real SQL over it:** typed queries, filters, joins
+  and sorting on the cubes the app was granted.
+- **Tags are sealed apart from content,** so building the index for a
+  large closet means fetching tags, not photos.
+
+This costs no privacy, and for one person's data it is fast: a closet is
+thousands to a few million rows, which SQLite handles in milliseconds on
+a phone. What it costs is the first sync on a new device (fetch and open
+the tags) and storage on the device.
+
+Rough sizes, to be measured in phase 1 and held as performance evals
+([performance rules](../../../performance/docs/rules.md)); they are
+estimates from general knowledge, not measurements:
+
+| Step | Expected | What bounds it |
+| --- | --- | --- |
+| Sealing or opening on the device | Hundreds of MB a second per core | Never the bottleneck next to the network |
+| Wrapping a key for a device or recipient (hybrid) | Under a millisecond, about 1.1 KB | Done once per device or bag, not per cube |
+| Signing a log segment (hybrid) | About a millisecond, about 3.4 KB | Once per segment, not per cube |
+| A query on the local index | Milliseconds | SQLite on the device |
+| First sync of a new device | Seconds to minutes | Number of packs holding tags, and the locker's speed |
+| Mirror or move | The two lockers' network speed | Nothing is re-sealed |
+
+### Where it gets hard
+
+The local index does not help when:
+
+1. **A device can't hold the index:** a thin client, or a closet with tens
+   of millions of small records.
+2. **A service must query for the person while their devices are off:** a
+   recipient that wants "transactions since March" without receiving
+   everything, or a steward on a small machine.
+3. **One of our products wants to query across its users.** That is
+   analytics on personal data and is not a luggage feature: it needs each
+   person's grant like any other recipient.
+
+For 1 and 2 the store has to see something. The rule is Jim's: nothing is
+exposed silently.
+
+### Exposure levels
+
+A cube definition names the highest level it permits, the person turns
+it on per locker, and the app shows what that locker can then see
+(LUGG-108). Level 0 is the default and the only level a plain locker
+needs.
+
+| Level | What the store sees | What it can do | What leaks |
+| --- | --- | --- | --- |
+| **0. Sealed** (default) | Random object names and padded packs | Store, fetch, list, delete | Total size and timing only |
+| **1. Blind keys** | One row per cube, with keyed hashes of the cube id, definition and chosen index fields. The hashing key stays on the device | Fetch one cube, look up by exact match, join on equal keys | How many cubes of each (unnamed) kind, which rows share a value, how often each is read. Common values can be guessed from how often they appear |
+| **2. Open keys** | As level 1, with real definition ids, field names, cube ids and change times in the clear. Values stay sealed | Filter by kind and time, fetch only some fields, plain SQL over the structure | What kinds of data a person has, how many and when they change. A medical definition's name says a lot |
+| **3. Open index fields** | As level 2, plus the plain values of fields the definition marks as low-sensitivity (a date, a category) | Range queries and sorting on those fields | Those values, to that store, permanently |
+
+Hard limits:
+
+- A field marked personal or special never goes above level 1.
+- No order-preserving or deterministic encryption of sensitive values
+  dressed up as "encrypted search": published attacks recover data from
+  it, and it would be a silent trade.
+- Levels 1 to 3 are a second port, the **query store**, separate from the
+  locker port. A query store is a SQLite-style database through the
+  [SQLite store port](../../../reliability/issues/sqlite-store-port.md)
+  (D1, libSQL, or SQLite at home). A person who wants one level-0 locker
+  and nothing else never meets it.
+- A query store at home, on the person's own machine, can run at any
+  level at no privacy cost. That is the recommended way to get
+  server-side SQL: the homelab holds the queryable copy, and vendors hold
+  sealed backups.
+- Turning a level off again rotates the hashing key and deletes the rows,
+  but what a vendor already saw, it saw.
+
+What we leave out for now: private information retrieval, oblivious
+storage and homomorphic encryption. Each hides more, and each costs
+orders of magnitude in speed or bandwidth.
 
 ## Stronger modes, later
 
@@ -669,8 +804,10 @@ $7,500 a month. That is why lockers are the person's.
 
 ## Not doing
 
-- Proxy re-encryption, attribute-based encryption or searchable
-  encryption on a server.
+- Proxy re-encryption, attribute-based encryption, or searchable or
+  order-preserving encryption of values on a server. The opt-in exposure
+  levels of section 11 show a store keys in the open or hashed; they
+  don't pretend to search sealed values.
 - Any server, ours included, that holds a key which opens a closet.
 - A hosted steward, a hosted locker, or account reset.
 - A blockchain or token for receipts. A signed log in the person's closet

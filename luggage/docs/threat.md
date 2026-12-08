@@ -58,7 +58,10 @@ flowchart LR
 
 Assume the worst vendor: curious, careless with its own security, willing
 to tamper, and subject to legal orders. It has every object a person ever
-stored there, forever.
+stored there, forever. LUGG-T1 to T9 are a locker at the default, fully
+sealed level. LUGG-T38 to T40 apply only where a person has turned on an
+[exposure level](plans/2026-12-architecture.md#exposure-levels) for a
+separate query store.
 
 | ID | STRIDE | Threat | Mitigation | What is left |
 | --- | --- | --- | --- | --- |
@@ -71,6 +74,9 @@ stored there, forever.
 | LUGG-T7 | Repudiation | The vendor keeps objects after being asked to delete them | Erasing destroys the key, so kept copies can't be opened (LUGG-302) | Kept ciphertext is still exposed to LUGG-T2's residue |
 | LUGG-T8 | Elevation of privilege | Stolen locker credentials let someone delete or fill a person's storage | Credentials scoped to one bucket or folder, held only on devices; a second locker | Deletion at one locker, recovered from another |
 | LUGG-T9 | Information disclosure | Two vendors compare notes to link the same person | Each locker has its own credentials and the same sealed objects, which reveal nothing | Identical object names and sizes at both show that the two accounts hold the same closet |
+| LUGG-T38 | Information disclosure | A query store at exposure level 1 (blind keys) is used to learn about the person | Opt-in per store; the hashing key never leaves the device; fields marked personal or special stop here (LUGG-108) | The store sees how many cubes of each unnamed kind exist, which rows share a value, and how often each is read. Common values (a country, a category) can be guessed from frequency, and read patterns can be matched to outside events |
+| LUGG-T39 | Information disclosure | A query store at level 2 (open keys) or 3 (open index fields) is read by the vendor, an attacker or an authority | Opt-in per store and per definition; never for personal or special fields; the app lists what the store sees; a query store on the person's own machine leaks to nobody | At level 2 the kinds of data, their counts and change times are plain, and a definition's name alone can be sensitive. At level 3 the chosen values are plain. Neither can be taken back once seen |
+| LUGG-T40 | Tampering | A query store returns wrong, partial or stale answers | The device checks every cube it fetches against the sealed, signed closet; the query store is an index, never the record | A query store can hide matches. Anything that must be complete is checked on the device at level 0 |
 
 ## Model 2: the network
 
@@ -104,7 +110,7 @@ or after being breached.
 | --- | --- | --- | --- | --- |
 | LUGG-T19 | Spoofing | A fake recipient asks for data under a trusted name | Requests are signed with keys published at the recipient's own web address; the consent screen shows the verified name and address; unverified requests are refused or marked (LUGG-207) | Look-alike names and addresses. A registry of vetted recipients is later work |
 | LUGG-T20 | Information disclosure | The recipient gets more than was granted | The bag holds only granted compartments and no closet key (LUGG-201) | None |
-| LUGG-T21 | Information disclosure | **The recipient keeps the data after the grant ends** | Signed terms with a duty to delete; a signed deletion receipt, or an overdue mark; shortest end date by default (LUGG-204, 205) | **Not preventable by technology.** A recipient that breaks its word keeps a copy, and the person may never know |
+| LUGG-T21 | Information disclosure | **The recipient keeps the data after the grant ends** | Signed terms with a duty to delete; a signed deletion receipt, or an overdue mark; shortest end date by default; the person can revoke early and send a signed deletion demand that starts a fixed clock (LUGG-204, 205, 210) | **Not preventable by technology.** A recipient that breaks its word keeps a copy, and the person may never know |
 | LUGG-T22 | Information disclosure | **The recipient copies, sells, passes on or trains models on the data** | Signed terms forbidding it; per-recipient markers in fields that allow them, so some leaks are traceable (LUGG-208) | **Not preventable by technology.** Markers cover few fields and can be stripped |
 | LUGG-T23 | Elevation of privilege | The recipient opens a bag after the end date or after the grant was ended | The gatekeeper stops releasing its half; the recipient library keeps the full key in memory only (LUGG-202, 203) | A recipient that deliberately saved the key, or the plain data, during the window |
 | LUGG-T24 | Information disclosure | The recipient is breached and the data leaks | Fewer fields and shorter grants mean less to steal; the terms require telling the person | Whatever the recipient held at the time |
@@ -199,7 +205,9 @@ After everything above, a person using luggage is still exposed to:
    (LUGG-T17, T33): total for that person.
 3. **Losing every device and the recovery kit**: total and permanent.
 4. **Metadata**: a storage vendor sees size and timing; a bellhop sees
-   pseudonymous sharing patterns while grants are live.
+   pseudonymous sharing patterns while grants are live; and a query
+   store sees exactly what its exposure level lists, if the person
+   turned one on (LUGG-T38, T39).
 5. **A break in young cryptography**: hedged by hybrids and the suite id,
    not removed.
 6. **Coercion and trickery** aimed at the person.

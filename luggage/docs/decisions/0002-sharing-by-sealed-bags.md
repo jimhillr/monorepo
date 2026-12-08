@@ -61,6 +61,11 @@ how to be plain about the wall.
    copy.
 9. **Ongoing grants are refreshed by the person's own device or their own
    steward.** We host nothing that holds a person's keys.
+10. **A person can revoke any grant and demand deletion now** (Jim,
+    2026-12-07). Revoking stops key releases at once and sends the
+    recipient a signed deletion demand. The terms give it a fixed time to
+    delete and confirm, after which the grant shows as overdue
+    (LUGG-210).
 
 ## Options
 

@@ -108,6 +108,10 @@ Three promises, in Jim's order, and one limit.
 - If a vendor changes, hides or rolls back an object, the person's devices
   notice.
 - Only the person holds the keys. Not the vendor, and not us.
+- Queries run on the person's device, where nothing leaks. A store is
+  shown more (which records and fields exist, never their values by
+  default) only if the person turns that on for that store, and the app
+  says what it then sees.
 
 ### 3. Sharing is by the field, for a time, on terms
 
@@ -115,7 +119,8 @@ Three promises, in Jim's order, and one limit.
   never leaves their device.
 - Every handover has an end date. After it, the company can open nothing
   it hasn't opened already, and can read nothing written later.
-- The person can end it early.
+- The person can see every handover and end any of them early. Ending one
+  also sends the company a signed demand to delete what it holds now.
 - The handover carries terms: what the data may be used for, that it must
   not be copied or passed on, and that it must be deleted when the time is
   up. The company signs them before it can open anything.
@@ -184,7 +189,8 @@ contractual, and approves. This is the flow already sketched in
 [architecture/README.md](architecture/README.md).
 
 **Looks back.** A list of every grant: live, ended, what was opened and
-when, and whether deletion was confirmed. One tap ends a live one.
+when, and whether deletion was confirmed. One tap revokes a live one
+and demands deletion, and another does it for all of them.
 
 **Loses a phone.** Signs in on a new device with another device or the
 recovery kit, and removes the lost one, which rotates the keys it knew.

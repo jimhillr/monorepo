@@ -8,7 +8,8 @@ How we get there is in the
 nothing here is built, and luggage is on hold for building.
 
 The numbers group the requirements: 0xx no vendor holds you, 1xx storage
-vendors see nothing, 2xx sharing, 3xx the person's own safety.
+vendors see nothing, 2xx sharing, 3xx the person's own safety. Ids are
+in order of writing within a group, so LUGG-210 follows LUGG-209.
 
 ## LUGG-001: Move to another locker in one click
 
@@ -118,6 +119,29 @@ vendors see nothing, 2xx sharing, 3xx the person's own safety.
   classical algorithm, symmetric keys are 256 bits, and the cryptography
   inventory lists no classical-only use for luggage.
 
+## LUGG-108: A store sees more than sealed objects only by explicit choice
+
+- Priority: must
+- Why: Jim, 2026-12-07: "it might be okay to expose the keys of data,
+  just not the data itself ... but we can't sacrifice privacy without
+  being explicit about it."
+- Accept: by default every store is at level 0 and LUGG-101 holds in
+  full. A store sees keys, hashed or open, only when the cube definition
+  permits that level, the person turned it on for that store, and the app
+  lists what that store can then see. Fields marked personal or special
+  never go above hashed keys. A conformance test finds nothing in a store
+  above its level.
+
+## LUGG-109: Queries are fast where the data is
+
+- Priority: should
+- Why: Jim, 2026-12-07: "SQL is pretty performant because it has access
+  to all the data." On the person's device it does, at no privacy cost.
+- Accept: an app can run SQL-style queries (filter, join, sort) over the
+  cubes it was granted through a local index, and a query over 100,000
+  cubes on a phone answers within 100 ms (p95). The figure is a first
+  guess, to be set from phase 1's measurements.
+
 ## LUGG-201: A handover holds only the chosen fields
 
 - Priority: must
@@ -194,6 +218,19 @@ vendors see nothing, 2xx sharing, 3xx the person's own safety.
 - Why: the only data a recipient can't keep is data it never got.
 - Accept: a definition can offer derived answers ("is over 18", "lives in
   this country"), and a grant can hand over the answer without the field.
+
+## LUGG-210: The person can revoke a grant and demand deletion now
+
+- Priority: must
+- Why: Jim, 2026-12-07: "a specific second request to delete data, so
+  even if the timebox has not expired a user (knowing their grants, can
+  revoke them proactively)".
+- Accept: one screen lists every grant, live and ended. Revoking one, or
+  all, stops key releases within a minute (LUGG-203) and sends the
+  recipient a signed deletion demand, retried until acknowledged. The
+  terms give the recipient a fixed time to delete and return a signed
+  receipt, and a grant with no receipt by then shows as overdue. A demand
+  can also be sent for a grant that has already ended.
 
 ## LUGG-301: An app on the device gets only its own cubes
 
