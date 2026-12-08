@@ -116,7 +116,7 @@ every = "180d"
 id = "gitlab-github-deploy-mirror"
 vendor = "GitLab"
 where = "gitlab.com/jim.hill.r/monorepo > Settings > Repository > Mirroring repositories, and jimhillr/monorepo > Settings > Deploy keys"
-expect = "GitLab has no push mirror to github.com, and GitHub has no deploy key gitlab-mirror (both removed 2026-12-05; standards/docs/runbooks/gitlab-to-github-deploy-mirror.md). The merge gate is the only writer of main on both forges."
+expect = "GitLab has no push mirror to github.com, and GitHub has no deploy key gitlab-mirror and no Deploy keys bypass on the Default ruleset (mirror removed 2026-12-05, key and bypass 2026-12-08; standards/docs/runbooks/gitlab-to-github-deploy-mirror.md). The merge gate is the only writer of main on both forges."
 why = "A mirror left on after the gate's cutover force-pushed GitHub main on 2026-12-05 and stopped the gate; a stale key with write access to main must not outlive it."
 every = "90d"
 
