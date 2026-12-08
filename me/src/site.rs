@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::apps;
 use crate::content;
 use crate::pages::{self, Content, Page};
 use crate::{SITE_NAME, SITE_URL};
@@ -22,6 +23,8 @@ pub struct Paths {
     pub content: PathBuf,
     pub assets: PathBuf,
     pub out: PathBuf,
+    /// The repo root, whose product projects fill the projects section.
+    pub repo: PathBuf,
 }
 
 /// Crawlers that collect training data, blocked by WEB-206 ("Agents yes,
@@ -49,6 +52,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
     let content = Content {
         home: content::load(&paths.content.join("home.md"))?,
         resume: content::load(&paths.content.join("resume.md"))?,
+        apps: apps::load(&paths.repo)?,
     };
     check_images(&content, &paths.assets)?;
     if paths.out.exists() {
@@ -76,6 +80,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
         written.push(name);
     }
     copy_dir(&paths.assets, &paths.out, &mut written)?;
+    write_icons(&content, &paths.out, &mut written)?;
     written.sort();
     Ok(written)
 }
@@ -92,6 +97,19 @@ fn check_images(content: &Content, assets: &Path) -> anyhow::Result<()> {
                     item.title
                 );
             }
+        }
+    }
+    Ok(())
+}
+
+/// Each shown app's favicon, served at `/icons/<project>.svg`.
+fn write_icons(content: &Content, out: &Path, written: &mut Vec<String>) -> anyhow::Result<()> {
+    let dir = out.join("icons");
+    for app in &content.apps {
+        if let Some(svg) = &app.icon {
+            fs::create_dir_all(&dir)?;
+            fs::write(dir.join(&app.icon_file), svg)?;
+            written.push(format!("icons/{}", app.icon_file));
         }
     }
     Ok(())

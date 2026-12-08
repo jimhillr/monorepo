@@ -145,3 +145,12 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; }
   .resume-section { border: 0; box-shadow: none; padding: 0; }
   .resume-body { padding: 1rem 0 0; }
 }
+
+/* App cards in the projects section, like the jimhillr site's */
+.app .icon { object-fit: contain; background: none; }
+.stage { display: inline-block; margin: 0 0 0.4rem; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.stage-live { background: #e2f3dd; color: #2e6b25; }
+.stage-preview { background: #e1edf9; color: #1f5a92; }
+.stage-building { background: #fff1cf; color: #7a5300; }
+.stage-planned { background: #efe9fb; color: #5b3fa0; }
+.stage-paused { background: #ececec; color: #4d4d4d; }

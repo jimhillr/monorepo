@@ -4,6 +4,7 @@
 
 use dioxus::prelude::*;
 
+use crate::apps::App;
 use crate::content::{Doc, Item, Section};
 use crate::{SITE_NAME, SITE_URL};
 
@@ -71,6 +72,8 @@ impl Page {
 pub struct Content {
     pub home: Doc,
     pub resume: Doc,
+    /// The projects section's apps, most complete first.
+    pub apps: Vec<App>,
 }
 
 /// Render `page` as a complete HTML document.
@@ -99,7 +102,9 @@ pub fn document(page: Page, content: &Content) -> String {
                 .field("Roles")
                 .unwrap_or_default()
                 .replace(", ", " · ");
-            dioxus_ssr::render_element(rsx! { HomePage { doc: home, roles } })
+            dioxus_ssr::render_element(
+                rsx! { HomePage { doc: home, roles, apps: content.apps.clone() } },
+            )
         }
         Page::Resume => dioxus_ssr::render_element(rsx! { ResumePage { doc: resume } }),
         Page::NotFound => dioxus_ssr::render_element(rsx! { NotFoundPage {} }),
@@ -246,7 +251,7 @@ fn Footer() -> Element {
 }
 
 #[component]
-fn HomePage(doc: Doc, roles: String) -> Element {
+fn HomePage(doc: Doc, roles: String, apps: Vec<App>) -> Element {
     let tagline = doc.block.paragraphs.first().cloned().unwrap_or_default();
     let intro = doc.block.paragraphs.get(1).cloned();
     let sections: Vec<String> = doc.sections.iter().map(|s| s.title.clone()).collect();
@@ -278,7 +283,11 @@ fn HomePage(doc: Doc, roles: String) -> Element {
                 }
             }
             for section in doc.sections.iter().cloned() {
-                CardSection { section }
+                if section.title == PROJECTS {
+                    AppSection { section, apps: apps.clone() }
+                } else {
+                    CardSection { section }
+                }
             }
         }
         Footer {}
@@ -436,5 +445,62 @@ fn NotFoundPage() -> Element {
             }
         }
         Footer {}
+    }
+}
+
+/// The home page section the product apps fill.
+pub const PROJECTS: &str = "My Projects";
+
+#[component]
+fn AppSection(section: Section, apps: Vec<App>) -> Element {
+    let id = anchor(&section.title);
+    rsx! {
+        section { class: "cards", id: "{id}",
+            div { class: "section-head",
+                h2 { "{section.title}" }
+                for paragraph in section.block.paragraphs.iter().cloned() {
+                    p { "{paragraph}" }
+                }
+            }
+            ul { class: "grid",
+                for app in apps {
+                    li { AppCard { app } }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn AppCard(app: App) -> Element {
+    let icon = if app.icon.is_some() {
+        format!("/icons/{}", app.icon_file)
+    } else {
+        "/favicon.svg".to_string()
+    };
+    let title = rsx! {
+        if let Some(href) = app.url.clone() {
+            a { href: "{href}", "{app.name}" }
+        } else {
+            "{app.name}"
+        }
+    };
+    rsx! {
+        article { class: "card app",
+            img {
+                class: "thumb icon",
+                src: "{icon}",
+                alt: "",
+                width: "72",
+                height: "72",
+                loading: "lazy",
+                decoding: "async",
+            }
+            div {
+                h3 { {title} }
+                span { class: "stage stage-{app.stage.slug()}", "{app.stage.label()}" }
+                p { "{app.tagline}" }
+            }
+        }
     }
 }

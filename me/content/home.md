@@ -42,38 +42,7 @@ Image: financial-freedom.webp
 
 ## My Projects
 
-Things I have started building toward those passions.
-
-### Luggage
-
-Data does not belong to corporations. It belongs to us. This project hopes to provide an open-source interface for making your data safe, secure and portable.
-
-Image: luggage.webp
-
-### Gumby
-
-Data-driven health and fitness for everyone.
-
-Image: gumby.svg
-
-### Passion Fruit
-
-When encumbered by too many dreams and goals, a platform of tools to accelerate many ideas at once is needed.
-
-Image: passion-fruit.webp
-
-### Blue Eel
-
-Literacy is the single most important outcome in a child's life. Let's not forget about those who struggle.
-
-Image: blue-eel.webp
-Link: https://blue.eel.education
-
-### Fire
-
-Financial planning tools for everyone so they can better understand the consequences of their decisions.
-
-Image: fire.webp
+Apps I am building now, free for everyone, the most complete first.
 
 ## My Hobbies
 

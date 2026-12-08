@@ -12,6 +12,7 @@ fn build(name: &str) -> PathBuf {
         content: root.join("content"),
         assets: root.join("assets"),
         out: out.clone(),
+        repo: root.parent().map_or_default(Into::into),
     };
     let deploy = Deploy {
         commit: "0123456789abcdef".into(),
@@ -38,8 +39,15 @@ fn home_page_has_every_card() {
     for section in ["My Passion", "My Projects", "My Hobbies"] {
         assert!(home.contains(&format!("<h2>{section}</h2>")), "{section}");
     }
-    assert_eq!(home.matches("class=\"card\"").count(), 15);
-    assert!(home.contains(r#"<a href="https://blue.eel.education">Blue Eel</a>"#));
+    assert_eq!(home.matches("class=\"card\"").count(), 10);
+    // The projects section: the six most complete product apps, each with
+    // its favicon, from their docs/public.toml and docs/favicon.svg.
+    assert_eq!(home.matches("class=\"card app\"").count(), me::apps::SHOWN);
+    assert!(home.contains(">Bear Down</a>"));
+    assert!(
+        !home.contains("/favicon.svg\" alt=\"\" width=\"72\""),
+        "an app without its icon"
+    );
 }
 
 #[test]
@@ -225,6 +233,7 @@ fn a_card_naming_a_missing_image_fails_the_build() {
         content,
         assets: root.join("assets"),
         out: tmp.join("out"),
+        repo: root.parent().map_or_default(Into::into),
     };
     let err = site::build(&paths, &Deploy::default());
     assert!(err.is_err_and(|e| e.to_string().contains("nope.webp")));
