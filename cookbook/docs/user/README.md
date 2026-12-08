@@ -101,8 +101,8 @@ screenshot before you go.
 
 Open the sidebar and use **Appearance** at the bottom:
 
-- **Theme** changes the colours and fonts (Earthy is the default).
-- **Colours** picks light or dark, or matches your device.
+- **Theme** changes the colors and fonts (Earthy is the default).
+- **Colors** picks light or dark, or matches your device.
 - **Accessible mode** switches to an easier-to-read font and stronger
   contrast, or matches your device's setting.
 

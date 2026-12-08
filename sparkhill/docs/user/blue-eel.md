@@ -162,6 +162,11 @@ still get today's check. To try the new one on your own device:
    after it. Tell us whether the letters sit where you would teach them.
    Under **Font**, choose **letters** to see all of Blue Eel's words in
    its own letters, the same shapes the demonstration draws.
+   Under **Look**, choose **design-system** to see Blue Eel in the new
+   jimhillr look: the same teal, with new type, spacing and buttons. It
+   changes as soon as you pick it, and **classic** brings the old look
+   back. Tell us whether you would like it to become the look for
+   everyone.
    Under **While drawing**, choose **on** to see ink that leaves the
    letter turn orange and thin, and ink going the wrong way along the
    letter turn purple and dashed, as it is drawn; tell us whether it

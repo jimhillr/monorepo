@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Evals: a big tick</title>
+  <!-- Generated from evals/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#15803d"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <circle cx="16" cy="13.5" r="8.2" fill="#fffaf0"/>
+    <path d="M11.8 13.8L15 17L20.6 10.8" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

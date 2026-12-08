@@ -43,15 +43,15 @@ keyboard works too: **Space** draws a card and ends your turn, and **1** to
 
 The game uses the design system's **gamey** theme
 ([design_system](../design_system/README.md)) through the
-`design_system_palette` crate: every colour on screen is a token, so the
+`design_system_palette` crate: every color on screen is a token, so the
 design system's contrast checks cover the game too. The eight card
-categories are drawn in the theme's categorical colours, `data-1`
+categories are drawn in the theme's categorical colors, `data-1`
 (Technology) to `data-8` (Society), as the card frame and artwork block;
-card text sits on `surface`, never on the category colour.
+card text sits on `surface`, never on the category color.
 
 The start screen has two settings:
 
-- **Colours: Dark / Light** switches the colour scheme. Dark is the default.
+- **Colors: Dark / Light** switches the color scheme. Dark is the default.
 - **Accessible: Off / On** turns on accessible mode: WCAG AAA contrast,
   text one step larger, and the design system's accessible palette. It
   starts on when nothing is saved yet and the browser asks for more
@@ -74,7 +74,7 @@ setting the game can't read keeps its default, so a damaged file never
 stops the game from starting.
 
 `src/theme.rs` holds the choice (`GameTheme`) and has the tests that check
-every button and text colour against its background in all four
+every button and text color against its background in all four
 combinations. `src/settings.rs` loads and saves it.
 
 ## Gameplay events

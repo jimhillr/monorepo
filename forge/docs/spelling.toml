@@ -1,0 +1,11 @@
+# forge's spelling settings for `chores spelling` (standards/docs/spelling.md).
+#
+# words: words this project uses on purpose that the spell check would
+# flag, lowercase, each with its reason below. A misspelling or a British
+# spelling never goes here: fix it.
+#   caf, fo: test inputs (the start of "café", a two-byte base64 case).
+words = ["caf", "fo"]
+
+# While set, this project's spelling findings are warnings, not errors.
+# Delete the line in the PR that fixes the last one (SPL-003).
+pending = "issues/spelling-cleanup.md"

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Standards: a set square and ruler</title>
+  <!-- Generated from standards/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#e2e8f0"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M6.5 22V7L21.5 22Z" fill="#f59e0b"/>
+    <path d="M9.5 19V14L14.5 19Z" fill="#e2e8f0"/>
+    <rect x="21" y="4.5" width="4.5" height="18" rx="0.8" fill="#1e293b"/>
+    <path d="M21 8H23M21 11H23.8M21 14H23M21 17H23.8M21 20H23" stroke="#e2e8f0" stroke-width="0.8"/>
+  </g>
+</svg>

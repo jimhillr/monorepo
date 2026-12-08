@@ -1,0 +1,16 @@
+# cahokia's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a family tree"
+sky = "#8c3b2e"
+accent = "#f4c27a"
+art = '''
+<path d="M16 7.5L9.5 14.5L16 20.5L22.5 14.5Z" fill="none" stroke="{ink}" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="16" cy="7.5" r="3" fill="{ink}"/>
+<circle cx="9.5" cy="14.5" r="3" fill="{ink}"/>
+<circle cx="22.5" cy="14.5" r="3" fill="{ink}"/>
+<circle cx="16" cy="20.5" r="2.6" fill="{accent}"/>
+'''
+
+[[output]]
+path = "web/assets/favicon.ico"

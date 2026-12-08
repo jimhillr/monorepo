@@ -14,7 +14,10 @@ Drafted by an agent on 2026-12-07 from the Netlify site it replaces
   and what he builds.
 - Accept: `/` shows Jim's name, the tagline "Be better, build better." and
   three rows of cards (My Passion, My Projects, My Hobbies), each card with
-  its image, title and text, all in the HTML with JavaScript off.
+  its image, title and text, all in the HTML with JavaScript off. My
+  Projects shows the six most complete product-plane apps, each with its
+  favicon, stage and tagline, read from their `docs/public.toml` (Jim,
+  2026-12-08).
 
 ## ME-002: The resume is one click away
 
