@@ -22,7 +22,8 @@ until Jim says so.
 
 ### Later
 
-- One of our own products keeps its users' data in closets (phase 3).
+- Cookbook is the first of our products to keep its users' data in
+  closets (phase 3; Jim, 2026-12-08).
 - Bags: field-level, time-boxed handovers with signed terms, first to our
   own services (phases 4 and 5).
 - Imports from the big vendors' exports (phase 6).

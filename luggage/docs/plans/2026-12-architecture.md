@@ -897,5 +897,6 @@ rules today, so turning it on is part of that cost decision.
    Phases 2 to 7 wait until Jim says so. $0 in money now, at 5x and at
    100x.
 8. **Which product goes first** as the app that keeps its users' data in
-   closets (phase 3)? Cookbook's curator data is small, private and
-   ours.
+   closets (phase 3)? **Answered (Jim, 2026-12-08): Cookbook.** Its
+   curator data is small, private and ours, so it is the safest first
+   real test. $0 now, at 5x and at 100x.
