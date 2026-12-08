@@ -52,12 +52,13 @@ projects = ["athenaeum", "chores", "cost", "deploy", "docs", "evals", "forge",
 
 [planes.shared]
 protection = "reviewed"
-projects = ["auth_sdk", "design_system", "royalty", "telemetry"]
+projects = ["auth_sdk", "design_system", "pay", "royalty", "sponsor",
+  "telemetry"]
 
 [planes.product]
 protection = "fast"
 projects = ["bear_down", "blueeel", "bogan", "cahokia", "controlled_chaos",
-  "cookbook", "homer", "luggage", "my_lang", "profiles", "psy_ents",
+  "cookbook", "homer", "luggage", "me", "my_lang", "profiles", "psy_ents",
   "sparkhill", "starcraft"]
 
 # Domains a gate can see from paths. `change` needs no paths: every file is
