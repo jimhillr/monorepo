@@ -3,6 +3,9 @@
 # The look is the design system's jimhillr theme, and the projects section
 # reads every product's docs/public.toml and favicon, all at build time:
 # affected-by: ../design_system
+# affected-by: ../*/docs/public.toml
+# affected-by: ../*/docs/project.toml
+# affected-by: ../*/docs/favicon*.svg
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

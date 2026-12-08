@@ -2,8 +2,11 @@
 //! product-plane projects, read at build time from the files each product
 //! owns, the same ones the public jimhillr site reads.
 //!
-//! A project is in when its `docs/project.toml` says `plane = "product"`
-//! and its `docs/public.toml` is listed. Its cards come from that file
+//! A project is in when its `docs/project.toml` says `showcase = true`
+//! (Jim's free app suite, the same flag the public jimhillr site reads) or
+//! `profile = true` (shown only here; Jim, 2026-12-08: "The blue eel app
+//! can show up in the 'me' site"), and either one is only for
+//! `plane = "product"`. Its cards come from that file
 //! (`jimhillr/www/README.md` has the format) and its icon from
 //! `docs/favicon.svg` (`design_system/docs/favicons.md`).
 
@@ -79,19 +82,19 @@ struct Entry {
 
 #[derive(Debug, Deserialize)]
 struct PublicFile {
-    #[serde(default = "yes")]
-    listed: bool,
     #[serde(default)]
     listing: Vec<Entry>,
-}
-
-fn yes() -> bool {
-    true
 }
 
 #[derive(Debug, Deserialize)]
 struct ProjectFile {
     plane: Option<String>,
+    /// In Jim's free app suite, listed on the jimhillr site too.
+    #[serde(default)]
+    showcase: bool,
+    /// Listed on this site only.
+    #[serde(default)]
+    profile: bool,
 }
 
 /// One app card, resolved.
@@ -114,25 +117,29 @@ pub struct App {
 /// listing's rank, then name.
 ///
 /// # Errors
-/// When a `docs/project.toml` or `docs/public.toml` can't be read or parsed.
+/// When a `docs/project.toml` or `docs/public.toml` can't be read or
+/// parsed, a project opts in outside the product plane, or an opted-in
+/// project has no `docs/public.toml`.
 pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     let mut apps = Vec::new();
     let mut folders: Vec<_> = fs::read_dir(repo)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.join("docs/public.toml").is_file())
+        .filter(|path| path.join("docs/project.toml").is_file())
         .collect();
     folders.sort();
     for folder in folders {
-        if !is_product(&folder)? {
+        if !shown(&folder)? {
             continue;
         }
         let public = folder.join("docs/public.toml");
+        anyhow::ensure!(
+            public.is_file(),
+            "{} opts in to the me site but has no docs/public.toml",
+            folder.display()
+        );
         let file: PublicFile = toml::from_str(&fs::read_to_string(&public)?)
             .map_err(|e| anyhow::anyhow!("{}: {e}", public.display()))?;
-        if !file.listed {
-            continue;
-        }
         let project = folder
             .file_name()
             .map_or_default(|name| name.to_string_lossy().into_owned());
@@ -168,24 +175,32 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     Ok(apps)
 }
 
-fn is_product(folder: &Path) -> anyhow::Result<bool> {
+/// Whether a project opts in (`showcase` or `profile`), checked to be in
+/// the product plane.
+fn shown(folder: &Path) -> anyhow::Result<bool> {
     let path = folder.join("docs/project.toml");
-    let Ok(text) = fs::read_to_string(&path) else {
-        return Ok(false);
-    };
+    let text = fs::read_to_string(&path)?;
     let file: ProjectFile =
         toml::from_str(&text).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
-    Ok(file.plane.as_deref() == Some("product"))
+    if !(file.showcase || file.profile) {
+        return Ok(false);
+    }
+    anyhow::ensure!(
+        file.plane.as_deref() == Some("product"),
+        "{}: showcase and profile are only for product-plane projects",
+        path.display()
+    );
+    Ok(true)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn project(root: &Path, name: &str, plane: &str, public: &str, icon: bool) {
+    fn project(root: &Path, name: &str, meta: &str, public: &str, icon: bool) {
         let docs = root.join(name).join("docs");
         fs::create_dir_all(&docs).ok();
-        fs::write(docs.join("project.toml"), format!("plane = \"{plane}\"\n")).ok();
+        fs::write(docs.join("project.toml"), meta).ok();
         fs::write(docs.join("public.toml"), public).ok();
         if icon {
             fs::write(docs.join("favicon.svg"), "<svg/>").ok();
@@ -212,13 +227,29 @@ mod tests {
             project(
                 &root,
                 &format!("p{i}"),
-                "product",
+                if i == 3 {
+                    "plane = \"product\"\nprofile = true\n"
+                } else {
+                    "plane = \"product\"\nshowcase = true\n"
+                },
                 &card(&format!("App {i}"), stage, rank),
                 i == 1,
             );
         }
-        project(&root, "tool", "dev", &card("Tool", "live", 0), false);
-        project(&root, "hidden", "product", "listed = false\n", false);
+        project(
+            &root,
+            "tool",
+            "plane = \"dev\"\n",
+            &card("Tool", "live", 0),
+            false,
+        );
+        project(
+            &root,
+            "hidden",
+            "plane = \"product\"\n",
+            &card("Hidden", "live", 0),
+            false,
+        );
         let apps = load(&root).unwrap_or_default();
         let names: Vec<_> = apps.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(
@@ -227,6 +258,21 @@ mod tests {
         );
         assert_eq!(apps[0].icon.as_deref(), Some("<svg/>"));
         assert_eq!(apps[1].icon, None);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn opting_in_outside_the_product_plane_fails() {
+        let root = std::env::temp_dir().join(format!("me-apps-plane-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        project(
+            &root,
+            "tool",
+            "plane = \"dev\"\nprofile = true\n",
+            &card("Tool", "live", 0),
+            false,
+        );
+        assert!(load(&root).is_err_and(|e| e.to_string().contains("only for product-plane")));
         let _ = fs::remove_dir_all(&root);
     }
 }

@@ -2,3 +2,7 @@
 # decide who may approve a change here (standards/docs/planes.md).
 name = "sparkhill"
 plane = "product"
+# Listed on Jim's profile site (me) only, not in the free app suite on the
+# jimhillr site (Jim, 2026-12-08: "The blue eel app can show up in the 'me'
+# site"). Its card is in docs/public.toml.
+profile = true
