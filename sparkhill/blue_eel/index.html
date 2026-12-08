@@ -6,6 +6,36 @@
          phone draws instead of zooming. -->
     <meta name="viewport" content="user-scalable=no,initial-scale=1,maximum-scale=1,minimum-scale=1,width=device-width">
     <meta name="description" content="Blue Eel helps children learn to write letters and words by tracing them on a phone, tablet or computer, with no sign-in and nothing sent anywhere.">
+    <!-- Search and sharing (WEB-103, WEB-108, WEB-205). This is the home
+         page's; release (../blue_eel_cloudflare, src/site.rs) writes each
+         route's copy with its own canonical link and og:url, and 404.html
+         with none. ../blue_eel_cloudflare/tests/config.rs checks them. -->
+    <link rel="canonical" href="https://jimhillr-blue-eel.pages.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Blue Eel">
+    <meta property="og:title" content="Blue Eel · Learn to write by tracing">
+    <meta property="og:description" content="Children learn to write letters and words by tracing them on a phone, tablet or computer. Free, no sign-in, nothing sent anywhere.">
+    <meta property="og:url" content="https://jimhillr-blue-eel.pages.dev/">
+    <meta property="og:image" content="https://jimhillr-blue-eel.pages.dev/assets/icons/share-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The Blue Eel icon, a traced e on guide lines, beside the words: Blue Eel. Learn to write letters and words by tracing them.">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Blue Eel",
+      "url": "https://jimhillr-blue-eel.pages.dev/",
+      "description": "Blue Eel helps children learn to write letters and words by tracing them on a phone, tablet or computer, with no sign-in and nothing sent anywhere.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any, in a web browser",
+      "image": "https://jimhillr-blue-eel.pages.dev/assets/icons/share-card.png",
+      "inLanguage": "en-US",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
     <meta name="theme-color" content="#178CA4">
     <meta name="apple-mobile-web-app-title" content="Blue Eel">
     <link rel="manifest" href="/assets/manifest.webmanifest">

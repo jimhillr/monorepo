@@ -8,7 +8,10 @@ so it needs no Functions, Worker or outside host
 ([decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)).
 
 - `mise run release` runs the web app's own `release` task, `dx bundle`,
-  which writes the site to `../blue_eel/dist/public`.
+  which writes the site to `../blue_eel/dist/public`, then `site_files`
+  (`src/site.rs`) adds `robots.txt`, `sitemap.xml` and `llms.txt` (web
+  standard WEB-105, WEB-202, WEB-206) and the route pages below, each with
+  its own canonical link and `og:url` (WEB-103, WEB-108).
 - `mise run deploy` runs `release`, creates the Pages project within the free
   tier budget (`standards/scripts/free-tiers.sh pages-project`) and uploads
   the site with `wrangler pages deploy`. It needs `CLOUDFLARE_API_TOKEN` and
@@ -24,7 +27,7 @@ so it needs no Functions, Worker or outside host
 The Pages name is `jimhillr-blue-eel`, the app's own name (Jim,
 2026-12-06), rather than `jimhillr-sparkhill`, because that one already
 serves the sparkhill website (`../cloudflare`). The old Pages project it
-replaced is retired in `standards/resources.toml`. `release` also copies the page to
+replaced is retired in `standards/resources.toml`. `release` also writes the page to
 `letter.html`, `word.html`, `capital.html` and `congratulations.html`, so
 each of the app's routes loads directly with 200, and to `404.html`, so
 any other address answers a real 404 (web standard WEB-106) and the app
