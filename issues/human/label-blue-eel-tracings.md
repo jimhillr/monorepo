@@ -6,7 +6,7 @@ runbook: standards/docs/runbooks/label-blue-eel-tracings.md
 
 ## Requirement
 
-Have Blue Eel's domain experts trace letters in compare mode on a tablet and save about 10 labelled tracings a letter, deliberate mistakes included (backwards strokes, wrong order, too small, off the lines), then hand the downloaded files to an agent in the project. The tracing scorecard then says how often each check agrees with the experts, which sets the curves check's tolerances (sparkhill/issues/tracing-default-becomes-curves.md) and decides whether the default can change. Needs the plan's questions 2 and 3 answered first: whose tracings may be committed (recommended: adults only, no names) and who the experts are.
+Have Blue Eel's domain experts trace letters in compare mode on a tablet and save about 10 labeled tracings a letter, deliberate mistakes included (backwards strokes, wrong order, too small, off the lines), then hand the downloaded files to an agent in the project. The tracing scorecard then says how often each check agrees with the experts, which sets the curves check's tolerances (sparkhill/issues/tracing-default-becomes-curves.md) and decides whether the default can change. Needs the plan's questions 2 and 3 answered first: whose tracings may be committed (recommended: adults only, no names) and who the experts are.
 
 ## Why it can't be automated
 

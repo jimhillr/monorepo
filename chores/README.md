@@ -112,6 +112,12 @@ c user-docs --json
 c plans-check
 c plans-check --json
 
+# FAV-001, FAV-002: every project has a docs/favicon.toml in the jimhillr
+# favicon system and its generated SVGs are up to date (PNG and ICO outputs
+# exist); run by `mise run //:audit`. Exit 1 on any finding.
+c favicons
+c favicons --json
+
 # Every project's isolation guide (ISO-001 to ISO-005): how it moves out
 # and a migration guide per shared live resource its files use. Warnings
 # only, so the audit passes; --strict exits 1 on any finding.
@@ -140,6 +146,13 @@ c pqc-deps --strict cookbook/Cargo.lock
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
+
+# SPL-001 to SPL-004: spell check the repo in American English with typos
+# (pinned) and each project's docs/spelling.toml. Projects marked `pending`
+# only warn; --all <project> lists their findings, --json.
+# Rules: standards/docs/spelling.md.
+c spelling
+c spelling --all sparkhill
 
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
@@ -226,6 +239,7 @@ project with no baseline yet, saying how to write one.
 | `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
+| `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |
 | `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |

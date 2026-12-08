@@ -10,6 +10,7 @@ mod conflict_markers;
 mod creds;
 mod creds_session;
 mod deploy_ref;
+mod favicons;
 mod forge;
 mod gate;
 mod isolation;
@@ -28,6 +29,7 @@ mod retire;
 mod retire_approved;
 mod schedules;
 mod shell_scripts;
+mod spelling;
 mod sweep;
 mod tiers;
 mod user_docs;
@@ -341,6 +343,15 @@ enum Command {
         #[arg(long)]
         json: Option<PathBuf>,
     },
+    /// Check every project has a favicon in the jimhillr favicon system
+    /// (FAV-001, FAV-002, design_system/docs/favicons.md): a
+    /// docs/favicon.toml and up-to-date generated SVGs. Exits 1 on any
+    /// finding. Run by `mise run //:audit`.
+    Favicons {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// Check that no tracked file holds an unresolved merge conflict marker
     /// (STD-005). Exits 1 on any. Run by `mise run //:audit`.
     ConflictMarkers {
@@ -377,6 +388,10 @@ enum Command {
     /// native-tls) over every tracked Cargo.lock. Warnings only; see
     /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
     PqcDeps(pqc_deps::Args),
+    /// SPL-001 to SPL-004: spell check the repo in American English with
+    /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
+    /// Run by `mise run //:audit`.
+    Spelling(spelling::Args),
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -971,6 +986,17 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Favicons { json } => {
+            let report = favicons::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", favicons::render(&report));
+            }
+            if !report.findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::ConflictMarkers { json } => {
             let findings = conflict_markers::check(&root)?;
             if json {
@@ -1000,6 +1026,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Spelling(args) => {
+            if !spelling::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

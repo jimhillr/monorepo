@@ -1,0 +1,11 @@
+# infra's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "stacked building blocks"
+sky = "#44403c"
+accent = "#fb923c"
+art = '''
+<rect x="6.5" y="15.5" width="9" height="7" rx="1" fill="{ink}"/>
+<rect x="16.5" y="15.5" width="9" height="7" rx="1" fill="{ink}"/>
+<rect x="11.5" y="7.5" width="9" height="7" rx="1" fill="{accent}"/>
+'''

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Blue Eel: a traced e on guide lines</title>
+  <!-- Generated from sparkhill/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#178ca4"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M4 7H28M4 19H28" stroke="#f9f7f0" stroke-opacity="0.45" stroke-width="0.5"/>
+    <path d="M10.5 13.25H21.5C21.5 9.5 19 7 16 7C12.5 7 10 9.75 10 13C10 16.5 12.5 19 16 19C18.25 19 19.9 18 21 16.4" fill="none" stroke="#f9f7f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

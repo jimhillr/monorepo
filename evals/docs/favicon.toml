@@ -1,0 +1,9 @@
+# evals's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a big tick"
+sky = "#15803d"
+art = '''
+<circle cx="16" cy="13.5" r="8.2" fill="{ink}"/>
+<path d="M11.8 13.8L15 17L20.6 10.8" fill="none" stroke="{sky}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+'''
