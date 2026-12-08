@@ -2,3 +2,6 @@
 # decide who may approve a change here (standards/docs/planes.md).
 name = "cahokia"
 plane = "product"
+# Listed on the public jimhillr site, part of Jim's free app suite
+# (jimhillr/www/README.md). Its card is docs/public.toml.
+showcase = true

@@ -1,5 +1,6 @@
-//! What the site lists: every product-plane project, from files the
-//! products own.
+//! What the site lists: the product-plane projects that opt in with
+//! `showcase = true` in their `docs/project.toml`, from files the products
+//! own.
 //!
 //! Each product keeps its public listing in its own `docs/public.toml`
 //! (one file per project, so parallel PRs never collide). The plane comes
@@ -7,7 +8,9 @@
 //! (`docs/favicon.svg`, `design_system/docs/favicons.md`), and the sponsor
 //! link from the portal's `sponsor/apps.toml`. Only `plane = "product"`
 //! projects are shown (Jim, 2026-12-08: "should only surface our product
-//! pane").
+//! pane"), and only those in Jim's free app suite (Jim, 2026-12-08: "We
+//! should include metadata in project.toml if a project should show up
+//! there").
 
 use std::fmt;
 use std::fs;
@@ -95,17 +98,8 @@ pub struct Entry {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublicFile {
-    /// `false` keeps every card of the project off the site.
-    #[serde(default = "yes")]
-    pub listed: bool,
-    /// Why it isn't listed; required when `listed = false`.
-    pub reason: Option<String>,
     #[serde(default)]
     pub listing: Vec<Entry>,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// One card on the site, resolved.
@@ -136,6 +130,9 @@ impl Listing {
 #[derive(Debug, Deserialize)]
 struct ProjectToml {
     plane: Option<String>,
+    /// Listed on the jimhillr site, part of Jim's free app suite.
+    #[serde(default)]
+    showcase: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -154,8 +151,9 @@ struct App {
 /// Every product listing in the repo at `root`, in display order.
 ///
 /// # Errors
-/// When a product-plane project has no `docs/public.toml`, or one is
-/// malformed, so the site never quietly leaves a product out.
+/// When a showcased project has no `docs/public.toml`, or one is
+/// malformed, or a project outside the product plane asks to be
+/// showcased, so the site never quietly drops or mislists a product.
 pub fn load(root: &Path) -> anyhow::Result<Vec<Listing>> {
     let apps = load_apps(&root.join("sponsor/apps.toml"))?;
     let mut listings = Vec::new();
@@ -164,18 +162,10 @@ pub fn load(root: &Path) -> anyhow::Result<Vec<Listing>> {
         let path = dir.join("docs/public.toml");
         anyhow::ensure!(
             path.is_file(),
-            "{project} is a product but has no docs/public.toml (jimhillr/www/README.md)"
+            "{project} has showcase = true but no docs/public.toml (jimhillr/www/README.md)"
         );
         let file: PublicFile = toml::from_str(&fs::read_to_string(&path)?)
             .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
-        if !file.listed {
-            anyhow::ensure!(
-                file.reason.as_deref().is_some_and(|r| !r.trim().is_empty()),
-                "{}: listed = false needs a reason",
-                path.display()
-            );
-            continue;
-        }
         anyhow::ensure!(
             !file.listing.is_empty(),
             "{}: no [[listing]]",
@@ -223,7 +213,8 @@ pub fn load(root: &Path) -> anyhow::Result<Vec<Listing>> {
     Ok(listings)
 }
 
-/// The top-level folders whose `docs/project.toml` says `plane = "product"`.
+/// The top-level folders whose `docs/project.toml` says `showcase = true`,
+/// each checked to be a product-plane project.
 fn product_projects(root: &Path) -> anyhow::Result<Vec<String>> {
     let mut out = Vec::new();
     for entry in fs::read_dir(root)? {
@@ -234,8 +225,13 @@ fn product_projects(root: &Path) -> anyhow::Result<Vec<String>> {
         }
         let project: ProjectToml = toml::from_str(&fs::read_to_string(&toml_path)?)
             .map_err(|e| anyhow::anyhow!("{}: {e}", toml_path.display()))?;
-        if project.plane.as_deref() == Some("product") {
-            out.push(entry.file_name().to_string_lossy().into_owned());
+        if project.showcase {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            anyhow::ensure!(
+                project.plane.as_deref() == Some("product"),
+                "{name}: showcase = true is only for product-plane projects"
+            );
+            out.push(name);
         }
     }
     out.sort();
