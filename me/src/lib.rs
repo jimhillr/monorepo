@@ -5,6 +5,7 @@
 //! - [`pages`] holds the Dioxus components and renders whole documents.
 //! - [`site`] writes every file the Pages project serves.
 
+pub mod apps;
 pub mod content;
 pub mod pages;
 pub mod site;
