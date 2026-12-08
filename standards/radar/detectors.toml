@@ -349,9 +349,9 @@ detector = "unknown-host"
 why = "Generated provider bindings; the hosts are examples in the provider's attribute docs, not services."
 
 [[exempt]]
-path = "profiles/content_provider/src/lib.rs"
+path = "me/src/"
 detector = "unknown-host"
-why = "Links on the profile page, not services."
+why = "Jim's personal site: links (LinkedIn, project sites), the schema.org and sitemaps.org namespaces and test samples, not services."
 
 
 [[exempt]]

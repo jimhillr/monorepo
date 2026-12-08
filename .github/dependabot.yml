@@ -466,7 +466,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/profiles/content_provider"
+    directory: "/me"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -478,24 +478,6 @@ updates:
     labels:
       - "dependencies"
       - "rust"
-
-  - package-ecosystem: "cargo"
-    directory: "/profiles/jimhillr"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    groups:
-      rust-dependencies:
-        patterns:
-          - "*"
-    labels:
-      - "dependencies"
-      - "rust"
-    ignore:
-      # perseus 0.4.2 needs sycamore 0.8 (AGENTS.md).
-      - dependency-name: "sycamore"
-        versions: [">= 0.9"]
 
   - package-ecosystem: "cargo"
     directory: "/sparkhill/blue_eel"

@@ -218,7 +218,7 @@ Total budget: **$25 a month** (Claude Code $25). Everything else is $0: free pla
 | OpenFeature (new) | Assess | technology | $0 | none yet | CNCF standard API for feature flags. Decision 0018 shapes the in-house flags crate after it so a later provider change stays in one crate. | - | [0018-feature-flags.md](../../standards/docs/decisions/0018-feature-flags.md) |
 | WebMCP (new) | Assess | technology | $0 | none yet | Browser API for a page to register tools and declarative forms that AI agents can call; Lighthouse 13 checks it. Too new to require; worth trying in an interactive app (web.md WEB-208). | - | [0028-web-checks.md](../../standards/docs/decisions/0028-web-checks.md), [web.md](../../standards/docs/web.md) |
 | CDKTF and CDK Terrain (new) | Hold | technology | $0 | none yet | CDKTF was archived by HashiCorp on 2025-12-10; its community fork CDK Terrain supports TypeScript, Python and Go only. No Rust, and it needs Node (decision 0007). | - | [0007-infrastructure-as-code.md](../../standards/docs/decisions/0007-infrastructure-as-code.md) |
-| Perseus and Sycamore 0.8 | Hold | technology | $0 | [profiles/jimhillr](../../profiles/jimhillr), [sparkhill/website](../../sparkhill/website) | Don't start new sites on them; use Dioxus. The existing sites stay pinned to sycamore 0.8 because perseus 0.4.2 needs it. | - | [AGENTS.md](../../AGENTS.md) |
+| Perseus and Sycamore 0.8 | Hold | technology | $0 | [sparkhill/website](../../sparkhill/website) | Don't start new sites on them; use Dioxus. The existing sites stay pinned to sycamore 0.8 because perseus 0.4.2 needs it. | - | [AGENTS.md](../../AGENTS.md) |
 
 ### Billing checks
 

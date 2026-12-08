@@ -1,0 +1,76 @@
+/* Jim Hill's site. One small stylesheet, system fonts, no JavaScript. */
+:root {
+  --blue-700: #1d4ed8;
+  --blue-600: #2563eb;
+  --blue-400: #60a5fa;
+  --blue-50: #eff6ff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --paper: #ffffff;
+  --line: #e2e8f0;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; color: var(--ink); background: var(--paper); }
+body { margin: 0; }
+a { color: var(--blue-700); }
+a:hover { color: var(--blue-600); }
+img { max-width: 100%; }
+
+.site-header { position: absolute; inset: 0 0 auto 0; z-index: 1; }
+.site-header nav { display: flex; gap: 1.5rem; align-items: center; max-width: 72rem; margin: 0 auto; padding: 1rem 1.25rem; }
+.site-header a { color: var(--blue-700); font-weight: 600; text-decoration: none; background: rgba(255, 255, 255, 0.8); padding: 0.25rem 0.6rem; border-radius: 0.5rem; }
+.site-header .brand { margin-right: auto; }
+
+.hero {
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
+  padding: 6rem clamp(1rem, 6vw, 6rem) 4rem;
+  background: url("/images/better-world.webp") center / cover no-repeat, var(--blue-50);
+  border-radius: 0 0 2rem 2rem;
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.15);
+  text-align: right;
+}
+.hero h1 { margin: 0; font-size: clamp(3.5rem, 12vw, 8rem); line-height: 1; color: var(--blue-700); font-weight: 800; }
+.hero h1, .hero .tagline { text-shadow: 0 0 12px rgba(255, 255, 255, 0.9), 0 0 2px #fff; }
+.hero .tagline { margin: 1.5rem 0 0; font-size: clamp(1.75rem, 6vw, 3.75rem); color: var(--blue-600); line-height: 1.15; font-weight: 600; }
+
+.cards { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1rem 1rem; }
+.cards h2 { text-align: center; color: var(--blue-700); font-size: 2.25rem; margin: 0 0 1.5rem; }
+.cards ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.card { text-align: center; }
+.card img { width: 9rem; height: 9rem; object-fit: cover; border-radius: 1rem; }
+.card h3 { margin: 1rem 0 0.5rem; font-size: 1.5rem; color: var(--blue-600); }
+.card h3 a { color: inherit; }
+.card p { margin: 0; color: var(--muted); }
+
+.site-footer { margin-top: 3rem; background: var(--blue-700); color: #fff; padding: 2.5rem 1.25rem; text-align: right; }
+.site-footer p { margin: 0 auto 0.75rem; max-width: 72rem; font-size: 1.25rem; }
+.site-footer nav { display: flex; justify-content: flex-end; gap: 1.5rem; max-width: 72rem; margin: 0 auto; }
+.site-footer a { color: #fff; font-weight: 700; }
+
+.resume { max-width: 60rem; margin: 0 auto; padding: 5rem 1.25rem 1rem; }
+.resume-head { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; border-bottom: 4px solid var(--blue-600); padding-bottom: 1.5rem; }
+.headshot { width: 10rem; height: 10rem; border-radius: 50%; border: 4px solid var(--blue-600); object-fit: cover; }
+.resume-head h1 { margin: 0; font-size: 3rem; color: var(--blue-600); line-height: 1.1; }
+.resume-head .roles { margin: 0.25rem 0; font-size: 1.5rem; color: var(--blue-600); }
+.resume-head p { margin: 0.25rem 0; }
+.resume-section h2 { margin: 2rem 0 0.75rem; font-size: 1.5rem; color: #334155; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
+.entry { margin: 0 0 1rem; }
+.entry-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline; }
+.entry h3 { margin: 0; font-size: 1.1rem; }
+.entry .org { font-weight: 400; color: var(--muted); }
+.entry .years, .entry .note { margin: 0; color: var(--muted); }
+.entry ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.skills { display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.skills h2 { grid-column: 1 / -1; }
+.skills .entry ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.skills .entry li { background: var(--blue-50); color: var(--blue-700); border-radius: 0.4rem; padding: 0.1rem 0.5rem; font-size: 0.9rem; }
+
+.not-found { max-width: 40rem; margin: 0 auto; padding: 8rem 1.25rem 4rem; text-align: center; }
+.not-found h1 { color: var(--blue-700); }
+
+@media print {
+  .site-header, .site-footer { display: none; }
+  .resume { padding-top: 0; }
+}
