@@ -13,7 +13,7 @@ usage, money and the chance of overruns are tracked across every vendor is in th
 
 A project that uses no outside service (a library, a CLI that runs locally)
 still has the file, with `reviewed`, `summary` and nothing else, so "no
-file" always means "not analysed yet", never "free". Prose goes in `notes`
+file" always means "not analyzed yet", never "free". Prose goes in `notes`
 fields, or in an optional `docs/cost.md` that the check ignores.
 
 This file replaces the `finance.toml` pane's plan proposed: a project has one
@@ -303,5 +303,5 @@ rules in [AGENTS.md](../../AGENTS.md)). To add one:
 
 The same goes for a `paid` plan, a new vendor for a project, or raising a
 budget in `radar.json` or `limits.toml`: only Jim sets budgets, so those
-PRs are labelled `needs-human` too. Usage estimates and already-approved
+PRs are labeled `needs-human` too. Usage estimates and already-approved
 free services merge on green checks like any other change.

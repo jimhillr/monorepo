@@ -172,9 +172,9 @@ Auth0 client secrets and the GitHub App keys stay long-lived roots, because thos
 
 **Passkey approval records.** Jim's device signs (WebAuthn) a record naming the action, the commit SHA or plan or policy hash, a single-use nonce and a 30-minute expiry. The broker keeps only Jim's public key. Agents can't make a record, and pane only shows the request: the signature comes from Jim's device. Changing the registered key needs the old passkey. If Jim loses it, he recovers in the Cloudflare dashboard (break-glass).
 
-**Watching between approvals.** The broker pages Jim (observability domain) on a new caller, a mint rate above the usual, a refused `credential` or `minting` request, or a policy hash it doesn't recognise. Jim can stop all routine minting at once by revoking the routine root in the Cloudflare dashboard.
+**Watching between approvals.** The broker pages Jim (observability domain) on a new caller, a mint rate above the usual, a refused `credential` or `minting` request, or a policy hash it doesn't recognize. Jim can stop all routine minting at once by revoking the routine root in the Cloudflare dashboard.
 
-**Which runs need Jim (Jim, 2026-11-28).** "I want to approve any change that involves risk concerns. Any change that would allow privledge escalation or deletion or scary risky things. Regular updates like new deploys or new pages I don't want to approve." And: "Maybe infra approvals can be based on a combination of the tier and domain matrix."
+**Which runs need Jim (Jim, 2026-11-28).** "I want to approve any change that involves risk concerns. Any change that would allow privledge escalation or deletion or scary risky things. Regular updates like new deploys or new pages I don't want to approve." And: "Maybe infra approvals can be based on a combination of the tier and domain matrix." <!-- spellchecker:disable-line -->
 
 Decision 0019 already has that matrix for PR reviews, in `standards/reviewers.toml`. With planes, its columns are the three planes. Runs use the same file, with a second value in each cell for the moment of apply:
 

@@ -8,7 +8,7 @@
 
 ## Context
 
-Jim, 2026-11-29, after adopting the two-forge design: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc? That is probably some combination of deploy and operate or disaster recovery or maybe a new reliability domain... up to you to figure that out for now."
+Jim, 2026-11-29, after adopting the two-forge design: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc? That is probably some combination of deploy and operate or disaster recovery or maybe a new reliability domain... up to you to figure that out for now." <!-- spellchecker:disable-line -->
 
 Three domains already touch this, and none owns it:
 

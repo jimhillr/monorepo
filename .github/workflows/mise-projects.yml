@@ -136,6 +136,7 @@ jobs:
           AFFECTED_BASE: ${{ inputs.base }}
           AFFECTED_CHANGED_ONLY: ${{ inputs.changed_only && '1' || '' }}
           AFFECTED_WITH_DOCS: '1'
+          GITHUB_TOKEN: ${{ github.token }}  # mise's typos download (`chores spelling`)
         run: |
           if [ -n "$AFFECTED_BASE" ]; then
             COST_PROJECTS=$(mise run --quiet //:affected | jq -r 'join(",")')

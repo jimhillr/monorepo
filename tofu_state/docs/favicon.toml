@@ -1,0 +1,16 @@
+# tofu_state's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+plane = "dev"
+motif = "a happy block of tofu"
+sky = "#d9f99d"
+ink = "#365314"
+art = '''
+<path d="M16 8L24.5 12L16 16L7.5 12Z" fill="#fffdf5"/>
+<path d="M7.5 12L16 16V23L7.5 19Z" fill="#f1e6c8"/>
+<path d="M16 16L24.5 12V19L16 23Z" fill="#e2d3a6"/>
+<path d="M16 8L24.5 12V19L16 23L7.5 19V12ZM7.5 12L16 16L24.5 12M16 16V23" fill="none" stroke="{ink}" stroke-width="0.9" stroke-linejoin="round"/>
+<circle cx="10.6" cy="16.2" r="0.75" fill="{ink}"/>
+<circle cx="13.4" cy="17.5" r="0.75" fill="{ink}"/>
+<path d="M10.9 18.6Q12 19.8 13.1 19.6" fill="none" stroke="{ink}" stroke-width="0.7" stroke-linecap="round"/>
+'''

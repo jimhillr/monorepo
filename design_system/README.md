@@ -188,6 +188,15 @@ An app that names no theme gets `jimhillr`: `Stylesheets {}` defaults to
 `DEFAULT_THEME`, and `theme.js` falls back to it. Cookbook (earthy), Bear
 Down (bears) and the others that name a theme keep theirs.
 
+## Favicons
+
+Every project's icon comes from the jimhillr favicon system: the same
+rounded tile and jimhillr hill (coloured by plane), with the project's own
+motif in the sky. A project describes its motif in `docs/favicon.toml`, and
+`mise run favicons` renders the SVG, PNG and ICO files. The rules, the
+checks (FAV-001, FAV-002) and how to wire an icon into a site are in
+[docs/favicons.md](docs/favicons.md).
+
 ## Custom app themes
 
 An app writes `<app>/design/theme.toml`, naming the standard theme it

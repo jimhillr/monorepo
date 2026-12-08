@@ -123,6 +123,7 @@ fn head(page: Page, title: &str, description: &str, content: &Content) -> Vec<St
         ),
         r##"<meta name="theme-color" content="#16233f">"##.to_string(),
         r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
+        r#"<link rel="apple-touch-icon" href="/apple-touch-icon.png">"#.to_string(),
         r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
     ];
     if page.indexed() {

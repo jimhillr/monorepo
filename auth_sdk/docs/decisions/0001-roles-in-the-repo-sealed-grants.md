@@ -17,7 +17,7 @@ role by hand
 ([runbook](../../../standards/docs/runbooks/assign-cookbook-manager-role.md)):
 "I noticed that our authZ permissions were not stored as IaC for privacy
 reasons. I think this is reasonable, but we should probably design some
-way to include this as IaC without exposing it publically." Then:
+way to include this as IaC without exposing it publically." Then: <!-- spellchecker:disable-line -->
 "Something simpler where I only need to change a role for a user and
 everything works. Rather than fine grained permissions in auth0." And:
 "We use spicedb at my workplace for this. Maybe something similar?"
