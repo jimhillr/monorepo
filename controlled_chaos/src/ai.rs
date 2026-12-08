@@ -11,7 +11,7 @@ pub struct AiOpponent;
 
 /// Returns the hand index of the card the AI should play when attacking.
 ///
-/// Strategy: play the highest-value card to maximise the chance of winning the
+/// Strategy: play the highest-value card to maximize the chance of winning the
 /// battle.
 pub fn choose_attack_card(hand: &[Card]) -> usize {
     hand.iter()
@@ -24,7 +24,7 @@ pub fn choose_attack_card(hand: &[Card]) -> usize {
 /// Returns the hand index of the card the AI should play when defending.
 ///
 /// Strategy: play the lowest-value card that strictly beats the attacker's
-/// value.  If no such card exists, play the lowest-value card to minimise the
+/// value.  If no such card exists, play the lowest-value card to minimize the
 /// loss.
 pub fn choose_defense_card(hand: &[Card], attacker_value: u32) -> usize {
     // Find the lowest card that beats the attacker.
@@ -37,7 +37,7 @@ pub fn choose_defense_card(hand: &[Card], attacker_value: u32) -> usize {
         return idx;
     }
 
-    // No winning card — play the lowest-value card to minimise damage.
+    // No winning card — play the lowest-value card to minimize damage.
     hand.iter()
         .enumerate()
         .min_by_key(|(_, c)| c.value)

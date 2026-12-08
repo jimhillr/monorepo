@@ -204,7 +204,7 @@ kind = "cargo"
 filter = "instructions_battle_result_"
 description = "Both cards and who won stay on screen from the battle until the next draw, in both directions."
 
-# CHAOS-004: Everything on screen is easy to read, in any colour setting
+# CHAOS-004: Everything on screen is easy to read, in any color setting
 
 [[eval]]
 id = "text-readable-on-background"
@@ -228,18 +228,18 @@ kind = "cargo"
 filter = "accessible_mode_scales_text_up_and_standard_keeps_it"
 
 [[eval]]
-id = "category-colours-distinct"
+id = "category-colours-distinct"  # spellchecker:disable-line (a stable eval ID)
 requirement = "CHAOS-004"
 stages = ["ci"]
 kind = "cargo"
-filter = "category_colours_stand_out_from_the_card_body"
+filter = "category_colors_stand_out_from_the_card_body"
 
 [[eval]]
-id = "every-category-coloured"
+id = "every-category-coloured"  # spellchecker:disable-line (a stable eval ID)
 requirement = "CHAOS-004"
 stages = ["ci"]
 kind = "cargo"
-filter = "every_category_has_its_own_colour_in_every_mode"
+filter = "every_category_has_its_own_color_in_every_mode"
 
 [[eval]]
 id = "settings-buttons-switch"

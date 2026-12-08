@@ -1,4 +1,4 @@
-# No price: Zillow's estimate stands in, labelled as one.
+# No price: Zillow's estimate stands in, labeled as one.
 bin.name = "homer"
 args = [
   "--address", "3 Estimate Ave, Seattle, WA 98101",

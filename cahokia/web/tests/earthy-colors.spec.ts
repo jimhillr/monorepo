@@ -2,8 +2,8 @@ import { test, expect, Page } from '@playwright/test';
 
 /**
  * Cahokia uses the design system's earthy theme by default: the page's
- * colours come from its --ds- tokens (design_system/dist/tokens.css), not
- * from colours written into Cahokia's own CSS.
+ * colors come from its --ds- tokens (design_system/dist/tokens.css), not
+ * from colors written into Cahokia's own CSS.
  *
  * The dev server is automatically started by Playwright before tests run.
  * See playwright.config.ts webServer configuration for details.
@@ -12,7 +12,7 @@ import { test, expect, Page } from '@playwright/test';
  *   npm test -- earthy-colors.spec.ts
  */
 
-/** A token's value as the browser computes a colour, e.g. "rgb(31, 24, 18)". */
+/** A token's value as the browser computes a color, e.g. "rgb(31, 24, 18)". */
 async function token(page: Page, name: string): Promise<string> {
   return page.evaluate((n) => {
     const probe = document.createElement('span');
@@ -47,7 +47,7 @@ test.describe('Earthy theme', () => {
     expect(await style(page, 'body', 'color')).toBe('rgb(243, 231, 216)');
   });
 
-  test('uses light earthy colours for light-mode users', async ({ page }) => {
+  test('uses light earthy colors for light-mode users', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -56,7 +56,7 @@ test.describe('Earthy theme', () => {
     expect(await style(page, 'body', 'color')).toBe('rgb(43, 33, 24)');
   });
 
-  test('the header, hero and sidebar take their colours from the tokens', async ({ page }) => {
+  test('the header, hero and sidebar take their colors from the tokens', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     expect(await style(page, '#header', 'background-color')).toBe(await token(page, '--ds-color-accent'));

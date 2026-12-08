@@ -259,7 +259,7 @@ impl<'a> Layouter<'a> {
         while let Some(person) = stack.pop() {
             if placed.insert(person) {
                 order.push(person);
-                // Reverse so the smallest neighbour is visited first.
+                // Reverse so the smallest neighbor is visited first.
                 stack.extend(self.spouses[person].iter().rev().copied());
             }
         }

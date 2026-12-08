@@ -16,7 +16,7 @@ Zillow API, never the live one.
 - Why: Jim wants the key facts of a house he is looking at without opening
   Zillow.
 - Accept: `homer --address "<address>"` with an API key prints the address,
-  type, price labelled with what it is (`for sale`, `sold <year>` or
+  type, price labeled with what it is (`for sale`, `sold <year>` or
   `last sold`, `rent per month`, or `Zestimate`, from Zillow's `homeStatus`;
   the Zestimate only when there is no price), bedrooms,
   bathrooms (keeping halves, such as 2.5), square footage, year built and a
