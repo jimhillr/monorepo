@@ -51,10 +51,10 @@ their own decision.
    identifiers.
 3. **The money story moves to the portal**: customer words prerendered
    daily from the public ledger, stating that the app is free, that
-   sponsorship pays only for that app, that Jim fronts costs and is paid
-   back, the 1% and 1% splits, and that gifts aren't tax-deductible. No
-   link to internal docs or GitHub. Each app's `/money` page shrinks to a
-   link.
+   a sponsorship supports the whole suite of apps (Jim, 2026-12-08; see
+   the amendment below), that Jim fronts costs and is paid back, the 1%
+   and 1% splits, and that gifts aren't tax-deductible. No link to internal docs or
+   GitHub. Each app's `/money` page shrinks to a link.
 4. **Stripe is approved as a vendor and the first payment seat**
    (2.9% + 30¢ a US card, no monthly fee, no card on file). **Polar** is
    the second SaaS seat and **BTCPay Server** the self-hosted seat, both
@@ -73,6 +73,22 @@ their own decision.
    Stripe Connect with direct charges (each seller the merchant of record,
    $0 Connect fee to Bogan) only with demand and Jim's yes in Bogan's own
    decision record.
+
+### Amendment: sponsorships support the whole suite (Jim, 2026-12-08)
+
+Jim, 2026-12-08: "I am not prepared to make this claim on marketing and
+sponsorship sites: `Sponsorships go only to the app you choose: its
+hosting, its upkeep and its next feature.` For now sponsorships are for
+the entire suite of apps." And: "you should be able to pick the app you
+want to sponsor so we can track what is bringing in users and use that
+in our accounting, but no guarantees for users that their money will be
+spent on their app".
+
+So the portal keeps one page per app and books every payment to the app
+and link picked (attribution for tracking and accounting), but no page
+promises the money is spent on that app: every page says a sponsorship
+supports the whole suite. The portal's page test fails on "nothing
+else", "pays only" and "goes only".
 
 ## Options
 

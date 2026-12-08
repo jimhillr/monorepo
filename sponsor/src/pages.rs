@@ -58,7 +58,7 @@ fn promise(name: &str) -> String {
 /// The plain facts under every form.
 const FACTS: &str = r#"<ul class="facts">
 <li>You pay on Stripe's secure page. We never see your card.</li>
-<li>Until an app pays for itself, its maker covers its costs and is paid back from sponsorships.</li>
+<li>Until the apps pay for themselves, their maker covers their costs and is paid back from sponsorships.</li>
 <li>1% of what comes in goes to 1% for the Planet, and 1% to the maker as salary.</li>
 <li>Sponsorships aren't tax-deductible: we're a person, not a charity.</li>
 <li>We count visits and sponsorships by app and by which link brought you, with no cookies and nothing that identifies you.</li>
@@ -78,13 +78,13 @@ pub fn index(origin: &str, catalog: &Catalog) -> String {
         );
     }
     let main = format!(
-        "<h1>Sponsor an app</h1>\n<p class=\"promise\">Our apps are free, and they stay free. Sponsoring one pays for that app and nothing else.</p>\n<ul class=\"apps\">\n{list}</ul>\n{FACTS}"
+        "<h1>Sponsor our apps</h1>\n<p class=\"promise\">Our apps are free, and they stay free. A sponsorship supports the whole suite of apps.</p>\n<ul class=\"apps\">\n{list}</ul>\n{FACTS}"
     );
     page(
         origin,
         "/",
-        "Sponsor an app",
-        "Our apps are free. Sponsoring one pays for that app and nothing else.",
+        "Sponsor our apps",
+        "Our apps are free. A sponsorship supports the whole suite of apps.",
         &main,
     )
 }
@@ -108,7 +108,7 @@ pub fn app(
     );
     let _ = writeln!(
         main,
-        "<p>Your sponsorship pays only for {name}: its hosting and its development.</p>"
+        "<p>Your sponsorship supports all of our free apps, {name} included: their hosting and their development.</p>"
     );
     if open.taking_payments {
         if let Some(error) = error {
@@ -136,8 +136,8 @@ pub fn app(
         &format!("/{id}"),
         &format!("Sponsor {}", app.name),
         &format!(
-            "{} is free. Sponsoring it pays for {} and nothing else.",
-            app.name, app.name
+            "{} is free. A sponsorship supports it and the rest of our free apps.",
+            app.name
         ),
         &main,
     )
@@ -184,7 +184,7 @@ fn form(app: &App, placement: Placement, open: Open) -> String {
 pub fn thanks(origin: &str, app: &App) -> String {
     let name = escape(&app.name);
     let main = format!(
-        "<h1>Thank you</h1>\n<p>Your sponsorship goes to {name} and nothing else. Stripe emails your receipt; a monthly sponsorship can be changed or cancelled from the link in that email.</p>\n<p><a href=\"{url}\">Back to {name}</a></p>",
+        "<h1>Thank you</h1>\n<p>Your sponsorship supports {name} and the rest of our free apps. Stripe emails your receipt; a monthly sponsorship can be changed or cancelled from the link in that email.</p>\n<p><a href=\"{url}\">Back to {name}</a></p>",
         url = escape(&app.url)
     );
     page(
@@ -230,7 +230,7 @@ pub fn unavailable(origin: &str, app: &App) -> String {
 pub fn llms_txt(origin: &str, catalog: &Catalog) -> String {
     let origin = origin.trim_end_matches('/');
     let mut out = String::from(
-        "# Sponsor an app\n\n> Our apps are free and stay free. Sponsoring one pays for that app and nothing else; it unlocks nothing. Payments happen on Stripe's hosted checkout. Sponsorships are not tax-deductible.\n\n## Apps\n\n",
+        "# Sponsor our apps\n\n> Our apps are free and stay free. A sponsorship supports the whole suite of apps; it unlocks nothing. Payments happen on Stripe's hosted checkout. Sponsorships are not tax-deductible.\n\n## Apps\n\n",
     );
     for app in &catalog.apps {
         let _ = writeln!(out, "- [{}]({origin}/{}): {}", app.name, app.id, app.blurb);
@@ -284,7 +284,16 @@ mod tests {
             pages.push(unavailable(ORIGIN, a));
         }
         for html in pages {
-            for banned in ["github", "gitlab", "<script", "donat", "tip "] {
+            for banned in [
+                "github",
+                "gitlab",
+                "<script",
+                "donat",
+                "tip ",
+                "nothing else",
+                "pays only",
+                "goes only",
+            ] {
                 assert!(!html.to_lowercase().contains(banned), "{banned} in {html}");
             }
         }

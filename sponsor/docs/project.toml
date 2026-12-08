@@ -4,6 +4,6 @@ tier = "technical-platform"
 # Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
 plane = "shared"
 kind = "service"
-mission = "Anyone who likes one of our free apps can sponsor that app in a minute, knowing exactly where the money goes, and every dollar is booked to the app and the link that brought it."
+mission = "Anyone who likes one of our free apps can sponsor the suite in a minute, knowing exactly where the money goes, and every dollar is booked to the app and the link that brought it."
 owner = "jimhillr"
 status = "phase-2"

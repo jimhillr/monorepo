@@ -150,7 +150,7 @@ impl Go {
             },
             self.amount,
             self.cadence,
-            &format!("Sponsor {}", self.app.name),
+            &format!("Sponsor our free apps (picked: {})", self.app.name),
             (&thanks, &back),
             limits,
         )
@@ -196,7 +196,7 @@ mod tests {
             request.cancel_url(),
             "https://sponsor.example/bear-down?from=footer"
         );
-        assert_eq!(request.label(), "Sponsor Bear Down");
+        assert_eq!(request.label(), "Sponsor our free apps (picked: Bear Down)");
         Ok(())
     }
 
