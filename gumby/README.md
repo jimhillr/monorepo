@@ -9,8 +9,8 @@ until Jim and an agent have worked out what the app is and how it looks:
 
 - [Mission](docs/mission.md) and [roadmap](docs/roadmap.md)
 - [User guide](docs/user/README.md)
-- [Name check](docs/names/gumby.md): "Gumby" is a famous toy trademark, so
-  the name needs Jim's call before it is shown to anyone.
+- [Name check](docs/names/gumby.md): "Gumby" is climbing slang for a
+  beginner; the GUMBY toy marks don't cover software (checked 2026-12-08).
 - [Issues](issues/), starting with
   [interviewing Jim on its purpose and design](issues/interview-jim-on-purpose-and-design.md)
 

@@ -3,8 +3,8 @@
 # RELEASE_TAG in its mise.toml [env] and publish them to that GitHub Release,
 # so the newest build that passed CI is always at the same download link
 # (Jim, 2026-11-26). The web build deploys through nightly-cd.yml like any
-# project with DEPLOY_URL. Pull requests that change the build build it too,
-# but never publish. Standard runners, macOS included, are free on this
+# project with DEPLOY_URL. Pull requests that change a game's build (not
+# only its docs) build it too, but never publish. Standard runners, macOS included, are free on this
 # public repo; artifacts are kept one day. See standards/docs/mise.md,
 # "Game builds".
 name: Nightly downloads
@@ -38,14 +38,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # affected.sh diffs against the PR base
 
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install: false
 
+      # On a pull request, only games affected.sh lists: a docs-only change
+      # (docs/, issues/, README.md) builds no macOS app (Jim, 2026-12-08).
+      # A change to this workflow or the publish script builds every game.
       - name: List projects with downloads
         id: list
-        run: echo "projects=$(mise run --quiet //:downloads)" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: |
+          projects=$(mise run --quiet //:downloads)
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE...HEAD" \
+              | grep -qxE '\.github/workflows/nightly-downloads\.yml|standards/scripts/downloads\.sh'; then
+            affected=$(AFFECTED_BASE="$BASE" AFFECTED_CHANGED_ONLY=1 mise run --quiet //:affected)
+            projects=$(jq -c --argjson a "$affected" 'map(select(.project as $p | $a | index($p)))' <<<"$projects")
+          fi
+          echo "Projects: $projects"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
 
   # Publish only builds of a commit whose CI passed.
   ci:

@@ -73,6 +73,8 @@ run = "wrangler dev"
 [deploy]
 description = "Deploy the Worker and its assets, creating the Worker only within the free tier Workers budget"
 depends = ["release"]
+# The script uses bash arrays and here-strings; mise runs inline scripts with sh.
+shell = "bash -c"
 run = '''
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).

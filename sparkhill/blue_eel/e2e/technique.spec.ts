@@ -10,7 +10,7 @@ import { saveSettings } from './settings-panel';
 
 type Point = { x: number; y: number; type?: string };
 
-/** The start dot's fill and the demonstration's stroke colour (canvas_js.rs). */
+/** The start dot's fill and the demonstration's stroke color (canvas_js.rs). */
 const START_GREEN = [0x5a, 0x81, 0x00];
 const EEL_TEAL = [0x18, 0xb7, 0xbe];
 
@@ -19,8 +19,8 @@ async function demonstration(page: Page): Promise<Point[]> {
   return page.evaluate(() => (window as any).eelCanvas.demonstrationPath() as Point[]);
 }
 
-/** The canvas pixel's colour at each point, as [r, g, b]. */
-async function colours(page: Page, points: Point[]): Promise<number[][]> {
+/** The canvas pixel's color at each point, as [r, g, b]. */
+async function colors(page: Page, points: Point[]): Promise<number[][]> {
   return page.evaluate((pts) => {
     const canvas = document.getElementById('eel-canvas') as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
@@ -65,8 +65,8 @@ test('Pattern picked in the settings keeps the start dots while the learner draw
   const path = await demonstration(page);
   const starts = path.filter((p) => p.type === 'start');
   expect(starts.length).toBeGreaterThan(0);
-  for (const rgb of await colours(page, starts)) {
-    expect(near(rgb, START_GREEN), `start dot colour ${rgb}`).toBe(true);
+  for (const rgb of await colors(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot color ${rgb}`).toBe(true);
   }
 
   await traceAndCheck(page, path);
@@ -122,7 +122,7 @@ test('Freeform shows no demonstration and still passes a letter written right @r
   expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Freeform');
   const path = await demonstration(page);
   expect(path.length).toBeGreaterThan(0);
-  for (const rgb of await colours(page, path)) {
+  for (const rgb of await colors(page, path)) {
     expect(near(rgb, EEL_TEAL), `demonstration ink at ${rgb}`).toBe(false);
     expect(near(rgb, START_GREEN), `start dot at ${rgb}`).toBe(false);
   }

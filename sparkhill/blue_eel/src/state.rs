@@ -36,9 +36,9 @@ pub fn next_level(level: &str) -> Option<&'static str> {
     }
 }
 
-/// The expressions a `?practice=b,c` query asks to practise, in order and
+/// The expressions a `?practice=b,c` query asks to practice, in order and
 /// without repeats, or `None` when it names none the app has patterns for.
-/// It lets a link (or a test) practise a few chosen letters or words instead
+/// It lets a link (or a test) practice a few chosen letters or words instead
 /// of the whole level. Anything that isn't letters a to z or A to Z is
 /// ignored, as are letters without a pattern.
 pub fn practice_from_query(query: &str) -> Option<Vec<String>> {
@@ -132,15 +132,15 @@ impl AppState {
         }
     }
 
-    /// Practise only `expressions`, as one batch, instead of the level's
+    /// Practice only `expressions`, as one batch, instead of the level's
     /// sequences. Call it before `start_practice`.
-    pub fn practise_only(&mut self, expressions: Vec<String>) {
+    pub fn practice_only(&mut self, expressions: Vec<String>) {
         self.pending_queue = vec![expressions];
     }
 
     /// Activate the next batch from the pending queue. An expression can be
     /// in two groups (`w` is), so one that is already stable leaves the
-    /// stable queue to be practised again, and none is queued twice.
+    /// stable queue to be practiced again, and none is queued twice.
     pub fn activate_next_batch(&mut self) {
         if let Some(batch) = self.pending_queue.first().cloned() {
             self.pending_queue.remove(0);
@@ -227,7 +227,7 @@ impl AppState {
     }
 
     /// Whether the level is done: every batch has been opened and every
-    /// expression in it has stabilized, so nothing is left to practise.
+    /// expression in it has stabilized, so nothing is left to practice.
     pub fn is_complete(&self) -> bool {
         self.expression.is_none() && self.active_queue.is_empty() && self.pending_queue.is_empty()
     }
@@ -386,7 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn every_capital_is_practised_once() {
+    fn every_capital_is_practiced_once() {
         let mut capitals: Vec<&str> = DEFAULT_CAPITAL_SEQUENCES.concat();
         capitals.sort_unstable();
         let all: Vec<String> = ('A'..='Z').map(|c| c.to_string()).collect();
@@ -443,9 +443,9 @@ mod tests {
     }
 
     #[test]
-    fn practising_only_some_letters_ends_once_they_are_stable() {
+    fn practicing_only_some_letters_ends_once_they_are_stable() {
         let mut state = AppState::new("letter");
-        state.practise_only(strings(&["b"]));
+        state.practice_only(strings(&["b"]));
         let steps = finish_level(&mut state);
         assert_eq!(steps, STABILIZE_COUNT);
         assert_eq!(state.stable_queue, strings(&["b"]));
@@ -503,7 +503,7 @@ mod tests {
     #[test]
     fn stable_letters_never_come_back_once_every_batch_is_open() {
         let mut state = AppState::new("letter");
-        state.practise_only(strings(&["b", "c"]));
+        state.practice_only(strings(&["b", "c"]));
         state.start_practice();
         succeed_until(&mut state, |s| s.stable_queue.len() == 1);
         state.activate_expressions();
@@ -539,7 +539,7 @@ mod tests {
     }
 
     #[test]
-    fn w_is_practised_in_both_its_groups_but_queued_once() {
+    fn w_is_practiced_in_both_its_groups_but_queued_once() {
         let mut state = AppState::new("letter");
         state.start_practice();
         // Open the last group, which repeats `w` from the one before.

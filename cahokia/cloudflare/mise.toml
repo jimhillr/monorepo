@@ -1,6 +1,8 @@
 # cahokia/cloudflare: cloudflare-pages project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # affected-by: ../web
+# Its tests read README.md.
+# affected-by: README.md
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

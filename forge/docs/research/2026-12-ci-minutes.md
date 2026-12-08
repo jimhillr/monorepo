@@ -105,7 +105,7 @@ already plan the tool store; the issue here lists the call sites to switch.
 | Label, summary and cleanup jobs to a webhook Worker | about 1,900 | `ci-minutes-event-jobs-to-worker` |
 | CodeQL only when JavaScript, TypeScript or workflows change, plus weekly | about 1,300 | `ci-minutes-codeql-paths` |
 | Deploy pane once per landing, not twice | about 1,000 | `ci-minutes-pane-redeploy-once` |
-| Docs-only changes skip compile and e2e | not measured | [docs-only-changes-skip-compile-and-e2e](../../../issues/docs-only-changes-skip-compile-and-e2e.md) |
+| Docs-only changes skip compile and e2e: 877 to 594 project jobs (32% fewer) over the 200 landings to 2026-12-08, and no macOS build for a game's docs | about 2,000 | done: `affected.sh` ([mise.md](../../standards/docs/mise.md#docs-dont-build)) |
 
 Together about 14,000 of 28,500 a week, so half. Getting under GitHub Free's
 2,000 a month needs the runner-free phases of the private GitHub plan on top.
