@@ -483,3 +483,244 @@ textarea {
     background: var(--ds-color-bg);
   }
 }
+
+/* jimhillr components: the look of the public jimhillr site, in every theme
+ * (tuned for the jimhillr theme, the default). See README "jimhillr
+ * components". They read --ds- tokens, plus the jimhillr mark's own colours
+ * below, which are the same in every theme like the favicon system's hill. */
+:root {
+  --ds-mark-sun: #ffd166;
+  --ds-mark-sun-hover: #ffdc85;
+  --ds-mark-meadow: #5fae4e;
+  --ds-mark-meadow-deep: #3f8a34;
+  --ds-mark-ink: #16233f;
+}
+
+/* Buttons: a pill with the accent fill. data-tone="ghost" is outlined on the
+ * surface, "sun" is the mark's sun with dark ink (for hero bands), and
+ * data-size="sm" or "lg" resizes it. */
+.ds-btn {
+  align-items: center;
+  background: var(--ds-color-accent);
+  border: 2px solid transparent;
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-on-accent);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: var(--ds-weight-strong);
+  gap: var(--ds-space-2);
+  justify-content: center;
+  line-height: 1.2;
+  min-height: max(var(--ds-target-min), 44px);
+  padding: var(--ds-space-2) var(--ds-space-5);
+  text-decoration: none;
+  transition:
+    background-color var(--ds-motion-fast) var(--ds-ease),
+    border-color var(--ds-motion-fast) var(--ds-ease),
+    transform var(--ds-motion-fast) var(--ds-ease);
+}
+
+.ds-btn:hover {
+  background: var(--ds-color-accent-hover);
+  color: var(--ds-color-on-accent);
+  transform: translateY(-1px);
+}
+
+.ds-btn[data-tone="ghost"] {
+  background: var(--ds-color-surface);
+  border-color: var(--ds-color-border);
+  color: var(--ds-color-text);
+}
+
+.ds-btn[data-tone="ghost"]:hover {
+  border-color: var(--ds-color-link);
+  color: var(--ds-color-link);
+}
+
+.ds-btn[data-tone="sun"] {
+  background: var(--ds-mark-sun);
+  color: var(--ds-mark-ink);
+}
+
+.ds-btn[data-tone="sun"]:hover {
+  background: var(--ds-mark-sun-hover);
+  color: var(--ds-mark-ink);
+}
+
+.ds-btn[data-size="sm"] {
+  font-size: var(--ds-text-sm);
+  min-height: max(var(--ds-target-min), 36px);
+  padding: var(--ds-space-1) var(--ds-space-4);
+}
+
+.ds-btn[data-size="lg"] {
+  font-size: var(--ds-text-lg);
+  padding: var(--ds-space-3) var(--ds-space-6);
+}
+
+/* A sponsor call to action: the accent pill with a heart. */
+.ds-btn[data-kind="sponsor"]::before {
+  content: "\2665";
+  font-size: 0.9em;
+}
+
+/* A raised card that lifts a little on hover. */
+.ds-card {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-5);
+  transition:
+    box-shadow var(--ds-motion-slow) var(--ds-ease),
+    transform var(--ds-motion-slow) var(--ds-ease);
+}
+
+.ds-card:hover {
+  box-shadow: var(--ds-shadow-2);
+  transform: translateY(-3px);
+}
+
+/* A responsive grid of cards. */
+.ds-grid {
+  display: grid;
+  gap: var(--ds-space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* An app's icon from the favicon system, shown large. */
+.ds-app-icon {
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-2);
+  flex: none;
+  height: 64px;
+  width: 64px;
+}
+
+/* Status tones for .ds-pill: the status colour as text on a tint of it. */
+.ds-pill[data-tone="success"],
+.ds-pill[data-tone="info"],
+.ds-pill[data-tone="warning"],
+.ds-pill[data-tone="danger"],
+.ds-pill[data-tone="neutral"] {
+  font-size: max(var(--ds-text-xs), 12px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ds-pill[data-tone="success"] {
+  background: color-mix(in srgb, var(--ds-color-success) 14%, var(--ds-color-surface));
+  color: var(--ds-color-success);
+}
+
+.ds-pill[data-tone="info"] {
+  background: color-mix(in srgb, var(--ds-color-info) 14%, var(--ds-color-surface));
+  color: var(--ds-color-info);
+}
+
+.ds-pill[data-tone="warning"] {
+  background: color-mix(in srgb, var(--ds-color-warning) 14%, var(--ds-color-surface));
+  color: var(--ds-color-warning);
+}
+
+.ds-pill[data-tone="danger"] {
+  background: color-mix(in srgb, var(--ds-color-danger) 14%, var(--ds-color-surface));
+  color: var(--ds-color-danger);
+}
+
+.ds-pill[data-tone="neutral"] {
+  background: var(--ds-color-bg);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  color: var(--ds-color-text-muted);
+}
+
+/* A full-width band in the hero colour, for a call to action between
+ * sections. */
+.ds-band {
+  background: var(--ds-color-hero);
+  color: var(--ds-color-on-hero);
+  padding: var(--ds-space-8) var(--ds-space-5);
+}
+
+.ds-band a:not(.ds-btn) {
+  color: inherit;
+}
+
+/* The jimhillr sunrise: a full-width hero in the hero colour, deepening to
+ * a warm horizon, with the mark's sun rising behind the hill. Decoration is
+ * all CSS, so the text stays real text. */
+.ds-sunrise {
+  background:
+    radial-gradient(circle at 80% 96%, var(--ds-mark-sun) 0 5.5rem, color-mix(in srgb, var(--ds-mark-sun) 35%, transparent) 5.6rem 9rem, transparent 16rem),
+    linear-gradient(180deg, var(--ds-color-hero) 0%, color-mix(in srgb, var(--ds-color-hero) 85%, #4a5f8f) 45%, #4a5f8f 75%, #c9876b 100%);
+  color: var(--ds-color-on-hero);
+  overflow: hidden;
+  padding: var(--ds-space-8) var(--ds-space-5) 9rem;
+  position: relative;
+}
+
+.ds-sunrise::after {
+  background: var(--ds-mark-meadow);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  bottom: -14rem;
+  box-shadow: inset 0 18px 0 var(--ds-mark-meadow-deep);
+  content: "";
+  height: 20rem;
+  left: -10%;
+  position: absolute;
+  right: -10%;
+}
+
+.ds-sunrise > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ds-sunrise a:not(.ds-btn) {
+  color: inherit;
+}
+
+@media (max-width: 40rem) {
+  .ds-sunrise {
+    padding-bottom: 7rem;
+  }
+
+  .ds-sunrise::after {
+    bottom: -16rem;
+    left: -70%;
+    right: -70%;
+  }
+}
+
+/* A numbered promise or feature tile, warmed with the mark's sun. */
+.ds-tile {
+  background: color-mix(in srgb, var(--ds-mark-sun) 18%, var(--ds-color-surface));
+  border: var(--ds-border-width) solid color-mix(in srgb, var(--ds-mark-sun) 45%, var(--ds-color-border));
+  border-radius: var(--ds-radius-lg);
+  padding: var(--ds-space-5);
+}
+
+.ds-tile-number {
+  background: var(--ds-mark-sun);
+  border-radius: 50%;
+  color: var(--ds-mark-ink);
+  display: inline-grid;
+  font-weight: var(--ds-weight-display);
+  height: 2.2rem;
+  place-items: center;
+  width: 2.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-btn:hover,
+  .ds-card:hover {
+    transform: none;
+  }
+}

@@ -60,7 +60,7 @@ fn sponsorable_apps_link_to_the_portal() {
     assert!(html.contains("/bear-down?from=banner"));
     assert!(html.contains("?from=footer"));
     assert!(
-        html.matches("btn-sponsor").count() >= 6,
+        html.matches(r#"data-kind="sponsor""#).count() >= 6,
         "sponsor all over the page"
     );
 }
@@ -104,7 +104,7 @@ fn pages_follow_the_product_rules() {
     assert!(html.contains(r#"<script type="application/ld+json">"#));
     assert!(html.contains("Coming soon"), "financials say coming soon");
     for stage in [Stage::Live, Stage::Building] {
-        assert!(html.contains(&format!("stage-{}", stage.slug())));
+        assert!(html.contains(&format!(r#"data-stage="{}""#, stage.slug())));
     }
 }
 
@@ -140,4 +140,22 @@ fn a_product_without_a_listing_fails_the_build() {
     let listings = catalog::load(&repo).expect("loads");
     assert!(listings[0].icon_svg.contains(">W</text>"), "fallback icon");
     let _ = fs::remove_dir_all(&repo);
+}
+
+#[test]
+fn uses_the_design_systems_jimhillr_theme() {
+    let out = build("theme");
+    let html = read(&out, "index.html");
+    assert!(html.contains(r#"<html lang="en" data-theme="jimhillr">"#));
+    let tokens = read(&out, "tokens.css");
+    assert!(tokens.contains(r#"[data-theme="jimhillr"]"#));
+    let base = read(&out, "base.css");
+    for class in [".ds-btn", ".ds-card", ".ds-sunrise", ".ds-band", ".ds-tile"] {
+        assert!(base.contains(class), "base.css has {class}");
+        let name = class.trim_start_matches('.');
+        assert!(html.contains(name), "the page uses {class}");
+    }
+    let tokens_at = html.find("/tokens.css").expect("tokens linked");
+    let style_at = html.find("/style.css").expect("style linked");
+    assert!(tokens_at < style_at, "the site's own sheet loads last");
 }

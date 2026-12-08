@@ -8,6 +8,8 @@
 # affected-by: ../../sponsor
 # affected-by: ../../*/docs/public.toml
 # affected-by: ../../*/docs/favicon.svg
+# The look is the design system's jimhillr theme, copied in at build time:
+# affected-by: ../../design_system
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
