@@ -708,7 +708,7 @@ different 'content players' is a long term vision."
 This is the last stage, after phases 0 to 7, and nothing in the earlier
 phases waits for it. It is a sketch to keep the earlier phases from
 closing the door, not a decision: phase 8 writes the decision record
-(LUGG-401 to 405, [issue](../../issues/architecture-phase-8-deeds.md)).
+(LUGG-401 to 407, [issue](../../issues/architecture-phase-8-deeds.md)).
 
 ### The idea
 
@@ -723,8 +723,10 @@ check, and machine-readable terms.
   a cube like any other, so it is sealed, mirrored and moved with the
   closet, and outlives the seller.
 - The **work** is the file itself (the song, the book, the film, the
-  game), kept in the closet as sealed cubes, or fetched again from any
-  store that honours the deed.
+  game), kept in the closet as sealed cubes, or fetched again from
+  anywhere: by default it is one sealed file per release, the same for
+  every buyer, so a copy from a friend, a mirror or another store opens
+  with the person's own deed.
 - A **player** is any app that reads the deed and the work through
   trolley. The player is the person's choice, and the seller has no say
   in it.
@@ -753,10 +755,11 @@ recommended signature suites are classical only
 | --- | --- |
 | Issuer | The seller's name, web address and signing key, as for a recipient in section 6 |
 | Holder | A public key made by the closet for this seller alone, so two sellers can't match the same person by key |
-| Work | Standard identifiers (ISRC for a recording, ISBN for a book, and so on) and the hashes of the files sold, so the deed names exact bytes |
+| Work | Standard identifiers (ISRC for a recording, ISBN for a book, and so on) and the hashes of the sealed files of the release, so the deed names exact bytes and any copy with those hashes is the right one |
+| Work key | The release's key wrapped to the holder key, or only the holder half of it when the work is double sealed |
 | Rights | An ODRL policy, as in section 7: play, keep private copies, change format, on any device and any player, with no end date. Whether it may be given, lent, sold or inherited is stated, never implied |
 | Sale | Date, and a salted hash of the price and payment reference, so the person can prove the purchase without showing the price to every player |
-| Kind | Open or sealed to the owner (see "Requiring a deed to use the work"), kept or transferable, and whether the copy is marked |
+| Kind | Open, sealed to the work, double sealed or sealed to the owner ([design thinking](2026-12-digital-ownership.md)), kept or transferable, and whether the copy is marked |
 | Proof | The seller's hybrid signature (ML-DSA with a classical signature, [decision 0003](../decisions/0003-cryptographic-suite.md)), plus the seller's key history at the time of sale |
 
 ### How it stays the person's forever
@@ -792,88 +795,27 @@ recommended signature suites are classical only
 
 ### Requiring a deed to use the work
 
-Jim, 2026-12-08: "without copy protection how can we require a deed to
-use the content. Like does the deed contain a secret key that unencrypts
-the content, and then we need to have copy protection on the deed, but
-that goes against our backups strategy."
+The thinking, Jim's questions and the options are written out in
+[Design thinking: owning digital things](2026-12-digital-ownership.md).
+In short:
 
-He has found the real knot. Three things are wanted, and only two can be
-had together:
-
-1. **Any player** can play the work.
-2. **The person can back up and move** everything they own, with no
-   seller's help.
-3. **A copy is useless** without a deed.
-
-To make a copy useless, the key that opens the work must sit somewhere
-its owner can't copy it from. In practice that is hardware which answers
-to the seller, and only players the seller approves are given it, so
-(1) goes. A key that can't be copied also can't be backed up, so every
-new device must ask the seller's server again, and (2) goes with it.
-Every copy protection scheme in use picks (3) and gives up the other
-two. Luggage picks (1) and (2), because they are what "yours forever"
-and "your choice of player" mean. So a deed can't be *required* in the
-strict sense, and this plan doesn't pretend it can.
-
-What the deed can do is make the honest path easy and the dishonest one
-deliberate:
-
-- **The deed is not the secret, so it needs no protection.** A deed is a
-  public, signed statement that names a holder key. Copying it gains
-  nothing: to use it, a closet must prove it holds the matching private
-  key. That private key is an ordinary closet key, so it is backed up,
-  mirrored and moved with the closet like everything else. This is how
-  the backup clash goes away: the thing we protect is the person's own
-  key, which their own backups are meant to carry.
-- **The work is sealed to the owner.** By default the seller seals the
-  work's key to the deed's holder key, and the sealed key travels with
-  the work. A file passed to a friend, posted online or read off a
-  locker opens for nobody but the owner. Players built to the spec play
-  a sealed work only with its deed and that proof.
-- **Sharing means handing over yourself.** The holder key is derived
-  from the closet's own keys. To let someone else open the work, the
-  owner must give them a key that also proves ownership of their other
-  purchases from that seller and could sign those deeds away. That is a
-  cost most people won't pay to share a song.
-- **A plain copy takes a deliberate act and leaves a mark.** An owner
-  can always get the plain work out, since their own player opens it.
-  Sellers who want a deterrent mark each sold copy with the deed id (as
-  LUGG-208 does for shared fields), so a leaked copy points back to a
-  purchase. The deed says when a work is marked.
-- **Everything that needs a server really does require the deed.**
-  Fetching the work again, a better format, updates to a game or an app,
-  online play, giving, selling and leaving it to someone: each is a
-  request a server answers only for a live proof of the holder key,
-  checked against the transfer log. A copied file gets none of them.
-  For works that are mostly a service, the deed is fully enforceable.
-
-So a seller picks one of two kinds for each deed, and the deed says
-which:
-
-| Kind | The work is | A copied file | Fits |
-| --- | --- | --- | --- |
-| **Open** | A plain file, with the deed as proof of purchase | Plays anywhere | Sellers who already sell without locks |
-| **Sealed to the owner** (the default) | Sealed to the deed's holder key | Opens only with the owner's closet key; a plain copy has to be exported on purpose and may be marked | Sellers who want sharing to be a deliberate act |
-
-A third kind, **hardware-bound**, where the key lives only in chips that
-prove which player is running, is the only one in which a copy is truly
-useless. It is not in this plan: it limits people to approved players
-and breaks backups without the seller, which are the two things this
-stage is for. If a seller ever insists on it, that is a separate
-decision for Jim, stated on the deed as a lesser kind of ownership.
-
-The remaining bullets are the plain consequences:
-
-- **We don't build copy protection that fights the owner.** Sealing to
-  the owner protects the work from everyone else, which is what luggage
-  does for all data.
-- **A deed proves a purchase and gates every service. It does not make a
-  copy impossible.** An owner who exports a plain copy and passes it on
-  breaks the deed's terms, as with a bag (section 6): the answer is the
-  terms and the mark, not technology.
-- **Sellers must choose this.** Many large rights holders won't.
-  Independent music has sold plain files for years; that is where this
-  starts.
+- **Copies are free; deeds are what count** (Jim, 2026-12-08). Each
+  release of a work is sealed once, the same for every buyer, and named
+  by its hash. Any valid deed for that release opens any copy, so owners
+  can pass files to each other and nobody has to fetch from the seller.
+- **The deed is not the secret.** It names a holder key, which is an
+  ordinary closet key, so backups carry it.
+- **The work key is double sealed** (proposed default): half is in the
+  deed and half is held by players whose makers signed open player
+  terms, so a holder alone can't release it.
+- **The limit:** the halves meet in a player on the holder's device. A
+  holder who digs the key out of a player, or signs the player terms and
+  breaks them, can still publish it. Only keys locked in hardware claim
+  otherwise, and that ends player choice and backups, so it is not in
+  this plan.
+- **Open:** which kind of sealing is the default. The recommendation is
+  the double seal with signed players
+  ([the open question](2026-12-digital-ownership.md#the-open-question)).
 
 ### Giving, selling and inheriting
 
@@ -964,7 +906,7 @@ the rest wait until Jim says so.
 | 5. Terms | The terms for our own products: the machine-readable policy, the plain summary, standard purposes, markers, and each product's privacy notice committing to them. No lawyer and no outside recipients (question 2) | LUGG-204, 208 pass between a person and one of our products |
 | 6. Imports | The first vendor export importer | LUGG-005 passes on Jim's own export |
 | 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUGG-209 passes; the rest by decision |
-| 8. Owned things (final stage, a sketch for now) | Its own decision record first; then the deed format, a seller signing tool, trolley calls for players, one of our own products selling or giving a deed, a reference player; the transfer log last | LUGG-401 to 404 pass with a deed from one of our products opened in two unrelated players; LUGG-405 by decision |
+| 8. Owned things (final stage, a sketch for now) | Its own decision record first; then the deed format, a seller signing tool, trolley calls for players, one of our own products selling or giving a deed, a reference player; the transfer log last | LUGG-401 to 404, 406 and 407 pass with a deed from one of our products opened in two unrelated players; LUGG-405 by decision |
 
 Real people's data enters only after phase 0's public review and phase 3.
 There are no outside recipients: bags go only to our own products until
@@ -1039,7 +981,7 @@ effort is about 10 to 15 sessions, and only after phase 5.
 - **Owned things depend on sellers, not on us.** A deed is worth what
   sellers and players make of it. Large rights holders sell licences
   tied to players on purpose, so this may stay small, and a deed can't
-  stop an owner who sets out to copy (section 12).
+  stop an owner who sets out to leak the work or its key (section 12).
 - **Field-level sealing costs bytes:** about 16 bytes of authentication
   per compartment, plus padding. Fine for records; packs keep it small.
 - **Merging by "latest change wins" can drop a concurrent edit** to the

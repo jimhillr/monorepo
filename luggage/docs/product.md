@@ -175,18 +175,33 @@ as one thing. Luggage's fourth promise, when it gets there:
   sell it or leave it to someone is written in the deed in plain words,
   not left to a store's changing terms of service.
 
-The limit is the same honest one. By default the work is sealed to its
-owner, so a file passed around opens for nobody else, and everything
-that needs a server (fetching it again, updates, giving or selling it)
-really does require the deed. But the owner's own player opens the
-work, so an owner who sets out to export a plain copy can. Stopping that
+Copies are free and deeds are what count (Jim, 2026-12-08). By default
+a work is one sealed file, the same for every buyer, and each deed holds
+the key to it, wrapped for its owner. So the file can be copied and
+passed around freely, and it plays for anyone who holds a valid deed for
+it: if you lose your download, a friend who also bought it can give you
+theirs and your own deed opens it. Without a deed the file is useless.
+
+The key is double sealed. Your deed holds only half of it. The other
+half is held by players, whose makers sign terms to get it, and any
+maker may sign, so you still choose the player. You can copy your file
+and your deed as much as you like, and neither opens the work for
+someone who didn't buy it.
+
+The limit is the same honest one. The two halves meet inside a player
+on a device its owner controls, so an owner who digs the key out of a
+player, or signs the player terms and breaks them, can still publish
+it, and that opens the release for everyone. Each release has its own
+key, so the damage stops there. Stopping that
 would take keys locked in hardware the seller controls, which ends both
 the choice of player and backups without the seller, so luggage doesn't
 build it. A deed proves what you own and gates every service around it.
-It does not make a copy impossible. Sellers choose whether to sell this way,
+It does not make a leak impossible. Sellers choose whether to sell this way,
 and many large ones won't, so this starts with our own products and
 independent sellers who already sell files without locks. The sketch is
-[section 12 of the plan](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch).
+[section 12 of the plan](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch),
+and the thinking behind it, with the options weighed, is in
+[Design thinking: owning digital things](plans/2026-12-digital-ownership.md).
 
 ## Words
 
