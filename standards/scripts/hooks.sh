@@ -140,7 +140,10 @@ say "running //:audit"
 # PR base, so only the pre-push audit gets one.
 resources_base=""
 [ "$stage" = pre-push ] && resources_base=$base
-COST_PROJECTS=$(IFS=,; echo "${list[*]}") RESOURCES_BASE=$resources_base \
+# Docs changes count for these checks (--with-docs), though they build
+# nothing: the checks read docs/cost.toml and docs/threat.toml.
+checked=$(bash standards/scripts/affected.sh --changed-only --with-docs --files <<<"$changed")
+COST_PROJECTS=$(jq -r 'join(",")' <<<"$checked") RESOURCES_BASE=$resources_base \
   mise run --quiet //:audit || failed+=("//:audit")
 
 for p in "${list[@]}"; do

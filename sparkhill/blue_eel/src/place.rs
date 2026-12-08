@@ -35,7 +35,7 @@ impl Place {
         }
     }
 
-    /// Practising `level` with `technique`.
+    /// Practicing `level` with `technique`.
     pub fn round(level: &str, technique: Technique) -> Self {
         Place {
             level: level.to_string(),
@@ -53,7 +53,7 @@ impl Place {
         }
     }
 
-    /// The technique this place practises `level` with, if it is at
+    /// The technique this place practices `level` with, if it is at
     /// `level` and on a round of its own.
     pub fn technique_in(&self, level: &str) -> Option<Technique> {
         if self.level == level {

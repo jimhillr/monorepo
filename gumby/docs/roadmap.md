@@ -11,8 +11,6 @@ draft, and nothing is built. The work is tracked as issue files in
 - Interview Jim on Gumby's purpose, users and design
   ([issue](../issues/interview-jim-on-purpose-and-design.md)), and rewrite
   the mission and this roadmap from his answers.
-- Settle the name: "Gumby" is a famous toy mark
-  ([name check](names/gumby.md)), asked in the same interview.
 
 ### Next
 

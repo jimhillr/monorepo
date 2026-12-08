@@ -139,7 +139,8 @@ audit:
     - |
       set -eu
       if [ -n "$BASE_REF" ]; then
-        projects=$(AFFECTED_BASE="$BASE_REF" AFFECTED_CHANGED_ONLY=1 mise run --quiet //:affected)
+        # Docs changes count here: the cost and threat checks read docs/*.toml.
+        projects=$(AFFECTED_BASE="$BASE_REF" AFFECTED_CHANGED_ONLY=1 AFFECTED_WITH_DOCS=1 mise run --quiet //:affected)
         COST_PROJECTS=$(echo "$projects" | jq -r 'join(",")'); export COST_PROJECTS
       else
         projects=$(mise run --quiet //:projects)
