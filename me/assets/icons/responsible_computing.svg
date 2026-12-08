@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Responsible Computing: a shield with a check mark</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#2f4858"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M16 4.5L24.5 7.5V13C24.5 17.5 21 20.8 16 22.5C11 20.8 7.5 17.5 7.5 13V7.5Z" fill="#fffaf0"/>
+    <path d="M12 13.2L14.8 16L20.2 10.4" fill="none" stroke="#2f4858" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

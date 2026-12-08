@@ -14,31 +14,31 @@ What I care about, and why it shapes the work.
 
 We are in the midst of a data revolution and much like the industrial revolution, software engineers have a responsibility for how it affects our society.
 
-Image: responsible-computing.webp
+Icon: responsible_computing
 
 ### Health and Wellness
 
 Health is a fundamental human right and health data should help individuals not increase the profits of large corporations.
 
-Image: health-and-wellness.webp
+Icon: health_and_wellness
 
 ### Climate Impact
 
 Climate change is the existential crisis of our generation.
 
-Image: environmental-impact.webp
+Icon: climate_impact
 
 ### Education Reform
 
 Education is not personalized and technology can increase the availability and accessibility of learning to everyone.
 
-Image: educational-reform.webp
+Icon: education_reform
 
 ### Financial Freedom
 
 Not everyone is an entrepreneur. Creators and builders should be unencumbered by money to enhance their impact on the world!
 
-Image: financial-freedom.webp
+Icon: financial_freedom
 
 ## My Projects
 
@@ -52,29 +52,29 @@ What keeps me curious away from the keyboard.
 
 I have always been interested in space and I believe that becoming multi-planetary is important for humanity. I just don't know yet how I can help or if it is our most pressing concern.
 
-Image: space-exploration.webp
+Icon: space_exploration
 
 ### Fitness
 
 A sound body is key to a sound mind. Through running, swimming, and climbing I find my peace in a healthy life.
 
-Image: fitness.webp
+Icon: fitness
 
 ### Natural Beauty
 
 I long for the beautiful vistas and natural places in this world. I want to preserve and sustain them for all generations!
 
-Image: natural-beauty.webp
+Icon: natural_beauty
 
 ### Physics and Math
 
 Physics and math have always intrigued me. I would love to just spend all day working on fundamental unsolved problems in this space, but I am neither smart enough or focused enough. Instead, I am working on empowering those who are with financial freedom!
 
-Image: physics-and-math.webp
+Icon: physics_and_math
 
 ### FIRST Robotics
 
 Mentoring the next generation into being well rounded, thoughtful engineers brings me endless joy.
 
-Image: robotics-and-automation.webp
+Icon: first_robotics
 Link: http://wildraccoons8891.org/
