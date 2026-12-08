@@ -43,5 +43,8 @@ project = "jim.hill.r/monorepo"
 main = "main"
 token_env = "GITLAB_MONOREPO_TOKEN"
 owners = ["jim.hill.r"]
+# The gate's merge service account (forge decision 0005: Maintainer on
+# GitLab, merges and pushes main, never approves). Jim invited it 2026-11-29.
+mergers = ["jimhillr-gate"]
 expected_ci = "conformance/monorepo-gitlab-ci.yml"
 max_writes = 4

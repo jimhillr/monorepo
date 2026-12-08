@@ -188,8 +188,8 @@ repo, rather than in any one agent tool's settings.
   run by default), not by deleting branches by hand or with a local script.
 - **Pinned dependencies — do not bump:**
   - `dioxus` in `cahokia` is deliberately pinned to an older version.
-  - `sycamore` in `sparkhill/website` and `profiles/jimhillr` must stay on
-    0.8, which `perseus` 0.4.2 requires.
+  - `sycamore` in `sparkhill/website` must stay on 0.8, which `perseus`
+    0.4.2 requires.
   - `terrars` in `infra` is pinned with `=`: its generated bindings in
     `infra/src/tfschema/` must be regenerated with the same version, so bump
     it only together with them (see `infra/README.md`).
@@ -219,6 +219,20 @@ repo, rather than in any one agent tool's settings.
   as an exception in the cryptography inventory: rule 6 in
   [standards/docs/security.md](standards/docs/security.md#rules),
   [risk decision 0002](risk/docs/decisions/0002-post-quantum-cryptography.md).
+- **Just-in-time zero trust access, and agents write live only through
+  IaC (Jim, 2026-12-07).** "Any live system requires just in time access
+  via zero trust. No agent can ever write to a live system without using
+  IaC." No standing access to a live system: machines get per-job
+  credentials that expire within hours, people go through Cloudflare
+  Access with expiring approvals. Never write to a live system by hand
+  (vendor API, `wrangler`, connector, dashboard); put the change in a PR
+  for `infra` or Push Main CI/CD. Only a break-glass Jim starts is
+  exempt. Secrets and credentials are outside the IaC rule but are
+  minted (Infra Mint or the broker), as short-lived as possible and
+  rotated by re-minting, with as few hand-made roots as possible: rules
+  7 to 9 in
+  [standards/docs/security.md](standards/docs/security.md#rules),
+  [risk decision 0003](risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:

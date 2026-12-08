@@ -19,7 +19,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The standard themes, in the order every output lists them.
-pub const STANDARD_THEMES: [&str; 6] = [
+pub const STANDARD_THEMES: [&str; 7] = [
+    "jimhillr",
     "earthy",
     "airy",
     "professional",

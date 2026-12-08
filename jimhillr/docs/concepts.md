@@ -74,5 +74,5 @@ that own them rather than enums.
 
 | Type | Source | Example |
 | --- | --- | --- |
-| `ProjectName`, `Project` | `[planes.*]` in `standards/reviewers.toml` | `bear_down`, in the product plane |
+| `ProjectName`, `Project` | `plane` in `<project>/docs/project.toml` | `bear_down`, in the product plane |
 | `DecisionId` | `<project>/docs/decisions/NNNN-<slug>.md` | `deploy 0001` |

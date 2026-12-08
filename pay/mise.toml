@@ -1,0 +1,22 @@
+# pay: rust project (a Cargo workspace of shared-plane libraries). Standard
+# tasks: ci, fix, build, test, dev, release, deploy. Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../standards/tasks/rust.toml"]
+
+# The libraries run inside the sponsorship portal's Worker, so CI also lints
+# them for wasm32-unknown-unknown, which keeps any runtime or native-only
+# dependency out.
+[tasks.ci]
+description = "Everything CI checks, plus clippy for wasm32-unknown-unknown"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "cargo build",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+]

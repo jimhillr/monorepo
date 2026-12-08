@@ -18,7 +18,7 @@ How to read it:
 | 3 | Compute for our services | deploy | A for product services, B for dev-plane ones | A Rust HTTP service core with a thin adapter per host | Cloudflare Workers: `on` | Fastly Compute, or a container host: `named` | The same service as a container on Flux: `named` | All serve when stateless |
 | 4 | Service data | each service's domain, through `luggage` | A | `luggage` (typed, backend-agnostic persistence), SQL underneath | Cloudflare D1 and Durable Objects: `on` | Turso or Neon: `named` | SQLite with streaming replication on our own nodes: `named` | One decides, all carry |
 | 5 | DNS | infra | A | A zone defined once in `infra` | Cloudflare DNS: `on` | A second DNS host: `named` | Authoritative DNS on our own nodes: `named` | All serve |
-| 6 | DNS name registration | infra | A | None: a name lives at one registrar | Squarespace: `on` | Exception: transfer target only | Exception: not possible | Exception |
+| 6 | DNS name registration | infra | A | None: a name lives at one registrar | Porkbun: `designed` (AWS Route 53 until the transfer, infra decision 0001) | Exception: Cloudflare Registrar named as the transfer target only | Exception: not possible | Exception |
 | 7 | Sign-in | `auth_sdk` | A | OIDC | Auth0: `on` | A second OIDC provider: `named` | An OIDC server on our own nodes: `named` | Accept any |
 | 8 | Product analytics and session replay | each product | C | An event call in our own code | PostHog (US): `on` for Cookbook | Cloudflare Web Analytics and our telemetry Worker: `named` | Self-hosted analytics: `named` | All serve |
 | 9 | Logs, metrics and uptime probes | operate | B | OTLP for telemetry, HTTP probes of `/livez` and `/readyz` | Cloudflare (Workers logs, Analytics Engine, the watchdog Worker): `on` | Probes run from forge CI schedules: `named` | A probe and log service on FluxCloud: `named` | All serve |
@@ -28,8 +28,9 @@ How to read it:
 | 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock: `designed` (decided 2026-11-28, not yet on) | A second object store: `named` | An S3-compatible store on FluxCloud: `named` | All serve |
 | 14 | AI coding agents | standards | B | `AGENTS.md`, Agent Skills and `chores` | Claude Code: `on` | A second coding agent: `named` | Open-weight models: `named` | Accept any |
 | 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
-| 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, proposed) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
+| 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, accepted 2026-12-06; `on` once the portal takes its first payment) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
+| 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and the broker's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
 
 ## Notes on each
 
@@ -76,7 +77,7 @@ Everything hangs off it, including the switch for rows 2 and 3.
 
 ### 6. DNS name registration
 
-A name is registered in one place, so there are no parallel seats. What we do instead: registrar lock and auto-renew on, recovery codes stored (the account recovery runbook in the backups plan), and Cloudflare Registrar named as the transfer target.
+A name is registered in one place, so there are no parallel seats. `jimhillr.com` is at AWS (Route 53) and moves to Porkbun ([infra decision 0001](../../infra/docs/decisions/0001-domain-registrar.md)), chosen because it accepts any nameservers: switching DNS hosts, or adding a second one (row 5), is then a nameserver change, never a transfer. What we do instead of seats: registrar lock and auto-renew on, a hardware key on the account, recovery codes stored (the account recovery runbook in the backups plan), and Cloudflare Registrar named as the transfer target. Cloudflare Registrar would lock DNS to Cloudflare, which is why it is the fallback.
 
 ### 7. Sign-in
 
@@ -125,6 +126,14 @@ Not live. [Cost decision 0001](../../cost/docs/decisions/0001-sponsorship-portal
 ### 17. Rented compute for self-hosted seats
 
 "Self-hosted" on FluxCloud is still rented from one company. It counts as the self-hosted seat because the software is ours to move: the same container runs on a plain VPS (the fallback in forge decision 0002) and on our own FluxNodes. The seat becomes fully ours in years 1 to 3 of that decision.
+
+### 18. Just-in-time access to live systems
+
+Every live system is reached only through just-in-time, zero trust access ([risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md)). The port is the identity token, so a seat is a verifier configuration in the `secrets_access` crate ([zero-trust plan](../../secrets/docs/plans/2026-12-zero-trust-dev-plane.md)), not a rewrite.
+
+- **SaaS A:** Cloudflare Access on the Zero Trust Free plan, 50 users. $0 now, at 5x and at 100x while operators stay under 50 people (seats count people, not projects).
+- **SaaS B:** Tailscale or Pomerium Zero, free personal tiers as last known (unverified). A new vendor either way: Jim's sign-off first.
+- **Self-hosted:** Pomerium Core (open source) in a container on FluxCloud, about $1 to $2 a month when turned on. It guards secrets-holding services, so it can't share nodes with untrusted work (REL-110).
 
 ## What turning seats on would cost
 

@@ -32,6 +32,13 @@ const READ_PER_RUN: usize = 5;
 /// How long after its last update a pull request is read first.
 const RECENT_MS: i64 = 10 * 60 * 1000;
 const GITLAB_MAX_CALLS: u32 = 42;
+/// About what reading one GitLab change costs (detail, notes, versions,
+/// the head version, one plane read and its pipeline), so a run skips a
+/// change it can't finish instead of failing it halfway.
+const GITLAB_CALLS_PER_CHANGE: u32 = 8;
+/// About what reading one GitHub change costs (checks, reviews, detail,
+/// files, commit, one plane read, label events).
+const GITHUB_CALLS_PER_CHANGE: u32 = 10;
 const KEY: &str = "state";
 
 fn err(e: impl std::fmt::Display) -> worker::Error {
@@ -299,18 +306,23 @@ pub(crate) fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
 
 pub(crate) struct GitLab {
     base: String,
+    /// GraphQL endpoint, for reading many files in one request.
+    graphql: String,
+    /// The project's full path, such as `jim.hill.r/monorepo`.
+    path: String,
     token: String,
     calls: u32,
 }
 
 impl GitLab {
     pub(crate) fn new(env: &Env) -> Result<Self> {
+        let api = env.var("GITLAB_API")?.to_string();
         Ok(Self {
-            base: format!(
-                "{}/projects/{}",
-                env.var("GITLAB_API")?,
-                env.var("PROJECT_ID")?
-            ),
+            base: format!("{api}/projects/{}", env.var("PROJECT_ID")?),
+            graphql: format!("{}/api/graphql", api.trim_end_matches("/api/v4")),
+            path: env
+                .var("GITLAB_PROJECT_PATH")
+                .map_or_else(|_| "jim.hill.r/monorepo".into(), |v| v.to_string()),
             token: env.secret("MERGE_TOKEN")?.to_string(),
             calls: 0,
         })
@@ -352,6 +364,16 @@ impl GitLab {
     }
 
     pub(crate) async fn get_text(&mut self, path: &str) -> Result<String> {
+        self.get_text_or_none(path).await?.ok_or_else(|| {
+            err(format!(
+                "GET {}: 404",
+                path.split('?').next().unwrap_or(path)
+            ))
+        })
+    }
+
+    /// A GET's body, or `None` on a 404.
+    pub(crate) async fn get_text_or_none(&mut self, path: &str) -> Result<Option<String>> {
         if self.calls >= GITLAB_MAX_CALLS {
             return Err(err("subrequest budget used"));
         }
@@ -362,14 +384,86 @@ impl GitLab {
         init.with_method(Method::Get).with_headers(h);
         let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
         let mut r = Fetch::Request(req).send().await?;
-        if r.status_code() != 200 {
-            return Err(err(format!(
-                "GET {}: {}",
-                path.split('?').next().unwrap_or(path),
-                r.status_code()
-            )));
+        match r.status_code() {
+            200 => Ok(Some(r.text().await?)),
+            404 => Ok(None),
+            code => Err(err(format!(
+                "GET {}: {code}",
+                path.split('?').next().unwrap_or(path)
+            ))),
         }
-        r.text().await
+    }
+
+    /// Reads from main the `docs/project.toml` of every project `paths`
+    /// touches that `policy` hasn't read yet (decision 0022), never from
+    /// the change. All of them in one GraphQL request
+    /// ([`ci_gate::planes`]); only if that fails, up to
+    /// [`ci_gate::planes::REST_FALLBACK_MAX`] one by one. A file main
+    /// doesn't have puts the project in the strictest plane.
+    pub(crate) async fn load_planes(
+        &mut self,
+        policy: &mut Policy,
+        paths: &[String],
+    ) -> Result<()> {
+        let projects = policy.unread_projects(paths);
+        if projects.is_empty() {
+            return Ok(());
+        }
+        let files = match self.planes_at_once(&projects).await {
+            Ok(files) => files,
+            Err(why) if projects.len() <= ci_gate::planes::REST_FALLBACK_MAX => {
+                console_log!("plane files: {why}; reading {} one by one", projects.len());
+                let mut out = vec![];
+                for project in &projects {
+                    let file = ci_gate::policy::project_file(project).replace('/', "%2F");
+                    let text = self
+                        .get_text_or_none(&format!("repository/files/{file}/raw?ref=main"))
+                        .await?;
+                    out.push((project.clone(), text));
+                }
+                out
+            }
+            Err(why) => {
+                return Err(err(format!(
+                    "could not read the plane of {} projects from main: {why}",
+                    projects.len()
+                )));
+            }
+        };
+        for (project, text) in files {
+            policy
+                .set_project_file(&project, text.as_deref())
+                .map_err(|e| err(e.0))?;
+        }
+        Ok(())
+    }
+
+    async fn planes_at_once(&mut self, projects: &[String]) -> Result<Vec<ci_gate::planes::File>> {
+        let body = ci_gate::planes::gitlab_query(&self.path, projects).map_err(|e| err(e.0))?;
+        if self.calls >= GITLAB_MAX_CALLS {
+            return Err(err("subrequest budget used"));
+        }
+        self.calls += 1;
+        let h = Headers::new();
+        h.set("Authorization", &format!("Bearer {}", self.token))?;
+        h.set("Content-Type", "application/json")?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post)
+            .with_headers(h)
+            .with_body(Some(wasm_bindgen::JsValue::from_str(&body.to_string())));
+        let mut r = Fetch::Request(Request::new_with_init(&self.graphql, &init)?)
+            .send()
+            .await?;
+        if r.status_code() != 200 {
+            return Err(err(format!("GraphQL: HTTP {}", r.status_code())));
+        }
+        let answer: Value = serde_json::from_str(&r.text().await?).map_err(err)?;
+        ci_gate::planes::gitlab_files(projects, &answer).map_err(|e| err(e.0))
+    }
+
+    /// Subrequests left in this run's budget.
+    pub(crate) fn remaining_calls(&self) -> u32 {
+        GITLAB_MAX_CALLS.saturating_sub(self.calls)
     }
 
     pub(crate) async fn get(&mut self, path: &str) -> Result<Value> {
@@ -404,14 +498,22 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         .await?;
     let mut changes = vec![];
     if !approved.is_empty() {
-        let policy = Policy::parse(
+        let mut policy = Policy::parse(
             &gl.get_text("repository/files/standards%2Freviewers.toml/raw?ref=main")
                 .await?,
         )
         .map_err(|e| err(e.0))?;
         let members = gl.list("members/all?per_page=100").await?;
         for m in rotate(&approved, minute, READ_PER_RUN) {
-            match gitlab_change(&mut gl, &policy, &members, owner.as_deref(), &m).await {
+            if gl.remaining_calls() < GITLAB_CALLS_PER_CHANGE {
+                console_log!(
+                    "coordinator: gitlab !{}: skipped, {} subrequests left of this run's budget (it needs about {GITLAB_CALLS_PER_CHANGE}); read next run",
+                    m["iid"],
+                    gl.remaining_calls()
+                );
+                continue;
+            }
+            match gitlab_change(&mut gl, &mut policy, &members, owner.as_deref(), &m).await {
                 Ok(c) => changes.push(c),
                 Err(e) => console_log!("coordinator: gitlab !{}: {e}", m["iid"]),
             }
@@ -431,7 +533,7 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
 
 async fn gitlab_change(
     gl: &mut GitLab,
-    policy: &Policy,
+    policy: &mut Policy,
     members: &[Value],
     owner: Option<&str>,
     m: &Value,
@@ -451,6 +553,9 @@ async fn gitlab_change(
             let version = gl
                 .get(&format!("merge_requests/{iid}/versions/{v}"))
                 .await?;
+            // A diff too big to list fails in the rules, so read what it lists.
+            let paths = ci_gate::gitlab::touched_paths(&version).unwrap_or_default();
+            gl.load_planes(policy, &paths).await?;
             gate_rules(
                 policy,
                 &sha,
@@ -574,6 +679,13 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         .collect();
     for p in coord::pick(&ready, first, minute / 2, READ_PER_RUN) {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
+        if hub.remaining_calls() < GITHUB_CALLS_PER_CHANGE {
+            console_log!(
+                "coordinator: github #{number}: skipped, {} subrequests left of this run's budget (it needs about {GITHUB_CALLS_PER_CHANGE}); read next run",
+                hub.remaining_calls()
+            );
+            continue;
+        }
         match github_change(&mut hub, &mut policy, &mut collaborators, &p).await {
             Ok(c) => changes.push(c),
             Err(e) => console_log!("coordinator: github #{number}: {e}"),
@@ -682,6 +794,10 @@ pub(crate) async fn github_change(
     }
     let detail = hub.get(&format!("pulls/{number}")).await?;
     let files = hub.pages(&format!("pulls/{number}/files"), 3).await?;
+    if let Some(pol) = policy.as_mut() {
+        hub.load_planes(pol, &ci_gate::github::listed_paths(&files))
+            .await?;
+    }
     let commit = hub.get(&format!("commits/{sha}")).await?;
     seen.author_name = commit
         .pointer("/commit/author/name")

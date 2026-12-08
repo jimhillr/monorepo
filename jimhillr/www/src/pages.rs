@@ -1,0 +1,346 @@
+//! The site's pages as Dioxus components, rendered to whole HTML documents
+//! at build time (WEB-201: every word is in the HTML; the site ships no
+//! JavaScript).
+
+use dioxus::prelude::*;
+
+use crate::catalog::{Listing, Stage};
+use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
+
+/// The design system theme the site uses: the jimhillr theme, which is
+/// this site's look encoded for every app (design_system/README.md).
+pub const THEME: &str = "jimhillr";
+
+/// Jim's own site (the `me` product), linked from the footer.
+pub const ME_URL: &str = "https://jimhillr-me.pages.dev";
+
+/// The page's title and description, also used by `llms.txt`.
+pub const TITLE: &str = "jimhillr: free, honest apps, built to stay that way";
+pub const DESCRIPTION: &str = "Small, useful apps for learning, cooking, family history and football. Free, private, run for as little as possible, and paid for by sponsors, never by ads or your data.";
+
+/// The four promises, as (heading, body). The home page and `index.md`
+/// both read them.
+pub const PROMISES: [(&str, &str); 4] = [
+    (
+        "Your trust comes first",
+        "Your privacy, your data and your safety outrank speed, cost and features. We collect as little as we can, and we never sell it.",
+    ),
+    (
+        "The lowest possible cost",
+        "We run on free plans and lean code, so the apps stay free and a small sponsorship goes a long way.",
+    ),
+    (
+        "Software for good",
+        "We build things that help people learn, cook, remember and play, not things that farm attention.",
+    ),
+    (
+        "Never enshittified",
+        "No ads creeping in, no paywalls on what used to be free, no dark patterns. An app only gets better for the people who use it.",
+    ),
+];
+
+/// One page of the site.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Home,
+    NotFound,
+}
+
+impl Page {
+    /// Every page, in sitemap order.
+    pub const ALL: [Page; 2] = [Page::Home, Page::NotFound];
+
+    /// The file it is written to in the build output.
+    #[must_use]
+    pub fn file(self) -> &'static str {
+        match self {
+            Page::Home => "index.html",
+            Page::NotFound => "404.html",
+        }
+    }
+
+    /// Whether search engines and the sitemap list it.
+    #[must_use]
+    pub fn indexed(self) -> bool {
+        self == Page::Home
+    }
+}
+
+/// The portal's front page with a placement tag (`pay_core`'s `Placement`).
+#[must_use]
+pub fn sponsor_home(from: &str) -> String {
+    format!("{SPONSOR_URL}/?from={from}")
+}
+
+/// Render `page` as a complete HTML document.
+#[must_use]
+pub fn document(page: Page, listings: &[Listing]) -> String {
+    let items = listings.to_vec();
+    let (title, body) = match page {
+        Page::Home => (
+            TITLE.to_string(),
+            dioxus_ssr::render_element(rsx! { HomePage { listings: items } }),
+        ),
+        Page::NotFound => (
+            format!("Page not found · {SITE_NAME}"),
+            dioxus_ssr::render_element(rsx! { NotFoundPage {} }),
+        ),
+    };
+    let head = head(page, &title, listings);
+    format!(
+        "<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"{THEME}\">\n<head>\n{}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
+        head.join("\n")
+    )
+}
+
+/// The `<head>` elements of `page`, one per line.
+fn head(page: Page, title: &str, listings: &[Listing]) -> Vec<String> {
+    let mut head = vec![
+        r#"<meta charset="utf-8">"#.to_string(),
+        r#"<meta name="viewport" content="width=device-width, initial-scale=1">"#.to_string(),
+        format!("<title>{}</title>", escape(title)),
+        format!(
+            r#"<meta name="description" content="{}">"#,
+            escape(DESCRIPTION)
+        ),
+        r##"<meta name="theme-color" content="#16233f">"##.to_string(),
+        r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
+        r#"<link rel="stylesheet" href="/tokens.css">"#.to_string(),
+        r#"<link rel="stylesheet" href="/base.css">"#.to_string(),
+        r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
+    ];
+    if page.indexed() {
+        head.extend([
+            format!(r#"<link rel="canonical" href="{SITE_URL}/">"#),
+            format!(r#"<meta property="og:title" content="{}">"#, escape(title)),
+            format!(
+                r#"<meta property="og:description" content="{}">"#,
+                escape(DESCRIPTION)
+            ),
+            format!(r#"<meta property="og:url" content="{SITE_URL}/">"#),
+            r#"<meta property="og:type" content="website">"#.to_string(),
+            r#"<link rel="alternate" type="text/markdown" href="/index.md">"#.to_string(),
+            format!(
+                r#"<script type="application/ld+json">{}</script>"#,
+                json_ld(listings).replace("</", "<\\/")
+            ),
+        ]);
+    } else {
+        head.push(r#"<meta name="robots" content="noindex">"#.to_string());
+    }
+    head
+}
+
+/// The home page's schema.org description (WEB-205): the site, who runs
+/// it, and every live or preview app.
+#[must_use]
+pub fn json_ld(listings: &[Listing]) -> String {
+    let apps: Vec<serde_json::Value> = listings
+        .iter()
+        .filter_map(|l| {
+            let url = l.entry.url.as_ref()?;
+            Some(serde_json::json!({
+                "@type": "SoftwareApplication",
+                "name": l.entry.name,
+                "description": l.entry.tagline,
+                "url": url,
+                "applicationCategory": "WebApplication",
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+            }))
+        })
+        .collect();
+    serde_json::json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "WebSite", "name": SITE_NAME, "url": format!("{SITE_URL}/"), "description": DESCRIPTION},
+            {"@type": "ItemList", "name": "The apps", "itemListElement": apps
+                .into_iter()
+                .enumerate()
+                .map(|(i, item)| serde_json::json!({"@type": "ListItem", "position": i + 1, "item": item}))
+                .collect::<Vec<_>>()},
+        ],
+    })
+    .to_string()
+}
+
+/// Escape text for an HTML attribute or element.
+#[must_use]
+pub fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+#[component]
+fn Header() -> Element {
+    rsx! {
+        header { class: "site-header",
+            nav { "aria-label": "Site",
+                a { href: "/", class: "brand",
+                    img { src: "/favicon.svg", alt: "", width: "32", height: "32" }
+                    span { "{SITE_NAME}" }
+                }
+                div { class: "nav-links",
+                    a { href: "/#apps", "Apps" }
+                    a { href: "/#promises", "Promises" }
+                    a { href: "/#money", "Money" }
+                    a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn Footer() -> Element {
+    rsx! {
+        footer { class: "site-footer",
+            div { class: "footer-cta",
+                p { "Every app here is free. Sponsors are why." }
+                a { href: sponsor_home("footer"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
+            }
+            p { class: "fine",
+                "Made by "
+                a { href: ME_URL, "Jim Hill" }
+                ". No cookies, no trackers and no JavaScript on this page."
+            }
+        }
+    }
+}
+
+#[component]
+fn HomePage(listings: Vec<Listing>) -> Element {
+    let live = listings
+        .iter()
+        .filter(|l| l.entry.stage <= Stage::Preview)
+        .count();
+    let total = listings.len();
+    rsx! {
+        Header {}
+        main {
+            section { class: "ds-sunrise",
+                div { class: "wrap",
+                    p { class: "ds-eyebrow eyebrow", "{total} apps · {live} you can use today · all free" }
+                    h1 { class: "ds-display", "Useful apps. Free, honest, and built to stay that way." }
+                    p { class: "lede",
+                        "We make small, useful software and run it for as little as it costs. No ads, no tracking, no selling your data, and no bait-and-switch later. Sponsors keep the lights on."
+                    }
+                    div { class: "actions",
+                        a { href: "#apps", class: "ds-btn", "data-tone": "sun", "See the apps" }
+                        a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
+                    }
+                }
+            }
+            section { id: "apps", class: "page",
+                div { class: "section-head",
+                    h2 { "The apps" }
+                    p { "Everything we're making, where it stands and what's coming next." }
+                }
+                ul { class: "ds-grid",
+                    for listing in listings.iter() {
+                        Card { key: "{listing.icon_file}", listing: listing.clone() }
+                    }
+                }
+            }
+            section { class: "ds-band",
+                div { class: "wrap band-inner",
+                    div {
+                        h2 { "Sponsor the app you use" }
+                        p {
+                            "Our apps are free for everyone. A sponsorship pays for that app's hosting, its upkeep and its next feature, and every dollar is booked to the app you pick."
+                        }
+                    }
+                    a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
+                }
+            }
+            section { id: "promises", class: "page",
+                div { class: "section-head",
+                    h2 { "What we promise" }
+                    p { "Four rules every app here is built on. They come before speed, features and money." }
+                }
+                ol { class: "tiles",
+                    for (n, (heading, body)) in PROMISES.iter().enumerate() {
+                        li { key: "{n}", class: "ds-tile",
+                            span { class: "ds-tile-number", "aria-hidden": "true", "{n + 1}" }
+                            h3 { "{heading}" }
+                            p { "{body}" }
+                        }
+                    }
+                }
+            }
+            section { id: "money", class: "page money",
+                div { class: "wrap",
+                    h2 { "Where the money goes" }
+                    p {
+                        "Every app is free to use. Sponsorships go only to the app you choose: its hosting, its upkeep and its next feature. Nothing goes to ads, and we never sell data to make up the difference."
+                    }
+                    p { class: "soon",
+                        span { class: "ds-pill", "data-tone": "neutral", "Coming soon" }
+                        " Open books: what each app costs to run and what its sponsors pay, in plain numbers."
+                    }
+                    a { href: sponsor_home("money-page"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
+                }
+            }
+        }
+        Footer {}
+    }
+}
+
+#[component]
+fn Card(listing: Listing) -> Element {
+    let entry = &listing.entry;
+    let stage = entry.stage;
+    let icon = format!("/icons/{}", listing.icon_file);
+    let sponsor = listing.sponsor_link(SPONSOR_URL);
+    let alt = format!("{} icon", entry.name);
+    rsx! {
+        li { class: "ds-card",
+            div { class: "card-top",
+                img { class: "ds-app-icon", src: "{icon}", alt: "{alt}", width: "64", height: "64", loading: "lazy" }
+                div {
+                    h3 {
+                        if let Some(url) = &entry.url {
+                            a { href: "{url}", "{entry.name}" }
+                        } else {
+                            "{entry.name}"
+                        }
+                    }
+                    span { class: "ds-pill", "data-tone": stage.tone(), "data-stage": stage.slug(), "{stage}" }
+                }
+            }
+            p { class: "tagline", "{entry.tagline}" }
+            p { class: "next",
+                strong { "Next: " }
+                "{entry.next}"
+            }
+            if entry.url.is_some() || sponsor.is_some() {
+                div { class: "card-actions",
+                    if let Some(url) = &entry.url {
+                        a { href: "{url}", class: "ds-btn", "data-tone": "ghost", "data-size": "sm", "Open" }
+                    }
+                    if let Some(link) = &sponsor {
+                        a { href: "{link}", class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor {entry.name}" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn NotFoundPage() -> Element {
+    rsx! {
+        Header {}
+        main { class: "not-found",
+            h1 { "That page isn't here" }
+            p {
+                a { href: "/", "See every app" }
+                " or "
+                a { href: sponsor_home("other"), "sponsor one" }
+                "."
+            }
+        }
+        Footer {}
+    }
+}

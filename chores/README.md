@@ -130,6 +130,13 @@ c memory prune --dir <memory folder> --apply    # shrink covered ones to a point
 # `mise run //:audit`. Exit 1 on any.
 c conflict-markers
 
+# PQC-101 to PQC-106: the Rust Foundation's post-quantum dependency checks
+# over every tracked Cargo.lock (rustls 0.23.48+, no `ring`, ureq 3.6.0+,
+# openssl-sys 0.9.110+, native-tls). Warnings; --strict exits 1, --json.
+# Rules: risk/docs/rust-post-quantum.md.
+c pqc-deps
+c pqc-deps --strict cookbook/Cargo.lock
+
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
@@ -224,6 +231,7 @@ project with no baseline yet, saying how to write one.
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
+| `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |

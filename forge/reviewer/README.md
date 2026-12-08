@@ -38,13 +38,14 @@ on any error or unknown path:
    (`requirements`, `cost`, `risk`, `quality`, `credential`, `minting`, or
    `docs`-only).
 2. **Agent PRs** (`jimhillr-agt-app[bot]` or `jimhillr-agt`): every changed
-   file must be in `planes.product` only, no protected path, a valid
+   file must be in a product-plane project (`plane = "product"` in its
+   `docs/project.toml` on main) only, no protected path, a valid
    `## Attention` section with green tags only, GitHub Actions `PR summary`
    passing, and within the size cap (`<= 100` files, `<= 1500` changed lines,
    matching [`standards/scripts/auto-review.sh`](../../standards/scripts/auto-review.sh)).
 3. **Dependabot PRs** (`dependabot[bot]`): exempt from `## Attention` and
    `PR summary`; changed files must be dependency manifests/lockfiles in
-   `planes.product`, `planes.shared`, or `planes.dev` (excluding `credential`,
+   any plane (excluding `credential`,
    `minting`, `risk`, `cost`, `requirements`, and `quality` domains); rejects
    pinned dependencies listed in [`AGENTS.md`](../../AGENTS.md) (`dioxus` in
    `cahokia`, `sycamore` in `sparkhill/website` and `profiles/jimhillr`,

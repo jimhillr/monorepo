@@ -309,7 +309,6 @@
     "kind": "technology",
     "description": "Don't start new sites on them; use Dioxus. The existing sites stay pinned to sycamore 0.8 because perseus 0.4.2 needs it.",
     "exemplars": [
-      "profiles/jimhillr",
       "sparkhill/website"
     ],
     "sources": [
@@ -781,6 +780,25 @@
     }
   },
   {
+    "name": "Porkbun",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Domain registrar for jimhillr.com (infra decision 0001): at-cost-plus pricing, any nameservers, a full API and an OpenTofu provider. Domain renewals only.",
+    "exemplars": [],
+    "sources": [
+      "infra/docs/decisions/0001-domain-registrar.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "porkbun-billing",
+      "note": "No billing read API. Only domain renewals, about $11.81 a year per .com."
+    }
+  },
+  {
     "name": "Auth0",
     "ring": "Adopt",
     "quadrant": "Platforms",
@@ -827,6 +845,28 @@
       ],
       "human": "",
       "note": "GET /api/billing/ with a billing:read key shows any subscription or charge. Adding a card is what starts a subscription."
+    }
+  },
+  {
+    "name": "Stripe",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Approved 2026-12-06 (cost decision 0001) as the first payment seat for the shared-plane sponsorship portal: hosted Checkout only, so card data never touches us, and restricted keys that can not refund or pay out. 2.9% + 30 cents a US card, no monthly fee, no card on file. People sponsor an app they use: support for a service provided, which Stripe allows; never called a donation (Stripe takes those only for charities).",
+    "exemplars": [
+      "cost"
+    ],
+    "sources": [
+      "cost/docs/decisions/0001-sponsorship-portal-and-payments.md",
+      "cost/docs/plans/2026-12-sponsorship-portal.md"
+    ],
+    "claude": "Stripe MCP server and the official Terraform provider stripe/stripe; no SDK in our code (a thin Rust client in the pay project).",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "stripe-account-settings",
+      "note": "No fixed fee exists to watch: fees come only out of payments received and are booked from balance transactions by the money run. The settings check confirms no paid product or card on file."
     }
   },
   {

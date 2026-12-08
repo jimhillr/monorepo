@@ -21,6 +21,8 @@
 #   COST-*   Each project's docs/cost.toml (cost-check.sh); warnings only for now.
 #   ROY-001, RTOML-*  Each project's royalty.toml (royalty-check.sh).
 #   THR-*    Each project's docs/threat.toml (`chores threat-check`); warnings only for now.
+#   PQC-1xx  Post-quantum Rust dependencies in every Cargo.lock (`chores pqc-deps`,
+#            risk/docs/rust-post-quantum.md); warnings only for now.
 #   QUAL-404 No new tracked .sh files: the ones left to port are listed in
 #            standards/shell-scripts.toml (`chores shell-scripts`).
 #   QUAL-408 No new tracked .py files: the ones left to port are listed in
@@ -92,6 +94,9 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" plans-check || errors=$((errors + 1))
   # STD-005: no unresolved merge conflict markers in tracked files.
   "${chores[@]}" conflict-markers || errors=$((errors + 1))
+  # PQC-101 to PQC-106: post-quantum Rust dependencies (risk/docs/rust-post-quantum.md).
+  # Warnings only until risk/docs/issues/rustls-off-ring.md is done.
+  "${chores[@]}" pqc-deps || true
   # QUAL-404: no new shell scripts (standards/shell-scripts.toml).
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
   # QUAL-408: no new Python (standards/python-files.toml).
