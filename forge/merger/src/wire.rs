@@ -247,8 +247,9 @@ pub struct Update {
 /// The first line carries the capabilities: `report-status`, so the forge
 /// says what happened to each ref, `delete-refs` when a ref is deleted, and
 /// `atomic` when there is more than one update, so the forge takes all of
-/// them or none, and the agent. No side band, so the report comes back as
-/// plain pkt-lines.
+/// them or none, and the agent. `side-band-64k`, so the forge's own messages come back
+/// beside the report: GitHub names the rule behind "push declined due to
+/// repository rule violations" only there (2026-12-08, #1193).
 /// The pack is left out when every update is a delete, as git does.
 ///
 /// # Errors
@@ -271,7 +272,7 @@ pub fn push_request(
         let mut line = format!("{} {} {}", hex(&u.old), hex(&u.new), u.name).into_bytes();
         if i == 0 {
             line.push(0);
-            line.extend_from_slice(b"report-status");
+            line.extend_from_slice(b"report-status side-band-64k");
             if deletes {
                 line.extend_from_slice(b" delete-refs");
             }
@@ -314,6 +315,8 @@ pub struct Report {
     pub unpack: Result<(), String>,
     /// Each ref the forge named, with `Ok` or its reason for refusing.
     pub refs: Vec<(String, Result<(), String>)>,
+    /// What the forge said on the side band (`remote:` lines), for logs.
+    pub messages: Vec<String>,
 }
 
 impl Report {
@@ -338,6 +341,62 @@ impl Report {
             .iter()
             .find_map(|(name, r)| r.as_ref().err().map(|e| format!("{name}: {e}")))
     }
+
+    /// The forge's side-band messages on one line, for logs: GitHub puts
+    /// the rule behind a declined push here (`GH013: ... - Changes must be
+    /// made through a pull request`). Empty when it said nothing.
+    #[must_use]
+    pub fn said(&self) -> String {
+        let text = self
+            .messages
+            .iter()
+            .flat_map(|m| m.lines())
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect::<Vec<_>>()
+            .join(" | ");
+        text.chars().take(600).collect()
+    }
+}
+
+/// Splits a side-band answer: band 1 carries the report as pkt-lines of
+/// its own, band 2 the forge's messages, band 3 a fatal error. `None` when
+/// the answer isn't side-band framed (a forge that ignored the capability
+/// or refused outright), so it is read as a plain report.
+fn demux(body: &[u8]) -> Result<(Option<Vec<u8>>, Vec<String>), WireError> {
+    let framed = body.len() > 4 && matches!(body[4], 1..=3);
+    if !framed {
+        return Ok((None, vec![]));
+    }
+    let mut report = Vec::new();
+    let mut messages = Vec::new();
+    let mut rest = body;
+    while let Some(len) = rest.get(..4) {
+        let len = std::str::from_utf8(len)
+            .ok()
+            .and_then(|s| usize::from_str_radix(s, 16).ok())
+            .ok_or_else(|| bad_report(body, "bad side-band length"))?;
+        if len == 0 {
+            break;
+        }
+        let line = rest
+            .get(4..len)
+            .filter(|_| len > 4)
+            .ok_or_else(|| bad_report(body, "short side-band line"))?;
+        rest = &rest[len..];
+        match line[0] {
+            1 => report.extend_from_slice(&line[1..]),
+            2 => messages.push(String::from_utf8_lossy(&line[1..]).into_owned()),
+            3 => {
+                return Err(bad_report(
+                    &line[1..],
+                    "the forge sent a fatal error on the side band",
+                ));
+            }
+            _ => return Err(bad_report(body, "unknown side band")),
+        }
+    }
+    Ok((Some(report), messages))
 }
 
 /// Reads a `report-status` answer: `unpack ok`, then `ok <ref>` or
@@ -350,6 +409,8 @@ impl Report {
 /// line. A forge that refuses a push outright (403 and plain text, such as
 /// GitHub's "branch deletion is not allowed") lands here too.
 pub fn parse_report(body: &[u8]) -> Result<Report, WireError> {
+    let (inner, messages) = demux(body)?;
+    let body = inner.as_deref().unwrap_or(body);
     let mut unpack = None;
     let mut refs = Vec::new();
     let mut rest = body;
@@ -387,7 +448,11 @@ pub fn parse_report(body: &[u8]) -> Result<Report, WireError> {
         }
     }
     let unpack = unpack.ok_or_else(|| bad_report(body, "no unpack line"))?;
-    Ok(Report { unpack, refs })
+    Ok(Report {
+        unpack,
+        refs,
+        messages,
+    })
 }
 
 /// Reads a ref advertisement (`GET <repo>.git/info/refs?service=git-receive-pack`):
@@ -601,7 +666,7 @@ mod tests {
         let name = "refs/heads/claude/project-thread-mhi3td-gate-push-test";
         let body = push_request(&[create(name)], &[commit()], "jimhillr-gate-test").unwrap();
         let first = format!(
-            "0000000000000000000000000000000000000000 27e77f5f4566e2d8c90669e4f5f355f754d7212b {name}\0report-status agent=jimhillr-gate-test\n"
+            "0000000000000000000000000000000000000000 27e77f5f4566e2d8c90669e4f5f355f754d7212b {name}\0report-status side-band-64k agent=jimhillr-gate-test\n"
         );
         let mut want = pkt_line(first.as_bytes()).unwrap();
         want.extend_from_slice(FLUSH);
@@ -687,6 +752,43 @@ mod tests {
         // A ref the forge didn't mention isn't taken.
         let r = parse_report(b"000eunpack ok\n0000").unwrap();
         assert!(!r.all_ok(&[create("refs/heads/main")]));
+    }
+
+    #[test]
+    fn reads_a_side_band_report_and_the_forges_reason() {
+        // GitHub's answer to a push a ruleset declines (2026-12-08, #1193):
+        // the report on band 1, the rule on band 2.
+        let inner = report(&[
+            "unpack ok\n",
+            "ng refs/heads/main push declined due to repository rule violations\n",
+        ]);
+        let mut body = Vec::new();
+        let mut band = |n: u8, data: &[u8]| {
+            let mut line = vec![n];
+            line.extend_from_slice(data);
+            body.extend(pkt_line(&line).unwrap());
+        };
+        band(
+            2,
+            b"error: GH013: Repository rule violations found for refs/heads/main.\n",
+        );
+        band(2, b"- Changes must be made through a pull request.\n");
+        band(1, &inner);
+        body.extend_from_slice(FLUSH);
+        let r = parse_report(&body).unwrap();
+        assert!(!r.all_ok(&[create("refs/heads/main")]));
+        assert_eq!(
+            r.refusal().as_deref(),
+            Some("refs/heads/main: push declined due to repository rule violations")
+        );
+        assert_eq!(
+            r.said(),
+            "error: GH013: Repository rule violations found for refs/heads/main. | - Changes must be made through a pull request."
+        );
+        // A fatal error on band 3 is no report.
+        let mut fatal = pkt_line(b"\x03fatal: out of memory\n").unwrap();
+        fatal.extend_from_slice(FLUSH);
+        assert!(parse_report(&fatal).is_err());
     }
 
     #[test]

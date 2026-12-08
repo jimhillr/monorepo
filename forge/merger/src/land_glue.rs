@@ -355,7 +355,17 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
         match out {
             Ok(Outcome::Landed) => landed.push(r.forge.clone()),
             Ok(Outcome::Diverged(why)) => diverged.push(format!("{} ({why})", r.forge)),
-            Ok(Outcome::Missing(why) | Outcome::Failed(why)) => {
+            Ok(Outcome::Refused(why)) if landed.is_empty() && diverged.is_empty() => {
+                // GitHub goes first (RUNNERS): a forge that declines the
+                // commit by its own rules will decline the catch-up too, so
+                // landing it on the others alone would split main.
+                console_log!("land: {} refused main: {why}", r.forge);
+                return Ok(Some(failed(
+                    lease,
+                    format!("{} refused main: {why}", r.forge),
+                )));
+            }
+            Ok(Outcome::Refused(why) | Outcome::Missing(why) | Outcome::Failed(why)) => {
                 console_log!("land: push to {} failed: {why}", r.forge);
             }
             Err(e) => console_log!("land: push to {} failed: {e}", r.forge),
@@ -407,8 +417,9 @@ async fn swap(
             Merged::Done { root, new } => return Ok(Ok((hex(&root), new))),
             Merged::Conflict(path) => {
                 return Ok(Err(format!(
-                    "this branch and main both changed {path} since {} {}: update the branch onto main",
+                    "this branch and main both changed {path} since {}, {} {}: update the branch onto main",
                     &mb[..8],
+                    crate::coord::BASE_NOTE,
                     crate::coord::LINES_NOTE
                 )));
             }
@@ -519,7 +530,7 @@ async fn catch_up(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
             match to.land_one(&u, &objs, None).await {
                 Ok(Outcome::Landed) => landed.push(to.forge.clone()),
                 Ok(Outcome::Diverged(why)) => diverged.push(format!("{} ({why})", to.forge)),
-                Ok(Outcome::Missing(why) | Outcome::Failed(why)) => {
+                Ok(Outcome::Refused(why) | Outcome::Missing(why) | Outcome::Failed(why)) => {
                     console_log!("land: catch-up push to {} failed: {why}", to.forge);
                 }
                 Err(e) => console_log!("land: catch-up push to {} failed: {e}", to.forge),
