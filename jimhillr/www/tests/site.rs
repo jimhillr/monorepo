@@ -49,6 +49,8 @@ fn lists_only_showcased_products() {
         "design_system",
         "sparkhill",
         "blueeel",
+        "psy_ents",
+        "my_lang",
     ] {
         assert!(
             listings.iter().all(|l| l.project != hidden),
@@ -97,6 +99,17 @@ fn serves_status_files_and_agent_files() {
     assert!(read(&out, "sitemap.xml").contains("<lastmod>2026-12-08</lastmod>"));
     assert!(read(&out, "index.md").contains("## The apps"));
     assert!(out.join("favicon.svg").is_file());
+    // The tab icon is the same sun over the hill as the one by the title
+    // (Jim, 2026-12-08), for browsers without SVG favicons too, and its
+    // links carry a fingerprint so a cached old icon is replaced.
+    assert!(read(&out, "favicon.svg").contains("the sun rising over the hill"));
+    assert!(out.join("favicon.ico").is_file());
+    assert!(out.join("apple-touch-icon.png").is_file());
+    let version = www::pages::fingerprint(&read(&out, "favicon.svg"));
+    let html = read(&out, "index.html");
+    for link in ["/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"] {
+        assert!(html.contains(&format!("{link}?v={version}")), "{link} link");
+    }
     assert!(out.join("icons/bear_down.svg").is_file());
     assert!(read(&out, "404.html").contains("noindex"));
 }
@@ -113,12 +126,21 @@ fn pages_follow_the_product_rules() {
         for word in ["donat", " tip ", " tips ", "tip jar"] {
             assert!(!text.contains(word), "{file} says {word:?}");
         }
+        // Sponsorships support the whole suite; never promise the money goes
+        // to the app picked (Jim, 2026-12-08).
+        for claim in ["only to the app", "booked to the app", "pays for that app"] {
+            assert!(!text.contains(claim), "{file} promises {claim:?}");
+        }
     }
     let html = read(&out, "index.html");
     // No JavaScript: the only script is the JSON-LD description.
     assert_eq!(html.matches("<script").count(), 1);
     assert!(html.contains(r#"<script type="application/ld+json">"#));
     assert!(html.contains("Coming soon"), "financials say coming soon");
+    assert!(
+        html.contains("whole suite"),
+        "sponsorships support the whole suite"
+    );
     for stage in [Stage::Live, Stage::Building] {
         assert!(html.contains(&format!(r#"data-stage="{}""#, stage.slug())));
     }
