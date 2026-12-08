@@ -32,7 +32,7 @@ The page has four sections, in this order as you scroll: **What we do**,
   the page. It opens Spark Hill's Nextdoor page in a new tab, where you can
   send a message. **Nextdoor** under Testimonials opens the same page,
   with reviews.
-- The links at the very bottom go to other organisations that help with
+- The links at the very bottom go to other organizations that help with
   reading and attention: dyslexiaida.org, CHADD.org and ASHA.org, and to
   the original Blue Eel app at blue.eel.education. Our own copy of Blue Eel
   is described in [Using Blue Eel](blue-eel.md).

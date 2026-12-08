@@ -2,6 +2,8 @@
 # docs/project.toml before merging, because this was written without repo access.
 name = "deploy"
 tier = "software-development-platform"
+# The gate reads plane from main to decide who may approve a change here.
+plane = "dev"
 mission = "Put exactly the right version of every jimhillr service live, one change at a time, and make every change easy to undo."
 owner = "jimhillr"
 status = "phase-0"

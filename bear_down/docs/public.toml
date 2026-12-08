@@ -1,0 +1,11 @@
+# How this project appears on the public jimhillr site (jimhillr/www,
+# www.jimhillr.com). Customer words only: no internal names, no links to the
+# repo or any forge. Format: jimhillr/www/README.md.
+
+[[listing]]
+name = "Bear Down"
+tagline = "Which games to root for this week, for fans of every pro football team."
+stage = "live"
+next = "Live scores and a guide that updates while the games are on."
+url = "https://jimhillr-bear-down.pages.dev"
+rank = 1

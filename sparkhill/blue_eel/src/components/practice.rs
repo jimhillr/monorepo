@@ -23,11 +23,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let mut phase = use_signal(|| PracticePhase::Start);
     let mut feedback = use_signal(|| "Have fun!".to_string());
     let mut canvas_initialized = use_signal(|| false);
-    // Where this session's progress is saved, or `None` while practising
+    // Where this session's progress is saved, or `None` while practicing
     // `?practice=` only, which is never saved.
     let mut progress_key = use_signal(|| None::<String>);
     // Where the learner's place in the course is saved (`place.rs`), or
-    // `None` while practising `?practice=` only.
+    // `None` while practicing `?practice=` only.
     let mut place_key = use_signal(|| None::<String>);
     // The level is fixed for the page, so a signal lets each handler read it.
     let level_name = use_signal(|| level.clone());
@@ -43,6 +43,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // The last tracing (expression, technique, recording), so the expert
     // can save it with a label from the compare panel.
     let mut last_tracing = use_signal(|| None::<(String, Technique, String)>);
+    // Whether the learner hid the stroke dots to try this letter freeform
+    // ("Hide dots"); the next letter brings them back.
+    let mut dots_hidden = use_signal(|| false);
 
     // Initialize the canvas JS library once
     use_effect(move || {
@@ -73,7 +76,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // from saved progress (`again: None`), or afresh with `again`'s
     // technique once the level has been finished with the one before.
     let begin = move |again: Option<Technique>| async move {
-        // `?practice=b,c` practises only those letters or words.
+        // `?practice=b,c` practices only those letters or words.
         let query = eval("return window.location.search;")
             .join::<String>()
             .await
@@ -116,13 +119,14 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             tracing_check::LEASH
         ));
         compared.set(Vec::new());
+        dots_hidden.set(false);
         last_tracing.set(None);
         let level = level_name.read().clone();
         if let Some(expressions) = practice_from_query(&query) {
             progress_key.set(None);
             place_key.set(None);
             state.set(AppState::new(&level));
-            state.write().practise_only(expressions);
+            state.write().practice_only(expressions);
             state.write().start_practice();
         } else {
             // The settings' sequence, or else the whole level; carry on from
@@ -167,7 +171,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 None => {
                     let mut fresh = AppState::new(&level);
                     if let Some(expressions) = sequence {
-                        fresh.practise_only(expressions);
+                        fresh.practice_only(expressions);
                     }
                     fresh.start_practice();
                     if let Some(js) = progress::save_js(&key, &fresh) {
@@ -198,7 +202,18 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         feedback.set("Begin!".to_string());
         eval(&format!(
             "{} window.eelCanvas.startRecording();",
-            technique().drawing_canvas_js()
+            technique().drawing_canvas_js(dots_hidden())
+        ));
+    };
+
+    // "Hide dots" or "Show dots": the learner starts this letter again on a
+    // clean canvas, without the dots or with them.
+    let on_toggle_dots = move |_| {
+        let hidden = !dots_hidden();
+        dots_hidden.set(hidden);
+        eval(&format!(
+            "{} window.eelCanvas.startRecording();",
+            technique().drawing_canvas_js(hidden)
         ));
     };
 
@@ -212,13 +227,13 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .await
             .ok();
         let recording = recording.unwrap_or_default();
-        let judgement = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
-        let success = judgement.passed;
-        let hint = judgement.hint;
+        let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
+        let success = judgment.passed;
+        let hint = judgment.hint;
         if check_mode() == CheckMode::Compare {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
         }
-        compared.set(judgement.compared);
+        compared.set(judgment.compared);
 
         let mut state_write = state.write();
         state_write.record_attempt(success);
@@ -248,9 +263,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             feedback.set(hint.to_string());
             eval(&format!(
                 "{} window.eelCanvas.startRecording();",
-                technique().drawing_canvas_js()
+                technique().drawing_canvas_js(dots_hidden())
             ));
         } else if let Some(next) = next_expr {
+            dots_hidden.set(false);
             feedback.set(
                 if success {
                     "Great job!"
@@ -342,6 +358,17 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         "I'm Ready to Try"
                     }
                 } else if *phase.read() == PracticePhase::Drawing {
+                    // After Tracing or Pattern the learner draws between
+                    // the stroke dots; this small button lets them hide the
+                    // dots and try the letter freeform, or bring them back.
+                    if technique() != Technique::Freeform {
+                        button {
+                            style: "background-color: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; margin-right: 8px; white-space: nowrap; flex-shrink: 0;",
+                            aria_pressed: if dots_hidden() { "true" } else { "false" },
+                            onclick: on_toggle_dots,
+                            if dots_hidden() { "Show dots" } else { "Hide dots" }
+                        }
+                    }
                     button {
                         style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
                         aria_label: "Done",

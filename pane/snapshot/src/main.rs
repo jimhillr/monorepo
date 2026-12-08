@@ -1,7 +1,7 @@
 //! `pane_snapshot`: write `snapshot.json` for a checkout of the monorepo.
 //!
 //! ```text
-//! pane_snapshot [--repo DIR] [--out FILE] [--commit SHA] [--taken-at TIME] [--audit FILE] [--evals DIR]
+//! pane_snapshot [--repo DIR] [--out FILE] [--commit SHA] [--taken-at TIME] [--audit FILE] [--evals DIR] [--resources FILE]
 //! ```
 //!
 //! `--repo` defaults to the git top level of the current directory, `--out`
@@ -9,12 +9,14 @@
 //! `--taken-at` to now (UTC). `--audit` is the saved output of
 //! `mise run //:audit`; without it the Standards light is grey. `--evals` is a
 //! checkout of the `evals-results` branch; without it, or when it has no
-//! `verdicts.json`, the Requirements light is grey.
+//! `verdicts.json`, the Requirements light is grey. `--resources` is the weekly
+//! resource sweep's `report.json`; without it the Resources page shows only
+//! what the repo declares, each resource "not checked".
 
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
-use pane_snapshot::{evals, repo, time};
+use pane_snapshot::{evals, repo, resources, time};
 
 struct Args {
     repo: Option<PathBuf>,
@@ -23,6 +25,7 @@ struct Args {
     taken_at: Option<String>,
     audit: Option<PathBuf>,
     evals: Option<PathBuf>,
+    resources: Option<PathBuf>,
 }
 
 fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
@@ -33,6 +36,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         taken_at: None,
         audit: None,
         evals: None,
+        resources: None,
     };
     while let Some(flag) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -43,9 +47,10 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--taken-at" => parsed.taken_at = Some(value()?),
             "--audit" => parsed.audit = Some(PathBuf::from(value()?)),
             "--evals" => parsed.evals = Some(PathBuf::from(value()?)),
+            "--resources" => parsed.resources = Some(PathBuf::from(value()?)),
             "-h" | "--help" => {
                 return Err(
-                    "usage: pane_snapshot [--repo DIR] [--out FILE] [--commit SHA] [--taken-at TIME] [--audit FILE] [--evals DIR]"
+                    "usage: pane_snapshot [--repo DIR] [--out FILE] [--commit SHA] [--taken-at TIME] [--audit FILE] [--evals DIR] [--resources FILE]"
                         .to_owned(),
                 );
             }
@@ -93,6 +98,9 @@ fn run() -> Result<(), String> {
                 evals::VERDICTS
             );
         }
+    }
+    if let Some(file) = &args.resources {
+        snapshot.resources.merge_live(resources::read_sweep(file)?);
     }
     let json = snapshot.to_json().map_err(|e| e.to_string())?;
     if let Some(parent) = args.out.parent().filter(|p| !p.as_os_str().is_empty()) {

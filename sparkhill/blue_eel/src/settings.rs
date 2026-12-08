@@ -1,6 +1,6 @@
 //! The settings panel, behind the top-right button as on the live app:
 //! Student (the learner's name), Sequence (the letters or words to
-//! practise) and Technique.
+//! practice) and Technique.
 //!
 //! Each is kept in this browser's `localStorage`: the name under
 //! `progress::LEARNER_KEY`, the technique under `technique::TECHNIQUE_KEY`
@@ -23,7 +23,7 @@ const MAX_SEQUENCE: usize = 200;
 pub struct Settings {
     /// The learner's name as typed ("" for the default learner).
     pub student: String,
-    /// The letters and words to practise, as typed ("" for the whole course).
+    /// The letters and words to practice, as typed ("" for the whole course).
     pub sequence: String,
     pub technique: Technique,
 }
@@ -110,7 +110,7 @@ pub fn learner(settings: &Settings) -> String {
     }
 }
 
-/// The part of `sequence` that `level` practises, or `None` when it has
+/// The part of `sequence` that `level` practices, or `None` when it has
 /// none, so the level's own groups are used. Entries are split on commas
 /// and spaces; single lowercase letters go to the letter level, single
 /// capitals to the capital level, and longer entries to the word level.
@@ -155,7 +155,7 @@ mod tests {
     }
 
     #[test]
-    fn a_level_the_sequence_leaves_out_practises_its_own_groups() {
+    fn a_level_the_sequence_leaves_out_practices_its_own_groups() {
         assert_eq!(sequence_for_level("", "letter"), None);
         assert_eq!(sequence_for_level("b, c", "word"), None);
         assert_eq!(sequence_for_level("hi", "capital"), None);

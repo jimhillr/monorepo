@@ -12,11 +12,12 @@ use worker::{Context, Env, Headers, Method, Request, Response, Result, console_l
 
 use crate::auth;
 use crate::github_glue::GitHubClient;
-use crate::rules::{Decision, already_approved, evaluate};
+use crate::rules::{Decision, already_approved, evaluate, is_generator};
 use crate::webhook::{WebhookTarget, parse_event};
 
 /// Minimum subrequests needed to evaluate and optionally approve one PR.
-const CALLS_PER_PR: u32 = 8;
+// One more than the PR reads, for one GraphQL read of its projects' planes from main.
+const CALLS_PER_PR: u32 = 10;
 
 fn json_response(status: u16, value: &Value) -> Result<Response> {
     let mut resp = Response::from_json(value)?;
@@ -138,7 +139,7 @@ async fn evaluate_targets(
         }
     };
 
-    let policy = match client.fetch_policy_from_main().await {
+    let mut policy = match client.fetch_policy_from_main().await {
         Ok(p) => p,
         Err(e) => {
             console_log!("Failed to load standards/reviewers.toml from main: {e}");
@@ -176,7 +177,7 @@ async fn evaluate_targets(
             }));
             break;
         }
-        let outcome = evaluate_one(&mut client, &policy, number, dry_run).await;
+        let outcome = evaluate_one(&mut client, &mut policy, number, dry_run).await;
         results.push(outcome);
     }
 
@@ -192,7 +193,7 @@ async fn evaluate_targets(
 
 async fn evaluate_one(
     client: &mut GitHubClient,
-    policy: &Policy,
+    policy: &mut Policy,
     number: u64,
     dry_run: bool,
 ) -> Value {
@@ -210,6 +211,10 @@ async fn evaluate_one(
             return json!({"pr": number, "action": "error", "reason": e.to_string()});
         }
     };
+    if let Err(e) = client.load_planes(policy, &files).await {
+        console_log!("PR #{number}: reading project planes from main failed: {e}");
+        return json!({"pr": number, "action": "error", "reason": e.to_string()});
+    }
     let check_runs = match client.fetch_check_runs(&pr.head_sha).await {
         Ok(c) => c,
         Err(e) => {
@@ -232,6 +237,19 @@ async fn evaluate_one(
         }
     };
 
+    // One more call, only for a declared generator (forge decision 0010).
+    let commits = if is_generator(policy, &pr.author) {
+        match client.fetch_pr_commits(number).await {
+            Ok(c) => c,
+            Err(e) => {
+                console_log!("PR #{number}: fetch commits failed: {e}");
+                return json!({"pr": number, "action": "error", "reason": e.to_string()});
+            }
+        }
+    } else {
+        Vec::new()
+    };
+
     let decision = evaluate(
         policy,
         &crate::rules::ReviewContext {
@@ -240,6 +258,7 @@ async fn evaluate_one(
             check_runs: &check_runs,
             combined_status: &combined_status,
             reviews: &reviews,
+            commits: &commits,
         },
     );
     match decision {

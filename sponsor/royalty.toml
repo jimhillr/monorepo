@@ -1,0 +1,3 @@
+[project]
+name = "sponsor"
+description = "The sponsorship portal: a Cloudflare Worker with one page per app and a hosted Stripe checkout that records which app and link each sponsorship came from."

@@ -25,7 +25,15 @@ c next-task --project cookbook            # scoped to one project
 c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for new threads
 c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
+c next-task --count 5 --claims        # also leave out what live claims hold
 c next-task --json
+
+# Claim a project so parallel agents don't collide (genai decision 0003).
+# One TOML file per holder on the `claims` data branch; no database.
+c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>
+c claims renew                # hourly during long work; a claim expires after 2 hours
+c claims list                 # who holds what
+c claims release              # once the PR is open or the work stops
 
 # Forge credentials for agent sessions (forge decision 0005). Once per
 # session: git uses chores creds for github.com and gitlab.com, and the
@@ -104,6 +112,12 @@ c user-docs --json
 c plans-check
 c plans-check --json
 
+# FAV-001, FAV-002: every project has a docs/favicon.toml in the jimhillr
+# favicon system and its generated SVGs are up to date (PNG and ICO outputs
+# exist); run by `mise run //:audit`. Exit 1 on any finding.
+c favicons
+c favicons --json
+
 # Every project's isolation guide (ISO-001 to ISO-005): how it moves out
 # and a migration guide per shared live resource its files use. Warnings
 # only, so the audit passes; --strict exits 1 on any finding.
@@ -122,9 +136,23 @@ c memory prune --dir <memory folder> --apply    # shrink covered ones to a point
 # `mise run //:audit`. Exit 1 on any.
 c conflict-markers
 
+# PQC-101 to PQC-106: the Rust Foundation's post-quantum dependency checks
+# over every tracked Cargo.lock (rustls 0.23.48+, no `ring`, ureq 3.6.0+,
+# openssl-sys 0.9.110+, native-tls). Warnings; --strict exits 1, --json.
+# Rules: risk/docs/rust-post-quantum.md.
+c pqc-deps
+c pqc-deps --strict cookbook/Cargo.lock
+
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
+
+# SPL-001 to SPL-004: spell check the repo in American English with typos
+# (pinned) and each project's docs/spelling.toml. Projects marked `pending`
+# only warn; --all <project> lists their findings, --json.
+# Rules: standards/docs/spelling.md.
+c spelling
+c spelling --all sparkhill
 
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
@@ -206,15 +234,18 @@ project with no baseline yet, saying how to write one.
 | `pr-body`, `badges` | `open-pull-request` | Rebuilding the description shape, fixing PR-001 warnings after the fact, and Jim judging from the file list how closely to look |
 | `gate` | none (the `Human review` workflow) | Judging by hand whether a PR's red or cost tags let anyone but a human approve or auto-merge it |
 | `deploy-ref` | none (the `guard` job in Push Main CI/CD) | Trusting whoever runs a deploy by hand to pick a commit on main; #1095 and #1131 went live from PR branches |
+| `main-deploy` | none (the `decide` job in Push Main CI/CD) | Running the full `ci` again on main for every project a landed PR already checked, about 6,900 billed minutes a week |
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
 | `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
+| `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |
 | `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
+| `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |

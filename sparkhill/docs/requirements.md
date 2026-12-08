@@ -125,8 +125,11 @@ load it since 2026-11-27; the gaps that turned up are in
   `?tech=Tracing`, `?tech=Pattern` or `?tech=Freeform`, chooses how
   letters are shown: Tracing animates every stroke; Pattern shows only
   each stroke's start and end dots, which stay while the learner draws;
-  Freeform shows nothing. Tracing is the default, the choice is kept on
-  the device, and a letter written right passes with any technique.
+  Freeform shows nothing. After Tracing, as after Pattern, the learner
+  draws between the start and end dots, and a small "Hide dots" button
+  lets them try the letter freeform instead (the domain expert, Jim
+  2026-12-08). Tracing is the default, the choice is kept on the device,
+  and a letter written right passes with any technique.
 
 ## SPRK-010: The practice menu and settings panel work like the live app
 

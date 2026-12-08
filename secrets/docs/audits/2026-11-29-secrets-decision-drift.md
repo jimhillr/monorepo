@@ -200,7 +200,7 @@ Issue: [roadmap-records-broker-slice.md](../issues/roadmap-records-broker-slice.
 - Live vendor settings (Cloudflare token scopes and expiry, GitHub
   environments and rulesets, GitLab protected variables). They need
   credentials this session shouldn't use.
-- The deployed broker's behaviour. It wasn't called, because a mint is a
+- The deployed broker's behavior. It wasn't called, because a mint is a
   write to the budget and this run makes no writes.
 - Deploy decision 0001's token move (stance rule 10). No deploy Worker
   exists yet to check.

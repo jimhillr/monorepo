@@ -11,17 +11,14 @@ To see the list, run `mise run //:issues` (it is generated, never
 committed).
 
 # Priority Projects
-- sparkhill (Blue Eel first: Jim, 2026-11-27)
+- bear_down (top priority: Jim, 2026-12-05)
+- sparkhill (Blue Eel second: Jim, 2026-12-05)
 - cookbook
-- homer
-- controlled_chaos
 - royalty
 - pane
 
 # On Hold Projects
-- luggage
 - starcraft
-- profiles
 
 # Epic notes
 

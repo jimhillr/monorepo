@@ -1,0 +1,73 @@
+/* The public jimhillr site: page layout only. The look (colors, type,
+   buttons, cards, badges, the sunrise hero, the sponsor band and tiles)
+   comes from the design system's jimhillr theme: tokens.css and base.css,
+   copied from design_system/dist/ at build time (design_system/README.md,
+   "jimhillr components"). */
+html { scroll-behavior: smooth; }
+body { margin: 0; }
+img { max-width: 100%; }
+
+.wrap { max-width: 72rem; margin: 0 auto; }
+
+/* Header, over the sunrise */
+.site-header { position: absolute; inset: 0 0 auto 0; z-index: 2; }
+.site-header nav { display: flex; align-items: center; gap: var(--ds-space-4); max-width: 72rem; margin: 0 auto; padding: var(--ds-space-4) var(--ds-space-5); }
+.brand { display: inline-flex; align-items: center; gap: var(--ds-space-3); color: var(--ds-color-on-hero); font-weight: var(--ds-weight-display); font-size: var(--ds-text-lg); text-decoration: none; margin-right: auto; }
+.brand img { border-radius: var(--ds-radius-sm); }
+.nav-links { display: flex; align-items: center; gap: var(--ds-space-4); }
+.nav-links a:not(.ds-btn) { color: var(--ds-color-on-hero); opacity: 0.9; text-decoration: none; font-weight: var(--ds-weight-strong); }
+.nav-links a:not(.ds-btn):hover { opacity: 1; text-decoration: underline; }
+
+/* Hero */
+.ds-sunrise { padding-top: 8.5rem; }
+.eyebrow { display: inline-block; margin: 0 0 var(--ds-space-4); padding: var(--ds-space-1) var(--ds-space-3); border-radius: var(--ds-radius-pill); background: color-mix(in srgb, var(--ds-color-on-hero) 12%, transparent); color: var(--ds-mark-sun); }
+.ds-sunrise h1 { margin: 0; max-width: 18ch; }
+.lede { max-width: 40rem; margin: var(--ds-space-5) 0 var(--ds-space-6); font-size: var(--ds-text-lg); opacity: 0.9; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
+
+/* Sections */
+section.page { padding: var(--ds-space-8) var(--ds-space-5); }
+.section-head { margin-bottom: var(--ds-space-6); }
+.section-head h2, .ds-band h2, .money h2 { margin: 0 0 var(--ds-space-2); font-size: var(--ds-text-2xl); }
+.section-head p { margin: 0; color: var(--ds-color-text-muted); font-size: var(--ds-text-lg); }
+
+/* Cards */
+.card-top { display: flex; align-items: center; gap: var(--ds-space-4); }
+.ds-card h3 { margin: 0 0 var(--ds-space-1); font-size: var(--ds-text-xl); }
+.ds-card h3 a { color: var(--ds-color-text); text-decoration: none; }
+.ds-card h3 a:hover { color: var(--ds-color-link); text-decoration: underline; }
+.ds-card p { margin: 0; }
+.next { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+.next strong { color: var(--ds-color-text); }
+.card-actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); margin-top: auto; padding-top: var(--ds-space-1); }
+
+/* Sponsor band */
+.band-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-5); }
+.ds-band p { max-width: 40rem; margin: 0; font-size: var(--ds-text-lg); opacity: 0.9; }
+
+/* Promises */
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-5); grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+.ds-tile h3 { margin: var(--ds-space-3) 0 var(--ds-space-2); font-size: var(--ds-text-lg); }
+.ds-tile p { margin: 0; }
+
+/* Money */
+.money { background: var(--ds-color-surface); border-top: var(--ds-border-width) solid var(--ds-color-border); }
+.money .wrap { max-width: 48rem; text-align: center; }
+.money p { font-size: var(--ds-text-lg); margin-left: auto; margin-right: auto; }
+.soon { color: var(--ds-color-text-muted); }
+
+/* Footer */
+.site-footer { background: var(--ds-color-hero); color: var(--ds-color-on-hero); padding: var(--ds-space-7) var(--ds-space-5); text-align: center; }
+.footer-cta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--ds-space-4); margin-bottom: var(--ds-space-4); }
+.footer-cta p { margin: 0; font-size: var(--ds-text-lg); font-weight: var(--ds-weight-strong); }
+.site-footer .fine { margin: 0 auto; font-size: var(--ds-text-sm); opacity: 0.85; }
+.site-footer a:not(.ds-btn) { color: var(--ds-mark-sun); }
+
+.not-found { min-height: 70vh; padding: 9rem var(--ds-space-5) var(--ds-space-8); text-align: center; background: linear-gradient(180deg, var(--ds-color-hero) 0 7rem, var(--ds-color-bg) 7rem); }
+
+@media (max-width: 40rem) {
+  .nav-links a:not(.ds-btn) { display: none; }
+  .ds-sunrise { padding-top: 6.5rem; }
+  .band-inner { flex-direction: column; align-items: flex-start; }
+}
+.page > * { max-width: 72rem; margin-left: auto; margin-right: auto; }

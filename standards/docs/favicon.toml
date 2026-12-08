@@ -1,0 +1,13 @@
+# standards's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a set square and ruler"
+sky = "#e2e8f0"
+ink = "#1e293b"
+accent = "#f59e0b"
+art = '''
+<path d="M6.5 22V7L21.5 22Z" fill="{accent}"/>
+<path d="M9.5 19V14L14.5 19Z" fill="{sky}"/>
+<rect x="21" y="4.5" width="4.5" height="18" rx="0.8" fill="{ink}"/>
+<path d="M21 8H23M21 11H23.8M21 14H23M21 17H23.8M21 20H23" stroke="{sky}" stroke-width="0.8"/>
+'''

@@ -70,6 +70,14 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- next-task \
   --skip <issue paths already handled by open PRs>
 ```
 
+`chores next-task` enforces:
+
+- **Priority order:** root `priority: priority` issues -> `# Priority Projects` in `issues/README.md` -> remaining priority/backlog issues -> `TODO`/`FIX` comments.
+- **On-hold exclusions:** skips `luggage`, `starcraft`, and `profiles`.
+- **Product share `>= 50%`:** prefers product-plane issues whenever working threads plus the last 7 days of `main` merges put products below half ([decision 0013](../../standards/docs/decisions/0013-credit-window-scheduler.md#product-share-2026-11-28)).
+- **Conflict avoidance:** picks at most one issue per project/epic so parallel PRs stay independent.
+- **Live claims:** with `--claims`, also leaves out issues and projects held on the `claims` data branch ([genai decision 0003](decisions/0003-claims-in-the-repo.md)); a worker claims its pick with `chores claims claim <project> --item <issue>`. Skills adopt it in [this issue](../issues/agents-claim-projects-in-skills.md).
+
 `genai bootstrap` pairs each candidate task with an explicit worker model from `genai/agents/<id>.toml`:
 
 - **`worker_complex_model`** (`pro` / `opus`) for Rust, Wasm, Cloudflare Worker, `infra`, `secrets`, `auth_sdk`, `threat`, `risk`, `chores`, `evals`, or architecture work.

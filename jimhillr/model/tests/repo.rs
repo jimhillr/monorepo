@@ -1,10 +1,11 @@
 //! Checks the enums against the repo files that use the same ids, so the
-//! code, the generated page and `standards/reviewers.toml` can't drift.
+//! code, the generated page, `standards/reviewers.toml` and each project's
+//! `docs/project.toml` can't drift.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use jimhillr_model::{Concept, Plane, ReviewDomain, projects_from_reviewers};
+use jimhillr_model::{Concept, Plane, ReviewDomain, projects_from_files};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -24,8 +25,16 @@ fn concepts_page_is_current() {
 }
 
 #[test]
-fn reviewers_toml_planes_match_the_plane_enum() {
-    let projects = projects_from_reviewers(&read("standards/reviewers.toml")).unwrap();
+fn project_planes_match_the_plane_enum() {
+    let mut files = vec![];
+    for e in std::fs::read_dir(root()).unwrap().flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        if let Ok(text) = std::fs::read_to_string(e.path().join("docs/project.toml")) {
+            files.push((name, text));
+        }
+    }
+    let projects =
+        projects_from_files(files.iter().map(|(n, t)| (n.as_str(), t.as_str()))).unwrap();
     let used: BTreeSet<Plane> = projects.iter().map(|p| p.plane).collect();
     let all: BTreeSet<Plane> = Plane::all().iter().copied().collect();
     assert_eq!(used, all, "every plane should have projects");

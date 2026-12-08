@@ -8,6 +8,13 @@
 //!   dots, which stay on the canvas while the learner draws between them.
 //! - **Freeform** shows nothing: the learner writes the letter from memory.
 //!
+//! Once the learner presses "I'm Ready to Try", Tracing and Pattern both
+//! leave the start and end dots on the canvas to draw between (the domain
+//! expert's first feedback, Jim 2026-12-08: the live app cleared the canvas
+//! after Tracing, so the learner wrote freeform). A small "Hide dots"
+//! button then lets the learner try that letter freeform, if they want to
+//! (`components/practice.rs`).
+//!
 //! The choice in Settings is kept in this browser's `localStorage` under
 //! `TECHNIQUE_KEY`, with the other settings, as the technique each level
 //! starts with; the round each learner is on is kept with their place
@@ -63,7 +70,7 @@ impl Technique {
             .and_then(Technique::parse)
     }
 
-    /// The technique to practise with: the query's, else the saved one,
+    /// The technique to practice with: the query's, else the saved one,
     /// else Tracing.
     pub fn choose(query: &str, saved: &str) -> Technique {
         Technique::from_query(query)
@@ -71,7 +78,7 @@ impl Technique {
             .unwrap_or_default()
     }
 
-    /// The technique a level is practised with again once it is finished
+    /// The technique a level is practiced with again once it is finished
     /// with this one, or `None` after Freeform, when the next level opens.
     pub fn next(self) -> Option<Technique> {
         match self {
@@ -81,12 +88,21 @@ impl Technique {
         }
     }
 
+    /// Whether the learner draws between the stroke dots once they are
+    /// ready to try: after Tracing and Pattern, unless they hid the dots to
+    /// try freeform.
+    pub fn draws_on_dots(self, dots_hidden: bool) -> bool {
+        self != Technique::Freeform && !dots_hidden
+    }
+
     /// JavaScript that sets the canvas up for the learner's drawing: a clean
-    /// canvas, with the stroke dots put back for Pattern.
-    pub fn drawing_canvas_js(self) -> &'static str {
-        match self {
-            Technique::Pattern => "window.eelCanvas.showMarks();",
-            Technique::Tracing | Technique::Freeform => "window.eelCanvas.clear();",
+    /// canvas, with the stroke dots put back unless the learner draws
+    /// freeform (`draws_on_dots`).
+    pub fn drawing_canvas_js(self, dots_hidden: bool) -> &'static str {
+        if self.draws_on_dots(dots_hidden) {
+            "window.eelCanvas.showMarks();"
+        } else {
+            "window.eelCanvas.clear();"
         }
     }
 }
@@ -144,9 +160,31 @@ mod tests {
     }
 
     #[test]
-    fn only_pattern_keeps_the_dots_while_drawing() {
-        assert!(Technique::Pattern.drawing_canvas_js().contains("showMarks"));
-        assert!(Technique::Tracing.drawing_canvas_js().contains("clear"));
-        assert!(Technique::Freeform.drawing_canvas_js().contains("clear"));
+    fn tracing_and_pattern_leave_the_dots_to_draw_between() {
+        assert!(
+            Technique::Tracing
+                .drawing_canvas_js(false)
+                .contains("showMarks")
+        );
+        assert!(
+            Technique::Pattern
+                .drawing_canvas_js(false)
+                .contains("showMarks")
+        );
+        assert!(
+            Technique::Freeform
+                .drawing_canvas_js(false)
+                .contains("clear")
+        );
+    }
+
+    #[test]
+    fn hiding_the_dots_draws_freeform() {
+        for t in Technique::ALL {
+            assert!(t.drawing_canvas_js(true).contains("clear"), "{t:?}");
+            assert!(!t.draws_on_dots(true), "{t:?}");
+        }
+        assert!(Technique::Tracing.draws_on_dots(false));
+        assert!(!Technique::Freeform.draws_on_dots(false));
     }
 }

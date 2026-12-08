@@ -554,3 +554,30 @@ h1 {
 .run.run-error {
   background: var(--ds-color-warning);
 }
+
+/* The Backlog page's tables: one row per project, numbers right-aligned. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.backlog table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.backlog th,
+.backlog td {
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+  padding: var(--ds-space-1) var(--ds-space-2);
+  text-align: left;
+}
+
+.backlog .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.backlog tfoot th,
+.backlog tfoot td {
+  font-weight: bold;
+}

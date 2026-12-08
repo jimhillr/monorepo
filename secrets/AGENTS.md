@@ -42,3 +42,21 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   sign-in, CI OIDC, and browser-approved short-lived sessions (`chores creds
   login`) over static API keys or Basic Auth passwords. Plan:
   [2026-12-zero-trust-dev-plane.md](docs/plans/2026-12-zero-trust-dev-plane.md).
+- **A key lives only in its target secret; lost means rotate (Jim,
+  2026-12-07).** "I never save keys anywhere but their target env secret
+  to reduce leakage possibility. If we lose it, we rotate it. So all keys
+  should be easily rotatable." A credential a person makes is created and
+  pasted straight into the one secret its job reads, in one sitting: never
+  a password manager, a note, a chat or a second copy. Every runbook that
+  makes a key therefore puts create and paste in the same step, asks for
+  it only once its target exists, and has an "Undo or rotate" section that
+  makes rotating as easy as making; a lost key is rotated, never
+  recovered.
+- **The broker only issues tokens (Jim, 2026-12-07).** "Why would the
+  broker be involved in this at all other than issuing tokens?" The
+  secrets broker (`jimhillr-secrets`) mints, hands out, verifies and
+  revokes credentials, and nothing else: no application features, no
+  application data, and no proxying of another service's requests. A
+  feature that needs sessions to reach a service behind Cloudflare Access
+  gets an Access service token from the broker and calls the service
+  itself (Jim said so while designing [claims](../genai/docs/decisions/0003-claims-in-the-repo.md)).

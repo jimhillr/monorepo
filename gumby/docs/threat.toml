@@ -1,0 +1,10 @@
+# gumby: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-08"
+summary = "Placeholder; no code, nothing deployed, no user data and no secrets yet. Redo this before the app stores any climber's sessions or location."
+
+[[surface]]
+name = "docs"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Files in the repo only."

@@ -53,7 +53,7 @@ accent-hover = "#ffc2a6"
 #[test]
 fn every_standard_theme_is_complete_and_passes() {
     let ds = ds();
-    assert_eq!(ds.themes.len(), 6);
+    assert_eq!(ds.themes.len(), 7);
     for t in &ds.themes {
         assert_eq!(validate(t), Vec::<String>::new(), "{}", t.name);
         let all = ds.resolve_all(t).unwrap();
@@ -335,4 +335,12 @@ fn a_variant_may_set_only_accent_and_hero_colours() {
     let unknown: Result<ThemeFile, _> =
         toml::from_str("name = \"a\"\nlabel = \"A\"\n[variants.x]\nlabel = \"X\"\nfonts = {}\n");
     assert!(unknown.is_err());
+}
+
+#[test]
+fn jimhillr_is_the_default_and_first_theme() {
+    assert_eq!(design_system_model::STANDARD_THEMES[0], "jimhillr");
+    let ds = ds();
+    let t = ds.theme("jimhillr").unwrap();
+    assert_eq!(t.label, "jimhillr");
 }

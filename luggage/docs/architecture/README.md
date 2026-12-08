@@ -1,3 +1,9 @@
+# Architecture notes
+
+These are the original sketches. The current design is the
+[architecture plan](../plans/2026-12-architecture.md); the login flow
+below is kept because the plan's handover flow grows from it.
+
 Components
 
 - Trolley (Client side library)

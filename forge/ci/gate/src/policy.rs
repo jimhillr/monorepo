@@ -25,14 +25,24 @@ pub struct Policy {
     /// hard-coded auto-review scope checks.
     #[serde(default)]
     pub auto_reviewer: BTreeMap<String, Vec<String>>,
+    /// Generated-change identities and the data paths each may write
+    /// (forge decision 0010, [`crate::generated`]). Never granted a role.
+    #[serde(default)]
+    pub generators: BTreeMap<String, crate::generated::Generator>,
+    /// Each project's plane, read from its own `docs/project.toml` on main
+    /// ([`Policy::set_project_file`]). `None` means main has no such file,
+    /// so the project is in the root plane, the strictest. A project
+    /// missing from the map was never read, and the gate refuses it.
+    #[serde(skip)]
+    pub project_planes: BTreeMap<String, Option<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Plane {
+    /// Root files, dot folders and every folder with no
+    /// `docs/project.toml` on main are in this plane.
     #[serde(default)]
     pub root: bool,
-    #[serde(default)]
-    pub projects: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -57,21 +67,104 @@ impl Policy {
         toml::from_str(text).or_else(|e| no(format!("standards/reviewers.toml: {e}")))
     }
 
+    /// The plane of a top-level folder (`None` for root files). Root files
+    /// and dot folders are in the root plane. A project is in the plane its
+    /// own `docs/project.toml` on main names, or the root plane (the
+    /// strictest) when main has no such file, so a new project needs no
+    /// central list and can't pick its own plane in the change that adds
+    /// it. A project whose file was never read fails closed.
+    ///
+    /// # Errors
+    ///
+    /// When the project's file was never read, or no plane is the root.
     pub fn plane_of(&self, project: Option<&str>) -> Result<&str> {
-        for (name, plane) in &self.planes {
-            let hit = match project {
-                None => plane.root,
-                Some(p) if p.starts_with('.') => plane.root,
-                Some(p) => plane.projects.iter().any(|x| x == p),
-            };
-            if hit {
-                return Ok(name);
+        match project {
+            None => self.root_plane(),
+            Some(p) if p.starts_with('.') => self.root_plane(),
+            Some(p) => match self.project_planes.get(p) {
+                Some(Some(plane)) => Ok(plane),
+                Some(None) => self.root_plane(),
+                None => no(format!("{p}'s plane was not read from {}", project_file(p))),
+            },
+        }
+    }
+
+    fn root_plane(&self) -> Result<&str> {
+        let mut roots = self.planes.iter().filter(|(_, p)| p.root);
+        match (roots.next(), roots.next()) {
+            (Some((name, _)), None) => Ok(name),
+            _ => no("standards/reviewers.toml needs exactly one plane with root = true"),
+        }
+    }
+
+    /// The projects in `paths` whose `docs/project.toml` hasn't been read
+    /// from main yet. The caller reads each one from main, never from the
+    /// change, and hands it to [`Policy::set_project_file`].
+    #[must_use]
+    pub fn unread_projects<S: AsRef<str>>(&self, paths: &[S]) -> Vec<String> {
+        let mut out: BTreeSet<String> = BTreeSet::new();
+        for path in paths.iter().map(AsRef::as_ref) {
+            // A name that can't be a project is never read, so it fails closed.
+            if let Some(p) = project_of(path)
+                .filter(|p| is_project_name(p) && !self.project_planes.contains_key(*p))
+            {
+                out.insert(p.to_string());
             }
         }
-        no(format!(
-            "{} is in no plane in standards/reviewers.toml",
-            project.unwrap_or("root")
-        ))
+        out.into_iter().collect()
+    }
+
+    /// Records `project`'s `docs/project.toml` as read from main: `None`
+    /// when main has no such file (the project is then in the root plane).
+    /// A file without a `plane`, or naming a plane `standards/reviewers.toml`
+    /// doesn't have, or a folder name that can't be a project, is refused.
+    ///
+    /// # Errors
+    ///
+    /// When the file isn't TOML, has no `plane`, or names an unknown plane.
+    pub fn set_project_file(&mut self, project: &str, text: Option<&str>) -> Result<()> {
+        if !is_project_name(project) {
+            return no(format!("{project:?} can't be a project folder"));
+        }
+        let plane = match text {
+            None => None,
+            Some(text) => {
+                let file = project_file(project);
+                let table: toml::Table =
+                    toml::from_str(text).or_else(|e| no(format!("{file} on main: {e}")))?;
+                let Some(plane) = table.get("plane").and_then(toml::Value::as_str) else {
+                    return no(format!("{file} on main has no plane"));
+                };
+                if !self.planes.contains_key(plane) {
+                    return no(format!(
+                        "{file} on main names plane {plane:?}, which standards/reviewers.toml lacks"
+                    ));
+                }
+                Some(plane.to_string())
+            }
+        };
+        self.project_planes.insert(project.to_string(), plane);
+        Ok(())
+    }
+
+    /// Reads every top-level folder's `docs/project.toml` from a checkout.
+    /// For tests and local runs only: the gate reads main through the
+    /// host's API.
+    ///
+    /// # Errors
+    ///
+    /// When the folder can't be listed or a project file is refused.
+    pub fn load_project_files(&mut self, root: &std::path::Path) -> Result<()> {
+        let dir = std::fs::read_dir(root).or_else(|e| no(format!("{}: {e}", root.display())))?;
+        for e in dir.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if !e.path().is_dir() || name.starts_with('.') || name == "target" {
+                continue;
+            }
+            let text = std::fs::read_to_string(root.join(project_file(&name))).ok();
+            self.set_project_file(&name, text.as_deref())?;
+        }
+        Ok(())
     }
 
     /// Every cell the change touches: `change` always, each domain whose
@@ -80,7 +173,7 @@ impl Policy {
         let mut out = BTreeSet::new();
         for path in paths.iter().map(AsRef::as_ref) {
             let proj = project_of(path);
-            self.plane_of(proj)?; // fails closed on an unlisted folder
+            self.plane_of(proj)?; // fails closed on a project never read
             let proj = proj.map(str::to_string);
             out.insert(("change".to_string(), proj.clone()));
             for (domain, d) in &self.domains {
@@ -216,6 +309,24 @@ pub fn project_of(path: &str) -> Option<&str> {
     path.split_once('/').map(|(p, _)| p)
 }
 
+/// Where a project declares its plane (decision 0022).
+#[must_use]
+pub fn project_file(project: &str) -> String {
+    format!("{project}/docs/project.toml")
+}
+
+/// A folder name safe to put in an API path: letters, digits, `_` and `-`,
+/// not starting with `.` or `-`.
+#[must_use]
+pub fn is_project_name(name: &str) -> bool {
+    name.bytes()
+        .next()
+        .is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+}
+
 pub(crate) fn describe(cell: &Cell) -> String {
     format!(
         "{}-reviewer for {}",
@@ -298,7 +409,15 @@ pub(crate) mod tests {
     use super::*;
 
     pub fn real() -> Policy {
-        Policy::parse(include_str!("../../../../standards/reviewers.toml")).expect("parses")
+        let mut p =
+            Policy::parse(include_str!("../../../../standards/reviewers.toml")).expect("parses");
+        p.load_project_files(&repo_root())
+            .expect("every docs/project.toml names a plane");
+        p
+    }
+
+    fn repo_root() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
     }
 
     fn cells(paths: &[&str]) -> BTreeSet<Cell> {
@@ -321,21 +440,59 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn every_top_level_folder_is_in_one_plane() {
+    fn projects_read_their_plane_from_their_own_file() {
         let p = real();
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        for e in std::fs::read_dir(root).expect("reads").flatten() {
+        assert_eq!(p.plane_of(Some("cookbook")).expect("ok"), "product");
+        assert_eq!(p.plane_of(Some("auth_sdk")).expect("ok"), "shared");
+        assert_eq!(p.plane_of(Some("forge")).expect("ok"), "dev");
+        assert_eq!(p.plane_of(None).expect("ok"), "dev");
+        assert_eq!(p.plane_of(Some(".github")).expect("ok"), "dev");
+        // The real product and shared projects each say so in their file.
+        for e in std::fs::read_dir(repo_root()).expect("reads").flatten() {
             let name = e.file_name().to_string_lossy().to_string();
-            if !e.path().is_dir() || name.starts_with('.') || name == "target" {
-                continue;
+            if e.path().is_dir() && !name.starts_with('.') && name != "target" {
+                assert!(p.plane_of(Some(&name)).is_ok(), "{name}");
             }
-            let n = p
-                .planes
-                .values()
-                .filter(|pl| pl.projects.contains(&name))
-                .count();
-            assert_eq!(n, 1, "{name}");
         }
+    }
+
+    #[test]
+    fn unread_and_unknown_planes_fail_closed() {
+        let mut p =
+            Policy::parse(include_str!("../../../../standards/reviewers.toml")).expect("parses");
+        // Never read from main: refused.
+        assert!(p.plane_of(Some("cookbook")).is_err());
+        assert!(p.cells(&["cookbook/a.rs"]).is_err());
+        assert_eq!(
+            p.unread_projects(&[
+                "cookbook/a.rs",
+                "cookbook/b.rs",
+                ".github/x",
+                "README.md",
+                "me/a"
+            ]),
+            vec!["cookbook".to_string(), "me".to_string()]
+        );
+        // No file on main: the root plane, the strictest.
+        p.set_project_file("me", None).expect("ok");
+        assert_eq!(p.plane_of(Some("me")).expect("ok"), "dev");
+        // A file must name a plane reviewers.toml has.
+        assert!(
+            p.set_project_file("x", Some("status = \"active\"\n"))
+                .is_err()
+        );
+        assert!(
+            p.set_project_file("x", Some("plane = \"platform\"\n"))
+                .is_err()
+        );
+        assert!(p.set_project_file("x", Some("plane = [\n")).is_err());
+        assert!(p.plane_of(Some("x")).is_err());
+        assert!(p.set_project_file("../x", None).is_err());
+        assert!(p.set_project_file("a%2Fb", None).is_err());
+        p.set_project_file("x", Some("plane = \"product\"\n"))
+            .expect("ok");
+        assert_eq!(p.plane_of(Some("x")).expect("ok"), "product");
+        assert!(p.unread_projects(&["x/a", "me/b"]).is_empty());
     }
 
     #[test]
@@ -439,7 +596,12 @@ pub(crate) mod tests {
                 .contains(&cell("docs", "cookbook"))
         );
         assert!(cells(&["standards/reviewers.toml"]).contains(&cell("minting", "standards")));
+        // A folder main has no project.toml for is in the strictest plane.
+        let mut p = real();
+        p.set_project_file("newthing", None).expect("ok");
+        assert!(p.cells(&["newthing/a.rs"]).is_ok());
         assert!(real().cells(&["newthing/a.rs"]).is_err());
+        assert!(cells(&["cookbook/docs/project.toml"]).contains(&cell("minting", "cookbook")));
         assert!(cells(&["README.md"]).contains(&("change".to_string(), None)));
     }
 

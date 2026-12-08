@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Blueeel: a wriggling eel</title>
+  <!-- Generated from blueeel/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#0e5e7a"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M5 17C8 11 11 11 13 15S18 20 20.5 14.5S24 9.5 25 10" fill="none" stroke="#7fd3f0" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="25" cy="10.5" r="2.8" fill="#7fd3f0"/>
+    <circle cx="25.8" cy="9.8" r="0.9" fill="#0e5e7a"/>
+  </g>
+</svg>

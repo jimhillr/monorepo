@@ -169,6 +169,19 @@ Supabase's two projects, weekly pausing and paid-only branching fit worst.
 - If D1 stops fitting, moving to Neon means converting SQLite SQL to
   Postgres; keeping SQL plain keeps that cheap.
 
+## Amendment: no database for features (Jim, 2026-12-07)
+
+Jim, 2026-12-07, after a claims API on D1 was proposed: "Pane can likely
+just have everything stored in the repo. I think that would be useful as
+then the context is there for agents. Lets try very hard not to have a
+database for any features." So the order is now: committed files, then a
+data branch for state that changes faster than PRs land (one file per
+item, written with a non-forced push, like `evals-results` and `claims`;
+[genai decision 0003](../../../genai/docs/decisions/0003-claims-in-the-repo.md)),
+then committed SQLite, and a hosted database only for data a deployed
+service's users write at runtime that can't be a file, with a decision
+saying why.
+
 ## Sources
 
 Read 2026-11-26.

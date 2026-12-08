@@ -123,7 +123,7 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   no prs with red attention flags get auto merged. Cost changes must be
   reviewed by jim", then "Lets make it needs human review". A PR with a red attention tag
   (`must-requirement-changed`) or `cost-changed`, in its diff or its
-  description, or the `cost` label, is labelled `human-review` (PR-004,
+  description, or the `cost` label, is labeled `human-review` (PR-004,
   `chores gate`) until a human collaborator approves its head commit
   (Jim: "Any human collaborator is fine"); agent accounts (`-agt`),
   `jimhillr-reviewer`, bots and non-collaborators never count. It is not a
@@ -188,8 +188,8 @@ repo, rather than in any one agent tool's settings.
   run by default), not by deleting branches by hand or with a local script.
 - **Pinned dependencies — do not bump:**
   - `dioxus` in `cahokia` is deliberately pinned to an older version.
-  - `sycamore` in `sparkhill/website` and `profiles/jimhillr` must stay on
-    0.8, which `perseus` 0.4.2 requires.
+  - `sycamore` in `sparkhill/website` must stay on 0.8, which `perseus`
+    0.4.2 requires.
   - `terrars` in `infra` is pinned with `=`: its generated bindings in
     `infra/src/tfschema/` must be regenerated with the same version, so bump
     it only together with them (see `infra/README.md`).
@@ -219,6 +219,20 @@ repo, rather than in any one agent tool's settings.
   as an exception in the cryptography inventory: rule 6 in
   [standards/docs/security.md](standards/docs/security.md#rules),
   [risk decision 0002](risk/docs/decisions/0002-post-quantum-cryptography.md).
+- **Just-in-time zero trust access, and agents write live only through
+  IaC (Jim, 2026-12-07).** "Any live system requires just in time access
+  via zero trust. No agent can ever write to a live system without using
+  IaC." No standing access to a live system: machines get per-job
+  credentials that expire within hours, people go through Cloudflare
+  Access with expiring approvals. Never write to a live system by hand
+  (vendor API, `wrangler`, connector, dashboard); put the change in a PR
+  for `infra` or Push Main CI/CD. Only a break-glass Jim starts is
+  exempt. Secrets and credentials are outside the IaC rule but are
+  minted (Infra Mint or the broker), as short-lived as possible and
+  rotated by re-minting, with as few hand-made roots as possible: rules
+  7 to 9 in
+  [standards/docs/security.md](standards/docs/security.md#rules),
+  [risk decision 0003](risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:
@@ -323,6 +337,13 @@ repo, rather than in any one agent tool's settings.
   `rusqlite` and its `bundled` feature. A hosted database is a last resort,
   for data a deployed service must write at runtime; which one, and when, is
   decided in [decision 0004](standards/docs/decisions/0004-database-engine.md).
+  Jim, 2026-12-07: "Pane can likely just have everything stored in the
+  repo. I think that would be useful as then the context is there for
+  agents. Lets try very hard not to have a database for any features." So
+  a feature's live state goes in repo files too, on a data branch when it
+  changes faster than the gate lands PRs (the `claims` branch,
+  [genai decision 0003](genai/docs/decisions/0003-claims-in-the-repo.md));
+  a hosted database needs a decision saying why files can't do it.
 - **User docs in every project (Jim, 2026-11-27).** "All projects should
   have user docs for supporting our end users." Every top-level project
   has a user guide at `<project>/docs/user/README.md` with `## Who it's
@@ -373,6 +394,14 @@ repo, rather than in any one agent tool's settings.
   multilingual language check, recorded in `<project>/docs/names/`, and a
   conflict or offensive meaning goes to Jim:
   [standards/docs/name-check.md](standards/docs/name-check.md).
+- **American English, spell checked (Jim, 2026-12-08).** "Spell check
+  all of our apps. For some reason practice is spelled practise in blue <!-- spellchecker:disable-line -->
+  eel. We should definitely have some kind of spell check standard or
+  process." Everything we write (app text, docs, comments, identifiers)
+  is American English. `chores spelling` runs typos in the audit, so the
+  hooks and PR CI fail a misspelling or a British spelling; a word used
+  on purpose goes in the project's `docs/spelling.toml` with its reason:
+  [standards/docs/spelling.md](standards/docs/spelling.md).
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
   "We should add some standards around seo, agent optimization, and
   website performance." Every site we deploy follows
@@ -459,7 +488,7 @@ repo, rather than in any one agent tool's settings.
 - **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
   do approvals so we can be explicit about what is being auto-approved and
   establish a process for that approver." `jimhillr-reviewer` approves
-  only the green, unlabelled, low-impact agent PRs its written rules allow
+  only the green, unlabeled, low-impact agent PRs its written rules allow
   (the `All Auto Review` workflow, "The reviewer account" in
   `standards/docs/pull-requests.md`, decision 0014); Jim approves the
   rest, and reads every merged PR afterwards on pane's Acknowledge page.
@@ -601,6 +630,9 @@ and the PR must say which checks didn't run.
 - List the project's tasks: `mise tasks`
 - List the open issues: `mise run //:issues` (`-- --human` for human tasks)
 - Check the repo standards: `mise run //:audit`
+- Check spelling (SPL rules, also part of the audit): `cargo run --quiet
+  --manifest-path chores/Cargo.toml -- spelling` (`--all <project>` lists
+  one project's findings)
 - Check the code quality ratchet (QUAL-501) for a Rust project:
   `cargo run --quiet --manifest-path chores/Cargo.toml -- quality --check
   --project <project>` (`--update` lowers its `docs/quality.toml`)
