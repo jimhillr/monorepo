@@ -1,7 +1,7 @@
 # 0002. Blue Eel accounts and roles: five actors, adults in Auth0, learners without accounts
 
 - Status: Proposed (Jim's direction in the project thread, 2026-12-08;
-  accepted when he approves its PR and answers the open questions below)
+  accepted when he approves its PR; his answers to its questions are in it)
 - Decided by: Jim
 - Date: 2026-12-08
 - Builds on: [auth_sdk decision 0001](../../../auth_sdk/docs/decisions/0001-roles-in-the-repo-sealed-grants.md)
@@ -78,9 +78,15 @@ programs for their own learners.
      permission tune = domain_expert + admin
    }
 
+   definition school {
+     relation educator: user
+     permission create_learner = educator
+   }
+
    definition learner {
      relation guardian: user
      relation educator: user
+     relation school: school
      permission manage = guardian
      permission assign_program = guardian + educator
      permission view_progress = guardian + educator
@@ -131,13 +137,25 @@ programs for their own learners.
    sends nothing, as today. This changes SPRK-006, which the
    parents-and-learners phase rewords in a requirements PR for Jim, and
    the consent review must cover it.
-6. **An educator reaches a learner only through the guardian.** An
-   educator can't create learners. The guardian creates the learner and
-   sends an invite link, or accepts one from the educator, which writes
-   `learner#educator`. Removing it, or deleting the learner, ends the
-   educator's access at once. This is the consent step that keeps a
-   child's profile under a parent's control (open question 3 covers
-   schools).
+6. **A learner starts with a guardian or with a school.** Two ways in,
+   both written as relationships at runtime:
+   - **From a guardian.** The guardian creates the learner and sends an
+     invite link to an educator, or accepts one, which writes
+     `learner#educator`.
+   - **From a school** (Jim, 2026-12-08, answering open question 3:
+     "Schools too, with school consent"). An educator acting for a
+     school creates learners for a class, which writes `learner#school`
+     and `learner#educator`. The school gives consent for its learners,
+     as US schools may under COPPA for use only in school, so a school
+     learner's data is used only for that class's tracing work. The
+     educator agrees to the plain list of what is shared (item 11) for
+     the school, and the app gives them that list to send home. A
+     guardian can later claim the learner with a code from the
+     educator, which adds `learner#guardian`.
+   Removing an educator, the school ending its link, or deleting the
+   learner ends that access at once. The `school` definition, who may
+   act for a school, and the school consent wording are their own phase,
+   with the legal review widened to cover school consent.
 7. **Defaults come from experts, then programs, then the device.**
    What a learner sees is worked out in this order, later winning: Blue
    Eel's defaults (set by a domain expert: modes, letter set, lettering
@@ -213,15 +231,14 @@ programs for their own learners.
 - **A lost device holds a learner key.** It can read only that learner's
   program (letters and words), and the adult can revoke it.
 
-## Open questions for Jim
+## Questions Jim answered
 
 1. Answered (Jim, 2026-12-08): a fifth actor, the admin, is Jim as a
    sealed grant, and the admin appoints domain experts in the app.
 2. Answered (Jim, 2026-12-08): yes, progress only, no drawings
    (item 5).
-3. Can an educator (a school) create learners for a class, with
-   parental consent collected by the school, or does every learner start
-   with a parent?
+3. Answered (Jim, 2026-12-08): schools too, with school consent
+   (item 6).
 
 ## Follow-up
 
@@ -232,4 +249,5 @@ programs for their own learners.
   drops the `blue-eel-expert` Auth0 role and permission for the sealed
   grant.
 - New issue files: [parents and learners](../../issues/blue-eel-accounts-parents-and-learners.md)
-  and [educators and programs](../../issues/blue-eel-accounts-educators-and-programs.md).
+  and [educators and programs](../../issues/blue-eel-accounts-educators-and-programs.md),
+  and [schools](../../issues/blue-eel-accounts-schools.md).
