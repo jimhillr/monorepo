@@ -4,8 +4,9 @@
 //! everything else, and only a token whose signature was checked can reach
 //! the claim checks ([`Unverified::verified`]).
 //!
-//! Nothing here is cookbook-specific: a [`Policy`] names the issuer,
-//! audience and permission, so decision 0018's flags Worker can reuse it.
+//! Nothing here belongs to one app: a [`Policy`] names the issuer, audience
+//! and permission, and a Worker may word [`Rejection::NoPermission`] for its
+//! own users.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -74,7 +75,7 @@ impl Rejection {
             Rejection::WrongAudience => "the token is for another API",
             Rejection::Expired => "the token has expired",
             Rejection::NotYetValid => "the token is not valid yet",
-            Rejection::NoPermission => "only the cookbook curators may use this app",
+            Rejection::NoPermission => "your account may not use this app",
             Rejection::KeysUnavailable => "the sign-in keys could not be fetched",
         }
     }
@@ -144,9 +145,9 @@ pub struct Unverified {
 /// [`Policy`].
 pub struct Verified(Claims);
 
-/// The curator a token belongs to.
+/// The person a token belongs to.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Curator {
+pub struct User {
     /// The Auth0 user ID.
     pub sub: String,
 }
@@ -216,7 +217,7 @@ impl Verified {
     /// # Errors
     ///
     /// The first rule the token breaks, in that order.
-    pub fn check(self, policy: &Policy, now: u64) -> Result<Curator, Rejection> {
+    pub fn check(self, policy: &Policy, now: u64) -> Result<User, Rejection> {
         let claims = self.0;
         if claims.iss != policy.issuer {
             return Err(Rejection::WrongIssuer);
@@ -236,7 +237,7 @@ impl Verified {
         if !claims.permissions.iter().any(|p| p == &policy.permission) {
             return Err(Rejection::NoPermission);
         }
-        Ok(Curator { sub: claims.sub })
+        Ok(User { sub: claims.sub })
     }
 }
 
@@ -306,7 +307,7 @@ mod tests {
     fn good_claims() -> serde_json::Value {
         json!({
             "iss": "https://tenant.example/",
-            "sub": "auth0|curator",
+            "sub": "auth0|manager",
             "aud": ["https://manage.example/api", "https://tenant.example/userinfo"],
             "exp": NOW + 3600,
             "iat": NOW - 10,
@@ -314,7 +315,7 @@ mod tests {
         })
     }
 
-    fn check(claims: serde_json::Value) -> Result<Curator, Rejection> {
+    fn check(claims: serde_json::Value) -> Result<User, Rejection> {
         parse(&token(rs256(), claims))?
             .verified(true)?
             .check(&policy(), NOW)
@@ -327,11 +328,11 @@ mod tests {
     }
 
     #[test]
-    fn a_curators_token_is_let_in() {
+    fn a_managers_token_is_let_in() {
         assert_eq!(
             check(good_claims()),
-            Ok(Curator {
-                sub: "auth0|curator".into()
+            Ok(User {
+                sub: "auth0|manager".into()
             })
         );
         // A single audience string works too.

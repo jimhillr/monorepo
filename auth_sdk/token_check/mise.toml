@@ -1,0 +1,24 @@
+# auth_sdk/token_check: rust library. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+# The WebCrypto half builds only for wasm32, so the last two steps lint it
+# and build it for wasm32, so it can't rot unnoticed. The Workers that use
+# it run it for real in their own end-to-end tests
+# (cookbook/manage_worker/tests/e2e.rs).
+[tasks.ci]
+description = "Everything CI checks, plus clippy and a build of the wasm32-only WebCrypto half"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy -- -D warnings",
+  "cargo build",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown",
+]

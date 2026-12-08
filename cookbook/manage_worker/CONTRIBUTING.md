@@ -20,8 +20,9 @@ mise run ci      # fmt, clippy (native and wasm), cargo test, tests/e2e.rs
 
 ### Rules for this Worker
 
-- Keep every token rule in `src/token.rs`, with a test, and free of Workers
-  code. `src/webcrypto.rs` only does the signature maths and key fetch.
+- Token rules live in the shared
+  [`auth_sdk_token_check`](../../auth_sdk/token_check/CONTRIBUTING.md) crate,
+  with a test each; change them there, never here.
 - Every new `/api` route needs a curator unless it is as harmless as
   `/api/health`: add it to `Route::needs_curator` and a test that a refused
   token never reaches it.

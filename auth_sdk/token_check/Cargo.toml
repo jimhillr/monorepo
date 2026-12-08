@@ -1,0 +1,30 @@
+[package]
+name = "auth_sdk_token_check"
+description = "Checks an Auth0 access token in a Cloudflare Worker: RS256 with WebCrypto, then issuer, audience, lifetime and one permission"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: each Worker that uses it builds it alone for wasm.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+base64 = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The Worker glue and WebCrypto only build for wasm, so `cargo test` checks
+# the token rules natively without them.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9"
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Crypto", "CryptoKey", "SubtleCrypto", "WorkerGlobalScope"] }
