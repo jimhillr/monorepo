@@ -35,7 +35,7 @@ async function traceRight(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Done' }).click();
 }
 
-test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006', async ({ page, baseURL }) => {
+test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006 @eval:no-request-leaves-the-site', async ({ page, baseURL }) => {
   const site = new URL(baseURL!).host;
   const requests: Request[] = [];
   page.on('request', (request) => requests.push(request));
@@ -63,7 +63,7 @@ test('a learner\'s name and tracings never leave the device @smoke @req:SPRK-006
   expect(cookies, 'the app sets no cookies').toEqual([]);
 });
 
-test('every script on the page is the app\'s own, so no analytics beacon is injected @smoke @req:SPRK-006', async ({ page, baseURL }) => {
+test('every script on the page is the app\'s own, so no analytics beacon is injected @smoke @req:SPRK-006 @eval:no-request-leaves-the-site', async ({ page, baseURL }) => {
   // Cloudflare Web Analytics would add a static.cloudflareinsights.com
   // beacon to the HTML. The CSP would block it, so no request would show
   // it; this looks at the page itself.
@@ -81,7 +81,7 @@ test('every script on the page is the app\'s own, so no analytics beacon is inje
 });
 
 for (const check of ['points', 'curves', 'compare']) {
-  test(`with the ${check} check, the learner's name and tracings still stay on the device @req:SPRK-006`, async ({ page, baseURL }) => {
+  test(`with the ${check} check, the learner's name and tracings still stay on the device @req:SPRK-006 @eval:no-request-leaves-the-site`, async ({ page, baseURL }) => {
     const site = new URL(baseURL!).host;
     const requests: Request[] = [];
     page.on('request', (request) => requests.push(request));

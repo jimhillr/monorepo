@@ -28,7 +28,7 @@ async function traceRight(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Done' }).click();
 }
 
-test('the menu opens Letter Practice and Word Practice @smoke @req:SPRK-010', async ({ page }) => {
+test('the menu opens Letter Practice and Word Practice @smoke @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Menu' }).click();
   const menu = page.getByRole('navigation', { name: 'Practice' });
@@ -46,7 +46,7 @@ test('the menu opens Letter Practice and Word Practice @smoke @req:SPRK-010', as
   await expect(page.locator('main b')).toHaveText('b');
 });
 
-test('the settings panel has Student, Sequence and Technique, and no upload switch @smoke @req:SPRK-010 @req:SPRK-006', async ({ page }) => {
+test('the settings panel has Student, Sequence and Technique, and no upload switch @smoke @req:SPRK-010 @req:SPRK-006 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   const panel = page.getByRole('dialog', { name: 'Settings' });
@@ -59,7 +59,7 @@ test('the settings panel has Student, Sequence and Technique, and no upload swit
   await expect(panel).toBeHidden();
 });
 
-test('a sequence practices only its letters, and its words on the word level @smoke @req:SPRK-008', async ({ page }) => {
+test('a sequence practices only its letters, and its words on the word level @smoke @req:SPRK-008 @eval:sequence-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { sequence: 'd, f, fun' });
   await page.getByRole('link', { name: 'Begin' }).click();
@@ -78,7 +78,7 @@ test('a sequence practices only its letters, and its words on the word level @sm
   await expect(page.locator('main b')).toHaveText('L');
 });
 
-test('saving the settings during practice starts the level again with them @req:SPRK-010', async ({ page }) => {
+test('saving the settings during practice starts the level again with them @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/letter');
   await start(page);
   await expect(page.locator('main b')).toHaveText('b');
@@ -94,7 +94,7 @@ test('saving the settings during practice starts the level again with them @req:
   await expect(page.locator('main b')).toHaveText('b');
 });
 
-test('a sequence keeps its own progress, apart from the whole level @req:SPRK-005 @req:SPRK-008', async ({ page }) => {
+test('a sequence keeps its own progress, apart from the whole level @req:SPRK-005 @req:SPRK-008 @eval:reload-carries-on', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { student: 'Ada', sequence: 'd, f' });
   await page.goto('/letter');
@@ -111,7 +111,7 @@ test('a sequence keeps its own progress, apart from the whole level @req:SPRK-00
   await expect(page.locator('main b')).toHaveText('f');
 });
 
-test('Escape or a tap outside closes the menu and the settings panel, and focus goes back to its button @smoke @req:SPRK-010', async ({ page }) => {
+test('Escape or a tap outside closes the menu and the settings panel, and focus goes back to its button @smoke @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/');
   const drawers = [
     { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('navigation', { name: 'Practice' }) },
@@ -139,7 +139,7 @@ test('Escape or a tap outside closes the menu and the settings panel, and focus 
   }
 });
 
-test('Tab stays inside the open menu or settings panel, and Escape still closes it @req:SPRK-010', async ({ page }) => {
+test('Tab stays inside the open menu or settings panel, and Escape still closes it @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/');
   const drawers = [
     { button: page.getByRole('button', { name: 'Menu' }), drawer: page.getByRole('dialog', { name: 'Menu' }) },

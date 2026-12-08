@@ -19,7 +19,8 @@ id = "begin-opens-the-letter-level"
 requirement = "SPRK-001"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Home shows Blue Eel and Writing made simple!; Begin opens the letter level at b."
+grep = "@eval:begin-opens-the-letter-level"
+description = "Home shows Blue Eel and Writing made simple!; Begin opens the letter level at b. After deploy only Begin runs; that the level starts at b is checked in CI."
 
 [[eval]]
 id = "home-page-live"
@@ -163,7 +164,24 @@ id = "tracing-in-the-browser"
 requirement = "SPRK-003"
 stages = ["ci", "cd"]
 kind = "playwright"
+grep = "@eval:tracing-in-the-browser"
 description = "Tracing along the demonstration says Great job!; a scribble says Try again! 3 times, then moves on."
+
+[[eval]]
+id = "canvas-keeps-its-size"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:canvas-keeps-its-size"
+description = "The canvas keeps its size from the demonstration to drawing, so no stroke of a right tracing is dropped."
+
+[[eval]]
+id = "compare-shows-both-checks"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:compare-shows-both-checks"
+description = "With the experts' compare check, a tracing shows both checks' verdicts and today's check decides."
 
 [[eval]]
 id = "tracing-page-live"
@@ -234,7 +252,8 @@ id = "go-through-every-level"
 requirement = "SPRK-004"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Go leads letters, words, capitals, congratulations, and Start Over goes home; on a phone every default word fits the canvas and traces right."
+grep = "@eval:go-through-every-level"
+description = "Go leads letters, words, capitals, congratulations, and Start Over goes home; on a phone every default word fits the canvas and traces right. After deploy the capital level starting at L is not checked; CI checks it."
 
 [[eval]]
 id = "techniques-in-order"
@@ -248,6 +267,7 @@ id = "go-through-every-technique"
 requirement = "SPRK-004"
 stages = ["ci", "cd"]
 kind = "playwright"
+grep = "@eval:go-through-every-technique"
 description = "Go after a level done with Tracing starts it again with Pattern, then Freeform, then opens the next level with Tracing."
 
 [[eval]]
@@ -301,7 +321,8 @@ id = "reload-carries-on"
 requirement = "SPRK-005"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "A reload carries on where the learner was; another name starts afresh; a sequence keeps its own progress."
+grep = "@eval:reload-carries-on"
+description = "A reload carries on where the learner was; another name starts afresh; a sequence keeps its own progress. After deploy the sequence check is skipped; CI runs it."
 
 [[eval]]
 id = "home-page-live-for-progress"
@@ -330,7 +351,8 @@ id = "no-request-leaves-the-site"
 requirement = "SPRK-006"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no analytics beacon is injected."
+grep = "@eval:no-request-leaves-the-site"
+description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no analytics beacon is injected. After deploy only with the default check; CI also runs the experts' checks."
 
 [[eval]]
 id = "no-outside-host-in-source"
@@ -361,6 +383,7 @@ id = "manifest-and-icons"
 requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
+grep = "@eval:manifest-and-icons"
 description = "Title, theme colour, no-zoom viewport, a full-screen manifest and icons that load."
 
 [[eval]]
@@ -368,20 +391,23 @@ id = "turning-the-phone-refits-the-canvas"
 requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Turning a phone mid-letter or during the demonstration refits the canvas to its new box, and a right tracing still passes."
+grep = "@eval:turning-the-phone-refits-the-canvas"
+description = "Turning a phone mid-letter or during the demonstration refits the canvas to its new box, and a right tracing still passes. After deploy only the turn mid-letter runs; CI runs both."
 
 [[eval]]
 id = "practice-fits-the-screen"
 requirement = "SPRK-007"
-stages = ["ci", "cd"]
+stages = ["ci"]
 kind = "playwright"
+grep = "@eval:practice-fits-the-screen"
 description = "At phone, tablet and desktop sizes in both orientations the practice page does not scroll and the whole canvas, at least 250 px tall, is on screen."
 
 [[eval]]
 id = "sharp-canvas-on-dense-screens"
 requirement = "SPRK-007"
-stages = ["ci", "cd"]
+stages = ["ci"]
 kind = "playwright"
+grep = "@eval:sharp-canvas-on-dense-screens"
 description = "On a screen with devicePixelRatio 3 the canvas bitmap has a pixel per screen pixel and a right tracing still passes."
 
 [[eval]]
@@ -389,7 +415,8 @@ id = "page-titles-and-headings"
 requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Each page has its own title and a 70 to 160 character description, one h1, and the practice page names its Done button and writing area."
+grep = "@eval:page-titles-and-headings"
+description = "Each page has its own title and a 70 to 160 character description, one h1, and the practice page names its Done button and writing area. After deploy the Done button and writing area names are checked in CI only."
 
 [[eval]]
 id = "page-heads-are-unique"
@@ -403,6 +430,7 @@ id = "no-serious-axe-findings"
 requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
+grep = "@eval:no-serious-axe-findings"
 description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations and the wrong page."
 
 [[eval]]
@@ -410,7 +438,8 @@ id = "begin-opens-the-learners-level"
 requirement = "SPRK-005"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "A learner past the letters who comes back and presses Begin lands on the words; a level finished before Go still shows Go after a reload."
+grep = "@eval:begin-opens-the-learners-level"
+description = "A learner past the letters who comes back and presses Begin lands on the words; a level finished before Go still shows Go after a reload. After deploy only the returning learner runs; the reload before Go is checked in CI."
 
 [[eval]]
 id = "place-kept-per-learner"
@@ -493,6 +522,7 @@ id = "sequence-in-the-browser"
 requirement = "SPRK-008"
 stages = ["ci", "cd"]
 kind = "playwright"
+grep = "@eval:sequence-in-the-browser"
 description = "The settings panel's Sequence practises only its letters, and its words on the word level."
 
 # SPRK-009: A learner can practise with less help
@@ -509,7 +539,8 @@ id = "techniques-in-the-browser"
 requirement = "SPRK-009"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Pattern keeps the start dots while drawing; Freeform shows nothing; both pass a letter written right; the choice is remembered."
+grep = "@eval:techniques-in-the-browser"
+description = "Pattern keeps the start dots while drawing; Freeform shows nothing; both pass a letter written right; the choice is remembered. After deploy only Pattern and the dots after Tracing run; Freeform, the remembered choice and shared tablets are checked in CI."
 
 # SPRK-010: The practice menu and settings panel work like the live app
 
@@ -532,7 +563,8 @@ id = "menu-and-settings-in-the-browser"
 requirement = "SPRK-010"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button."
+grep = "@eval:menu-and-settings-in-the-browser"
+description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button. After deploy Save restarting the level, Tab staying inside and the experts' settings are checked in CI only."
 
 # SPRK-012: After a miss, Blue Eel says what to change
 
@@ -548,6 +580,7 @@ id = "miss-says-what-to-change-in-the-browser"
 requirement = "SPRK-012"
 stages = ["ci"]
 kind = "playwright"
+grep = "@eval:miss-says-what-to-change-in-the-browser"
 description = "With the curves check, an o drawn backwards says \"Start at the other end!\" in place of \"Try again!\"."
 
 [[eval]]
@@ -555,6 +588,7 @@ id = "live-feedback-marks-ink-off-the-letter"
 requirement = "SPRK-012"
 stages = ["ci"]
 kind = "playwright"
+grep = "@eval:live-feedback-marks-ink-off-the-letter"
 description = "With live feedback on, a stroke drawn far below an o is marked as it is drawn; a tracing on the letter is not; it is off unless an expert turns it on."
 
 # SPRK-013: Blue Eel is quick on a mid-range phone
