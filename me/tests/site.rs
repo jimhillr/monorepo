@@ -47,8 +47,14 @@ fn home_nav_links_land_on_their_sections() {
     let out = build("nav");
     let home = read(&out, "index.html");
     for anchor in ["passion", "projects", "hobbies"] {
-        assert!(home.contains(&format!(r#"href="/#{anchor}""#)), "{anchor} link");
-        assert!(home.contains(&format!(r#"id="{anchor}""#)), "{anchor} section");
+        assert!(
+            home.contains(&format!(r#"href="/#{anchor}""#)),
+            "{anchor} link"
+        );
+        assert!(
+            home.contains(&format!(r#"id="{anchor}""#)),
+            "{anchor} section"
+        );
     }
     assert!(home.contains("Engineer · Educator · Entrepreneur"));
 }
