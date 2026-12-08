@@ -40,7 +40,10 @@ area:
    lines. With the Tracing technique (the default) every stroke is drawn
    from its start to its end, in order.
 2. When the learner has watched it, press **I'm Ready to Try**. The top of
-   the page says "Begin!".
+   the page says "Begin!", and the green start and orange end dots of each
+   stroke stay on the writing area to draw between. To try the letter
+   from memory instead, press the small **Hide dots** button beside **✓**
+   (**Show dots** brings them back). The next letter shows its dots again.
 3. The learner traces the letter with a finger, stylus or mouse, in the
    same order and direction they were shown, sitting on the same guide
    lines. Then press **✓**.

@@ -73,6 +73,49 @@ test('Pattern picked in the settings keeps the start dots while the learner draw
   await expect(page.getByText('Great job!')).toBeVisible();
 });
 
+test('after Tracing the learner draws between the dots, and can hide them to try freeform @smoke @req:SPRK-009', async ({ page }) => {
+  await page.goto('/letter?practice=b,c&tech=Tracing');
+  await start(page);
+  await page.getByRole('button', { name: "I'm Ready to Try" }).click();
+
+  // The dots stay, as in Pattern; the demonstration's ink is gone.
+  const path = await demonstration(page);
+  const starts = path.filter((p) => p.type === 'start');
+  for (const rgb of await colours(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot colour ${rgb}`).toBe(true);
+  }
+  const middle = path.filter((p) => !p.type);
+  const shown = (await colours(page, middle)).filter((rgb) => near(rgb, EEL_TEAL));
+  expect(shown.length, 'demonstration ink still on the canvas').toBe(0);
+
+  // "Hide dots" clears them; "Show dots" brings them back.
+  await page.getByRole('button', { name: 'Hide dots' }).click();
+  for (const rgb of await colours(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot at ${rgb}`).toBe(false);
+  }
+  await page.getByRole('button', { name: 'Show dots' }).click();
+  for (const rgb of await colours(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot colour ${rgb}`).toBe(true);
+  }
+
+  // Freeform still passes a letter written right, and the next letter
+  // brings the dots back.
+  await page.getByRole('button', { name: 'Hide dots' }).click();
+  await traceAndCheck(page, path);
+  await expect(page.getByText('Great job!')).toBeVisible();
+  await expect(page.locator('main b')).toHaveText('c');
+  await page.getByRole('button', { name: "I'm Ready to Try" }).click();
+  await expect(page.getByRole('button', { name: 'Hide dots' })).toBeVisible();
+});
+
+test('Freeform has no dots button @req:SPRK-009', async ({ page }) => {
+  await page.goto('/letter?practice=b&tech=Freeform');
+  await start(page);
+  await page.getByRole('button', { name: "I'm Ready to Try" }).click();
+  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hide dots' })).toHaveCount(0);
+});
+
 test('Freeform shows no demonstration and still passes a letter written right @req:SPRK-009', async ({ page }) => {
   await page.goto('/letter?practice=b,c&tech=Freeform');
   await start(page);
