@@ -100,7 +100,7 @@ mitigation = "No reset by us, by design (LUGG-106). The app requires proof of th
 id = "LUGG-T42"
 stride = "information-disclosure"
 what = "Final stage (owned things, not built): a work bought with a deed is copied and passed on."
-mitigation = "Design: none by technology, by choice. Copy protection would tie the work to approved players, which is what the stage exists to remove. A deed proves a purchase and never prevents a copy; a seller may mark sold copies so a leak points to a purchase (docs/threat.md model 7; plan section 12)."
+mitigation = "Design: by default the work is sealed to the owner's holder key, so a copied file opens for nobody else, and services such as fetching again, updates and transfer need a live proof of that key. An owner can still export a plain copy on purpose; hardware-bound keys that would stop it are left out by choice, since they end player choice and backups. A seller may mark sold copies so a leak points to a purchase (docs/threat.md model 7; plan section 12)."
 
 [[threat]]
 id = "LUGG-T43"

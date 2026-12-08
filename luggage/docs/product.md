@@ -175,10 +175,15 @@ as one thing. Luggage's fourth promise, when it gets there:
   sell it or leave it to someone is written in the deed in plain words,
   not left to a store's changing terms of service.
 
-The limit is the same honest one. A work any player can open can also be
-copied, and luggage builds no copy protection, because copy protection
-is what ties a purchase to one player. A deed proves what you own. It
-does not stop anyone copying. Sellers choose whether to sell this way,
+The limit is the same honest one. By default the work is sealed to its
+owner, so a file passed around opens for nobody else, and everything
+that needs a server (fetching it again, updates, giving or selling it)
+really does require the deed. But the owner's own player opens the
+work, so an owner who sets out to export a plain copy can. Stopping that
+would take keys locked in hardware the seller controls, which ends both
+the choice of player and backups without the seller, so luggage doesn't
+build it. A deed proves what you own and gates every service around it.
+It does not make a copy impossible. Sellers choose whether to sell this way,
 and many large ones won't, so this starts with our own products and
 independent sellers who already sell files without locks. The sketch is
 [section 12 of the plan](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch).
@@ -264,8 +269,9 @@ recovery kit, and removes the lost one, which rotates the keys it knew.
 - **Hiding from a vendor that a person stores something there.** A vendor
   still sees an account, object counts, rough sizes and when they change.
   The threat model says exactly what.
-- **Copy protection.** When luggage reaches owned things, a deed proves
-  a purchase and never locks a file to a player.
+- **Copy protection that fights the owner.** When luggage reaches owned
+  things, a work is sealed to its owner and never locked to a player or
+  to hardware the seller controls.
 - **Team or company data.** One person, one closet, first. Families and
   shared closets are later work.
 - **Recovering a closet for someone who lost every device and their
