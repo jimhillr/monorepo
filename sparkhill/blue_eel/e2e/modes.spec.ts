@@ -10,7 +10,7 @@ import { trace } from './trace';
  * 2026-12-06), and the default check stays today's.
  */
 
-test('Settings shows the experts\' settings with no special link @req:SPRK-010', async ({ page }) => {
+test('Settings shows the experts\' settings with no special link @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/letter');
   await page.getByRole('button', { name: 'Settings' }).click();
   const panel = page.getByRole('dialog', { name: 'Settings' });
@@ -21,7 +21,7 @@ test('Settings shows the experts\' settings with no special link @req:SPRK-010',
   await expect(experts.getByLabel('Font')).toHaveValue('system');
 });
 
-test('compare shows both checks\' verdicts and today\'s check decides @req:SPRK-003', async ({ page }) => {
+test('compare shows both checks\' verdicts and today\'s check decides @req:SPRK-003 @eval:compare-shows-both-checks', async ({ page }) => {
   await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'compare' });
   await page.getByRole('button', { name: 'Start' }).click();
@@ -45,7 +45,7 @@ test('the choice is kept for the student', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Settings' }).getByLabel('Check')).toHaveValue('curves');
 });
 
-test('curves asks for the strokes the right way round, and says so @req:SPRK-012', async ({ page }) => {
+test('curves asks for the strokes the right way round, and says so @req:SPRK-012 @eval:miss-says-what-to-change-in-the-browser', async ({ page }) => {
   await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'curves' });
   await page.getByRole('button', { name: 'Start' }).click();

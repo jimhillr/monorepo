@@ -53,7 +53,7 @@ async function traceAndCheck(page: Page, path: Point[]): Promise<void> {
   await page.getByRole('button', { name: 'Done' }).click();
 }
 
-test('Pattern picked in the settings keeps the start dots while the learner draws @smoke @req:SPRK-009', async ({ page }) => {
+test('Pattern picked in the settings keeps the start dots while the learner draws @smoke @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { technique: 'Pattern' });
   await page.getByRole('link', { name: 'Begin' }).click();
@@ -73,7 +73,7 @@ test('Pattern picked in the settings keeps the start dots while the learner draw
   await expect(page.getByText('Great job!')).toBeVisible();
 });
 
-test('after Tracing the learner draws between the dots, and can hide them to try freeform @smoke @req:SPRK-009', async ({ page }) => {
+test('after Tracing the learner draws between the dots, and can hide them to try freeform @smoke @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/letter?practice=b,c&tech=Tracing');
   await start(page);
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
@@ -108,7 +108,7 @@ test('after Tracing the learner draws between the dots, and can hide them to try
   await expect(page.getByRole('button', { name: 'Hide dots' })).toBeVisible();
 });
 
-test('Freeform has no dots button @req:SPRK-009', async ({ page }) => {
+test('Freeform has no dots button @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/letter?practice=b&tech=Freeform');
   await start(page);
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
@@ -116,7 +116,7 @@ test('Freeform has no dots button @req:SPRK-009', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Hide dots' })).toHaveCount(0);
 });
 
-test('Freeform shows no demonstration and still passes a letter written right @req:SPRK-009', async ({ page }) => {
+test('Freeform shows no demonstration and still passes a letter written right @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/letter?practice=b,c&tech=Freeform');
   await start(page);
   expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Freeform');
@@ -133,7 +133,7 @@ test('Freeform shows no demonstration and still passes a letter written right @r
   await expect(page.locator('main b')).toHaveText('c');
 });
 
-test('Tracing is the default and the chosen technique is remembered @req:SPRK-009', async ({ page }) => {
+test('Tracing is the default and the chosen technique is remembered @req:SPRK-009 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
@@ -154,7 +154,7 @@ async function finishWith(page: Page, technique: string, times: number): Promise
   await expect(page.getByText('You are ready for the next level!')).toBeVisible();
 }
 
-test('"Go" after a level done with Tracing starts it again with Pattern, then Freeform, then opens the next level @smoke @req:SPRK-004 @req:SPRK-009', async ({ page }) => {
+test('"Go" after a level done with Tracing starts it again with Pattern, then Freeform, then opens the next level @smoke @req:SPRK-004 @req:SPRK-009 @eval:go-through-every-technique', async ({ page }) => {
   // Traced right first time 3 times (STABILIZE_COUNT), b is stable.
   await page.goto('/letter?practice=b');
   await start(page);
@@ -176,7 +176,7 @@ test('"Go" after a level done with Tracing starts it again with Pattern, then Fr
   await expect(page.getByLabel('Technique')).toHaveValue('Tracing');
 });
 
-test('each learner on a shared tablet keeps their own technique round, and Settings keeps the teacher\'s choice @req:SPRK-009 @req:SPRK-005', async ({ page }) => {
+test('each learner on a shared tablet keeps their own technique round, and Settings keeps the teacher\'s choice @req:SPRK-009 @req:SPRK-005 @eval:techniques-in-the-browser', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { student: 'Ada', sequence: 'b' });
   await page.getByRole('link', { name: 'Begin' }).click();

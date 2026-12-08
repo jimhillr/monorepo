@@ -25,7 +25,7 @@ async function scribbleBelow(page: Page): Promise<number> {
   return page.evaluate(() => (window as any).eelCanvas.offLetterPoints() as number);
 }
 
-test('with live feedback on, ink that leaves the letter is marked as it is drawn @req:SPRK-012', async ({ page }) => {
+test('with live feedback on, ink that leaves the letter is marked as it is drawn @req:SPRK-012 @eval:live-feedback-marks-ink-off-the-letter', async ({ page }) => {
   await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', sequence: 'o', live: 'on' });
   await page.getByRole('button', { name: 'Start' }).click();
@@ -43,7 +43,7 @@ test('ink on the letter is not marked', async ({ page }) => {
   await expect(page.getByText('Great job!')).toBeVisible();
 });
 
-test('with live feedback on, ink going the wrong way along the letter is marked @req:SPRK-012', async ({ page }) => {
+test('with live feedback on, ink going the wrong way along the letter is marked @req:SPRK-012 @eval:live-feedback-marks-ink-off-the-letter', async ({ page }) => {
   await page.goto('/letter?modes');
   await saveSettings(page, { student: 'Expert', sequence: 'o', live: 'on' });
   await page.getByRole('button', { name: 'Start' }).click();

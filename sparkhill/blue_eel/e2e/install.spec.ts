@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
  * page links a web app manifest whose icons load, and has the live app's
  * title, theme color and no-zoom viewport (index.html).
  */
-test('links a manifest with icons that load @smoke @req:SPRK-007', async ({ page, request }) => {
+test('links a manifest with icons that load @smoke @req:SPRK-007 @eval:manifest-and-icons', async ({ page, request }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Blue Eel · Learn to write by tracing');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#178CA4');

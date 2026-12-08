@@ -15,7 +15,7 @@ const PAGES = [
   { path: '/no-such-page', title: 'Page not found · Blue Eel' },
 ];
 
-test('each page has its own title, description and one heading @smoke @req:SPRK-007', async ({ page }) => {
+test('each page has its own title, description and one heading @smoke @req:SPRK-007 @eval:page-titles-and-headings', async ({ page }) => {
   const descriptions = new Set<string>();
   for (const { path, title } of PAGES) {
     await page.goto(path);
@@ -33,7 +33,7 @@ test('each page has its own title, description and one heading @smoke @req:SPRK-
   }
 });
 
-test('the practice page names its Done button and writing area @req:SPRK-007', async ({ page }) => {
+test('the practice page names its Done button and writing area @req:SPRK-007 @eval:page-titles-and-headings', async ({ page }) => {
   await page.goto('/letter?practice=b');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();

@@ -21,7 +21,7 @@ async function expectAccessible(page: Page, screen: string): Promise<void> {
   expect(bad, screen).toEqual([]);
 }
 
-test('no serious accessibility problem on any screen @smoke @req:SPRK-007', async ({ page }) => {
+test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:no-serious-axe-findings', async ({ page }) => {
   await page.goto('/');
   await expectAccessible(page, 'home');
 

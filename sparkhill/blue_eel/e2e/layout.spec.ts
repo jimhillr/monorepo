@@ -20,7 +20,7 @@ const SCREENS = [
 const MIN_CANVAS_HEIGHT = 250;
 
 for (const screen of SCREENS) {
-  test(`the practice page fits a ${screen.name} screen @req:SPRK-007`, async ({ page }) => {
+  test(`the practice page fits a ${screen.name} screen @req:SPRK-007 @eval:practice-fits-the-screen`, async ({ page }) => {
     await page.setViewportSize({ width: screen.width, height: screen.height });
     await page.goto('/letter?practice=b');
     await page.getByRole('button', { name: 'Start' }).click();
