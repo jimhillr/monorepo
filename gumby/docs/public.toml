@@ -2,11 +2,6 @@
 # www.jimhillr.com). Customer words only: no internal names, no links to the
 # repo or any forge. Format: jimhillr/www/README.md.
 
-# Off the site until Jim decides the name: "Gumby" is a famous toy mark
-# (docs/names/gumby.md). Set `listed = true` (or drop both lines) once he has.
-listed = false
-reason = "The name needs Jim's decision first (docs/names/gumby.md)."
-
 [[listing]]
 name = "Gumby"
 tagline = "A climbing app for people learning to climb: log every session and watch yourself get better."
