@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T05:39:36.911438402Z",
+  "generated_at": "2026-12-08T05:59:44.136460850Z",
   "coverage": {
     "projects": 36,
     "projects_with_requirements": 15,
@@ -492,7 +492,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh failed in cd at 2026-12-08 04:31:38.327343183 UTC"
+            "nightly-downloads-are-fresh failed 2 of its last 7 cd runs"
           ]
         },
         {
