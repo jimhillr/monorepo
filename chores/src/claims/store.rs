@@ -14,6 +14,7 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::{Context, Result, bail};
 
@@ -108,12 +109,17 @@ fn read(repo: &Path, remote: &str) -> Result<Vec<Claim>> {
     }
 }
 
+/// A temporary index file no other write, in this process or another, uses.
+/// The counter keeps two threads that read the clock in the same tick (the
+/// tests run in parallel) from sharing one, and so its lock file.
 fn scratch_index() -> PathBuf {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
     std::env::temp_dir().join(format!(
-        "jimhillr-claims-{}-{nanos}.index",
+        "jimhillr-claims-{}-{nanos}-{n}.index",
         std::process::id()
     ))
 }
