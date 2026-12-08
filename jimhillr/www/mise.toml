@@ -5,6 +5,8 @@
 # redeploys it, so a product's change shows within a day without making
 # every product's PR run this project's CI.
 # affected-by: ../../sponsor
+# The look is the design system's jimhillr theme, copied in at build time:
+# affected-by: ../../design_system
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

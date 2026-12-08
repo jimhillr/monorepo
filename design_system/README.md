@@ -2,9 +2,10 @@
 
 [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/design_system.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
 
-One design system for every app in the monorepo: six themes (earthy, airy,
-professional, colorful, gamey 8-bit and stadium), each in light and dark,
-each with an accessible mode on top. That is 24 combinations, and CI proves
+One design system for every app in the monorepo: seven themes (jimhillr, the
+default, then earthy, airy, professional, colorful, gamey 8-bit and
+stadium), each in light and dark, each with an accessible mode on top. That
+is 28 combinations, and CI proves
 every one meets WCAG 2.2 contrast (AA, or AAA in accessible mode) before it
 merges.
 Apps can also define their own theme that extends a standard one, for
@@ -48,7 +49,7 @@ Three attributes on `<html>` pick the combination:
 
 | Attribute | Values | Without it |
 | --- | --- | --- |
-| `data-theme` | `earthy`, `airy`, `professional`, `colorful`, `gamey`, `stadium`, or an app theme | required |
+| `data-theme` | `jimhillr`, `earthy`, `airy`, `professional`, `colorful`, `gamey`, `stadium`, or an app theme | `jimhillr` once `Stylesheets` or `theme.js` runs; set it in `index.html` for first paint |
 | `data-scheme` | `light`, `dark` | follows `prefers-color-scheme` |
 | `data-a11y` | `on`, `off` | on when `prefers-contrast: more` |
 
@@ -163,6 +164,30 @@ tuned for `stadium`:
 | `.ds-pill` | Compact rounded badge on `--ds-color-accent-soft`; `data-tone="accent"` for a filled one |
 | `.ds-segmented` | Segmented control; the selected child has `aria-pressed="true"`, `aria-selected="true"` or `aria-current` |
 
+### jimhillr components
+
+The look of the public jimhillr site ([jimhillr/www](../jimhillr/www/README.md)),
+which every app gets by default with the `jimhillr` theme (Jim, 2026-12-08:
+"all of our apps look like that by default unless we override the theme").
+They read only `--ds-` tokens, plus the jimhillr mark's fixed colours
+(`--ds-mark-sun`, `-meadow`, `-ink`), which stay the same in every theme
+like the favicon system's hill:
+
+| Class | What it is |
+| --- | --- |
+| `.ds-btn` | Pill button on the accent. `data-tone="ghost"` (outlined), `"sun"` (the mark's sun, for hero bands); `data-size="sm"` or `"lg"`; `data-kind="sponsor"` adds a heart |
+| `.ds-card` | Raised, rounded card that lifts a little on hover |
+| `.ds-grid` | Responsive grid of cards (a `ul`) |
+| `.ds-app-icon` | An app's favicon-system icon at 64 px with a soft shadow |
+| `.ds-pill[data-tone]` | Status badges: `success`, `info`, `warning`, `danger`, `neutral` |
+| `.ds-band` | Full-width band in the hero colour, for a call to action |
+| `.ds-sunrise` | The jimhillr hero: night sky to warm horizon, the sun rising behind the hill, all CSS |
+| `.ds-tile`, `.ds-tile-number` | Numbered promise or feature tile, warmed with the sun |
+
+An app that names no theme gets `jimhillr`: `Stylesheets {}` defaults to
+`DEFAULT_THEME`, and `theme.js` falls back to it. Cookbook (earthy), Bear
+Down (bears) and the others that name a theme keep theirs.
+
 ## Custom app themes
 
 An app writes `<app>/design/theme.toml`, naming the standard theme it
@@ -231,7 +256,7 @@ tokens/
   base.toml          spacing, type scale, radii, motion: shared by all themes
   modes.toml         what accessible mode changes
   pairs.toml         which foreground sits on which background, and the minimum ratio
-  themes/*.toml      the six themes: primitives, then [light.color] and [dark.color]
+  themes/*.toml      the seven themes: primitives, then [light.color] and [dark.color]
 css/elements.css     element defaults, after the reset, in dist/base.css
 js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
