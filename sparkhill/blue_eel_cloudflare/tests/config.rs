@@ -3,6 +3,8 @@
 
 use std::fs;
 
+use blue_eel_cloudflare::site::ROUTES;
+
 fn read(path: &str) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("reading {path}: {e}"))
 }
@@ -75,18 +77,10 @@ fn every_route_loads_and_other_addresses_are_404() {
     // WEB-106: with 404.html in the bundle Pages answers unknown addresses
     // with 404, and stops serving index.html for every path, so each of the
     // app's routes needs its own copy of the page.
-    let mise = read("mise.toml");
-    assert!(mise.contains("cp dist/public/index.html dist/public/404.html"));
-    let copies = mise
-        .lines()
-        .find_map(|line| {
-            line.trim()
-                .strip_prefix("\"for route in ")?
-                .split_once("; do")
-                .map(|(routes, _)| routes.to_string())
-        })
-        .unwrap_or_else(|| panic!("release copies the page for each route"));
-    let copies: Vec<&str> = copies.split_whitespace().collect();
+    // site_files writes 404.html and one page per route.
+    assert!(read("mise.toml").contains("--bin site_files -- dist/public"));
+    assert!(read("src/bin/site_files.rs").contains("\"404.html\""));
+    let copies: Vec<&str> = ROUTES.iter().map(|(route, _)| *route).collect();
 
     let app = read("../blue_eel/src/main.rs");
     let routes: Vec<&str> = app
@@ -136,16 +130,6 @@ fn pages_and_bundle_are_cached_by_web_305() {
     // Pages joins the values of every matching rule, so the catch-all rule
     // must not set one.
     assert!(rule_headers(&headers, "/*", "Cache-Control").is_empty());
-    let mise = read("mise.toml");
-    let routes = mise
-        .lines()
-        .find_map(|line| {
-            line.trim()
-                .strip_prefix("\"for route in ")?
-                .split_once("; do")
-                .map(|(routes, _)| routes.to_string())
-        })
-        .unwrap_or_default();
     let mut pages: Vec<String> = [
         "/",
         "/index.html",
@@ -154,7 +138,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
     ]
     .map(String::from)
     .to_vec();
-    pages.extend(routes.split_whitespace().map(|route| format!("/{route}")));
+    pages.extend(ROUTES.iter().map(|(route, _)| format!("/{route}")));
     assert!(pages.len() > 4, "release's route list not found");
     for page in &pages {
         assert_eq!(
@@ -173,6 +157,44 @@ fn pages_and_bundle_are_cached_by_web_305() {
     // The hashed wasm and JavaScript get a year from release, one rule per
     // file, and never a rule that would also match the unhashed files.
     assert!(rule_headers(&headers, "/assets/*", "Cache-Control").is_empty());
+    let mise = read("mise.toml");
     assert!(mise.contains("dist/public/assets/*-????????????????.wasm"));
     assert!(mise.contains("Cache-Control: public, max-age=31536000, immutable"));
+}
+
+#[test]
+fn the_page_carries_search_and_sharing_tags() {
+    // WEB-103, WEB-108 and WEB-205. src/site.rs swaps the canonical link
+    // and og:url for each route, so the home page's must match ORIGIN.
+    let index = read("../blue_eel/index.html");
+    let origin = blue_eel_cloudflare::site::ORIGIN;
+    for required in [
+        format!("<link rel=\"canonical\" href=\"{origin}/\">"),
+        format!("<meta property=\"og:url\" content=\"{origin}/\">"),
+        format!("<meta property=\"og:image\" content=\"{origin}/assets/icons/share-card.png\">"),
+        "<meta property=\"og:title\"".to_owned(),
+        "<meta property=\"og:description\"".to_owned(),
+        "<meta property=\"og:type\" content=\"website\">".to_owned(),
+        "<meta name=\"twitter:card\" content=\"summary_large_image\">".to_owned(),
+        "<script type=\"application/ld+json\">".to_owned(),
+        "\"@type\": \"SoftwareApplication\"".to_owned(),
+        "\"applicationCategory\": \"EducationalApplication\"".to_owned(),
+        "\"offers\": { \"@type\": \"Offer\", \"price\": \"0\"".to_owned(),
+    ] {
+        assert!(
+            index.contains(&required),
+            "index.html should have {required}"
+        );
+    }
+}
+
+#[test]
+fn the_share_card_is_a_1200_by_630_png() {
+    // WEB-108: og:image is 1200 by 630. A PNG's IHDR holds the width and
+    // height as big-endian u32s at bytes 16 to 23.
+    let card = fs::read("../blue_eel/public/icons/share-card.png")
+        .unwrap_or_else(|e| panic!("reading the share card: {e}"));
+    assert!(card.starts_with(b"\x89PNG\r\n\x1a\n"));
+    let size = |at: usize| u32::from_be_bytes([card[at], card[at + 1], card[at + 2], card[at + 3]]);
+    assert_eq!((size(16), size(20)), (1200, 630));
 }
