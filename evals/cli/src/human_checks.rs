@@ -1,15 +1,17 @@
 //! `evals human-checks`: which hand-made settings Jim should check now, and
 //! recording his answers. See "Human checks" in `standards/docs/evals.md`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::{DateTime, Utc};
 use evals_model::{
-    By, Kind, ResultStatus, Setting, SettingCheck, due_checks, human_issue_file,
-    human_issue_file_name, human_issue_line, parse_evals, parse_settings,
+    By, Kind, ResultStatus, Setting, SettingCheck, due_checks, free_human_task_id,
+    human_issue_file, human_issue_file_name, human_issue_line, parse_evals, parse_settings,
+    read_human_task_id,
 };
 
 use crate::check::{EVALS, SETTING_CHECKS, SETTINGS};
@@ -83,6 +85,7 @@ pub fn due(root: &Path, now: DateTime<Utc>, write: Option<usize>) -> Result<Stri
     let covers = covered_requirements(root)?;
     let added = now.format("%Y-%m-%d").to_string();
     let mut left = write.unwrap_or(0);
+    let mut taken = task_ids(root)?;
     let mut out = String::new();
     for check in due_checks(&settings, &checks, now) {
         let requirements = covers.get(&check.setting.id).cloned().unwrap_or_default();
@@ -92,18 +95,42 @@ pub fn due(root: &Path, now: DateTime<Utc>, write: Option<usize>) -> Result<Stri
         );
         let path = root.join(&rel);
         if path.exists() {
-            out.push_str(&format!("open {rel}: "));
+            let _ = write!(out, "open {rel}: ");
         } else if write.is_some() && left > 0 {
             fs::create_dir_all(root.join(HUMAN_ISSUES))?;
-            fs::write(&path, human_issue_file(&check, &requirements, &added))
-                .with_context(|| format!("writing {}", path.display()))?;
+            let slug = human_issue_file_name(&check.setting.id);
+            let task_id = free_human_task_id(slug.trim_end_matches(".md"), &taken);
+            fs::write(
+                &path,
+                human_issue_file(&check, &requirements, &added, &task_id),
+            )
+            .with_context(|| format!("writing {}", path.display()))?;
             left -= 1;
-            out.push_str(&format!("wrote {rel}: "));
+            taken.insert(task_id);
+            let _ = write!(out, "wrote {rel}: ");
         }
         out.push_str(&human_issue_line(&check, &requirements));
         out.push('\n');
     }
     Ok(out)
+}
+
+/// The `HUM-XXXX` IDs the human tasks already use (ISS-005).
+fn task_ids(root: &Path) -> Result<BTreeSet<String>> {
+    let dir = root.join(HUMAN_ISSUES);
+    let mut ids = BTreeSet::new();
+    if !dir.is_dir() {
+        return Ok(ids);
+    }
+    for entry in fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|e| e == "md") {
+            let text =
+                fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+            ids.extend(read_human_task_id(&text));
+        }
+    }
+    Ok(ids)
 }
 
 /// Deletes the setting's human task file, if there is one. Returns whether
@@ -225,7 +252,8 @@ every = "30d"
         assert!(lines[1].starts_with("Check claude-connectors:"), "{out}");
         let file =
             fs::read_to_string(root.join("issues/human/settings-check-auth0-cookbook-app.md"))?;
-        assert!(file.starts_with("---\nadded: 2026-12-01\n"), "{file}");
+        assert!(file.starts_with("---\nid: HUM-"), "{file}");
+        assert!(file.contains("\nadded: 2026-12-01\n"), "{file}");
 
         // Next run: the first is open, the second gets written.
         let out = due(root, now, Some(5))?;

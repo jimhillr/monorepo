@@ -1,4 +1,5 @@
 ---
+id: HUM-HAH0
 added: 2026-12-08
 unblocks: an approved, green pull request landing within 60 seconds (forge/issues/gate-webhook-landing.md)
 runbook: standards/docs/runbooks/gate-webhook.md

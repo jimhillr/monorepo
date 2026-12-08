@@ -50,7 +50,9 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   `issues/human/` file has `## Requirement`, `## Why it can't be automated`
   and `## Runbook` sections and a `runbook:` front matter field, and its
   runbook (steps, permissions, where secrets go, how to verify, cost) is
-  in `standards/docs/runbooks/`, added in the same PR. Runbooks outlive
+  in `standards/docs/runbooks/`, added in the same PR. Each task also has
+  a short `id: HUM-XXXX` (Jim, 2026-12-08) that Jim quotes when he reports
+  back; `chores new-human-task` writes it (ISS-005). Runbooks outlive
   their tasks, so every human task in the architecture, one-time ones
   included, stays documented. The audit enforces it (ISS-004); the format
   is under "Human issues" in `standards/docs/issue-management.md`.

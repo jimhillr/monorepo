@@ -1,4 +1,5 @@
 ---
+id: HUM-Z61T
 added: 2026-12-01
 unblocks: retiring the last forge-sandbox resource
 runbook: standards/docs/runbooks/delete-forge-sandbox.md

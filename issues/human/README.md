@@ -10,6 +10,7 @@ process is in
 Each task is one file here, with three sections: the requirement, why it
 can't be automated, and a link to its runbook in
 [standards/docs/runbooks/](../../standards/docs/runbooks/README.md). Its
-front matter says when it was added, what it unblocks and which runbook it
-follows. Delete the file (in a PR)
-once the task is done; any agent will do that when told it is done.
+front matter gives its ID (`HUM-4JJG`, which Jim quotes when he reports
+back), when it was added, what it unblocks and which runbook it follows.
+Delete the file (in a PR) once the task is done; any agent will do that
+when told it is done, by ID or in words.

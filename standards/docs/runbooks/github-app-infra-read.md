@@ -1,7 +1,7 @@
 # Create the read-only infra GitHub App
 
 - **Kind:** one-time, and again only to rotate or revoke the key
-- **Status:** open (`issues/human/github-app-infra-read.md`)
+- **Status:** done 2026-12-08 (HUM-P8YA): Jim made the app (jimhillr-infra-read)
 - **Time:** about 10 minutes
 - **Cost:** $0, because GitHub Apps are free
 

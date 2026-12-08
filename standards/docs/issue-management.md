@@ -199,6 +199,7 @@ they must reach Jim rather than sit in a project's issues or a chat thread
 
   ```markdown
   ---
+  id: HUM-4JJG
   added: 2026-11-27
   unblocks: "IaC applies on main (decision 0007)"
   runbook: standards/docs/runbooks/tofu-state-passwords.md
@@ -233,12 +234,29 @@ they must reach Jim rather than sit in a project's issues or a chat thread
     the runbook in the same PR, or link an existing one. Runbooks stay
     after the task is done, so a rebuild can follow them.
 
-  Front matter: `added` (required) says when, `runbook` (required) is the
-  runbook's path from the repo root, and `unblocks` what it unblocks.
-  `kind` and `priority` aren't used here. `mise run //:audit` fails
-  (ISS-003) if an issue elsewhere is tagged `human`, and (ISS-004) if a
+  Front matter: `id` (required) is the task's short ID, `added` (required)
+  says when, `runbook` (required) is the runbook's path from the repo root,
+  `unblocks` what it unblocks, `priority: backlog` (optional) marks a
+  low-priority task, listed after the rest, and `blocked: "<what it waits
+  on>"` (optional) marks a task Jim can't do yet, listed last. `kind`
+  isn't used here.
+
+  **IDs** (Jim, 2026-12-08: "we need to put IDs on each human task so I
+  can reference them when reporting back"): `HUM-` and four Crockford
+  base32 characters, such as `HUM-4JJG`. The ID is a hash of the file's
+  slug, not a counter, so two PRs adding tasks at once never collide on a
+  shared number or file; `chores new-human-task` writes it, and `chores
+  human-ids` lists every task by ID (`--write` adds missing ones, trying
+  the next hash when one is taken). It is written once and kept, so
+  renaming the file doesn't change it. Show the ID wherever a task reaches
+  Jim (the digest, pane, a thread), and when he names one, find its file
+  with `chores human-ids`.
+
+  `mise run //:audit` fails (ISS-003) if an issue elsewhere is tagged `human`, (ISS-004) if a
   human task lacks one of the three sections or its `runbook` field, or
-  the runbook file doesn't exist.
+  the runbook file doesn't exist, and (ISS-005) if its `id` is missing,
+  malformed or used by another task, its `priority` isn't `priority` or
+  `backlog`, or its `blocked` is empty.
 - **PRs that need a person** get the `needs-human` label instead (see
   [pull-requests.md](pull-requests.md)). They are not copied into a file;
   the digest reads the label.

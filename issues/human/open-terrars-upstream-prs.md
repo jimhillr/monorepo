@@ -1,4 +1,5 @@
 ---
+id: HUM-21V3
 added: 2026-11-26
 unblocks: "dropping infra's own import-block code once terrars has Stack::add_import, and generating bindings with OpenTofu from a released terrars-generate"
 runbook: standards/docs/runbooks/terrars-upstream-prs.md

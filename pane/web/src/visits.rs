@@ -172,6 +172,10 @@ mod tests {
 
     fn human(text: &str) -> HumanIssue {
         HumanIssue {
+            id: None,
+            low_priority: false,
+            blocked: None,
+            title: None,
             text: text.into(),
             file: "issues/human/x.md".into(),
             line: 1,

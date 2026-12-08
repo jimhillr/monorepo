@@ -326,6 +326,10 @@ mod tests {
 
     fn human(unblocks: &str) -> HumanIssue {
         HumanIssue {
+            id: None,
+            low_priority: false,
+            blocked: None,
+            title: None,
             text: "Make a token.".into(),
             file: "issues/human/token.md".into(),
             line: 9,

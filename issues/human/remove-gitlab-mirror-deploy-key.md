@@ -1,4 +1,5 @@
 ---
+id: HUM-R5TN
 added: 2026-12-05
 unblocks: The merge gate as the only writer of GitHub main
 runbook: standards/docs/runbooks/gitlab-to-github-deploy-mirror.md

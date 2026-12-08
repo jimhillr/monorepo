@@ -270,16 +270,40 @@ pub fn days_label(days: i64) -> String {
     }
 }
 
-/// Human issues oldest first; undated ones last, in file order.
+/// Human issues oldest first, then low priority ones, then blocked ones;
+/// undated ones last in each, in file order.
 pub fn sorted_human_issues(snapshot: &Snapshot) -> Vec<&HumanIssue> {
     let mut issues: Vec<&HumanIssue> = snapshot.human_issues.iter().collect();
-    issues.sort_by(|a, b| match (&a.added, &b.added) {
-        (Some(x), Some(y)) => x.cmp(y).then_with(|| a.line.cmp(&b.line)),
-        (Some(_), None) => std::cmp::Ordering::Less,
-        (None, Some(_)) => std::cmp::Ordering::Greater,
-        (None, None) => a.line.cmp(&b.line),
+    issues.sort_by(|a, b| {
+        (a.blocked.is_some(), a.low_priority)
+            .cmp(&(b.blocked.is_some(), b.low_priority))
+            .then_with(|| match (&a.added, &b.added) {
+                (Some(x), Some(y)) => x.cmp(y).then_with(|| a.line.cmp(&b.line)),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                (None, None) => a.line.cmp(&b.line),
+            })
     });
     issues
+}
+
+/// A human issue's short title: its runbook title, else the first sentence
+/// of its text, cut to about 80 characters at a word.
+pub fn human_issue_title(issue: &HumanIssue) -> String {
+    if let Some(title) = issue.title.as_deref().filter(|t| !t.is_empty()) {
+        return title.to_owned();
+    }
+    let first = issue
+        .text
+        .split_once(". ")
+        .map_or(issue.text.as_str(), |(s, _)| s)
+        .trim_end_matches('.');
+    if first.chars().count() <= 80 {
+        return first.to_owned();
+    }
+    let cut: String = first.chars().take(80).collect();
+    let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(s, _)| s);
+    format!("{cut}…")
 }
 
 /// The Deliverables page's groups, in order, with their headings.
@@ -827,8 +851,38 @@ mod tests {
     }
 
     #[test]
+    fn titles_human_issues() {
+        let mut issue = HumanIssue {
+            id: None,
+            low_priority: false,
+            blocked: None,
+            title: Some("Make the token".into()),
+            text: "Make a token. Then store it.".into(),
+            file: "issues/human/x.md".into(),
+            line: 1,
+            added: None,
+            unblocks: None,
+            why: None,
+            runbook: None,
+        };
+        assert_eq!(human_issue_title(&issue), "Make the token");
+        issue.title = None;
+        assert_eq!(human_issue_title(&issue), "Make a token");
+        issue.text = "word ".repeat(30);
+        let title = human_issue_title(&issue);
+        assert!(
+            title.ends_with("word…") && title.chars().count() <= 81,
+            "{title}"
+        );
+    }
+
+    #[test]
     fn sorts_human_issues_oldest_first_undated_last() {
         let issue = |line: u32, added: Option<&str>| HumanIssue {
+            id: None,
+            low_priority: false,
+            blocked: None,
+            title: None,
             text: format!("line {line}"),
             file: "issues/human/x.md".into(),
             line,
@@ -847,6 +901,13 @@ mod tests {
         ];
         let order: Vec<_> = sorted_human_issues(&s).iter().map(|i| i.line).collect();
         assert_eq!(order, [3, 1, 4, 2, 5]);
+        s.human_issues[1].low_priority = true;
+        s.human_issues[2].low_priority = true;
+        let order: Vec<_> = sorted_human_issues(&s).iter().map(|i| i.line).collect();
+        assert_eq!(order, [1, 4, 5, 3, 2]);
+        s.human_issues[0].blocked = Some("a lawyer".into());
+        let order: Vec<_> = sorted_human_issues(&s).iter().map(|i| i.line).collect();
+        assert_eq!(order, [4, 5, 3, 2, 1]);
     }
 
     #[test]

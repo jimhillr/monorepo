@@ -93,6 +93,8 @@ c new-issue --folder cookbook --slug fix-week-header --kind fix --priority backl
 c new-issue --folder . --slug cost-phase-4 --epic "Cost check / Phase 4: evals" --order 10 --text "..."
 c new-human-task --slug make-state-passwords --title "Make the OpenTofu state passwords" \
   --requirement "..." --why "..." --unblocks "IaC applies on main"
+c human-ids          # every human task by its HUM-XXXX ID, to find the one Jim names
+c human-ids --write  # give tasks written by hand their ID (ISS-005)
 ```
 
 ```bash
@@ -259,6 +261,7 @@ project with no baseline yet, saying how to write one.
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
+| `human-ids` | `human-issues-digest`, `write-issue` | Numbering human tasks by hand, where two PRs at once pick the same number |
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
 | `forge minutes` | none (the CI minutes job in All Free Tier Usage) | Nothing: no one saw that CI bills about 28,500 minutes a week, mostly in one-minute jobs |
 

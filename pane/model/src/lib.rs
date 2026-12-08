@@ -222,6 +222,19 @@ pub enum WorkSource {
 /// One task for a person: a file in the root `issues/human/`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HumanIssue {
+    /// Its `HUM-XXXX` ID, from the file's `id` (ISS-005), which Jim quotes
+    /// when he reports back.
+    #[serde(default)]
+    pub id: Option<String>,
+    /// True when the file says `priority: backlog`: listed after the rest.
+    #[serde(default)]
+    pub low_priority: bool,
+    /// What the task waits on, from the file's `blocked`: listed last.
+    #[serde(default)]
+    pub blocked: Option<String>,
+    /// A short title, from the link text in the file's `## Runbook` section.
+    #[serde(default)]
+    pub title: Option<String>,
     pub text: String,
     pub file: String,
     pub line: u32,
@@ -410,6 +423,10 @@ mod tests {
             added: Some("2026-11-26".into()),
         });
         s.human_issues.push(HumanIssue {
+            id: None,
+            low_priority: false,
+            blocked: None,
+            title: None,
             text: "Create the Access application.".into(),
             file: "issues/human/x.md".into(),
             line: 3,

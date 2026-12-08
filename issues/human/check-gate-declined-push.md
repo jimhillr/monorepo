@@ -1,4 +1,5 @@
 ---
+id: HUM-CZJH
 added: 2026-12-08
 unblocks: knowing why GitHub declined the gate's push of e6499ec3 (#1193), and keeping it from happening again (forge/issues/gate-refused-main-recovery.md)
 runbook: standards/docs/runbooks/github-rule-insights-declined-push.md
