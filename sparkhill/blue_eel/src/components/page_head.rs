@@ -30,11 +30,11 @@ pub const CAPITAL: Head = Head {
 };
 pub const CONGRATULATIONS: Head = Head {
     title: "Congratulations · Blue Eel",
-    description: "You have finished every Blue Eel level, from letters to words to capitals. Start over any time to practise writing again.",
+    description: "You have finished every Blue Eel level, from letters to words to capitals. Start over any time to practice writing again.",
 };
 pub const NOT_FOUND: Head = Head {
     title: "Page not found · Blue Eel",
-    description: "This page isn't part of Blue Eel. Go back to the start to practise writing letters, words and capitals by tracing them.",
+    description: "This page isn't part of Blue Eel. Go back to the start to practice writing letters, words and capitals by tracing them.",
 };
 
 /// Sets the page's title and description. The description replaces the
