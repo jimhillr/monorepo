@@ -15,8 +15,8 @@ key, transfer log) are defined in plan section 12.
 ## Where the thinking stands
 
 1. **Owning and transferring a digital thing is solved**, and has been
-   for decades: a signed record in a ledger people trust. That is the
-   deed and the transfer log.
+   a signed record in a ledger people trust, which is what an NFT is.
+   That is the deed and the transfer log.
 2. **Copies of the file should be free** (Jim). One sealed file per
    release, the same for everyone, named by its hash. Any valid deed for
    that release opens any copy.
@@ -24,7 +24,7 @@ key, transfer log) are defined in plan section 12.
    work key is double sealed: half in the deed, half with players.
 4. **The limit that is left:** the two halves meet in a player on a
    device the holder controls. Every known design releases a key to that
-   device sooner or later, and none controls what happens after. Token
+   device sooner or later, and none controls what happens after. NFT token
    gating and hardware locks included.
 5. **Recommended:** double sealing with signed players and open
    enrolment (option B below). It keeps offline play, backups and the
@@ -217,37 +217,32 @@ The remaining bullets are the plain consequences:
   Independent music has sold plain files for years; that is where this
   starts.
 
-## What ETFs and tokens show
+## What NFTs and token-gated content show
 
 Jim, 2026-12-08: "I am pretty sure this is possible since they do it for
-ETFs." Two readings, and both teach the same thing.
+NFTs." (He first wrote ETFs and corrected it.) They do part of it, and
+it is worth being exact about which part.
 
-### Exchange-traded funds, and securities in general
+### What an NFT is
 
-Nobody holds a share of a fund as a file. An ETF's shares are one global
-certificate registered to a nominee of the central depository, and each
-owner is a line in the books of the depository's members and their
-brokers. A sale is a change to those books
-([sources](#sources)).
+An NFT is a line in a public ledger: token number N of this contract
+belongs to this wallet address. The owner moves it by signing with the
+wallet's key, and the ledger's network refuses a second spend. The
+token usually holds a link to the work, or its hash, and not the work
+itself.
 
-- **What it proves:** a purely digital thing can have exactly one owner,
-  change hands cleanly and be inherited, at very large scale, with no
-  secret anywhere. It takes a ledger people trust and law that backs it.
-  That is the deed and the transfer log, and it is why giving, selling
-  and inheriting a deed are within reach.
-- **Why it has no copying problem:** a share is a claim on someone else.
-  Its worth is paid out by a party who looks at the ledger first, so a
-  copied statement is worth nothing. A song's worth is in its bits, used
-  on the owner's own device, where nobody looks anything up.
-- **The lesson for us:** a deed binds fully wherever someone else has to
-  act (updates, online play, a better format, transfer), and can only
-  deter where the owner's own device does the work.
+- **What it proves:** a purely digital thing can have exactly one
+  owner, change hands without the seller, and outlive the seller, with
+  the record kept by many operators so that none of them can rewrite
+  it. That is the job of the deed and the transfer log.
+- **What it doesn't do by itself:** anything about the file. The work an
+  NFT points to is normally a plain file anyone can fetch and copy. The
+  token records who owns it; it does not gate who can open it. Nor does
+  a token carry rights unless terms beside it say so.
 
-### Tokens on a ledger, and token-gated content
+### Token-gated content
 
-If "ETFs" meant NFTs: a token on a public ledger is the same ownership
-record, kept by a network in place of a depository. Two well-known ways
-of tying content to it:
+Gating is added on top, in two well-known ways:
 
 | System | How it works | What it prevents | What it doesn't |
 | --- | --- | --- | --- |
@@ -259,16 +254,18 @@ of tying content to it:
   is option C below with an escrow, and it is the same idea as luggage's
   gatekeeper with its seats.
 - **What they don't change:** the key still arrives on the holder's
-  device. A holder who wants to publish it can.
+  device. A holder who wants to publish it, or the opened work, can.
+  Token gating stops people who hold no token; it does not stop a
+  dishonest token holder.
 - **What they cost:** a public ledger shows what every wallet holds,
-  which breaks LUGG-404, and asking a network on every play ends offline
-  use. Luggage gets the same ownership record from a signed log with
-  witnesses, without either.
+  which breaks LUGG-404; each transfer pays a fee; and asking a network
+  on every play ends offline use. Luggage gets the same ownership record
+  from a signed log with witnesses, without those.
 
-So Jim is right that it is possible, for the part ETFs and tokens do:
-one owner, portable, transferable, outliving the seller. Neither they
-nor anything else we found stops a determined holder from releasing what
-their own device can open.
+So Jim is right that it is possible, for the part NFTs do: one owner,
+portable, transferable, outliving the seller, and a key released only
+to an owner. Neither they nor anything else we found stops a determined
+owner from releasing what their own device can open.
 
 ## The open question
 
@@ -315,9 +312,6 @@ near it.
 
 Looked up 2026-12-08, from search results:
 
-- ETF shares as book entries: a
-  [fund prospectus on the SEC's site](https://www.sec.gov/Archives/edgar/data/1424958/000119312519184551/d771982d497.htm),
-  and a [depository letter of representations](https://contracts.justia.com/companies/aberdeen-standard-silver-etf-trust-3594/contract/759927).
 - Lit Protocol: [how it works](https://developer.litprotocol.com/v2/resources/howItWorks),
   [introduction to decentralized access control](https://spark.litprotocol.com/introduction-to-decentralized-access-control/).
 - Unlock Protocol: [documentation](https://unlock-protocol.gitbook.io/),
