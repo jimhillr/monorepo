@@ -1,7 +1,7 @@
 # Open the Stripe account for the sponsorship portal
 
 - **Kind:** one-time
-- **Status:** open ([issues/human/open-stripe-account.md](../../../issues/human/open-stripe-account.md))
+- **Status:** done 2026-12-07 (kept for a rebuild)
 - **Time:** about 20 minutes, plus Stripe's review (usually minutes, can
   take a day or two)
 - **Cost:** $0. No monthly fee and no card on file. Stripe takes 2.9% +
@@ -36,11 +36,15 @@ must never hold a credential that can move money.
 
 ## Steps
 
+Stripe moves its menus now and then, so each step links straight to its
+page. If a link doesn't open the right page, press `/` in the dashboard
+and type the setting's name.
+
 1. Go to <https://dashboard.stripe.com/register> and sign up with your
    own email. Turn on two-step sign-in (a passkey or an authenticator app)
    when it asks, and save the backup code with your other recovery codes.
-2. **Activate payments** (Settings > Business > Activate account, or the
-   banner on the home page):
+2. **Activate payments** (the "Activate payments" banner on
+   <https://dashboard.stripe.com>):
    - **Type of business:** Individual / sole proprietorship.
    - **Industry:** Software (or "Software as a service").
    - **Website:** `https://jimhillr.com`.
@@ -56,15 +60,27 @@ must never hold a credential that can move money.
    - **Support email and phone:** what you want people to see on their
      receipts.
    - **Bank account for payouts:** the account from "Before you start".
-3. **No card on file, no paid add-ons.** Settings > Billing should show no
-   subscription. Don't turn on Stripe Tax, Managed Payments, Radar for
-   Fraud Teams, Billing or any other paid product.
+3. **No card on file, no paid add-ons.** <https://dashboard.stripe.com/settings/billing> should show no
+   subscription or plan of ours. Don't turn on Stripe Tax, Managed
+   Payments, Radar for Fraud Teams, a Billing Scale plan or any other paid
+   product. Monthly sponsorships use Stripe Billing on its pay-as-you-go
+   rate, 0.7% of each monthly payment (7 cents on $10), taken from the
+   payment like the card fee; that needs nothing turned on.
 4. **Radar:** leave the default rules on (included in the fee).
-5. **Payouts:** Settings > Payouts: daily automatic payouts are fine.
-6. **Customer emails:** Settings > Customer emails: turn on "Successful
+5. **Payouts:** <https://dashboard.stripe.com/settings/payouts>: Stripe's
+   default, daily automatic payouts, is fine; nothing to change.
+6. **Customer emails:** <https://dashboard.stripe.com/settings/emails>:
+   turn on "Successful
    payments" so supporters get a receipt from Stripe (we never email
    them ourselves).
-7. Reply "done" in any thread, with the account's display name. Don't send
+7. **Let monthly sponsors cancel themselves.**
+   <https://dashboard.stripe.com/settings/billing/portal>: turn it on (included in Billing, no fee), allow
+   "Cancel subscriptions" and "Update payment methods", nothing else; then on
+   <https://dashboard.stripe.com/settings/billing/automatic> include the
+   customer portal link in emails. The portal's thank-you page and user guide tell
+   people to cancel from that link. Don't add a custom domain to it ($10 a
+   month).
+8. Reply "done" in any thread, with the account's display name. Don't send
    the account ID, keys or any screenshot with your tax or bank details.
 
 **Why "sponsor", never "donation".** Stripe's rules (its help page
@@ -94,7 +110,8 @@ payouts enabled and no outstanding requirements. An agent then deletes
 
 ## Undo or rotate
 
-To close it: Settings > Account details > Close account (only once no
+To close it: <https://dashboard.stripe.com/settings/account> > Close account (only once no
 payment is pending). To move it to the EIN and project bank account:
-Settings > Business > Public details and Tax details, then Settings >
-Payouts > change bank account.
+<https://dashboard.stripe.com/settings/account> (business and tax
+details), then <https://dashboard.stripe.com/settings/payouts> > change
+bank account.

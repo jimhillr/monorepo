@@ -1,0 +1,186 @@
+//! The Workers runtime side: requests in, pages out, Stripe through `fetch`.
+
+use pay_core::{
+    HttpRequest, HttpResponse, Method as PayMethod, Placement, Seat, SecretKey, Transport,
+    TransportError,
+};
+use pay_stripe::StripeSeat;
+use worker::{
+    AnalyticsEngineDataPointBuilder, Context, Env, Fetch, Headers, Method, Request, RequestInit,
+    Response, Result, event,
+};
+
+use crate::catalog::{Catalog, Seats};
+use crate::go::{self, GoError, MAX_BODY};
+use crate::pages::{self, Open};
+use crate::routes::{self, Route, SECURITY_HEADERS};
+
+/// Sends the Stripe seat's requests with the Worker's `fetch`.
+struct WorkerFetch;
+
+impl Transport for WorkerFetch {
+    async fn send(
+        &self,
+        request: HttpRequest,
+    ) -> std::result::Result<HttpResponse, TransportError> {
+        let fail = |e: worker::Error| TransportError(e.to_string());
+        let headers = Headers::new();
+        for (name, value) in &request.headers {
+            headers.set(name, value).map_err(fail)?;
+        }
+        let mut init = RequestInit::new();
+        init.with_headers(headers);
+        match request.method {
+            PayMethod::Get => init.with_method(Method::Get),
+            PayMethod::Post => init
+                .with_method(Method::Post)
+                .with_body(Some(request.body.clone().into())),
+        };
+        let req = Request::new_with_init(&request.url, &init).map_err(fail)?;
+        let mut res = Fetch::Request(req).send().await.map_err(fail)?;
+        Ok(HttpResponse {
+            status: res.status_code(),
+            body: res.text().await.map_err(fail)?,
+        })
+    }
+}
+
+fn headers(content_type: &str, cache: &str) -> Result<Headers> {
+    let h = Headers::new();
+    for (name, value) in SECURITY_HEADERS {
+        h.set(name, value)?;
+    }
+    h.set("Content-Type", content_type)?;
+    h.set("Cache-Control", cache)?;
+    Ok(h)
+}
+
+fn html(body: String, status: u16) -> Result<Response> {
+    let cache = if status == 200 {
+        "public, max-age=300"
+    } else {
+        "no-store"
+    };
+    Ok(Response::ok(body)?
+        .with_status(status)
+        .with_headers(headers("text/html; charset=utf-8", cache)?))
+}
+
+fn text(body: String, status: u16) -> Result<Response> {
+    Ok(Response::ok(body)?
+        .with_status(status)
+        .with_headers(headers("text/plain; charset=utf-8", "no-store")?))
+}
+
+/// One funnel count: app, event and placement, nothing about the person.
+/// Best effort: a failed count never fails the page.
+fn count(env: &Env, app: &str, event: &str, placement: Placement) {
+    if let Ok(dataset) = env.analytics_engine("FUNNEL") {
+        let _ = AnalyticsEngineDataPointBuilder::new()
+            .indexes([app])
+            .add_blob(event)
+            .add_blob(placement.tag())
+            .add_double(1.0)
+            .write_to(&dataset);
+    }
+}
+
+fn from_tag(req: &Request) -> Placement {
+    let from = req.url().ok().and_then(|url| {
+        url.query_pairs()
+            .find(|(k, _)| k == "from")
+            .map(|(_, v)| v.into_owned())
+    });
+    Placement::from_tag(from.as_deref())
+}
+
+#[event(fetch)]
+async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    let origin = env
+        .var("PORTAL_ORIGIN")
+        .map_or_else(|_| String::new(), |v| v.to_string());
+    let (Ok(catalog), Ok(seats)) = (Catalog::committed(), Seats::committed()) else {
+        return text("the portal's catalog is invalid".into(), 500);
+    };
+    let key = env.secret("STRIPE_PORTAL_KEY").ok().map(|s| s.to_string());
+    let open = Open {
+        taking_payments: seats.stripe_on() && key.is_some(),
+        min_cents: seats.limits.min_cents,
+        max_cents: seats.limits.max_cents,
+    };
+    let method = req.method().to_string();
+    match routes::route(&method, &req.path()) {
+        Route::Index => {
+            count(&env, "all", "view", from_tag(&req));
+            html(pages::index(&origin, &catalog), 200)
+        }
+        Route::App(id) => match catalog.find(&id) {
+            Some(app) => {
+                let placement = from_tag(&req);
+                count(&env, app.id.as_str(), "view", placement);
+                html(pages::app(&origin, app, placement, open, None), 200)
+            }
+            None => html(pages::not_found(&origin), 404),
+        },
+        Route::Thanks(id) => match catalog.find(&id) {
+            Some(app) => html(pages::thanks(&origin, app), 200),
+            None => html(pages::not_found(&origin), 404),
+        },
+        Route::Health => text("ok\n".into(), 200),
+        Route::LlmsTxt => text(pages::llms_txt(&origin, &catalog), 200),
+        Route::MethodNotAllowed => text("method not allowed\n".into(), 405),
+        Route::NotFound => html(pages::not_found(&origin), 404),
+        Route::Go => {
+            let ip = req
+                .headers()
+                .get("cf-connecting-ip")
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            if !env.rate_limiter("GO_LIMITER")?.limit(ip).await?.success {
+                return text("too many tries; please wait a minute\n".into(), 429);
+            }
+            let body = req.bytes().await?;
+            if body.len() > MAX_BODY {
+                return text("form too large\n".into(), 413);
+            }
+            let body = String::from_utf8(body).unwrap_or_default();
+            let go = match go::parse(&body, &catalog, seats.limits()) {
+                Ok(go) => go,
+                Err(GoError::UnknownApp) => return html(pages::not_found(&origin), 404),
+                Err(GoError::Form(e)) => {
+                    return html(
+                        pages::app(&origin, &e.app, e.placement, open, Some(&e.why)),
+                        400,
+                    );
+                }
+            };
+            let Some(key) = key.filter(|_| open.taking_payments) else {
+                return html(pages::app(&origin, &go.app, go.placement, open, None), 503);
+            };
+            let Ok(request) = go.checkout(&origin, seats.limits()) else {
+                return text("the portal's origin is not https\n".into(), 500);
+            };
+            let seat = StripeSeat::new(SecretKey::new(key), WorkerFetch, &version(&env));
+            match seat.create_checkout(&request).await {
+                Ok(redirect) => {
+                    count(&env, go.app.id.as_str(), "checkout", go.placement);
+                    let h = headers("text/plain; charset=utf-8", "no-store")?;
+                    h.set("Location", &redirect.url)?;
+                    Ok(Response::empty()?.with_status(303).with_headers(h))
+                }
+                Err(error) => {
+                    // The seat's error names no key and nothing about the person.
+                    worker::console_error!("checkout failed for {}: {error}", go.app.id);
+                    html(pages::unavailable(&origin, &go.app), 502)
+                }
+            }
+        }
+    }
+}
+
+/// The deployed commit, written on each checkout for support.
+fn version(env: &Env) -> String {
+    env.var("DEPLOY_COMMIT")
+        .map_or_else(|_| "dev".to_owned(), |v| v.to_string())
+}

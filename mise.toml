@@ -72,6 +72,7 @@ config_roots = [
   "sparkhill/blue_eel",
   "sparkhill/blue_eel_cloudflare",
   "sparkhill/website",
+  "sponsor",
   "standards",
   "starcraft",
   "telemetry",

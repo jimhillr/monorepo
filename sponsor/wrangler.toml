@@ -1,0 +1,46 @@
+# The sponsorship portal's Worker (README.md). Free plan only: no
+# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+
+name = "jimhillr-sponsor"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "worker-build --release"
+
+# Only the style sheet, robots.txt and version.json are static. Every page
+# runs the Worker, because the page must carry the link's `from=` tag into
+# its form without any JavaScript.
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = ["/*", "!/style.css", "!/robots.txt", "!/version.json"]
+
+# Public values, not secrets. PORTAL_ORIGIN is where Stripe sends people
+# back; it moves to https://sponsor.jimhillr.com once its route exists
+# (sponsor/issues/custom-domain.md). The Stripe key is a Worker secret,
+# STRIPE_PORTAL_KEY, never a var.
+[vars]
+PORTAL_ORIGIN = "https://jimhillr-sponsor.jim-hill-r.workers.dev"
+
+# Funnel counts: app, placement and event only, no identifiers. 100,000
+# data points a day free; the dataset is made on the first write.
+[[analytics_engine_datasets]]
+binding = "FUNNEL"
+dataset = "sponsor_funnel"
+
+# /go: about one checkout a minute per IP address, per Cloudflare location.
+[[ratelimits]]
+name = "GO_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# Workers Logs, inside the free plan's daily log allowance. The Worker never
+# logs a key, an amount with an app, or anything about the person.
+[observability]
+enabled = true

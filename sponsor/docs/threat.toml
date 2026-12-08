@@ -1,0 +1,53 @@
+# sponsor: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-07"
+summary = "The sponsorship portal: a public Cloudflare Worker with one page per app and POST /go, which creates a Stripe Checkout Session with a restricted key and redirects to Stripe's hosted page. Card data never reaches us (hosted checkout, PCI SAQ A). We keep no personal data: funnel counts hold app, event and placement only."
+
+[[surface]]
+name = "pages"
+kind = "worker"
+access = "public"
+data = "public"
+notes = "GET /, /<app>, /<app>/thanks, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
+
+[[surface]]
+name = "go"
+kind = "api"
+access = "public"
+data = "public"
+notes = "POST /go: a form with app, from, amount and cadence. Rate-limited per IP; the body is capped at 2 KB; every field is checked before Stripe is called."
+
+[[threat]]
+id = "SPON-T1"
+stride = "information-disclosure"
+what = "The Stripe portal key leaks from the Worker (a log, an error page, a response)."
+mitigation = "The key is a Worker secret, never a var or in git; pay_core::SecretKey can't be printed and requests' Debug hides it; errors log only Stripe's message and the app id. The key is restricted to creating Checkout Sessions, so a leaked key can't refund, pay out or read payments."
+
+[[threat]]
+id = "SPON-T2"
+stride = "tampering"
+what = "A crafted form books money to the wrong app or makes a checkout for an amount outside the limits."
+mitigation = "go::parse accepts only apps in the committed apps.toml, preset amounts or a dollar amount with two decimals at most, and only the limits in seats.toml ($5 to $1,000); placement is a closed list. Tested in src/go.rs. A forged placement only skews reports."
+
+[[threat]]
+id = "SPON-T3"
+stride = "denial-of-service"
+what = "A flood of POST /go creates many Checkout Sessions or uses up the Workers free plan; or someone tests stolen cards through our checkout."
+mitigation = "GO_LIMITER allows 10 checkouts a minute per IP per location; creating a session costs nothing; the free plan's daily request cap is itself a hard cap (no paid plan). Card testing meets Stripe's Radar screening and the $5 minimum, and the money run's dispute breaker turns card seats off at 2 disputes in 30 days."
+
+[[threat]]
+id = "SPON-T4"
+stride = "spoofing"
+what = "A look-alike page phishes people for card details in our name."
+mitigation = "We never take card details ourselves: every page says payment happens on Stripe's page, and apps link only to this portal for money. Stripe's checkout shows the account's verified name and statement descriptor."
+
+[[threat]]
+id = "SPON-T5"
+stride = "information-disclosure"
+what = "Funnel counts or logs identify a sponsor."
+mitigation = "Analytics Engine gets only app, event (view or checkout) and placement: no IP, user agent, cookie or amount tied to a person. The IP is read only for the rate limiter and never stored. Names and emails stay with Stripe."
+
+[[threat]]
+id = "SPON-T6"
+stride = "tampering"
+what = "Script injection through a reflected value (the from tag, a form error) on a page."
+mitigation = "Every value from a request or a file goes through html::escape, an unknown from tag becomes `other` before it is printed, and the CSP has no script-src, so injected script can't run. Tested in src/pages.rs and src/html.rs."
