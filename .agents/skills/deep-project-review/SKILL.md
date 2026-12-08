@@ -40,9 +40,9 @@ Unless you were asked to review a specific project:
    branch adds a folder under `docs/reviews/`).
 3. Pick the project that has gone longest without a review, using the
    rotation table in `docs/reviews/README.md`. A project with no row has never
-   been reviewed and goes first. Break ties in this order: projects under
-   `# Priority Projects` in the root `issues/README.md` (in listed order), then the
-   rest alphabetically, then projects under `# On Hold Projects` last.
+   been reviewed and goes first. Break ties in this order: focus projects
+   in `genai/priorities.toml` (highest `usage` first), then the
+   rest alphabetically, then projects with `status = "hold"` last.
 
 Record the choice and the reason in the deck's title slide and in the
 rotation table.

@@ -32,7 +32,7 @@ progress. The measurements are in the
    Trigger, KV or R2.
 3. **The fan's browser never calls a score vendor.**
 4. **Estimates are worked out in the page** from the guide's published
-   swings and the live file, and are always labelled as estimates. They
+   swings and the live file, and are always labeled as estimates. They
    never change a pick.
 5. **The simulation stays at build time** and its output stays static
    files. It runs when a game goes final rather than once a night: hourly
@@ -87,7 +87,7 @@ the Cloudflare account's daily allowances. The working is in the
   Worker until Bear Down is on its `jimhillr.com` subdomain, where a rate
   limiting rule can stop it.
 - An estimate the next simulation contradicts costs trust, which is why
-  it is labelled, scored first and never changes a pick.
+  it is labeled, scored first and never changes a pick.
 - Bear Down gains a backend to run: health endpoints, a load eval, a
   threat model entry and an isolation guide.
 - Until phase 3, hourly rebuilds redeploy unchanged data on quiet hours.

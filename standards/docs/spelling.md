@@ -4,11 +4,20 @@ Jim, 2026-12-08: "Spell check all of our apps. For some reason practice is
 spelled practise in blue eel. We should definitely have some kind of spell <!-- spellchecker:disable-line -->
 check standard or process."
 
-Everything we write in this repo is **American English**: app text, user
+Everything we write in this repo is **`en-US`** (US English): app text, user
 guides, docs, plans, issue files, code comments and identifiers. Jim writes
-American English, so our users read it too. "Practise", "colour", <!-- spellchecker:disable-line -->
-"centre", "licence" and "behaviour" are British spellings, and the check <!-- spellchecker:disable-line -->
+`en-US`, so our users read it too. "Practise", "colour", <!-- spellchecker:disable-line -->
+"centre", "licence" and "behaviour" are `en-GB` spellings, and the check <!-- spellchecker:disable-line -->
 treats them as misspellings.
+
+Wherever we name a language in docs, code or config, we use its
+[BCP 47](https://www.rfc-editor.org/info/bcp47) tag (`en-US`, `en-GB`,
+`es-MX`), not a phrase such as "American English". Jim, 2026-12-08: "For
+any internationalization we should try to use the standard language
+abbreviations." The internationalization design
+([design_system decision 0002](../../design_system/docs/decisions/0002-internationalization.md))
+uses the same tags. (A language picker people see still shows each
+language by its own name, such as "Español".)
 
 ## The check
 
@@ -20,7 +29,7 @@ run it alone with the command in [AGENTS.md](../../AGENTS.md#dev-commands)
 
 - **Config:** [`.typos.toml`](../../.typos.toml) at the repo root sets the
   `en-us` locale, which flags most British spellings, and lists the British
-  forms typos lets through because American English also uses the word in
+  forms typos lets through because `en-US` also uses the word in
   another sense (practise, grey, programme, whilst and a few more). Editor <!-- spellchecker:disable-line -->
   plugins and plain `typos` read the same file.
 - **What it reads:** Markdown, TOML, Rust (Dioxus and Leptos strings
@@ -29,8 +38,8 @@ run it alone with the command in [AGENTS.md](../../AGENTS.md#dev-commands)
   `colour_scheme` and `practiseOnly` are checked too. <!-- spellchecker:disable-line -->
 - **What it skips:** `athenaeum/` (others' work, quoted as written),
   lockfiles, generated code (`infra/src/tfschema/`), test data in
-  `fixtures/` folders, hidden folders, and translations other than US
-  English (`locales/<lang>/` except `locales/en-US/`, which get their own
+  `fixtures/` folders, hidden folders, and translations other than
+  `en-US` (`locales/<lang>/` except `locales/en-US/`, which get their own
   per-language checks when the i18n design adds them).
 - **Prerendered pages** are built from the Rust and Markdown sources the
   check reads, so a clean source means a clean page; build output is

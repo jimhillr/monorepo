@@ -6,7 +6,7 @@
 //! - `## Section` and `### Item` headings.
 //! - Paragraphs separated by blank lines.
 //! - `Key: value` lines (a capitalized single-word key) are fields, such
-//!   as `Image: fitness.webp` or `Years: 2016`.
+//!   as `Icon: fitness` or `Years: 2016`.
 //! - `- text` lines are bullets.
 
 use std::path::Path;
@@ -174,7 +174,7 @@ fn flush(doc: &mut Doc, paragraph: &mut Vec<&str>) {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = "# Jim Hill\n\nBe better,\nbuild better.\n\nDescription: About Jim.\n\n## My Projects\n\nIntro.\n\n### Blue Eel\n\nLiteracy matters.\n\nImage: blue-eel.webp\nLink: https://blue.eel.education\n\n- one\n- two\n";
+    const SAMPLE: &str = "# Jim Hill\n\nBe better,\nbuild better.\n\nDescription: About Jim.\n\n## My Projects\n\nIntro.\n\n### Blue Eel\n\nLiteracy matters.\n\nIcon: blue_eel\nLink: https://blue.eel.education\n\n- one\n- two\n";
 
     #[test]
     fn parses_title_fields_sections_items_and_bullets() {
@@ -187,7 +187,7 @@ mod tests {
         let item = &section.items[0];
         assert_eq!(item.title, "Blue Eel");
         assert_eq!(item.block.paragraphs, vec!["Literacy matters."]);
-        assert_eq!(item.block.field("Image"), Some("blue-eel.webp"));
+        assert_eq!(item.block.field("Icon"), Some("blue_eel"));
         assert_eq!(item.block.field("Link"), Some("https://blue.eel.education"));
         assert_eq!(item.block.bullets, vec!["one", "two"]);
     }

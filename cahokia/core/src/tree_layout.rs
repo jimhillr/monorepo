@@ -11,7 +11,7 @@
 //!   growing to the right and `y` growing down, as in SVG. [`Spacing`] sets
 //!   the box size and the gaps between boxes.
 //! - Every person gets a box of the same size. Rows sit one box height plus
-//!   one row gap apart, and each row is centred on the widest row.
+//!   one row gap apart, and each row is centered on the widest row.
 //! - There is one [`Edge`] per parent-child pair and one per spouse pair,
 //!   however many directions the relationship was recorded in. Sibling
 //!   links are not drawn because siblings already share their parents' lines.
@@ -47,7 +47,7 @@ pub struct Spacing {
     pub node_width: f64,
     /// Height of every person's box.
     pub node_height: f64,
-    /// Horizontal gap between neighbouring boxes in a row.
+    /// Horizontal gap between neighboring boxes in a row.
     pub column_gap: f64,
     /// Vertical gap between rows.
     pub row_gap: f64,
@@ -401,7 +401,7 @@ impl FamilyTree {
 /// What a family's line drops from, by node index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Stem {
-    /// The middle of the spouse line between two neighbouring spouses, left
+    /// The middle of the spouse line between two neighboring spouses, left
     /// first.
     Couple(usize, usize),
     /// The bottom of one parent's box.
@@ -439,7 +439,7 @@ fn assign_bars(families: &mut [Family], spacing: Spacing) {
     });
     let generation: Vec<usize> = families.iter().map(|f| f.child_generation).collect();
     for gap in order.chunk_by(|&a, &b| generation[a] == generation[b]) {
-        // Greedy interval colouring: each family takes the highest track
+        // Greedy interval coloring: each family takes the highest track
         // whose last bar ends before this one starts.
         let mut track_ends: Vec<f64> = Vec::new();
         let mut tracks = Vec::with_capacity(gap.len());
@@ -657,7 +657,7 @@ mod tests {
         parent(&mut tree, "p", "a");
         parent(&mut tree, "p", "b");
         let layout = tree.tree_layout();
-        // p is centred over a (x 0) and b (x 220), so its middle is at 200.
+        // p is centered over a (x 0) and b (x 220), so its middle is at 200.
         assert_eq!(
             route(&layout, "p", "a"),
             [
@@ -762,7 +762,7 @@ mod tests {
     }
 
     #[test]
-    fn neighbouring_families_get_separate_bars() {
+    fn neighboring_families_get_separate_bars() {
         let layout = two_couples().tree_layout();
         // Each family's bar spans only its own stem and children, with a
         // gap between the two, so they can't read as one line.
@@ -872,7 +872,7 @@ mod tests {
     }
 
     #[test]
-    fn narrower_rows_are_centred() {
+    fn narrower_rows_are_centered() {
         let mut tree = tree_of(&[("a", None), ("b", None), ("kid", None)]);
         marry(&mut tree, "a", "b");
         parent(&mut tree, "a", "kid");

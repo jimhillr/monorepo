@@ -221,6 +221,9 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                         "Lettering version {Letters::parse(&letters_choice(), &aligned_choice()).version()}. Please name it in any feedback about the letter shapes."
                     }
                     ModeSelect { mode: &LETTERS_FONT, choice: font_choice }
+                    // The design system look (src/look.rs), applied as it
+                    // changes.
+                    super::look_select::LookSelect {}
                 }
                 button {
                     r#type: "submit",

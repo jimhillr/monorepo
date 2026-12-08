@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["model", "cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+anyhow = "1.0"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+
+# Dependencies built optimized once so `genai` runs quickly in orchestrators.
+# Admin CLIs in standards/docs/rust.md.
+[profile.dev.package."*"]
+opt-level = 3

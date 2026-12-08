@@ -13,7 +13,7 @@ path = "src/main.rs"
 [dependencies]
 cookbook_core = { path = "../core" }
 cookbook_data_md = { path = "../data_md" }
-rand = "0.8"
+rand = "0.10"
 
 [dev-dependencies]
 uuid = "1.0"

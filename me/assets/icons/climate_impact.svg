@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Climate Impact: the earth</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#1f5f8b"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <circle cx="16" cy="13" r="8.5" fill="#fffaf0"/>
+    <path d="M10.5 8.5C12.5 8 14 9.5 13.5 11.5C13 13 10.5 13 10 15C9.7 16.2 8.5 16 8 15M18 5.5C17.5 7.5 19 8.5 20.5 8.5C22.5 8.5 23 10.5 21.5 12C20 13.5 21 15.5 22.5 16M15.5 21.5C15.5 19.5 17 18.5 18.5 19" fill="none" stroke="#1f5f8b" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

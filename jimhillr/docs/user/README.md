@@ -35,10 +35,10 @@ every app we make, and contributors whose changes the repo tooling checks.
   product's `docs/public.toml`; the format is in
   [www/README.md](../www/README.md). The site rebuilds when the change
   lands and again every night.
-- **Add a product to the site** (contributors): a project whose
-  `docs/project.toml` says `plane = "product"` must have a
-  `docs/public.toml`, with a `[[listing]]` or `listed = false` and a
-  reason, or the site's build fails.
+- **Add a product to the site** (contributors): add `showcase = true` to a
+  product-plane project's `docs/project.toml` and give it a
+  `docs/public.toml` with a `[[listing]]`, or the site's build fails. Only
+  apps in Jim's free app suite are showcased.
 - **Read a workflow test failure** (contributors): the failing test names
   the workflow file and the rule it broke; see
   [workflow_tests](../workflow_tests/README.md).
