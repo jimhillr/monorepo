@@ -32,6 +32,9 @@ All times UTC, 2026-12-08, from the coordinator's Workers logs.
 | 13:11:31 on | Catch-up leases 353 onward push `e6499ec3` to GitHub every 3 to 4 seconds; each is declined. |
 | 13:12:13 | The gate closes #1193 as "landed on both forges". It is on GitLab only. |
 | 13:28 | Jim asks why #1299 hasn't landed. |
+| 13:33 | This record's thread tells Jim the two faults; opens [#1325](https://github.com/jimhillr/monorepo/pull/1325) at 13:44. |
+| 13:47 | Jim approves #1325; break-glass deploy [run 48074029264](https://github.com/jimhillr/monorepo/actions/runs/48074029264), live 13:53:58. |
+| 13:54:14 | The merger logs GitHub's reason (missing `workflows` permission) and waits a minute between catch-ups. |
 
 ## Root cause
 
@@ -39,7 +42,7 @@ All times UTC, 2026-12-08, from the coordinator's Workers logs.
 2. Why a conflict? `merge_base` took the nearest shared commit by distance. The branch merged main through a side branch, so the old fork point `845fdb25` and the merged main `f547f592` were both three steps away, and the fork point came first (measured: reproduced against #1299's history).
 3. Why did nothing else land? The coordinator's ledger moved to `e6499ec3`, which GitHub declines, and a forge behind the ledger is caught up before anything else lands (measured).
 4. Why did the ledger move? The landing pushed to each forge in turn and counted any forge that took it; a forge that declines by its rules was treated like one that is down (measured, `land_glue.rs`).
-5. Why did GitHub decline it? Not yet known: the gate's push didn't ask for GitHub's side-band messages, where GitHub names the rule (measured), and the rule-suite API needs admin access.
+5. Why did GitHub decline it? #1193 changes `.github/workflows/`, and GitHub refuses an App push that does so without the `workflows` permission: "GH013 ... refusing to allow a GitHub App to create or update workflow `.github/workflows/mise-projects.yml` without `workflows` permission" (measured, 13:54 UTC, from the side-band messages the break-glass build logs). The gate App was created with Contents write only, and its push token asks only for that. Why #1302, which also changed `mise-projects.yml`, landed at 12:59 is not known yet.
 
 ## Fixes
 
@@ -47,6 +50,7 @@ All times UTC, 2026-12-08, from the coordinator's Workers logs.
 
 ## Follow-ups
 
-- Find the rule that declined `e6499ec3`, then either let GitHub take it (catch-up resumes and #1299 lands) or rewind GitLab main to `3aed2f19` and reopen #1193. Both need Jim.
+- Recover main: Jim grants the jimhillr-gate App "Workflows: write" and the merger asks for it (catch-up resumes and #1299 lands), or GitLab main is rewound to `3aed2f19` and #1193 reopened ([gate-refused-main-recovery](../../../forge/issues/gate-refused-main-recovery.md)).
+- Page Jim when the gate is broken for 30 minutes (Jim, 13:54 UTC): [operate-page-gate-broken-30-min](../issues/operate-page-gate-broken-30-min.md).
 - Tell the author when a lease fails for a change (a comment on the PR), as the gate already does for a stop.
 - Webhook-driven landing for the 60-second target ([gate latency](../../../forge/docs/research/2026-12-gate-latency.md)).

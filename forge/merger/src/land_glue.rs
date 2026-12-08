@@ -170,9 +170,31 @@ fn show_merged(env: &Env) -> bool {
         .is_ok_and(|v| v.to_string().trim() == "1")
 }
 
-/// Every forge's remote, in runner order. GitHub gets a one-hour
-/// contents-write token from the gate App, which main's ruleset lets push;
-/// GitLab the merger's Maintainer token.
+/// The gate App's push token for GitHub: contents and workflows write.
+/// GitHub declines any App push that changes `.github/workflows/` without
+/// the workflows permission (2026-12-08: GH013 "refusing to allow a GitHub
+/// App to create or update workflow ... without `workflows` permission",
+/// #1193). Until Jim grants the App that permission the mint fails, so it
+/// falls back to contents only, as before, and such changes are refused
+/// on GitHub and land nowhere.
+async fn push_token(env: &Env) -> Result<Hub> {
+    match Hub::sign_in_with(
+        env,
+        json!({"contents": "write", "workflows": "write", "metadata": "read"}),
+    )
+    .await
+    {
+        Ok(hub) => Ok(hub),
+        Err(e) => {
+            console_log!("land: no workflows-write token ({e}); pushing with contents only");
+            Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await
+        }
+    }
+}
+
+/// Every forge's remote, in runner order. GitHub gets a one-hour push
+/// token from the gate App ([`push_token`]), which main's ruleset lets
+/// push; GitLab the merger's Maintainer token.
 async fn remotes(env: &Env) -> Result<Vec<Remote>> {
     let var = |k: &str, d: &str| env.var(k).map_or_else(|_| d.into(), |v| v.to_string());
     let mut out = vec![];
@@ -181,8 +203,7 @@ async fn remotes(env: &Env) -> Result<Vec<Remote>> {
             if !crate::github_glue::enabled(env) {
                 continue;
             }
-            let hub =
-                Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await?;
+            let hub = push_token(env).await?;
             Remote {
                 forge: forge.into(),
                 url: format!(
