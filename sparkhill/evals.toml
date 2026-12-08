@@ -77,8 +77,8 @@ requirement = "SPRK-002"
 stages = ["cd"]
 kind = "http"
 path = "/letter"
-body_contains = "<div id=\"main\">"
-description = "The app shell that draws the demonstrations is served; the patterns are inside its bundle."
+asset_contains = "{\"x\":201.8,\"y\":188.5,\"type\":\"start\"}"
+description = "The live bundle carries the letter patterns the demonstrations draw (the start of a's first stroke, from tracing/src/patterns.json, lettering v0, which never changes)."
 
 [[eval]]
 id = "demonstrations-judged"
@@ -171,8 +171,8 @@ requirement = "SPRK-003"
 stages = ["cd"]
 kind = "http"
 path = "/letter?practice=b"
-body_contains = "<div id=\"main\">"
-description = "The tracing page is served; the tracing-in-the-browser smoke tests trace letters on it."
+asset_contains = "Try again!"
+description = "The live bundle carries the tracing check's answer to a miss; the tracing-in-the-browser smoke tests trace letters on this page."
 
 [[eval]]
 id = "tracing-judged"
@@ -256,7 +256,8 @@ requirement = "SPRK-004"
 stages = ["cd"]
 kind = "http"
 path = "/capital"
-body_contains = "<div id=\"main\">"
+asset_contains = "You have graduated!"
+description = "The live bundle carries the page the last level opens."
 
 # SPRK-005: Each learner's progress is kept on their device
 
@@ -294,8 +295,8 @@ requirement = "SPRK-005"
 stages = ["cd"]
 kind = "http"
 path = "/"
-body_contains = "<div id=\"main\">"
-description = "The app is served; the reload-carries-on smoke tests reload a session on it."
+asset_contains = "blueeel.progress."
+description = "The live bundle carries the key prefix it saves progress under; the reload-carries-on smoke tests reload a session on it."
 
 [[eval]]
 id = "progress-judged"
@@ -559,3 +560,11 @@ stages = ["cd"]
 kind = "playwright"
 grep = "@eval:first-load-weight"
 description = "A first visit to the live site downloads at most 600 KB of JavaScript and wasm, compressed. Only the deployed build is compressed and optimized, so CI skips it. Warns until 2026-12-15, then fails (PERF-603)."
+
+[[eval]]
+id = "tracing-answered-in-time"
+requirement = "SPRK-013"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:tracing-answered-in-time"
+description = "A letter (b) and a word (have) traced right are answered within 150 ms of tapping ✓, and 300 ms with 4x CPU slowdown, timed by the app's own performance marks. Held on the deployed build only (CI's dev build is unoptimized, so CI only checks the marks); warns until 2026-12-15, then fails (PERF-603)."

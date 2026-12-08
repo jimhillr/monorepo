@@ -253,6 +253,12 @@ throttled phone the largest paint of `/` and `/letter` fell from about
 practice card, change the copy too: `tests/first_paint.rs` fails until
 they match, and `e2e/first-paint.spec.ts` checks it shows and goes.
 
+SPRK-013 holds Blue Eel's speed: `e2e/speed.spec.ts` times the first
+paint on a throttled phone, the first visit's download, and a tracing's
+answer, from the app's own `performance.mark`s (`eel-check-tapped` when
+✓ is tapped, `eel-check-answered` once the answer is painted, measured as
+`eel-check`, in `src/components/practice.rs`).
+
 ## License
 
 See LICENSE.md in the repository root.
