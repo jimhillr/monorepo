@@ -1,0 +1,14 @@
+[split]
+product = 50
+
+[spikes]
+product = 5
+other = 5
+
+[[project]]
+name = "app"
+usage = 20
+
+[[project]]
+name = "tool"
+status = "hold"

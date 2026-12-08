@@ -156,6 +156,16 @@ the browser fetches it only then. Rebuild them after a letter changes with
 `UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while one is
 out of date.
 
+The `look` mode (`src/look.rs`) moves the pages onto the jimhillr design
+system (`../../design_system`), off by default until the domain expert
+approves it: `classic` keeps today's look, `design-system` puts
+`data-theme="blueeel"` on `<html>` and adds the design system's tokens and
+base CSS (compiled in, about 13 KB compressed), Blue Eel's theme
+(`design/theme.toml`, teal on top of airy; regenerate `design/theme.css`
+with `mise run render` in `design_system`) and `public/look.css`, which
+restyles the pages with `--ds-` tokens only. It is light only for now,
+since the canvas draws dark ink on light paper.
+
 ## Technology
 
 Built with:

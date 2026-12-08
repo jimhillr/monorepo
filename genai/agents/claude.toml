@@ -1,0 +1,23 @@
+id = "claude"
+display_name = "Anthropic Claude Code"
+status = "active"
+last_reviewed = "2026-12-06"
+adapter_doc = "genai/docs/claude-orchestration.md"
+startup_skill = ".agents/skills/start-orchestrator/SKILL.md"
+
+[models]
+orchestrator_mode = "project-coordinator"
+orchestrator_planning_model = "opus"
+orchestrator_execution_model = "sonnet"
+worker_complex_model = "opus"
+worker_simple_model = "sonnet"
+inherit_caveat = "Project threads select model per session; reserve frontier reasoning for multi-crate Rust, architecture, and risk-domain work."
+
+[capabilities]
+telemetry_mode = "metered"
+supports_six_day_pacing = true
+workspace_isolation = "session_clone"
+auth_method = "github_app_and_creds"
+forge_writer_cap = 5
+actor_overflow_cap = 4
+skill_discovery_path = ".claude/skills"

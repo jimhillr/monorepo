@@ -59,42 +59,16 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   value. A change that makes or needs one adds its entry in the same PR; the
   weekly digest asks Jim to re-check each one on its schedule ("Human
   checks" in `standards/docs/evals.md`).
-- **Dashboard settings go into `infra` (decision 0007).** A setting made
-  in a vendor dashboard goes into the `infra` project when an OpenTofu
-  provider covers it, instead of a human task or a settings check; only
-  what no provider can express, or what would put a secret in state,
-  stays by hand. How to add one, the plan guards, state and drift are in
-  [standards/docs/infra.md](standards/docs/infra.md).
-- **Pull requests always open as drafts.** Mark a PR ready for review only once
-  you judge it ready for human review. The `open-pull-request` skill has the
-  full checklist. Don't hand a PR to a human (or present it as awaiting their
-  review) until its checks are green and it is out of draft.
-- **One forge per pull request (Jim, 2026-12-01).** Push the branch to both
-  forges (`chores creds push`), but open the PR on **one** forge only (GitHub
-  by default, via `chores creds pr`). Never open duplicate PRs/MRs on both
-  forges; once approved with green checks, the merger service (`forge/merger`)
-  merges the same commit onto `main` on both forges ("One forge per pull
-  request" in `standards/docs/pull-requests.md`).
-- **PR description sections (Jim, 2026-11-27).** "Every PR should have
-  these sections: 1) What changed summary (50 words) 2) Why changed
-  summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25
-  words) 5) Details (anything else agents want to include)." Above them,
-  "the top most section should be 1) Attention (list of strongly enum'ed
-  tags)", one of which is cost changed. This replaces the 75-word
-  executive summary. So after any required attribution lines, every PR
-  description has `## Attention` (the tags from `chores badges`: one
-  requirements, one cost, one threat/risk and one docs tag from a closed
-  set; Jim, 2026-11-28: "state if it is only docs being updated which
-  includes plans", so a PR whose every file is docs says `docs-only` and goes to the
-  `docs-reviewer`, Jim for now, decision 0019), `##
-  What changed` (at most 50 words), `## Why` (at most 50), `## Cost
-  changes` and `## Risk changes` (under 25 each, `None.` when nothing
-  changes) and `## Details` (testing, review notes, links to committed
-  plans, decisions and issues). Write it with `chores pr-body`. The format
-  and tags are under "Pull request descriptions" in
-  `standards/docs/pull-requests.md` and in
-  `.github/pull_request_template.md`; the PR summary check (PR-001) warns
-  on a missing section, an unknown tag or a summary over its limit.
+- **Dashboard settings go into `infra` (decision 0007).** A vendor
+  dashboard setting goes into the `infra` project when an OpenTofu
+  provider covers it: [infra/AGENTS.md](infra/AGENTS.md).
+- **Pull requests (Jim, 2026-11-26 to 2026-12-05).** Every PR opens as a
+  draft, has the description sections that `chores pr-body` writes, goes
+  back to draft while an agent works on it, opens on one forge only, and
+  is labeled, reviewed and landed under the rules in
+  [forge/AGENTS.md](forge/AGENTS.md). Read that file before opening,
+  updating, reviewing or landing any PR. The gate is the only writer of
+  `main`: never turn on GitHub auto-merge or use a forge's merge button.
 - **Plans cost out at scale (Jim, 2026-11-28).** "A lot of plan PR say
   cost is zero, but in a planning pr, it should estimate the cost as
   implemented by all current projects and if we had 5x more projects and
@@ -105,34 +79,6 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   `None.` (PR-001 warns). Estimates live only in plans and PRs, never in
   the financial ledger. The rules are under "Cost at scale" in
   [standards/docs/cost.md](standards/docs/cost.md).
-- **Back to draft before working on a PR (Jim, 2026-11-26).** Before an agent
-  starts any work on an existing PR (a fix, a review answer, a merge from
-  `main`, any push), it first converts the PR to draft, and marks it ready for
-  review again only once its checks are green and it meets the
-  `open-pull-request` checklist. This applies to every PR an agent works on,
-  including in PR triage.
-- **The gate lands every PR; never auto-merge (2026-12-05).** The merge
-  gate (`forge/merger`) is the only writer of `main`: it lands an
-  approved PR with green checks as one commit on both forges. Never turn
-  on GitHub auto-merge or use a forge's merge button: on 2026-12-05 #1130
-  merged that way on GitHub only, and the gate stopped until a
-  break-glass deploy. An agent marks its PR ready once its checks are
-  green, and the approval is the last step. Details are under "Landing"
-  in `standards/docs/pull-requests.md`.
-- **Human review for red flags and cost (Jim, 2026-11-27).** "Lets make sure
-  no prs with red attention flags get auto merged. Cost changes must be
-  reviewed by jim", then "Lets make it needs human review". A PR with a red attention tag
-  (`must-requirement-changed`) or `cost-changed`, in its diff or its
-  description, or the `cost` label, is labeled `human-review` (PR-004,
-  `chores gate`) until a human collaborator approves its head commit
-  (Jim: "Any human collaborator is fine"); agent accounts (`-agt`),
-  `jimhillr-reviewer`, bots and non-collaborators never count. It is not a
-  CI check and posts no status, so CI shows only real results (Jim,
-  2026-11-28). Agents and `jimhillr-reviewer` never approve it; an agent
-  marks it ready once its checks are green, like any agent PR, so the
-  human's approval lets the gate land it (Jim, 2026-11-28: "Yes, merge on
-  my approval"). Details are under
-  "Human review" in `standards/docs/pull-requests.md`.
 - **Plans, decisions and retros live in the repo**, not in chat tools or
   hosted docs. Write them as Markdown in the project they are about
   (`<project>/docs/plans/`, `docs/decisions/`, `docs/retros/`) and commit
@@ -394,12 +340,13 @@ repo, rather than in any one agent tool's settings.
   multilingual language check, recorded in `<project>/docs/names/`, and a
   conflict or offensive meaning goes to Jim:
   [standards/docs/name-check.md](standards/docs/name-check.md).
-- **American English, spell checked (Jim, 2026-12-08).** "Spell check
+- **`en-US`, spell checked (Jim, 2026-12-08).** "Spell check
   all of our apps. For some reason practice is spelled practise in blue <!-- spellchecker:disable-line -->
   eel. We should definitely have some kind of spell check standard or
   process." Everything we write (app text, docs, comments, identifiers)
-  is American English. `chores spelling` runs typos in the audit, so the
-  hooks and PR CI fail a misspelling or a British spelling; a word used
+  is `en-US` (US English), and we name languages by their BCP 47
+  tags (`en-US`, `es-MX`). `chores spelling` runs typos in the audit, so the
+  hooks and PR CI fail a misspelling or an `en-GB` spelling; a word used
   on purpose goes in the project's `docs/spelling.toml` with its reason:
   [standards/docs/spelling.md](standards/docs/spelling.md).
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
@@ -462,13 +409,6 @@ repo, rather than in any one agent tool's settings.
   still checks (the `at-risk` eval verdict, the `threat-risk-*` attention
   tags, `--risk` and `## Risk changes` in PR bodies) stay until a code PR
   renames them ([issue](issues/risk-term-code-names.md)).
-- **Labels.** A PR that needs a person (Jim's sign-off, a manual step, an
-  unsafe change) gets the `needs-human` label (Jim, 2026-11-26; it replaces
-  `needs-jim`). PR CI's **Cost summary** job adds `cost` to any PR that
-  changes what the repo uses or costs, and `needs-human` when it adds a
-  vendor or money or raises a budget (standards/docs/cost.md). The
-  Human review workflow adds `human-review` to a PR waiting for a human's
-  approval and takes it off once one approves.
 - **Retire what you rename (Jim, 2026-11-26).** Renaming or removing a
   resource (a Pages project, Worker, binding, URL, release) retires the old
   one in `standards/resources.toml` in the same PR, with Jim's approval
@@ -477,39 +417,6 @@ repo, rather than in any one agent tool's settings.
   [standards/docs/resources.md](standards/docs/resources.md).
 - **No project templates.** The old `example/` templates are intentionally
   gone and must not be restored. Create new projects by hand.
-- **Merge rule.** The gate lands any PR, including one an agent's own
-  thread opened, once it is mergeable (agents never merge by hand): not a
-  draft, no merge conflict, at least one approving review on the current head commit and no outstanding
-  "changes requested", and green checks. Green means every check has finished
-  and passed, except a check that is also failing on the latest `main` commit
-  for reasons the PR didn't cause. A pending check is never green. Agents
-  still never approve their own PRs. Details are in
-  `standards/docs/pull-requests.md`.
-- **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
-  do approvals so we can be explicit about what is being auto-approved and
-  establish a process for that approver." `jimhillr-reviewer` approves
-  only the green, unlabeled, low-impact agent PRs its written rules allow
-  (the `All Auto Review` workflow, "The reviewer account" in
-  `standards/docs/pull-requests.md`, decision 0014); Jim approves the
-  rest, and reads every merged PR afterwards on pane's Acknowledge page.
-  Agents never hold or ask for its token, never remove a red or orange
-  label to get a PR approved, and never split a change to dodge its
-  protected paths or size limit.
-- **PR lifecycle.** Every PR, from any author, is driven to closure (merged
-  or closed). The policy is in `standards/docs/pull-requests.md`. A scheduled
-  agent task, "PR triage", runs three times a day as `jimhillr-agt` on
-  every open PR: it approves safe dependabot and human PRs (the gate lands
-  them), closes superseded or pinned bumps
-  (and conflicting ones Dependabot can't rebase, so it recreates them), adopts
-  orphaned agent PRs, marks green agent PRs ready, hands bumps that break the build to an agent to fix, and
-  labels only real decisions for a person `needs-human`. Each run also
-  checks the README's repo health badges and tries to fix what is red, at
-  most one fix PR per run ([standards/docs/repo-health.md](standards/docs/repo-health.md)). Safe to approve means
-  green checks, no conflict, never the pinned bumps above, no auth or secrets
-  changes unless trivially safe, and for a major bump (a 0.x minor bump counts
-  as major) release notes with no breaking change that CI wouldn't catch
-  (Jim, 2026-11-26). It reads this file for extra pins, so list
-  any new pins here.
 - **Multi-vendor agent orchestration and ceilings (Jim, 2026-12-02).** All
   AI coding agents (Claude, Gemini/Antigravity and future vendors) share
   common thread-count rules (5-thread floor, at most 8 new threads per
@@ -602,8 +509,6 @@ repo, rather than in any one agent tool's settings.
   is no scheduled job for new work. Whenever no agent PRs or agent tasks
   are in flight, the coordinating agent starts a new
   task by running the `start-a-new-task` skill.
-- **CI on `main` may be red.** Judge a PR by whether the projects it changes
-  pass, not by the overall status.
 
 ## Dev commands
 

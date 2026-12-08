@@ -1,7 +1,7 @@
 use cookbook_core::{Recipe, RecipeReader, RecipeStatus, RecipeWriter};
 use cookbook_data_md::MarkdownRecipeStore;
-use rand::Rng;
-use rand::seq::SliceRandom;
+use rand::RngExt;
+use rand::seq::{IndexedRandom, SliceRandom};
 
 /// Recipe categories for organizing recipes
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -830,7 +830,7 @@ fn generate_additional_recipes(
     base_templates: &[RecipeTemplate],
     target_count: usize,
 ) -> Vec<RecipeTemplate> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut recipes = base_templates.to_vec();
 
     let categories = Category::all();
@@ -918,9 +918,9 @@ fn generate_additional_recipes(
             grain
         );
 
-        let prep_time = rng.gen_range(5..=30);
-        let cook_time = rng.gen_range(10..=60);
-        let servings = rng.gen_range(2..=8);
+        let prep_time = rng.random_range(5..=30);
+        let cook_time = rng.random_range(10..=60);
+        let servings = rng.random_range(2..=8);
 
         let ingredients = vec![
             format!("1 lb {}", protein),
@@ -979,7 +979,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Generated {} total recipes", all_templates.len());
 
     // Shuffle recipes for variety across days
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut shuffled_templates = all_templates;
     shuffled_templates.shuffle(&mut rng);
 

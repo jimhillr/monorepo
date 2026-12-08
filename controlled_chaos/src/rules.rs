@@ -184,7 +184,7 @@ impl std::fmt::Display for RulesError {
 /// # Win / loss conditions
 ///
 /// - A player **loses immediately** when they have no civilians remaining.
-/// - When the action deck runs out (signalled via [`signal_deck_exhausted`]), the game
+/// - When the action deck runs out (signaled via [`signal_deck_exhausted`]), the game
 ///   ends and the player with the **higher happiness score wins**.  A tie is possible.
 ///
 /// [`draw_card`]: RulesEngine::draw_card
@@ -552,7 +552,7 @@ mod tests {
         assert!(p.play_card(0).is_none());
     }
 
-    // ── RulesEngine initialisation ────────────────────────────────────────────
+    // ── RulesEngine initialization ────────────────────────────────────────────
 
     #[test]
     fn engine_starts_at_round_one_draw_phase_player_zero() {
