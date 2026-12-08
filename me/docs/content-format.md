@@ -32,5 +32,6 @@ with the six most complete product-plane apps (`src/apps.rs`), ranked by
 stage, then `rank`, then name. Each comes from a product's
 `docs/public.toml` (format in `jimhillr/www/README.md`, the same cards
 the public jimhillr site shows) and its icon from `docs/favicon.svg` or
-the listing's `icon`. To change a card, edit that product's file.
+the listing's `icon`. To change a card, edit that product's file; nightly CD redeploys this site,
+so the change shows within a day.
 Each file is also served as-is at `/index.md` and `/resume.md` (WEB-203).
