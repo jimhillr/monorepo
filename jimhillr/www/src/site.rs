@@ -37,6 +37,11 @@ pub const TRAINING_CRAWLERS: [&str; 7] = [
     "meta-externalagent",
 ];
 
+/// The design system's generated sheets the page loads before its own
+/// `style.css`: the tokens of every theme, then the reset, elements and
+/// components (design_system/README.md).
+pub const DESIGN_SYSTEM_SHEETS: [&str; 2] = ["tokens.css", "base.css"];
+
 /// Health and status paths, each `ok` for a static site (deploy decision
 /// 0002, point 4).
 pub const PROBES: [&str; 3] = ["livez", "readyz", "startupz"];
@@ -63,6 +68,12 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
         ));
     }
     files.push(("favicon.svg".into(), brand_icon(&paths.repo)?));
+    for sheet in DESIGN_SYSTEM_SHEETS {
+        let path = paths.repo.join("design_system/dist").join(sheet);
+        let css =
+            fs::read_to_string(&path).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+        files.push((sheet.to_string(), css));
+    }
     files.push(("index.md".into(), markdown(&listings)));
     files.push(("robots.txt".into(), robots()));
     files.push(("sitemap.xml".into(), sitemap(&deploy.deployed_at)));

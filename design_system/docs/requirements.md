@@ -17,7 +17,7 @@ use the tokens check their own pages.
 - Priority: must
 - Why: Every app in the repo gets its colours from here, so one bad
   contrast pair would make text hard to read across all of them.
-- Accept: all 24 combinations (six themes, light and dark, accessible
+- Accept: every combination (every theme, light and dark, accessible
   mode off and on) meet WCAG 2.2 AA contrast, and AAA in accessible mode,
   for text, links, controls, focus rings and status colours; accessible
   mode also changes more than colour (larger text and targets); the
@@ -63,3 +63,18 @@ use the tokens check their own pages.
   showing text, links, buttons, inputs, focus rings, status colours,
   surfaces, the data palette and the type scale; it loads only its own
   files.
+
+## DSGN-006: Every app looks like jimhillr unless it chooses otherwise
+
+- Priority: should
+- Why: Jim, 2026-12-08, on the public jimhillr site: "Can we encode that
+  into our design system such that all of our apps look like that by
+  default unless we override the theme?"
+- Accept: the jimhillr theme (warm paper, a night-sky hero, coral accent,
+  sky-blue links, rounded cards and pill buttons) is the first standard
+  theme and the default wherever an app names none (`Stylesheets`,
+  `theme.js`); `base.css` has its components (`.ds-btn`, `.ds-card`,
+  `.ds-grid`, `.ds-app-icon`, status `.ds-pill` tones, `.ds-band`,
+  `.ds-sunrise`, `.ds-tile`) built only on tokens and the jimhillr mark's
+  fixed colours; an app keeps its own look by naming another theme or
+  extending this one; and the public jimhillr site is built from them.

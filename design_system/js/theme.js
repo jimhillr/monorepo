@@ -1,7 +1,7 @@
 /* design_system theme switcher. Inline it in the page <head>, before any
  * stylesheet, so the saved choice applies before first paint:
  *
- *   <html data-ds-default="professional" data-ds-themes="earthy airy professional colorful gamey stadium">
+ *   <html data-ds-default="jimhillr" data-ds-themes="jimhillr earthy airy professional colorful gamey stadium">
  *   <script>...this file...</script>
  *
  * data-ds-default is the app's default theme, data-ds-themes the themes it
@@ -29,7 +29,7 @@
   }
 
   function apply(c) {
-    var fallback = root.getAttribute("data-ds-default") || root.getAttribute("data-theme") || "professional";
+    var fallback = root.getAttribute("data-ds-default") || root.getAttribute("data-theme") || "jimhillr";
     root.setAttribute("data-theme", offered(c.theme) ? c.theme : fallback);
     if (c.scheme === "light" || c.scheme === "dark") {
       root.setAttribute("data-scheme", c.scheme);

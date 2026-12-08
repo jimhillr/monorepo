@@ -7,6 +7,10 @@ use dioxus::prelude::*;
 use crate::catalog::{Listing, Stage};
 use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
 
+/// The design system theme the site uses: the jimhillr theme, which is
+/// this site's look encoded for every app (design_system/README.md).
+pub const THEME: &str = "jimhillr";
+
 /// Jim's own site (the `me` product), linked from the footer.
 pub const ME_URL: &str = "https://jimhillr-me.pages.dev";
 
@@ -84,7 +88,7 @@ pub fn document(page: Page, listings: &[Listing]) -> String {
     };
     let head = head(page, &title, listings);
     format!(
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n{}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
+        "<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"{THEME}\">\n<head>\n{}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
         head.join("\n")
     )
 }
@@ -101,6 +105,8 @@ fn head(page: Page, title: &str, listings: &[Listing]) -> Vec<String> {
         ),
         r##"<meta name="theme-color" content="#16233f">"##.to_string(),
         r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
+        r#"<link rel="stylesheet" href="/tokens.css">"#.to_string(),
+        r#"<link rel="stylesheet" href="/base.css">"#.to_string(),
         r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
     ];
     if page.indexed() {
@@ -179,7 +185,7 @@ fn Header() -> Element {
                     a { href: "/#apps", "Apps" }
                     a { href: "/#promises", "Promises" }
                     a { href: "/#money", "Money" }
-                    a { href: sponsor_home("banner"), class: "btn btn-sponsor btn-small", "Sponsor" }
+                    a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor" }
                 }
             }
         }
@@ -192,7 +198,7 @@ fn Footer() -> Element {
         footer { class: "site-footer",
             div { class: "footer-cta",
                 p { "Every app here is free. Sponsors are why." }
-                a { href: sponsor_home("footer"), class: "btn btn-sponsor", "Sponsor an app" }
+                a { href: sponsor_home("footer"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
             }
             p { class: "fine",
                 "Made by "
@@ -213,67 +219,67 @@ fn HomePage(listings: Vec<Listing>) -> Element {
     rsx! {
         Header {}
         main {
-            section { class: "hero",
-                div { class: "hero-inner",
-                    p { class: "eyebrow", "{total} apps · {live} you can use today · all free" }
-                    h1 { "Useful apps. Free, honest, and built to stay that way." }
+            section { class: "ds-sunrise",
+                div { class: "wrap",
+                    p { class: "ds-eyebrow eyebrow", "{total} apps · {live} you can use today · all free" }
+                    h1 { class: "ds-display", "Useful apps. Free, honest, and built to stay that way." }
                     p { class: "lede",
                         "We make small, useful software and run it for as little as it costs. No ads, no tracking, no selling your data, and no bait-and-switch later. Sponsors keep the lights on."
                     }
-                    div { class: "hero-actions",
-                        a { href: "#apps", class: "btn btn-primary", "See the apps" }
-                        a { href: sponsor_home("banner"), class: "btn btn-sponsor", "Sponsor an app" }
+                    div { class: "actions",
+                        a { href: "#apps", class: "ds-btn", "data-tone": "sun", "See the apps" }
+                        a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
                     }
                 }
             }
-            section { id: "apps", class: "apps",
+            section { id: "apps", class: "page",
                 div { class: "section-head",
                     h2 { "The apps" }
                     p { "Everything we're making, where it stands and what's coming next." }
                 }
-                ul { class: "grid",
+                ul { class: "ds-grid",
                     for listing in listings.iter() {
                         Card { key: "{listing.icon_file}", listing: listing.clone() }
                     }
                 }
             }
-            section { class: "band",
-                div { class: "band-inner",
+            section { class: "ds-band",
+                div { class: "wrap band-inner",
                     div {
                         h2 { "Sponsor the app you use" }
                         p {
                             "Our apps are free for everyone. A sponsorship pays for that app's hosting, its upkeep and its next feature, and every dollar is booked to the app you pick."
                         }
                     }
-                    a { href: sponsor_home("banner"), class: "btn btn-sponsor btn-large", "Choose an app to sponsor" }
+                    a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
                 }
             }
-            section { id: "promises", class: "promises",
+            section { id: "promises", class: "page",
                 div { class: "section-head",
                     h2 { "What we promise" }
                     p { "Four rules every app here is built on. They come before speed, features and money." }
                 }
-                ol { class: "promise-list",
+                ol { class: "tiles",
                     for (n, (heading, body)) in PROMISES.iter().enumerate() {
-                        li { key: "{n}",
-                            span { class: "promise-number", "aria-hidden": "true", "{n + 1}" }
+                        li { key: "{n}", class: "ds-tile",
+                            span { class: "ds-tile-number", "aria-hidden": "true", "{n + 1}" }
                             h3 { "{heading}" }
                             p { "{body}" }
                         }
                     }
                 }
             }
-            section { id: "money", class: "money",
-                div { class: "money-inner",
+            section { id: "money", class: "page money",
+                div { class: "wrap",
                     h2 { "Where the money goes" }
                     p {
                         "Every app is free to use. Sponsorships go only to the app you choose: its hosting, its upkeep and its next feature. Nothing goes to ads, and we never sell data to make up the difference."
                     }
                     p { class: "soon",
-                        span { class: "stage stage-planned", "Coming soon" }
+                        span { class: "ds-pill", "data-tone": "neutral", "Coming soon" }
                         " Open books: what each app costs to run and what its sponsors pay, in plain numbers."
                     }
-                    a { href: sponsor_home("money-page"), class: "btn btn-sponsor", "Sponsor an app" }
+                    a { href: sponsor_home("money-page"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
                 }
             }
         }
@@ -289,9 +295,9 @@ fn Card(listing: Listing) -> Element {
     let sponsor = listing.sponsor_link(SPONSOR_URL);
     let alt = format!("{} icon", entry.name);
     rsx! {
-        li { class: "card",
+        li { class: "ds-card",
             div { class: "card-top",
-                img { class: "icon", src: "{icon}", alt: "{alt}", width: "64", height: "64", loading: "lazy" }
+                img { class: "ds-app-icon", src: "{icon}", alt: "{alt}", width: "64", height: "64", loading: "lazy" }
                 div {
                     h3 {
                         if let Some(url) = &entry.url {
@@ -300,7 +306,7 @@ fn Card(listing: Listing) -> Element {
                             "{entry.name}"
                         }
                     }
-                    span { class: "stage stage-{stage.slug()}", "{stage}" }
+                    span { class: "ds-pill", "data-tone": stage.tone(), "data-stage": stage.slug(), "{stage}" }
                 }
             }
             p { class: "tagline", "{entry.tagline}" }
@@ -311,10 +317,10 @@ fn Card(listing: Listing) -> Element {
             if entry.url.is_some() || sponsor.is_some() {
                 div { class: "card-actions",
                     if let Some(url) = &entry.url {
-                        a { href: "{url}", class: "btn btn-ghost", "Open" }
+                        a { href: "{url}", class: "ds-btn", "data-tone": "ghost", "data-size": "sm", "Open" }
                     }
                     if let Some(link) = &sponsor {
-                        a { href: "{link}", class: "btn btn-sponsor btn-small", "Sponsor {entry.name}" }
+                        a { href: "{link}", class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor {entry.name}" }
                     }
                 }
             }
