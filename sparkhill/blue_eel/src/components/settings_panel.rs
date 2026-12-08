@@ -165,7 +165,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                         style: FIELD_STYLE,
                         oninput: move |e| sequence.set(e.value()),
                     }
-                    span { style: HINT_STYLE, "Letters or words to practise. Leave it empty for the whole course." }
+                    span { style: HINT_STYLE, "Letters or words to practice. Leave it empty for the whole course." }
                 }
                 label {
                     style: LABEL_STYLE,

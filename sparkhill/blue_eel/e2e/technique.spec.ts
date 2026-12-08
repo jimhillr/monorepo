@@ -10,7 +10,7 @@ import { saveSettings } from './settings-panel';
 
 type Point = { x: number; y: number; type?: string };
 
-/** The start dot's fill and the demonstration's stroke colour (canvas_js.rs). */
+/** The start dot's fill and the demonstration's stroke color (canvas_js.rs). */
 const START_GREEN = [0x5a, 0x81, 0x00];
 const EEL_TEAL = [0x18, 0xb7, 0xbe];
 
@@ -19,8 +19,8 @@ async function demonstration(page: Page): Promise<Point[]> {
   return page.evaluate(() => (window as any).eelCanvas.demonstrationPath() as Point[]);
 }
 
-/** The canvas pixel's colour at each point, as [r, g, b]. */
-async function colours(page: Page, points: Point[]): Promise<number[][]> {
+/** The canvas pixel's color at each point, as [r, g, b]. */
+async function colors(page: Page, points: Point[]): Promise<number[][]> {
   return page.evaluate((pts) => {
     const canvas = document.getElementById('eel-canvas') as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
@@ -65,8 +65,8 @@ test('Pattern picked in the settings keeps the start dots while the learner draw
   const path = await demonstration(page);
   const starts = path.filter((p) => p.type === 'start');
   expect(starts.length).toBeGreaterThan(0);
-  for (const rgb of await colours(page, starts)) {
-    expect(near(rgb, START_GREEN), `start dot colour ${rgb}`).toBe(true);
+  for (const rgb of await colors(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot color ${rgb}`).toBe(true);
   }
 
   await traceAndCheck(page, path);
@@ -81,21 +81,21 @@ test('after Tracing the learner draws between the dots, and can hide them to try
   // The dots stay, as in Pattern; the demonstration's ink is gone.
   const path = await demonstration(page);
   const starts = path.filter((p) => p.type === 'start');
-  for (const rgb of await colours(page, starts)) {
-    expect(near(rgb, START_GREEN), `start dot colour ${rgb}`).toBe(true);
+  for (const rgb of await colors(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot color ${rgb}`).toBe(true);
   }
   const middle = path.filter((p) => !p.type);
-  const shown = (await colours(page, middle)).filter((rgb) => near(rgb, EEL_TEAL));
+  const shown = (await colors(page, middle)).filter((rgb) => near(rgb, EEL_TEAL));
   expect(shown.length, 'demonstration ink still on the canvas').toBe(0);
 
   // "Hide dots" clears them; "Show dots" brings them back.
   await page.getByRole('button', { name: 'Hide dots' }).click();
-  for (const rgb of await colours(page, starts)) {
+  for (const rgb of await colors(page, starts)) {
     expect(near(rgb, START_GREEN), `start dot at ${rgb}`).toBe(false);
   }
   await page.getByRole('button', { name: 'Show dots' }).click();
-  for (const rgb of await colours(page, starts)) {
-    expect(near(rgb, START_GREEN), `start dot colour ${rgb}`).toBe(true);
+  for (const rgb of await colors(page, starts)) {
+    expect(near(rgb, START_GREEN), `start dot color ${rgb}`).toBe(true);
   }
 
   // Freeform still passes a letter written right, and the next letter
@@ -122,7 +122,7 @@ test('Freeform shows no demonstration and still passes a letter written right @r
   expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Freeform');
   const path = await demonstration(page);
   expect(path.length).toBeGreaterThan(0);
-  for (const rgb of await colours(page, path)) {
+  for (const rgb of await colors(page, path)) {
     expect(near(rgb, EEL_TEAL), `demonstration ink at ${rgb}`).toBe(false);
     expect(near(rgb, START_GREEN), `start dot at ${rgb}`).toBe(false);
   }
