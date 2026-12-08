@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T14:14:24.352400311Z",
+  "generated_at": "2026-12-08T14:18:49.052958156Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
@@ -452,7 +452,7 @@
         },
         {
           "requirement": "CHAOS-004",
-          "title": "Everything on screen is easy to read, in any colour setting",
+          "title": "Everything on screen is easy to read, in any color setting",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
