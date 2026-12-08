@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 83239,
-    "covered": 62731,
-    "percent": 75.36
+    "count": 85706,
+    "covered": 64359,
+    "percent": 75.09
   },
   "projects": [
     {
@@ -15,7 +15,7 @@
     },
     {
       "project": "bear_down",
-      "percent": 89.43
+      "percent": 89.42
     },
     {
       "project": "blueeel",
@@ -31,7 +31,7 @@
     },
     {
       "project": "chores",
-      "percent": 83.17
+      "percent": 80.15
     },
     {
       "project": "controlled_chaos",
@@ -39,7 +39,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 94.42
+      "percent": 94.47
     },
     {
       "project": "cost",
@@ -55,7 +55,7 @@
     },
     {
       "project": "forge",
-      "percent": 46.97
+      "percent": 46.91
     },
     {
       "project": "forge/ci/gate",
@@ -91,7 +91,7 @@
     },
     {
       "project": "pane",
-      "percent": 42.36
+      "percent": 44.67
     },
     {
       "project": "profiles/content_provider",
