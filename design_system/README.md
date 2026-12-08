@@ -163,6 +163,15 @@ tuned for `stadium`:
 | `.ds-pill` | Compact rounded badge on `--ds-color-accent-soft`; `data-tone="accent"` for a filled one |
 | `.ds-segmented` | Segmented control; the selected child has `aria-pressed="true"`, `aria-selected="true"` or `aria-current` |
 
+## Favicons
+
+Every project's icon comes from the jimhillr favicon system: the same
+rounded tile and jimhillr hill (coloured by plane), with the project's own
+motif in the sky. A project describes its motif in `docs/favicon.toml`, and
+`mise run favicons` renders the SVG, PNG and ICO files. The rules, the
+checks (FAV-001, FAV-002) and how to wire an icon into a site are in
+[docs/favicons.md](docs/favicons.md).
+
 ## Custom app themes
 
 An app writes `<app>/design/theme.toml`, naming the standard theme it

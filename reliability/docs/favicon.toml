@@ -1,0 +1,13 @@
+# reliability's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a lighthouse"
+sky = "#0c4a6e"
+accent = "#ef4444"
+art = '''
+<path d="M14 8.5L5 5.5V11.5ZM18 8.5L27 5.5V11.5Z" fill="#fde047" fill-opacity="0.55"/>
+<path d="M13 22.5L14.2 10H17.8L19 22.5Z" fill="{ink}"/>
+<path d="M13.9 13.5H18.1L18.3 15.5H13.7ZM13.5 17.8H18.5L18.7 19.8H13.3Z" fill="{accent}"/>
+<rect x="14" y="7" width="4" height="3" fill="#fde047"/>
+<path d="M13.3 7L16 4.3L18.7 7Z" fill="{accent}"/>
+'''

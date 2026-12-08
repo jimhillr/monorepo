@@ -10,6 +10,7 @@ mod conflict_markers;
 mod creds;
 mod creds_session;
 mod deploy_ref;
+mod favicons;
 mod forge;
 mod gate;
 mod isolation;
@@ -340,6 +341,15 @@ enum Command {
         /// Also write the report as JSON to this file.
         #[arg(long)]
         json: Option<PathBuf>,
+    },
+    /// Check every project has a favicon in the jimhillr favicon system
+    /// (FAV-001, FAV-002, design_system/docs/favicons.md): a
+    /// docs/favicon.toml and up-to-date generated SVGs. Exits 1 on any
+    /// finding. Run by `mise run //:audit`.
+    Favicons {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
     },
     /// Check that no tracked file holds an unresolved merge conflict marker
     /// (STD-005). Exits 1 on any. Run by `mise run //:audit`.
@@ -968,6 +978,17 @@ fn run() -> Result<ExitCode> {
             }
             print!("{}", sweep::render(&report));
             if report.failed() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Favicons { json } => {
+            let report = favicons::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", favicons::render(&report));
+            }
+            if !report.findings.is_empty() {
                 return Ok(ExitCode::FAILURE);
             }
         }

@@ -15,6 +15,8 @@
 #   DOC-005 to DOC-008  User guides against the baseline in
 #            standards/user-docs.toml (`chores user-docs`, Rust).
 #   DOC-013, DOC-014  Plans outside a project's docs/plans/ (`chores plans-check`, Rust).
+#   FAV-001, FAV-002  Every project has a favicon in the jimhillr favicon
+#            system (`chores favicons`, design_system/docs/favicons.md).
 #   ISS-*    Issue files (issues.sh --check): one file per issue, valid
 #            front matter, human tasks only in issues/human/.
 #   EVL-*    Requirements and evals (`chores evals-check`); warnings only for now.
@@ -92,6 +94,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" user-docs || errors=$((errors + 1))
   # DOC-013, DOC-014: plans live in a project's docs/plans/ (standards/docs/documentation.md#plans-and-decisions).
   "${chores[@]}" plans-check || errors=$((errors + 1))
+  # FAV-001, FAV-002: every project has a favicon (design_system/docs/favicons.md).
+  "${chores[@]}" favicons || errors=$((errors + 1))
   # STD-005: no unresolved merge conflict markers in tracked files.
   "${chores[@]}" conflict-markers || errors=$((errors + 1))
   # PQC-101 to PQC-106: post-quantum Rust dependencies (risk/docs/rust-post-quantum.md).

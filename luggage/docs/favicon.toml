@@ -1,0 +1,12 @@
+# luggage's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a suitcase ready to go"
+sky = "#7a573a"
+accent = "#e76f51"
+art = '''
+<path d="M12.5 10V7.5A1.5 1.5 0 0 1 14 6H18A1.5 1.5 0 0 1 19.5 7.5V10" fill="none" stroke="{ink}" stroke-width="2"/>
+<rect x="7" y="10" width="18" height="12.5" rx="2.5" fill="{ink}"/>
+<path d="M11.5 10V22.5M20.5 10V22.5" stroke="{sky}" stroke-width="1.6"/>
+<circle cx="16" cy="15.5" r="1.8" fill="{accent}"/>
+'''

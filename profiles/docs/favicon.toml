@@ -1,0 +1,11 @@
+# profiles's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a smiling person"
+sky = "#fbcfe8"
+ink = "#831843"
+art = '''
+<circle cx="16" cy="10.5" r="4.2" fill="{ink}"/>
+<path d="M7.5 23C7.5 17.5 11 15.8 16 15.8C21 15.8 24.5 17.5 24.5 23Z" fill="{ink}"/>
+<path d="M14.2 11.5Q16 12.9 17.8 11.5" fill="none" stroke="{sky}" stroke-width="0.9" stroke-linecap="round"/>
+'''
