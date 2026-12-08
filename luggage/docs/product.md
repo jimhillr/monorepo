@@ -24,9 +24,9 @@ the project thread:
 > policies. We should define a product definition, technical plan and
 > threat models.
 
-We read "So we can enforce it fully through technology" as "we **can't**",
-which is what the sentence before it says. If Jim meant something else,
-[the limit](#the-honest-limit) below is the part to change.
+"So we can enforce it fully through technology" means "we **can't**":
+Jim confirmed that reading on 2026-12-08. [The limit](#the-honest-limit)
+below follows from it.
 
 This page says what luggage is and who it is for. How it is built is in
 the [technical plan](plans/2026-12-architecture.md), what can go wrong is

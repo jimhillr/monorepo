@@ -853,7 +853,8 @@ $7,500 a month. That is why lockers are the person's.
    for Jim, and its first step is the lawyer
    ([runbook](../../../standards/docs/runbooks/luggage-data-terms-legal-review.md), kept but not open).
 3. **Is "we can't enforce it fully through technology" the right reading
-   of the ask?** The whole design assumes it.
+   of the ask?** **Answered (Jim, 2026-12-08): yes, he meant can't.** The
+   limit and the can-and-can't table stand.
 4. **Lockers are the person's own, and we sell no storage.** Recommended:
    yes ($0 to us at every scale). Offering a paid locker later is a
    separate decision.

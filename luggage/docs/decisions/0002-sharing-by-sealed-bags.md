@@ -23,8 +23,8 @@ service must get some fields of a person's data, for a time, without the
 storage vendors or anyone else gaining anything, and with as much of the
 "for a time" enforced as can be. Jim's ask ends "So we can enforce it
 fully through technology but we can enforce it as much as possible via
-legal policies"; we read the first "can" as "can't", in line with the
-sentence before it.
+legal policies"; the first "can" means "can't", which Jim confirmed on
+2026-12-08.
 
 The limit is not ours to design around: whoever can read data can copy
 it. The [survey](../prior-art.md) found the same wall in DRM, in usage
