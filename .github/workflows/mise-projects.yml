@@ -171,10 +171,11 @@ jobs:
     needs: plan
     if: needs.plan.outputs.projects != '[]'
     runs-on: ubuntu-24.04  # Playwright 1.57 has no browser builds for 26.04 yet
-    # A project job takes 2 to 15 minutes. A stuck install (a slow apt mirror
-    # held Blue Eel PR 1301 for 47 minutes, 2026-12-08) fails at 40 instead
-    # of GitHub's default of 6 hours.
-    timeout-minutes: 40
+    # A project job takes 2 to 17 minutes. On 2026-12-08 a slow apt mirror
+    # stretched Playwright installs to 30 to 80 minutes (Blue Eel PR 1301,
+    # cahokia/web on PR 1335 cut off at 40), so 90 leaves slow runs room
+    # while a stuck one stops long before GitHub's default of 6 hours.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
