@@ -28,6 +28,12 @@ c next-task --count 5 --working cookbook,pane,repo   # prefer products while und
 c next-task --count 5 --claims        # also leave out what live claims hold
 c next-task --json
 
+# Jim's work priorities (genai decision 0002): a table per half with each
+# project's usage target, actual share, outstanding work and weeks to finish.
+c priorities
+c priorities --working bear_down,repo --json   # for pane
+c priorities --check          # the per-half caps (PRI-001), run by the audit
+
 # Claim a project so parallel agents don't collide (genai decision 0003).
 # One TOML file per holder on the `claims` data branch; no database.
 c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>

@@ -325,8 +325,11 @@ pub fn readme_summary(readme: &str) -> Option<String> {
     (!paragraph.is_empty()).then(|| paragraph.join(" "))
 }
 
-/// Projects listed under `# Priority Projects` and `# On Hold Projects` in
-/// the root `issues/README.md`.
+/// Projects by their status in `genai/priorities.toml` (genai decision
+/// 0002): a project with a `usage` percentage is a priority, one with
+/// `status = "hold"` is on hold. An entry whose `until` day is before
+/// `today` no longer applies. `low` projects show as active until pane's
+/// Priorities page (genai plan phase 3).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct RootLists {
     pub priority: Vec<String>,
@@ -350,25 +353,31 @@ impl RootLists {
     }
 }
 
-pub fn root_lists(root_issues: &str) -> RootLists {
+/// The lists from the text of `genai/priorities.toml` as it reads on
+/// `today` (`YYYY-MM-DD`). A file that doesn't parse gives empty lists:
+/// `chores priorities --check` in the audit reports it.
+pub fn root_lists(priorities: &str, today: &str) -> RootLists {
     let mut lists = RootLists::default();
-    let mut current: Option<&mut Vec<String>> = None;
-    for line in root_issues.lines() {
-        if let Some(h) = line.strip_prefix("# ") {
-            current = match h.trim() {
-                "Priority Projects" => Some(&mut lists.priority),
-                "On Hold Projects" => Some(&mut lists.on_hold),
-                _ => None,
-            };
+    let Ok(value) = toml::from_str::<toml::Table>(priorities) else {
+        return lists;
+    };
+    let projects = value.get("project").and_then(toml::Value::as_array);
+    for p in projects.into_iter().flatten() {
+        let Some(name) = p.get("name").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        let expired = p
+            .get("until")
+            .and_then(toml::Value::as_datetime)
+            .and_then(|d| d.date)
+            .is_some_and(|d| d.to_string().as_str() < today);
+        if expired {
             continue;
         }
-        if let (Some(list), Some(item)) = (current.as_deref_mut(), line.trim().strip_prefix("- ")) {
-            let name = item
-                .trim()
-                .trim_matches(|c| c == '[' || c == ']' || c == '`');
-            if !name.is_empty() {
-                list.push(name.to_owned());
-            }
+        if p.get("usage").is_some() {
+            lists.priority.push(name.to_owned());
+        } else if p.get("status").and_then(toml::Value::as_str) == Some("hold") {
+            lists.on_hold.push(name.to_owned());
         }
     }
     lists
@@ -812,7 +821,7 @@ mod tests {
     use super::*;
 
     const ROOT_MISE: &str = include_str!("../tests/fixtures/repo/mise.toml.fixture");
-    const ROOT_ISSUES: &str = include_str!("../tests/fixtures/repo/issues/README.md.fixture");
+    const PRIORITIES: &str = include_str!("../tests/fixtures/repo/genai/priorities.toml.fixture");
     const APP_MISE: &str = include_str!("../tests/fixtures/repo/app/mise.toml.fixture");
     const APP_WEB_MISE: &str = include_str!("../tests/fixtures/repo/app/web/mise.toml.fixture");
     const APP_README: &str = include_str!("../tests/fixtures/repo/app/README.md.fixture");
@@ -1240,7 +1249,7 @@ mod tests {
 
     #[test]
     fn reads_root_lists_and_status() {
-        let lists = root_lists(ROOT_ISSUES);
+        let lists = root_lists(PRIORITIES, "2026-12-08");
         assert_eq!(lists.priority, vec!["app".to_owned()]);
         assert_eq!(lists.on_hold, vec!["tool".to_owned()]);
         assert_eq!(lists.status_of("app"), ProjectStatus::Priority);
@@ -1251,8 +1260,19 @@ mod tests {
 
     #[test]
     fn on_hold_wins_over_priority() {
-        let lists = root_lists("# Priority Projects\n- a\n\n# On Hold Projects\n- a\n");
+        let lists = RootLists {
+            priority: vec!["a".to_owned()],
+            on_hold: vec!["a".to_owned()],
+        };
         assert_eq!(lists.status_of("a"), ProjectStatus::OnHold);
+    }
+
+    #[test]
+    fn an_entry_past_its_until_day_no_longer_applies() {
+        let text = "[[project]]\nname = \"a\"\nstatus = \"hold\"\nuntil = 2026-12-01\n\n\
+                    [[project]]\nname = \"b\"\nstatus = \"low\"\n";
+        assert_eq!(root_lists(text, "2026-12-01").on_hold, vec!["a".to_owned()]);
+        assert_eq!(root_lists(text, "2026-12-02"), RootLists::default());
     }
 
     #[test]

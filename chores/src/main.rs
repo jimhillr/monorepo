@@ -24,6 +24,7 @@ mod next_task;
 mod plans;
 mod pqc_deps;
 mod pr_body;
+mod priorities;
 mod quality;
 mod retire;
 mod retire_approved;
@@ -175,6 +176,10 @@ enum Command {
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
+    /// Jim's work priorities from genai/priorities.toml (genai decision
+    /// 0002): a table per half with each project's usage target, actual
+    /// share, outstanding work and weeks to finish; `--check` for the audit.
+    Priorities(priorities::Args),
     /// After a push to main: deploy-only when it is one gate landing, and
     /// which deploying projects skip ci because their PR's checks passed on
     /// the same inputs. Prints the record for the job summary.
@@ -875,6 +880,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::Claims(args) => claims::run(&root, &args)?,
+        Command::Priorities(args) => priorities::run(&root, &args)?,
         Command::DeployRef(args) => {
             if !deploy_ref::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);

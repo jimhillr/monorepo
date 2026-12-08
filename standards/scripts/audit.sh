@@ -29,6 +29,8 @@
 #            standards/shell-scripts.toml (`chores shell-scripts`).
 #   QUAL-408 No new tracked .py files: the ones left to port are listed in
 #            standards/python-files.toml (`chores python-files`).
+#   PRI-001  Jim's work priorities, genai/priorities.toml, within their caps
+#            (`chores priorities --check`, genai/docs/priorities.md).
 #   SPL-*    Spelling in American English, with typos and each project's
 #            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
 #   SCH-001  Agent scheduled task docs have valid front matter
@@ -107,6 +109,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
   # QUAL-408: no new Python (standards/python-files.toml).
   "${chores[@]}" python-files || errors=$((errors + 1))
+  # PRI-001: genai/priorities.toml within its per-half caps (genai decision 0002).
+  "${chores[@]}" priorities --check || errors=$((errors + 1))
   # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
   "${chores[@]}" spelling || errors=$((errors + 1))
   # SCH-001: every agent scheduled task doc has valid front matter.
