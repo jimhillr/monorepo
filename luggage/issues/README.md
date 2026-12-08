@@ -1,9 +1,12 @@
 # luggage issues
 
 One file per issue ([format](../../standards/docs/issue-management.md)).
-Luggage is on hold for building
-([issues/README.md](../../issues/README.md)), so agents don't pick these
-up until Jim takes it off hold.
+Luggage came off hold on 2026-12-08 for phases 0 and 1 only, at low
+priority behind Bear Down and Blue Eel (Jim, answering question 7 of the
+[architecture plan](../docs/plans/2026-12-architecture.md#questions-for-jim):
+"Phases 0 and 1 now, low priority"). Agents may pick up phase 0, phase 1
+and the small housekeeping issues here. Phases 2 to 7, the query store
+and our own locker wait until Jim says so.
 
 # Epic notes
 
@@ -16,7 +19,8 @@ The phases of the
 [0002](../docs/decisions/0002-sharing-by-sealed-bags.md) and
 [0003](../docs/decisions/0003-cryptographic-suite.md)). They run in
 order, except imports (phase 6), which can run beside phases 2 to 5.
-None starts before Jim accepts the decisions. No real person's data
+None starts before Jim accepts the decisions, and only phases 0 and 1
+are cleared to build. No real person's data
 before phase 0's public review, and no outside recipient at all: Jim chose
 on 2026-12-08 to share only with our own products
 ([runbook](../../standards/docs/runbooks/luggage-data-terms-legal-review.md) for the day that changes, not open).

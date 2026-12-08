@@ -5,7 +5,8 @@ What luggage must do for the people who use it, in the format of
 2026-12-07 from Jim's ask quoted in the [product definition](product.md).
 How we get there is in the
 [technical plan](plans/2026-12-architecture.md). Status: **proposed**;
-nothing here is built, and luggage is on hold for building.
+nothing here is built yet, and only phases 0 and 1 of the plan are
+cleared to build (Jim, 2026-12-08).
 
 The numbers group the requirements: 0xx no vendor holds you, 1xx storage
 vendors see nothing, 2xx sharing, 3xx the person's own safety. Ids are

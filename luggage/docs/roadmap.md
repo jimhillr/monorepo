@@ -2,22 +2,22 @@
 
 What luggage is heading toward and what must be true first. Work items
 are issue files in [../issues/](../issues/); this page only orders them.
-Luggage is **on hold** for building
-([issues/README.md](../../issues/README.md)). The design below is
-proposed and waiting on Jim.
+Luggage is **off hold for phases 0 and 1 only**, at low priority behind
+Bear Down and Blue Eel (Jim, 2026-12-08). Everything after phase 1 waits
+until Jim says so.
 
 ## Product roadmap
 
 ### Now
 
-- Nothing is being built. The [product definition](product.md),
+- Phases 0 and 1: a sealed closet on one locker that a stand-alone tool
+  can open. No vendor, no money and no real data needed.
+- The [product definition](product.md),
   [requirements](requirements.md), [technical plan](plans/2026-12-architecture.md),
   [threat model](threat.md) and three [decisions](decisions/) are with Jim.
 
-### Next, once Jim takes it off hold
+### Next, once Jim clears the later phases
 
-- A sealed closet on one locker that a stand-alone tool can open
-  (phases 0 and 1). No vendor, no money and no real data needed.
 - Many lockers: mirror, one-click move, homelab first (phase 2).
 
 ### Later

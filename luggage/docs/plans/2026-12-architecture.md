@@ -12,9 +12,9 @@ the [product definition](../product.md). In short:
 > where a user provides only what they are permitting for the saas which
 > expires. ... the payload should include legal bindings ...
 
-Status: **proposed**, waiting on Jim. Luggage stays on hold for building
-([issues/README.md](../../../issues/README.md)); Jim asked for the design
-now. The choices are in four decision records:
+Status: **proposed**, waiting on Jim. Jim asked for the design
+now, and on 2026-12-08 took luggage off hold for phases 0 and 1 only, at
+low priority ([question 7](#questions-for-jim)). The choices are in four decision records:
 [0001](../decisions/0001-sealed-closet-on-dumb-lockers.md) (where data and
 keys live), [0002](../decisions/0002-sharing-by-sealed-bags.md) (how
 sharing works), [0003](../decisions/0003-cryptographic-suite.md) (the
@@ -738,8 +738,8 @@ builds the port
 ## Phases
 
 Each phase is an issue file in [luggage/issues/](../../issues/), and
-each ends with something that works alone. None starts until Jim takes
-luggage off hold.
+each ends with something that works alone. Phases 0 and 1 are cleared to build at low priority (Jim, 2026-12-08);
+the rest wait until Jim says so.
 
 | Phase | Builds | Done when |
 | --- | --- | --- |
@@ -890,9 +890,12 @@ rules today, so turning it on is part of that cost decision.
    source. A web closet is its own later phase, and only once code
    delivery on the web can be pinned and checked. The price is a slower
    first run for new users. $0 either way.
-7. **When does luggage come off hold?** Nothing here builds until then.
-   Phases 0 and 1 need no vendor, no money and no user data, so they are
-   the cheap place to start.
+7. **When does luggage come off hold?** **Answered (Jim, 2026-12-08):
+   phases 0 and 1 now, at low priority** behind Bear Down and Blue Eel.
+   They need no vendor, no money and no user data, only Claude Code
+   effort, and they give the free public review something real to read.
+   Phases 2 to 7 wait until Jim says so. $0 in money now, at 5x and at
+   100x.
 8. **Which product goes first** as the app that keeps its users' data in
    closets (phase 3)? Cookbook's curator data is small, private and
    ours.

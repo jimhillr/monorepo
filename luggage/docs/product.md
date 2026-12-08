@@ -32,8 +32,8 @@ This page says what luggage is and who it is for. How it is built is in
 the [technical plan](plans/2026-12-architecture.md), what can go wrong is
 in the [threat model](threat.md), what others have tried is in the
 [prior art survey](prior-art.md), and the testable requirements are in
-[requirements.md](requirements.md). Luggage stays on hold for building
-([issues/README.md](../../issues/README.md)); this is design only.
+[requirements.md](requirements.md). Only phases 0 and 1 of the plan are cleared to build, at low priority
+(Jim, 2026-12-08); the rest is design only.
 
 Not legal advice. Jim chose on 2026-12-08 that luggage shares only with
 our own products, with no lawyer for now, so everything here about terms

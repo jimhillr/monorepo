@@ -7,7 +7,8 @@ Portable Data Platform
 
 ## Design
 
-Luggage is on hold for building. Its design, proposed 2026-12-07, is in
+Luggage is off hold for phases 0 and 1 of its plan only, at low priority
+(Jim, 2026-12-08). Its design, proposed 2026-12-07, is in
 `docs/`:
 
 - [Mission](docs/mission.md) and [product definition](docs/product.md):
