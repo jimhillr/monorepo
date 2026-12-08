@@ -1,8 +1,0 @@
-holder = "agent-1796704189-1796"
-kind = "agent"
-label = "claude: Build the work priorities file"
-link = "https://claude.ai/code/project/chan_01HF6tM7dkqiRuhvaZ4YZJP9?thread=cmsg_01HF6tM7dkqiRuhvaZ4YZJP9YE3WbuUVKmDch6BQ93VSMr"
-project = "genai"
-item = "genai/issues/work-priorities-phase-1-priorities-file.md"
-claimed_at = 1796704189
-expires_at = 1796711389
