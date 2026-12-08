@@ -91,7 +91,9 @@ load it since 2026-11-27; the gaps that turned up are in
 - Accept: using the app makes no request to any other site, and none to
   its own site carrying a name or a tracing; the site's security headers
   let the page connect only to its own origin; there is no sign-in,
-  cookie or third-party script.
+  cookie or third-party script; and there are no analytics, not even
+  Cloudflare Web Analytics, which Pages would add as a beacon script
+  (Jim: Blue Eel stays analytics-free; the `infra` stack leaves it off).
 
 ## SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
