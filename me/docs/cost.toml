@@ -1,0 +1,11 @@
+# me: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-07"
+summary = "Static site on Cloudflare Pages, prerendered at build time. $0 a month."
+notes = "Netlify serves jimhillr.com until the DNS move; retiring it is a human task (issues/human/retire-netlify.md) and saves nothing, since it is on the free plan."
+
+[[service]]
+blip = "Cloudflare Pages"
+plan = "free"
+why = "Hosts the static site (Pages project `jimhillr-me`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
+[service.usage]
+pages_projects = 1

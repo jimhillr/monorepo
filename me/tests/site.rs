@@ -1,0 +1,214 @@
+//! Build the whole site into a temporary folder and check what it serves.
+
+use std::fs;
+use std::path::PathBuf;
+
+use me::site::{self, Deploy, Paths};
+
+fn build(name: &str) -> PathBuf {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let out = std::env::temp_dir().join(format!("jimhillr-me-test-{name}-{}", std::process::id()));
+    let paths = Paths {
+        content: root.join("content"),
+        assets: root.join("assets"),
+        out: out.clone(),
+    };
+    let deploy = Deploy {
+        commit: "0123456789abcdef".into(),
+        deployed_at: "2026-12-07T18:00:00Z".into(),
+        run: String::new(),
+    };
+    let result = site::build(&paths, &deploy);
+    assert!(result.is_ok(), "build failed: {result:?}");
+    out
+}
+
+fn read(out: &std::path::Path, file: &str) -> String {
+    fs::read_to_string(out.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"))
+}
+
+const PAGES: [&str; 3] = ["index.html", "resume.html", "404.html"];
+
+#[test]
+fn home_page_has_every_card() {
+    let out = build("home");
+    let home = read(&out, "index.html");
+    assert!(home.contains("<h1>Jim Hill</h1>"));
+    assert!(home.contains("Be better, build better."));
+    for section in ["My Passion", "My Projects", "My Hobbies"] {
+        assert!(home.contains(&format!("<h2>{section}</h2>")), "{section}");
+    }
+    assert_eq!(home.matches("class=\"card\"").count(), 15);
+    assert!(home.contains(r#"<a href="https://blue.eel.education">Blue Eel</a>"#));
+}
+
+#[test]
+fn every_page_links_the_resume() {
+    let out = build("links");
+    for page in PAGES {
+        assert!(read(&out, page).contains(r#"href="/resume""#), "{page}");
+    }
+    let resume = read(&out, "resume.html");
+    for heading in [
+        "Summary",
+        "Experience as an Engineer",
+        "Experience as an Educator",
+        "Experience as an Entrepreneur",
+        "Education",
+        "Skills",
+    ] {
+        assert!(resume.contains(&format!("<h2>{heading}</h2>")), "{heading}");
+    }
+}
+
+#[test]
+fn pages_meet_the_web_standard_in_html() {
+    let out = build("web-html");
+    let mut titles = Vec::new();
+    for page in PAGES {
+        let html = read(&out, page);
+        assert!(
+            html.starts_with("<!DOCTYPE html>\n<html lang=\"en\">"),
+            "{page}"
+        );
+        assert!(html.contains("<meta charset=\"utf-8\">"), "{page}");
+        assert_eq!(html.matches("<h1>").count(), 1, "{page}: one h1");
+        assert!(html.contains("<main"), "{page}: main landmark");
+        assert!(!html.contains("<script src"), "{page}: no JavaScript");
+        let title = html
+            .split("<title>")
+            .nth(1)
+            .and_then(|t| t.split("</title>").next());
+        titles.push(title.unwrap_or_default().to_string());
+        let description = html
+            .split("<meta name=\"description\" content=\"")
+            .nth(1)
+            .and_then(|d| d.split('"').next())
+            .unwrap_or_default();
+        assert!(
+            (70..=160).contains(&description.len()),
+            "{page}: description is {} chars",
+            description.len()
+        );
+        for img in html.split("<img ").skip(1) {
+            assert!(
+                img.contains("alt=") && img.contains("width=") && img.contains("height="),
+                "{page}: {img}"
+            );
+        }
+    }
+    titles.dedup();
+    assert_eq!(titles.len(), 3, "unique titles");
+    assert!(read(&out, "404.html").contains("noindex"));
+}
+
+#[test]
+fn pages_meet_the_web_standard_in_files() {
+    let out = build("web-files");
+    for page in ["index.html", "resume.html"] {
+        let html = read(&out, page);
+        for tag in [
+            "rel=\"canonical\"",
+            "og:title",
+            "og:image",
+            "application/ld+json",
+            "text/markdown",
+        ] {
+            assert!(html.contains(tag), "{page}: {tag}");
+        }
+        let ld = html
+            .split("<script type=\"application/ld+json\">")
+            .nth(1)
+            .and_then(|s| s.split("</script>").next())
+            .unwrap_or_default();
+        assert!(
+            serde_json::from_str::<serde_json::Value>(ld).is_ok(),
+            "{page}: JSON-LD parses"
+        );
+    }
+    let robots = read(&out, "robots.txt");
+    assert!(robots.contains("User-agent: GPTBot\nDisallow: /"));
+    assert!(robots.contains("Sitemap: https://jimhillr-me.pages.dev/sitemap.xml"));
+    let sitemap = read(&out, "sitemap.xml");
+    assert!(sitemap.contains("<loc>https://jimhillr-me.pages.dev/resume</loc>"));
+    assert!(!sitemap.contains("404"));
+    assert!(read(&out, "llms.txt").starts_with("# Jim Hill\n\n> "));
+    assert!(read(&out, "resume.md").starts_with("# Jim Hill"));
+}
+
+#[test]
+fn status_files_are_written() {
+    let out = build("status");
+    for probe in ["livez", "readyz", "startupz"] {
+        assert_eq!(read(&out, probe), "ok\n");
+    }
+    let health: serde_json::Value =
+        serde_json::from_str(&read(&out, "healthz")).unwrap_or_default();
+    assert_eq!(health["status"], "pass");
+    let info: serde_json::Value = serde_json::from_str(&read(&out, "infoz")).unwrap_or_default();
+    assert_eq!(info["commit"], "0123456789abcdef");
+    assert_eq!(info["serviceId"], "me");
+    let headers = read(&out, "_headers");
+    assert!(
+        headers.contains(
+            "/healthz\n  Content-Type: application/health+json\n  Cache-Control: no-store"
+        )
+    );
+    assert!(headers.contains(
+        "/infoz\n  Content-Type: application/json\n  Cache-Control: public, max-age=300"
+    ));
+}
+
+#[test]
+fn no_private_details_or_github_links() {
+    let out = build("privacy");
+    for file in [
+        "index.html",
+        "resume.html",
+        "404.html",
+        "index.md",
+        "resume.md",
+        "llms.txt",
+    ] {
+        let text = read(&out, file).to_lowercase();
+        assert!(!text.contains("github.com"), "{file} links to GitHub");
+        assert!(!text.contains("mailto:"), "{file} has an email link");
+        assert!(
+            !text.contains("@gmail") && !text.contains("tel:"),
+            "{file} has contact details"
+        );
+        let digits: Vec<char> = text.chars().filter(char::is_ascii_digit).collect();
+        let phone_like = text
+            .split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-'))
+            .any(|w| w.chars().filter(char::is_ascii_digit).count() == 10 && w.len() >= 12);
+        assert!(
+            !phone_like,
+            "{file} has something like a phone number ({} digits)",
+            digits.len()
+        );
+    }
+    let headers = read(&out, "_headers");
+    assert!(headers.contains("Content-Security-Policy: default-src 'none';"));
+    assert!(!headers.contains("script-src"));
+    assert!(headers.contains("frame-ancestors 'none'"));
+}
+
+#[test]
+fn a_card_naming_a_missing_image_fails_the_build() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let tmp = std::env::temp_dir().join(format!("jimhillr-me-test-missing-{}", std::process::id()));
+    let content = tmp.join("content");
+    assert!(fs::create_dir_all(&content).is_ok());
+    let _ = fs::write(
+        content.join("home.md"),
+        "# Jim Hill\n\n## Row\n\n### Card\n\nText.\n\nImage: nope.webp\n",
+    );
+    let _ = fs::copy(root.join("content/resume.md"), content.join("resume.md"));
+    let paths = Paths {
+        content,
+        assets: root.join("assets"),
+        out: tmp.join("out"),
+    };
+    let err = site::build(&paths, &Deploy::default());
+    assert!(err.is_err_and(|e| e.to_string().contains("nope.webp")));
+}

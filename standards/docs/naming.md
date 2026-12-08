@@ -62,7 +62,8 @@ row here before a project's first `docs/requirements.md`.
 | luggage | `LUGG` |
 | my_lang | `LANG` |
 | pane | `PANE` |
-| profiles | `PROF` |
+| me | `ME` |
+| profiles (removed 2026-12-07; never reuse) | `PROF` |
 | psy_ents | `PSYE` |
 | reliability | `RELY` |
 | royalty | `ROYL` |

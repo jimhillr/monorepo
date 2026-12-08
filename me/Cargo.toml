@@ -1,0 +1,30 @@
+[package]
+name = "me"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Jim Hill's personal site, prerendered from Markdown with Dioxus."
+
+# Not part of any workspace.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "me"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals"] }
+dioxus-ssr = "0.7"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true

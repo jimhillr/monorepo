@@ -19,7 +19,6 @@ committed).
 
 # On Hold Projects
 - starcraft
-- profiles
 
 # Epic notes
 

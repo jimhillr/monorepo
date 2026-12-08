@@ -6,7 +6,7 @@ runbook: standards/docs/runbooks/retire-netlify.md
 
 ## Requirement
 
-Once jimhillr.com, www, me and app are served from Cloudflare Pages (the jimhillr.com site epic in profiles/jimhillr/issues/), delete the Netlify site jimhillr (jimhillr.netlify.app), its DNS zone for jimhillr.com, and then the Netlify account if nothing else is on it. Netlify is not an approved vendor (cost/AGENTS.md); this takes it out of the project.
+Once jimhillr.com, www, me and app are served from Cloudflare Pages (the jimhillr.com site epic in me/issues/), delete the Netlify site jimhillr (jimhillr.netlify.app), its DNS zone for jimhillr.com, and then the Netlify account if nothing else is on it. Netlify is not an approved vendor (cost/AGENTS.md); this takes it out of the project.
 
 ## Why it can't be automated
 

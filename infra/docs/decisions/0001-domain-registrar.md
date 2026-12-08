@@ -307,9 +307,9 @@ Sources: [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates
   Either order works now that the registrar doesn't decide the DNS host;
   doing DNS first changes one thing at a time.
 - The Netlify site is rebuilt in the repo as a Dioxus app in
-  `profiles/jimhillr`, served from Cloudflare Pages (the `jimhillr.com
-  site` epic in `profiles/issues/`; profiles is on hold, so it waits for
-  Jim). Then Jim retires Netlify
+  `me` (it replaced `profiles/jimhillr` on 2026-12-07), served from
+  Cloudflare Pages (the `jimhillr.com site` epic in `me/issues/`). Then
+  Jim retires Netlify
   ([human task](../../../issues/human/retire-netlify.md)).
 - Porkbun becomes an approved vendor (cost/AGENTS.md, the tech radar)
   when this decision is accepted.
