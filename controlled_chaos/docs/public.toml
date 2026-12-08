@@ -1,0 +1,11 @@
+# How this project appears on the public jimhillr site (jimhillr/www,
+# www.jimhillr.com). Customer words only: no internal names, no links to the
+# repo or any forge. Format: jimhillr/www/README.md.
+
+[[listing]]
+name = "Controlled Chaos"
+tagline = "A quick card game against the computer. A few minutes a game, no account."
+stage = "preview"
+next = "The full deck of rules cards, a play-again button and a game that fills your phone."
+url = "https://jimhillr-controlled-chaos.pages.dev"
+rank = 5
