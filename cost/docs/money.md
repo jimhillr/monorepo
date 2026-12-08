@@ -32,6 +32,11 @@ So:
    year, accrued each month as `liability:owed-to-jim:salary`.
 4. **1% for the Planet gets 1% of revenue**, with no ceiling, accrued each
    month as `liability:one-percent-for-the-planet`.
+   We give it ourselves, as a cost booked after revenue, never through a
+   payment seat: Stripe Climate and any checkout "we contribute X%"
+   option stay off (Jim, 2026-12-08: "I want to donate to climate change,
+   but we should do that as a cost after revenue not via our payment
+   platform").
 
 "Revenue" is gross income (`income:` lines): sponsors, x402, royalties and
 gifts. Jim's loans and repayments are not revenue. The salary rounds down
