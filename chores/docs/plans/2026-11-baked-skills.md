@@ -33,7 +33,7 @@ the step needs, not measurements.
 | 4 | Write issue files and human tasks with their runbooks | About 30 a day | 3k to 5k: the format, the runbook template, an audit retry | Under 1k | Built: `chores new-issue` |
 | 5 | Session setup in a cloud sandbox (mise from npm, hooks, `MISE_OFFLINE`) | Every thread | 3k to 8k, more when an install fails | Under 1k | Next: [issue](../../issues/session-setup-command.md) |
 | 6 | Watch CI and decide "ready" (checks green apart from ones red on `main`, then ready and auto-merge) | Every PR, several wakes each | 2k to 5k a wake | The model still fetches checks through GitHub tools; a verdict command saves the reasoning | Later: [issue](../../issues/pr-ready-verdict-command.md) |
-| 7 | `needs-human` labelling | Some PRs | Small: the Cost summary job already labels cost and vendor changes | Little left to save | Not planned |
+| 7 | `needs-human` labeling | Some PRs | Small: the Cost summary job already labels cost and vendor changes | Little left to save | Not planned |
 | 8 | Rename sweeps (`monorepo` to `jimhillr`) | A few threads | Large once, then rare | A guarded find-and-replace | Not planned: one-off |
 | 9 | `threat.toml` and header checks | Some threads | Already a script (`threat check`) | Nothing to add | Not planned |
 

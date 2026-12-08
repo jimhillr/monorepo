@@ -1,0 +1,22 @@
+# bear_down's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a football"
+sky = "#0b162a"
+accent = "#ff8f5c"
+art = '''
+<g transform="rotate(-35 16 14)">
+<ellipse cx="16" cy="14" rx="9.5" ry="5.8" fill="{accent}"/>
+<path d="M11.5 14H20.5M13.5 12.6V15.4M16 12.6V15.4M18.5 12.6V15.4" stroke="{sky}" stroke-width="1.3" stroke-linecap="round"/>
+</g>
+'''
+
+[[output]]
+path = "web/public/favicon.svg"
+
+[[output]]
+path = "web/public/favicon.ico"
+
+[[output]]
+path = "web/public/apple-touch-icon.png"
+size = 180

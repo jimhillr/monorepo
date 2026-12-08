@@ -13,7 +13,7 @@ Answer two questions about the whole repo, from files alone, in seconds:
 
 1. **What are we made of?** Every crate, npm package, pinned tool,
    GitHub Action and hosted vendor each project depends on, with its
-   version, licence and source. This is the **software bill of materials
+   version, license and source. This is the **software bill of materials
    (SBOM)**.
 2. **What cryptography do we use, and is it post-quantum?** Every
    algorithm, protocol, key and certificate each project uses, directly or
@@ -68,7 +68,7 @@ A new `chores` command (Rust, no network, like every `chores` command).
 - **Rust crates** from every `Cargo.lock` the project owns: name, version,
   source (crates.io, git, path) and checksum, as `pkg:cargo/...` purls.
   `cargo metadata --offline` is not needed: the lockfile has all of it,
-  and parsing it with the `cargo-lock` crate avoids a build. Licences come
+  and parsing it with the `cargo-lock` crate avoids a build. Licenses come
   from the `~/.cargo/registry` copy when present, and are left blank
   otherwise (a later phase can add `cargo metadata`).
 - **npm packages** from each `package-lock.json` (v3), as `pkg:npm/...`,

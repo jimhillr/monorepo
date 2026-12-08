@@ -210,7 +210,7 @@ Bundle G, in four parts, owned by one project and one review domain (below).
      on through IaC and point their webhook at the watchdog's `/notify`
      route, which checks the shared webhook secret and raises the alert.
 4. **Paging is GitHub Mobile.** An alert is a GitHub issue in
-   `jimhillr/monorepo` labelled `incident`, opened by a small GitHub App
+   `jimhillr/monorepo` labeled `incident`, opened by a small GitHub App
    (`jimhillr-alerts`, Issues read and write on this one repository and
    nothing else). A high-urgency alert assigns Jim's own GitHub account
    and mentions it in the body, so GitHub Mobile pushes it to his phone;

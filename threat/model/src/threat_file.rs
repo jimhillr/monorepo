@@ -297,7 +297,7 @@ eval = "COOK-E12"
     fn test_rejects_unknown_fields_and_values() {
         let base = "reviewed = \"2026-11-26\"\nsummary = \"x\"\n";
         for (extra, want) in [
-            ("colour = \"red\"\n", "unknown field"),
+            ("color = \"red\"\n", "unknown field"),
             (
                 "[[surface]]\nname = \"x\"\nkind = \"ftp\"\naccess = \"public\"\ndata = \"public\"\n",
                 "unknown variant",

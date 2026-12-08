@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Pane: a window with four panes</title>
+  <!-- Generated from pane/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#334155"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <rect x="7.5" y="6" width="17" height="14.5" rx="1.5" fill="#7dd3fc" stroke="#fffaf0" stroke-width="2.2"/>
+    <path d="M16 6V20.5M7.5 13.2H24.5" stroke="#fffaf0" stroke-width="2.2"/>
+    <path d="M9.8 10.5L12.3 8.3" stroke="#fffaf0" stroke-width="1.1" stroke-linecap="round"/>
+    <rect x="5.5" y="20" width="21" height="2.2" rx="1.1" fill="#fffaf0"/>
+  </g>
+</svg>

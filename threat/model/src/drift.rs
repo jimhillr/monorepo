@@ -318,7 +318,7 @@ flow = "authorization-code-pkce"
 id = "T1"
 stride = "tampering"
 what = "XSS through rendered HTML"
-mitigation = "Sanitised first"
+mitigation = "Sanitized first"
 covers = ["raw-html"]
 "#;
 
