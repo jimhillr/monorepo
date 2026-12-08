@@ -211,6 +211,16 @@ without the secret the route answers 404, so the gate simply polls. Other
 events get 204. Turning it on is
 [a runbook for Jim](../../standards/docs/runbooks/gate-webhook.md).
 
+### Reviewer sweep
+
+The reviewer bot ([`forge/reviewer`](../reviewer/README.md)) runs on
+its own webhook and has no cron. So that a missed delivery can't leave a
+pull request unreviewed, the 2-minute cron calls its `POST /v1/sweep`
+every 10 minutes over the `REVIEWER` service binding (`src/sweep.rs`),
+with the bearer `SWEEP_SECRET`. Without that secret the call is skipped.
+The sweep only spends its calls on pull requests auto-review could
+approve (not drafts, an eligible author, no blocking label).
+
 ### Paging when the gate is broken
 
 When an approved change with green checks has been ready for 30 minutes

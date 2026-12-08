@@ -165,6 +165,30 @@ pub fn is_generator(policy: &Policy, login: &str) -> bool {
     generator_for(policy, login).is_some()
 }
 
+/// Whether a sweep should spend calls on a PR from the open-PR list: not a
+/// draft, an author auto-review covers, and no blocking label. The list
+/// already carries these, so a sweep's call budget goes to PRs that could
+/// be approved instead of the newest ones in the repo.
+#[must_use]
+pub fn worth_a_sweep(policy: &Policy, listed: &Value) -> bool {
+    if listed.get("draft").and_then(Value::as_bool) == Some(true) {
+        return false;
+    }
+    let author = listed
+        .pointer("/user/login")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if classify_author(policy, author).is_none() {
+        return false;
+    }
+    let labels = listed.get("labels").and_then(Value::as_array);
+    !labels.into_iter().flatten().any(|l| {
+        l.get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|n| BLOCKING_LABELS.contains(&n.to_ascii_lowercase().as_str()))
+    })
+}
+
 /// Evaluates a pull request against Jim's 2026-12-02 approved scope (forge
 /// decision 0008) using `standards/reviewers.toml` parsed via [`Policy`].
 #[must_use]

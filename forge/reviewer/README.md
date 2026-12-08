@@ -19,8 +19,10 @@ even when `jimhillr/monorepo` on GitHub returns to private.
   and `check_run` (`completed`) events.
 - `POST /v1/sweep` — authenticated with `Authorization: Bearer <secret>`
   (`SWEEP_SECRET`, or `GITHUB_WEBHOOK_SECRET` when `SWEEP_SECRET` is unset) so
-  `forge/merger`'s existing cron can trigger a fallback sweep without adding a
-  Cron Trigger.
+  `forge/merger`'s 2-minute cron triggers a fallback sweep every 10 minutes
+  over its `REVIEWER` service binding, without adding a Cron Trigger. A
+  sweep skips drafts, ineligible authors and blocking labels from the PR
+  list before spending calls (`rules::worth_a_sweep`).
 
 ## Auto-Review Scope (Jim, 2026-12-02)
 
