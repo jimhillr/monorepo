@@ -25,6 +25,9 @@
 #   THR-*    Each project's docs/threat.toml (`chores threat-check`); warnings only for now.
 #   PQC-1xx  Post-quantum Rust dependencies in every Cargo.lock (`chores pqc-deps`,
 #            risk/docs/rust-post-quantum.md); warnings only for now.
+#   HLT-001  The Repo health tables in README.md and
+#            standards/docs/repo-health.md match standards/repo-health.toml
+#            (`chores repo-health`), the one source pane reads too.
 #   QUAL-404 No new tracked .sh files: the ones left to port are listed in
 #            standards/shell-scripts.toml (`chores shell-scripts`).
 #   QUAL-408 No new tracked .py files: the ones left to port are listed in
@@ -100,6 +103,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" plans-check || errors=$((errors + 1))
   # FAV-001, FAV-002: every project has a favicon (design_system/docs/favicons.md).
   "${chores[@]}" favicons || errors=$((errors + 1))
+  # HLT-001: the README badges and pane read one source.
+  "${chores[@]}" repo-health || errors=$((errors + 1))
   # STD-005: no unresolved merge conflict markers in tracked files.
   "${chores[@]}" conflict-markers || errors=$((errors + 1))
   # PQC-101 to PQC-106: post-quantum Rust dependencies (risk/docs/rust-post-quantum.md).
