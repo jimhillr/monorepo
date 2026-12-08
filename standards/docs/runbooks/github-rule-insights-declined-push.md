@@ -1,7 +1,7 @@
 # Read why GitHub declined a push to main
 
 - **Kind:** on demand, whenever the merge gate logs "push declined due to repository rule violations"
-- **Status:** open (issues/human/check-gate-declined-push.md)
+- **Status:** closed 2026-12-08 (HUM-CZJH) without running it: the cause was found another way (the jimhillr-gate App lacked Workflows write; [incident](../../../operate/docs/incidents/2026-12-08-gate-split-main.md), fixed by [PR 1325](https://github.com/jimhillr/monorepo/pull/1325)). Jim couldn't find rule insights on the day; check where GitHub shows them before using this again.
 - **Time:** about 3 minutes, on a desktop browser
 - **Cost:** $0
 
