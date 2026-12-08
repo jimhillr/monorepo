@@ -185,6 +185,18 @@ ledger (all merges stop). A stop from a split report lifts by itself once
 every forge reads main at the ledger's commit again, since that split was a
 stale read; any other stop waits for a person.
 
+### Paging when the gate is broken
+
+When an approved change with green checks has been ready for 30 minutes
+(`PAGE_AFTER_MS`) without landing, whatever the cause (a stop, a forge
+that can't catch up, leases that keep failing), the coordinator comments
+once on its pull request or MR with an @mention of `PAGE_LOGIN` (Jim), the
+reason and the break-glass runbook. GitHub Mobile turns the mention into a
+push (operate decision 0002's pager). It pages once per outage and
+re-arms once no ready change has waited that long. It runs inside the
+merger, so a merger that is down pages nothing: the watchdog check for
+that is [operate-page-gate-broken-30-min](../../operate/docs/issues/operate-page-gate-broken-30-min.md).
+
 ### Clearing a stop
 
 A stop for a main the ledger never landed (someone merged on a forge

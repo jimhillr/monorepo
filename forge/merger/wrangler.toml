@@ -45,6 +45,10 @@ COORD_PUSH = "1"
 # Merged instead of Closed. Off until a trial landing on one pull request
 # (forge/docs/research/2026-12-merged-not-closed.md).
 SHOW_MERGED = "0"
+# Who the gate pages (an @mention on the oldest held pull request) when an
+# approved, green change has waited 30 minutes without landing (src/coord.rs
+# PAGE_AFTER_MS; Jim, 2026-12-08).
+PAGE_LOGIN = "jimhillr"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
 

@@ -1,6 +1,6 @@
 # The gate landed a change on GitLab that GitHub declined, and merges stopped (2026-12-08)
 
-- Status: open
+- Status: mitigated. GitHub caught up at 14:06 UTC once the gate App had the Workflows permission; both mains match and the queue landed by 14:08. Resolved when the follow-ups below land.
 - Severity: SEV2. Delivery stopped on every forge; no end user affected.
 - Opened: 2026-12-08 13:30 UTC, by the thread "Make the merge gate land within 60 seconds", after Jim asked why the approved [#1299](https://github.com/jimhillr/monorepo/pull/1299) hadn't landed. The split began at 13:11:30 UTC.
 - Resolved: not yet
@@ -35,6 +35,8 @@ All times UTC, 2026-12-08, from the coordinator's Workers logs.
 | 13:33 | This record's thread tells Jim the two faults; opens [#1325](https://github.com/jimhillr/monorepo/pull/1325) at 13:44. |
 | 13:47 | Jim approves #1325; break-glass deploy [run 48074029264](https://github.com/jimhillr/monorepo/actions/runs/48074029264), live 13:53:58. |
 | 13:54:14 | The merger logs GitHub's reason (missing `workflows` permission) and waits a minute between catch-ups. |
+| 14:01 | Jim grants the jimhillr-gate App Workflows write and re-approves #1325; second break-glass deploy [run 48076742199](https://github.com/jimhillr/monorepo/actions/runs/48076742199). |
+| 14:06:15 | GitHub takes `e6499ec3`; both mains match. Leases 591 to 603 land the queue, #1299 included, by 14:07:34. |
 
 ## Root cause
 
@@ -51,6 +53,6 @@ All times UTC, 2026-12-08, from the coordinator's Workers logs.
 ## Follow-ups
 
 - Recover main: Jim grants the jimhillr-gate App "Workflows: write" and the merger asks for it (catch-up resumes and #1299 lands), or GitLab main is rewound to `3aed2f19` and #1193 reopened ([gate-refused-main-recovery](../../../forge/issues/gate-refused-main-recovery.md)).
-- Page Jim when the gate is broken for 30 minutes (Jim, 13:54 UTC): [operate-page-gate-broken-30-min](../issues/operate-page-gate-broken-30-min.md).
+- Page Jim when the gate is broken for 30 minutes (Jim, 13:54 UTC): the merger now pages from inside ("Paging when the gate is broken" in the [merger README](../../../forge/merger/README.md)); the outside check is [operate-page-gate-broken-30-min](../issues/operate-page-gate-broken-30-min.md).
 - Tell the author when a lease fails for a change (a comment on the PR), as the gate already does for a stop.
 - Webhook-driven landing for the 60-second target ([gate latency](../../../forge/docs/research/2026-12-gate-latency.md)).
