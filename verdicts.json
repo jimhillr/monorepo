@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-08T05:59:44.136460850Z",
+  "generated_at": "2026-12-08T07:00:19.731525520Z",
   "coverage": {
-    "projects": 36,
+    "projects": 37,
     "projects_with_requirements": 15,
-    "percent": 11.6,
+    "percent": 11.5,
     "musts_percent": 23.3,
-    "judged_percent": 12.3,
+    "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -42,8 +42,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 14,
-        "met": 9,
-        "percent": 64.3,
+        "met": 10,
+        "percent": 71.4,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -92,10 +92,7 @@
           "requirement": "BEAR-007",
           "title": "Win chances use the best available odds",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "guide-page-odds-source failed in cd at 2026-12-08 00:10:39.709411591 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-008",
@@ -419,8 +416,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 2,
-        "percent": 22.2,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -490,10 +487,7 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "nightly-downloads-are-fresh failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "CHAOS-009",
@@ -642,9 +636,9 @@
       "musts": 2,
       "musts_in_production": 1,
       "coverage": {
-        "requirements": 5,
+        "requirements": 6,
         "met": 3,
-        "percent": 60.0,
+        "percent": 50.0,
         "musts_met": 1,
         "musts_percent": 50.0,
         "warning": true
@@ -685,6 +679,15 @@
           "title": "The preview site shows every combination",
           "priority": "could",
           "verdict": "met"
+        },
+        {
+          "requirement": "DSGN-006",
+          "title": "Every app looks like jimhillr unless it chooses otherwise",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
         }
       ]
     },
@@ -716,6 +719,19 @@
     },
     {
       "project": "genai",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "gumby",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
