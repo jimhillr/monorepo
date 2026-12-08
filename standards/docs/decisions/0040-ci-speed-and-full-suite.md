@@ -75,10 +75,10 @@ could deploy without running the tests again on main.
 5. **Main runs the full suite on every landing.** The full suite is every
    test of every project (unit, integration, end-to-end and ci-stage
    evals), what Nightly CI runs today. Only one main suite runs at a time:
-   a newer landing replaces any suite still waiting, and may cancel the
-   one running. We keep the running one by default so a busy afternoon
-   can't cancel every run and starve deploys; cancelling is allowed when
-   the next run starts within the 30-minute limit.
+   a newer landing replaces any suite still waiting, and the one running
+   always finishes, so a busy afternoon can't cancel every run and starve
+   deploys (Jim chose this over cancel-in-progress on a decision card,
+   2026-12-08).
 6. **Every test runs nightly.** Nightly CI runs the full suite, including
    any test a PR or main run picked out under point 4.
 7. **The full suite passes before any deploy.** A deploy, the nightly

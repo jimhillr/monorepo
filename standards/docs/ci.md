@@ -33,7 +33,7 @@ Nightly runs are exempt from CI-101 and CI-102, not from CI-103.
 | --- | --- | --- | --- |
 | CI-201 | On a pull request, every unit test of every project the change affects runs. Picking projects by the dependency graph in `affected.sh` is allowed; skipping, sampling or picking unit tests inside a project is not. | Review; `mise run ci` runs `cargo test` and `npm test` whole | In force |
 | CI-202 | Integration, end-to-end and regression tests run in full on a pull request while the run stays under 10 minutes. Only when running them all would pass 10 minutes may a project pick the most relevant (by changed files, tagged paths or past failures), and the run's summary lists what it left out. | Review ([issue](../issues/ci-integration-test-selection.md)) | In force (no project picks yet) |
-| CI-203 | Every landing on main runs the full suite. At most one main suite runs at a time: a newer landing replaces any suite still waiting and may cancel the running one only if its own run still finishes within 30 minutes. | `push-main.yml` ([issue](../../forge/issues/ci-main-full-suite-before-deploy.md)) | Not yet (main is deploy-only since 2026-12-06) |
+| CI-203 | Every landing on main runs the full suite. At most one main suite runs at a time: a newer landing replaces any suite still waiting, and the running one always finishes (no cancel-in-progress, Jim 2026-12-08). | `push-main.yml` ([issue](../../forge/issues/ci-main-full-suite-before-deploy.md)) | Not yet (main is deploy-only since 2026-12-06) |
 | CI-204 | Nightly CI runs the full suite, including every test a pull request or main run left out under CI-202. | `nightly-ci.yml` | In force |
 | CI-205 | No speed change lowers a project's line coverage (COV-002). | Nightly coverage ratchet | Not yet |
 
