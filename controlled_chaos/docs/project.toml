@@ -5,3 +5,6 @@ plane = "product"
 # Listed on the public jimhillr site, part of Jim's free app suite
 # (jimhillr/www/README.md). Its card is docs/public.toml.
 showcase = true
+# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
+# live, promoted, on-hold or retired. It moves only through its phase gate.
+phase = "preview"

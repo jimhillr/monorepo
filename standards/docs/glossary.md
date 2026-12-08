@@ -267,7 +267,8 @@ source holds the full rule. Terms are in alphabetical order.
 ## Gate
 
 - **Means:** any check that blocks progress until it passes: a merge
-  gate, a promotion gate (one per domain of concern before a product gets
+  gate, a phase gate (PH-1xx to PH-4xx, met before a project enters a
+  phase), a promotion gate (one per domain of concern before a product gets
   its own DNS domain), the human review check (`chores gate`, PR-004), a plan
   guard. Name the gate you mean ("the promotion gates", "the human review
   gate").
@@ -324,16 +325,6 @@ source holds the full rule. Terms are in alphabetical order.
   operate decision 0002's `incident` forge issue, which is only the page.
 - **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
   Github was suspended"); operate decision 0001.
-
-## Incubating and promoted
-
-- **Means:** the two stages of a project. Every project starts
-  `incubating` at `<name>.jimhillr.com`; a `product` project becomes
-  `promoted`, with its own DNS domain, once it passes every promotion gate and
-  Jim approves its review deck.
-- **Not:** planes (below). Agents never approve a promotion or buy a DNS domain.
-- **Source:** [product-lifecycle.md](product-lifecycle.md),
-  [decision 0029](decisions/0029-product-promotion-path.md).
 
 ## Infra Mint
 
@@ -465,6 +456,26 @@ source holds the full rule. Terms are in alphabetical order.
   "Yes"), [performance decision 0001](../../performance/docs/decisions/0001-performance-domain.md).
   Jim's earlier question, 2026-11-28: "How are we handling performance
   testing?" ([decision 0002](../../performance/docs/decisions/0002-performance-testing.md)).
+
+## Phase
+
+- **Means:** a project's SDLC phase, recorded as `phase` in its own
+  `docs/project.toml`: `planned`, `building`, `preview`, `live`,
+  `promoted`, `on-hold` (not worked on and not supported, but not
+  retired) or `retired`. A project enters a phase only through that
+  phase's gates (PH-1xx to PH-4xx; the promotion gates G1 to G14 for
+  `promoted`). `incubating` means any phase before `promoted`: served on
+  `<name>.jimhillr.com`. The public site's badges (Live, Preview,
+  Building, Planned, Paused) are derived from it.
+- **Not:** a `status` in `genai/priorities.toml` (how agents spend
+  credits), or a phase of a plan ("phase 1" of a rollout). Agents never approve a
+  move into `preview`, `live`, `promoted`, `on-hold` or `retired`, or buy a DNS
+  domain.
+- **Source:** Jim, 2026-12-08 ("formalize our SDLC phases, gates to
+  change phase, and how things get promoted out of jimhillr into their
+  own domain"); "We need an on-hold or no longer under support phase"; [product-lifecycle.md](product-lifecycle.md),
+  [decision 0039](decisions/0039-sdlc-phases.md),
+  [decision 0029](decisions/0029-product-promotion-path.md).
 
 ## Plane
 
