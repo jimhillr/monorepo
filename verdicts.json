@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-08T18:57:02.825884478Z",
+  "generated_at": "2026-12-08T20:02:11.161403832Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
-    "percent": 12.1,
-    "musts_percent": 25.6,
-    "judged_percent": 12.8,
+    "percent": 11.8,
+    "musts_percent": 24.4,
+    "judged_percent": 12.4,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1504,11 +1504,11 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 12,
-        "met": 6,
-        "percent": 50.0,
-        "musts_met": 2,
-        "musts_percent": 33.3,
+        "requirements": 13,
+        "met": 5,
+        "percent": 38.5,
+        "musts_met": 1,
+        "musts_percent": 16.7,
         "warning": true
       },
       "requirements": [
@@ -1543,7 +1543,11 @@
           "requirement": "SPRK-004",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "a-reviewed-letter-leaves-again has no ci results yet",
+            "learned-letters-come-back-for-review has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-005",
@@ -1601,6 +1605,15 @@
           "reasons": [
             "first-paint-in-time has no ci results yet",
             "tracing-answered-in-time has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-014",
+          "title": "A wrong address and the version are shown as on the live app",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
