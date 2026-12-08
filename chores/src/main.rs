@@ -4,6 +4,7 @@
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
+mod authz;
 mod badges;
 mod claims;
 mod conflict_markers;
@@ -177,6 +178,10 @@ enum Command {
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
+    /// Sealed grants in the repo (auth_sdk decision 0001): `check` for the
+    /// audit (AUZ-001 to AUZ-005), `seal` a subject from stdin, `open` every
+    /// grant for a deploy.
+    Authz(authz::Args),
     /// Jim's work priorities from genai/priorities.toml (genai decision
     /// 0002): a table per half with each project's usage target, actual
     /// share, outstanding work and weeks to finish; `--check` for the audit.
@@ -890,6 +895,11 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::Claims(args) => claims::run(&root, &args)?,
+        Command::Authz(args) => {
+            if !authz::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
         Command::Priorities(args) => priorities::run(&root, &args)?,
         Command::DeployRef(args) => {
             if !deploy_ref::run(&root, &args)? {

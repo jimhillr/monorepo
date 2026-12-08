@@ -23,6 +23,8 @@
 #   COST-*   Each project's docs/cost.toml (cost-check.sh); warnings only for now.
 #   ROY-001, RTOML-*  Each project's royalty.toml (royalty-check.sh).
 #   THR-*    Each project's docs/threat.toml (`chores threat-check`); warnings only for now.
+#   AUZ-*    Sealed grants in each product's authz/ folder (`chores authz
+#            check`, auth_sdk/authz/README.md).
 #   PQC-1xx  Post-quantum Rust dependencies in every Cargo.lock (`chores pqc-deps`,
 #            risk/docs/rust-post-quantum.md); warnings only for now.
 #   HLT-001  The Repo health tables in README.md and
@@ -116,6 +118,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" python-files || errors=$((errors + 1))
   # PRI-001: genai/priorities.toml within its per-half caps (genai decision 0002).
   "${chores[@]}" priorities --check || errors=$((errors + 1))
+  # AUZ-001 to AUZ-005: sealed grants (auth_sdk/authz/README.md).
+  "${chores[@]}" authz check || errors=$((errors + 1))
   # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
   "${chores[@]}" spelling || errors=$((errors + 1))
   # SCH-001: every agent scheduled task doc has valid front matter.

@@ -32,3 +32,9 @@ id = "AUTH-T4"
 stride = "elevation-of-privilege"
 what = "The role check (authz/) grants a permission the schema doesn't give: a typo in a permission name, a relationship on the wrong relation or subject type, or a schema that changes meaning without anyone noticing."
 mitigation = "auth_sdk_authz checks every relationship against the schema when it loads and refuses the whole set if one is wrong; asking for an undefined permission or a role name is an error, never a quiet answer; no relationships grants nothing; and tests/schemas.rs runs each product's examples.txt, so a schema change that changes who may do what fails CI unless its examples change too."
+
+[[threat]]
+id = "AUTH-T5"
+stride = "information-disclosure"
+what = "Sealed grants (authz/grants/*.sealed) sit in a public repo forever: someone reads who holds a role, records them now to decrypt with a quantum computer later, copies a grant into another product, or picks a handle that names the person."
+mitigation = "Hybrid post-quantum sealing in authz/src/seal.rs: X-Wing (X25519 with ML-KEM-768, RustCrypto x-wing 0.1.1, draft 06, unaudited) wraps a one-time key, AES-256-GCM (aes-gcm 0.11) seals the subject padded to 256 bytes, with the format version and product as associated data so a copied grant doesn't open; decapsulation refuses an all-zero X25519 share. Errors never hold the subject, and the opening key is a per-product credential (decision 0001 item 5) wiped from memory on drop. chores authz check (AUZ-001 to AUZ-005) refuses handles that aren't <role word>-<number> and keeps grant paths in the credential review domain. Cryptography inventory: X-Wing, ML-KEM-768, X25519 (inside the hybrid) and AES-256-GCM, to be listed as [[crypto]] entries once that table exists (risk/docs/issues/crypto-inventory-command.md)."

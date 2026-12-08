@@ -7,16 +7,24 @@ rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-un
 [task_config]
 includes = ["../../standards/tasks/rust.toml"]
 
-# Workers run the check, so the last two steps lint and build it for wasm32
-# too, so it can't stop compiling there unnoticed.
+# Workers run the check, and pane's browser page will seal grants, so the
+# last steps lint and build it for wasm32 too, with and without `seal`, so
+# it can't stop compiling there unnoticed.
 [tasks.ci]
-description = "Everything CI checks, plus clippy and a build for wasm32"
+description = "Everything CI checks, with every feature, plus clippy and builds for wasm32"
 depends = ["ci:deps"]
 run = [
   "cargo fmt --all --check",
-  "cargo clippy --all-targets -- -D warnings",
-  "cargo build",
-  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo clippy --all-targets --all-features -- -D warnings",
+  "cargo build --all-features",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --all-features",
   "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
   "cargo build --target wasm32-unknown-unknown",
+  "cargo clippy --target wasm32-unknown-unknown --features seal -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown --features seal",
 ]
+
+# The sealing tests are behind the `seal` feature.
+[tasks.test]
+description = "Run the tests, with every feature"
+run = "cargo test --all-features"

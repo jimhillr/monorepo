@@ -34,6 +34,12 @@ pub enum Error {
     },
     /// An example's assertion came out the other way.
     ExampleFailed { line: usize, assertion: String },
+    /// A grant file's path is not `<relation>/<handle>.sealed` with a
+    /// role-word handle, or its relation isn't on exactly one type.
+    Grant { path: String, message: String },
+    /// A sealed grant, recipient or opening key is malformed, is for
+    /// another product, or doesn't open. Never holds the subject.
+    Seal { message: String },
 }
 
 impl fmt::Display for Error {
@@ -62,6 +68,8 @@ impl fmt::Display for Error {
             Self::ExampleFailed { line, assertion } => {
                 write!(f, "example line {line}: `{assertion}` does not hold")
             }
+            Self::Grant { path, message } => write!(f, "grant `{path}`: {message}"),
+            Self::Seal { message } => write!(f, "sealed grant: {message}"),
         }
     }
 }
