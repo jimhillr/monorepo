@@ -1,8 +1,0 @@
-holder = "agent-1796764738-1381"
-kind = "agent"
-label = "claude: Build the next Blue Eel features"
-link = "https://claude.ai/code/project/chan_01HF6tM7dkqiRuhvaZ4YZJP9?thread=cmsg_01HF6tM7dkqiRuhvaZ4YZJP9JbLbdpxSnZWkUpWNJTkKgU"
-project = "auth_sdk"
-item = "auth_sdk/issues/authz-phase-1-schema-and-check.md"
-claimed_at = 1796764738
-expires_at = 1796771938
