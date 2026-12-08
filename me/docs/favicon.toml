@@ -22,9 +22,9 @@ size = 180
 
 # The card pictures on the home page: one tile per passion and hobby, in
 # the same favicon system as the app icons beside them, so every card on
-# the site wears the same jimhillr frame (Jim, 2026-12-08: "refactor our
-# imagery in the 'me' site for each card to better align with our new
-# design asthetic"). home.md names them with `Icon: <name>`.
+# the site wears the same jimhillr frame (Jim, 2026-12-08, asked for card
+# imagery that matches the new jimhillr design). home.md names them with
+# `Icon: <name>`.
 
 [[extra]]
 name = "responsible_computing"
