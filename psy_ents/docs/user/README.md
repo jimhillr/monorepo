@@ -48,7 +48,7 @@ folder that holds it. Use the arrow keys to turn the pages.
 ## How to know what age it suits
 
 No age range has been decided for the book. It follows the rhyming
-read-aloud picture books it is modelled on, with short verses of about
+read-aloud picture books it is modeled on, with short verses of about
 five to seven syllables a line, so it is best read aloud to young children
 by an adult. Because the stories are unfinished, read a story yourself
 before reading it to a child.

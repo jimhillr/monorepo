@@ -2,6 +2,7 @@ mod canvas_js;
 mod components;
 #[cfg(test)]
 mod font;
+mod look;
 mod modes;
 mod pages;
 mod patterns;
@@ -148,6 +149,25 @@ fn Shell() -> Element {
             .then(|| modes::LetterSet::parse(&set))
     });
     let letters_font = letters_font().flatten();
+    // The look mode (src/look.rs): the design system, if the learner chose
+    // it, applied again after every save of the settings panel.
+    let _ = use_resource(move || async move {
+        let _ = saved();
+        let chosen = Settings::parse(
+            &eval(&settings::load_js())
+                .join::<String>()
+                .await
+                .unwrap_or_default(),
+        );
+        let choice = eval(&modes::load_choice_js(
+            &look::LOOK,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        eval(&look::apply_js(look::design_system_on(&choice)));
+    });
 
     let mut close_menu = move || {
         menu_open.set(false);
@@ -160,10 +180,11 @@ fn Shell() -> Element {
 
     rsx! {
         div {
-            class: if letters_font.is_some() { "letters-font" } else { "" },
+            class: if letters_font.is_some() { "shell letters-font" } else { "shell" },
             style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
             header {
+                class: "app-header",
                 // One fixed height, which the practice page's height in
                 // index.html counts on.
                 style: "background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
@@ -171,6 +192,7 @@ fn Shell() -> Element {
                     r#type: "button",
                     aria_label: "Menu",
                     aria_expanded: "{menu_open}",
+                    class: "header-button",
                     style: HEADER_BUTTON,
                     onmounted: move |e| menu_button.set(Some(e.data())),
                     onclick: move |_| menu_open.toggle(),
@@ -178,6 +200,7 @@ fn Shell() -> Element {
                 }
                 Link {
                     to: Route::Home {},
+                    class: "brand",
                     style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;",
                     "Blue Eel"
                 }
@@ -186,6 +209,7 @@ fn Shell() -> Element {
                     r#type: "button",
                     aria_label: "Settings",
                     aria_expanded: "{settings_open}",
+                    class: "header-button",
                     style: HEADER_BUTTON,
                     onmounted: move |e| settings_button.set(Some(e.data())),
                     onclick: move |_| settings_open.toggle(),
@@ -206,6 +230,7 @@ fn Shell() -> Element {
                     aria_modal: "true",
                     aria_label: "Menu",
                     "data-trap": "menu",
+                    class: "drawer menu-drawer",
                     tabindex: "-1",
                     onmounted: move |e| async move {
                         let _ = e.set_focus(true).await;
@@ -219,9 +244,10 @@ fn Shell() -> Element {
                         Link {
                             to: route,
                             onclick: move |_| menu_open.set(false),
+                            class: "menu-item",
                             style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40;",
-                            span { style: "display: block; font-size: 1.1rem; font-weight: 600;", "{name}" }
-                            span { style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "{caption}" }
+                            span { class: "menu-item-name", style: "display: block; font-size: 1.1rem; font-weight: 600;", "{name}" }
+                            span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "{caption}" }
                         }
                     }
                     div {
@@ -240,6 +266,7 @@ fn Shell() -> Element {
 
             // Page content
             main {
+                class: "app-main",
                 style: "padding: 16px;",
                 Outlet::<Route> {}
             }

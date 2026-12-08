@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Starcraft: a ringed planet among stars</title>
+  <!-- Generated from starcraft/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#0b1026"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <circle cx="6" cy="6" r="0.8" fill="#fffaf0"/>
+    <circle cx="26" cy="5" r="0.6" fill="#fffaf0"/>
+    <circle cx="25" cy="18" r="0.7" fill="#fffaf0"/>
+    <circle cx="5" cy="17" r="0.6" fill="#fffaf0"/>
+    <circle cx="16" cy="13" r="5.5" fill="#f59e0b"/>
+    <ellipse cx="16" cy="13" rx="10" ry="2.8" fill="none" stroke="#fffaf0" stroke-width="1.5" transform="rotate(-18 16 13)"/>
+    <path d="M10.7 11.3A5.5 5.5 0 0 1 21.3 11.3" fill="#f59e0b" transform="rotate(-18 16 13)"/>
+  </g>
+</svg>

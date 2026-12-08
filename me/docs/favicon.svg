@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Me: a speech bubble saying hi</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#16233f"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M8.5 5.5H23.5A3 3 0 0 1 26.5 8.5V15.5A3 3 0 0 1 23.5 18.5H14L9.5 22V18.5H8.5A3 3 0 0 1 5.5 15.5V8.5A3 3 0 0 1 8.5 5.5Z" fill="#fffaf0"/>
+    <path d="M12 8V15.5M12 11.8C12 10.6 13 10 14 10C15 10 16 10.6 16 11.8V15.5M20 11V15.5" fill="none" stroke="#16233f" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="20" cy="8.2" r="1.2" fill="#16233f"/>
+  </g>
+</svg>

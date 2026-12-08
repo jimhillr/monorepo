@@ -156,6 +156,16 @@ the browser fetches it only then. Rebuild them after a letter changes with
 `UPDATE_LETTERS_FONT=1 cargo test letters_font`; a test fails while one is
 out of date.
 
+The `look` mode (`src/look.rs`) moves the pages onto the jimhillr design
+system (`../../design_system`), off by default until the domain expert
+approves it: `classic` keeps today's look, `design-system` puts
+`data-theme="blueeel"` on `<html>` and adds the design system's tokens and
+base CSS (compiled in, about 13 KB compressed), Blue Eel's theme
+(`design/theme.toml`, teal on top of airy; regenerate `design/theme.css`
+with `mise run render` in `design_system`) and `public/look.css`, which
+restyles the pages with `--ds-` tokens only. It is light only for now,
+since the canvas draws dark ink on light paper.
+
 ## Technology
 
 Built with:
@@ -229,7 +239,9 @@ title, description, theme color and no-zoom viewport, and link the web app
 manifest and icons in `public/` (dx copies them into the bundle's
 `/assets/` as they are), so the
 app installs to a phone's home screen and opens full screen like the live
-one. The icons are drawn from `public/icons/icon.svg`.
+one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
+[`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
+`design_system` after changing it).
 
 `index.html` also paints the page before the 1 MB wasm has downloaded and
 run (WEB-306): a static copy of the header and of the first page (the

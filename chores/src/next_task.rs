@@ -2,15 +2,16 @@
 //! skill orders them.
 //!
 //! 1. `priority` issues in the root `issues/` folder.
-//! 2. `priority` issues of each project under `# Priority Projects` in the
-//!    root `issues/README.md`, in list order.
+//! 2. `priority` issues of each focus project in `genai/priorities.toml`
+//!    (genai decision 0002), highest usage first.
 //! 3. Any other `priority` issue, then backlog issues (root first, then the
-//!    priority projects in list order, then the rest by name).
+//!    focus projects by usage, then the rest by name).
 //!
 //! Within a group, issues sort by project, epic, phase, `order` and path, so
 //! an epic's earliest phase and lowest order come first; a named phase
 //! with no number sorts after the numbered ones. Human tasks,
-//! `agent-ignore` issues and on-hold projects are never picked.
+//! `agent-ignore` issues and held projects are never picked; a `low` project
+//! gives only its `priority` fixes.
 //!
 //! Tier balance (Jim, 2026-11-28): when the product share of recent work
 //! (threads working now and PRs merged in the last week, see
@@ -26,6 +27,7 @@ use anyhow::Result;
 use serde::Serialize;
 
 use crate::issues::{self, Issue, ProjectLists};
+use crate::priorities;
 use crate::tiers::{self, Balance, Side};
 
 /// What to leave out and how many to pick.
@@ -85,7 +87,7 @@ pub struct Outcome {
 }
 
 pub fn run(root: &Path, options: &Options) -> Result<Outcome> {
-    let lists = issues::project_lists(root)?;
+    let lists = priorities::project_lists(root)?;
     let all = issues::load(root)?;
     let balance = (options.projects.is_empty() && !options.no_balance).then(|| {
         let mut b = Balance::default();
@@ -139,10 +141,10 @@ fn reason(issue: &Issue, lists: &ProjectLists) -> String {
     let (g, i, name) = group(issue, lists);
     match g {
         0 => "priority issue in the root issues/ folder".to_string(),
-        1 => format!("priority issue of priority project #{} ({name})", i + 1),
+        1 => format!("priority issue of focus project #{} ({name})", i + 1),
         2 => format!("priority issue of {name}"),
         3 => "backlog issue in the root issues/ folder".to_string(),
-        4 => format!("backlog issue of priority project #{} ({name})", i + 1),
+        4 => format!("backlog issue of focus project #{} ({name})", i + 1),
         _ => format!("backlog issue of {name}"),
     }
 }
@@ -192,6 +194,12 @@ fn candidates<'a>(all: &'a [Issue], lists: &ProjectLists, options: &Options) -> 
         .filter(|i| {
             i.project()
                 .is_none_or(|p| !lists.on_hold.iter().any(|h| h == p))
+        })
+        .filter(|i| {
+            // A low project gives only its priority fixes (genai decision 0002).
+            i.project()
+                .is_none_or(|p| !lists.low.iter().any(|l| l == p))
+                || (i.kind == "fix" && i.priority == "priority")
         })
         .filter(|i| {
             options.projects.is_empty() || options.projects.iter().any(|p| matches_project(i, p))
@@ -315,7 +323,7 @@ fn scan(
         let rel = issues::relative(root, &path);
         let top = rel.split('/').next().unwrap_or("");
         if dir == root
-            && (lists.on_hold.iter().any(|h| h == top)
+            && (lists.on_hold.iter().chain(&lists.low).any(|h| h == top)
                 || options.exclude.iter().any(|e| e == top)
                 || (!options.projects.is_empty() && !options.projects.iter().any(|p| p == top)))
         {
@@ -435,6 +443,7 @@ mod tests {
     fn lists() -> ProjectLists {
         ProjectLists {
             priority: vec!["sparkhill".into(), "cookbook".into()],
+            low: vec!["psy_ents".into()],
             on_hold: vec!["luggage".into()],
         }
     }
@@ -473,6 +482,28 @@ mod tests {
                 "issues/b.md",
                 "homer/issues/h.md",
             ]
+        );
+    }
+
+    #[test]
+    fn a_low_project_gives_only_priority_fixes() {
+        let fix = issues::parse(
+            "psy_ents/issues/f.md",
+            "---\nkind: fix\npriority: priority\nadded: 2026-12-08\n---\n\nFix it.\n",
+        )
+        .expect("front matter");
+        let all = vec![
+            issue("psy_ents/issues/a.md", "priority", ""),
+            issue("psy_ents/issues/b.md", "backlog", ""),
+            fix,
+        ];
+        let opts = Options {
+            count: 3,
+            ..Options::default()
+        };
+        assert_eq!(
+            paths(&pick(&all, &lists(), &opts)),
+            vec!["psy_ents/issues/f.md"]
         );
     }
 
@@ -654,9 +685,11 @@ mod tests {
         let dir = tempfile::tempdir()?;
         let root = dir.path();
         fs::create_dir_all(root.join("issues"))?;
+        fs::write(root.join("issues/README.md"), "# Issues\n")?;
+        fs::create_dir_all(root.join("genai"))?;
         fs::write(
-            root.join("issues/README.md"),
-            "# Priority Projects\n\n# On Hold Projects\n- luggage\n",
+            root.join("genai/priorities.toml"),
+            "[split]\nproduct = 50\n[spikes]\nproduct = 5\nother = 5\n[[project]]\nname = \"luggage\"\nstatus = \"hold\"\n",
         )?;
         fs::create_dir_all(root.join("homer/src"))?;
         fs::create_dir_all(root.join("luggage/src"))?;
@@ -681,7 +714,7 @@ mod tests {
         fs::create_dir_all(root.join("issues"))?;
         fs::write(
             root.join("issues/README.md"),
-            "# Priority Projects\n- cookbook\n\n# Epic notes\n\n## Cost check\n\nSee the plan.\n",
+            "# Issues\n\n# Epic notes\n\n## Cost check\n\nSee the plan.\n",
         )?;
         fs::write(
             root.join("issues/x.md"),

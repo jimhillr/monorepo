@@ -41,7 +41,7 @@ test('the page is styled under the deployed CSP with no inline styles', { tag: '
   await expect(page.locator('li.game').first()).toBeVisible();
 
   // The Bears theme and style.css both applied: the masthead has its navy
-  // hero colour and the top pick's meter has a width.
+  // hero color and the top pick's meter has a width.
   const hero = await page
     .locator('header.ds-masthead')
     .evaluate((el) => getComputedStyle(el).backgroundColor);

@@ -165,9 +165,24 @@ pub fn merge_base(
         order
     };
     let of_main: HashSet<String> = ancestors(main).into_iter().collect();
-    ancestors(head)
+    // Every commit both histories share, nearest the head first.
+    let common: Vec<String> = ancestors(head)
         .into_iter()
-        .find(|id| of_main.contains(id) && graph.contains_key(id))
+        .filter(|id| of_main.contains(id) && graph.contains_key(id))
+        .collect();
+    // The best one is a shared commit no other shared commit descends
+    // from, as `git merge-base` picks. The nearest by distance is not
+    // enough: a branch that merged main in reaches an old fork point and
+    // the merged main commit at the same depth, and the old fork point
+    // makes changes the branch already took from main look like conflicts.
+    let mut below: HashSet<String> = HashSet::new();
+    for c in &common {
+        // What is already below has its ancestors below too: skip it.
+        if !below.contains(c) {
+            below.extend(ancestors(c).into_iter().skip(1));
+        }
+    }
+    common.into_iter().find(|id| !below.contains(id))
 }
 
 /// A commit's tree, from the fetched commits.
@@ -253,8 +268,14 @@ pub enum Outcome {
     Missing(String),
     /// Main isn't the old commit: never push over it, stop all landings.
     Diverged(String),
-    /// Anything else (refused, an outage, an answer we can't read): try
-    /// again on the next run.
+    /// The forge read the push and declined main by its own rules (a
+    /// ruleset, a hook, a permission), with its reason and messages. It
+    /// will decline it again: never land the change on another forge
+    /// alone (2026-12-08: GitLab took #1193, GitHub declined it, and main
+    /// split until a person stepped in).
+    Refused(String),
+    /// Anything else (an outage, an answer we can't read): try again on
+    /// the next run.
     Failed(String),
 }
 
@@ -268,10 +289,12 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
     if r.all_ok(std::slice::from_ref(u)) {
         return Outcome::Landed;
     }
-    let why = r
-        .refusal()
-        .unwrap_or_else(|| format!("{} not in the report", u.name));
+    let Some(why) = r.refusal() else {
+        // An answer that names no refusal: read it as a glitch, and retry.
+        return Outcome::Failed(format!("{} not in the report", u.name));
+    };
     let lower = why.to_ascii_lowercase();
+    let said = r.said();
     // A forge that checks objects as it unpacks (GitLab) dies in
     // index-pack when the pack names a blob it lacks, such as a GitHub-only
     // branch's new files: "unpack index-pack abnormal exit". Sending the
@@ -293,8 +316,10 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
     .any(|k| lower.contains(k))
     {
         Outcome::Diverged(why)
+    } else if said.is_empty() {
+        Outcome::Refused(why)
     } else {
-        Outcome::Failed(why)
+        Outcome::Refused(format!("{why} (the forge said: {said})"))
     }
 }
 
@@ -500,6 +525,25 @@ mod tests {
         assert_eq!(base_of(&heads[..2], &mains[..2], &b2, &m2), None);
     }
 
+    #[test]
+    fn merge_base_is_the_merged_main_not_the_old_fork_point() {
+        // PR 1299 on 2026-12-08: the branch forked at `fork`, then merged
+        // main (`m1`) in through a side branch, at the same depth as the
+        // fork point. The base must be `m1`, or the change main made
+        // between `fork` and `m1` looks like a conflict.
+        let fork = commit(TREE, &[], 1);
+        let m1 = commit(TREE, &[&id(&fork)], 2);
+        let b1 = commit(TREE, &[&id(&fork)], 3);
+        let b2 = commit(TREE, &[&id(&b1)], 4);
+        let s1 = commit(TREE, &[&id(&b1), &id(&m1)], 5);
+        let s2 = commit(TREE, &[&id(&s1)], 6);
+        let head = commit(TREE, &[&id(&b2), &id(&s2)], 7);
+        let main = commit(TREE, &[&id(&m1)], 8);
+        let heads = [head.clone(), b2, s2, s1, b1, m1.clone(), fork.clone()];
+        let mains = [main.clone(), m1.clone(), fork];
+        assert_eq!(base_of(&heads, &mains, &head, &main), Some(id(&m1)));
+    }
+
     fn base_of(h: &[Object], m: &[Object], head: &Object, main: &Object) -> Option<String> {
         merge_base(h, m, &id(head), &id(main))
     }
@@ -653,7 +697,7 @@ mod tests {
                     "unpack ok\n",
                     "ng refs/heads/main protected branch hook declined\n",
                 ],
-                "failed",
+                "refused",
             ),
             (vec!["unpack ok\n"], "failed"),
         ] {
@@ -661,6 +705,7 @@ mod tests {
                 Outcome::Landed => "landed",
                 Outcome::Missing(_) => "missing",
                 Outcome::Diverged(_) => "diverged",
+                Outcome::Refused(_) => "refused",
                 Outcome::Failed(_) => "failed",
             };
             assert_eq!(got, want, "{lines:?}");

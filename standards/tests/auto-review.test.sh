@@ -40,7 +40,7 @@ check() { # name, files, checks JSON, reviews JSON, expected prefix
 }
 
 pr false jimhillr-agt '[]' 40
-check "green agent PR is approved" "pane/web/src/main.rs" "$green" '[]' "approve: jimhillr-reviewer rules v2"
+check "green agent PR is approved" "pane/web/src/main.rs" "$green" '[]' "approve: jimhillr-reviewer rules v3"
 check "a second run doesn't approve again" "pane/web/src/main.rs" "$green" \
   '[{"user":{"login":"jimhillr-reviewer"},"state":"APPROVED","commit_id":"abcdef1234"}]' "skip: already approved"
 check "an approval of an older commit doesn't count" "pane/web/src/main.rs" "$green" \

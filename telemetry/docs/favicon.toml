@@ -1,0 +1,12 @@
+# telemetry's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a radio mast sending signals"
+sky = "#cffafe"
+ink = "#155e75"
+accent = "#ef4444"
+art = '''
+<path d="M12.5 22.5L16 11.5L19.5 22.5M13.6 19H18.4" fill="none" stroke="{ink}" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="16" cy="10" r="2.1" fill="{accent}"/>
+<path d="M11.5 6.5Q9 10 11.5 13.5M8.5 4.5Q4.8 10 8.5 15.5M20.5 6.5Q23 10 20.5 13.5M23.5 4.5Q27.2 10 23.5 15.5" fill="none" stroke="{ink}" stroke-width="1.6" stroke-linecap="round"/>
+'''

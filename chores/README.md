@@ -28,6 +28,12 @@ c next-task --count 5 --working cookbook,pane,repo   # prefer products while und
 c next-task --count 5 --claims        # also leave out what live claims hold
 c next-task --json
 
+# Jim's work priorities (genai decision 0002): a table per half with each
+# project's usage target, actual share, outstanding work and weeks to finish.
+c priorities
+c priorities --working bear_down,repo --json   # for pane
+c priorities --check          # the per-half caps (PRI-001), run by the audit
+
 # Claim a project so parallel agents don't collide (genai decision 0003).
 # One TOML file per holder on the `claims` data branch; no database.
 c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>
@@ -112,6 +118,12 @@ c user-docs --json
 c plans-check
 c plans-check --json
 
+# FAV-001, FAV-002: every project has a docs/favicon.toml in the jimhillr
+# favicon system and its generated SVGs are up to date (PNG and ICO outputs
+# exist); run by `mise run //:audit`. Exit 1 on any finding.
+c favicons
+c favicons --json
+
 # Every project's isolation guide (ISO-001 to ISO-005): how it moves out
 # and a migration guide per shared live resource its files use. Warnings
 # only, so the audit passes; --strict exits 1 on any finding.
@@ -125,6 +137,10 @@ c memory check --dir <memory folder>            # --strict: exit 1 while one is 
 c memory mark --dir <memory folder> --repo AGENTS.md,forge/docs/x.md a.md b.md
 c memory mark --dir <memory folder> --keep "read every wake" c.md
 c memory prune --dir <memory folder> --apply    # shrink covered ones to a pointer line
+# HLT-001: the README's and repo-health.md's Repo health tables must match
+# standards/repo-health.toml, which pane reads too; --write rewrites them.
+c repo-health
+c repo-health --write
 
 # Unresolved merge conflict markers in any tracked file (STD-005); run by
 # `mise run //:audit`. Exit 1 on any.
@@ -140,6 +156,13 @@ c pqc-deps --strict cookbook/Cargo.lock
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
+
+# SPL-001 to SPL-004: spell check the repo in American English with typos
+# (pinned) and each project's docs/spelling.toml. Projects marked `pending`
+# only warn; --all <project> lists their findings, --json.
+# Rules: standards/docs/spelling.md.
+c spelling
+c spelling --all sparkhill
 
 # Every scheduled process (agent scheduled tasks, GitHub workflow crons,
 # Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
@@ -226,7 +249,9 @@ project with no baseline yet, saying how to write one.
 | `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
+| `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |
 | `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
+| `repo-health` | `mise run //:audit` (any skill's hooks) | Editing the README's badge table by hand and pane showing different checks |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |

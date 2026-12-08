@@ -1,0 +1,11 @@
+# controlled_chaos's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "two cards and a bolt of chaos"
+sky = "#14532d"
+accent = "#fbbf24"
+art = '''
+<rect x="7" y="7" width="10" height="14" rx="1.8" fill="{ink}" transform="rotate(-14 12 14)"/>
+<rect x="14.5" y="6" width="10" height="14" rx="1.8" fill="{accent}" transform="rotate(12 19.5 13)"/>
+<path d="M20.5 8L16.8 13.8H19.4L17.8 18.8L22.8 12.2H20L21.8 8Z" fill="{sky}"/>
+'''

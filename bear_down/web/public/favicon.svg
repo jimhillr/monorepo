@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Bear Down's icon: the masthead's football crest in the bears theme's navy and orange (design/theme.toml). No team marks. -->
-  <rect width="32" height="32" rx="7" fill="#0b162a"/>
-  <g transform="translate(4 4)" fill="none" stroke="#ff8f5c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M17.5 6.5c2.6 2.6 2.2 7.2-1.1 10.5S8.5 20.7 5.9 18.1 3.7 10.9 7 7.6 14.9 3.9 17.5 6.5Z"/>
-    <path d="M9.5 14.5l5-5M10.2 11.2l2.6 2.6"/>
+  <title>Bear Down: a football</title>
+  <!-- Generated from bear_down/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#0b162a"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <g transform="rotate(-35 16 14)">
+    <ellipse cx="16" cy="14" rx="9.5" ry="5.8" fill="#ff8f5c"/>
+    <path d="M11.5 14H20.5M13.5 12.6V15.4M16 12.6V15.4M18.5 12.6V15.4" stroke="#0b162a" stroke-width="1.3" stroke-linecap="round"/>
+    </g>
   </g>
 </svg>

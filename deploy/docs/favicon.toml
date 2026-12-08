@@ -1,0 +1,12 @@
+# deploy's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a rocket lifting off"
+sky = "#1e3a8a"
+accent = "#f97316"
+art = '''
+<path d="M14 17.5Q16 24 18 17.5Z" fill="{accent}"/>
+<path d="M12.6 13.5L9.5 17.5V19.5L12.9 17.6ZM19.4 13.5L22.5 17.5V19.5L19.1 17.6Z" fill="{accent}"/>
+<path d="M16 4C20 7 20.5 12 19.5 17.6H12.5C11.5 12 12 7 16 4Z" fill="{ink}"/>
+<circle cx="16" cy="10.5" r="1.9" fill="{sky}"/>
+'''
