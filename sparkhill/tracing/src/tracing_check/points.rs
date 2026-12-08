@@ -10,6 +10,7 @@
 
 use super::geometry::{LINE_HEIGHT, Strokes, Xy, bounds, combine, distance, normalize};
 use super::{Measure, Path, Reason, TracingCheck, Verdict};
+use std::collections::HashMap;
 
 /// Fewest recorded points that can count as a tracing.
 pub const MIN_POINTS: usize = 10;
@@ -40,12 +41,10 @@ impl TracingCheck for Points {
     }
 
     fn verdict(&self, expression: &str, recording: &Path) -> Verdict {
-        crate::patterns::patterns_json(expression)
-            .and_then(|json| serde_json::from_str::<Vec<Path>>(&json).ok())
-            .map_or_else(
-                || Verdict::failed(Reason::Unreadable),
-                |patterns| Self::check(&patterns, recording),
-            )
+        crate::patterns::patterns(expression).map_or_else(
+            || Verdict::failed(Reason::Unreadable),
+            |patterns| Self::check(&patterns, recording),
+        )
     }
 }
 
@@ -146,11 +145,51 @@ fn off_share(from: &[Xy], to: &[Xy]) -> f64 {
     if from.is_empty() || to.is_empty() {
         return 1.0;
     }
-    let off = from
-        .iter()
-        .filter(|p| to.iter().all(|q| distance(**p, *q) > SHAPE_TOLERANCE))
-        .count();
+    let grid = Grid::new(to);
+    let off = from.iter().filter(|p| !grid.has_near(**p)).count();
     share(off, from.len())
+}
+
+/// Points in square cells `SHAPE_TOLERANCE` wide, so finding one within
+/// `SHAPE_TOLERANCE` of a point looks only in the 9 cells around it instead
+/// of at every point: the check costs about the ink's length, not its
+/// square, and gives the same answers.
+struct Grid {
+    cells: HashMap<(i64, i64), Vec<Xy>>,
+}
+
+impl Grid {
+    fn new(points: &[Xy]) -> Self {
+        let mut cells: HashMap<(i64, i64), Vec<Xy>> = HashMap::new();
+        for &p in points {
+            cells.entry(cell(p)).or_default().push(p);
+        }
+        Self { cells }
+    }
+
+    /// Whether some point is within `SHAPE_TOLERANCE` of `p`.
+    fn has_near(&self, p: Xy) -> bool {
+        let (cx, cy) = cell(p);
+        (cx - 1..=cx + 1).any(|x| {
+            (cy - 1..=cy + 1).any(|y| {
+                self.cells
+                    .get(&(x, y))
+                    .is_some_and(|points| points.iter().any(|q| distance(p, *q) <= SHAPE_TOLERANCE))
+            })
+        })
+    }
+}
+
+/// The grid cell holding `p`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "ink is a few thousand units across, far inside i64"
+)]
+fn cell(p: Xy) -> (i64, i64) {
+    (
+        (p.0 / SHAPE_TOLERANCE).floor() as i64,
+        (p.1 / SHAPE_TOLERANCE).floor() as i64,
+    )
 }
 
 /// `part` of `whole` as a fraction; both are counts of points, far below
@@ -168,4 +207,33 @@ fn stroke_ends(strokes: &Strokes) -> (Vec<Xy>, Vec<Xy>) {
     let starts = strokes.iter().filter_map(|s| s.first().copied()).collect();
     let ends = strokes.iter().filter_map(|s| s.last().copied()).collect();
     (starts, ends)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The grid's answer is the plain one, `to.iter().any(...)`, at every
+    /// distance, the edge of `SHAPE_TOLERANCE` included.
+    #[test]
+    fn the_grid_finds_exactly_the_points_a_full_search_finds() {
+        let to: Vec<Xy> = (0..40)
+            .map(|i| {
+                let i = f64::from(i);
+                (i * 3.7 - 20.0, (i * 0.9).sin() * 30.0)
+            })
+            .collect();
+        let grid = Grid::new(&to);
+        for i in -120..=120 {
+            for j in -60..=60 {
+                let p = (f64::from(i) * 0.75, f64::from(j) * 0.75);
+                let plain = to.iter().any(|q| distance(p, *q) <= SHAPE_TOLERANCE);
+                assert_eq!(grid.has_near(p), plain, "{p:?}");
+            }
+        }
+        // Exactly SHAPE_TOLERANCE away, across a cell edge, counts as near.
+        let edge = Grid::new(&[(7.9, 0.0)]);
+        assert!(edge.has_near((7.9 + SHAPE_TOLERANCE, 0.0)));
+        assert!(!edge.has_near((7.9 + SHAPE_TOLERANCE + 0.01, 0.0)));
+    }
 }
