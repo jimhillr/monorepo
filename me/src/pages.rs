@@ -93,7 +93,14 @@ pub fn document(page: Page, content: &Content) -> String {
     let home = content.home.clone();
     let resume = content.resume.clone();
     let body = match page {
-        Page::Home => dioxus_ssr::render_element(rsx! { HomePage { doc: home } }),
+        Page::Home => {
+            let roles = resume
+                .block
+                .field("Roles")
+                .unwrap_or_default()
+                .replace(", ", " · ");
+            dioxus_ssr::render_element(rsx! { HomePage { doc: home, roles } })
+        }
         Page::Resume => dioxus_ssr::render_element(rsx! { ResumePage { doc: resume } }),
         Page::NotFound => dioxus_ssr::render_element(rsx! { NotFoundPage {} }),
     };
@@ -114,7 +121,7 @@ fn head(page: Page, title: &str, description: &str, content: &Content) -> Vec<St
             r#"<meta name="description" content="{}">"#,
             escape(description)
         ),
-        r##"<meta name="theme-color" content="#1d4ed8">"##.to_string(),
+        r##"<meta name="theme-color" content="#16233f">"##.to_string(),
         r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
         r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
     ];
@@ -146,7 +153,7 @@ fn head(page: Page, title: &str, description: &str, content: &Content) -> Vec<St
     }
     if page == Page::Home {
         head.push(
-            r#"<link rel="preload" as="image" href="/images/better-world.webp">"#.to_string(),
+            r#"<link rel="preload" as="image" href="/images/headshot_2023.webp">"#.to_string(),
         );
     }
     head
@@ -191,13 +198,32 @@ pub fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// The anchor a home page section is linked at: its title without "My ",
+/// lower case ("My Projects" is `projects`).
+#[must_use]
+pub fn anchor(title: &str) -> String {
+    title
+        .trim_start_matches("My ")
+        .to_lowercase()
+        .replace(' ', "-")
+}
+
 #[component]
-fn Header() -> Element {
+fn Header(sections: Vec<String>) -> Element {
     rsx! {
         header { class: "site-header",
             nav { "aria-label": "Site",
-                a { href: "/", class: "brand", "Jim Hill" }
-                a { href: "/resume", "Resume" }
+                a { href: "/", class: "brand",
+                    img { src: "/favicon.svg", alt: "", width: "32", height: "32" }
+                    "Jim Hill"
+                }
+                div { class: "nav-links",
+                    for title in sections {
+                        a { href: "/#{anchor(&title)}", "{title.trim_start_matches(\"My \")}" }
+                    }
+                    a { href: "/resume", "Resume" }
+                    a { href: LINKEDIN, rel: "me", class: "btn btn-light btn-small", "LinkedIn" }
+                }
             }
         }
     }
@@ -207,24 +233,49 @@ fn Header() -> Element {
 fn Footer() -> Element {
     rsx! {
         footer { class: "site-footer",
-            p { "Join me in building a better world." }
-            nav { "aria-label": "Elsewhere",
-                a { href: LINKEDIN, rel: "me", "Jim Hill on LinkedIn" }
-                a { href: "/resume", "Jim Hill's resume" }
+            div { class: "footer-cta",
+                p { "Join me in building a better world." }
+                nav { "aria-label": "Elsewhere",
+                    a { href: LINKEDIN, rel: "me", class: "btn btn-primary", "Jim Hill on LinkedIn" }
+                    a { href: "/resume", class: "btn btn-outline", "Jim Hill's resume" }
+                }
             }
+            p { class: "fine", "No cookies, no trackers and no JavaScript on this site." }
         }
     }
 }
 
 #[component]
-fn HomePage(doc: Doc) -> Element {
+fn HomePage(doc: Doc, roles: String) -> Element {
     let tagline = doc.block.paragraphs.first().cloned().unwrap_or_default();
+    let intro = doc.block.paragraphs.get(1).cloned();
+    let sections: Vec<String> = doc.sections.iter().map(|s| s.title.clone()).collect();
     rsx! {
-        Header {}
+        Header { sections }
         main {
             div { class: "hero",
-                h1 { "{doc.title}" }
-                p { class: "tagline", "{tagline}" }
+                div { class: "hero-inner",
+                    div { class: "hero-text",
+                        p { class: "eyebrow", "{roles}" }
+                        h1 { "{doc.title}" }
+                        p { class: "tagline", "{tagline}" }
+                        if let Some(intro) = intro {
+                            p { class: "lede", "{intro}" }
+                        }
+                        div { class: "hero-actions",
+                            a { href: "/resume", class: "btn btn-primary btn-large", "Read my resume" }
+                            a { href: LINKEDIN, rel: "me", class: "btn btn-outline btn-large", "Connect on LinkedIn" }
+                        }
+                    }
+                    img {
+                        class: "hero-portrait",
+                        src: "/images/headshot_2023.webp",
+                        alt: "Jim Hill",
+                        width: "240",
+                        height: "240",
+                        fetchpriority: "high",
+                    }
+                }
             }
             for section in doc.sections.iter().cloned() {
                 CardSection { section }
@@ -236,10 +287,16 @@ fn HomePage(doc: Doc) -> Element {
 
 #[component]
 fn CardSection(section: Section) -> Element {
+    let id = anchor(&section.title);
     rsx! {
-        section { class: "cards",
-            h2 { "{section.title}" }
-            ul {
+        section { class: "cards", id: "{id}",
+            div { class: "section-head",
+                h2 { "{section.title}" }
+                for paragraph in section.block.paragraphs.iter().cloned() {
+                    p { "{paragraph}" }
+                }
+            }
+            ul { class: "grid",
                 for item in section.items.iter().cloned() {
                     li { Card { item } }
                 }
@@ -263,15 +320,18 @@ fn Card(item: Item) -> Element {
     rsx! {
         article { class: "card",
             img {
+                class: "thumb",
                 src: "/images/{image}",
                 alt: "",
-                width: "144",
-                height: "144",
+                width: "72",
+                height: "72",
                 loading: "lazy",
                 decoding: "async",
             }
-            h3 { {title} }
-            p { "{text}" }
+            div {
+                h3 { {title} }
+                p { "{text}" }
+            }
         }
     }
 }
@@ -280,24 +340,30 @@ fn Card(item: Item) -> Element {
 fn ResumePage(doc: Doc) -> Element {
     let roles = doc.block.field("Roles").unwrap_or_default().to_string();
     rsx! {
-        Header {}
+        Header { sections: Vec::new() }
         main { class: "resume",
-            div { class: "resume-head",
-                img {
-                    class: "headshot",
-                    src: "/images/headshot_2023.webp",
-                    alt: "Jim Hill",
-                    width: "160",
-                    height: "160",
-                }
-                div {
-                    h1 { "{doc.title}" }
-                    p { class: "roles", "{roles}" }
-                    p { a { href: LINKEDIN, rel: "me", "Jim Hill on LinkedIn" } }
+            div { class: "resume-hero",
+                div { class: "resume-head",
+                    img {
+                        class: "headshot",
+                        src: "/images/headshot_2023.webp",
+                        alt: "Jim Hill",
+                        width: "160",
+                        height: "160",
+                    }
+                    div {
+                        h1 { "{doc.title}" }
+                        p { class: "roles", "{roles}" }
+                        p {
+                            a { href: LINKEDIN, rel: "me", class: "btn btn-primary btn-small", "Jim Hill on LinkedIn" }
+                        }
+                    }
                 }
             }
-            for section in doc.sections.iter().cloned() {
-                ResumeSection { section }
+            div { class: "resume-body",
+                for section in doc.sections.iter().cloned() {
+                    ResumeSection { section }
+                }
             }
         }
         Footer {}
@@ -313,8 +379,10 @@ fn ResumeSection(section: Section) -> Element {
             for paragraph in section.block.paragraphs.iter().cloned() {
                 p { "{paragraph}" }
             }
-            for item in section.items.iter().cloned() {
-                ResumeItem { item }
+            div { class: "entries",
+                for item in section.items.iter().cloned() {
+                    ResumeItem { item }
+                }
             }
         }
     }
@@ -331,7 +399,7 @@ fn ResumeItem(item: Item) -> Element {
                 h3 {
                     "{item.title}"
                     if let Some(org) = org {
-                        span { class: "org", ", {org}" }
+                        span { class: "org", "{org}" }
                     }
                 }
                 if let Some(years) = years {
@@ -358,14 +426,13 @@ fn ResumeItem(item: Item) -> Element {
 #[component]
 fn NotFoundPage() -> Element {
     rsx! {
-        Header {}
+        Header { sections: Vec::new() }
         main { class: "not-found",
             h1 { "Page not found" }
             p { "That page isn't here. Try the home page or the resume." }
-            p {
-                a { href: "/", "Jim Hill's home page" }
-                " · "
-                a { href: "/resume", "Jim Hill's resume" }
+            p { class: "hero-actions",
+                a { href: "/", class: "btn btn-primary", "Jim Hill's home page" }
+                a { href: "/resume", class: "btn btn-ghost", "Jim Hill's resume" }
             }
         }
         Footer {}
