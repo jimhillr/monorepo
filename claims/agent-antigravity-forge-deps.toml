@@ -1,8 +1,0 @@
-holder = "agent-antigravity-forge-deps"
-kind = "agent"
-label = "antigravity: fix and close 5 failing forge Dependabot PRs"
-link = ""
-project = "forge"
-item = ""
-claimed_at = 1796685905
-expires_at = 1796693105

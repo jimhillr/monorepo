@@ -1,8 +1,0 @@
-holder = "agent-antigravity-pr-1261"
-kind = "agent"
-label = "antigravity: update PR #1261 from main"
-link = "https://github.com/jimhillr/monorepo/pull/1261"
-project = "genai"
-item = ""
-claimed_at = 1796685906
-expires_at = 1796693106

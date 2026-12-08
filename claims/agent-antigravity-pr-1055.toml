@@ -1,8 +1,0 @@
-holder = "agent-antigravity-pr-1055"
-kind = "agent"
-label = "antigravity: adopt and update PR #1055 from main"
-link = "https://github.com/jimhillr/monorepo/pull/1055"
-project = "repo"
-item = ""
-claimed_at = 1796685906
-expires_at = 1796693106
