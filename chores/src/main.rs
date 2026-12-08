@@ -1,24 +1,37 @@
 //! `chores`: deterministic commands for routine agent work, so agents spend
 //! tokens only on novel work. See `chores/README.md` and the plan in
-//! `standards/docs/plans/2026-11-baked-skills.md`.
+//! `chores/docs/plans/2026-11-baked-skills.md`.
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
 mod badges;
+mod claims;
 mod conflict_markers;
 mod creds;
 mod creds_session;
+mod deploy_ref;
+mod favicons;
 mod forge;
 mod gate;
+mod isolation;
 mod issues;
 mod land;
+mod main_deploy;
 mod memory;
 mod mr_budget;
 mod new_issue;
 mod next_task;
+mod plans;
+mod pqc_deps;
 mod pr_body;
+mod priorities;
+mod quality;
+mod repo_health;
 mod retire;
+mod retire_approved;
+mod schedules;
 mod shell_scripts;
+mod spelling;
 mod sweep;
 mod tiers;
 mod user_docs;
@@ -69,6 +82,11 @@ enum Command {
         /// separated or repeated.
         #[arg(long, value_delimiter = ',')]
         working: Vec<String>,
+        /// Also leave out what live claims hold (the claims branch, genai
+        /// decision 0003): add each claimed project to --working, each claimed
+        /// issue to --skip, and each project at its cap of 2 to --exclude.
+        #[arg(long)]
+        claims: bool,
         /// Days of `main` history to count merged PRs by tier (0 for none).
         #[arg(long, default_value_t = 7)]
         days: u32,
@@ -152,6 +170,21 @@ enum Command {
     /// exactly the fields of the coordinator's lease, so every runner makes
     /// the same SHA, and fast-forward each forge's main to it. Prints the
     /// report as JSON; exits 1 on a conflict or a diverged forge.
+    /// The guard in front of a hand-run deploy: allow a ref on main, refuse
+    /// any other unless it is an approved break-glass. Prints the record for
+    /// the job summary; exits 1 when it refuses.
+    DeployRef(deploy_ref::Args),
+    /// Stake a claim on a project on the `claims` data branch (genai decision
+    /// 0003): claim, renew, release, list.
+    Claims(claims::Args),
+    /// Jim's work priorities from genai/priorities.toml (genai decision
+    /// 0002): a table per half with each project's usage target, actual
+    /// share, outstanding work and weeks to finish; `--check` for the audit.
+    Priorities(priorities::Args),
+    /// After a push to main: deploy-only when it is one gate landing, and
+    /// which deploying projects skip ci because their PR's checks passed on
+    /// the same inputs. Prints the record for the job summary.
+    MainDeploy(main_deploy::Args),
     Land {
         /// The lease from the coordinator, as a JSON file.
         #[arg(long)]
@@ -210,6 +243,34 @@ enum Command {
         #[arg(long)]
         today: Option<String>,
     },
+    /// Check that every plan is in a top-level project's docs/plans/
+    /// (DOC-013 and DOC-014, "Plans and decisions" in standards/docs/documentation.md). Exits 1 on
+    /// any error. Run by `mise run //:audit`.
+    PlansCheck {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Which `[[retired]]` entries in standards/resources.toml are due for
+    /// deletion and pass every guard (not claimed on `main`, no production
+    /// deploy in 7 days, no open human task naming them). Reads the live
+    /// list the `all-retire-resources.yml` workflow writes, prints the run
+    /// summary and never deletes anything itself.
+    RetireApproved {
+        /// The live list as JSON: `pages_listed` and `pages` (name,
+        /// deployments).
+        #[arg(long)]
+        live: PathBuf,
+        /// The claims, `kind<TAB>name` per line, from `resources.sh claims`.
+        #[arg(long)]
+        claims: PathBuf,
+        /// Also write the plan as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+        /// Today's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long)]
+        today: Option<String>,
+    },
     /// Check every project's user guide, <project>/docs/user/README.md
     /// (DOC-005 to DOC-008, "User docs" in standards/docs/documentation.md),
     /// against the baseline in standards/user-docs.toml. Exits 1 on any
@@ -217,6 +278,53 @@ enum Command {
     UserDocs {
         /// Print JSON instead of text.
         #[arg(long)]
+        json: bool,
+    },
+    /// Check every project's isolation guide, <project>/docs/isolation.md
+    /// (ISO-001 to ISO-005, standards/docs/project-isolation.md): how it moves out
+    /// and a migration guide for each shared live resource its files use.
+    /// Warnings only unless --strict. Run by `mise run //:audit`.
+    Isolation {
+        /// Exit 1 on any finding.
+        #[arg(long)]
+        strict: bool,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The code quality ratchet (QUAL-501): run clippy with the Rust strict
+    /// profile in standards/quality/ and the 800-line file check, and
+    /// compare the counts per lint with each project's docs/quality.toml.
+    /// --check exits 1 when a count rose; --update writes the baseline;
+    /// --report lists every project's totals and worst lints and files.
+    #[command(group(clap::ArgGroup::new("mode").required(true).args(["check", "update", "report"])))]
+    Quality {
+        /// Fail when any project's findings rose above its baseline.
+        #[arg(long)]
+        check: bool,
+        /// Write each project's baseline (refuses a rise).
+        #[arg(long)]
+        update: bool,
+        /// Print each project's totals, worst lints and worst files.
+        #[arg(long)]
+        report: bool,
+        /// Project folders (`cookbook`, `pane`). Comma separated or
+        /// repeated. Defaults to every top-level folder with Rust code.
+        #[arg(long, value_delimiter = ',')]
+        project: Vec<String>,
+        /// With --update, let a count rise: only for a toolchain or profile
+        /// change, said in the PR.
+        #[arg(long, requires = "update")]
+        accept_rise: bool,
+        /// With --update, the baseline's date, YYYY-MM-DD. Defaults to today (UTC).
+        #[arg(long, requires = "update")]
+        date: Option<String>,
+        /// With --check, the branch the change merges into: a risen lint
+        /// lists only its findings in files changed since the merge base.
+        #[arg(long, requires = "check")]
+        base: Option<String>,
+        /// With --report, print every finding as JSON instead.
+        #[arg(long, requires = "report")]
         json: bool,
     },
     /// The weekly resource sweep: sort what `resources.sh sweep` listed as
@@ -240,6 +348,15 @@ enum Command {
         /// Also write the report as JSON to this file.
         #[arg(long)]
         json: Option<PathBuf>,
+    },
+    /// Check every project has a favicon in the jimhillr favicon system
+    /// (FAV-001, FAV-002, design_system/docs/favicons.md): a
+    /// docs/favicon.toml and up-to-date generated SVGs. Exits 1 on any
+    /// finding. Run by `mise run //:audit`.
+    Favicons {
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
     },
     /// Check that no tracked file holds an unresolved merge conflict marker
     /// (STD-005). Exits 1 on any. Run by `mise run //:audit`.
@@ -272,6 +389,24 @@ enum Command {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// PQC-101 to PQC-106: the Rust Foundation's post-quantum dependency
+    /// checks (rustls 0.23.48+, no `ring`, ureq 3.6.0+, openssl-sys 0.9.110+,
+    /// native-tls) over every tracked Cargo.lock. Warnings only; see
+    /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
+    PqcDeps(pqc_deps::Args),
+    /// SPL-001 to SPL-004: spell check the repo in American English with
+    /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
+    /// Run by `mise run //:audit`.
+    Spelling(spelling::Args),
+    /// HLT-001: check that the "Repo health" tables in README.md and
+    /// standards/docs/repo-health.md match standards/repo-health.toml, the
+    /// one source pane reads too. Exits 1 when one differs. Run by
+    /// `mise run //:audit`.
+    RepoHealth {
+        /// Rewrite the tables instead of checking them.
+        #[arg(long)]
+        write: bool,
+    },
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -286,6 +421,26 @@ enum Command {
     /// //:audit`.
     PythonFiles {
         /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The inventory of every scheduled process (agent scheduled tasks,
+    /// GitHub workflow crons, Cloudflare Worker crons), read from the repo:
+    /// no hidden crons (Jim, 2026-12-01). Exits 1 on a SCH-001 problem in
+    /// a task doc, or with --live on a SCH-002 mismatch.
+    Schedules {
+        /// Only check the task docs, printing problems but no table.
+        #[arg(long)]
+        check: bool,
+        /// Compare with this export of the agent vendor's scheduled tasks
+        /// (the JSON of a `list_triggers` call; `-` for stdin).
+        #[arg(long)]
+        live: Option<PathBuf>,
+        /// Compare with this export of the crons Cloudflare runs: a JSON
+        /// array of {"id": <Worker script>, "crons": [...]} (`-` for stdin).
+        #[arg(long)]
+        live_workers: Option<PathBuf>,
+        /// Print JSON instead of a Markdown table.
         #[arg(long)]
         json: bool,
     },
@@ -615,11 +770,19 @@ fn run() -> Result<ExitCode> {
             exclude,
             skip,
             count,
+            claims,
             working,
             days,
             no_balance,
             json,
         } => {
+            let (mut exclude, mut skip, mut working) = (exclude, skip, working);
+            if claims {
+                let f = claims::live_filters(&root)?;
+                working.extend(f.working);
+                skip.extend(f.skip);
+                exclude.extend(f.exclude);
+            }
             let options = next_task::Options {
                 projects: project,
                 exclude,
@@ -726,6 +889,14 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::Claims(args) => claims::run(&root, &args)?,
+        Command::Priorities(args) => priorities::run(&root, &args)?,
+        Command::DeployRef(args) => {
+            if !deploy_ref::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::Land { lease, dry_run } => {
             let text = std::fs::read_to_string(&lease)
                 .with_context(|| format!("reading {}", lease.display()))?;
@@ -740,6 +911,27 @@ fn run() -> Result<ExitCode> {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;
             print!("{}", retire::render(&plan));
         }
+        Command::PlansCheck { json } => {
+            let findings = plans::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&findings)?);
+            } else {
+                print!("{}", plans::render(&findings));
+            }
+            if !findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::RetireApproved {
+            live,
+            claims,
+            json,
+            today,
+        } => {
+            let plan =
+                retire_approved::run(&root, &live, &claims, today.as_deref(), json.as_deref())?;
+            print!("{}", retire_approved::render(&plan));
+        }
         Command::UserDocs { json } => {
             let report = user_docs::check(&root)?;
             if json {
@@ -748,6 +940,48 @@ fn run() -> Result<ExitCode> {
                 print!("{}", user_docs::render(&report));
             }
             if !report.errors.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Isolation { strict, json } => {
+            let report = isolation::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", isolation::render(&report, strict));
+            }
+            if strict && !report.findings.is_empty() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Quality {
+            check,
+            update,
+            report: _,
+            project,
+            accept_rise,
+            date,
+            base,
+            json,
+        } => {
+            if json {
+                let measured = quality::measure_all(&root, &project)?;
+                println!("{}", serde_json::to_string_pretty(&measured)?);
+                return Ok(ExitCode::SUCCESS);
+            }
+            let mode = match (check, update) {
+                (true, _) => quality::Mode::Check,
+                (_, true) => quality::Mode::Update,
+                _ => quality::Mode::Report,
+            };
+            let options = quality::Options {
+                projects: project,
+                mode,
+                accept_rise,
+                date,
+                base,
+            };
+            if !quality::run(&root, &options)? {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -765,6 +999,17 @@ fn run() -> Result<ExitCode> {
             }
             print!("{}", sweep::render(&report));
             if report.failed() {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Favicons { json } => {
+            let report = favicons::check(&root)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                print!("{}", favicons::render(&report));
+            }
+            if !report.findings.is_empty() {
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -795,11 +1040,49 @@ fn run() -> Result<ExitCode> {
             let check = wrapped_checks::threat(&args, threat.as_deref(), cost.as_deref());
             run_wrapped(&root, &check);
         }
+        Command::PqcDeps(args) => {
+            if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Spelling(args) => {
+            if !spelling::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::RepoHealth { write } => {
+            if write {
+                for file in repo_health::write(&root)? {
+                    println!("repo-health: wrote {file}");
+                }
+            } else {
+                let stale = repo_health::check(&root)?;
+                for file in &stale {
+                    println!(
+                        "error[HLT-001] {file}: its Repo health table differs from {}; run `chores repo-health --write`",
+                        repo_health::SOURCE
+                    );
+                }
+                if !stale.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
+            }
+        }
         Command::ShellScripts { json } => {
             return only_shrinks(&root, shell_scripts::SHELL, json);
         }
         Command::PythonFiles { json } => {
             return only_shrinks(&root, shell_scripts::PYTHON, json);
+        }
+        Command::Schedules {
+            check,
+            live,
+            live_workers,
+            json,
+        } => {
+            let live = live.map(|p| read_input(&p)).transpose()?;
+            let workers = live_workers.map(|p| read_input(&p)).transpose()?;
+            return schedules::run(&root, check, live.as_deref(), workers.as_deref(), json);
         }
         Command::NewIssue {
             folder,

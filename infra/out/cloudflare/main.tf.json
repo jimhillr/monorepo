@@ -1,4 +1,12 @@
 {
+  "output": {
+    "pane_access_aud": {
+      "value": "${cloudflare_zero_trust_access_application.pane.aud}"
+    },
+    "pane_access_team": {
+      "value": "jimhillr"
+    }
+  },
   "provider": {
     "cloudflare": [
       {}
@@ -65,6 +73,88 @@
           "prevent_destroy": true,
           "replace_triggered_by": []
         }
+      }
+    },
+    "cloudflare_zero_trust_access_application": {
+      "pane": {
+        "account_id": "${var.cloudflare_account_id}",
+        "app_launcher_visible": true,
+        "domain": "jimhillr-pane.jim-hill-r.workers.dev",
+        "enable_binding_cookie": true,
+        "http_only_cookie_attribute": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-pane",
+        "policies": [
+          {
+            "id": "${cloudflare_zero_trust_access_policy.pane_allow.id}",
+            "precedence": 1.0
+          }
+        ],
+        "same_site_cookie_attribute": "lax",
+        "session_duration": "24h",
+        "type": "self_hosted"
+      },
+      "pane_bypass": {
+        "account_id": "${var.cloudflare_account_id}",
+        "app_launcher_visible": false,
+        "destinations": [
+          {
+            "type": "public",
+            "uri": "jimhillr-pane.jim-hill-r.workers.dev/version.json"
+          }
+        ],
+        "domain": "jimhillr-pane.jim-hill-r.workers.dev/version.json",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-pane bypass",
+        "policies": [
+          {
+            "id": "${cloudflare_zero_trust_access_policy.pane_bypass.id}",
+            "precedence": 1.0
+          }
+        ],
+        "type": "self_hosted"
+      }
+    },
+    "cloudflare_zero_trust_access_policy": {
+      "pane_allow": {
+        "account_id": "${var.cloudflare_account_id}",
+        "decision": "allow",
+        "include": [
+          {
+            "cloudflare_account_member": {
+              "account_id": "${var.cloudflare_account_id}"
+            }
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-pane allow account members"
+      },
+      "pane_bypass": {
+        "account_id": "${var.cloudflare_account_id}",
+        "decision": "bypass",
+        "include": [
+          {
+            "everyone": {}
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-pane public bypass"
       }
     }
   },

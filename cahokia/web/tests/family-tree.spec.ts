@@ -37,7 +37,7 @@ async function treeBox(page: Page) {
   return box;
 }
 
-/** A design system token's colour as the browser computes it. */
+/** A design system token's color as the browser computes it. */
 async function token(page: Page, name: string): Promise<string> {
   return page.evaluate((n) => {
     const probe = document.createElement('span');
@@ -94,7 +94,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
     ).toHaveCount(1);
   });
 
-  test('takes its colours from the stylesheet, with no inline styles', async ({ page }) => {
+  test('takes its colors from the stylesheet, with no inline styles', async ({ page }) => {
     await openFamilyTree(page);
     await page.locator('[data-person-id="henry"]').click();
 

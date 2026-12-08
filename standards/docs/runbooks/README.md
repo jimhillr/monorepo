@@ -38,11 +38,12 @@ run book in the task."
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
 | [Open the terrars upstream PRs](terrars-upstream-prs.md) | one-time, optional | `open-terrars-upstream-prs.md` |
 | [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |
-| [Check there is no payment method](payment-method-check.md) | recurring, every 30 days | `check-there-still-no-payment-method.md` |
 | [List the Squarespace domains](squarespace-domains.md) | one-time, then every 90 days | `list-squarespace-domains.md` |
 | [Get a free EIN and open a separate free account for project money](open-project-bank-account-and-ein.md) | one-time | `open-project-bank-account-and-ein.md` |
 | [Turn off GitHub email notifications on the three jimhillr accounts](github-email-notifications-off.md) | one-time per account, checked every 180 days | `github-email-notifications-off.md` |
 | [Assign the cookbook-manager Auth0 role to Jim and his wife](assign-cookbook-manager-role.md) | one-time, checked every 90 days | `assign-cookbook-manager-role.md` |
+| [Save the account recovery codes offline](account-recovery-codes.md) | one-time, checked every 365 days | `save-account-recovery-codes.md` |
+| [Make the backup encryption key](backup-encryption-key.md) | one-time | `make-the-backup-key.md` |
 
 The Infra Mint workflow (`.github/workflows/infra-mint.yml`, decision 0011)
 makes every other infra secret from the bootstrap credentials and the GitHub App below: the state
@@ -57,8 +58,10 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | [Approve a credential change run](approve-credential-run.md) | GitHub asks you to review an `infra-credentials` deployment |
 | [Review a PR that needs a person](review-a-pr.md) | A PR is labelled `needs-human`, or waits for your approval |
 | [Set or raise a budget](set-a-budget.md) | An agent asks for a budget number |
+| [Recover from a disaster](../../../reliability/docs/runbooks/disaster-recovery.md) | Something in `reliability/docs/backups/inventory.md` is lost, and the yearly tabletop drill |
 | [Approve a new vendor](approve-a-vendor.md) | A decision record or PR proposes a vendor outside the approved list |
 | [Rotate or revoke a secret](rotate-a-secret.md) | A token is about to expire, a check says one is wrong, or one may have leaked |
+| [Check there is no payment method](payment-method-check.md) | Fallback manual check for vendors without a billing read API (automated tracking TODO: [`cost/issues/vendor-billing-automation-in-pane.md`](../../../cost/issues/vendor-billing-automation-in-pane.md)) |
 
 ### Done once (keep for a rebuild)
 

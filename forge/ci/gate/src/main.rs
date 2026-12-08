@@ -12,7 +12,7 @@
 use std::process::ExitCode;
 use std::time::Duration;
 
-use ci_gate::policy::Policy;
+use ci_gate::policy::{self, Policy};
 use ci_gate::{GateError, Result, github, gitlab};
 use serde_json::Value;
 
@@ -69,6 +69,31 @@ impl Api {
             .map_err(|e| fail(format!("could not read {what}: {e}")))
     }
 
+    /// One file's text, or `None` when the host answers 404. `accept`
+    /// replaces the Accept header (GitHub's raw media type). Any other
+    /// failure fails closed.
+    fn text_or_none(&self, path: &str, accept: Option<&str>) -> Result<Option<String>> {
+        let mut req = self.agent.get(&format!("{}/{path}", self.base));
+        for (k, v) in &self.headers {
+            if !(accept.is_some() && *k == "Accept") {
+                req = req.header(*k, v);
+            }
+        }
+        if let Some(a) = accept {
+            req = req.header("Accept", a);
+        }
+        let what = path.split('?').next().unwrap_or(path);
+        match req.call() {
+            Ok(mut r) => r
+                .body_mut()
+                .read_to_string()
+                .map(Some)
+                .map_err(|e| fail(format!("could not read {what}: {e}"))),
+            Err(ureq::Error::StatusCode(404)) => Ok(None),
+            Err(e) => Err(fail(format!("could not read {what}: {e}"))),
+        }
+    }
+
     fn list(&self, path: &str) -> Result<Vec<Value>> {
         match self.get(path)? {
             Value::Array(a) => Ok(a),
@@ -105,6 +130,20 @@ fn policy(path: &str) -> Result<Policy> {
     Policy::parse(&text)
 }
 
+/// Reads, from main, the `docs/project.toml` of every project `paths`
+/// touches, so the policy knows each one's plane (decision 0022).
+fn read_planes(
+    policy: &mut Policy,
+    paths: &[String],
+    read: impl Fn(&str) -> Result<Option<String>>,
+) -> Result<()> {
+    for project in policy.unread_projects(paths) {
+        let text = read(&project)?;
+        policy.set_project_file(&project, text.as_deref())?;
+    }
+    Ok(())
+}
+
 fn run_gitlab(reviewers: &str) -> Result<String> {
     let token = env("GATE_READ_TOKEN")?;
     let base = format!(
@@ -114,7 +153,7 @@ fn run_gitlab(reviewers: &str) -> Result<String> {
     );
     let sha = env("CI_COMMIT_SHA")?;
     let api = Api::new(base, vec![("PRIVATE-TOKEN", token)]);
-    let policy = policy(reviewers)?;
+    let mut policy = policy(reviewers)?;
     let mrs = api.list(&format!("repository/commits/{sha}/merge_requests"))?;
     let iid = gitlab::mr_for_head(&mrs, &sha)?
         .get("iid")
@@ -124,6 +163,12 @@ fn run_gitlab(reviewers: &str) -> Result<String> {
     let newest = gitlab::newest_version(&versions, &sha)
         .ok_or_else(|| fail(format!("!{iid} never showed {sha} as its head")))?;
     let version = api.get(&format!("merge_requests/{iid}/versions/{newest}"))?;
+    // A diff too big to list fails in decide, so read what it lists.
+    let paths = gitlab::touched_paths(&version).unwrap_or_default();
+    read_planes(&mut policy, &paths, |project| {
+        let file = policy::project_file(project).replace('/', "%2F");
+        api.text_or_none(&format!("repository/files/{file}/raw?ref=main"), None)
+    })?;
     let notes = api.pages(
         &format!("merge_requests/{iid}/notes?sort=asc&order_by=created_at"),
         MAX_NOTE_PAGES,
@@ -178,7 +223,7 @@ fn run_github(repo: &str, sha: &str, reviewers: &str) -> Result<String> {
         headers.push(("Authorization", format!("Bearer {t}")));
     }
     let api = Api::new(base, headers);
-    let policy = policy(reviewers)?;
+    let mut policy = policy(reviewers)?;
     let number = github::pr_for_head(&api.list(&format!("commits/{sha}/pulls"))?, sha)?
         .get("number")
         .and_then(Value::as_u64)
@@ -187,6 +232,13 @@ fn run_github(repo: &str, sha: &str, reviewers: &str) -> Result<String> {
     let pulls = vec![api.get(&format!("pulls/{number}"))?];
     let reviews = api.pages(&format!("pulls/{number}/reviews"), MAX_REVIEW_PAGES)?;
     let files = api.pages(&format!("pulls/{number}/files"), MAX_FILE_PAGES)?;
+    read_planes(&mut policy, &github::listed_paths(&files), |project| {
+        let file = policy::project_file(project);
+        api.text_or_none(
+            &format!("contents/{file}?ref=main"),
+            Some("application/vnd.github.raw+json"),
+        )
+    })?;
     // Only needed when a grant names `collaborators`; it needs push access.
     let collaborators: Vec<String> = if policy
         .grants

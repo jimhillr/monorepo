@@ -24,6 +24,10 @@
 //!   [`OWED_PLANET`] to [`PLANET`];
 //! - a payment (`[[payment]]` in `actuals.toml`) pays one of those
 //!   liabilities back from [`BANK`].
+//! - revenue with `received_by = "jim"` went to Jim's personal account
+//!   while the project had none: it moves to [`HELD_BY_JIM`] instead of
+//!   [`BANK`], and an `[[offset]]` later sets it against what the project
+//!   owes him, or a `[[deposit]]` moves it into the bank.
 //!
 //! Budgets in the radar and expected `[[cost]]` entries are never booked.
 //! The runway comes from the statements: the net position (bank less what
@@ -34,7 +38,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Month, Project};
+use crate::{Month, Project, ReceivedBy};
 
 /// Where the ledger's settings live, relative to the repo root.
 pub const RUNWAY_FILE: &str = "standards/money/runway.toml";
@@ -44,6 +48,11 @@ pub const ACTUALS_FILE: &str = "standards/money/actuals.toml";
 
 /// The project's own bank account.
 pub const BANK: &str = "asset:bank";
+
+/// Project money that reached Jim's personal account (a `[[revenue]]`
+/// with `received_by = "jim"`), held by him for the project until it is
+/// offset against what the project owes him or deposited in the bank.
+pub const HELD_BY_JIM: &str = "asset:held-by-jim";
 
 /// Spend Jim paid himself, owed back to him.
 pub const OWED_JIM: &str = "liability:owed-to-jim:expenses";
@@ -173,6 +182,29 @@ pub struct Payment {
     pub source: String,
 }
 
+/// Project money Jim holds ([`HELD_BY_JIM`]) set against something the
+/// project owes: he keeps it instead of being paid back from the bank.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Offset {
+    pub month: Month,
+    /// The liability it settles.
+    pub payee: Payee,
+    pub cents: u64,
+    /// The note or record that says so.
+    pub source: String,
+}
+
+/// Project money Jim holds, moved into the project's bank account.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Deposit {
+    pub month: Month,
+    pub cents: u64,
+    /// The bank record.
+    pub source: String,
+}
+
 /// `standards/money/actuals.toml`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -181,6 +213,10 @@ pub struct Actuals {
     pub spend: Vec<Spend>,
     #[serde(default)]
     pub payment: Vec<Payment>,
+    #[serde(default)]
+    pub offset: Vec<Offset>,
+    #[serde(default)]
+    pub deposit: Vec<Deposit>,
 }
 
 /// Parses `standards/money/actuals.toml`.
@@ -224,10 +260,12 @@ impl Totals {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct Position {
     pub bank_cents: i64,
+    /// Project money held in Jim's personal account ([`HELD_BY_JIM`]).
+    pub held_by_jim_cents: i64,
     /// Spend Jim paid, cash he lent and salary not yet paid him.
     pub owed_to_jim_cents: i64,
     pub owed_to_planet_cents: i64,
-    /// The bank less everything owed.
+    /// The bank and what Jim holds, less everything owed.
     pub net_cents: i64,
 }
 
@@ -248,7 +286,9 @@ impl Position {
             self.apply(&line.from, -cents);
             self.apply(&line.to, cents);
         }
-        self.net_cents = self.bank_cents - self.owed_to_jim_cents - self.owed_to_planet_cents;
+        self.net_cents = self.bank_cents + self.held_by_jim_cents
+            - self.owed_to_jim_cents
+            - self.owed_to_planet_cents;
         self
     }
 
@@ -257,6 +297,8 @@ impl Position {
     fn apply(&mut self, account: &str, cents: i64) {
         if account == BANK {
             self.bank_cents += cents;
+        } else if account == HELD_BY_JIM {
+            self.held_by_jim_cents += cents;
         } else if account == OWED_PLANET {
             self.owed_to_planet_cents -= cents;
         } else if account.starts_with("liability:owed-to-jim:") {
@@ -328,7 +370,11 @@ fn revenue_lines(books: &Books, month: Month) -> Vec<Line> {
                 lines.push(Line {
                     project: project.name.clone(),
                     from: revenue_account(&revenue.source),
-                    to: BANK.to_string(),
+                    to: match revenue.received_by {
+                        ReceivedBy::Bank => BANK,
+                        ReceivedBy::Jim => HELD_BY_JIM,
+                    }
+                    .to_string(),
                     cents: revenue.cents,
                     source: format!("{}/docs/cost.toml: {}", project.name, revenue.source),
                 });
@@ -442,8 +488,38 @@ fn payment_lines(books: &Books, month: Month) -> Vec<Line> {
         .collect()
 }
 
+/// The month's `[[offset]]`s and `[[deposit]]`s: money Jim holds for the
+/// project, set against what it owes him or moved into the bank.
+fn held_lines(books: &Books, month: Month) -> Vec<Line> {
+    let offsets = books
+        .actuals
+        .offset
+        .iter()
+        .filter(|o| o.month == month && o.cents > 0)
+        .map(|o| Line {
+            project: REPO_WIDE.to_string(),
+            from: HELD_BY_JIM.to_string(),
+            to: o.payee.account().to_string(),
+            cents: o.cents,
+            source: format!("{ACTUALS_FILE}: {}", o.source),
+        });
+    let deposits = books
+        .actuals
+        .deposit
+        .iter()
+        .filter(|d| d.month == month && d.cents > 0)
+        .map(|d| Line {
+            project: REPO_WIDE.to_string(),
+            from: HELD_BY_JIM.to_string(),
+            to: BANK.to_string(),
+            cents: d.cents,
+            source: format!("{ACTUALS_FILE}: {}", d.source),
+        });
+    offsets.chain(deposits).collect()
+}
+
 /// Every line for `month`: revenue, spend, salary and 1% for the Planet,
-/// then payments. `salary_left` is what the year's salary ceiling still
+/// then payments, offsets and deposits. `salary_left` is what the year's salary ceiling still
 /// allows.
 #[must_use]
 pub fn month_lines(books: &Books, month: Month, salary_left: &mut u64) -> Vec<Line> {
@@ -452,6 +528,7 @@ pub fn month_lines(books: &Books, month: Month, salary_left: &mut u64) -> Vec<Li
     lines.extend(spend_lines(books, month));
     lines.extend(shares);
     lines.extend(payment_lines(books, month));
+    lines.extend(held_lines(books, month));
     lines
 }
 
@@ -713,6 +790,7 @@ mod tests {
             actuals: Actuals {
                 spend: vec![spend(month(2026, 11), 2500, PaidBy::Jim, None)],
                 payment: Vec::new(),
+                ..Actuals::default()
             },
             ..Books::default()
         }
@@ -723,7 +801,7 @@ mod tests {
     fn balances(s: &Statement) -> bool {
         s.closing.net_cents == s.opening.net_cents + s.totals.net_cents()
             && s.closing.net_cents
-                == s.closing.bank_cents
+                == s.closing.bank_cents + s.closing.held_by_jim_cents
                     - s.closing.owed_to_jim_cents
                     - s.closing.owed_to_planet_cents
     }
@@ -792,6 +870,65 @@ mod tests {
         assert_eq!(r.status, Status::Out);
         assert_eq!(r.burn_cents, 2500);
         assert_eq!(r.runway_months, Some(0.0));
+    }
+
+    #[test]
+    fn test_sponsors_paid_to_jim_are_held_for_the_project() -> TestResult {
+        let mut books = jim_paid_claude();
+        books.projects.push(project(
+            "bear_down",
+            "[[revenue]]\nmonth = \"2026-11\"\ncents = 1000\nsource = \"sponsors:2026-11 payout\"\nreceived_by = \"jim\"\n",
+        )?);
+        let file = file(month(2026, 11), 0);
+        let s = &ledger(&file, &books, month(2026, 11))[0];
+        assert!(balances(s));
+        assert_eq!(s.totals.income_cents, 1000, "still the project's revenue");
+        assert_eq!(s.closing.bank_cents, 0, "nothing reached a project account");
+        assert_eq!(s.closing.held_by_jim_cents, 1000);
+        //  of Claude Code Jim paid, plus his 1% salary on .
+        assert_eq!(s.closing.owed_to_jim_cents, 2510);
+        assert_eq!(s.closing.net_cents, 1000 - 2510 - 10);
+        Ok(())
+    }
+
+    #[test]
+    fn test_offsetting_held_money_against_what_jim_is_owed() -> TestResult {
+        let mut books = jim_paid_claude();
+        books.projects.push(project(
+            "bear_down",
+            "[[revenue]]\nmonth = \"2026-11\"\ncents = 1000\nsource = \"sponsors:x\"\nreceived_by = \"jim\"\n",
+        )?);
+        books.actuals.offset.push(Offset {
+            month: month(2026, 12),
+            payee: Payee::JimExpenses,
+            cents: 800,
+            source: "reconciled at the EIN".to_string(),
+        });
+        books.actuals.deposit.push(Deposit {
+            month: month(2026, 12),
+            cents: 200,
+            source: "transfer".to_string(),
+        });
+        let file = file(month(2026, 11), 0);
+        let statements = ledger(&file, &books, month(2026, 12));
+        let dec = &statements[1];
+        assert!(balances(dec));
+        assert_eq!(dec.totals, Totals::default(), "neither income nor expense");
+        assert_eq!(dec.closing.held_by_jim_cents, 0);
+        assert_eq!(dec.closing.bank_cents, 200);
+        assert_eq!(dec.closing.owed_to_jim_cents, 2510 - 800);
+        assert_eq!(dec.closing.net_cents, statements[0].closing.net_cents);
+        Ok(())
+    }
+
+    #[test]
+    fn test_received_by_defaults_to_the_bank_and_rejects_others() {
+        let p = project(
+            "x",
+            "[[revenue]]\nmonth = \"2026-11\"\ncents = 1\nsource = \"gift:a\"\n",
+        );
+        assert!(p.is_ok_and(|p| p.file.revenue[0].received_by == ReceivedBy::Bank));
+        assert!(project("x", "[[revenue]]\nmonth = \"2026-11\"\ncents = 1\nsource = \"gift:a\"\nreceived_by = \"spouse\"\n").is_err());
     }
 
     #[test]
@@ -903,6 +1040,7 @@ mod tests {
             actuals: Actuals {
                 spend: vec![spend(month(2026, 11), 1200, PaidBy::Bank, Some("cookbook"))],
                 payment: Vec::new(),
+                ..Actuals::default()
             },
             ..Books::default()
         };

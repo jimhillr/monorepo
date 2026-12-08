@@ -20,7 +20,7 @@ so), `documented` (a curator checked proof the seller showed) or
 
 - Priority: must
 - Why: Buyers come to Bogan to know who made a thing; a listing without a
-  maker is how a relabelled generic passes as hand work.
+  maker is how a relabeled generic passes as hand work.
 - Accept: a listing without at least one `making` hop whose `who` names a
   person or workshop fails `bogan/core` validation and the project's CI,
   so it can't be published; `unknown`, a blank name or a bare place
@@ -67,7 +67,7 @@ so), `documented` (a curator checked proof the seller showed) or
 
 - Priority: must
 - Why: This is the seller rule that sets Bogan apart from big
-  marketplaces: makers shouldn't compete with relabelled generics or
+  marketplaces: makers shouldn't compete with relabeled generics or
   knock-offs of their own designs.
 - Accept: a seller's first listing is published only with its `making`
   hop at least `documented` (later listings may be `declared`); the build

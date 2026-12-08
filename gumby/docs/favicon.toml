@@ -1,0 +1,12 @@
+# gumby's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+# The motif nods to Jim's old green Gumby logo (me/assets/images/gumby.svg):
+# one soft, bendy shape, here a climbing hold standing on the hill.
+motif = "a bendy green climbing hold"
+sky = "#1e3a5f"
+accent = "#3fbf5f"
+art = '''
+<path d="M9.5 5.5C18.5 5.8 25.8 12.4 25.8 21.6A2.6 2.6 0 0 1 20.6 21.6C20.6 18.6 18.6 16.6 16 16.6C13.4 16.6 11.6 18.6 11.6 21A2.6 2.6 0 0 1 6.4 21C6.4 17.9 8.6 15.9 11.2 15.5C12.8 15.2 13.8 13.9 13.8 12.4C13.8 10.9 12.6 9.7 11 9.6H9.6C7.9 9.6 6.6 8.7 6.6 7.6C6.6 6.4 7.9 5.5 9.5 5.5Z" fill="{accent}" stroke="{ink}" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="18.2" cy="11.2" r="1.3" fill="{ink}"/>
+'''

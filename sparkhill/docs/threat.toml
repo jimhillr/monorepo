@@ -15,12 +15,12 @@ notes = "Perseus export (sparkhill/website)."
 [[surface]]
 name = "Blue Eel"
 kind = "pages"
-url = "https://jimhillr-sparkhill-webapp.pages.dev"
+url = "https://jimhillr-blue-eel.pages.dev"
 access = "public"
 data = "public"
 previews = "public"
-headers = "sparkhill/webapp_cloudflare/_headers"
-notes = "Dioxus web app (sparkhill/webapp); the deploy copies _headers into its build output. Anything a child types stays in the browser."
+headers = "sparkhill/blue_eel_cloudflare/_headers"
+notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser."
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"

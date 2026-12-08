@@ -1,0 +1,229 @@
+# Each team's home TV market in plain words, shown beside the in-market
+# choice so a fan can tell which they are without giving an address
+# (Jim, 2026-12-05). In market means your local CBS and FOX stations are
+# the team's city's stations. Market names are Nielsen's TV markets.
+
+[[market]]
+team = "ARI"
+name = "Phoenix"
+description = "The Phoenix TV area: Phoenix, its suburbs and most of central and northern Arizona."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "ATL"
+name = "Atlanta"
+description = "The Atlanta TV area: Atlanta and most of north and west-central Georgia."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "BAL"
+name = "Baltimore"
+description = "The Baltimore TV area: Baltimore and the central Maryland counties around it."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "BUF"
+name = "Buffalo"
+description = "The Buffalo TV area: Buffalo, Niagara Falls and western New York. Rochester's stations also show Bills games."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "CAR"
+name = "Charlotte"
+description = "The Charlotte TV area: Charlotte and the counties around it in North and South Carolina."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "CHI"
+name = "Chicago"
+description = "The Chicago TV area: Chicago and its suburbs, northwest Indiana and the nearby Illinois counties."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "CIN"
+name = "Cincinnati"
+description = "The Cincinnati TV area: Cincinnati, southwest Ohio, northern Kentucky and southeast Indiana."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "CLE"
+name = "Cleveland"
+description = "The Cleveland TV area: Cleveland, Akron, Canton and northeast Ohio."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "DAL"
+name = "Dallas-Fort Worth"
+description = "The Dallas-Fort Worth TV area: Dallas, Fort Worth and north Texas around them."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "DEN"
+name = "Denver"
+description = "The Denver TV area: Denver, the Front Range and most of Colorado and Wyoming."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "DET"
+name = "Detroit"
+description = "The Detroit TV area: Detroit and southeast Michigan."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "GB"
+name = "Green Bay and Milwaukee"
+description = "Two TV areas: Green Bay and northeast Wisconsin, and Milwaukee and southeast Wisconsin. Both are home markets for the Packers."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "HOU"
+name = "Houston"
+description = "The Houston TV area: Houston and the counties of southeast Texas around it."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "IND"
+name = "Indianapolis"
+description = "The Indianapolis TV area: Indianapolis and central Indiana."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "JAX"
+name = "Jacksonville"
+description = "The Jacksonville TV area: Jacksonville, northeast Florida and southeast Georgia."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "KC"
+name = "Kansas City"
+description = "The Kansas City TV area: Kansas City on both sides of the Missouri-Kansas line and the counties around it."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "LV"
+name = "Las Vegas"
+description = "The Las Vegas TV area: Las Vegas and southern Nevada."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "LAC"
+name = "Los Angeles"
+description = "The Los Angeles TV area: Los Angeles, Orange County and the Inland Empire. Shared with the Rams."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "LA"
+name = "Los Angeles"
+description = "The Los Angeles TV area: Los Angeles, Orange County and the Inland Empire. Shared with the Chargers."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "MIA"
+name = "Miami"
+description = "The Miami-Fort Lauderdale TV area: Miami-Dade and Broward counties and the Keys."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "MIN"
+name = "Minneapolis-St. Paul"
+description = "The Minneapolis-St. Paul TV area: the Twin Cities and most of Minnesota and western Wisconsin."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "NE"
+name = "Boston"
+description = "The Boston TV area: Boston, eastern Massachusetts and southern New Hampshire."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "NO"
+name = "New Orleans"
+description = "The New Orleans TV area: New Orleans and southeast Louisiana."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "NYG"
+name = "New York"
+description = "The New York TV area: New York City, Long Island, northern New Jersey and the nearby counties. Shared with the Jets."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "NYJ"
+name = "New York"
+description = "The New York TV area: New York City, Long Island, northern New Jersey and the nearby counties. Shared with the Giants."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "PHI"
+name = "Philadelphia"
+description = "The Philadelphia TV area: Philadelphia, southeast Pennsylvania, South Jersey and Delaware."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "PIT"
+name = "Pittsburgh"
+description = "The Pittsburgh TV area: Pittsburgh and western Pennsylvania."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "SF"
+name = "San Francisco Bay Area"
+description = "The San Francisco-Oakland-San Jose TV area: the Bay Area and the counties around it."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "SEA"
+name = "Seattle-Tacoma"
+description = "The Seattle-Tacoma TV area: Seattle, Tacoma and western Washington."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "TB"
+name = "Tampa"
+description = "The Tampa-St. Petersburg TV area: Tampa Bay and the west-central Florida counties around it."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "TEN"
+name = "Nashville"
+description = "The Nashville TV area: Nashville and middle Tennessee."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+
+[[market]]
+team = "WAS"
+name = "Washington"
+description = "The Washington TV area: Washington, D.C., northern Virginia and the Maryland suburbs."
+source = "https://en.wikipedia.org/wiki/List_of_United_States_television_markets"
+checked = "2026-12-05"
+

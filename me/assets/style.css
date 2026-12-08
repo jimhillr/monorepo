@@ -1,0 +1,101 @@
+/* Jim Hill's site: page layout only. The look (colors, type, buttons,
+   cards, pills, the sunrise hero and the band) comes from the design
+   system's jimhillr theme: tokens.css and base.css, copied from
+   design_system/dist/ at build time (design_system/README.md, "jimhillr
+   components"). No JavaScript. */
+html { scroll-behavior: smooth; }
+body { margin: 0; }
+img { max-width: 100%; }
+
+/* An outlined button for the dark hero, header and footer. */
+.ds-btn.outline { background: transparent; border-color: color-mix(in srgb, var(--ds-color-on-hero) 55%, transparent); color: var(--ds-color-on-hero); }
+.ds-btn.outline:hover { background: color-mix(in srgb, var(--ds-color-on-hero) 10%, transparent); border-color: var(--ds-color-on-hero); color: var(--ds-color-on-hero); }
+
+/* Header, over the hero */
+.site-header { position: absolute; inset: 0 0 auto 0; z-index: 2; }
+.site-header nav { display: flex; align-items: center; gap: var(--ds-space-4); max-width: 72rem; margin: 0 auto; padding: var(--ds-space-4) var(--ds-space-5); }
+.brand { display: inline-flex; align-items: center; gap: var(--ds-space-3); color: var(--ds-color-on-hero); font-weight: var(--ds-weight-display); font-size: var(--ds-text-lg); text-decoration: none; margin-right: auto; }
+.brand img { border-radius: var(--ds-radius-sm); }
+.nav-links { display: flex; align-items: center; gap: var(--ds-space-4); }
+.nav-links a:not(.ds-btn) { color: var(--ds-color-on-hero); opacity: 0.9; text-decoration: none; font-weight: var(--ds-weight-strong); }
+.nav-links a:not(.ds-btn):hover { opacity: 1; text-decoration: underline; }
+
+/* Home hero: the jimhillr sunrise with the headshot */
+.hero { padding-top: 8rem; }
+.hero-inner { max-width: 72rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-8); }
+.hero-text { max-width: 40rem; }
+.eyebrow { display: inline-block; margin: 0 0 var(--ds-space-4); padding: var(--ds-space-1) var(--ds-space-3); border-radius: var(--ds-radius-pill); background: color-mix(in srgb, var(--ds-color-on-hero) 12%, transparent); color: var(--ds-mark-sun); }
+.hero h1 { margin: 0; }
+.hero .tagline { margin: var(--ds-space-2) 0 0; font-size: var(--ds-text-2xl); font-weight: var(--ds-weight-strong); color: var(--ds-mark-sun); }
+.lede { margin: var(--ds-space-5) 0 var(--ds-space-6); font-size: var(--ds-text-lg); opacity: 0.9; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
+.hero-portrait { flex: none; width: 15rem; height: 15rem; border-radius: 50%; object-fit: cover; border: 6px solid color-mix(in srgb, var(--ds-color-on-hero) 90%, transparent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--ds-mark-sun) 25%, transparent), var(--ds-shadow-3); }
+
+/* Home sections */
+.cards { padding: var(--ds-space-8) var(--ds-space-5); }
+.cards:nth-of-type(even) { background: var(--ds-color-surface); border-block: var(--ds-border-width) solid var(--ds-color-border); }
+.section-head { max-width: 72rem; margin: 0 auto var(--ds-space-6); }
+.section-head h2 { margin: 0 0 var(--ds-space-2); font-size: var(--ds-text-2xl); }
+.section-head p { margin: 0; color: var(--ds-color-text-muted); font-size: var(--ds-text-lg); }
+/* Flex, not grid, so a short last row sits centered. */
+.grid { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-space-5); }
+.grid li { display: flex; flex: 0 1 calc((100% - 2 * var(--ds-space-5)) / 3); min-width: 19rem; }
+.card { flex: 1; flex-direction: row; align-items: flex-start; gap: var(--ds-space-4); }
+.card h3 { margin: var(--ds-space-1) 0 var(--ds-space-2); font-size: var(--ds-text-lg); }
+.card h3 a { color: var(--ds-color-text); }
+.card h3 a:hover { color: var(--ds-color-link); }
+.card p { margin: 0; color: var(--ds-color-text-muted); }
+.app .ds-pill { display: inline-block; margin-bottom: var(--ds-space-2); }
+
+/* Footer */
+.site-footer { background: var(--ds-color-hero); color: var(--ds-color-on-hero); padding: var(--ds-space-7) var(--ds-space-5); text-align: center; }
+.footer-cta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--ds-space-4) var(--ds-space-5); margin-bottom: var(--ds-space-4); }
+.footer-cta p { margin: 0; font-size: var(--ds-text-lg); font-weight: var(--ds-weight-strong); }
+.footer-cta nav { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-space-3); }
+.site-footer .fine { margin: 0 auto; text-align: center; font-size: var(--ds-text-sm); opacity: 0.85; }
+
+/* Resume */
+.resume-hero { padding-top: 6rem; padding-bottom: var(--ds-space-7); border-bottom: 6px solid var(--ds-mark-meadow); }
+.resume-head { max-width: 60rem; margin: 0 auto; display: flex; gap: var(--ds-space-6); align-items: center; flex-wrap: wrap; }
+.headshot { width: 9rem; height: 9rem; border-radius: 50%; object-fit: cover; border: 5px solid color-mix(in srgb, var(--ds-color-on-hero) 90%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--ds-mark-sun) 25%, transparent); }
+.resume-head h1 { margin: 0; font-size: var(--ds-text-3xl); }
+.resume-head .roles { margin: var(--ds-space-1) 0 var(--ds-space-4); font-size: var(--ds-text-lg); color: var(--ds-mark-sun); font-weight: var(--ds-weight-strong); }
+.resume-head p { margin-bottom: 0; }
+.resume-body { max-width: 60rem; margin: 0 auto; padding: var(--ds-space-7) var(--ds-space-5) var(--ds-space-8); display: grid; gap: var(--ds-space-5); }
+.resume-section:hover { transform: none; box-shadow: var(--ds-shadow-1); }
+.resume-section > h2 { margin: 0; font-size: var(--ds-text-xl); padding-bottom: var(--ds-space-2); border-bottom: 2px solid var(--ds-mark-sun); align-self: flex-start; }
+.resume-section > p { margin: 0; }
+.entries { display: grid; gap: var(--ds-space-4); }
+.entry-head { display: flex; justify-content: space-between; gap: var(--ds-space-2) var(--ds-space-4); flex-wrap: wrap; align-items: baseline; }
+.entry h3 { margin: 0; font-size: var(--ds-text-base); }
+.entry .org { display: block; margin-top: var(--ds-space-1); font-weight: var(--ds-weight-body); font-size: var(--ds-text-sm); color: var(--ds-color-text-muted); }
+.entry .years { margin: 0; white-space: nowrap; }
+.entry .note { margin: var(--ds-space-1) 0 0; color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+.entry ul { margin: var(--ds-space-2) 0 0; padding-left: var(--ds-space-5); }
+.entry li { margin: var(--ds-space-1) 0; }
+.entry li::marker { color: var(--ds-mark-meadow-deep); }
+.skills .entries { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--ds-space-5); }
+.skills .entry h3 { font-size: var(--ds-text-sm); text-transform: uppercase; letter-spacing: var(--ds-tracking-eyebrow); color: var(--ds-color-text-muted); }
+.skills .entry ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ds-space-1); margin-top: var(--ds-space-2); }
+.skills .entry li { margin: 0; background: var(--ds-color-accent-soft); border-radius: var(--ds-radius-pill); padding: 0 var(--ds-space-2); font-size: var(--ds-text-sm); }
+
+/* Not found */
+.not-found { min-height: 70vh; padding: 9rem var(--ds-space-5) var(--ds-space-8); text-align: center; background: linear-gradient(180deg, var(--ds-color-hero) 0 5rem, var(--ds-color-bg) 5rem); }
+.not-found .hero-actions { justify-content: center; }
+
+@media (max-width: 48rem) {
+  .hero-inner { flex-direction: column-reverse; align-items: flex-start; gap: var(--ds-space-5); }
+  .hero-portrait { width: 8rem; height: 8rem; border-width: 4px; }
+}
+@media (max-width: 40rem) {
+  .nav-links a:not(.ds-btn) { display: none; }
+  .hero { padding-top: 5.5rem; }
+  .grid li { flex-basis: 100%; min-width: 0; }
+}
+@media print {
+  .site-header, .site-footer, .resume-head .ds-btn { display: none; }
+  .resume-hero { padding: 0 0 var(--ds-space-4); color: var(--ds-color-text); background: none; border-bottom: 2px solid var(--ds-color-text); }
+  .resume-head .roles { color: var(--ds-color-text); }
+  .resume-section { border: 0; box-shadow: none; padding: 0; }
+  .resume-body { padding: var(--ds-space-4) 0 0; }
+}

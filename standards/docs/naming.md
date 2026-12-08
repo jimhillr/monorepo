@@ -8,6 +8,10 @@ snake_case, NAM-002 on a Cargo or npm package name that matches neither
 rule above, and NAM-004 on a project whose package name or path says `poc`
 or `proof` without the `poc_` prefix (`standards/scripts/project-check.sh`).
 
+A name people see (a product, a feature, a slogan, a domain, a published
+package) also needs a trademark and language check before it ships:
+[name-check.md](name-check.md) (NAM-101 to NAM-106).
+
 ## Cloudflare Pages projects
 
 Every Cloudflare Pages project MUST be named `jimhillr-<project>` (Jim,
@@ -17,10 +21,11 @@ kebab-case: `cahokia/cloudflare` deploys `jimhillr-cahokia` and
 `name` in the project's `wrangler.toml`, and the site is served at
 `https://jimhillr-<project>.pages.dev`, which is the project's `DEPLOY_URL`.
 When one top-level project deploys a second site, the second Pages project
-adds its sub-project directory in kebab-case: `sparkhill/cloudflare` deploys
-the website as `jimhillr-sparkhill`, and `sparkhill/webapp_cloudflare`
-deploys the Blue Eel web app (`sparkhill/webapp`) as
-`jimhillr-sparkhill-webapp`.
+is named after that site's own app, in kebab-case: `sparkhill/cloudflare`
+deploys the website as `jimhillr-sparkhill`, and
+`sparkhill/blue_eel_cloudflare` deploys the Blue Eel web app
+(`sparkhill/blue_eel`) as `jimhillr-blue-eel` (Jim, 2026-12-06: "We should
+move blue eel to its own url jimhillr-blue-eel").
 
 A `*.pages.dev` subdomain is global across all Cloudflare accounts. When
 another account already has `<name>.pages.dev`, Cloudflare quietly gives a
@@ -57,8 +62,10 @@ row here before a project's first `docs/requirements.md`.
 | luggage | `LUGG` |
 | my_lang | `LANG` |
 | pane | `PANE` |
-| profiles | `PROF` |
+| me | `ME` |
+| profiles (removed 2026-12-07; never reuse) | `PROF` |
 | psy_ents | `PSYE` |
+| reliability | `RELY` |
 | royalty | `ROYL` |
 | sparkhill | `SPRK` |
 | standards | `STND` |

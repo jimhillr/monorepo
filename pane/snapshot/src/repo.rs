@@ -5,12 +5,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use cost_model::{COST_FILE, CostFile, LimitsFile, Month, Radar};
+use pane_model::backlog::Backlog;
 use pane_model::costs::{
     Costs, ProjectCosts, build_costs, build_history, months_ending, shared_cents,
 };
+use pane_model::repo_health::RepoHealth;
+use pane_model::signoff::{self, SignOff};
 use pane_model::{DeliverableKind, Project, Snapshot, WorkKind, WorkSource};
 
-use crate::{blame, merged, parse};
+use crate::{blame, halves, merged, parse, resources};
 
 /// pane's traffic-light thresholds, from the repo root.
 pub const HEALTH_TOML: &str = "pane/health.toml";
@@ -27,7 +30,10 @@ const SKIP_DIRS: &[&str] = &["target", "node_modules", "dist"];
 pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, String> {
     let root_mise = read(&root.join("mise.toml"))?;
     let roots = parse::config_roots(&root_mise)?;
-    let lists = parse::root_lists(&read_optional(&root.join("issues/README.md")));
+    let lists = parse::root_lists(
+        &read_optional(&root.join("genai/priorities.toml")),
+        taken_at.get(..10).unwrap_or(taken_at),
+    );
 
     let mut snapshot = Snapshot::new(commit, taken_at);
     let health = root.join(HEALTH_TOML);
@@ -42,6 +48,13 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
             snapshot.deliverables.push(parse::live_site(path, url));
         }
         if let Some(tag) = parse::release_tag(&mise) {
+            let top = path.split('/').next().unwrap_or(path);
+            snapshot.resources.declare(
+                "release",
+                &tag,
+                pane_model::resources::Declared::Iac,
+                (top, &format!("{path}/mise.toml")),
+            );
             // Asset names start with the Cargo package name; fall back to
             // the folder name for a project without one.
             let package = parse::package_name(&read_optional(&dir.join("Cargo.toml")))
@@ -64,6 +77,12 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
         let project = parse::owning_project(&rel, &roots);
         let name = rel.rsplit('/').next().unwrap_or(&rel);
         let ext = name.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
+        if name == "wrangler.toml" {
+            let top = rel.split('/').next().unwrap_or_default();
+            resources::wrangler(&mut snapshot.resources, &rel, top, &read(&file)?)?;
+        } else if resources::is_infra_stack(&rel) {
+            resources::infra_stack(&mut snapshot.resources, &rel, &read(&file)?)?;
+        }
         let issue_kind = parse::issue_file_kind(&rel);
         if issue_kind == Some(parse::IssueFile::Work) {
             snapshot
@@ -106,12 +125,65 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
     for review in &mut snapshot.reviews {
         // A deck that isn't there yet (its PR not merged) has no scorecard.
         review.scorecard = parse::scorecard(&read_optional(&root.join(&review.path)));
+        review.signoffs = signoffs(root, review.folder())?;
     }
     snapshot
         .deliverables
         .extend(snapshot.reviews.iter().map(parse::review_deliverable));
+    snapshot.backlog = Backlog::build(
+        &snapshot.work_items,
+        snapshot.human_issues.len(),
+        |p| halves::half(root, p),
+        |p| lists.status_of(p),
+    );
+    if let Some(text) = read_if_exists(&root.join(resources::RESOURCES_TOML))? {
+        resources::entries(&mut snapshot.resources, &text)?;
+    }
+    snapshot.resources.sort();
     snapshot.costs = costs(root, &roots, taken_at)?;
+    snapshot.repo_health = repo_health(root)?;
     Ok(snapshot)
+}
+
+/// The sign-offs in `docs/reviews/<folder>/signoffs/`, oldest first, each
+/// feedback item open while its issue file is still there. A sign-off that
+/// doesn't parse fails the snapshot, so a bad one is caught in CI rather
+/// than shown as unreviewed.
+pub fn signoffs(root: &Path, folder: &str) -> Result<Vec<SignOff>, String> {
+    let dir = root
+        .join(parse::REVIEWS_DIR)
+        .join(folder)
+        .join(signoff::SIGNOFFS_DIR);
+    if !dir.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut found = Vec::new();
+    for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let file = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
+        let rel = relative(root, &file)?;
+        if signoff::signoff_folder(&rel).is_none() {
+            continue;
+        }
+        let mut s = signoff::parse(&rel, &read(&file)?)?;
+        for item in &mut s.feedback {
+            item.open = item.issue.as_ref().is_some_and(|i| root.join(i).is_file());
+        }
+        found.push(s);
+    }
+    found.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(found)
+}
+
+/// The repo health badges, the same file the README's tables are written
+/// from. A checkout without it (a test fixture) has none; one that doesn't
+/// parse fails the snapshot, so pane never shows fewer badges than the
+/// README.
+pub fn repo_health(root: &Path) -> Result<RepoHealth, String> {
+    let path = root.join(pane_model::repo_health::SOURCE);
+    if !path.exists() {
+        return Ok(RepoHealth::default());
+    }
+    toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Every project's `docs/cost.toml` with the radar's budgets and the free

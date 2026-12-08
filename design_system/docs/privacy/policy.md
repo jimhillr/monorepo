@@ -4,7 +4,10 @@ The one privacy policy every jimhillr app shows, from
 [design_system decision 0001](../decisions/0001-privacy-and-consent.md).
 Each app serves it at `/privacy` on its own origin. The shared text below
 is the same everywhere; the parts in `{braces}` are filled at build time
-from the app's own `docs/privacy.toml` and `docs/project.toml`, so an app
+from the app's own `docs/privacy.toml` by `design_system_privacy`
+(`{app}`, `{last_changed}`, `{stored}`, `{sent}`, `{vendors}` and
+`{children}`; a `{...}` paragraph becomes a table or is left out when
+empty), so an app
 never writes its own policy and never keeps a privacy paragraph of its
 own. A change to this text is a change to every app's policy, so it goes
 through a PR Jim approves.
@@ -15,27 +18,24 @@ open question 3 in the decision.
 
 ---
 
-## Privacy at {app name}
+## Privacy at {app}
 
-{app name} is run by jimhillr. We built it to collect as little as
+{app} is run by jimhillr. We built it to collect as little as
 possible: no advertising, no selling or sharing of your data, no tracking
 across other sites, and no account unless a feature needs one.
 
-Last changed {date of the last change to this text or the app's
-privacy.toml}.
+Last changed {last_changed}.
 
 ### What we keep in your browser
 
 These stay on your device. We list all of them, including the ones the
 law doesn't make us ask about.
 
-{one row per stored entry in privacy.toml: what it is, why, how long,
-and "asks first" for entries that need your consent}
+{stored}
 
 ### What your browser sends us
 
-{one row per sent entry in privacy.toml: what is sent, to whom, why, how
-long it is kept, and whether it is published only as counts}
+{sent}
 
 If a row says "asks first", nothing is stored or sent for it until you
 say yes, and you can change your answer at any time under **Privacy
@@ -58,13 +58,10 @@ question.
 
 ### Who helps us run it
 
-We use a few services to host and run {app name}. They process data only
+We use a few services to host and run {app}. They process data only
 on our instructions:
 
-{one row per vendor named in privacy.toml: Cloudflare (hosting, the
-telemetry service and cookieless page counts), Auth0 (sign-in, only if
-you choose to sign in), PostHog (session replay, only if you say yes),
-and where each one keeps data}
+{vendors}
 
 Some of them are in the United States. Where your data leaves the EU or
 UK, the transfer relies on the EU-US Data Privacy Framework or the
@@ -87,14 +84,15 @@ consent you gave. You won't be treated differently for asking. In the EU
 and UK you can also complain to your data protection authority. Write to
 privacy@jimhillr.com; we answer within 30 days.
 
-Most of what {app name} keeps is in your own browser. You can delete it
+Most of what {app} keeps is in your own browser. You can delete it
 yourself by clearing this site's data in your browser's settings.
 
 ### Children
 
-{app name} is not meant for children under 13 (16 in the EU) unless it
-says so; {children's note from privacy.toml for an app made for
-learners, such as Blue Eel}.
+{app} is not meant for children under 13 (16 in the EU) unless a
+note here says otherwise.
+
+{children}
 
 ### Changes
 

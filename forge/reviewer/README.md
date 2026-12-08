@@ -38,13 +38,14 @@ on any error or unknown path:
    (`requirements`, `cost`, `risk`, `quality`, `credential`, `minting`, or
    `docs`-only).
 2. **Agent PRs** (`jimhillr-agt-app[bot]` or `jimhillr-agt`): every changed
-   file must be in `planes.product` only, no protected path, a valid
+   file must be in a product-plane project (`plane = "product"` in its
+   `docs/project.toml` on main) only, no protected path, a valid
    `## Attention` section with green tags only, GitHub Actions `PR summary`
    passing, and within the size cap (`<= 100` files, `<= 1500` changed lines,
    matching [`standards/scripts/auto-review.sh`](../../standards/scripts/auto-review.sh)).
 3. **Dependabot PRs** (`dependabot[bot]`): exempt from `## Attention` and
    `PR summary`; changed files must be dependency manifests/lockfiles in
-   `planes.product`, `planes.shared`, or `planes.dev` (excluding `credential`,
+   any plane (excluding `credential`,
    `minting`, `risk`, `cost`, `requirements`, and `quality` domains); rejects
    pinned dependencies listed in [`AGENTS.md`](../../AGENTS.md) (`dioxus` in
    `cahokia`, `sycamore` in `sparkhill/website` and `profiles/jimhillr`,
@@ -57,6 +58,17 @@ on any error or unknown path:
    also calls, so every Dependabot PR this Worker approves is one the gate
    counts.
 
+4. **Generated changes** ([forge decision 0010](../docs/decisions/0010-generated-changes.md)):
+   from a generator App declared under `[generators.<name>]` in
+   `standards/reviewers.toml`, on a `generated/<name>/` branch of this
+   repository, with a `Generated-by: <name>` line in the description and
+   every commit by the generator and signed with a broker-issued certificate (signature verification is not built yet, so this rule approves nothing today). Every changed file (renames' old names
+   included) must be a `.toml`, `.json`, `.jsonl` or `.csv` file under the
+   generator's declared globs, within its file and line caps, and `CI
+   result` must be green. The check is
+   [`ci_gate::generated`](../ci/gate/src/generated.rs), which the gate
+   also calls. No generator is declared yet.
+
 Everything else waits for Jim.
 
 ## Safety & Fail-Closed Behavior
@@ -66,7 +78,8 @@ Everything else waits for Jim.
   before secrets are added.
 - `DRY_RUN = "1"` in [`wrangler.toml`](wrangler.toml) evaluates PRs and logs
   decisions without posting GitHub approvals. It is `"0"` (live) since
-  2026-12-05, after a clean dry run; set it back to `"1"` to stop approvals.
+  2026-12-05 ([#1185](https://github.com/jimhillr/monorepo/pull/1185)), after a
+  clean dry run; set it back to `"1"` to stop approvals.
 - Signs App JWTs with WebCrypto (`crypto.subtle` RS256) so no Rust `rsa` crate
   is needed. Never logs keys, webhook secrets, or installation tokens.
 

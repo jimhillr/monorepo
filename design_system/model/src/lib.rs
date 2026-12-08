@@ -2,7 +2,7 @@
 //! each combination of scheme and accessible mode, and check contrast.
 //!
 //! See `design_system/README.md` and the plan in
-//! `standards/docs/plans/2026-11-design-system.md`.
+//! `design_system/docs/plans/2026-11-design-system.md`.
 
 pub mod check;
 pub mod color;
@@ -19,7 +19,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The standard themes, in the order every output lists them.
-pub const STANDARD_THEMES: [&str; 6] = [
+pub const STANDARD_THEMES: [&str; 7] = [
+    "jimhillr",
     "earthy",
     "airy",
     "professional",

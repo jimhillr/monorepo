@@ -8,12 +8,12 @@ keeps everything on the device it runs on.
 
 Learners who are learning to write, often children, including children
 with dyslexia or other reading difficulties, and the parents and teachers
-who practise with them. Several learners can share one tablet: each one's
+who practice with them. Several learners can share one tablet: each one's
 progress is kept under their own name.
 
 ## Getting started
 
-1. Open <https://jimhillr-sparkhill-webapp.pages.dev> in a browser. Nothing
+1. Open <https://jimhillr-blue-eel.pages.dev> in a browser. Nothing
    needs installing and there is nothing to sign in to.
 2. The home page says **Blue Eel**, "Writing made simple!" and has a
    **Begin** button. Press **Begin** to start on the letters, beginning
@@ -31,16 +31,19 @@ full screen with the Blue Eel icon.
 The page doesn't pinch-zoom on purpose, so a finger on the writing area
 always draws.
 
-## How to practise a letter
+## How to practice a letter
 
-Each letter (or word) is practised in three steps on the lined writing
+Each letter (or word) is practiced in three steps on the lined writing
 area:
 
 1. Press **Start**. Blue Eel shows the letter being written on the guide
    lines. With the Tracing technique (the default) every stroke is drawn
    from its start to its end, in order.
 2. When the learner has watched it, press **I'm Ready to Try**. The top of
-   the page says "Begin!".
+   the page says "Begin!", and the green start and orange end dots of each
+   stroke stay on the writing area to draw between. To try the letter
+   from memory instead, press the small **Hide dots** button beside **✓**
+   (**Show dots** brings them back). The next letter shows its dots again.
 3. The learner traces the letter with a finger, stylus or mouse, in the
    same order and direction they were shown, sitting on the same guide
    lines. Then press **✓**.
@@ -67,8 +70,8 @@ Press **⋮** at the top right to open **Settings**:
 - **Student:** the learner's name. Each name has its own progress on this
   device; with no name the progress is kept under "Standard". A new name
   starts afresh.
-- **Sequence:** the letters or words to practise, separated by commas, such
-  as `d, f, fun`. Single lowercase letters are practised on the letter
+- **Sequence:** the letters or words to practice, separated by commas, such
+  as `d, f, fun`. Single lowercase letters are practiced on the letter
   level, capitals on the capital level and longer entries on the word
   level. Leave it empty for the whole course. A sequence's progress is kept
   apart from the whole course's.
@@ -88,8 +91,8 @@ Press **Save**. Blue Eel remembers these on this device and starts the open
 level again with them. Press outside the panel or Escape to close it
 without saving.
 
-A teacher can also share a link that practises only a few letters, such as
-`https://jimhillr-sparkhill-webapp.pages.dev/letter?practice=b,d`, or
+A teacher can also share a link that practices only a few letters, such as
+`https://jimhillr-blue-eel.pages.dev/letter?practice=b,d`, or
 `/word?practice=hi` or `/capital?practice=T`. A session from such a link
 never changes the learner's saved progress. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
@@ -115,6 +118,71 @@ later carries on where that learner left off: **Begin** opens the level
 they reached, and a level they finished without pressing **Go** still
 shows **Go**. After the congratulations page, **Begin** starts the course
 again.
+
+## How to compare the two checks
+
+This is for the domain experts helping to make Blue Eel's checking
+better. Blue Eel has a new way of checking a tracing that also looks at the
+order of the strokes and the way each one is drawn, and forgives a letter
+written a little off the lines, a little small or a little wobbly. Learners
+still get today's check. To try the new one on your own device:
+
+1. Open <https://jimhillr-blue-eel.pages.dev/letter>. The
+   experts' settings are in Settings, under **For domain experts**.
+2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
+   own, so your practice is kept apart from any learner's.
+3. Under **Check** (and **While drawing**, below), choose:
+   - **points**: today's check, which looks at where the ink is.
+   - **curves**: the new check decides, and after a miss it says what to
+     change in place of "Try again!" (for example "Start at the other
+     end!" for a stroke drawn backwards).
+   - **compare**: today's check decides, and a strip under the writing
+     area shows what both checks made of each tracing: passed, or missed
+     and why (for example "stroke 2 is drawn backwards"), with the
+     numbers behind it. A miss also says what to change, by the new
+     check.
+4. Press **Save**, then **Start**, and practice as a learner would. Try
+   letters drawn well, drawn badly and drawn the way children often do.
+   Under **Letters**, choose **traced** for the letters as traced by hand,
+   small wobbles and all, or **ideal** for the same strokes with the
+   straight lines straight and the round parts perfect circles. The
+   demonstration draws them and the new check judges by them. The line
+   under it names the **lettering version** (for example "traced 1.0");
+   please name it whenever you tell us about the shapes, so we know which
+   ones you mean.
+   Under **Aligned letters**, choose **on** to stretch each letter onto
+   the guide lines: the tops of small letters on the dashed line, tall
+   letters and capitals up to the top line, every letter on the base line
+   and tails down to the bottom dotted line. The strokes, their order and
+   direction stay the same, and the lettering version gets "aligned"
+   after it. Tell us whether the letters sit where you would teach them.
+   Under **Font**, choose **letters** to see all of Blue Eel's words in
+   its own letters, the same shapes the demonstration draws.
+   Under **Look**, choose **design-system** to see Blue Eel in the new
+   jimhillr look: the same teal, with new type, spacing and buttons. It
+   changes as soon as you pick it, and **classic** brings the old look
+   back. Tell us whether you would like it to become the look for
+   everyone.
+   Under **While drawing**, choose **on** to see ink that leaves the
+   letter turn orange and thin, and ink going the wrong way along the
+   letter turn purple and dashed, as it is drawn; tell us whether it
+   helps a young learner or gets in the way.
+   Tell us whether the words a miss shows are the right ones for a
+   young learner.
+
+In **compare**, under the verdicts, you can also save the tracing you
+just drew: pick what it is next to **This tracing is** ("Right", or
+"Wrong:" and why) and press **Save this tracing**. It downloads one small
+file to your device, with the letter, your strokes, your label and the
+lettering version, and no name. Send the files to Jim; they help set how strict the new check is.
+
+The choice is kept for that student on that device only; nothing is sent
+anywhere. To go back, choose **points** and save. Tell Jim which letters
+the two checks disagree on and which one was right. To see every letter
+of a set at once, open its contact sheet:
+[traced](../letters.svg), [ideal](../letters-ideal.svg) or [traced and
+aligned](../letters-aligned.svg); each is
+titled with its lettering version.
 
 ## Getting help
 

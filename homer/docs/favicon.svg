@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Homer: a little house</title>
+  <!-- Generated from homer/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#bae6fd"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <rect x="20" y="7.5" width="2.6" height="5" fill="#dc2626"/>
+    <rect x="9" y="13" width="14" height="9.5" fill="#ffffff"/>
+    <path d="M6.5 14.5L16 6.5L25.5 14.5" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="14.2" y="17" width="3.6" height="5.5" rx="0.8" fill="#0c4a6e"/>
+    <rect x="18.9" y="15" width="2.6" height="2.6" fill="#0c4a6e"/>
+    <rect x="10.5" y="15" width="2.6" height="2.6" fill="#0c4a6e"/>
+  </g>
+</svg>

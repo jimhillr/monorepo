@@ -5,8 +5,9 @@ use crate::concept::concept;
 
 concept! {
     /// Who a project serves and who depends on it. Every project is in
-    /// exactly one plane (`plane` in `docs/project.toml`, `[planes.*]` in
-    /// `standards/reviewers.toml`).
+    /// exactly one plane (`plane` in its own `docs/project.toml`, which the
+    /// merge gate reads from main; `[planes.*]` in `standards/reviewers.toml`
+    /// sets each plane's protection).
     Plane, "Who a project serves and who depends on it; every project is in exactly one." {
         Dev = "dev": "How we build, check, deploy and guard software (forge, gate, deploy, pane, chores, standards). Strict review.",
         Shared = "shared": "What many products reuse: libraries first, a service only for a good engineering reason.",

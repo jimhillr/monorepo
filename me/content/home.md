@@ -1,0 +1,80 @@
+# Jim Hill
+
+Be better, build better.
+
+More than 20 years in software, mechanical and manufacturing engineering, teaching and founding startups.
+
+Description: Jim Hill, engineer, educator and entrepreneur: the passions, projects and hobbies behind the work, and how to get in touch.
+
+## My Passion
+
+What I care about, and why it shapes the work.
+
+### Responsible Computing
+
+We are in the midst of a data revolution and much like the industrial revolution, software engineers have a responsibility for how it affects our society.
+
+Icon: responsible_computing
+
+### Health and Wellness
+
+Health is a fundamental human right and health data should help individuals not increase the profits of large corporations.
+
+Icon: health_and_wellness
+
+### Climate Impact
+
+Climate change is the existential crisis of our generation.
+
+Icon: climate_impact
+
+### Education Reform
+
+Education is not personalized and technology can increase the availability and accessibility of learning to everyone.
+
+Icon: education_reform
+
+### Financial Freedom
+
+Not everyone is an entrepreneur. Creators and builders should be unencumbered by money to enhance their impact on the world!
+
+Icon: financial_freedom
+
+## My Projects
+
+Apps I am building now, free for everyone, the most complete first.
+
+## My Hobbies
+
+What keeps me curious away from the keyboard.
+
+### Space Exploration
+
+I have always been interested in space and I believe that becoming multi-planetary is important for humanity. I just don't know yet how I can help or if it is our most pressing concern.
+
+Icon: space_exploration
+
+### Fitness
+
+A sound body is key to a sound mind. Through running, swimming, and climbing I find my peace in a healthy life.
+
+Icon: fitness
+
+### Natural Beauty
+
+I long for the beautiful vistas and natural places in this world. I want to preserve and sustain them for all generations!
+
+Icon: natural_beauty
+
+### Physics and Math
+
+Physics and math have always intrigued me. I would love to just spend all day working on fundamental unsolved problems in this space, but I am neither smart enough or focused enough. Instead, I am working on empowering those who are with financial freedom!
+
+Icon: physics_and_math
+
+### FIRST Robotics
+
+Mentoring the next generation into being well rounded, thoughtful engineers brings me endless joy.
+
+Icon: first_robotics
+Link: http://wildraccoons8891.org/

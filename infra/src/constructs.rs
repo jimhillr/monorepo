@@ -147,6 +147,56 @@ impl ManagementApi {
     }
 }
 
+/// A self-hosted Cloudflare Zero Trust Access application protecting an
+/// internal hostname (such as `pane`), with optional public bypass paths such
+/// as `/version.json` for post-deploy introspection (deploy decision 0002).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccessApp {
+    /// The monorepo project, such as `pane`. Used for Terraform resource IDs.
+    pub project: String,
+    /// Display name in Cloudflare Zero Trust Access, such as `jimhillr-pane`.
+    pub name: String,
+    /// Hostname protected by Access, such as `jimhillr-pane.jim-hill-r.workers.dev`.
+    pub domain: String,
+    /// Cloudflare Zero Trust team subdomain (the `<team>` in
+    /// `<team>.cloudflareaccess.com`).
+    pub team: String,
+    /// Session duration for issued Access tokens (for example `"24h"`).
+    pub session_duration: String,
+    /// Exact paths under `domain` that bypass Access (for example
+    /// `"/version.json"`).
+    pub bypass_paths: Vec<String>,
+}
+
+impl AccessApp {
+    /// A self-hosted Access application with a 24-hour session duration.
+    pub fn new(project: &str, name: &str, domain: &str, team: &str) -> Self {
+        Self {
+            project: project.to_string(),
+            name: name.to_string(),
+            domain: domain.to_string(),
+            team: team.to_string(),
+            session_duration: "24h".to_string(),
+            bypass_paths: Vec::new(),
+        }
+    }
+
+    /// Add a public path under `domain` that bypasses Access (for example
+    /// `"/version.json"`).
+    pub fn bypass_path(mut self, path: &str) -> Self {
+        self.bypass_paths.push(path.to_string());
+        self
+    }
+
+    /// Full `domain + path` URIs for every bypassed path.
+    pub fn bypass_uris(&self) -> Vec<String> {
+        self.bypass_paths
+            .iter()
+            .map(|p| format!("{}{}", self.domain, p))
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,5 +258,21 @@ mod tests {
         );
         assert_eq!(underscored.permission, "manage:bear-down");
         assert_eq!(underscored.role_name, "bear-down-manager");
+    }
+
+    #[test]
+    fn access_app_builds_bypass_uris_from_domain_and_paths() {
+        let app = AccessApp::new(
+            "pane",
+            "jimhillr-pane",
+            "jimhillr-pane.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .bypass_path("/version.json");
+        assert_eq!(app.session_duration, "24h");
+        assert_eq!(
+            app.bypass_uris(),
+            vec!["jimhillr-pane.jim-hill-r.workers.dev/version.json"]
+        );
     }
 }

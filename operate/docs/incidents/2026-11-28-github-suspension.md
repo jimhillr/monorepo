@@ -116,7 +116,7 @@ Epic `Incident 2026-11-28 github-suspension`. Work already planned elsewhere is 
 | Already planned: undo the GitHub mirror when GitHub is primary again or deploy phase 2 is live | deploy (MR !47, `issues/human/gitlab-to-github-deploy-mirror.md` and its runbook) | open |
 | [`chores incident` commands](../issues/operate-chores-incident.md) | operate | open |
 | [Multi-forge pager senders and email paging](../issues/operate-multi-forge-pager.md) | operate | open |
-| [Move decision 0023 into operate with the multi-forge amendments](../issues/operate-land-decision-0023.md) | operate | open |
+| Move decision 0023 into operate with the multi-forge amendments: [operate decision 0002](../decisions/0002-observability.md) | operate | done |
 | [Quarterly incident drill](../issues/operate-quarterly-incident-drill.md) | operate | open |
 | [Open incidents in the digest and on pane](../issues/operate-incidents-in-digest-and-pane.md) | operate | open |
 | Already planned: deploy the gate so agents merge after Jim approves | forge (`forge-phase-2-gate-merges-on-approval.md`, MR !50) | in progress |

@@ -90,7 +90,20 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
 - **Queue:** changes keyed by head SHA, so a commit's GitHub PR and GitLab
   MR are one change. It is ready when one forge's gate rules pass on that
   forge's approvals and one forge's checks passed on that commit. Ready
-  changes land in the order they became ready.
+  changes land in the order they became ready, except front changes
+  (below).
+- **Front of the line** ([`src/front.rs`](src/front.rs), the
+  [roadmap's](../docs/plans/2026-12-merge-gate-roadmap.md) "Front of the
+  line"): Jim adds the `merge-next` label to a pull request (or MR) and,
+  once it is ready, it lands ahead of every other waiting change; among
+  several, the earliest label first. A labelled change is read on every
+  GitHub poll, plus one read of its label events to see who added it. The
+  label counts only when a human named in a grant in
+  `standards/reviewers.toml` added it (Jim today; not the catch-all
+  `collaborators`, never a machine). Anyone else's label is ignored and
+  the change is told so in one comment. It never skips approval, checks
+  or the gate's rules and never interrupts a lease that is out. The
+  landing commit records it as `Gate-priority: front, <login>, <when>`.
 - **Forge health:** down after 3 failed reads in 5 minutes, up after one
   success. Gate jobs go to GitHub Actions first, then GitLab CI.
 
@@ -131,6 +144,17 @@ again. A landing queues its PR and MR to close at once, and the next even
 minute with anything to close spends its run on that instead of the GitLab
 read: a note naming the main commit and a close, at most 3 a run.
 
+**Merged, not closed** (`SHOW_MERGED = "1"`, off until trialled): the
+landing push to GitHub also moves the pull request's branch (same
+repository only, not a fork) from the approved head to the landing commit,
+atomically with main. GitHub then finds the head on main and marks the pull
+request merged, so it shows as Merged and pane's Acknowledge page lists it.
+The closing minute still posts the note, reads the pull request first, and
+skips the close when it is already merged. If GitHub refuses the two-ref
+push, main is pushed alone as before and the pull request is closed. GitLab
+MRs keep closing for now. Design and trial:
+[merged, not closed](../docs/research/2026-12-merged-not-closed.md).
+
 **When merges stop**, the same closing minutes comment once on each
 approved change the stop holds up, with the reason and where to look, so
 the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
@@ -142,7 +166,7 @@ the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
  "author_name": "...", "author_email": "...", "author_date": "2026-11-29T19:14:38Z",
  "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
  "committer_date": "2026-11-29T19:14:38Z",
- "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-run: ...\n",
+ "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-priority: ... (front changes only)\nGate-run: ...\n",
  "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
 ```
 
@@ -166,9 +190,10 @@ stale read; any other stop waits for a person.
 A stop for a main the ledger never landed (someone merged on a forge
 without the gate, such as GitHub auto-merge) clears only by a reviewed
 break-glass deploy: a PR sets `ADOPT_MAIN` in `wrangler.toml` to that exact
-commit, Jim approves it, and it deploys from the PR by the
-[break-glass deploy runbook](../../deploy/docs/runbooks/break-glass-deploy.md),
-since the stopped gate can't land it. The coordinator adopts that commit as
+commit, Jim approves it, and it deploys from the PR, since the stopped
+gate can't land it. The steps are the break-glass runbooks
+[the gate is stopped](../../reliability/docs/runbooks/break-glass-gate-stopped.md) and
+[deploy a commit not on main](../../reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md). The coordinator adopts that commit as
 main, the forge still at the old main gets a catch-up lease, and the gate
 then lands the PR itself. The next merger PR removes `ADOPT_MAIN`. A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
@@ -193,7 +218,10 @@ still fits. For a landing it:
    forge that has them, and checks the lease's main is the head or an
    ancestor. The squash's tree is then the head's own tree. If main moved
    since the branch's base, it also fetches main's commits, finds the merge
-   base, and merges the base, head and main trees path by path
+   base (the newest commit both histories share that no other shared commit
+   descends from, as `git merge-base` picks; before 2026-12-08 it took the
+   nearest by distance, which for a branch that had merged main in could be
+   the old fork point, and refused PR 1299 for a change it already had), and merges the base, head and main trees path by path
    ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
    paths (one round per directory level, at most 8). A regular file both
    sides changed is merged by lines like `git merge-file`
@@ -206,7 +234,13 @@ still fits. For a landing it:
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
 3. Pushes a pack of the commit (and any merged trees) to main on each
-   forge in the lease, naming the old main, so a forge whose main moved refuses it. A forge missing the
+   forge in the lease, GitHub first, naming the old main, so a forge whose main moved refuses it.
+   If the first forge reads the push and declines main by its own rules (a
+   ruleset, a hook, a permission), the lease fails with that reason and no
+   other forge gets the commit: landing it on GitLab alone split main on
+   2026-12-08, when GitHub declined #1193. The push asks for
+   `side-band-64k`, so the log carries the forge's own reason, such as
+   GitHub's `GH013` rule list. A forge missing the
    head's objects gets them fetched from the other forge (want the head,
    have main) in the same push.
 4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
@@ -214,7 +248,9 @@ still fits. For a landing it:
    later run tries again.
 
 A catch-up lease fetches canonical main from a forge that has it (have the
-behind forge's main) and pushes it to the one behind.
+behind forge's main) and pushes it to the one behind. A catch-up that
+reaches no forge holds the next one for a minute (`CATCH_UP_BACKOFF_MS`),
+so a forge that declines main isn't pushed to every few seconds.
 
 Before each push it reads that forge's main from its ref advertisement: at
 the new commit already counts as landed (an earlier run got there).

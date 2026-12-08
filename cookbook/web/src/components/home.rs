@@ -68,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn test_intro_md_renders_as_paragraphs_with_emphasised_title() {
+    fn test_intro_md_renders_as_paragraphs_with_emphasized_title() {
         let blocks = markdown::parse(INTRO_MD);
         assert_eq!(blocks.len(), 3, "intro should have three paragraphs");
         let Some(Block::Paragraph(first)) = blocks.first() else {

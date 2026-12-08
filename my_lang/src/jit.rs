@@ -39,7 +39,7 @@ pub enum JitError {
     /// The LLVM JIT execution engine could not be created.
     JitCreationFailed(String),
     /// LLVM rejected the generated module as invalid. Running it would be
-    /// undefined behaviour, so it is never handed to the JIT.
+    /// undefined behavior, so it is never handed to the JIT.
     InvalidModule(String),
     /// No function with the given name was found in the module.
     FunctionNotFound(String),
@@ -115,7 +115,7 @@ impl<'ctx> JitRunner<'ctx> {
         codegen.compile_program(&program)?;
 
         let module = codegen.take_module();
-        // Never JIT invalid IR: running it is undefined behaviour. `aot.rs`
+        // Never JIT invalid IR: running it is undefined behavior. `aot.rs`
         // verifies the same way before it writes an object file.
         module
             .verify()
@@ -158,7 +158,7 @@ impl<'ctx> JitRunner<'ctx> {
         }
 
         // Calling a native function with the wrong number of arguments is
-        // undefined behaviour, so check the declared arity first.
+        // undefined behavior, so check the declared arity first.
         let expected = self
             .engine
             .get_function_value(name)

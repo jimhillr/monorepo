@@ -1,6 +1,6 @@
 # Our current stance on secrets
 
-As of 2026-11-28. This page gathers rules that already exist. It adds none; the vision and the changes we'd make are in [the plan](plans/2026-11-secrets-vision.md). Where this page and a source differ, the source wins until this page is fixed.
+As of 2026-12-02. This page gathers rules that already exist. It adds none; the long-term vision is in [2026-11-secrets-vision.md](plans/2026-11-secrets-vision.md) and the Zero-Trust dev-plane & Claude migration plan is in [2026-12-zero-trust-dev-plane.md](plans/2026-12-zero-trust-dev-plane.md). Where this page and a source differ, the source wins until this page is fixed.
 
 ## The rules
 
@@ -18,7 +18,9 @@ As of 2026-11-28. This page gathers rules that already exist. It adds none; the 
 | 10 | **Fewer copies, not more.** Deploy and infra tokens move off every forge into the deploy domain's own Worker secrets. GitLab doesn't get Cloudflare tokens as a stopgap. | deploy decision 0001 (GitLab MR !17), deploy plan section 7 |
 | 11 | **Credential jobs stay on GitHub for now.** `infra-mint` and the credential level of `infra-apply` stay GitHub-only behind `infra-credentials` until forge phase 4's OIDC broker, because GitLab Free has no protected environments with required approvers. | Jim, 2026-11-28, forge inventory question 2 |
 | 12 | **Hand-made settings are listed by name only** in `standards/settings.toml`, never with a value. | AGENTS.md "Settings made by hand" |
-| 13 | **Agents' own tokens** (git-host tokens in the Claude cloud environment) move to a dedicated environment's secret store when one is offered. Agents never put a token in a git remote URL, because git can print it; they use a credential helper that reads the variable. | forge human tasks `dedicated-cloud-environment-and-secret-store.md` and `rotate-gitlab-monorepo-token.md` (MR !21) |
+| 13 | **Agents' own tokens** (git-host tokens in the Claude cloud environment) move to a dedicated environment's secret store when one is offered. Agents never put a token in a git remote URL, because git can print it; they use a credential helper that reads the variable. | done by the jimhillr environment and the broker ([jimhillr-environment.md](../../forge/docs/runbooks/jimhillr-environment.md)); forge human task `rotate-gitlab-monorepo-token.md` (MR !21) |
+| 14 | **Zero-Trust first for the dev plane; minimum managed secrets.** Every deployed dev-plane endpoint sits behind Cloudflare Access by default (with Workers verifying `Cf-Access-Jwt-Assertion` and failing closed `503` when unconfigured, and only explicit minimal bypasses for status/version, device-flow, verified webhook HMAC, or verified CI OIDC routes). Prefer Service Bindings, Access human sign-in, CI OIDC, and browser-approved short-lived sessions (`chores creds login`) over static API keys or Basic Auth passwords. | Jim, 2026-12-02, [2026-12-zero-trust-dev-plane.md](plans/2026-12-zero-trust-dev-plane.md), [broker-browser-approval.md](runbooks/broker-browser-approval.md) |
+| 15 | **A key lives only in its target secret.** A person creates a key and pastes it straight into the one secret its job reads, in one sitting, and keeps no other copy (no password manager, note or chat). Lost means rotate, so every key must be easy to rotate. | Jim, 2026-12-07, [secrets/AGENTS.md](../AGENTS.md) |
 
 ## Terms
 

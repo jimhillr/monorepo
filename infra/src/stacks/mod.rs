@@ -7,7 +7,7 @@ pub mod auth0;
 pub mod cloudflare;
 pub mod github;
 
-use crate::constructs::{Auth0App, ManagementApi, WebApp};
+use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp};
 use crate::synth::Synth;
 
 /// Every web app on Cloudflare Pages, and what it uses. This is the source
@@ -30,13 +30,15 @@ pub fn web_apps() -> Vec<WebApp> {
             ))
             .web_analytics(),
         WebApp::new("design_system").web_analytics(),
+        // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
+        WebApp::new("me"),
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
         WebApp::new("sparkhill").web_analytics(),
         // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
-        WebApp::new("sparkhill_webapp"),
+        WebApp::new("blue_eel"),
     ]
 }
 
@@ -50,13 +52,27 @@ pub fn management_apis() -> Vec<ManagementApi> {
     )]
 }
 
+/// Internal tools protected by Cloudflare Zero Trust Access.
+pub fn access_apps() -> Vec<AccessApp> {
+    vec![
+        AccessApp::new(
+            "pane",
+            "jimhillr-pane",
+            "jimhillr-pane.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .bypass_path("/version.json"),
+    ]
+}
+
 /// Every stack, synthesized.
 pub fn all() -> anyhow::Result<Vec<Synth>> {
     let apps = web_apps();
     let management = management_apis();
+    let access = access_apps();
     Ok(vec![
         auth0::synth(&apps, &management)?,
-        cloudflare::synth(&apps)?,
+        cloudflare::synth(&apps, &access)?,
         github::synth()?,
     ])
 }
@@ -127,13 +143,30 @@ mod tests {
     /// Web Analytics would make Pages inject Cloudflare's beacon script.
     #[test]
     fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
-        let blue_eel = web_apps()
-            .into_iter()
-            .find(|a| a.project == "sparkhill_webapp");
+        let blue_eel = web_apps().into_iter().find(|a| a.project == "blue_eel");
         assert!(blue_eel.is_some_and(|a| !a.web_analytics));
-        let cloudflare = cloudflare::synth(&web_apps())?;
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
         let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
-        assert!(sites.get("sparkhill_webapp").is_none());
+        assert!(sites.get("blue_eel").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn pane_access_app_matches_pane_deploy_url() -> anyhow::Result<()> {
+        let mise = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../pane/cloudflare/mise.toml"),
+        )?;
+        let deploy_host = mise
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("DEPLOY_URL = \"https://"))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap_or_default();
+        let pane = access_apps()
+            .into_iter()
+            .find(|a| a.project == "pane")
+            .ok_or_else(|| anyhow::anyhow!("pane access app missing"))?;
+        assert_eq!(pane.domain, deploy_host);
+        assert_eq!(pane.bypass_paths, vec!["/version.json"]);
         Ok(())
     }
 }

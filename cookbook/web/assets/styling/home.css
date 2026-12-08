@@ -113,7 +113,7 @@
   }
 }
 
-/* The introduction from content/intro.md, centred under the title. */
+/* The introduction from content/intro.md, centered under the title. */
 .intro-description {
   max-width: 65ch;
   margin: 0 auto var(--ds-space-6);

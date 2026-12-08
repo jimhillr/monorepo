@@ -30,6 +30,10 @@ pub struct Rooting {
     pub banner: Option<Banner>,
     pub nfc_north_divisional: f64,
     pub games: Vec<Game>,
+    /// The cheapest way to watch the team's remaining games (BEAR-013).
+    /// Missing in older files and archived weeks.
+    #[serde(default)]
+    pub watch: Option<crate::watch::Watch>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]

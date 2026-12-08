@@ -8,13 +8,13 @@
 
 ## Context
 
-Jim, 2026-11-29, after adopting the two-forge design: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc? That is probably some combination of deploy and operate or disaster recovery or maybe a new reliability domain... up to you to figure that out for now."
+Jim, 2026-11-29, after adopting the two-forge design: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc? That is probably some combination of deploy and operate or disaster recovery or maybe a new reliability domain... up to you to figure that out for now." <!-- spellchecker:disable-line -->
 
 Three domains already touch this, and none owns it:
 
 - **Deploy** ends at "live and verified". It makes one change safe. It doesn't say how long a service may be down or where its second copy lives.
 - **Operate** starts after that: it watches, pages and runs incidents. It reacts to failures; it doesn't design them out.
-- **Backups** (decision 0030, parked) covers recovering data after a loss, which is one failure among several.
+- **Backups** (decision 0030, parked then; now [decision 0003](0003-backups-and-disaster-recovery.md)) covers recovering data after a loss, which is one failure among several.
 
 Uptime targets, vendor seats, regions and drills are design rules that the other three then meet. Without an owner they were being decided one project at a time: the forge made its own two-vendor design, deploy made its own lease design, and backups picked its own storage.
 

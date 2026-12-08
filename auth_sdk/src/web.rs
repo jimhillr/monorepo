@@ -68,6 +68,36 @@ impl WebAuthProvider {
     pub fn return_to(&self) -> Option<&str> {
         self.return_to.as_deref()
     }
+
+    /// Like [`AuthProvider::login`], but asks for an access token for the
+    /// API `audience`: a JWT that API's server verifies, carrying the
+    /// user's permissions there (Auth0's `audience` parameter).
+    ///
+    /// # Errors
+    ///
+    /// When session storage can't keep the sign-in state, or the browser
+    /// can't be sent to the provider.
+    pub fn login_to_api(&self, audience: &str) -> Result<(), AuthError> {
+        self.start_login(Some(audience))
+    }
+
+    fn start_login(&self, audience: Option<&str>) -> Result<(), AuthError> {
+        tracing::info!("Initiating OIDC login flow with nonce validation");
+
+        let (auth_url, pending) = flow::begin(&self.client, audience);
+        tracing::debug!("Generated PKCE verifier, CSRF token and nonce for login");
+
+        store_app_state_in_browser(&AppState {
+            return_to: fetch_current_path_from_browser(),
+            csrf_token: Some(CsrfTokenWrapper::new(pending.csrf_token)),
+            pkce_verifier: Some(PkceVerifierWrapper::new(pending.pkce_verifier)),
+            nonce: Some(NonceWrapper::new(pending.nonce)),
+        })?;
+
+        tracing::debug!("Stored authentication state with nonce in browser session storage");
+
+        redirect_browser(auth_url.as_ref())
+    }
 }
 
 impl AuthProvider for WebAuthProvider {
@@ -90,21 +120,7 @@ impl AuthProvider for WebAuthProvider {
     }
 
     fn login(&self) -> Result<(), AuthError> {
-        tracing::info!("Initiating OIDC login flow with nonce validation");
-
-        let (auth_url, pending) = flow::begin(&self.client);
-        tracing::debug!("Generated PKCE verifier, CSRF token and nonce for login");
-
-        store_app_state_in_browser(&AppState {
-            return_to: fetch_current_path_from_browser(),
-            csrf_token: Some(CsrfTokenWrapper::new(pending.csrf_token)),
-            pkce_verifier: Some(PkceVerifierWrapper::new(pending.pkce_verifier)),
-            nonce: Some(NonceWrapper::new(pending.nonce)),
-        })?;
-
-        tracing::debug!("Stored authentication state with nonce in browser session storage");
-
-        redirect_browser(auth_url.as_ref())
+        self.start_login(None)
     }
 
     /// Drop the stored sign-in state and send the browser to the

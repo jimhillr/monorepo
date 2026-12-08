@@ -34,6 +34,8 @@ case "\$1" in
     exit "\${STUB_PLAN_EXIT:-2}" ;;
   show)
     if [ "\$2" = "-json" ]; then echo '{"resource_changes":[]}'; else echo "  # auth0_client.cookbook will be updated in-place"; fi ;;
+  output)
+    echo '{"pane_access_aud":{"sensitive":false,"value":"aud-123"},"pane_access_team":{"sensitive":false,"value":"jimhillr"},"secret_thing":{"sensitive":true,"value":"nope"}}' ;;
 esac
 EOF
 cat >"$work/bin/cargo" <<EOF
@@ -53,11 +55,45 @@ case "\$1" in
     exit "\${STUB_GUARD_EXIT:-0}" ;;
 esac
 EOF
-# curl: the raw state from the Worker, as STUB_STATE (empty: no state yet).
+# curl: answers tofu_state raw reads and Cloudflare ephemeral token / Worker settings calls.
 cat >"$work/bin/curl" <<EOF
 #!/usr/bin/env bash
+method=GET url=""
+for ((i = 1; i <= \$#; i++)); do
+  case "\${!i}" in
+    -X) j=\$((i + 1)); method=\${!j} ;;
+    http*) url=\${!i} ;;
+  esac
+done
 { echo "curl \$*"; echo "  config: \$(cat)"; } >>"$work/curl.log"
-printf '%s' "\${STUB_STATE:-}"
+case "\$method \$url" in
+  "GET https://cf/accounts/acct/tokens/permission_groups"*)
+    if [ -n "\${STUB_CF_GROUPS:-}" ]; then
+      printf '%s\n' "\$STUB_CF_GROUPS"
+    else
+      echo '{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"acct-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account"]},{"id":"w1","name":"Workers Scripts Write"}]}'
+    fi ;;
+  "POST https://cf/accounts/acct/tokens")
+    echo '{"success":true,"result":{"id":"eph-1","value":"eph-token-val"}}' ;;
+  "DELETE https://cf/accounts/acct/tokens/eph-1")
+    echo '{"success":true,"result":{}}' ;;
+  "GET https://cf/accounts/acct/workers/scripts/jimhillr-pane/settings")
+    echo '{"success":true,"result":{"bindings":[{"type":"assets","name":"ASSETS"},{"type":"plain_text","name":"DEPLOY_PROJECT","text":"pane/cloudflare"},{"type":"secret_text","name":"EXISTING_SECRET"}]}}' ;;
+  "PATCH https://cf/accounts/acct/workers/scripts/jimhillr-pane/settings")
+    echo '{"success":true,"result":{}}' ;;
+  "POST https://a0.example/oauth/token")
+    echo '{"access_token":"a0-mgmt-token"}' ;;
+  "GET https://a0.example/api/v2/client-grants?"*)
+    if [ -n "\${STUB_A0_GRANTS:-}" ]; then
+      printf '%s\n' "\$STUB_A0_GRANTS"
+    else
+      echo '[{"id":"cgr-1","scope":["read:clients","update:clients","read:client_grants","create:client_grants","update:client_grants","custom:keep"]}]'
+    fi ;;
+  "PATCH https://a0.example/api/v2/client-grants/cgr-1")
+    echo '{"id":"cgr-1"}' ;;
+  *)
+    printf '%s' "\${STUB_STATE:-}" ;;
+esac
 EOF
 chmod +x "$work/bin/tofu" "$work/bin/cargo" "$work/bin/curl"
 export PATH="$work/bin:$PATH"
@@ -174,6 +210,70 @@ grep -q "GITHUB_TOKEN=gh-write" "$work/tofu.log" && ok "github applies with the 
 code=0
 out=$(base_env GH_INFRA_READ_TOKEN=gh-read bash "$script" apply github apply "$work/gh" 2>&1) || code=$?
 [ "$code" != 0 ] && grep -q "only in infra-credentials" <<<"$out" && ok "github has no everyday apply" || fail "github apply role: code $code, $out"
+
+# cloudflare credentials apply mints an ephemeral token from the bootstrap
+# token, runs tofu apply, syncs ACCESS_TEAM and ACCESS_AUD to jimhillr-pane's
+# Worker settings while preserving existing bindings, and deletes the ephemeral
+# token on exit.
+base_env CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_READ_TOKEN=read-cf \
+  bash "$script" plan cloudflare read "$work/cf" >/dev/null 2>&1 || fail "cloudflare plan"
+: >"$work/tofu.log"
+: >"$work/curl.log"
+base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIALS_TOKEN=boot-cf \
+  bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || fail "cloudflare credentials apply"
+grep -q "CLOUDFLARE_API_TOKEN=eph-token-val" "$work/tofu.log" &&
+  ok "cloudflare credentials apply uses the short-lived ephemeral token" || fail "ephemeral token: $(cat "$work/tofu.log")"
+grep -q 'POST.*"permission_groups":\[{"id":"e1"},{"id":"acct-access-write"},{"id":"w1"}\].*tokens' "$work/curl.log" &&
+  ! grep -q "zone-access-write" "$work/curl.log" &&
+  ok "ephemeral Cloudflare token picks account-scoped Access permission group, never zone-scoped" || fail "ephemeral permission scope: $(cat "$work/curl.log")"
+grep -q "PATCH.*workers/scripts/jimhillr-pane/settings" "$work/curl.log" &&
+  grep -q '"name":"ACCESS_TEAM","text":"jimhillr"' "$work/curl.log" &&
+  grep -q '"name":"ACCESS_AUD","text":"aud-123"' "$work/curl.log" &&
+  grep -q '"type":"assets","name":"ASSETS"' "$work/curl.log" &&
+  grep -q '"type":"inherit","name":"EXISTING_SECRET"' "$work/curl.log" &&
+  ok "cloudflare credentials apply syncs ACCESS_TEAM and ACCESS_AUD to jimhillr-pane while keeping existing bindings" || fail "worker sync: $(cat "$work/curl.log")"
+grep -q "DELETE.*tokens/eph-1" "$work/curl.log" &&
+  ok "ephemeral Cloudflare token is deleted on exit" || fail "ephemeral cleanup: $(cat "$work/curl.log")"
+! grep "^curl " "$work/curl.log" | grep -qE "boot-cf|eph-token-val" &&
+  ok "Cloudflare tokens reach curl on stdin, never in argv" || fail "token in curl argv"
+code=0
+base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIALS_TOKEN=boot-cf \
+  STUB_CF_GROUPS='{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"w1","name":"Workers Scripts Write"}]}' \
+  bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || code=$?
+[ "$code" != 0 ] && ok "ephemeral Cloudflare token fails if only zone-scoped Access group exists" || fail "zone-only group accepted"
+
+# auth0 credentials apply ensures the bootstrap client grant carries every
+# required Management API scope (unioning with existing scopes) and skips PATCH
+# when all required scopes are already present.
+: >"$work/tofu.log"
+: >"$work/curl.log"
+base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIENT_ID=cred-id \
+  AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET=cred-secret \
+  bash "$script" apply auth0 credentials "$work/cred" >"$work/a0.log" 2>&1 || fail "auth0 credentials apply: $(cat "$work/a0.log")"
+grep -q "AUTH0_DOMAIN=a0.example AUTH0_CLIENT_ID=cred-id" "$work/tofu.log" &&
+  ok "auth0 credentials apply maps the credentials secrets" || fail "auth0 cred secrets: $(cat "$work/tofu.log")"
+grep -q 'PATCH.*api/v2/client-grants/cgr-1' "$work/curl.log" &&
+  grep -q '"custom:keep"' "$work/curl.log" &&
+  grep -q '"create:resource_servers"' "$work/curl.log" &&
+  grep -q '"create:roles"' "$work/curl.log" &&
+  grep -q '"create:actions"' "$work/curl.log" &&
+  grep -q '"update:actions"' "$work/curl.log" &&
+  ok "auth0 credentials apply patches missing scopes while keeping existing ones" || fail "auth0 grant patch: $(cat "$work/curl.log")"
+! grep "^curl " "$work/curl.log" | grep -qE "cred-secret|a0-mgmt-token" &&
+  ok "Auth0 credentials secret and token reach curl on stdin, never in argv" || fail "auth0 secret in curl argv: $(cat "$work/curl.log")"
+grep -q "::add-mask::a0-mgmt-token" "$work/a0.log" &&
+  ok "Auth0 management token is masked in logs" || fail "auth0 token not masked"
+
+: >"$work/tofu.log"
+: >"$work/curl.log"
+full_scopes='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions"]'
+base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIENT_ID=cred-id \
+  AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET=cred-secret \
+  STUB_A0_GRANTS="[{\"id\":\"cgr-1\",\"scope\":$full_scopes}]" \
+  bash "$script" apply auth0 credentials "$work/cred" >/dev/null 2>&1 || fail "auth0 credentials apply (already complete)"
+! grep -q 'PATCH.*api/v2/client-grants' "$work/curl.log" &&
+  grep -q "AUTH0_DOMAIN=a0.example AUTH0_CLIENT_ID=cred-id" "$work/tofu.log" &&
+  ok "auth0 credentials apply skips PATCH when all required scopes are already present" || fail "unexpected auth0 grant PATCH: $(cat "$work/curl.log")"
 
 # Bad input.
 base_env bash "$script" plan "../etc" read "$work/x" >/dev/null 2>&1 && fail "bad stack accepted" || ok "bad stack names are refused"

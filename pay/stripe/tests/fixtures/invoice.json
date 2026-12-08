@@ -1,0 +1,6 @@
+{
+  "id": "in_1",
+  "object": "invoice",
+  "subscription": "sub_1",
+  "subscription_details": { "metadata": { "app": "cookbook", "placement": "banner" } }
+}

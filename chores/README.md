@@ -4,11 +4,12 @@ Deterministic commands for routine agent work, so agents spend tokens only
 on novel work (Jim, 2026-11-27). Each command applies rules already written
 in `standards/docs/` and is called from a skill in `.agents/skills/`, which
 leaves only the judgment to the model. Why and what comes next is in the
-[baked skills plan](../standards/docs/plans/2026-11-baked-skills.md).
+[baked skills plan](docs/plans/2026-11-baked-skills.md).
 
-It reads and writes only files in the working tree. It never uses the
-network and never calls GitHub: agents do that with their own GitHub tools,
-and workflows list what they need into a file first.
+It reads and writes only files in the working tree. It never calls
+GitHub: agents do that with their own GitHub tools, and workflows list
+what they need into a file first. Only `quality` uses the network, through
+cargo, which may fetch crates.
 
 ## Commands
 
@@ -24,7 +25,21 @@ c next-task --project cookbook            # scoped to one project
 c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for new threads
 c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
+c next-task --count 5 --claims        # also leave out what live claims hold
 c next-task --json
+
+# Jim's work priorities (genai decision 0002): a table per half with each
+# project's usage target, actual share, outstanding work and weeks to finish.
+c priorities
+c priorities --working bear_down,repo --json   # for pane
+c priorities --check          # the per-half caps (PRI-001), run by the audit
+
+# Claim a project so parallel agents don't collide (genai decision 0003).
+# One TOML file per holder on the `claims` data branch; no database.
+c claims claim cookbook --item cookbook/issues/x.md --label "claude: <thread title>" --link <thread url>
+c claims renew                # hourly during long work; a claim expires after 2 hours
+c claims list                 # who holds what
+c claims release              # once the PR is open or the work stops
 
 # Forge credentials for agent sessions (forge decision 0005). Once per
 # session: git uses chores creds for github.com and gitlab.com, and the
@@ -87,10 +102,33 @@ c new-human-task --slug make-state-passwords --title "Make the OpenTofu state pa
 # deletes anything itself.
 c retire-temporary --live live.json --json plan.json
 
+# Which approved [[retired]] entries in standards/resources.toml are due and
+# pass every guard (not claimed on main, replacement claimed, no production
+# deploy in 7 days, no open human task naming them). Prints the run summary;
+# never deletes anything itself.
+c retire-approved --live live.json --claims claims.tsv --json approved.json
+
 # Every project's user guide (DOC-005 to DOC-008) against the baseline in
 # standards/user-docs.toml; run by `mise run //:audit`. Exit 1 on an error.
 c user-docs
 c user-docs --json
+
+# DOC-013, DOC-014: fail on a plan outside a project's docs/plans/, or a
+# standards plan not listed in standards/plans.toml; run by `mise run //:audit`.
+c plans-check
+c plans-check --json
+
+# FAV-001, FAV-002: every project has a docs/favicon.toml in the jimhillr
+# favicon system and its generated SVGs are up to date (PNG and ICO outputs
+# exist); run by `mise run //:audit`. Exit 1 on any finding.
+c favicons
+c favicons --json
+
+# Every project's isolation guide (ISO-001 to ISO-005): how it moves out
+# and a migration guide per shared live resource its files use. Warnings
+# only, so the audit passes; --strict exits 1 on any finding.
+c isolation
+c isolation --strict --json
 
 # Claude memory is short-term (Jim, 2026-11-29): sort the memory files
 # against main (harvest, pending, covered, kept), record which repo files
@@ -99,14 +137,42 @@ c memory check --dir <memory folder>            # --strict: exit 1 while one is 
 c memory mark --dir <memory folder> --repo AGENTS.md,forge/docs/x.md a.md b.md
 c memory mark --dir <memory folder> --keep "read every wake" c.md
 c memory prune --dir <memory folder> --apply    # shrink covered ones to a pointer line
+# HLT-001: the README's and repo-health.md's Repo health tables must match
+# standards/repo-health.toml, which pane reads too; --write rewrites them.
+c repo-health
+c repo-health --write
 
 # Unresolved merge conflict markers in any tracked file (STD-005); run by
 # `mise run //:audit`. Exit 1 on any.
 c conflict-markers
 
+# PQC-101 to PQC-106: the Rust Foundation's post-quantum dependency checks
+# over every tracked Cargo.lock (rustls 0.23.48+, no `ring`, ureq 3.6.0+,
+# openssl-sys 0.9.110+, native-tls). Warnings; --strict exits 1, --json.
+# Rules: risk/docs/rust-post-quantum.md.
+c pqc-deps
+c pqc-deps --strict cookbook/Cargo.lock
+
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
+
+# SPL-001 to SPL-004: spell check the repo in American English with typos
+# (pinned) and each project's docs/spelling.toml. Projects marked `pending`
+# only warn; --all <project> lists their findings, --json.
+# Rules: standards/docs/spelling.md.
+c spelling
+c spelling --all sparkhill
+
+# Every scheduled process (agent scheduled tasks, GitHub workflow crons,
+# Cloudflare Worker crons, Dependabot) as one table, read from the repo: no
+# hidden crons. --check (run by the audit) fails a task doc without valid
+# front matter (SCH-001) or a file defining a schedule it can't read
+# (SCH-004); --live compares a list_triggers export with the docs (SCH-002);
+# --live-workers compares the crons Cloudflare runs (SCH-003).
+# standards/docs/scheduled-tasks/README.md has the rules.
+c schedules
+c schedules --live triggers.json --live-workers workers.json
 
 # Warnings-only audit checks that run another project's CLI and always exit
 # 0: EVL-* (evals check, once a project has requirements or evals) and THR-*
@@ -135,6 +201,12 @@ c forge mr update 60 --repo gitlab --ready      # or --draft, --title, --body-fi
 c forge mr comment 60 --repo gitlab --body-file note.md
 c forge mr status --repo gitlab  # the current branch's MR; exit 1 unless checks passed
 c forge budget --repo gitlab     # writes left this hour, MRs left today
+
+# CI minutes and job times on both forges (yesterday back --days days, UTC):
+# by workflow, job, trigger and week with p50/p90, checked against
+# forge/ci-budgets.toml with --check (exit 1 when one is OVER). Reads only.
+c forge minutes --days 7 --out jobs.jsonl      # both forges; --repo github for one
+c forge minutes --from jobs.jsonl --days 7 --check --json
 ```
 
 `create` opens nothing when the branch already has an open MR; it prints
@@ -146,6 +218,21 @@ a file or a URL. The budget ledger is `~/.local/state/jimhillr/forge-budget.json
 that host until it resets (an hour if it doesn't say) and runs
 `chores creds stop <host>` so the broker stops every session too. There is no
 merge command: the gate is main's only writer (forge decision 0001).
+# The code quality ratchet (QUAL-501, standards/docs/code-quality.md): clippy
+# with the Rust strict profile in standards/quality/ (--all-targets), plus a
+# finding per Rust file over 800 lines, counted per lint against each
+# project's docs/quality.toml. Generated code (infra/src/tfschema/) is left out.
+c quality --check --project cookbook      # exit 1 when a count rose, naming that lint's findings
+c quality --check --project cookbook --base origin/main   # list only the risen lint's findings in changed files
+c quality --update --project cookbook     # write the baseline; refuses a rise
+c quality --update --project cookbook --accept-rise   # only for a toolchain or profile change
+c quality --report                        # every project with Rust code: totals, worst lints and files
+c quality --report --project cost --json  # every finding, for triage
+```
+
+`quality` runs `cargo metadata` and `cargo clippy` in each of the
+project's cargo workspaces (so cargo may fetch crates), and passes a
+project with no baseline yet, saying how to write one.
 
 `new-human-task` starts the runbook from
 `standards/docs/runbooks/TEMPLATE.md` (title and status filled in) unless
@@ -156,14 +243,24 @@ merge command: the gate is main's only writer (forge decision 0001).
 | `next-task` | `start-a-new-task` | Reading the issue list, `issues/README.md`, folder READMEs and issue files to apply the pick order |
 | `pr-body`, `badges` | `open-pull-request` | Rebuilding the description shape, fixing PR-001 warnings after the fact, and Jim judging from the file list how closely to look |
 | `gate` | none (the `Human review` workflow) | Judging by hand whether a PR's red or cost tags let anyone but a human approve or auto-merge it |
+| `deploy-ref` | none (the `guard` job in Push Main CI/CD) | Trusting whoever runs a deploy by hand to pick a commit on main; #1095 and #1131 went live from PR branches |
+| `main-deploy` | none (the `decide` job in Push Main CI/CD) | Running the full `ci` again on main for every project a landed PR already checked, about 6,900 billed minutes a week |
 | `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
+| `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
+| `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |
+| `favicons` | `mise run //:audit` (any skill's hooks) | A new project shipping with no icon, or one that drifts from the shared look |
+| `isolation` | `mise run //:audit` (any skill's hooks) | Someone remembering which projects share the Cloudflare account, Auth0 tenant or telemetry Worker |
+| `repo-health` | `mise run //:audit` (any skill's hooks) | Editing the README's badge table by hand and pane showing different checks |
 | `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
+| `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
+| `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
+| `forge minutes` | none (the CI minutes job in All Free Tier Usage) | Nothing: no one saw that CI bills about 28,500 minutes a week, mostly in one-minute jobs |
 
 ## Adding a command
 

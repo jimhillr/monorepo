@@ -42,7 +42,49 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/pay"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/sponsor"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/bear_down"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/bogan"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -77,6 +119,21 @@ updates:
 
   - package-ecosystem: "cargo"
     directory: "/cookbook"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  # The management app's Worker is its own Cargo workspace.
+  - package-ecosystem: "cargo"
+    directory: "/cookbook/manage_worker"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -409,7 +466,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/profiles/content_provider"
+    directory: "/me"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -423,7 +480,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/profiles/jimhillr"
+    directory: "/jimhillr/www"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -435,13 +492,9 @@ updates:
     labels:
       - "dependencies"
       - "rust"
-    ignore:
-      # perseus 0.4.2 needs sycamore 0.8 (AGENTS.md).
-      - dependency-name: "sycamore"
-        versions: [">= 0.9"]
 
   - package-ecosystem: "cargo"
-    directory: "/sparkhill/webapp"
+    directory: "/sparkhill/blue_eel"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -460,6 +513,20 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "dioxus-*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: "cargo"
+    directory: "/sparkhill/tracing"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
 
   - package-ecosystem: "cargo"
     directory: "/sparkhill/website"
@@ -536,7 +603,7 @@ updates:
       - "javascript"
 
   - package-ecosystem: "npm"
-    directory: "/sparkhill/webapp"
+    directory: "/sparkhill/blue_eel"
     schedule:
       interval: "weekly"
       day: "monday"

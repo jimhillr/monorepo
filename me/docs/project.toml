@@ -1,0 +1,7 @@
+# Project metadata (decision 0022).
+name = "me"
+tier = "product"
+plane = "product"
+mission = "Tell people who Jim Hill is, what he builds and how to reach him, from one fast page anyone can read."
+owner = "jimhillr"
+status = "phase-1"

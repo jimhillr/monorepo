@@ -69,7 +69,7 @@ off) are in the audit inbox folder, not in this repo.
 5. **Two `h1` per page and no `main` (WEB-204).** The header's "Cookbook"
    is an `h1`, and routes render into `div#content`. axe:
    `landmark-one-main` and `region` on every page, on both viewports and
-   both colour schemes. Lighthouse's accessibility score is still 100.
+   both color schemes. Lighthouse's accessibility score is still 100.
    Issue: [web-one-h1-and-main-landmark.md](../../issues/web-one-h1-and-main-landmark.md).
 6. **No cache headers (WEB-305).** `_headers` sets no `Cache-Control`;
    Lighthouse flags 10 resources in `uses-long-cache-ttl`.

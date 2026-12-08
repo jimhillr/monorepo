@@ -4,14 +4,20 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use ci_gate::policy::Policy;
-use forge_reviewer::rules::{Decision, PullRequestInput, ReviewContext, evaluate};
+use forge_reviewer::rules::{
+    Decision, PullRequestInput, ReviewContext, already_approved, evaluate,
+};
 use serde_json::{Value, json};
 
 const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 fn real_policy() -> Policy {
-    Policy::parse(include_str!("../../../standards/reviewers.toml"))
-        .expect("standards/reviewers.toml parses")
+    let mut p = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+        .expect("standards/reviewers.toml parses");
+    // The Worker reads each project's docs/project.toml from main.
+    p.load_project_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        .expect("every docs/project.toml names a plane");
+    p
 }
 
 fn green_checks() -> Value {
@@ -70,6 +76,8 @@ fn agent_pr() -> PullRequestInput {
         draft: false,
         base_ref: "main".into(),
         head_sha: SHA.into(),
+        head_ref: "claude/x".into(),
+        same_repo: true,
         author: "jimhillr-agt-app[bot]".into(),
         title: "cookbook: fix search filter".into(),
         body: green_attention(),
@@ -88,6 +96,8 @@ fn dependabot_pr(title: &str, body: &str) -> PullRequestInput {
         draft: false,
         base_ref: "main".into(),
         head_sha: SHA.into(),
+        head_ref: "claude/x".into(),
+        same_repo: true,
         author: "dependabot[bot]".into(),
         title: title.into(),
         body: body.into(),
@@ -115,6 +125,7 @@ fn eval_with(
             check_runs: checks,
             combined_status: &status,
             reviews,
+            commits: &[],
         },
     )
 }
@@ -487,4 +498,141 @@ fn rejects_dependabot_pinned_dependencies_and_protected_domains() {
         ),
         Decision::Skip(_)
     ));
+}
+
+#[test]
+fn already_approved_only_for_own_approval_of_this_head() {
+    let review = |login: &str, state: &str, sha: &str| {
+        json!({"id": 1, "user": {"login": login}, "state": state,
+               "commit_id": sha, "submitted_at": "2026-12-05T17:08:35Z"})
+    };
+    let own = review("jimhillr-reviewer-app[bot]", "APPROVED", SHA);
+    assert!(already_approved(std::slice::from_ref(&own), SHA));
+    assert!(!already_approved(
+        &[own],
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ));
+    assert!(!already_approved(
+        &[review("jimhillr", "APPROVED", SHA)],
+        SHA
+    ));
+    assert!(!already_approved(&[], SHA));
+}
+
+const PANE: &str = "jimhillr-pane-app[bot]";
+
+fn generator_policy() -> Policy {
+    let mut p = real_policy();
+    p.generators.insert(
+        "pane-claims".into(),
+        ci_gate::generated::Generator {
+            github: PANE.into(),
+            paths: vec!["pane/data/claims/*.toml".into()],
+            max_files: 5,
+            max_lines: 50,
+        },
+    );
+    p
+}
+
+fn generated_pr() -> PullRequestInput {
+    PullRequestInput {
+        number: 7,
+        state: "open".into(),
+        draft: false,
+        base_ref: "main".into(),
+        head_sha: SHA.into(),
+        head_ref: "generated/pane-claims/cookbook".into(),
+        same_repo: true,
+        author: PANE.into(),
+        title: "pane: claim cookbook".into(),
+        body: "Claim cookbook for a thread.\n\nGenerated-by: pane-claims\n".into(),
+        mergeable: Some(true),
+        mergeable_state: Some("clean".into()),
+        labels: vec![],
+        additions: 4,
+        deletions: 0,
+    }
+}
+
+fn eval_generated(
+    policy: &Policy,
+    pr: &PullRequestInput,
+    files: &[&str],
+    commits: &[Value],
+) -> Decision {
+    let files: Vec<String> = files.iter().map(|s| (*s).to_string()).collect();
+    let status = empty_status();
+    let checks = green_checks();
+    evaluate(
+        policy,
+        &ReviewContext {
+            pr,
+            files: &files,
+            check_runs: &checks,
+            combined_status: &status,
+            reviews: &[],
+            commits,
+        },
+    )
+}
+
+fn pane_commit() -> Value {
+    json!({"sha": "1111111aaaa", "author": {"login": PANE}})
+}
+
+#[test]
+fn a_declared_generated_change_waits_until_signatures_are_verified() {
+    // Passes every path, flag and commit-author rule, but signatures can't
+    // be verified yet (forge decision 0010 phase 3), so it fails closed.
+    let p = generator_policy();
+    let d = eval_generated(
+        &p,
+        &generated_pr(),
+        &["pane/data/claims/cookbook.toml"],
+        &[pane_commit()],
+    );
+    assert!(
+        matches!(&d, Decision::Skip(reason) if reason.contains("can't be verified yet")),
+        "{d:?}"
+    );
+}
+
+#[test]
+fn an_undeclared_bot_is_not_eligible() {
+    let p = real_policy();
+    let d = eval_generated(
+        &p,
+        &generated_pr(),
+        &["pane/data/claims/cookbook.toml"],
+        &[pane_commit()],
+    );
+    assert!(matches!(d, Decision::Skip(_)), "{d:?}");
+}
+
+#[test]
+fn generated_changes_outside_their_paths_or_with_other_commits_wait() {
+    let p = generator_policy();
+    let ok = ["pane/data/claims/cookbook.toml"];
+    for files in [
+        &["pane/src/lib.rs"][..],
+        &["pane/data/claims/cookbook.toml", "standards/reviewers.toml"][..],
+        &["pane/docs/data/claims/x.toml"][..],
+    ] {
+        let d = eval_generated(&p, &generated_pr(), files, &[pane_commit()]);
+        assert!(matches!(d, Decision::Skip(_)), "{files:?}: {d:?}");
+    }
+    let agent = json!({"sha": "2222222bbbb", "author": {"login": "jimhillr-agt-app[bot]"}});
+    let d = eval_generated(&p, &generated_pr(), &ok, &[pane_commit(), agent]);
+    assert!(matches!(d, Decision::Skip(_)), "{d:?}");
+    let d = eval_generated(&p, &generated_pr(), &ok, &[]);
+    assert!(matches!(d, Decision::Skip(_)), "{d:?}");
+    let mut labelled = generated_pr();
+    labelled.labels = vec!["needs-human".into()];
+    let d = eval_generated(&p, &labelled, &ok, &[pane_commit()]);
+    assert!(matches!(d, Decision::Skip(_)), "{d:?}");
+    let mut unflagged = generated_pr();
+    unflagged.body = "Claim cookbook.".into();
+    let d = eval_generated(&p, &unflagged, &ok, &[pane_commit()]);
+    assert!(matches!(d, Decision::Skip(_)), "{d:?}");
 }

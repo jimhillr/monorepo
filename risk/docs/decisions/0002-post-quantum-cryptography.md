@@ -16,6 +16,9 @@
   ([security.md](../../../standards/docs/security.md#threat-models)),
   the code quality ratchet
   ([decision 0015](../../../standards/docs/decisions/0015-code-quality-process.md))
+- Further reading: the Rust Foundation's "Rust, Post-Quantum
+  Cryptography, and You" (2026-12-04), summarized in
+  [athenaeum](../../../athenaeum/resources/security/rust-post-quantum-cryptography.md)
 - Domain: risk (end users' privacy, data and security). Owner:
   `risk-reviewer` (today still named `threat-reviewer`, Jim).
 
@@ -84,11 +87,14 @@ Option B.
 1. **Key exchange in transit is first**, because it is what harvest now,
    decrypt later attacks. Every TLS connection we control negotiates
    TLS 1.3 with a hybrid post-quantum group (X25519MLKEM768 today, as
-   standardised in RFC 10024) when the peer supports it:
+   standardized in RFC 10024) when the peer supports it:
    - Rust clients and servers use `rustls` with the `aws-lc-rs` provider
      and its `prefer-post-quantum` feature, not `ring`, wherever it builds.
      WebAssembly targets (Workers, Dioxus web) use the host's TLS, which
-     is Cloudflare's or the browser's.
+     is Cloudflare's or the browser's. The minimum crate versions the
+     Rust Foundation recommends (rustls 0.23.48, ureq 3.6.0, openssl-sys
+     0.9.110 with OpenSSL 3.5) and their check, `chores pqc-deps`, are in
+     [rust-post-quantum.md](../rust-post-quantum.md).
    - Cloudflare zones and Workers keep post-quantum TLS on to visitors
      and to origins (an `infra` setting where a provider covers it,
      decision 0007).

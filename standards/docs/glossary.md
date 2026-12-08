@@ -29,7 +29,7 @@ source holds the full rule. Terms are in alphabetical order.
 ## App
 
 - **Means:** a UI: something a person opens and uses, such as the Blue Eel
-  web app in `sparkhill/webapp` or a project's management app. One project
+  web app in `sparkhill/blue_eel` or a project's management app. One project
   can hold several apps.
 - **Not:** a running service (see **Service**), and not a project or a
   product. It is also a kind in `docs/project.toml` (Jim, 2026-11-28:
@@ -100,15 +100,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Not:** a place for one-off scripts or new `.sh` files; routine work you
   notice gets a new `chores` command.
 - **Source:** [chores/README.md](../../chores/README.md),
-  [baked skills plan](plans/2026-11-baked-skills.md).
+  [baked skills plan](../../chores/docs/plans/2026-11-baked-skills.md).
 
 ## Credit window
 
-- **Means:** the five-hour Claude usage window. The hourly "Credit window
-  check" starts extra threads so a window doesn't end under 85% used.
+- **Means:** a Claude usage window: the five-hour window or the seven-day
+  window. The hourly "Weekly credit pacer" starts threads so the
+  seven-day window is used up in about 6 days; the five-hour window is
+  only a hard stop.
 - **Not:** a budget in money; the money budget for Claude Code is $25 a
   month. The overage pause always wins over the credit window.
-- **Source:** [decision 0013](decisions/0013-credit-window-scheduler.md).
+- **Source:** [genai decision 0001](../../genai/docs/decisions/0001-weekly-credit-pacing.md),
+  which replaced [decision 0013](decisions/0013-credit-window-scheduler.md)'s five-hour rule.
 
 ## Credential level
 
@@ -232,6 +235,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [money.md](money.md), [cost.md](cost.md) ("Accounting
   rules"), [decision 0016](decisions/0016-holding-and-handling-money.md).
 
+## Focus (project)
+
+- **Means:** a project Jim gave a usage target in
+  `genai/priorities.toml`. `chores next-task` works focus projects first,
+  highest target first.
+- **Not:** "priority" on an issue (`priority: priority`), which orders
+  work inside a project.
+- **Source:** [genai decision 0002](../../genai/docs/decisions/0002-work-prioritization.md),
+  [priorities.md](../../genai/docs/priorities.md).
+
 ## Forge
 
 - **Means:** provider-agnostic source control:
@@ -308,7 +321,7 @@ source holds the full rule. Terms are in alphabetical order.
   a severity (SEV1 to SEV3), one commander, a record file in
   `operate/docs/incidents/`, a postmortem and follow-up issue files.
 - **Not:** an alert (one failing check, which may open an incident), or
-  0023's `incident` forge issue, which is only the page.
+  operate decision 0002's `incident` forge issue, which is only the page.
 - **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
   Github was suspended"); operate decision 0001.
 
@@ -348,6 +361,19 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
   [naming.md](naming.md).
 
+## Just-in-time access
+
+- **Means:** access to a live system granted for one task, to one
+  identity, for a short time, that expires on its own: a credential
+  minted per job, or a session with an approval that expires. Reached
+  through zero trust: every request proves who makes it with a signed,
+  short-lived identity, whatever network it comes from.
+- **Not:** standing access (a long-lived token, a dashboard login that
+  never expires), or a trusted network or shared password.
+- **Source:** Jim, 2026-12-07 ("any live system requires just in time
+  access via zero trust"), rule 7 in [security.md](security.md#rules),
+  [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
+
 ## Kind
 
 - **Means:** what a project (or a part of one) is, separate from its plane:
@@ -359,6 +385,33 @@ source holds the full rule. Terms are in alphabetical order.
   `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling;
   the cookbook web UI is a product-plane app.
 - **Source:** [planes.md](planes.md).
+
+## Language tag
+
+- **Means:** the BCP 47 tag that names a language, with a region where it
+  matters: `en-US`, `en-GB`, `es-MX`, `pl`. We name languages this way in
+  docs, code, config and file paths (`locales/en-US/`).
+- **Not:** a phrase such as "American English" or "US Spanish". A language
+  picker people see still shows each language by its own name
+  ("Español").
+- **Source:** Jim, 2026-12-08 ("For any internationalization we should try
+  to use the standard language abbreviations");
+  [spelling.md](spelling.md).
+
+## Live system
+
+- **Means:** anything deployed or hosted that serves people or runs our
+  work: Workers, Pages projects and their data, DNS and registrar
+  settings, the Auth0 tenant, vendor account settings and secrets, each
+  forge's settings and each forge's `main`. Agents change one only
+  through IaC: a change landed by the gate and applied by automation
+  from `main` (`infra`, Push Main CI/CD). Secrets and credentials are
+  outside that rule: they are minted instead (rule 9).
+- **Not:** the repo's other branches, pull requests and issue files,
+  which are how a change is proposed. Not a local `wrangler dev` either.
+- **Source:** Jim, 2026-12-07 ("No agent can ever write to a live system
+  without using IaC"), rule 8 in [security.md](security.md#rules),
+  [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 
 ## Management app
 
@@ -388,7 +441,7 @@ source holds the full rule. Terms are in alphabetical order.
   or the evals that check requirements. Its reviewer role is
   `operate-reviewer` (was `observability-reviewer`).
 - **Source:** Jim, 2026-11-28; the watchdog Worker and paging choice are
-  in decision 0023, not yet in this repo.
+  in [operate decision 0002](../../operate/docs/decisions/0002-observability.md).
 
 ## Pane
 
@@ -577,6 +630,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Settings made by hand"),
   [evals.md](evals.md) ("Human checks").
 
+## Spike
+
+- **Means:** one time-boxed thread of design work, usually on a `low` or
+  active project, whose deliverable is a plan, a decision, a prototype
+  behind a flag or new issue files, never a production feature. Each half
+  (product and other work) keeps a percentage of usage for spikes.
+- **Not:** an experiment in production or open-ended research.
+- **Source:** [genai decision 0002](../../genai/docs/decisions/0002-work-prioritization.md),
+  [priorities.md](../../genai/docs/priorities.md).
+
 ## Standards
 
 - **Means:** the repo-wide rules in `standards/docs/`. When AGENTS.md
@@ -617,6 +680,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** Jim, 2026-11-28 (decision card: "Threat is one item in
   risk"), [security.md](security.md),
   [issue](../../issues/risk-term-code-names.md).
+
+## Usage target
+
+- **Means:** the percentage of the week's Claude usage Jim wants a project
+  to get, set as `usage` in `genai/priorities.toml`. Product targets plus
+  product spikes stay within the product share (`[split] product`, 50%),
+  and the same for other work.
+- **Not:** a money budget, a promise, or a thread count; the weekly
+  credit pacer decides how many threads run.
+- **Source:** [genai decision 0002](../../genai/docs/decisions/0002-work-prioritization.md),
+  [priorities.md](../../genai/docs/priorities.md).
 
 ## Write budgets
 

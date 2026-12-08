@@ -38,8 +38,8 @@ here turns into a rule, move it to the owning doc and leave a link.
 ## Starting threads
 
 - Keep at least 5 threads working on different projects, and prefer
-  product work (at least half; "Product share" in AGENTS.md). Luggage,
-  starcraft and profiles are on hold (`issues/README.md`).
+  product work (at least half; "Product share" in AGENTS.md). Luggage and
+  starcraft are on hold (`issues/README.md`).
 - Start no threads while any session reports overage, or when the credit
   window check says HOLD.
 - Read-only audit runs (agent actors) start only with headroom in both the
@@ -76,10 +76,18 @@ coordinator's own session runs without tools, so never bind one there.
 | Task | When | Trigger | Prompt |
 | --- | --- | --- | --- |
 | PR triage | 7:50, 12:50, 17:50 New York | `trig_01D1vk2mAqjFETSwwsVbZPMH` | [pr-triage.md](../../standards/docs/scheduled-tasks/pr-triage.md) |
-| Credit window check | hourly at :53 UTC | `trig_01RihFbnjsBMCe7EERsRZ1DN` | [credit-window.md](../../standards/docs/scheduled-tasks/credit-window.md) |
+| Weekly credit pacer | hourly at :53 UTC | `trig_018Qg5CEBGqpH6HjfeoaW7yn` | [weekly-credit-pacer.md](../../standards/docs/scheduled-tasks/weekly-credit-pacer.md) |
 | Weekly deep project review | Mondays 6:36 New York | `trig_01EKSejBeFtAReES6aGsqf4D` | the `deep-project-review` skill |
 | Weekly human issues digest | Mondays 5:41 New York | | the `human-issues-digest` skill |
 | Memory harvest | daily 00:20 UTC | | [memory-harvest.md](../../standards/docs/scheduled-tasks/memory-harvest.md) |
 
-The old credit window triggers `trig_01PYbUoxdB6U3S7eQ4K8BRM3` and
-`trig_016CuF4voHSJ7JxyxFkqfUoo` are disabled; don't re-enable them.
+The old credit window triggers `trig_01PYbUoxdB6U3S7eQ4K8BRM3`,
+`trig_016CuF4voHSJ7JxyxFkqfUoo` and `trig_01RihFbnjsBMCe7EERsRZ1DN` are disabled; don't re-enable them.
+
+The table above is being replaced by the generated inventory of every
+scheduled process, agent tasks, workflow crons and Worker crons alike
+(`chores schedules`; rules in
+[scheduled-tasks/README.md](../../standards/docs/scheduled-tasks/README.md)).
+Each agent task has a doc with front matter there; when you create,
+change or delete one, update its doc and run `chores schedules --live`
+on a `list_triggers` export.

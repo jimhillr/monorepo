@@ -1,14 +1,28 @@
-//! Fan votes on each verdict (BEAR-010, `docs/plans/2026-11-fan-feedback.md`
-//! step 3): the events the page posts to the `telemetry` Worker, and the key
-//! that keeps one vote per game, tab and week in this browser. Pure logic,
-//! tested natively; `main.rs` does the browser calls.
+//! Fans who disagree with a verdict and say why (BEAR-010,
+//! `docs/plans/2026-11-fan-feedback.md`), and the A/B test's arms and
+//! exposures: the events the page posts to the `telemetry` Worker. Pure
+//! logic, tested natively; `main.rs` does the browser calls.
 
 use bear_down_core::Tier;
 use serde::Serialize;
 
 use crate::data::Goal;
 
-/// Where votes go: the `telemetry` Worker (`../../telemetry/README.md`).
+/// The team an event names: none for the Bears, whose guide the A/B test was
+/// set up on, so their events and keys stay as they were before every team
+/// could vote (decision 0011).
+fn other_team(team: &str) -> Option<&str> {
+    (team != bear_down_core::BEARS).then_some(team)
+}
+
+/// `.KC` on a key for another team's guide, nothing for the Bears.
+fn key_suffix(team: &str) -> String {
+    other_team(team)
+        .map(|t| format!(".{t}"))
+        .unwrap_or_default()
+}
+
+/// Where feedback goes: the `telemetry` Worker (`../../telemetry/README.md`).
 pub const TELEMETRY_URL: &str = "https://jimhillr-telemetry.jim-hill-r.workers.dev/event";
 
 /// The most characters a note may have; the Worker cuts longer ones.
@@ -77,25 +91,29 @@ impl Arm {
 pub const ARM_ID_KEY: &str = "bear_down.ab_id";
 
 /// The `sessionStorage` key that records an exposure, so each visit sends
-/// one per arm, week and tab.
-pub fn exposure_key(arm: Arm, season: u16, week: u8, goal: Goal) -> String {
+/// one per team, arm, week and tab.
+pub fn exposure_key(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
     format!(
-        "bear_down.seen.{}.{season}.{week}.{}",
+        "bear_down.seen.{}.{season}.{week}.{}{}",
         arm.name(),
-        goal.tab()
+        goal.tab(),
+        key_suffix(team)
     )
 }
 
-/// The `exposure` event: this browser saw `goal`'s tab in `arm`.
-pub fn exposure(arm: Arm, season: u16, week: u8, goal: Goal) -> String {
+/// The `exposure` event: this browser saw `goal`'s tab of `team`'s guide in
+/// `arm`.
+pub fn exposure(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
     #[derive(Serialize)]
-    struct Exposure {
+    struct Exposure<'a> {
         kind: &'static str,
         project: &'static str,
         arm: &'static str,
         season: u16,
         week: u8,
         tab: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        team: Option<&'a str>,
     }
     serde_json::to_string(&Exposure {
         kind: "exposure",
@@ -104,36 +122,9 @@ pub fn exposure(arm: Arm, season: u16, week: u8, goal: Goal) -> String {
         season,
         week,
         tab: goal.tab(),
+        team: other_team(team),
     })
     .unwrap_or_default()
-}
-
-/// A fan's answer to "Does this verdict look right?".
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Vote {
-    Yes,
-    No,
-    Confusing,
-}
-
-impl Vote {
-    pub const ALL: [Vote; 3] = [Vote::Yes, Vote::No, Vote::Confusing];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Vote::Yes => "Yes",
-            Vote::No => "No",
-            Vote::Confusing => "Confusing",
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Vote::Yes => "yes",
-            Vote::No => "no",
-            Vote::Confusing => "confusing",
-        }
-    }
 }
 
 impl Goal {
@@ -158,12 +149,6 @@ pub fn verdict(root: Option<&str>, tier: Tier) -> String {
     }
 }
 
-/// The `localStorage` key that records a vote, so each browser votes once
-/// per game, tab and week.
-pub fn vote_key(season: u16, week: u8, goal: Goal, game: &str) -> String {
-    format!("bear_down.vote.{season}.{week}.{}.{game}", goal.tab())
-}
-
 /// One `feedback` event, as the Worker takes it.
 #[derive(Debug, Serialize)]
 struct Feedback<'a> {
@@ -176,13 +161,16 @@ struct Feedback<'a> {
     game: &'a str,
     verdict: &'a str,
     vote: &'static str,
+    note: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    note: Option<&'a str>,
+    team: Option<&'a str>,
 }
 
-/// Where a vote was cast: the game and what the page showed for it.
+/// A game's verdict as the page showed it, which a fan can disagree with.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Ballot {
+pub struct Assessment {
+    /// The team whose guide showed the verdict.
+    pub team: String,
     pub arm: String,
     pub season: u16,
     pub week: u8,
@@ -191,27 +179,21 @@ pub struct Ballot {
     pub verdict: String,
 }
 
-impl Ballot {
-    /// The event for a vote.
-    pub fn vote(&self, vote: Vote) -> String {
-        self.event(vote.name(), None)
-    }
-
-    /// The follow-up event for the optional note on a vote just cast. Its
-    /// `vote` is `note`, so the weekly export counts each vote once.
-    pub fn note(&self, note: &str) -> Option<String> {
-        let note = note.trim();
-        if note.is_empty() {
+impl Assessment {
+    /// The one event a fan sends by tapping **Send** after "I disagree with
+    /// your assessment and would like to say why": the game, the verdict
+    /// shown and what they wrote, cut to [`MAX_NOTE`] characters. Its `vote`
+    /// is `no`, so the weekly export counts each disagreement where it
+    /// counted "No" votes. Nothing to send without a reason.
+    pub fn disagree(&self, why: &str) -> Option<String> {
+        let why = why.trim();
+        if why.is_empty() {
             return None;
         }
-        let end = note
+        let end = why
             .char_indices()
             .nth(MAX_NOTE)
-            .map_or(note.len(), |(index, _)| index);
-        Some(self.event("note", Some(&note[..end])))
-    }
-
-    fn event(&self, vote: &'static str, note: Option<&str>) -> String {
+            .map_or(why.len(), |(index, _)| index);
         serde_json::to_string(&Feedback {
             kind: "feedback",
             project: "bear_down",
@@ -221,19 +203,32 @@ impl Ballot {
             tab: self.goal.tab(),
             game: &self.game,
             verdict: &self.verdict,
-            vote,
-            note,
+            vote: "no",
+            note: &why[..end],
+            team: other_team(&self.team),
         })
-        .unwrap_or_default()
+        .ok()
     }
+}
+
+/// What the disagree form says it will send, and where, before the fan
+/// taps **Send** (decision 0020 point 4: explicit send, nothing else).
+pub fn what_is_sent(guide: &str, matchup: &str, shown: &str) -> String {
+    format!(
+        "Send sends only this to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev: \
+         the game ({matchup}), the verdict shown (\u{201c}{shown}\u{201d}), the {guide} guide, \
+         the ranking you are on and what you write. No id, no cookie, no tracking. \
+         What you write stays private and is kept about 90 days; only counts are published."
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn ballot() -> Ballot {
-        Ballot {
+    fn assessment() -> Assessment {
+        Assessment {
+            team: "CHI".to_string(),
             arm: "a".to_string(),
             season: 2026,
             week: 12,
@@ -244,7 +239,8 @@ mod tests {
     }
 
     /// Cloudflare Pages sends `public/_headers`; its CSP must let the page
-    /// post to the telemetry Worker, or every vote is silently blocked.
+    /// post to the telemetry Worker, or every disagreement is silently
+    /// blocked.
     #[test]
     fn the_pages_csp_allows_posting_to_the_telemetry_worker() {
         let headers = include_str!("../public/_headers");
@@ -263,24 +259,38 @@ mod tests {
     }
 
     #[test]
-    fn a_vote_is_one_feedback_event() {
+    fn a_disagreement_is_one_feedback_event_with_its_reason() {
         assert_eq!(
-            ballot().vote(Vote::No),
-            r#"{"kind":"feedback","project":"bear_down","arm":"a","season":2026,"week":12,"tab":"super_bowl","game":"2026_12_PHI_DAL","verdict":"doesnt_matter","vote":"no"}"#
+            assessment().disagree(" Felt like it mattered "),
+            Some(
+                r#"{"kind":"feedback","project":"bear_down","arm":"a","season":2026,"week":12,"tab":"super_bowl","game":"2026_12_PHI_DAL","verdict":"doesnt_matter","vote":"no","note":"Felt like it mattered"}"#
+                    .to_string()
+            )
         );
     }
 
     #[test]
-    fn a_note_follows_its_vote_and_is_cut() {
-        assert_eq!(ballot().note("   "), None);
-        let Some(note) = ballot().note(" Felt like it mattered ") else {
-            panic!("a note should make an event");
-        };
-        assert!(note.ends_with(r#""vote":"note","note":"Felt like it mattered"}"#));
-        let Some(long) = ballot().note(&"é".repeat(300)) else {
-            panic!("a long note should make an event");
+    fn a_disagreement_needs_a_reason_and_is_cut() {
+        assert_eq!(assessment().disagree("   "), None);
+        let Some(long) = assessment().disagree(&"é".repeat(300)) else {
+            panic!("a long reason should make an event");
         };
         assert_eq!(long.matches('é').count(), MAX_NOTE);
+    }
+
+    #[test]
+    fn the_form_says_what_is_sent_and_where() {
+        let text = what_is_sent("Bears", "Eagles at Cowboys", "Doesn't matter");
+        for fact in [
+            "jimhillr-telemetry.jim-hill-r.workers.dev",
+            "Eagles at Cowboys",
+            "\u{201c}Doesn't matter\u{201d}",
+            "Bears guide",
+            "No id, no cookie, no tracking",
+            "only counts are published",
+        ] {
+            assert!(text.contains(fact), "{fact}: {text}");
+        }
     }
 
     #[test]
@@ -315,24 +325,39 @@ mod tests {
     #[test]
     fn an_exposure_names_the_arm_week_and_tab() {
         assert_eq!(
-            exposure(Arm::B, 2026, 12, Goal::Playoffs),
+            exposure("CHI", Arm::B, 2026, 12, Goal::Playoffs),
             r#"{"kind":"exposure","project":"bear_down","arm":"b","season":2026,"week":12,"tab":"playoffs"}"#
         );
         assert_ne!(
-            exposure_key(Arm::A, 2026, 12, Goal::Playoffs),
-            exposure_key(Arm::B, 2026, 12, Goal::Playoffs)
+            exposure_key("CHI", Arm::A, 2026, 12, Goal::Playoffs),
+            exposure_key("CHI", Arm::B, 2026, 12, Goal::Playoffs)
         );
     }
 
     #[test]
-    fn each_game_tab_and_week_has_its_own_vote() {
-        assert_eq!(
-            vote_key(2026, 12, Goal::Playoffs, "2026_12_CHI_DET"),
-            "bear_down.vote.2026.12.playoffs.2026_12_CHI_DET"
+    fn another_teams_guide_names_its_team_and_keeps_its_own_keys() {
+        let chiefs = Assessment {
+            team: "KC".to_string(),
+            ..assessment()
+        };
+        let Some(event) = chiefs.disagree("Too low") else {
+            panic!("a reason should make an event");
+        };
+        assert!(event.ends_with(r#""vote":"no","note":"Too low","team":"KC"}"#));
+        assert!(
+            exposure("KC", Arm::A, 2026, 13, Goal::SuperBowl)
+                .ends_with(r#""tab":"super_bowl","team":"KC"}"#)
+        );
+        // The Bears' events name no team, as before every team could vote.
+        assert!(
+            !assessment()
+                .disagree("x")
+                .unwrap_or_default()
+                .contains("team")
         );
         assert_ne!(
-            vote_key(2026, 12, Goal::Playoffs, "g"),
-            vote_key(2026, 12, Goal::SuperBowl, "g")
+            exposure_key("KC", Arm::A, 2026, 13, Goal::Playoffs),
+            exposure_key("CHI", Arm::A, 2026, 13, Goal::Playoffs)
         );
     }
 }

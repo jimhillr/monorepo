@@ -16,10 +16,14 @@ Zillow API, never the live one.
 - Why: Jim wants the key facts of a house he is looking at without opening
   Zillow.
 - Accept: `homer --address "<address>"` with an API key prints the address,
-  type, price (the Zestimate when there is no list price), bedrooms,
+  type, price labeled with what it is (`for sale`, `sold <year>` or
+  `last sold`, `rent per month`, or `Zestimate`, from Zillow's `homeStatus`;
+  the Zestimate only when there is no price), bedrooms,
   bathrooms (keeping halves, such as 2.5), square footage, year built and a
   Zillow link; a value Zillow doesn't report is left out of the text and is
-  `null` in JSON, never a wrong or truncated number. The address shown is
+  `null` in JSON, never a wrong or truncated number. JSON names the kind
+  in `price_kind`, and `--max-price` counts a monthly rent as unknown
+  rather than comparing it with a purchase price. The address shown is
   the one Zillow matched, with its ZPID, and the typed address is shown
   beside it when they differ, so a loose match to another house is never
   mistaken for the one searched.

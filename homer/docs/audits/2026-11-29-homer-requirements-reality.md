@@ -39,8 +39,8 @@ with. The next run should check whether the five issues below were worked.
    price when for sale, the last sale price when sold or off market, and
    the monthly rent when for rent. So a rental passes any `--max-price`,
    and an estimate reads like an asking price. Not checked against a live
-   response (no key here, by rule). Issue:
-   [price-says-what-kind-it-is](../../issues/price-says-what-kind-it-is.md).
+   response (no key here, by rule). Fixed: homer now reads `homeStatus` and
+   labels the price (`price_kind`, HOME-001).
 2. **Evals only test homer's own idea of the API.** Every mock body is
    hand-written from the same field names the parser uses, so a change in
    the zillow-com1 response would leave every eval green and every lookup
@@ -52,7 +52,7 @@ with. The next run should check whether the five issues below were worked.
    a wrong or truncated number", and can print
    `Bathrooms: 1.8 (need at least 1.8)` for a miss. Issue:
    [bathrooms-shown-without-rounding](../../issues/bathrooms-shown-without-rounding.md).
-4. **Shipped behaviour with no requirement or named eval.** `not-found`
+4. **Shipped behavior with no requirement or named eval.** `not-found`
    (a 200 reply with no property stops homer) has no requirement;
    `not-found`, `fuzzy-match` and `contradictory-bedrooms` have transcript
    cases but no eval names them, and `cli-transcripts`, which runs every

@@ -234,7 +234,7 @@ shopping list, try an invalid day, an unknown URL, and the mobile sidebar.
 # Home: what works, what hurts
 
 **Works**
-- Warm brown and cream palette (the December "warm colours" TODO is done) and a clear two-card choice.
+- Warm brown and cream palette (the December "warm colors" TODO is done) and a clear two-card choice.
 - Sidebar gives one-click access to this week's days and the next four plans.
 - First render in about 0.9 s on a local server.
 

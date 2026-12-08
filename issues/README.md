@@ -10,18 +10,11 @@ file, so they don't conflict. The format and rules are in
 To see the list, run `mise run //:issues` (it is generated, never
 committed).
 
-# Priority Projects
-- sparkhill (Blue Eel first: Jim, 2026-11-27)
-- cookbook
-- homer
-- controlled_chaos
-- royalty
-- pane
-
-# On Hold Projects
-- luggage
-- starcraft
-- profiles
+Which projects agents work first is set by Jim in
+[genai/priorities.toml](../genai/priorities.toml) (format in
+[genai/docs/priorities.md](../genai/docs/priorities.md)); run
+`cargo run --quiet --manifest-path chores/Cargo.toml -- priorities` for
+the table.
 
 # Epic notes
 
@@ -41,7 +34,7 @@ They build on the mise workflows from PR #570 (`mise-projects.yml`,
 ## Eval engine
 
 See
-[standards/docs/plans/2026-11-eval-engine.md](../standards/docs/plans/2026-11-eval-engine.md)
+[evals/docs/plans/2026-11-eval-engine.md](../evals/docs/plans/2026-11-eval-engine.md)
 and decision 0003. Its issues moved to [evals/issues/](../evals/issues/)
 under the epic "Evals roadmap", in the order of the
 [evals roadmap](../evals/docs/roadmap.md) (2026-11-28). The phase 6 in-app
@@ -55,12 +48,12 @@ See [standards/docs/free-tiers.md](../standards/docs/free-tiers.md).
 
 ## Cost check
 
-See [standards/docs/plans/2026-11-cost-check.md](../standards/docs/plans/2026-11-cost-check.md)
+See [cost/docs/plans/2026-11-cost-check.md](../cost/docs/plans/2026-11-cost-check.md)
 (approved by Jim, 2026-11-26). One group per phase.
 
 ## Threat check
 
-See [standards/docs/plans/2026-11-threat-check.md](../standards/docs/plans/2026-11-threat-check.md)
+See [threat/docs/plans/2026-11-threat-check.md](../threat/docs/plans/2026-11-threat-check.md)
 (approved by Jim, 2026-11-26). One group per phase.
 
 ## User feedback
@@ -75,7 +68,7 @@ issue.
 
 ## Design system
 
-See [standards/docs/plans/2026-11-design-system.md](../standards/docs/plans/2026-11-design-system.md)
+See [design_system/docs/plans/2026-11-design-system.md](../design_system/docs/plans/2026-11-design-system.md)
 (approved by Jim, 2026-11-26). One group per phase.
 
 ## Infrastructure as code
@@ -114,3 +107,18 @@ every sign-in says "jimhillr account" and every product shares one Auth0
 user pool. Jim accepted decision 0027 on 2026-11-28. Phases 2 and 3 are in
 `infra/issues/`; phase 3's apply waits for his approval in
 `infra-credentials`.
+
+## Project isolation
+
+See [decision 0026](../standards/docs/decisions/0026-project-isolation.md)
+and [standards/docs/project-isolation.md](../standards/docs/project-isolation.md).
+One `issues/write-isolation-guide.md` per project, in any order (products first);
+`telemetry/docs/isolation.md` is the example. The last issue,
+`standards/issues/project-isolation-strict-audit.md`, makes the check fail instead of warn.
+
+## Name check
+
+See [standards/docs/name-check.md](../standards/docs/name-check.md) (Jim,
+2026-12-06). Phase 0 backfills records for names already live, by hand;
+phase 1 adds the `chores name-check` helper; phase 2 makes the audit check
+the records. Phases 1 and 2 don't wait on phase 0.

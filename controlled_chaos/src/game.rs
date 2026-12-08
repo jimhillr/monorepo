@@ -9,7 +9,7 @@ use crate::deck::Deck;
 use crate::input::{
     ActionButton, HAND_SLOTS, PlayerAction, send_button_actions, send_keyboard_actions,
 };
-use crate::rules::{Player, RulesEngine, TurnPhase};
+use crate::rules::{BattleOutcome, BattleReport, Player, RulesEngine, TurnPhase};
 use crate::state::AppState;
 use crate::theme::{self, GameTheme};
 
@@ -160,7 +160,7 @@ fn setup(mut commands: Commands, seed: Option<Res<ShuffleSeed>>) {
         action_deck.remaining()
     );
 
-    // Initialise the rules engine with two players.
+    // Initialize the rules engine with two players.
     let mut engine = RulesEngine::new(Player::new("Player 1", 20), Player::new("CPU", 20));
 
     // Deal starting hands to each player.
@@ -547,7 +547,7 @@ fn ai_handle_end_phase(
 /// pixels tall): both players' stats sit side by side, the hand is a row of
 /// buttons, and the touch targets are at least 48 pixels tall.
 ///
-/// Colours come from the gamey theme in the player's chosen scheme and mode
+/// Colors come from the gamey theme in the player's chosen scheme and mode
 /// ([`GameTheme`]): the screen is `surface`, headings and the hand are
 /// `text`, the phase line is `accent` and the reminders are `text-muted`.
 fn spawn_game_ui(mut commands: Commands, theme: Res<GameTheme>) {
@@ -673,7 +673,7 @@ fn spawn_game_ui(mut commands: Commands, theme: Res<GameTheme>) {
 /// Spawns a column with one player's life, civilians and happiness.
 ///
 /// Life is in `text` and the others in `text-muted`. The players are told
-/// apart by name and position, not colour.
+/// apart by name and position, not color.
 fn spawn_player_stats(parent: &mut ChildBuilder, theme: &GameTheme, player: usize, name: &str) {
     let tokens = theme.tokens();
     let (text, muted) = (theme::color(tokens.text), theme::color(tokens.text_muted));
@@ -788,7 +788,7 @@ fn shown_hand(engine: &RulesEngine, ai_present: bool) -> Option<&[Card]> {
     (!(ai_present && idx == 1)).then(|| engine.players[idx].hand.as_slice())
 }
 
-/// Shows, labels and colours the on-screen [`ActionButton`]s for the
+/// Shows, labels and colors the on-screen [`ActionButton`]s for the
 /// current state: one button per card in the shown hand (live in the Play
 /// and Battle phases), and the Draw card / End turn button.
 fn update_action_buttons(
@@ -940,8 +940,9 @@ fn hand_text(engine: &RulesEngine, hide_ai_hand: bool) -> String {
     }
 }
 
-/// Returns the instruction line for the current game state: the game-over
-/// result, "CPU is taking its turn..." while the AI acts, or what the human
+/// Returns the instructions for the current game state: the game-over
+/// result, or the last battle's result (from the battle until the next draw)
+/// above "CPU is taking its turn..." while the AI acts or what the human
 /// player should do in this phase.
 fn instructions_text(
     engine: &RulesEngine,
@@ -952,7 +953,52 @@ fn instructions_text(
     if engine.is_game_over() {
         return game_over_text(engine);
     }
+    let next = next_step_text(engine, deck_remaining, attacker, ai_present);
+    let shows_battle = matches!(engine.phase, TurnPhase::End | TurnPhase::Draw);
+    match engine.last_battle.as_ref().filter(|_| shows_battle) {
+        Some(battle) => format!("{}\n{next}", battle_text(engine, battle)),
+        None => next,
+    }
+}
 
+/// Says how the last battle went, such as "CPU defends with Flood (2)
+/// against Ace (14): Player 1 wins, CPU loses 1 Life and Player 1 gains 5
+/// Happiness."
+fn battle_text(engine: &RulesEngine, battle: &BattleReport) -> String {
+    let attacker = &engine.players[battle.attacker].name;
+    let defender = &engine.players[1 - battle.attacker].name;
+    let card = |c: &Card| format!("{} ({})", c.name, c.value);
+    let attack = card(&battle.attacker_card);
+    let defense = if battle.defender_card.name == EMPTY_HAND_CARD {
+        format!("{defender} had no cards to defend against {attack}")
+    } else {
+        format!(
+            "{defender} defends with {} against {attack}",
+            card(&battle.defender_card)
+        )
+    };
+    let won = |winner: &str, loser: &str| {
+        format!(
+            "{winner} wins, {loser} loses 1 Life and {winner} gains {} Happiness",
+            Player::BATTLE_WIN_HAPPINESS
+        )
+    };
+    let result = match battle.outcome {
+        BattleOutcome::AttackerWins => won(attacker, defender),
+        BattleOutcome::DefenderWins => won(defender, attacker),
+        BattleOutcome::Draw => "a tie, nobody loses Life".to_string(),
+    };
+    format!("{defense}: {result}.")
+}
+
+/// Returns what to do next: "CPU is taking its turn..." while the AI acts,
+/// or what the human player should do in this phase.
+fn next_step_text(
+    engine: &RulesEngine,
+    deck_remaining: usize,
+    attacker: Option<&Card>,
+    ai_present: bool,
+) -> String {
     let ai_is_acting = ai_present
         && match engine.phase {
             TurnPhase::Battle => engine.inactive_player() == 1,
@@ -1919,5 +1965,81 @@ mod tests {
                 attacker.name, attacker.value
             )
         );
+    }
+
+    // ── battle result ─────────────────────────────────────────────────────────
+
+    /// Alice attacks with `attack` (drawn, then played) and Bob defends with
+    /// the card at `defend` in his hand.
+    fn fight(engine: &mut RulesEngine, attack: Card, defend: usize) {
+        engine.draw_card(attack).unwrap();
+        let attacker = engine.play_card(engine.players[0].hand.len() - 1).unwrap();
+        let defender = engine.players[1].play_card(defend).unwrap();
+        apply_battle_result(engine, &attacker, &defender);
+    }
+
+    #[test]
+    fn instructions_battle_result_attacker_wins_stays_until_end_turn() {
+        let mut engine = make_engine_with_hands();
+        fight(&mut engine, Card::new("Ten", 10), 1);
+        assert_eq!(
+            instructions_text(&engine, 5, None, true),
+            "Bob defends with Jack (11) against Ten (10): Bob wins, Alice loses 1 Life and Bob gains 5 Happiness.\n\
+             Turn over.  Tap End turn or press SPACE to pass to Bob"
+        );
+    }
+
+    #[test]
+    fn instructions_battle_result_shown_while_cpu_acts_and_on_the_next_draw() {
+        let mut engine = make_engine_with_hands();
+        engine.active_player = 1;
+        engine.draw_card(Card::new("Two", 2)).unwrap();
+        let attacker = engine.play_card(2).unwrap();
+        let defender = engine.players[0].play_card(0).unwrap();
+        apply_battle_result(&mut engine, &attacker, &defender);
+        let result = "Alice defends with Ace (14) against Two (2): Alice wins, Bob loses 1 Life and Alice gains 5 Happiness.";
+        assert_eq!(
+            instructions_text(&engine, 5, None, true),
+            format!("{result}\nCPU is taking its turn...")
+        );
+        engine.end_turn().unwrap();
+        assert_eq!(
+            instructions_text(&engine, 5, None, true),
+            format!("{result}\nAlice: Tap Draw card or press SPACE  (5 cards in deck)")
+        );
+        engine.draw_card(Card::new("Three", 3)).unwrap();
+        assert_eq!(
+            instructions_text(&engine, 4, None, true),
+            "Alice: Tap a card or press 1-2 to play it"
+        );
+    }
+
+    #[test]
+    fn instructions_battle_result_tie() {
+        let mut engine = make_engine_with_hands();
+        fight(&mut engine, Card::new("Jack", 11), 1);
+        assert!(instructions_text(&engine, 5, None, false).starts_with(
+            "Bob defends with Jack (11) against Jack (11): a tie, nobody loses Life.\n"
+        ),);
+    }
+
+    #[test]
+    fn instructions_battle_result_defender_without_cards() {
+        let mut engine = make_engine_with_hands();
+        engine.players[1].hand.clear();
+        engine.draw_card(Card::new("Ten", 10)).unwrap();
+        let attacker = engine.play_card(2).unwrap();
+        assert!(defend_with_empty_hand(&mut engine, &attacker));
+        assert!(instructions_text(&engine, 5, None, false).starts_with(
+            "Bob had no cards to defend against Ten (10): Alice wins, Bob loses 1 Life and Alice gains 5 Happiness.\n"
+        ),);
+    }
+
+    #[test]
+    fn instructions_battle_result_hidden_once_game_over() {
+        let mut engine = make_engine_with_hands();
+        engine.players[0].life = 1;
+        fight(&mut engine, Card::new("Ten", 10), 1);
+        assert!(instructions_text(&engine, 5, None, false).starts_with("GAME OVER"));
     }
 }

@@ -96,7 +96,7 @@ and COOK-009 `unknown` with no evals (both unbuilt and tracked).
   [manage-plan-editor](../../issues/manage-plan-editor.md).
 - Management app requirements ("only curators can sign in", "log a cook",
   "edit without git"): the roadmap's technical "Evals" item and
-  [manage-app-shell](../../issues/manage-app-shell.md), which ships its
+  the app shell (`manage-app-shell`, since done: COOK-011 and COOK-012), which ships its
   requirements and evals.
 - Sign-in on the public site, against the mission (and
   `auth-navbar.spec.ts`, which asserts a Login button on every page):

@@ -14,16 +14,30 @@
 #            LIN-* are warnings only for now.
 #   DOC-005 to DOC-008  User guides against the baseline in
 #            standards/user-docs.toml (`chores user-docs`, Rust).
+#   DOC-013, DOC-014  Plans outside a project's docs/plans/ (`chores plans-check`, Rust).
+#   FAV-001, FAV-002  Every project has a favicon in the jimhillr favicon
+#            system (`chores favicons`, design_system/docs/favicons.md).
 #   ISS-*    Issue files (issues.sh --check): one file per issue, valid
 #            front matter, human tasks only in issues/human/.
 #   EVL-*    Requirements and evals (`chores evals-check`); warnings only for now.
 #   COST-*   Each project's docs/cost.toml (cost-check.sh); warnings only for now.
 #   ROY-001, RTOML-*  Each project's royalty.toml (royalty-check.sh).
 #   THR-*    Each project's docs/threat.toml (`chores threat-check`); warnings only for now.
+#   PQC-1xx  Post-quantum Rust dependencies in every Cargo.lock (`chores pqc-deps`,
+#            risk/docs/rust-post-quantum.md); warnings only for now.
+#   HLT-001  The Repo health tables in README.md and
+#            standards/docs/repo-health.md match standards/repo-health.toml
+#            (`chores repo-health`), the one source pane reads too.
 #   QUAL-404 No new tracked .sh files: the ones left to port are listed in
 #            standards/shell-scripts.toml (`chores shell-scripts`).
 #   QUAL-408 No new tracked .py files: the ones left to port are listed in
 #            standards/python-files.toml (`chores python-files`).
+#   PRI-001  Jim's work priorities, genai/priorities.toml, within their caps
+#            (`chores priorities --check`, genai/docs/priorities.md).
+#   SPL-*    Spelling in American English, with typos and each project's
+#            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
+#   SCH-001  Agent scheduled task docs have valid front matter
+#            (`chores schedules --check`, standards/docs/scheduled-tasks/).
 #   RES-*    Resources (resources.sh check, standards/docs/resources.md):
 #            dropped claims retired (with a base), no references to
 #            retired names, artifact retention, valid resources.toml.
@@ -85,16 +99,34 @@ chores=(cargo run --quiet --manifest-path chores/Cargo.toml --)
 if command -v cargo >/dev/null 2>&1; then
   # DOC-005 to DOC-008: every project's user guide (standards/docs/documentation.md#user-docs).
   "${chores[@]}" user-docs || errors=$((errors + 1))
+  # DOC-013, DOC-014: plans live in a project's docs/plans/ (standards/docs/documentation.md#plans-and-decisions).
+  "${chores[@]}" plans-check || errors=$((errors + 1))
+  # FAV-001, FAV-002: every project has a favicon (design_system/docs/favicons.md).
+  "${chores[@]}" favicons || errors=$((errors + 1))
+  # HLT-001: the README badges and pane read one source.
+  "${chores[@]}" repo-health || errors=$((errors + 1))
   # STD-005: no unresolved merge conflict markers in tracked files.
   "${chores[@]}" conflict-markers || errors=$((errors + 1))
+  # PQC-101 to PQC-106: post-quantum Rust dependencies (risk/docs/rust-post-quantum.md).
+  # Warnings only until risk/docs/issues/rustls-off-ring.md is done.
+  "${chores[@]}" pqc-deps || true
   # QUAL-404: no new shell scripts (standards/shell-scripts.toml).
   "${chores[@]}" shell-scripts || errors=$((errors + 1))
   # QUAL-408: no new Python (standards/python-files.toml).
   "${chores[@]}" python-files || errors=$((errors + 1))
+  # PRI-001: genai/priorities.toml within its per-half caps (genai decision 0002).
+  "${chores[@]}" priorities --check || errors=$((errors + 1))
+  # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
+  "${chores[@]}" spelling || errors=$((errors + 1))
+  # SCH-001: every agent scheduled task doc has valid front matter.
+  "${chores[@]}" schedules --check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
+  # ISO-*: each project's isolation guide (standards/docs/project-isolation.md).
+  # Warnings only until the "Project isolation" epic is done, then --strict.
+  "${chores[@]}" isolation || true
 else
-  echo "warning: user docs, conflict marker, shell script, evals and threat checks skipped: cargo is not installed"
+  echo "warning: user docs, conflict marker, shell script, spelling, evals and threat checks skipped: cargo is not installed"
 fi
 
 # COST-*: per-project cost analyses against the budgets. Warnings only.

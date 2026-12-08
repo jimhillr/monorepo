@@ -1,6 +1,6 @@
 # Uptime, failure domains and recovery
 
-Jim, 2026-11-29: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc?"
+Jim, 2026-11-29: "we should also begin thinking about how we ensure general uptime reliablity for everything we run. How do we handle regions, data center segmentation etc?" <!-- spellchecker:disable-line -->
 
 These are the reliability domain's rules for that (REL-2xx). The vendor rules are in [vendor-redundancy.md](vendor-redundancy.md) (REL-1xx). Jim set the class A and B uptime targets on 2026-11-29 (decision card: "A 99.9%, B 99.5%"); only he changes them, and a change to one is a change to a requirement.
 
@@ -13,7 +13,7 @@ These are the reliability domain's rules for that (REL-2xx). The vendor rules ar
 | **operate** | Seeing and reacting: probes, logs, alerts, paging and incidents. It measures uptime against the targets and reports how much of each budget is left |
 | **forge, secrets, infra and each product** | Building and running their own seats to this standard |
 
-The parked backups project (decision 0030, with R2 as its storage) lands inside this domain when it resumes: recovering from a loss is one part of staying up.
+Backups and restores are [reliability decision 0003](decisions/0003-backups-and-disaster-recovery.md) (was repo-wide 0030), with its [inventory](backups/inventory.md): recovering from a loss is one part of staying up.
 
 ## REL-201 Every service has a reliability class
 
@@ -71,6 +71,7 @@ Most outages are our own changes (failure domain 6). Deploy's rules already cove
 - Class A and B data has at least two copies at two companies, one of them locked against deletion for its retention period.
 - A restore is tested on a schedule: a weekly restore drill for backups, and a quarterly drill that turns on a `ready` seat (REL-108).
 - Each row of the table below has a runbook once its seats exist, written with the operate domain's incident process.
+- A PR that adds a stateful resource (a D1 database, a KV namespace, a data branch, a vendor that keeps user data) adds its row to the [backups inventory](backups/inventory.md) in the same PR, and any export of data that isn't already public is encrypted before it leaves the runner, because the repo and its artifacts are public ([decision 0003](decisions/0003-backups-and-disaster-recovery.md)).
 
 | What is lost | Until its seats exist | With its seats |
 | --- | --- | --- |
@@ -79,7 +80,7 @@ Most outages are our own changes (failure domain 6). Deploy's rules already cove
 | A database | Restore from last night's encrypted export | Promote the follower |
 | A bad deploy | Automatic rollback and a pin | The same, and the other seat never got the change |
 | The Auth0 tenant | Nobody can sign in. Rebuild from `infra`; users sign up again | Sign-in continues on the second issuer |
-| The DNS name | Everything is unreachable under that name | No second seat exists. Locks, auto-renew and recovery codes are the defence |
+| The DNS name | Everything is unreachable under that name | No second seat exists. Locks, auto-renew and recovery codes are the defense |
 | Jim's access to an account | Recovery codes | The same |
 
 ## REL-208 Drills and reviews

@@ -4,7 +4,7 @@
 //! use design_system_dioxus::{Stylesheets, ThemePicker};
 //!
 //! rsx! {
-//!     Stylesheets { default_theme: "professional" }
+//!     Stylesheets {}
 //!     ThemePicker {}
 //! }
 //! ```
@@ -21,10 +21,16 @@ use serde::{Deserialize, Serialize};
 
 mod account;
 mod footer;
+mod scheme;
 pub use account::{
     ACCOUNT_HINT, AccountButton, AccountState, SIGN_IN_LABEL, SIGN_OUT_LABEL, SIGNED_IN_TITLE,
 };
 pub use footer::{FooterLink, OPERATOR, SiteFooter};
+pub use scheme::SchemeToggle;
+mod support;
+pub use support::{
+    FundingBanner, LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Runway, Support, SupportNote,
+};
 
 /// `dist/tokens.css`: every standard theme in every combination.
 pub const TOKENS_CSS: &str = include_str!("../../dist/tokens.css");
@@ -33,8 +39,13 @@ pub const BASE_CSS: &str = include_str!("../../dist/base.css");
 /// `js/theme.js`: applies the saved choice and exposes `window.dsTheme`.
 pub const THEME_JS: &str = include_str!("../../js/theme.js");
 
+/// The theme every app gets unless it picks another: the look of the public
+/// jimhillr site (Jim, 2026-12-08).
+pub const DEFAULT_THEME: &str = "jimhillr";
+
 /// The standard themes, `(name, label)`, in the order the picker lists them.
-pub const STANDARD_THEMES: [(&str, &str); 6] = [
+pub const STANDARD_THEMES: [(&str, &str); 7] = [
+    ("jimhillr", "jimhillr"),
     ("earthy", "Earthy"),
     ("airy", "Airy"),
     ("professional", "Professional"),
@@ -219,7 +230,8 @@ fn offered(custom: &Option<(String, String)>, offer_standard: bool) -> Vec<(Stri
 
 /// Put the design system in the page head.
 ///
-/// - `default_theme`: the theme before the user picks one.
+/// - `default_theme`: the theme before the user picks one; [`DEFAULT_THEME`]
+///   when left out.
 /// - `app_stylesheet`: the URL of the app's generated `design/theme.css`,
 ///   if it has a custom theme, as an `asset!` the app serves. Linked as a
 ///   file, so it needs no `style-src 'unsafe-inline'`.
@@ -232,7 +244,7 @@ fn offered(custom: &Option<(String, String)>, offer_standard: bool) -> Vec<(Stri
 ///   default, [`Delivery::for_target`], links files in the browser.
 #[component]
 pub fn Stylesheets(
-    default_theme: String,
+    #[props(default = DEFAULT_THEME.to_string(), into)] default_theme: String,
     #[props(default)] app_css: Option<String>,
     #[props(default, into)] app_stylesheet: Option<String>,
     #[props(default)] custom: Option<(String, String)>,
@@ -506,7 +518,7 @@ pub fn ThemePicker(
                 }
             }
             label {
-                "Colours "
+                "Colors "
                 select {
                     value: "{current.scheme}",
                     onchange: move |e| set_theme(choice, Choice { scheme: e.value(), ..c2.clone() }),
@@ -554,10 +566,11 @@ mod tests {
     fn a_custom_theme_comes_first() {
         let bears = Some(("bears".to_string(), "Chicago Bears".to_string()));
         let all = offered(&bears, true);
-        assert_eq!(all.len(), 7);
+        assert_eq!(all.len(), 8);
         assert_eq!(all[0].0, "bears");
+        assert_eq!(all[1].0, DEFAULT_THEME);
         assert_eq!(offered(&bears, false).len(), 1);
-        assert_eq!(offered(&None, false).len(), 6);
+        assert_eq!(offered(&None, false).len(), 7);
     }
 
     #[test]

@@ -50,7 +50,12 @@ against `https://<ACCESS_TEAM>.cloudflareaccess.com/cdn-cgi/access/certs`
 
 `wrangler.toml` sets `keep_vars = true` so `ACCESS_TEAM`, `ACCESS_AUD`, and
 `ACCESS_ALLOWED_EMAILS` managed outside `wrangler.toml` are preserved across
-Wrangler deploys.
+Wrangler deploys. When `infra/scripts/tofu.sh` applies the `cloudflare` stack
+in `infra-credentials`, it pushes `pane_access_team` and `pane_access_aud`
+straight to the `jimhillr-pane` Worker's plain-text vars; `mise run deploy`
+also resolves `ACCESS_AUD` for `ACCESS_DOMAIN` from the Cloudflare Access API
+and passes `--var ACCESS_TEAM` and `--var ACCESS_AUD` to `wrangler deploy` with
+no manual dashboard copy-paste.
 
 ## Prerequisites
 

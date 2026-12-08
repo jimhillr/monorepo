@@ -1,5 +1,14 @@
 # Notes on pane's issues
 
+## Simple dashboard
+
+Pane becomes one simple dashboard: a list of every action waiting on Jim
+and one scorecard per domain, with drill-down into projects (Jim,
+2026-11-28). The why and the order are in
+[docs/roadmap.md](../docs/roadmap.md). Phase 1, the Repo health summary
+read from `standards/repo-health.toml`, is done. Work the phases in order;
+it reuses the Review dashboard epic's signals rather than adding pages.
+
 ## Review dashboard epic
 
 Pane becomes one place for Jim to review the monorepo: deliverables and
@@ -22,9 +31,49 @@ change" issues in the root [`issues/`](../../issues/).
 
 Needs Phases 3 to 5 above and the eval engine's `evals-results` files (root
 `issues/`, eval engine phase 1). The plan is
-[standards/docs/plans/2026-11-eval-engine.md](../../standards/docs/plans/2026-11-eval-engine.md).
+[evals/docs/plans/2026-11-eval-engine.md](../../evals/docs/plans/2026-11-eval-engine.md).
 
 ### Phase 7: revenue and cost
 
 Needs Phase 1 for the pages, Phase 3 for free-tier usage and Phase 5 for the
 forms. See "Revenue and cost" in the plan.
+
+## Deck sign-off
+
+Reviewers sign off on review decks in pane, and each feedback item becomes
+an issue file. The plan is
+[docs/plans/2026-11-deck-sign-off.md](../docs/plans/2026-11-deck-sign-off.md).
+Phase 1 (the format and display) is built. Phase 2 is the review dashboard
+epic's Cloudflare Access issue (order 110). Phase 4 needs the pane Worker and
+the `/api/edits` write path from that epic.
+
+## Review feedback
+
+Issue files a reviewer filed by signing off on a review deck
+(`review-<deck folder>-<reviewer>-<n>.md`). Each links its deck and the
+sign-off. Work them like any other issue; deleting the file marks the item
+done on the deck's Review page.
+
+
+## Resources inventory
+
+Jim, 2026-12-07: "we likely need a live resources inventory as a part of
+pane so we can track what exists". Phase 1 is the Resources page: the
+snapshot lists what the repo declares (`wrangler.toml`, the `infra`
+stacks, `standards/resources.toml`) and merges the weekly resource sweep's
+`report.json` when the build has it, flagging drift. Phase 2 puts the
+sweep's report into every build; phase 3 has the sweep list every kind the
+page shows; phase 4 adds scheduled processes and the shared store's
+per-project tables. The rules for claims, keeps and retirements stay in
+[standards/docs/resources.md](../../standards/docs/resources.md).
+
+## Generated changes
+
+Jim, 2026-12-07: "try very hard not to have a database for any features",
+and pane needs "a way to make commits that are guaranteed to be safely
+auto-approved". [forge decision 0010](../../forge/docs/decisions/0010-generated-changes.md)
+lets the reviewer approve a pane write when its diff is only data files
+under paths declared in `standards/reviewers.toml`. Phase 1 gives pane its
+own App and a schema test in CI; phase 2 has pane open batched generated
+PRs and declares its generator. Short-lived claims stay on their data
+branch instead.

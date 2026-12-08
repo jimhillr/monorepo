@@ -1,0 +1,32 @@
+[package]
+name = "www"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The public jimhillr site: every product, its stage and what's next, prerendered with Dioxus."
+
+# Not part of the jimhillr workspace: it builds and deploys on its own.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "www"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals"] }
+dioxus-ssr = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true

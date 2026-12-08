@@ -1,0 +1,3 @@
+[project]
+name = "pay"
+description = "Shared-plane payment libraries: the seat port with attribution, and a thin Stripe client, for the sponsorship portal."

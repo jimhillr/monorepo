@@ -20,13 +20,13 @@ This record is about the tools and where they run.
 | --- | --- | --- |
 | Page loads on our sites | Lighthouse CI and Core Web Vitals (decision 0028, [web.md](../../../standards/docs/web.md) WEB-3xx), being rolled out | None for loads; nothing times what happens after the page is up (search, saving, a game turn) |
 | User flows | Playwright e2e and `@smoke` tests (decision 0005, [testing.md](../../../standards/docs/testing.md)) | They check that a flow works, never how long it takes |
-| Faults | The eval plan's chaos stage, with `slow-3g` and `api-slow` faults ([eval engine plan](../../../standards/docs/plans/2026-11-eval-engine.md#chaos-testing-in-production)), not built yet | Single-user by design: the plan says "no load testing, ever" against production |
+| Faults | The eval plan's chaos stage, with `slow-3g` and `api-slow` faults ([eval engine plan](../../../evals/docs/plans/2026-11-eval-engine.md#chaos-testing-in-production)), not built yet | Single-user by design: the plan says "no load testing, ever" against production |
 | Our Workers and D1 | `tofu_state`'s end-to-end test against `wrangler dev` with a local D1; `http` evals can carry a `max_ms` | Nothing measures latency under concurrency, CPU time against the 10 ms free limit, or D1 rows read per request |
 | Hot library code and games | Nothing (royalty's counter plans a 2 ns benchmark gate) | No benchmarks, no frame-time budget |
 
 We run three Workers today (`jimhillr-pane`, `jimhillr-telemetry`,
 `jimhillr-tofu-state`, the last on D1), and decisions 0018, 0020, 0021 and
-0023 add a flags Worker, feedback endpoints, a shared product D1 and a
+operate decision 0002 add a flags Worker, feedback endpoints, a shared product D1 and a
 watchdog. So the gap that grows fastest is the backend.
 
 ### What a slow backend costs us here
@@ -63,7 +63,7 @@ daily quotas last.
 
 For the load generator (the part that is new):
 
-| | Money | Language of a test | Licence | Fits | Notes |
+| | Money | Language of a test | License | Fits | Notes |
 | --- | --- | --- | --- | --- | --- |
 | **A. oha, driven by TOML in `evals`** | $0 | TOML budgets in `evals.toml`; no script | MIT | Rust CLI, one binary; fixed rate (`-q`), duration (`-z`), connections (`-c`), method, headers and body; JSON summary with latency percentiles, status counts and errors | One endpoint per run, no multi-step flows; our Workers' calls are single requests, so a scenario is a list of endpoints. The `evals` CLI runs it and checks the budgets |
 | B. k6 | $0 (open source; Grafana Cloud k6 not used) | JavaScript | AGPL-3.0 | Best known; scenarios, arrival-rate executors, thresholds that fail the run | Brings JavaScript test code into the repo, against the languages rule; its thresholds would duplicate the eval engine's budgets |

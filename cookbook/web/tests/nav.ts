@@ -33,7 +33,7 @@ export async function mainNavLink(page: Page, name: string): Promise<Locator> {
  * `page.goto` or `page.reload` instead of `waitForLoadState('networkidle')`,
  * which Playwright discourages and which can outlast the test timeout while
  * the Auth0 discovery request is in flight. It then waits for the page's
- * stylesheets and colour transitions (`animationsDone`).
+ * stylesheets and color transitions (`animationsDone`).
  */
 export async function pageReady(page: Page): Promise<void> {
   await expect(page.locator('#content h1').first()).toBeVisible();
@@ -43,9 +43,9 @@ export async function pageReady(page: Page): Promise<void> {
 /**
  * Waits for the page's styles to settle: every stylesheet link loaded, then
  * no finite animation or transition still running. The app adds its
- * stylesheets after it renders, and the header and cards fade their colours
+ * stylesheets after it renders, and the header and cards fade their colors
  * in (`transition: all`), so an accessibility scan or a style check made
- * before then reads the wrong colours.
+ * before then reads the wrong colors.
  */
 export async function animationsDone(page: Page): Promise<void> {
   await page.waitForFunction(() =>

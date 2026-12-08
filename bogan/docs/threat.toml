@@ -1,10 +1,38 @@
 # bogan: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Marketplace project in early design; nothing deployed, no secrets."
+reviewed = "2026-12-05"
+summary = "Curated catalog in design: listing and seller files in the public repo, checked by bogan/core; nothing deployed, no secrets."
 
 [[surface]]
-name = "design"
+name = "listing files"
 kind = "library"
 access = "none"
 data = "public"
-notes = "Nothing runs yet. Write the real model before the first deploy or sign-in."
+notes = "bogan/core reads listings/ at build time. Nothing deployed yet; write the site surface before the first deploy (phase 2)."
+
+[[surface]]
+name = "seller data"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "Seller and maker names and towns in listings/<seller>/ are published on purpose, only with the seller's consent (`consent_on`, BOGN-011). No addresses, emails beyond a buy link, or proof files. A seller who asks is removed from main within a week; names stay in git history, which the application says (docs/curation.md)."
+
+[[threat]]
+id = "BOGN-T1"
+stride = "information-disclosure"
+what = "An invoice or certificate a seller sent as proof is committed to the public repo and kept in git history for good."
+mitigation = "Proof is never committed: bogan/core fails CI when a listing folder holds any file but TOML and the photos a listing names, and a hop records only a short description of what was seen."
+surface = "seller data"
+eval = "listing-folders-hold-no-proof-files"
+
+[[threat]]
+id = "BOGN-T2"
+stride = "information-disclosure"
+what = "A seller's or maker's name or town is published without their agreement."
+mitigation = "Every seller file records the date the seller agreed to publish its names and places (consent_on), checked by bogan/core; the curator confirms consent for every name in the chain before merging (docs/curation.md)."
+surface = "seller data"
+
+[[threat]]
+id = "BOGN-T3"
+stride = "spoofing"
+what = "A seller marks a hop documented or verified themselves, so a claim looks checked when it isn't."
+mitigation = "Every listing reaches main only through a PR a curator reviews (docs/curation.md); documented and verified hops must name who checked them and when. Restricting `by` to a curators list is issues/first-version-evidence-records.md."

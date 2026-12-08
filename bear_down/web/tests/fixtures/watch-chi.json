@@ -1,0 +1,252 @@
+{
+  "market": {
+    "name": "Chicago",
+    "description": "The Chicago TV area: Chicago and its suburbs, northwest Indiana and the nearby Illinois counties.",
+    "source": "https://en.wikipedia.org/wiki/List_of_United_States_television_markets",
+    "checked": "2026-12-05"
+  },
+  "in_market": {
+    "total_cents": 3797,
+    "subscriptions": [
+      {
+        "offer": "paramount-plus-essential",
+        "start": "2026-12-06",
+        "cancel_by": "2027-01-04",
+        "price_cents": 899,
+        "games": [
+          "2026_13_JAX_CHI",
+          "2026_15_CHI_BUF"
+        ]
+      },
+      {
+        "offer": "fox-one",
+        "start": "2026-12-13",
+        "cancel_by": "2027-01-11",
+        "price_cents": 1999,
+        "games": [
+          "2026_14_CHI_MIA",
+          "2026_17_DET_CHI"
+        ]
+      },
+      {
+        "offer": "netflix-ads",
+        "start": "2026-12-25",
+        "cancel_by": "2027-01-23",
+        "price_cents": 899,
+        "games": [
+          "2026_16_GB_CHI"
+        ]
+      }
+    ],
+    "games": [
+      {
+        "id": "2026_13_JAX_CHI",
+        "gameday": "2026-12-06",
+        "gametime": "13:00",
+        "away": "JAX",
+        "home": "CHI",
+        "outlets": [
+          "CBS"
+        ],
+        "watch": "paramount-plus-essential"
+      },
+      {
+        "id": "2026_14_CHI_MIA",
+        "gameday": "2026-12-13",
+        "gametime": "13:00",
+        "away": "CHI",
+        "home": "MIA",
+        "outlets": [
+          "FOX"
+        ],
+        "watch": "fox-one"
+      },
+      {
+        "id": "2026_15_CHI_BUF",
+        "gameday": "2026-12-19",
+        "gametime": "20:20",
+        "away": "CHI",
+        "home": "BUF",
+        "outlets": [
+          "CBS"
+        ],
+        "watch": "paramount-plus-essential"
+      },
+      {
+        "id": "2026_16_GB_CHI",
+        "gameday": "2026-12-25",
+        "gametime": "13:00",
+        "away": "GB",
+        "home": "CHI",
+        "outlets": [
+          "NETFLIX",
+          "LOCAL"
+        ],
+        "watch": "netflix-ads"
+      },
+      {
+        "id": "2026_17_DET_CHI",
+        "gameday": "2027-01-03",
+        "gametime": "16:25",
+        "away": "DET",
+        "home": "CHI",
+        "outlets": [
+          "FOX"
+        ],
+        "watch": "fox-one"
+      },
+      {
+        "id": "2026_18_CHI_MIN",
+        "gameday": "2027-01-10",
+        "gametime": "13:00",
+        "away": "CHI",
+        "home": "MIN",
+        "outlets": [],
+        "watch": "unknown"
+      }
+    ]
+  },
+  "out_of_market": {
+    "total_cents": 12598,
+    "subscriptions": [
+      {
+        "offer": "sunday-ticket-new",
+        "start": "2026-12-06",
+        "cancel_by": null,
+        "price_cents": 10800,
+        "games": [
+          "2026_13_JAX_CHI",
+          "2026_14_CHI_MIA",
+          "2026_17_DET_CHI"
+        ]
+      },
+      {
+        "offer": "paramount-plus-essential",
+        "start": "2026-12-19",
+        "cancel_by": "2027-01-17",
+        "price_cents": 899,
+        "games": [
+          "2026_15_CHI_BUF"
+        ]
+      },
+      {
+        "offer": "netflix-ads",
+        "start": "2026-12-25",
+        "cancel_by": "2027-01-23",
+        "price_cents": 899,
+        "games": [
+          "2026_16_GB_CHI"
+        ]
+      }
+    ],
+    "games": [
+      {
+        "id": "2026_13_JAX_CHI",
+        "gameday": "2026-12-06",
+        "gametime": "13:00",
+        "away": "JAX",
+        "home": "CHI",
+        "outlets": [
+          "CBS"
+        ],
+        "watch": "sunday-ticket-new"
+      },
+      {
+        "id": "2026_14_CHI_MIA",
+        "gameday": "2026-12-13",
+        "gametime": "13:00",
+        "away": "CHI",
+        "home": "MIA",
+        "outlets": [
+          "FOX"
+        ],
+        "watch": "sunday-ticket-new"
+      },
+      {
+        "id": "2026_15_CHI_BUF",
+        "gameday": "2026-12-19",
+        "gametime": "20:20",
+        "away": "CHI",
+        "home": "BUF",
+        "outlets": [
+          "CBS"
+        ],
+        "watch": "paramount-plus-essential"
+      },
+      {
+        "id": "2026_16_GB_CHI",
+        "gameday": "2026-12-25",
+        "gametime": "13:00",
+        "away": "GB",
+        "home": "CHI",
+        "outlets": [
+          "NETFLIX",
+          "LOCAL"
+        ],
+        "watch": "netflix-ads"
+      },
+      {
+        "id": "2026_17_DET_CHI",
+        "gameday": "2027-01-03",
+        "gametime": "16:25",
+        "away": "DET",
+        "home": "CHI",
+        "outlets": [
+          "FOX"
+        ],
+        "watch": "sunday-ticket-new"
+      },
+      {
+        "id": "2026_18_CHI_MIN",
+        "gameday": "2027-01-10",
+        "gametime": "13:00",
+        "away": "CHI",
+        "home": "MIN",
+        "outlets": [],
+        "watch": "unknown"
+      }
+    ]
+  },
+  "offers": [
+    {
+      "id": "sunday-ticket-new",
+      "name": "NFL Sunday Ticket (YouTube, new subscribers)",
+      "price_cents": 10800,
+      "period": "season",
+      "source": "https://tv.youtube.com/learn/nflsundayticket/",
+      "vendor_page": true,
+      "checked": "2026-12-05",
+      "note": "Rest of the 2026 season: 4 payments of $27 that can't be cancelled. Returning subscribers pay $264 standalone or $208 with YouTube TV."
+    },
+    {
+      "id": "fox-one",
+      "name": "FOX One",
+      "price_cents": 1999,
+      "period": "month",
+      "source": "https://fortune.com/2025/08/11/espn-fox-sports-streaming-bundle-disney-price/",
+      "vendor_page": false,
+      "checked": "2026-12-05",
+      "note": "Launch price; not yet confirmed on foxone.com."
+    },
+    {
+      "id": "paramount-plus-essential",
+      "name": "Paramount+ Essential",
+      "price_cents": 899,
+      "period": "month",
+      "source": "https://help.paramountplus.com/s/article/PD-What-plans-are-available-for-Paramount-and-how-much-do-they-cost",
+      "vendor_page": true,
+      "checked": "2026-12-05",
+      "note": ""
+    },
+    {
+      "id": "netflix-ads",
+      "name": "Netflix Standard with ads",
+      "price_cents": 899,
+      "period": "month",
+      "source": "https://help.netflix.com/en/node/24926",
+      "vendor_page": true,
+      "checked": "2026-12-05",
+      "note": ""
+    }
+  ]
+}

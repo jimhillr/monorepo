@@ -18,7 +18,7 @@ quality actor covered error types across the repo today
 ## Scope
 
 - `design_system/`: README, plan
-  (`standards/docs/plans/2026-11-design-system.md`), `dioxus/src/lib.rs`,
+  (`design_system/docs/plans/2026-11-design-system.md`), `dioxus/src/lib.rs`,
   `palette/src/lib.rs`, `js/theme.js`, `css/elements.css`,
   `tokens/modes.toml`, `dist/tokens.css`, `mise.toml`, `Cargo.toml`s and
   issues.
@@ -26,7 +26,7 @@ quality actor covered error types across the repo today
   against the tree (passes).
 - Every consumer: pane/web, bear_down/web and `design/`, cookbook/web,
   cahokia (web, desktop, mobile, ui), controlled_chaos; and the projects not
-  yet on it: sparkhill/webapp, sparkhill/website, blueeel, profiles/jimhillr
+  yet on it: sparkhill/blue_eel, sparkhill/website, blueeel, profiles/jimhillr
   (on hold, read only), design_system/preview.
 - Each web app's CSS, `index.html`, `_headers` CSP and Playwright tests.
 
@@ -38,7 +38,7 @@ quality actor covered error types across the repo today
 | Same crate, but app CSS uses tokens for colour only | pane/web, bear_down/web | Drift: accessible mode's bigger text doesn't reach them. |
 | Same crate, but theme and app CSS inlined (`app_css`, `style { }`) | bear_down/web | Drift: keeps `style-src 'unsafe-inline'`. |
 | `design_system_palette` constants | controlled_chaos | The pattern for games, but it copies the contrast maths the palette lacks. |
-| Inline `style:` strings with hex colours, Dioxus 0.6 | sparkhill/webapp, blueeel | Not adopted; the crate needs 0.7. |
+| Inline `style:` strings with hex colours, Dioxus 0.6 | sparkhill/blue_eel, blueeel | Not adopted; the crate needs 0.7. |
 | Copied `reset.css` plus own theme (Tailwind build in sparkhill) | sparkhill/website, profiles/jimhillr | Not adopted; tracked as phase 5. |
 | Copies dist files at build time | design_system/preview | Fine: same project. |
 
@@ -52,7 +52,7 @@ copy (QUAL-211, third copy).
 ## Findings
 
 1. **The raw-colour check can't see inline styles.** DS-001 reads `.css`
-   files only and DS-002 only Bevy constructors. sparkhill/webapp keeps its
+   files only and DS-002 only Bevy constructors. sparkhill/blue_eel keeps its
    colours in Rust `style:` strings (`practice.rs:212`,
    `settings_panel.rs:7`, `:59`, `:117`), so adopting it as phase 5 plans
    would pass the check unchanged. Issue:
@@ -90,7 +90,7 @@ copy (QUAL-211, third copy).
    lists `../bear_down/design` by hand, so a second app theme wouldn't
    rerun design_system's CI. Issue:
    [generate-app-theme-name](../../issues/generate-app-theme-name.md).
-8. **Blue Eel can't use the crate.** sparkhill/webapp is on Dioxus 0.6;
+8. **Blue Eel can't use the crate.** sparkhill/blue_eel is on Dioxus 0.6;
    `design_system_dioxus` needs 0.7.2. The phase 5 issue says "link
    `dist/` CSS", which won't change inline styles. No upgrade issue exists.
    Issue:
@@ -113,7 +113,7 @@ copy (QUAL-211, third copy).
 - `AGENTS.md` says `dioxus` in cahokia is "deliberately pinned to an older
   version", but cahokia is on 0.7.2 like pane, cookbook and bear_down. The
   pin note is stale or needs saying what it pins.
-- blueeel (separate from Blue Eel's live app in `sparkhill/webapp`) is a
+- blueeel (separate from Blue Eel's live app in `sparkhill/blue_eel`) is a
   single `main.rs` with inline hex colours on Dioxus 0.6; phase 5 lists it,
   but it may be a candidate to retire rather than adopt.
 - The plan says each app with a custom theme runs the contrast check in

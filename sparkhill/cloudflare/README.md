@@ -20,5 +20,5 @@ CI deploys on every push to `main` that touches this project or the
 website (`# affected-by: ../website` in `mise.toml`), and Nightly CD
 rebuilds it every night, like the other `cloudflare` projects.
 
-The Blue Eel web app (`../webapp`) deploys separately, from
-`../webapp_cloudflare`, to <https://jimhillr-sparkhill-webapp.pages.dev>.
+The Blue Eel web app (`../blue_eel`) deploys separately, from
+`../blue_eel_cloudflare`, to <https://jimhillr-blue-eel.pages.dev>.

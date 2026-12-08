@@ -1,0 +1,12 @@
+# sparkhill/tracing: rust project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# Tests check the generated letter sheets and scorecard in ../docs are current.
+# affected-by: ../docs/letters.svg
+# affected-by: ../docs/letters-ideal.svg
+# affected-by: ../docs/tracing-scorecard.md
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]

@@ -18,7 +18,10 @@
 
 use std::collections::BTreeMap;
 
+use ci_gate::policy::parse_time;
 use serde::{Deserialize, Serialize};
+
+pub use crate::front::Front;
 
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
@@ -29,20 +32,27 @@ pub const SELF_RUNNER: &str = "coordinator";
 /// How the first live build refused a branch behind main (see `observe`).
 const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
 /// Builds before line merge refused any file both sides changed, with this
-/// prefix and without [`LINES_NOTE`]; those changes get one more try.
+/// prefix and without [`BASE_NOTE`]; those changes get one more try.
 const OLD_FILE_CONFLICT: &str = "this branch and main both changed ";
 /// What a refusal says once line merge is live.
 pub const LINES_NOTE: &str = "(the same lines, or a file that can't be merged by lines)";
+/// What a file conflict says once the merge base is the newest commit both
+/// histories share. Builds before it could take an older fork point for a
+/// branch that had merged main in, and refuse changes the branch already
+/// had (PR 1299, 2026-12-08); those refusals get one more try.
+pub const BASE_NOTE: &str = "from the newest shared commit";
 
 /// Whether a refusal came from an older build that a newer one may pass.
 fn retry_after_upgrade(blocked: &str) -> bool {
     blocked.starts_with(OLD_TOO_DEEP)
-        || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(LINES_NOTE))
+        || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(BASE_NOTE))
 }
 /// How a stop from a gate job's split report starts.
 const SPLIT_STOP: &str = "gate job for lease ";
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
+/// How long after a catch-up that reached no forge the next one may run.
+pub const CATCH_UP_BACKOFF_MS: i64 = 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
 const DOWN_FAILURES: usize = 3;
 /// Replaced mains kept, so a forge that is behind can be told apart from
@@ -103,6 +113,19 @@ pub struct Seen {
     pub verdict: Result<String, String>,
     #[serde(default)]
     pub co_authors: Vec<String>,
+    /// The source branch, when it is in this repository (not a fork), so
+    /// the gate can move it to the landing commit and the forge shows the
+    /// change as merged (`SHOW_MERGED`). Empty when unknown.
+    #[serde(default)]
+    pub branch: String,
+    /// A `merge-next` label a reviewer added: the change goes to the front
+    /// of the line (`crate::front`).
+    #[serde(default)]
+    pub front: Option<Front>,
+    /// Who added a `merge-next` label without a reviewer role; ignored, and
+    /// told once ([`State::to_refuse`]).
+    #[serde(default)]
+    pub front_refused: Option<String>,
 }
 
 impl Default for Seen {
@@ -119,6 +142,9 @@ impl Default for Seen {
             checks_ok: false,
             verdict: Err(String::new()),
             co_authors: vec![],
+            branch: String::new(),
+            front: None,
+            front_refused: None,
         }
     }
 }
@@ -166,6 +192,24 @@ impl Change {
             && self.seen.values().any(|s| s.verdict.is_ok())
             && self.seen.values().any(|s| s.checks_ok)
     }
+
+    /// The earliest reviewer's `merge-next` mark on any forge.
+    #[must_use]
+    pub fn front(&self) -> Option<&Front> {
+        self.seen
+            .values()
+            .filter_map(|s| s.front.as_ref())
+            .min_by_key(|f| parse_time(&f.at).unwrap_or(i64::MAX))
+    }
+
+    /// Its place in the line: front changes first, earliest mark first,
+    /// then the oldest ready one.
+    fn place(&self) -> (i64, Option<i64>, String) {
+        let front = self
+            .front()
+            .map_or(i64::MAX, |f| parse_time(&f.at).unwrap_or(i64::MAX - 1));
+        (front, self.ready_since, self.head_sha.clone())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -197,6 +241,12 @@ pub struct Lease {
     /// the old value (a landing names `main_sha`).
     #[serde(default)]
     pub forge_main: BTreeMap<String, String>,
+    /// The change's source branch on each forge that shows it as a pull
+    /// request or MR from this repository. With `SHOW_MERGED` on, a landing
+    /// moves it to the landing commit in the same atomic push as main, so
+    /// the forge marks the change merged. Empty for a catch-up.
+    #[serde(default)]
+    pub branches: BTreeMap<String, String>,
     pub taken_at: i64,
     pub expires_at: i64,
 }
@@ -256,10 +306,20 @@ pub struct State {
     /// it still differs. See [`State::parity`].
     #[serde(default)]
     pub differs_since: BTreeMap<String, i64>,
+    /// No catch-up lease before this time (ms): set when one reached no
+    /// forge, so a forge that declines the ledger's main isn't pushed to
+    /// every few seconds (2026-12-08: about 20 refused GitHub pushes a
+    /// minute).
+    #[serde(default)]
+    pub catch_up_after: Option<i64>,
     /// Pull requests and MRs told about the current stop (see
     /// [`State::to_alert`]); emptied when merges start again.
     #[serde(default)]
     pub alerted: Vec<(String, String)>,
+    /// Pull requests and MRs told that a `merge-next` label from someone
+    /// without a reviewer role is ignored: (forge, reference, login).
+    #[serde(default)]
+    pub refused: Vec<(String, String, String)>,
 }
 
 /// What the coordinator would do next.
@@ -564,6 +624,13 @@ impl State {
             .cloned()
             .collect();
         if !behind.is_empty() {
+            if let Some(at) = self.catch_up_after.filter(|at| now < *at) {
+                return Next::Wait(format!(
+                    "catching up {} failed; next try in {} s",
+                    behind.join(", "),
+                    (at - now) / 1000
+                ));
+            }
             return Next::Dispatch(Box::new(self.lease_for(
                 LeaseKind::CatchUp,
                 runner,
@@ -577,7 +644,7 @@ impl State {
             .queue
             .iter()
             .filter(|c| c.ready())
-            .min_by_key(|c| (c.ready_since, c.head_sha.clone()))
+            .min_by_key(|c| c.place())
             .cloned();
         match pick {
             Some(c) => Next::Dispatch(Box::new(self.lease_for(
@@ -651,6 +718,7 @@ impl State {
                 .iter()
                 .filter_map(|f| Some((f.clone(), self.forge_main.get(f)?.clone())))
                 .collect(),
+            branches: c.map(branches_of).unwrap_or_default(),
             forges,
             taken_at: now,
             expires_at: now + LEASE_MS,
@@ -692,6 +760,30 @@ impl State {
             .map(|s| (s.forge.clone(), s.reference.clone()))
             .filter(|(f, r)| !self.alerted.iter().any(|(af, ar)| af == f && ar == r))
             .collect()
+    }
+
+    /// Pull requests and MRs whose `merge-next` label came from someone
+    /// without a reviewer role and that haven't been told yet, as (forge,
+    /// reference, login). Told once per person who added it.
+    #[must_use]
+    pub fn to_refuse(&self) -> Vec<(String, String, String)> {
+        self.queue
+            .iter()
+            .flat_map(|c| c.seen.values())
+            .filter_map(|s| {
+                let who = s.front_refused.clone()?;
+                Some((s.forge.clone(), s.reference.clone(), who))
+            })
+            .filter(|item| !self.refused.contains(item))
+            .collect()
+    }
+
+    /// Records that a refused label was said on this pull request or MR.
+    pub fn refused(&mut self, forge: &str, reference: &str, login: &str) {
+        let item = (forge.to_string(), reference.to_string(), login.to_string());
+        if !self.refused.contains(&item) {
+            self.refused.push(item);
+        }
     }
 
     /// Records that a stop was said on this pull request or MR.
@@ -741,6 +833,12 @@ impl State {
             }
             return Ok(vec![why]);
         }
+        if lease.kind == LeaseKind::CatchUp {
+            self.catch_up_after = r
+                .new_sha
+                .is_none()
+                .then_some(lease.taken_at + CATCH_UP_BACKOFF_MS);
+        }
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
             if lease.kind == LeaseKind::Land
@@ -770,6 +868,17 @@ fn one_line(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The change's source branch on each forge that read one, for
+/// [`Lease::branches`].
+#[must_use]
+pub fn branches_of(c: &Change) -> BTreeMap<String, String> {
+    c.seen
+        .values()
+        .filter(|s| !s.branch.is_empty())
+        .map(|s| (s.forge.clone(), s.branch.clone()))
+        .collect()
+}
+
 /// The landing commit's message: the title with every forge's reference,
 /// then the audit record as trailers (forge decision 0001 point 7).
 pub fn landing_message(c: &Change, gate_run: &str) -> String {
@@ -794,6 +903,13 @@ pub fn landing_message(c: &Change, gate_run: &str) -> String {
     }
     if let Some(v) = seen.iter().find_map(|s| s.verdict.as_ref().ok()) {
         t.push(format!("Gate: {}", one_line(v)));
+    }
+    if let Some(f) = c.front() {
+        t.push(format!(
+            "Gate-priority: front, {}, {}",
+            one_line(&f.login),
+            one_line(&f.at)
+        ));
     }
     t.push(format!("Gate-run: {}", one_line(gate_run)));
     let mut co: Vec<String> = vec![];
@@ -921,6 +1037,13 @@ mod tests {
                 Err("needs Jim".into())
             },
             co_authors: vec!["Claude <noreply@anthropic.com>".into()],
+            branch: if forge == "github" {
+                "claude/fix-it".into()
+            } else {
+                String::new()
+            },
+            front: None,
+            front_refused: None,
         }
     }
 
@@ -1040,6 +1163,11 @@ mod tests {
         assert_eq!(l.committer_name, COMMITTER_NAME);
         assert_eq!(l.forges, ["github", "gitlab"]);
         assert!(l.message.starts_with("Fix it (#12)\n\n"), "{}", l.message);
+        // Only the forge that read a branch names one (SHOW_MERGED).
+        assert_eq!(
+            l.branches,
+            BTreeMap::from([("github".to_string(), "claude/fix-it".to_string())])
+        );
         assert!(
             l.message
                 .contains("Approved-by: Jim Hill <github:jimhillr> at 2026-11-29T19:00:00Z")
@@ -1075,6 +1203,143 @@ mod tests {
     }
 
     #[test]
+    fn a_reviewers_front_mark_lands_ahead_of_five_waiting_changes() {
+        let mut s = State::default();
+        let waiting: Vec<Seen> = (1..=5)
+            .map(|i| Seen {
+                reference: format!("#{i}"),
+                ..seen("github", &format!("h{i}"), true, true)
+            })
+            .collect();
+        s.observe(snap("github", "m0", waiting), T0);
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        let mut later = s.clone();
+        // Jim's labelled change became ready last.
+        let jims = Seen {
+            reference: "#9".into(),
+            front: Some(Front {
+                login: "jimhillr".into(),
+                at: "2026-12-06T11:00:00Z".into(),
+            }),
+            ..seen("github", "h9", true, true)
+        };
+        let mut all: Vec<Seen> = (1..=5)
+            .map(|i| Seen {
+                reference: format!("#{i}"),
+                ..seen("github", &format!("h{i}"), true, true)
+            })
+            .collect();
+        all.push(jims.clone());
+        later.observe(snap("github", "m0", all.clone()), T0 + 60_000);
+        let Next::Dispatch(l) = later.next(T0 + 60_001) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h9");
+        assert!(
+            l.message
+                .contains("Gate-priority: front, jimhillr, 2026-12-06T11:00:00Z\nGate-run:"),
+            "{}",
+            l.message
+        );
+        // Without the mark it waits its turn, and an earlier mark wins.
+        let mut plain = s.clone();
+        all.pop();
+        all.push(Seen {
+            front: None,
+            ..jims.clone()
+        });
+        plain.observe(snap("github", "m0", all.clone()), T0 + 60_000);
+        let Next::Dispatch(l) = plain.next(T0 + 60_001) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h1");
+        assert!(!l.message.contains("Gate-priority"));
+        all[3].front = Some(Front {
+            login: "jimhillr".into(),
+            at: "2026-12-06T10:00:00Z".into(),
+        });
+        all[5].front = jims.front.clone();
+        later.observe(snap("github", "m0", all), T0 + 120_000);
+        let Next::Dispatch(l) = later.next(T0 + 120_001) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h4");
+    }
+
+    #[test]
+    fn a_front_mark_never_skips_approval_or_a_landing_out() {
+        let mut s = State::default();
+        let mark = Some(Front {
+            login: "jimhillr".into(),
+            at: "2026-12-06T11:00:00Z".into(),
+        });
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    Seen {
+                        reference: "#9".into(),
+                        front: mark.clone(),
+                        ..seen("github", "h9", false, true)
+                    },
+                ],
+            ),
+            T0,
+        );
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        let Next::Dispatch(l) = s.next(T0 + 1) else {
+            panic!("dispatch")
+        };
+        assert_eq!(l.head_sha, "h1", "the gate's rules still decide");
+        s.take(*l).expect("taken");
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    Seen {
+                        reference: "#9".into(),
+                        front: mark,
+                        ..seen("github", "h9", true, true)
+                    },
+                ],
+            ),
+            T0 + 2,
+        );
+        assert!(
+            matches!(s.next(T0 + 3), Next::Wait(_)),
+            "a landing that started keeps its lease"
+        );
+    }
+
+    #[test]
+    fn a_refused_label_is_told_once_per_person() {
+        let mut s = State::default();
+        let agents = Seen {
+            front_refused: Some("jimhillr-agt-app[bot]".into()),
+            ..seen("github", "h1", true, true)
+        };
+        s.observe(snap("github", "m0", vec![agents.clone()]), T0);
+        let told = s.to_refuse();
+        assert_eq!(
+            told,
+            [(
+                "github".to_string(),
+                "#12".to_string(),
+                "jimhillr-agt-app[bot]".to_string()
+            )]
+        );
+        s.refused(&told[0].0, &told[0].1, &told[0].2);
+        s.observe(snap("github", "m0", vec![agents]), T0 + 1);
+        assert_eq!(s.to_refuse(), []);
+        // The refused mark doesn't move the change: it has no front.
+        assert!(s.queue[0].front().is_none());
+    }
+
+    #[test]
     fn a_forge_behind_gets_caught_up_first() {
         let mut s = State::default();
         s.observe(snap("gitlab", "m0", vec![]), T0);
@@ -1093,6 +1358,39 @@ mod tests {
         assert_eq!(l.main_sha, "m1");
         // A catch-up push names the behind forge's main as the old value.
         assert_eq!(l.forge_main.get("github").map(String::as_str), Some("m0"));
+    }
+
+    #[test]
+    fn a_catch_up_that_reached_no_forge_waits_before_the_next() {
+        let mut s = State {
+            push_self: true,
+            ..State::default()
+        };
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.advance("m1");
+        s.observe(snap("gitlab", "m1", vec![]), T0);
+        s.observe(snap("github", "m0", vec![]), T0);
+        let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
+        assert_eq!(l.kind, LeaseKind::CatchUp);
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: None,
+            forges: vec![],
+            error: Some("catch-up reached no forge".into()),
+        })
+        .unwrap();
+        assert!(matches!(s.next(T0 + 5_000), Next::Wait(w) if w.contains("next try")));
+        let l = s
+            .hand_out(SELF_RUNNER, T0 + CATCH_UP_BACKOFF_MS)
+            .expect("retried");
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into()],
+            error: None,
+        })
+        .unwrap();
+        assert!(s.catch_up_after.is_none());
     }
 
     #[test]
@@ -1158,8 +1456,18 @@ mod tests {
             T0 + 90,
         );
         assert!(s.queue[0].blocked.is_none());
-        // A line merge's own refusal stays.
-        let lines = format!("this branch and main both changed a.md since m0 {LINES_NOTE}: update");
+        // So does a line merge's refusal from before the merge-base fix.
+        let old = format!("this branch and main both changed a.md since m0 {LINES_NOTE}: update");
+        s.queue[0].blocked = Some(old);
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 95,
+        );
+        assert!(s.queue[0].blocked.is_none());
+        // Today's own refusal stays.
+        let lines = format!(
+            "this branch and main both changed a.md since m0, {BASE_NOTE} {LINES_NOTE}: update"
+        );
         s.queue[0].blocked = Some(lines.clone());
         s.observe(
             snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),

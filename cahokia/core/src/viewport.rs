@@ -3,7 +3,7 @@
 //! [`Viewport`] maps [`TreeLayout`](crate::TreeLayout) coordinates to screen
 //! pixels, and [`Lineage`] says which people and lines to highlight around a
 //! focus person. Renderers keep one of each in their state and only turn
-//! them into transforms and colours, so every platform pans, zooms and
+//! them into transforms and colors, so every platform pans, zooms and
 //! highlights the same way.
 //!
 //! The rules:
@@ -15,7 +15,7 @@
 //! - Zooming keeps the layout point under the anchor (the cursor, the middle
 //!   of a pinch, or the middle of the view) where it is, so the tree grows or
 //!   shrinks around it.
-//! - Fitting shows the whole tree centred in the view, never larger than its
+//! - Fitting shows the whole tree centered in the view, never larger than its
 //!   natural size, with a margin on every side.
 //! - A focus person's lineage is their ancestors and descendants. Spouses,
 //!   siblings, cousins and in-laws are not part of it unless they are also
@@ -78,7 +78,7 @@ impl Viewport {
     }
 
     /// The viewport that shows a `content_width × content_height` layout
-    /// whole and centred in a `view_width × view_height` view, leaving
+    /// whole and centered in a `view_width × view_height` view, leaving
     /// `margin` pixels on every side. It never zooms in past natural size,
     /// and a view with no room left falls back to [`Viewport::default`].
     pub fn fit(
@@ -136,7 +136,7 @@ impl Viewport {
 
     /// The viewport moved, at the same scale, so the layout point `target`
     /// sits in the middle of a `view_width × view_height` view.
-    pub fn centred_on(self, target: Point, view_width: f64, view_height: f64) -> Self {
+    pub fn centered_on(self, target: Point, view_width: f64, view_height: f64) -> Self {
         Viewport {
             x: view_width / 2.0 - target.x * self.scale,
             y: view_height / 2.0 - target.y * self.scale,
@@ -327,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn fit_shrinks_a_big_tree_and_centres_it() {
+    fn fit_shrinks_a_big_tree_and_centers_it() {
         let view = Viewport::fit(1000.0, 200.0, 520.0, 300.0, 10.0);
         assert_eq!(view.scale, 0.5);
         // 500 × 100 drawn in a 520 × 300 view.
@@ -360,13 +360,13 @@ mod tests {
     }
 
     #[test]
-    fn centred_on_puts_the_target_in_the_middle() {
+    fn centered_on_puts_the_target_in_the_middle() {
         let view = Viewport {
             scale: 2.0,
             x: 0.0,
             y: 0.0,
         }
-        .centred_on(point(50.0, 25.0), 400.0, 200.0);
+        .centered_on(point(50.0, 25.0), 400.0, 200.0);
         assert_eq!(view.to_screen(point(50.0, 25.0)), point(200.0, 100.0));
         assert_eq!(view.scale, 2.0);
     }

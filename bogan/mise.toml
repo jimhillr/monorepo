@@ -1,4 +1,17 @@
-# bogan: docs project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# bogan: rust project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# `mise run ci` validates every listing in listings/ (core/tests/listings.rs).
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy" }
 
 [task_config]
-includes = ["../standards/tasks/docs.toml"]
+includes = ["../standards/tasks/rust.toml"]
+
+[tasks.build]
+description = "Debug build (locked to Cargo.lock)"
+run = "cargo build --locked"
+
+[tasks.release]
+description = "Release build (locked to Cargo.lock)"
+run = "cargo build --release --locked"

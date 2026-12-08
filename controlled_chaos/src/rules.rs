@@ -24,6 +24,20 @@ pub enum BattleOutcome {
     Draw,
 }
 
+/// The last battle fought: who attacked, both cards and the outcome, so the
+/// screen can say what happened until the next turn's draw.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BattleReport {
+    /// Index of the attacking player (`0` or `1`).
+    pub attacker: usize,
+    /// The attacker's card.
+    pub attacker_card: Card,
+    /// The defender's card.
+    pub defender_card: Card,
+    /// Who won.
+    pub outcome: BattleOutcome,
+}
+
 /// A player in the game.
 #[derive(Debug, Clone)]
 pub struct Player {
@@ -170,7 +184,7 @@ impl std::fmt::Display for RulesError {
 /// # Win / loss conditions
 ///
 /// - A player **loses immediately** when they have no civilians remaining.
-/// - When the action deck runs out (signalled via [`signal_deck_exhausted`]), the game
+/// - When the action deck runs out (signaled via [`signal_deck_exhausted`]), the game
 ///   ends and the player with the **higher happiness score wins**.  A tie is possible.
 ///
 /// [`draw_card`]: RulesEngine::draw_card
@@ -199,6 +213,11 @@ pub struct RulesEngine {
     /// [`is_game_over`]: RulesEngine::is_game_over
     /// [`winner`]: RulesEngine::winner
     pub deck_exhausted: bool,
+    /// The last battle, kept from [`resolve_battle`] until the next draw (or
+    /// skipped draw) so the screen can show its result.
+    ///
+    /// [`resolve_battle`]: RulesEngine::resolve_battle
+    pub last_battle: Option<BattleReport>,
 }
 
 impl RulesEngine {
@@ -210,6 +229,7 @@ impl RulesEngine {
             phase: TurnPhase::Draw,
             round: 1,
             deck_exhausted: false,
+            last_battle: None,
         }
     }
 
@@ -234,6 +254,7 @@ impl RulesEngine {
             return Err(RulesError::HandFull(player.hand.len()));
         }
         player.receive_card(card);
+        self.last_battle = None;
         self.phase = TurnPhase::Play;
         Ok(())
     }
@@ -248,6 +269,7 @@ impl RulesEngine {
         if self.players[self.active_player].may_draw() {
             return Err(RulesError::MustDraw);
         }
+        self.last_battle = None;
         self.phase = TurnPhase::Play;
         Ok(())
     }
@@ -312,6 +334,12 @@ impl RulesEngine {
             }
             BattleOutcome::Draw => {}
         }
+        self.last_battle = Some(BattleReport {
+            attacker: self.active_player,
+            attacker_card: attacker.clone(),
+            defender_card: defender.clone(),
+            outcome: outcome.clone(),
+        });
 
         self.phase = TurnPhase::End;
         Ok(outcome)
@@ -524,7 +552,7 @@ mod tests {
         assert!(p.play_card(0).is_none());
     }
 
-    // ── RulesEngine initialisation ────────────────────────────────────────────
+    // ── RulesEngine initialization ────────────────────────────────────────────
 
     #[test]
     fn engine_starts_at_round_one_draw_phase_player_zero() {
@@ -768,6 +796,38 @@ mod tests {
         advance_to_battle(&mut engine, ace());
         engine.resolve_battle(&ace(), &two()).unwrap();
         assert_eq!(engine.phase, TurnPhase::End);
+    }
+
+    #[test]
+    fn battle_is_reported_until_the_next_draw() {
+        let mut engine = make_engine();
+        assert_eq!(engine.last_battle, None);
+        advance_to_battle(&mut engine, ace());
+        engine.resolve_battle(&ace(), &two()).unwrap();
+        let report = BattleReport {
+            attacker: 0,
+            attacker_card: ace(),
+            defender_card: two(),
+            outcome: BattleOutcome::AttackerWins,
+        };
+        assert_eq!(engine.last_battle.as_ref(), Some(&report));
+        engine.end_turn().unwrap();
+        assert_eq!(engine.last_battle.as_ref(), Some(&report));
+        engine.draw_card(two()).unwrap();
+        assert_eq!(engine.last_battle, None);
+    }
+
+    #[test]
+    fn battle_report_is_cleared_by_a_skipped_draw() {
+        let mut engine = make_engine();
+        advance_to_battle(&mut engine, ace());
+        engine.resolve_battle(&ace(), &two()).unwrap();
+        engine.end_turn().unwrap();
+        for _ in 0..=Player::MAX_HAND_TO_DRAW {
+            engine.players[engine.active_player].receive_card(two());
+        }
+        engine.skip_draw().unwrap();
+        assert_eq!(engine.last_battle, None);
     }
 
     #[test]

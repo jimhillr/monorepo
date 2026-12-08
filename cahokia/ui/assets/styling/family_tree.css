@@ -1,9 +1,9 @@
 /* FamilyTreeView: the drawing's frame, boxes, lines and text, and its
-   toolbar. Every colour is a design system --ds- token, so the tree follows
+   toolbar. Every color is a design system --ds- token, so the tree follows
    the page's theme, light or dark, and accessible mode. These rules are
    classes, not `style` attributes, so the page's Content Security Policy
    needs no `style-src 'unsafe-inline'`. SVG presentation attributes can't
-   read CSS variables, so the colours have to be set here. */
+   read CSS variables, so the colors have to be set here. */
 
 svg.family-tree {
     display: block;
@@ -30,7 +30,7 @@ svg.family-tree {
 }
 
 /* People: a box tinted by sex, light enough that the text keeps its
-   contrast, outlined in the accent colour when on the focus lineage. */
+   contrast, outlined in the accent color when on the focus lineage. */
 .family-tree-person {
     cursor: pointer;
 }

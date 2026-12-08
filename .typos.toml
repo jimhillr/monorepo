@@ -1,0 +1,65 @@
+# Spell check for the whole repo (SPL rules in standards/docs/spelling.md).
+# Run it with `chores spelling` (it runs in `mise run //:audit`, so the git
+# hooks and PR CI run it too), which also reads each project's own words
+# from <project>/docs/spelling.toml. Plain `typos` (or an editor plugin)
+# reads only this file.
+#
+# `en-US` (Jim, 2026-12-08): `en-GB` spellings are errors.
+
+[files]
+extend-exclude = [
+  # Copies of others' work, quoted as written (athenaeum/CONTRIBUTING.md).
+  "athenaeum/",
+  # Lockfiles and generated code.
+  "*.lock",
+  "package-lock.json",
+  "infra/src/tfschema/",
+  # Test data copied from elsewhere (game feeds, recorded responses).
+  "**/fixtures/",
+  # Translations other than `en-US` get their own checks later.
+  "**/locales/*/",
+  "!**/locales/en-US/",
+]
+
+[default]
+locale = "en-us"
+extend-ignore-re = [
+  # A line or block can opt out: spellchecker:disable-line, or a
+  # spellchecker:off ... spellchecker:on pair (for quoted text).
+  "(?Rm)^.*(#|//|<!--)\\s*spellchecker:disable-line.*$",
+  "(?s)(#|//|<!--)\\s*spellchecker:off.*?\\n\\s*(#|//|<!--)\\s*spellchecker:on",
+]
+
+# Words the whole repo uses on purpose. A word only one project uses goes in
+# that project's docs/spelling.toml instead.
+[default.extend-words]
+# Rule ID prefixes (THR-*, NAM-*).
+thr = "thr"
+nam = "nam"
+# axe-core, the accessibility checker the web standard uses.
+axe = "axe"
+# EIN, the US Employer Identification Number.
+ein = "ein"
+# ffmpeg's audio output label in filter graphs.
+aout = "aout"
+
+# `en-GB` spellings typos accepts in en-us because `en-US` also
+# uses the word in another sense. We write the `en-US` form.
+grey = "gray"
+greys = "grays"
+greyed = "grayed"
+practise = "practice"
+practised = "practiced"
+practises = "practices"
+practising = "practicing"
+programme = "program"
+programmes = "programs"
+whilst = "while"
+kerb = "curb"
+storey = "story"
+storeys = "stories"
+skilful = "skillful"
+wilful = "willful"
+ageing = "aging"
+encyclopaedia = "encyclopedia"
+spelt = "spelled"

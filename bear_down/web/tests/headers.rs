@@ -62,6 +62,8 @@ fn html_and_nightly_json_revalidate() {
         "/teams/*",
         "/archive/*",
         "/version.json",
+        "/money",
+        "/pages.css",
     ] {
         assert_eq!(
             rule_headers(path, "Cache-Control"),

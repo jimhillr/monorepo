@@ -110,7 +110,7 @@ id = "issuer-trailing-slash"
 requirement = "CAHO-003"
 stages = ["ci"]
 kind = "cargo"
-filter = "test_auth0_domain_has_trailing_slash"
+filter = "test_auth0_urls_built_from_domain"
 
 [[eval]]
 id = "redirect-url-is-a-callback"
@@ -132,7 +132,8 @@ requirement = "CAHO-003"
 stages = ["cd"]
 kind = "http"
 path = "/"
-asset_contains = "dev-jdadpn4pckxevrv5.us.auth0.com/authorize"
+# auth_sdk builds the /authorize URL at runtime, so match the tenant.
+asset_contains = "dev-jdadpn4pckxevrv5.us.auth0.com"
 description = "The app shell loads, and the bundle it ships signs in with cahokia's Auth0 tenant."
 
 [[eval]]
@@ -279,3 +280,76 @@ requirement = "CAHO-009"
 stages = ["ci"]
 kind = "cargo"
 filter = "android_says_sign_in_is_not_available_yet"
+
+# CAHO-010 to CAHO-013 are about family data that Cahokia can't store yet,
+# so until a family can enter its own tree only the weekly judge grades
+# them. The work that stores trees adds cargo, playwright and cd evals.
+
+# CAHO-010: A family's tree is seen only by the people its owner invites
+
+[[eval]]
+id = "trees-private-judged"
+requirement = "CAHO-010"
+stages = ["judge"]
+kind = "judge"
+rubric = """
+Visit the live site signed out, then signed in as an account no one has
+invited. Pass if the only tree either can see is the made-up sample
+family, and asking for another tree's address answers the same "not
+found" as an address that was never a tree. Fail if any real family's
+names show, or if the answers tell an existing tree from a missing one."""
+
+# CAHO-011: Living relatives are protected
+
+[[eval]]
+id = "living-people-judged"
+requirement = "CAHO-011"
+stages = ["judge"]
+kind = "judge"
+rubric = """
+On the live site, look at every tree a visitor can open and at what the
+pages download. Pass if every person with no death date who was born
+under 100 years ago, or whose dates are unknown, shows as "Living person"
+to anyone who isn't a signed-in member, and no living person's day or
+month of birth appears on a page, in a download or in an export. Fail on
+any living person's name or full birth date reaching a non-member."""
+
+# CAHO-012: A family can take its tree away and delete everything
+
+[[eval]]
+id = "export-and-delete-judged"
+requirement = "CAHO-012"
+stages = ["judge"]
+kind = "judge"
+rubric = """
+Read the live user guide and, once families can enter trees, try it with
+a throwaway account. Pass if the owner can download a GEDCOM file of
+their tree and delete the tree and their account from the app, without
+asking anyone, and the guide says when backups holding deleted data
+expire. Fail if any of those needs an email or a person, or if deleted
+data can still be opened."""
+
+# CAHO-013: Family data never leaves Cahokia's own store
+
+[[eval]]
+id = "no-family-data-outside-judged"
+requirement = "CAHO-013"
+stages = ["judge"]
+kind = "judge"
+rubric = """
+Load the live tree pages with the browser's network log open. Pass if
+every request goes to the site itself or Auth0, no page address or
+title holds a person's name or date, and any analytics or replay request masks
+all text and carries no sign-in code or state. Fail on any name, date or
+relationship from a tree in a request to another host, an address or a
+title."""
+
+[[eval]]
+id = "connect-hosts-live"
+requirement = "CAHO-013"
+stages = ["cd"]
+kind = "http"
+path = "/family-tree"
+header = "content-security-policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://dev-jdadpn4pckxevrv5.us.auth0.com https://cloudflareinsights.com;"
+body_contains = "id=\"main\""
+description = "The live tree page lets the browser send data only to the site, Auth0 and Cloudflare's own analytics host; a new host breaks it."

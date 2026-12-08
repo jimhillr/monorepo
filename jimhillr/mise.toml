@@ -2,6 +2,7 @@
 # Run with: mise run <task>
 # workflow_tests read these repo files, so a change to them runs its tests:
 # affected-by: ../.github
+# affected-by: ../infra/scripts/mint.sh
 # affected-by: ../standards/scripts
 # affected-by: ../standards/tasks
 # affected-by: ../mise.toml

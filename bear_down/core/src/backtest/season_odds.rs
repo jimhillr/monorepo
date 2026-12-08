@@ -217,11 +217,11 @@ mod tests {
 
     /// The guard on the numbers fans see. Seeded, so the same code always
     /// gives the same scores; the bounds are the scores when this was
-    /// written (Brier 0.131, slope 0.70) plus room for a harmless change
-    /// in the random draws. A change that makes the season odds worse
-    /// fails here; one that makes them better should tighten the bounds
-    /// (issues/simulate-team-strength-uncertainty.md aims at a slope
-    /// near 0.9). The full run is `bear_down backtest`.
+    /// written (Brier 0.128, slope 0.91, with decision 0013's unsure
+    /// ratings) plus room for a harmless change in the random draws. A
+    /// change that makes the season odds worse fails here; one that makes
+    /// them better should tighten the bounds. The full run is
+    /// `bear_down backtest`.
     #[test]
     fn season_odds_do_not_get_worse() {
         let odds = run(2019..=2025, 150, 4);
@@ -231,11 +231,14 @@ mod tests {
         assert_eq!(scores.count, (2 * 17 + 5 * 18) * 32);
         assert!(scores.brier < scores.base_rate_brier);
         assert!(
-            scores.brier < 0.134,
+            scores.brier < 0.131,
             "playoff Brier rose to {}",
             scores.brier
         );
         let slope = scores.slope.unwrap_or(f64::NAN);
-        assert!(slope > 0.67, "playoff calibration slope fell to {slope}");
+        assert!(
+            (0.85..1.15).contains(&slope),
+            "playoff calibration slope moved to {slope}"
+        );
     }
 }

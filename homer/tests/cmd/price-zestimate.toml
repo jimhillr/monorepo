@@ -1,0 +1,8 @@
+# No price: Zillow's estimate stands in, labeled as one.
+bin.name = "homer"
+args = [
+  "--address", "3 Estimate Ave, Seattle, WA 98101",
+  "--api-key", "test-key", "--quota-file", "quota.json",
+  "--max-price", "800000",
+]
+fs.sandbox = true

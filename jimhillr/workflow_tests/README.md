@@ -27,6 +27,7 @@ One test file per workflow:
 | `delete_branches_workflow_tests.rs` | `all-delete-branches.yml` |
 | `agent_skills_workflow_tests.rs` | `pull-request-agent-skills.yml` |
 | `pane_redeploy_workflow_tests.rs` | `pane-redeploy.yml` |
+| `bear_down_gameday_workflow_tests.rs` | `bear-down-gameday.yml` |
 
 ## Why Rust Tests?
 

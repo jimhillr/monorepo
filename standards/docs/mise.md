@@ -44,7 +44,7 @@ artifact ([evals.md](evals.md#in-ci)).
 | Workflow | Projects | Runs |
 | --- | --- | --- |
 | `pull-request-ci.yml` | changed since the PR base | `ci` |
-| `push-main.yml` | changed by the push | `ci`, then `deploy` |
+| `push-main.yml` | changed by the push; after one gate landing, only those with `DEPLOY_URL` | `ci`, then `deploy`; after one gate landing, `deploy` alone where the PR's `ci` covers it |
 | `nightly-ci.yml` | all | `ci` |
 | `nightly-cd.yml` | those with `DEPLOY_URL` | `ci`, then `deploy` |
 
@@ -55,11 +55,47 @@ changed directory (including the path dependencies of a Cargo workspace the
 project sits in); and every project whose `mise.toml` has an
 `# affected-by: <dir>` line naming a changed directory or an affected project.
 The cloudflare projects use `# affected-by: ../web`, so a change to a web app
-redeploys it.
+redeploys it. An `affected-by` entry may also be a file or a glob (`*`
+matches `/` too): `jimhillr/www` lists `../../*/docs/public.toml`, so a
+product's card runs the site's CI.
+
+### Docs don't build
+
+Jim, 2026-12-08: "we should not do code builds if only docs change, with the
+exception of any .md files that are used in buildable artifacts like user
+docs or docs that become generated static web content." A docs file is one
+under a project's `docs/` or `issues/`, or a Markdown file at the top of a
+project (`README.md`, `CONTRIBUTING.md`), except `docs/requirements.md`,
+which the project's evals check. Changing one runs no project's
+`ci` or `deploy` by itself; it runs only the projects that use it:
+
+- **Derived, for files compiled in.** Code that names the file in an
+  `include_str!`, `include_bytes!` or `cargo:rerun-if-changed` line is
+  affected, in any project (`bear_down/web` compiles in
+  `bear_down/docs/team-cries.md`). A literal path that resolves to another
+  file doesn't count; one that can't be resolved (`concat!`, `env!`) does.
+- **Declared, for files read at run or test time.** A project whose tests
+  or build read a docs file names it on an `# affected-by:` line, its own
+  files included: `design_system` lists `docs/contrast.md`, which its `ci`
+  checks is current, and `blueeel` lists `README.md`, which its tests read.
+  A site that renders user docs at build time lists them the same way.
+
+An `affected-by` entry that is a whole project (`../web`) doesn't count that
+project's docs files, only its code. The nightly CI run checks every project,
+so a reader nobody declared fails within a day; declare it then. Front matter
+on each Markdown file was the other option and was not chosen: most build
+inputs aren't Markdown (`public.toml`, `favicon.svg`), and the reader, not
+the doc, knows it reads the file.
+
+The audit's per-project checks still count docs changes (`affected.sh
+--with-docs`, `AFFECTED_WITH_DOCS=1`), since they read `docs/cost.toml` and
+`docs/threat.toml`. Nightly downloads builds a game's macOS and Android apps
+on a pull request only when `affected.sh` lists the game.
 
 A change to the root `mise.toml`, `standards/scripts/` or the mise CI
-workflows makes `push-main.yml` check every project. Pull requests (and the
-git hooks) pass `--changed-only` instead, so such a change checks only
+workflows doesn't check every project: pull requests, pushes to `main`
+(Jim, 2026-12-06: "we should only be rerunning ci for projects with
+diffs") and the git hooks pass `--changed-only`, so such a change checks only
 `standards`, `jimhillr` (whose workflow tests read those files) and, for a
 script, the projects whose `mise.toml` or included task file names it
 (Jim, 2026-11-26: CI runs only for the projects a change touches). The
@@ -84,13 +120,39 @@ Pages projects" in [naming.md](naming.md)). If Cloudflare still gives
 a project a suffixed subdomain, because another account has the name, take
 `DEPLOY_URL` from the "Deployment complete" line in the deploy job's log.
 
-A deploy runs only after `mise run ci` passed in the same job, and only for
+A deploy runs only after `mise run ci` passed, and only for
 the latest version of main: `standards/scripts/deploy-check.sh` skips it
 (and says so in the job summary) when a newer commit on main changes the
 project, because that commit's own run deploys it. "Changes" is decided by
 `affected.sh`, so path dependencies and `# affected-by:` count. The nightly
 run deploys every project this way, so each site is rebuilt and republished
 from main at least once a day.
+
+`mise run ci` passes either in the same job or on the landed PR's head
+with the same inputs (Jim, 2026-12-06, decision card in the CI minutes
+thread). The gate lands only PRs whose checks are green, so a push to main
+that is one gate landing is *deploy-only*: the `decide` job in
+`push-main.yml` runs `chores main-deploy`, and then only the projects with
+`DEPLOY_URL` run, with no audit, and each skips `ci` (and its ci-stage
+evals) when
+
+- the push is one commit on the previous tip whose `Merge-request:` trailer
+  names one GitHub PR of this repository;
+- that PR's head passed `ci / plan` and `ci / ci (<project>)` in Pull
+  Request CI; and
+- `affected.sh --deploy --files`, in full mode over `git diff <head>
+  <landed>`, doesn't list the project, so nothing it depends on changed on
+  main since the PR head (most PRs land behind main, so the whole trees
+  rarely match).
+
+Everything else keeps the old path: a batch landing, a direct push, a hand
+run, a project the PR didn't check or main changed since, and a site built
+from the whole repo (always listed by `--deploy`) run `ci` before they
+deploy. If the `decide` job fails, the push runs the full `ci`. The `cd`
+evals still run after each deploy, and Nightly CI still checks every
+project. Pull Request CI checks the PR's merge with the base at the time,
+so a change made on main and reverted before the landing is the one case
+the head comparison can miss; the nightly run catches it.
 
 A site built from the whole repo, such as pane (its snapshot reads every
 project), has a `# deploy-on-every-push` line in its `mise.toml`. Push runs
@@ -104,7 +166,10 @@ To roll back, or to redeploy one project, run **Push Main CI/CD** by hand
 the project directory, for example `cookbook/cloudflare`, and `ref` set to
 the commit SHA or tag to deploy. The run checks out that ref, runs
 `mise run ci` and then `mise run deploy` for that project only, without the
-latest-version check. A ref from
+latest-version check. The ref must be on main: the run's `guard` job
+(`chores deploy-ref`) refuses any other commit unless it is an approved
+break-glass ([deploy a commit that is not on main](../../reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md)),
+and refuses a run started from any branch but main. A ref from
 before `DEPLOY_URL` existed still deploys, but without the environment link.
 
 ### Game builds
@@ -150,3 +215,5 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
 | 2026-11-26 | Publish game builds for playtesting: the web build to Cloudflare Pages, and macOS and Android builds to a nightly GitHub prerelease per game (`RELEASE_TAG`). |
 | 2026-11-26 | Record each deploying project's production URL as `DEPLOY_URL` in its `mise.toml`, deploy in a `production` GitHub environment, and roll back by redeploying one project at a ref ([decision 0001](decisions/0001-deploy-feedback-loop.md)). |
 | 2026-11-26 | Pull request CI checks only the projects a change touches; shared scripts and root config no longer run every project (`affected.sh --changed-only`). |
+| 2026-12-06 | After one gate landing, main deploys what the PR checked instead of re-running `ci` (`chores main-deploy`); batch landings and the nightly run keep the full `ci`. |
+| 2026-12-08 | A docs-only change builds nothing; docs read by a build are derived from `include_str!` or declared on `# affected-by:` lines ("Docs don't build"). |

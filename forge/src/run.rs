@@ -259,10 +259,11 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
         host.spend("push to main (case 1, must be refused)")?;
         git.push(&main_ref, false, &[])?
     };
+    let allowed: Vec<String> = cfg.owners.iter().chain(&cfg.mergers).cloned().collect();
     results.push(cases::case1(
         &protection,
         &members,
-        &cfg.owners,
+        &allowed,
         agent,
         &direct,
     ));

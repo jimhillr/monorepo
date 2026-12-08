@@ -4,8 +4,8 @@ What sparkhill promises its users. The format and the rules are in
 [standards/docs/evals.md](../../standards/docs/evals.md); the evals that
 check each requirement are in [evals.toml](../evals.toml).
 
-So far these cover **Blue Eel** (`webapp`, deployed by `webapp_cloudflare`
-to <https://jimhillr-sparkhill-webapp.pages.dev>), the letter and word
+So far these cover **Blue Eel** (`blue_eel`, deployed by `blue_eel_cloudflare`
+to <https://jimhillr-blue-eel.pages.dev>), the letter and word
 tracing app that helps learners, including children with dyslexia, learn
 to write. Jim made it top priority on 2026-11-27, with the goal of parity
 with the live app at <https://blue.eel.education>. The Perseus `website`
@@ -36,10 +36,11 @@ load it since 2026-11-27; the gaps that turned up are in
   the demonstration must draw each letter the way Blue Eel teaches it.
 - Accept: every lowercase letter, capital and practice word has a
   demonstration which, with the Tracing technique (the default, see
-  SPRK-009), is drawn stroke by stroke from the live app's own recorded
-  pattern on the four writing guide lines (cap, mean, base and beard), in
-  Blue Eel's colours; the patterns ship with the app, so a demonstration
-  never waits on another site.
+  SPRK-009), is drawn stroke by stroke, at an even speed, from Blue Eel's
+  letter shapes (which began as the live app's own recorded patterns) on
+  the four writing guide lines (cap, mean, base and beard), in Blue Eel's
+  colours; the letter shapes ship with the app, so a demonstration never
+  waits on another site.
 
 ## SPRK-003: A tracing is checked fairly
 
@@ -124,8 +125,11 @@ load it since 2026-11-27; the gaps that turned up are in
   `?tech=Tracing`, `?tech=Pattern` or `?tech=Freeform`, chooses how
   letters are shown: Tracing animates every stroke; Pattern shows only
   each stroke's start and end dots, which stay while the learner draws;
-  Freeform shows nothing. Tracing is the default, the choice is kept on
-  the device, and a letter written right passes with any technique.
+  Freeform shows nothing. After Tracing, as after Pattern, the learner
+  draws between the start and end dots, and a small "Hide dots" button
+  lets them try the letter freeform instead (the domain expert, Jim
+  2026-12-08). Tracing is the default, the choice is kept on the device,
+  and a letter written right passes with any technique.
 
 ## SPRK-010: The practice menu and settings panel work like the live app
 
@@ -139,3 +143,22 @@ load it since 2026-11-27; the gaps that turned up are in
   and Technique, which Save keeps on the device and which starts the open
   level again with them; Escape or a tap outside closes either. It has no
   Upload Practice switch, since nothing leaves the device (SPRK-006).
+
+## SPRK-012: Blue Eel says what to change
+
+- Priority: should
+- Why: "Try again!" tells a learner that a letter was wrong but not what
+  to do about it; naming the one thing to change (a stroke backwards, a
+  line missing) helps them get it right next time. SPRK-011 is kept for
+  the feedback and support buttons.
+- Accept: with the `curves` or `compare` check (the experts' choices of
+  the `tracing-check` mode), a missed tracing that gets another try shows
+  one short line, at most six words, for its most useful reason in place
+  of "Try again!": a missing or extra stroke, then order, direction, where
+  a stroke starts, shape, size and place on the lines. The default check
+  still says "Try again!" until the domain experts agree on the words.
+  With the `live-feedback` mode on (off by default), ink drawn farther
+  from the letter than the `curves` check's leash turns orange and thin
+  as the learner draws it, and ink drawn the wrong way along the letter
+  (every stroke point near the pen heads more than 120 degrees away)
+  turns purple and dashed.

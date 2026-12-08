@@ -40,6 +40,11 @@ COORD_LIVE = "1"
 # lease itself, pushing the commit to both forges over git's HTTP protocol
 # (src/land_glue.rs), instead of handing it to a gate job on CI.
 COORD_PUSH = "1"
+# "1" makes a landing also move the change's GitHub branch to the landing
+# commit, in the same atomic push as main, so GitHub shows the pull request
+# Merged instead of Closed. Off until a trial landing on one pull request
+# (forge/docs/research/2026-12-merged-not-closed.md).
+SHOW_MERGED = "0"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
 

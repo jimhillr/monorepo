@@ -31,8 +31,9 @@ fn calls_mise_projects(parsed: &serde_yaml::Value) -> serde_yaml::Value {
         let uses = job["uses"].as_str();
         assert!(
             uses == Some("./.github/workflows/mise-projects.yml")
-                || uses == Some("./.github/workflows/evals-store.yml"),
-            "job {name:?} should call mise-projects.yml or evals-store.yml"
+                || uses == Some("./.github/workflows/evals-store.yml")
+                || matches!(name.as_str(), Some("guard" | "decide")),
+            "job {name:?} should call mise-projects.yml or evals-store.yml (or be push-main's guard or decide)"
         );
     }
     callers[0].clone()
@@ -193,6 +194,11 @@ fn test_push_main_runs_ci_and_deploy() {
             .unwrap_or_default()
             .contains("github.event.before"),
         "should only check projects the push changed"
+    );
+    assert_eq!(
+        job["with"]["changed_only"].as_bool(),
+        Some(true),
+        "a root mise.toml or standards/scripts change shouldn't re-run every project on main; nightly CI does that"
     );
 }
 
@@ -471,8 +477,8 @@ fn test_evals_run_after_ci_and_publish_their_results() {
     assert_eq!(step["env"]["EVALS_STAGE"].as_str(), Some("ci"));
     assert_eq!(
         step["if"].as_str(),
-        Some("${{ !cancelled() }}"),
-        "evals should run after a failed ci, so failing evals show"
+        Some("${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) }}"),
+        "evals should run after a failed ci, so failing evals show, unless ci was skipped"
     );
     assert_eq!(
         step["continue-on-error"].as_bool(),
@@ -548,6 +554,48 @@ fn test_every_shared_task_file_has_an_evals_task_and_ci_saves_cargo_test() {
             );
         }
     }
+}
+
+/// Only commits on main go live, apart from an approved break-glass
+/// (reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md): a
+/// hand-run deploy's ref is checked by `chores deploy-ref` before anything
+/// deploys.
+#[test]
+fn test_push_main_guards_a_hand_run_deploys_ref() {
+    let (content, push) = load("push-main.yml");
+    let inputs = &push["on"]["workflow_dispatch"]["inputs"];
+    for name in ["break_glass", "reason", "pr"] {
+        assert!(!inputs[name].is_null(), "dispatch needs a {name} input");
+    }
+    assert_eq!(inputs["break_glass"]["default"].as_bool(), Some(false));
+    let guard = &push["jobs"]["guard"];
+    assert_eq!(
+        guard["if"].as_str(),
+        Some("github.event_name == 'workflow_dispatch'"),
+        "the guard checks hand-run deploys"
+    );
+    assert!(
+        content.contains("deploy-ref"),
+        "the guard runs chores deploy-ref"
+    );
+    assert!(
+        content.contains("RUN_REF: ${{ github.ref }}"),
+        "the guard refuses runs from another branch"
+    );
+    let ci_cd = &push["jobs"]["ci-cd"];
+    assert!(
+        ci_cd["needs"]
+            .as_sequence()
+            .is_some_and(|n| n.iter().any(|v| v.as_str() == Some("guard"))),
+        "ci-cd waits for the guard"
+    );
+    let cond = ci_cd["if"].as_str().unwrap_or_default();
+    assert!(
+        cond.contains("needs.guard.result == 'success'")
+            && cond.contains("needs.guard.result == 'skipped'")
+            && !cond.contains("failure"),
+        "deploy only after the guard passed, or on a push with no guard"
+    );
 }
 
 #[test]
@@ -741,5 +789,70 @@ fn test_evals_triage_runs_daily_and_pushes_only_through_evals_sh() {
     assert!(
         !content.contains("gh pr create"),
         "a PR opened with the workflow token runs no CI; PR triage opens it"
+    );
+}
+
+/// A push that is one gate landing deploys without re-running ci where the
+/// PR's checks cover it (Jim, 2026-12-06; `chores main-deploy`).
+#[test]
+fn test_push_main_is_deploy_only_after_one_landing() {
+    let (content, push) = load("push-main.yml");
+    let decide = &push["jobs"]["decide"];
+    assert_eq!(
+        decide["if"].as_str(),
+        Some("github.event_name == 'push'"),
+        "only a push to main is planned; a hand-run deploy keeps its guard and full ci"
+    );
+    assert!(
+        content.contains("main-deploy"),
+        "the decide job runs chores main-deploy"
+    );
+    let job = calls_mise_projects(&push);
+    let needs: Vec<&str> = job["needs"]
+        .as_sequence()
+        .expect("ci-cd needs a list")
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert_eq!(needs, ["guard", "decide"]);
+    let cond = job["if"].as_str().unwrap_or_default();
+    assert!(
+        !cond.contains("needs.decide.result"),
+        "a failed decide job falls back to full ci, it never blocks a deploy"
+    );
+    for (input, want) in [
+        ("deploy_only", "needs.decide.outputs.mode == 'deploy-only'"),
+        ("audit", "needs.decide.outputs.mode != 'deploy-only'"),
+        ("verified", "needs.decide.outputs.verified"),
+    ] {
+        assert!(
+            job["with"][input]
+                .as_str()
+                .unwrap_or_default()
+                .contains(want),
+            "ci-cd's {input} comes from the decide job"
+        );
+    }
+
+    let (_, projects) = load("mise-projects.yml");
+    let inputs = &projects["on"]["workflow_call"]["inputs"];
+    assert_eq!(inputs["verified"]["default"].as_str(), Some("[]"));
+    assert_eq!(inputs["audit"]["default"].as_bool(), Some(true));
+    let steps = mise_projects_steps("project");
+    let ci = &steps[step_index(&steps, "mise run ci")];
+    assert_eq!(
+        ci["if"].as_str(),
+        Some("${{ !contains(fromJSON(inputs.verified), matrix.project) }}")
+    );
+    let deploy = &steps[step_index(&steps, "mise run deploy")];
+    assert_eq!(
+        deploy["if"].as_str(),
+        Some("inputs.deploy"),
+        "a deploy still waits for ci, when ci runs"
+    );
+    let plan = mise_projects_steps("plan");
+    assert_eq!(
+        plan[step_index(&plan, "Audit standards")]["if"].as_str(),
+        Some("inputs.audit")
     );
 }

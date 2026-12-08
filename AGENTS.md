@@ -59,42 +59,16 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   value. A change that makes or needs one adds its entry in the same PR; the
   weekly digest asks Jim to re-check each one on its schedule ("Human
   checks" in `standards/docs/evals.md`).
-- **Dashboard settings go into `infra` (decision 0007).** A setting made
-  in a vendor dashboard goes into the `infra` project when an OpenTofu
-  provider covers it, instead of a human task or a settings check; only
-  what no provider can express, or what would put a secret in state,
-  stays by hand. How to add one, the plan guards, state and drift are in
-  [standards/docs/infra.md](standards/docs/infra.md).
-- **Pull requests always open as drafts.** Mark a PR ready for review only once
-  you judge it ready for human review. The `open-pull-request` skill has the
-  full checklist. Don't hand a PR to a human (or present it as awaiting their
-  review) until its checks are green and it is out of draft.
-- **One forge per pull request (Jim, 2026-12-01).** Push the branch to both
-  forges (`chores creds push`), but open the PR on **one** forge only (GitHub
-  by default, via `chores creds pr`). Never open duplicate PRs/MRs on both
-  forges; once approved with green checks, the merger service (`forge/merger`)
-  merges the same commit onto `main` on both forges ("One forge per pull
-  request" in `standards/docs/pull-requests.md`).
-- **PR description sections (Jim, 2026-11-27).** "Every PR should have
-  these sections: 1) What changed summary (50 words) 2) Why changed
-  summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25
-  words) 5) Details (anything else agents want to include)." Above them,
-  "the top most section should be 1) Attention (list of strongly enum'ed
-  tags)", one of which is cost changed. This replaces the 75-word
-  executive summary. So after any required attribution lines, every PR
-  description has `## Attention` (the tags from `chores badges`: one
-  requirements, one cost, one threat/risk and one docs tag from a closed
-  set; Jim, 2026-11-28: "state if it is only docs being updated which
-  includes plans", so a PR whose every file is docs says `docs-only` and goes to the
-  `docs-reviewer`, Jim for now, decision 0019), `##
-  What changed` (at most 50 words), `## Why` (at most 50), `## Cost
-  changes` and `## Risk changes` (under 25 each, `None.` when nothing
-  changes) and `## Details` (testing, review notes, links to committed
-  plans, decisions and issues). Write it with `chores pr-body`. The format
-  and tags are under "Pull request descriptions" in
-  `standards/docs/pull-requests.md` and in
-  `.github/pull_request_template.md`; the PR summary check (PR-001) warns
-  on a missing section, an unknown tag or a summary over its limit.
+- **Dashboard settings go into `infra` (decision 0007).** A vendor
+  dashboard setting goes into the `infra` project when an OpenTofu
+  provider covers it: [infra/AGENTS.md](infra/AGENTS.md).
+- **Pull requests (Jim, 2026-11-26 to 2026-12-05).** Every PR opens as a
+  draft, has the description sections that `chores pr-body` writes, goes
+  back to draft while an agent works on it, opens on one forge only, and
+  is labeled, reviewed and landed under the rules in
+  [forge/AGENTS.md](forge/AGENTS.md). Read that file before opening,
+  updating, reviewing or landing any PR. The gate is the only writer of
+  `main`: never turn on GitHub auto-merge or use a forge's merge button.
 - **Plans cost out at scale (Jim, 2026-11-28).** "A lot of plan PR say
   cost is zero, but in a planning pr, it should estimate the cost as
   implemented by all current projects and if we had 5x more projects and
@@ -105,37 +79,13 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   `None.` (PR-001 warns). Estimates live only in plans and PRs, never in
   the financial ledger. The rules are under "Cost at scale" in
   [standards/docs/cost.md](standards/docs/cost.md).
-- **Back to draft before working on a PR (Jim, 2026-11-26).** Before an agent
-  starts any work on an existing PR (a fix, a review answer, a merge from
-  `main`, any push), it first converts the PR to draft, and marks it ready for
-  review again only once its checks are green and it meets the
-  `open-pull-request` checklist. This applies to every PR an agent works on,
-  including in PR triage.
-- **The gate lands every PR; never auto-merge (2026-12-05).** The merge
-  gate (`forge/merger`) is the only writer of `main`: it lands an
-  approved PR with green checks as one commit on both forges. Never turn
-  on GitHub auto-merge or use a forge's merge button: on 2026-12-05 #1130
-  merged that way on GitHub only, and the gate stopped until a
-  break-glass deploy. An agent marks its PR ready once its checks are
-  green, and the approval is the last step. Details are under "Landing"
-  in `standards/docs/pull-requests.md`.
-- **Human review for red flags and cost (Jim, 2026-11-27).** "Lets make sure
-  no prs with red attention flags get auto merged. Cost changes must be
-  reviewed by jim", then "Lets make it needs human review". A PR with a red attention tag
-  (`must-requirement-changed`) or `cost-changed`, in its diff or its
-  description, or the `cost` label, is labelled `human-review` (PR-004,
-  `chores gate`) until a human collaborator approves its head commit
-  (Jim: "Any human collaborator is fine"); agent accounts (`-agt`),
-  `jimhillr-reviewer`, bots and non-collaborators never count. It is not a
-  CI check and posts no status, so CI shows only real results (Jim,
-  2026-11-28). Agents and `jimhillr-reviewer` never approve it; an agent
-  marks it ready once its checks are green, like any agent PR, so the
-  human's approval lets the gate land it (Jim, 2026-11-28: "Yes, merge on
-  my approval"). Details are under
-  "Human review" in `standards/docs/pull-requests.md`.
 - **Plans, decisions and retros live in the repo**, not in chat tools or
-  hosted docs. Write them as Markdown next to what they are about and commit
-  them with the related PR.
+  hosted docs. Write them as Markdown in the project they are about
+  (`<project>/docs/plans/`, `docs/decisions/`, `docs/retros/`) and commit
+  them with the related PR (Jim, 2026-11-28: "I saw a lot of plans in
+  standards..."). A plan in `standards/docs/plans/` must be listed, with
+  why no project owns it, in `standards/plans.toml`; the audit fails any
+  other (`chores plans-check`, DOC-013 and DOC-014).
 - **Claude memory is short-term (Jim, 2026-11-29).** "We can use claude
   memory for temporary memory through a working day, but we should try
   very hard to commit those ideas to our monorepo for long term storage.
@@ -184,8 +134,8 @@ repo, rather than in any one agent tool's settings.
   run by default), not by deleting branches by hand or with a local script.
 - **Pinned dependencies — do not bump:**
   - `dioxus` in `cahokia` is deliberately pinned to an older version.
-  - `sycamore` in `sparkhill/website` and `profiles/jimhillr` must stay on
-    0.8, which `perseus` 0.4.2 requires.
+  - `sycamore` in `sparkhill/website` must stay on 0.8, which `perseus`
+    0.4.2 requires.
   - `terrars` in `infra` is pinned with `=`: its generated bindings in
     `infra/src/tfschema/` must be regenerated with the same version, so bump
     it only together with them (see `infra/README.md`).
@@ -215,6 +165,20 @@ repo, rather than in any one agent tool's settings.
   as an exception in the cryptography inventory: rule 6 in
   [standards/docs/security.md](standards/docs/security.md#rules),
   [risk decision 0002](risk/docs/decisions/0002-post-quantum-cryptography.md).
+- **Just-in-time zero trust access, and agents write live only through
+  IaC (Jim, 2026-12-07).** "Any live system requires just in time access
+  via zero trust. No agent can ever write to a live system without using
+  IaC." No standing access to a live system: machines get per-job
+  credentials that expire within hours, people go through Cloudflare
+  Access with expiring approvals. Never write to a live system by hand
+  (vendor API, `wrangler`, connector, dashboard); put the change in a PR
+  for `infra` or Push Main CI/CD. Only a break-glass Jim starts is
+  exempt. Secrets and credentials are outside the IaC rule but are
+  minted (Infra Mint or the broker), as short-lived as possible and
+  rotated by re-minting, with as few hand-made roots as possible: rules
+  7 to 9 in
+  [standards/docs/security.md](standards/docs/security.md#rules),
+  [risk decision 0003](risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:
@@ -301,7 +265,13 @@ repo, rather than in any one agent tool's settings.
   that project (its `docs/project.toml`, `docs/cost.toml`, `issues/` and
   so on), never in a shared list of projects. A table of every project is
   generated by a command, not committed
-  ([decision 0022](standards/docs/decisions/0022-project-metadata-and-product-docs.md)).
+  ([decision 0022](standards/docs/decisions/0022-project-metadata-and-product-docs.md)). Anything live a project
+  still shares (the Cloudflare account, the Auth0 tenant, the telemetry
+  Worker, shared D1 databases) has a migration guide in its
+  `docs/isolation.md`, updated by the PR that adds the sharing and checked
+  by `chores isolation`
+  ([decision 0026](standards/docs/decisions/0026-project-isolation.md),
+  [project isolation](standards/docs/project-isolation.md)).
 - **Files before databases (Jim, 2026-11-26).** Avoid databases for as long
   as possible. Dev work, results and data (eval results, reports, fixtures,
   scraped data) are files committed to the monorepo: Markdown, JSON, JSON
@@ -313,6 +283,13 @@ repo, rather than in any one agent tool's settings.
   `rusqlite` and its `bundled` feature. A hosted database is a last resort,
   for data a deployed service must write at runtime; which one, and when, is
   decided in [decision 0004](standards/docs/decisions/0004-database-engine.md).
+  Jim, 2026-12-07: "Pane can likely just have everything stored in the
+  repo. I think that would be useful as then the context is there for
+  agents. Lets try very hard not to have a database for any features." So
+  a feature's live state goes in repo files too, on a data branch when it
+  changes faster than the gate lands PRs (the `claims` branch,
+  [genai decision 0003](genai/docs/decisions/0003-claims-in-the-repo.md));
+  a hosted database needs a decision saying why files can't do it.
 - **User docs in every project (Jim, 2026-11-27).** "All projects should
   have user docs for supporting our end users." Every top-level project
   has a user guide at `<project>/docs/user/README.md` with `## Who it's
@@ -338,6 +315,40 @@ repo, rather than in any one agent tool's settings.
   [athenaeum/resources/code_quality/](athenaeum/resources/code_quality/README.md),
   and when a source changes how we write code here, add a note for it
   there. The standards still hold the rules; the notes explain them.
+- **Applications never link to GitHub (Jim, 2026-12-05).** "Applications
+  should never link to GitHub." No page, footer, note or button in an app
+  people use sends them to github.com (or any forge). Content an app
+  shows from the repo (user guide, privacy, where the money goes) is
+  prerendered at build time into static pages the app serves on its own
+  origin, written for its users rather than copied from internal docs.
+  Gaps are issue files in the owning project.
+- **GitHub is only a forge (Jim, 2026-12-06).** "In general I'd like to
+  reduce our dependence on GitHub as much as possible and only use it as
+  a forge." Use GitHub for git hosting, review and CI, as one of our two
+  forges, and for nothing else: no GitHub Sponsors or other GitHub
+  payments, no GitHub Pages, no GitHub-hosted docs or sign-in for
+  products. A design that would add a GitHub dependency beyond the forge
+  picks another seat; existing ones become issue files to move off.
+  Sponsorship moves to our own portal
+  ([cost decision 0001](cost/docs/decisions/0001-sponsorship-portal-and-payments.md)).
+- **Check every name before it ships (Jim, 2026-12-06).** "We should
+  add a standard check for anything we name to ensure it's not
+  trademarked or restricted in any country. We should also do a language
+  analysis to ensure we don't accidentally use slurs or something like
+  that." Every name people see (product, feature, slogan, domain,
+  published package) gets a trademark and restricted-word search and a
+  multilingual language check, recorded in `<project>/docs/names/`, and a
+  conflict or offensive meaning goes to Jim:
+  [standards/docs/name-check.md](standards/docs/name-check.md).
+- **`en-US`, spell checked (Jim, 2026-12-08).** "Spell check
+  all of our apps. For some reason practice is spelled practise in blue <!-- spellchecker:disable-line -->
+  eel. We should definitely have some kind of spell check standard or
+  process." Everything we write (app text, docs, comments, identifiers)
+  is `en-US` (US English), and we name languages by their BCP 47
+  tags (`en-US`, `es-MX`). `chores spelling` runs typos in the audit, so the
+  hooks and PR CI fail a misspelling or an `en-GB` spelling; a word used
+  on purpose goes in the project's `docs/spelling.toml` with its reason:
+  [standards/docs/spelling.md](standards/docs/spelling.md).
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
   "We should add some standards around seo, agent optimization, and
   website performance." Every site we deploy follows
@@ -398,13 +409,6 @@ repo, rather than in any one agent tool's settings.
   still checks (the `at-risk` eval verdict, the `threat-risk-*` attention
   tags, `--risk` and `## Risk changes` in PR bodies) stay until a code PR
   renames them ([issue](issues/risk-term-code-names.md)).
-- **Labels.** A PR that needs a person (Jim's sign-off, a manual step, an
-  unsafe change) gets the `needs-human` label (Jim, 2026-11-26; it replaces
-  `needs-jim`). PR CI's **Cost summary** job adds `cost` to any PR that
-  changes what the repo uses or costs, and `needs-human` when it adds a
-  vendor or money or raises a budget (standards/docs/cost.md). The
-  Human review workflow adds `human-review` to a PR waiting for a human's
-  approval and takes it off once one approves.
 - **Retire what you rename (Jim, 2026-11-26).** Renaming or removing a
   resource (a Pages project, Worker, binding, URL, release) retires the old
   one in `standards/resources.toml` in the same PR, with Jim's approval
@@ -413,39 +417,6 @@ repo, rather than in any one agent tool's settings.
   [standards/docs/resources.md](standards/docs/resources.md).
 - **No project templates.** The old `example/` templates are intentionally
   gone and must not be restored. Create new projects by hand.
-- **Merge rule.** The gate lands any PR, including one an agent's own
-  thread opened, once it is mergeable (agents never merge by hand): not a
-  draft, no merge conflict, at least one approving review on the current head commit and no outstanding
-  "changes requested", and green checks. Green means every check has finished
-  and passed, except a check that is also failing on the latest `main` commit
-  for reasons the PR didn't cause. A pending check is never green. Agents
-  still never approve their own PRs. Details are in
-  `standards/docs/pull-requests.md`.
-- **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
-  do approvals so we can be explicit about what is being auto-approved and
-  establish a process for that approver." `jimhillr-reviewer` approves
-  only the green, unlabelled, low-impact agent PRs its written rules allow
-  (the `All Auto Review` workflow, "The reviewer account" in
-  `standards/docs/pull-requests.md`, decision 0014); Jim approves the
-  rest, and reads every merged PR afterwards on pane's Acknowledge page.
-  Agents never hold or ask for its token, never remove a red or orange
-  label to get a PR approved, and never split a change to dodge its
-  protected paths or size limit.
-- **PR lifecycle.** Every PR, from any author, is driven to closure (merged
-  or closed). The policy is in `standards/docs/pull-requests.md`. A scheduled
-  agent task, "PR triage", runs three times a day as `jimhillr-agt` on
-  every open PR: it approves safe dependabot and human PRs (the gate lands
-  them), closes superseded or pinned bumps
-  (and conflicting ones Dependabot can't rebase, so it recreates them), adopts
-  orphaned agent PRs, marks green agent PRs ready, hands bumps that break the build to an agent to fix, and
-  labels only real decisions for a person `needs-human`. Each run also
-  checks the README's repo health badges and tries to fix what is red, at
-  most one fix PR per run ([standards/docs/repo-health.md](standards/docs/repo-health.md)). Safe to approve means
-  green checks, no conflict, never the pinned bumps above, no auth or secrets
-  changes unless trivially safe, and for a major bump (a 0.x minor bump counts
-  as major) release notes with no breaking change that CI wouldn't catch
-  (Jim, 2026-11-26). It reads this file for extra pins, so list
-  any new pins here.
 - **Multi-vendor agent orchestration and ceilings (Jim, 2026-12-02).** All
   AI coding agents (Claude, Gemini/Antigravity and future vendors) share
   common thread-count rules (5-thread floor, at most 8 new threads per
@@ -462,7 +433,7 @@ repo, rather than in any one agent tool's settings.
   current step. This overrides "keep threads working" and applies across
   every agent vendor per [genai/AGENTS.md](genai/AGENTS.md). The tracking
   process is in
-  [standards/docs/plans/2026-11-cost-tracking.md](standards/docs/plans/2026-11-cost-tracking.md).
+  [cost/docs/plans/2026-11-cost-tracking.md](cost/docs/plans/2026-11-cost-tracking.md).
 - **Incidents (Jim, 2026-11-29).** "We should have a procedure for an
   incident including open, identify root cause remediation, postmortem,
   and follow-up actions." Anything that stops or degrades what we run or
@@ -479,19 +450,28 @@ repo, rather than in any one agent tool's settings.
   continue. A thread with nothing running is either resolved as done or
   asks Jim a question that says why it can't close, so it shows as waiting
   on him. A checklist update alone doesn't count.
-- **Credit window (Jim, 2026-11-27).** "Kick off work as our credit
-  window begins to close to maximize our use of the 5 hr credits. Have
-  that process run all the time." The hourly "Credit window check"
-  scheduled task (Jim, 2026-11-28: a scheduled task, not a standing
-  thread) starts a short run each hour that reads the
-  five-hour and seven-day usage from the sessions' rate-limit events and
-  asks the coordinating agent to start extra threads when the five-hour window would otherwise end under 85%
-  used, aiming at 95% without running the seven-day window out early.
-  Keeping at least 5 threads working is its floor, and the overage pause
-  still wins. The
-  rule is [decision 0013](standards/docs/decisions/0013-credit-window-scheduler.md),
+- **No hidden crons (Jim, 2026-12-01).** Every scheduled process is
+  visible to Jim and documented in the repo, whatever vendor runs it.
+  Workflow and Worker crons are in the repo already; each agent
+  scheduled task has a doc with front matter in
+  `standards/docs/scheduled-tasks/`, updated whenever the task is
+  created, changed or deleted. `chores schedules` prints the inventory
+  (SCH rules in that folder's README).
+- **Weekly credit pacing (Jim, 2026-12-05).** "Lets build a pacing
+  system that uses up our weekly credits in about 6 days. I wouldn't
+  worry too much about the hourly credits. With the goal being a 50/50
+  split between product work and other work." The hourly "Weekly credit
+  pacer" scheduled task (a fresh run each hour, never bound to the
+  coordinator's session) reads the seven-day usage from the sessions'
+  rate-limit events and asks the coordinating agent to start threads
+  only while the week is behind a straight line to 100% at day 6, with
+  at least 5 working then; ahead of the line it starts nothing. The
+  five-hour window is only a hard stop, and the overage pause still
+  wins. It replaced the five-hour "Credit window check" (decision 0013).
+  The rule is
+  [genai decision 0001](genai/docs/decisions/0001-weekly-credit-pacing.md),
   the prompt is in
-  [standards/docs/scheduled-tasks/credit-window.md](standards/docs/scheduled-tasks/credit-window.md),
+  [standards/docs/scheduled-tasks/weekly-credit-pacer.md](standards/docs/scheduled-tasks/weekly-credit-pacer.md),
   and the multi-vendor generalization lives in
   [genai/AGENTS.md](genai/AGENTS.md).
 - **Agent actors use spare credits (Jim, 2026-11-29).** "If our PR
@@ -529,8 +509,6 @@ repo, rather than in any one agent tool's settings.
   is no scheduled job for new work. Whenever no agent PRs or agent tasks
   are in flight, the coordinating agent starts a new
   task by running the `start-a-new-task` skill.
-- **CI on `main` may be red.** Judge a PR by whether the projects it changes
-  pass, not by the overall status.
 
 ## Dev commands
 
@@ -557,12 +535,18 @@ and the PR must say which checks didn't run.
 - List the project's tasks: `mise tasks`
 - List the open issues: `mise run //:issues` (`-- --human` for human tasks)
 - Check the repo standards: `mise run //:audit`
+- Check spelling (SPL rules, also part of the audit): `cargo run --quiet
+  --manifest-path chores/Cargo.toml -- spelling` (`--all <project>` lists
+  one project's findings)
+- Check the code quality ratchet (QUAL-501) for a Rust project:
+  `cargo run --quiet --manifest-path chores/Cargo.toml -- quality --check
+  --project <project>` (`--update` lowers its `docs/quality.toml`)
 - Routine agent work (pick the next issue, write a PR description, write
   an issue file): `cargo run --quiet --manifest-path chores/Cargo.toml --
   <command>`; the commands are in [chores/README.md](chores/README.md).
   When you notice routine work a script could do, add a command there
   rather than repeating it by hand
-  ([baked skills plan](standards/docs/plans/2026-11-baked-skills.md)).
+  ([baked skills plan](chores/docs/plans/2026-11-baked-skills.md)).
 
 Skills refer to this section instead of naming commands directly, so when the
 task runner changes, only this section needs updating.

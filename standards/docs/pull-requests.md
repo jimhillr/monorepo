@@ -14,8 +14,28 @@ a GitHub PR and a GitLab MR for the same branch.
   (which passes `-o ci.skip` to GitLab so GitLab CI minutes aren't spent).
 - Open the draft PR on **one** forge: GitHub by default
   (`chores creds pr --title "<title>" --body-file <file>`), where GitHub Actions
-  runs CI and reviewers approve. Open a GitLab MR instead only when GitHub is
-  unavailable (check `chores mr-budget` first).
+  runs CI and reviewers approve. Check `chores mr-budget` first.
+- **Both forges land changes (Jim, 2026-12-01).** "As soon as the backlog
+  is merged, we should resume using both gitlab and github to merge PRs to
+  test the parallel merging and then we can start leveraging gitlab again
+  whenever minutes are available." So a change may be opened as a GitLab
+  MR instead (`chores forge mr create --repo gitlab`), when GitHub is
+  unavailable or to keep parallel landing exercised, while GitLab's CI
+  minutes allow it:
+  - Every GitLab MR that leaves draft runs the full checks
+    (`forge/ci/gitlab/checks.yml`) on GitLab's shared runners, which count
+    against the free 400 minutes a month that reset on the 1st. Open one
+    only while this month's minutes are under 300, at most 2 a UTC day,
+    and prefer small or docs-only changes, which build no project.
+  - Keep a GitLab MR in draft until it is ready, since drafts run no
+    pipeline. Approval and checks then both come from GitLab (no mixing);
+    the gate lands it on both forges like any other change.
+  - After each GitLab landing, check the month's minutes again and stop
+    opening GitLab MRs at 300. Until `chores` reads them
+    ([issue](../../forge/docs/issues/forge-gitlab-minutes-command.md)),
+    add up the `duration` of this month's jobs on shared runners from
+    GitLab's pipelines API; the namespace's own usage page is only
+    visible to Jim.
 - Once the PR is approved with green checks, the **merger service**
   ([`forge/merger`](../../forge/merger/README.md)) lands the single squash
   commit onto `main` on **both** forges with the same SHA. Opening a second
@@ -353,7 +373,8 @@ judged by.
 5. No protected path: `.github/`, `.agents/`, `.claude/`, `AGENTS.md`,
    `CLAUDE.md`, `SECURITY.md`, gitleaks settings, `lefthook.yml`, the root
    `mise.toml`, `infra/`, `tofu_state/`, `threat/`, `auth_sdk/`,
-   `jimhillr/`, `standards/` (its own rules included), and in any project
+   `jimhillr/`, `standards/` (its own rules included),
+   `genai/priorities.toml` (Jim's work priorities, rules v3), and in any project
    `docs/threat.toml`, `docs/requirements.md`, `docs/cost.toml`,
    `evals.toml`, `royalty.toml`, `wrangler.toml`, `wrangler.json`,
    `wrangler.jsonc`, `_headers` and `.env*`.
@@ -365,7 +386,7 @@ Anything else waits for Jim, who approves it from pane's Approve page.
 
 **What it records.** Each approval is a review on the head commit (so a
 push dismisses it) whose text names the rules version and what passed:
-"jimhillr-reviewer rules v2 (decision 0014): checks green on `<sha>`, no
+"jimhillr-reviewer rules v3 (decision 0014): checks green on `<sha>`, no
 red or orange label or attention tag, no protected path, N files, +a/-d." Each run's summary
 lists every open agent PR with "approve" or "skip" and the reason.
 

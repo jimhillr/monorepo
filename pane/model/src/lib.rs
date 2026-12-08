@@ -7,7 +7,9 @@
 
 use std::fmt;
 
+pub mod backlog;
 pub mod health;
+pub mod resources;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -57,6 +59,19 @@ pub struct Snapshot {
     /// them (the Requirements light is then grey).
     #[serde(default)]
     pub requirements: Option<requirements::Requirements>,
+    /// Open issue files per project, product work first, counted when the
+    /// snapshot was built.
+    #[serde(default)]
+    pub backlog: backlog::Backlog,
+    /// Every resource the repo declares, and what the weekly sweep found
+    /// live when the snapshot was given its report.
+    #[serde(default)]
+    pub resources: resources::Resources,
+    /// The repo health badges from `standards/repo-health.toml`, the same
+    /// file the README's Repo health tables are written from. Empty when
+    /// the checkout has no such file.
+    #[serde(default)]
+    pub repo_health: repo_health::RepoHealth,
 }
 
 impl Snapshot {
@@ -77,6 +92,9 @@ impl Snapshot {
             thresholds: health::Thresholds::default(),
             audit: None,
             requirements: None,
+            backlog: backlog::Backlog::default(),
+            resources: resources::Resources::default(),
+            repo_health: repo_health::RepoHealth::default(),
         }
     }
 
@@ -143,13 +161,13 @@ pub struct Project {
     pub status: ProjectStatus,
 }
 
-/// Where a project stands in the root `issues/README.md`.
+/// Where a project stands in `genai/priorities.toml` (genai decision 0002).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProjectStatus {
-    /// Listed under `# Priority Projects`.
+    /// Given a usage percentage (a focus project).
     Priority,
-    /// Listed under `# On Hold Projects`.
+    /// `status = "hold"`.
     OnHold,
     #[default]
     Active,
@@ -275,6 +293,9 @@ pub struct Review {
     pub pr: Option<String>,
     #[serde(default)]
     pub scorecard: Vec<ScorecardRow>,
+    /// Who has signed the deck off, oldest first (`signoffs/` beside it).
+    #[serde(default)]
+    pub signoffs: Vec<signoff::SignOff>,
 }
 
 impl Review {
@@ -357,7 +378,9 @@ pub mod approvals;
 pub mod costs;
 pub mod money;
 pub mod queue;
+pub mod repo_health;
 pub mod requirements;
+pub mod signoff;
 
 pub mod audit;
 
@@ -429,6 +452,18 @@ mod tests {
                 area: "Tests".into(),
                 rating: "Good".into(),
                 why: "Covered.".into(),
+            }],
+            signoffs: vec![signoff::SignOff {
+                reviewer: "jim".into(),
+                date: "2026-11-28".into(),
+                verdict: signoff::Verdict::Changes,
+                path: "docs/reviews/2026-11-24-pane/signoffs/2026-11-28-jim.md".into(),
+                feedback: vec![signoff::Feedback {
+                    slide: Some(2),
+                    text: "Add a retro.".into(),
+                    issue: Some("pane/issues/review-2026-11-24-pane-jim-1.md".into()),
+                    open: true,
+                }],
             }],
         });
         s.retros.push(Retro {

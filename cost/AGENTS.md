@@ -16,12 +16,23 @@ Rules the `cost` project owns: vendors, free tiers, the financial ledger and mon
     approves.
   - **Approved exceptions:**
     - PostHog, for real-user session replay (decision 0001).
-    - Auth0, used by `auth_sdk` and `cahokia` for sign-in.
+    - Auth0, used by `auth_sdk` and `cahokia` for sign-in. Auth0 is for
+      products' people only (end users and app managers); internal tools
+      such as pane sign in with Cloudflare Access and GitHub login, so
+      internal people never share a user pool with a product's users (Jim,
+      2026-11-28, [pane decision 0001](../pane/docs/decisions/0001-internal-sign-in.md)).
     - RapidAPI (Zillow data), used by `homer`, **only on its free plan**. It
       must never cost money: don't add a paid plan, scheduled runs or anything
       else that could push usage past the free quota.
     - Anthropic's Claude Code, our AI coding platform (Jim, 2026-11-26).
       It is the one paid service, with a budget of $25 a month.
+    - Porkbun, the registrar for our domains (Jim, infra decision 0001,
+      [infra/docs/decisions/0001-domain-registrar.md](../infra/docs/decisions/0001-domain-registrar.md)):
+      domain renewals only, no hosting, email or other add-ons.
+    - Stripe, the first payment seat of the sponsorship portal (Jim,
+      2026-12-06, [cost decision 0001](docs/decisions/0001-sponsorship-portal-and-payments.md)):
+      hosted Checkout and restricted keys only, no paid add-ons and no
+      card on file; fees come only out of money received.
   - **Prefer what Claude supports (Jim, 2026-11-26).** After cost, prefer
     technologies Claude knows well and vendors with a Claude Code plugin or
     MCP server, enabled read-only for context. The tech radar notes which

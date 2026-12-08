@@ -1,0 +1,61 @@
+# www
+
+The public jimhillr site: one page that sells every product we make, with
+its icon, its stage and what's next, and asks people to sponsor them all
+over. Jim, 2026-12-08: "a marketing website for all of our jimhillr work
+... It needs to look good and sell our projects", and "should only surface
+our product pane" (plane).
+
+- Live: <https://jimhillr-www.pages.dev> (moves to `www.jimhillr.com` with
+  the DNS move, [issue](../issues/www-serve-www-jimhillr-com.md))
+- User guide: [../docs/user/README.md](../docs/user/README.md)
+
+## How it works
+
+A Rust binary prerenders the page with Dioxus at build time into `dist/`:
+no JavaScript, no cookies, no third-party requests. It reads, from the
+repository root:
+
+| What | From |
+| --- | --- |
+| Which projects to show | Every top-level folder whose `docs/project.toml` says `plane = "product"` |
+| Each card's words, stage, link and rank | That product's own `docs/public.toml` (below) |
+| Each card's icon | The jimhillr favicon system, `docs/favicon.svg` ([favicons](../../design_system/docs/favicons.md)), or a plain tile with the initial until a product has one |
+| The sponsor button | The portal's [apps.toml](../../sponsor/apps.toml): an app with the same project and URL |
+
+It writes `index.html`, `404.html`, `index.md` and `llms.txt` for agents,
+`robots.txt`, `sitemap.xml`, `_headers`, the status files (`/livez`,
+`/readyz`, `/startupz`, `/healthz`, `/infoz`) and `icons/`; the shared
+deploy task adds `/version.json`.
+
+## `docs/public.toml`
+
+One file per product, owned by the product, so parallel PRs never touch a
+shared list. A product-plane project without one fails the build.
+
+```toml
+[[listing]]
+name = "Bear Down"                    # up to 40 characters
+tagline = "Which games to root for..." # up to 110: what it does, for a visitor
+stage = "live"                        # live, preview, building, planned or paused
+next = "Live scores and..."           # up to 110: the roadmap, in one line
+url = "https://jimhillr-bear-down.pages.dev"  # optional; https, never a forge
+icon = "docs/favicon.svg"             # optional; an .svg inside the project
+rank = 1                              # optional; lower first, then by stage and name
+```
+
+A project with two things people use (sparkhill: Blue Eel and the Spark
+Hill website) has two `[[listing]]` tables. One that shouldn't be shown
+says `listed = false` and a `reason`.
+
+Customer words only: no internal names, no links to the repo or any forge
+(applications never link to GitHub). Say "sponsor", never "donate" or
+"tip".
+
+## Develop
+
+```bash
+mise run ci        # fmt, clippy, build, tests
+mise run release   # prerender into dist/
+mise run dev       # build and serve dist/ on port 8080
+```

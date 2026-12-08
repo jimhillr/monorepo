@@ -26,8 +26,10 @@ Dates are targets, and phase gates are checkable (decision 0001).
 [`forge/reviewer`](../reviewer/README.md) implements
 [decision 0008](decisions/0008-reviewer-runner-and-private-github.md) Option A
 for GitHub App 3 (`jimhillr-reviewer-app`) on Cloudflare Workers Free with **0
-extra Cron Triggers** and **0 GitHub Actions minutes**. It is deployed with
-`DRY_RUN = "1"` for live webhook verification; the remaining rollout and
+extra Cron Triggers** and **0 GitHub Actions minutes**. Live approvals
+(`DRY_RUN = "0"`) are active in
+[`forge/reviewer/wrangler.toml`](../reviewer/wrangler.toml) since 2026-12-05
+([#1185](https://github.com/jimhillr/monorepo/pull/1185)); the remaining
 hardening steps are:
 
 1. **Zero-Trust `/v1/sweep` (0 static secrets):** Replace the interim static
@@ -49,12 +51,7 @@ hardening steps are:
      `GITHUB_WEBHOOK_SECRET` is used exclusively for GitHub webhook HMAC
      (`X-Hub-Signature-256`) and never saved by a human.
    - Tracked in [reviewer-zero-trust-sweep.md](issues/reviewer-zero-trust-sweep.md).
-2. **Enable live approvals (`DRY_RUN = "0"`):** After confirming clean
-   `DRY_RUN = "1"` webhook deliveries in GitHub App Recent Deliveries and
-   Cloudflare Workers Logs, flip `DRY_RUN = "0"` in
-   [`forge/reviewer/wrangler.toml`](../reviewer/wrangler.toml)
-   ([reviewer-enable-live-approvals.md](issues/reviewer-enable-live-approvals.md)).
-3. **Reviewer observability:** Surface `forge/reviewer`'s last-run and decision
+2. **Reviewer observability:** Surface `forge/reviewer`'s last-run and decision
    stats (dry-run vs live approvals, skips, errors) via `/healthz`
    ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md),
    mirroring
@@ -110,6 +107,11 @@ limits. Returning to private requires every prerequisite below to hold first:
    repos (or replace with CI-based scans from Phase 1) before flipping
    visibility.
 
+The plan that gets us there, measured on 2026-12-06, is
+[plans/2026-12-private-github.md](plans/2026-12-private-github.md)
+([decision 0009](decisions/0009-private-github.md)), epic `Private GitHub`
+in [forge/issues/](../issues/).
+
 ## Aspirational: CI independent of any forge
 
 Jim, 2026-11-30: "our long term vision should just include running ci in
@@ -129,3 +131,11 @@ jobs for a change on either forge and post results to both
 
 - Entire (agent-native forge from the former GitHub CEO, launched Oct 2026): a candidate fourth public host once its pricing and bot terms are clear.
 - Forgejo federation (ForgeFed), Radicle, Tangled: revisit yearly.
+
+## The merge gate
+
+The merge gate's own roadmap, six phases from "only the gate writes main"
+to a third forge and batching, is in
+[plans/2026-12-merge-gate-roadmap.md](plans/2026-12-merge-gate-roadmap.md),
+after a [review of other merge queues](research/2026-12-merge-queues-compared.md).
+It moves `Land safety` above from long term to its phase 4.

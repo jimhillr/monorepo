@@ -230,6 +230,36 @@ impl GitHubClient {
         Policy::parse(&text).map_err(|e| err(e.0))
     }
 
+    /// Reads from `main` (never the PR branch) the `docs/project.toml` of
+    /// every project `files` touches that `policy` hasn't read yet, so it
+    /// knows each one's plane (decision 0022). A file main doesn't have
+    /// puts the project in the strictest plane.
+    pub async fn load_planes(&mut self, policy: &mut Policy, files: &[String]) -> Result<()> {
+        let projects = policy.unread_projects(files);
+        if projects.is_empty() {
+            return Ok(());
+        }
+        // All of them in one GraphQL request, so a wide PR costs one
+        // subrequest (ci_gate::planes).
+        let body = ci_gate::planes::github_query(&self.repo, &projects).map_err(|e| err(e.0))?;
+        let url = format!("{}/graphql", self.api);
+        let token = self.token.clone();
+        let (status, answer) = self
+            .send_json(Method::Post, &url, &token, Some(&body))
+            .await?;
+        if status != 200 {
+            return Err(err(format!("GraphQL plane read: HTTP {status}")));
+        }
+        for (project, text) in
+            ci_gate::planes::github_files(&projects, &answer).map_err(|e| err(e.0))?
+        {
+            policy
+                .set_project_file(&project, text.as_deref())
+                .map_err(|e| err(e.0))?;
+        }
+        Ok(())
+    }
+
     /// Lists open PRs targeting `main` (up to 100, newest updated first).
     pub async fn list_open_prs(&mut self) -> Result<Vec<Value>> {
         let val = self
@@ -245,7 +275,8 @@ impl GitHubClient {
     }
 
     /// Fetches changed file paths for a PR (up to 2 pages; >100 files will
-    /// exceed `MAX_AGENT_FILES` and skip).
+    /// exceed `MAX_AGENT_FILES` and skip), renames' old names included so a
+    /// file moved out of a protected path is still checked.
     pub async fn fetch_pr_files(&mut self, number: u64) -> Result<Vec<String>> {
         let mut out = Vec::new();
         for page in 1..=2 {
@@ -256,8 +287,10 @@ impl GitHubClient {
                 return Err(err(format!("PR #{number} files response was not an array")));
             };
             for item in arr {
-                if let Some(name) = item.get("filename").and_then(Value::as_str) {
-                    out.push(name.to_string());
+                for key in ["filename", "previous_filename"] {
+                    if let Some(name) = item.get(key).and_then(Value::as_str) {
+                        out.push(name.to_string());
+                    }
                 }
             }
             if arr.len() < 100 {
@@ -274,6 +307,22 @@ impl GitHubClient {
 
     pub async fn fetch_combined_status(&mut self, sha: &str) -> Result<Value> {
         self.get_repo_json(&format!("commits/{sha}/status")).await
+    }
+
+    /// Fetches a PR's commits, failing closed at 100 or more: one page is
+    /// all a generated change may have, so none goes unchecked.
+    pub async fn fetch_pr_commits(&mut self, number: u64) -> Result<Vec<Value>> {
+        let v = self
+            .get_repo_json(&format!("pulls/{number}/commits?per_page=100"))
+            .await?;
+        let commits = v
+            .as_array()
+            .cloned()
+            .ok_or_else(|| err(format!("PR #{number} commits response was not an array")))?;
+        if commits.len() >= 100 {
+            return Err(err(format!("PR #{number} has 100 or more commits")));
+        }
+        Ok(commits)
     }
 
     pub async fn fetch_reviews(&mut self, number: u64) -> Result<Vec<Value>> {
