@@ -162,3 +162,18 @@ load it since 2026-11-27; the gaps that turned up are in
   as the learner draws it, and ink drawn the wrong way along the letter
   (every stroke point near the pen heads more than 120 degrees away)
   turns purple and dashed.
+
+## SPRK-013: Blue Eel is quick on a mid-range phone
+
+- Priority: should
+- Why: Learners use school tablets and family phones on slow networks,
+  and a child who waits on a blank page or a slow answer gives up. A
+  requirement with numbers lets the performance budgets hold it
+  (PERF-601).
+- Accept: on a mid-range phone (Lighthouse's mobile settings: 4x CPU
+  slowdown, 1.6 Mbps and 150 ms round trips), the first page's content
+  paints within 2.5 s of opening it (largest contentful paint, WEB-303);
+  a first visit downloads at most 600 KB of JavaScript and wasm,
+  compressed; and a tracing is answered within 150 ms of tapping ✓ (300 ms
+  on the slow phone). New budgets warn for a week before they fail
+  (PERF-603).
