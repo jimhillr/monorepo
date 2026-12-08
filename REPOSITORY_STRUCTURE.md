@@ -10,7 +10,7 @@ This document describes the organization and structure of this monorepo to help 
 ├── .github/              # GitHub Actions workflows and repo configuration
 │   ├── workflows/        # CI/CD and maintenance workflows (pull-request-ci.yml, push-main.yml, nightly-ci.yml, nightly-cd.yml, ...)
 │   └── dependabot.yml    # Dependency update configuration
-├── jimhillr/            # Code about the repository itself (workflow tests)
+├── jimhillr/            # Code about the repository itself (workflow tests) and the public site (www/)
 │   └── workflow_tests/  # Tests for GitHub Actions workflows
 ├── me/                  # Jim Hill's personal site (jimhillr.com), prerendered with Dioxus
 ├── standards/           # Standards (standards/docs/), shared mise tasks (standards/tasks/) and repo scripts

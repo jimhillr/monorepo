@@ -1,0 +1,11 @@
+# How this project appears on the public jimhillr site (jimhillr/www,
+# www.jimhillr.com). Customer words only: no internal names, no links to the
+# repo or any forge. Format: jimhillr/www/README.md.
+
+[[listing]]
+name = "Cookbook"
+tagline = "A recipe a day, a plan for the week and a shopping list that adds itself up."
+stage = "live"
+next = "Kitchen-tested recipes, marked so you know which ones to trust."
+url = "https://jimhillr-cookbook.pages.dev"
+rank = 3

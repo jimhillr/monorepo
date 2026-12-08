@@ -1,0 +1,9 @@
+# How this project appears on the public jimhillr site (jimhillr/www,
+# www.jimhillr.com). Customer words only: no internal names, no links to the
+# repo or any forge. Format: jimhillr/www/README.md.
+
+[[listing]]
+name = "Bogan"
+tagline = "A marketplace for makers where every listing shows where it came from."
+stage = "planned"
+next = "A catalog site with photo checks, then the first sellers."
