@@ -345,3 +345,51 @@ fn reasons_read_as_words() {
         "the shape is off"
     );
 }
+
+#[test]
+fn the_parsed_patterns_are_the_json_ones() {
+    for expression in ["b", "have", "wings", "Lamb"] {
+        assert_eq!(
+            crate::patterns::patterns(expression),
+            Some(patterns(expression))
+        );
+    }
+    assert_eq!(crate::patterns::patterns(""), None);
+    assert_eq!(crate::patterns::patterns("b!"), None);
+}
+
+#[test]
+fn a_dense_five_letter_word_is_checked_quickly() {
+    // "wings" recorded densely: ten points between every two of the
+    // pattern's, as a fast-sampling tablet records a slow finger.
+    let word = drawn("wings", 100.0, 300.0, 20.0);
+    let mut dense = Vec::new();
+    for w in word.path.windows(2) {
+        let starts = w[1].kind.as_deref() == Some("start");
+        dense.push(w[0].clone());
+        if starts {
+            continue;
+        }
+        for k in 1..10 {
+            let t = f64::from(k) / 10.0;
+            dense.push(Point {
+                x: w[0].x + (w[1].x - w[0].x) * t,
+                y: w[0].y + (w[1].y - w[0].y) * t,
+                kind: None,
+            });
+        }
+    }
+    dense.extend(word.path.last().cloned());
+    assert!(dense.len() > 3_000, "{}", dense.len());
+    let recording = Path {
+        boundary: word.boundary.clone(),
+        path: dense,
+    };
+    let started = std::time::Instant::now();
+    let passed = Points.verdict("wings", &recording).passed();
+    let took = started.elapsed();
+    assert!(passed);
+    // Generous for an unoptimised test build on a busy runner; a release
+    // build takes about a millisecond.
+    assert!(took < std::time::Duration::from_millis(250), "{took:?}");
+}

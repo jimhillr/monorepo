@@ -8,13 +8,37 @@
 //! the demonstration draws the letter files (`letters/`), which were fitted
 //! from them.
 
+use crate::tracing_check::Path;
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 const PATTERNS_JSON: &str = include_str!("patterns.json");
 
 static PATTERNS: LazyLock<Map<String, Value>> =
     LazyLock::new(|| serde_json::from_str(PATTERNS_JSON).unwrap_or_default());
+
+/// Each letter's pattern, parsed once for the `points` check, which used to
+/// turn the patterns into JSON and parse them back on every check.
+static PARSED: LazyLock<HashMap<String, Path>> = LazyLock::new(|| {
+    PATTERNS
+        .iter()
+        .filter_map(|(letter, value)| {
+            Some((letter.clone(), serde_json::from_value(value.clone()).ok()?))
+        })
+        .collect()
+});
+
+/// The pattern of each letter of `expression`, parsed, or `None` when a
+/// letter has none or `expression` is empty.
+#[must_use]
+pub fn patterns(expression: &str) -> Option<Vec<Path>> {
+    let patterns = expression
+        .chars()
+        .map(|c| PARSED.get(&c.to_string()).cloned())
+        .collect::<Option<Vec<Path>>>()?;
+    (!patterns.is_empty()).then_some(patterns)
+}
 
 /// The patterns for each letter of `expression` (a letter or a word) as a
 /// JSON array, or `None` when a letter has no pattern.

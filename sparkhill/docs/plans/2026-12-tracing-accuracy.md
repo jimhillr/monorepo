@@ -122,10 +122,10 @@ Why today's check behaves this way:
   its ink is nowhere near the pattern's.
 - **One tolerance does every job.** The 8 units that forgive a wobble are
   the same 8 units that must tell h from n, so it can't be loosened.
-- **Its cost grows with the square of the ink**
-  ([blue-eel-tracing-check-scales](../../issues/blue-eel-tracing-check-scales.md)):
-  about 60 ms for "have" with a dense recording in the prototype, against
-  1.5 ms for the proposed check.
+- **Its cost grew with the square of the ink**: about 60 ms for "have"
+  with a dense recording in the prototype, against 1.5 ms for the
+  proposed check. Since 2026-12-08 its shape check looks only in nearby
+  grid cells, so a dense "wings" takes about 5 ms (release, native).
 
 The stored shapes have their own problems. They are one person's
 recordings, so each carries that hand's wobble, and the spacing of their
