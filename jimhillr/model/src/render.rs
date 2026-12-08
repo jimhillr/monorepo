@@ -53,7 +53,7 @@ pub fn concepts_page() -> String {
          that own them rather than enums.\n\n\
          | Type | Source | Example |\n\
          | --- | --- | --- |\n\
-         | `ProjectName`, `Project` | `[planes.*]` in `standards/reviewers.toml` | `bear_down`, in the product plane |\n\
+         | `ProjectName`, `Project` | `plane` in `<project>/docs/project.toml` | `bear_down`, in the product plane |\n\
          | `DecisionId` | `<project>/docs/decisions/NNNN-<slug>.md` | `deploy 0001` |\n",
     );
     out

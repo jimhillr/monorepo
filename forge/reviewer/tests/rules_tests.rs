@@ -12,8 +12,12 @@ use serde_json::{Value, json};
 const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 fn real_policy() -> Policy {
-    Policy::parse(include_str!("../../../standards/reviewers.toml"))
-        .expect("standards/reviewers.toml parses")
+    let mut p = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+        .expect("standards/reviewers.toml parses");
+    // The Worker reads each project's docs/project.toml from main.
+    p.load_project_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        .expect("every docs/project.toml names a plane");
+    p
 }
 
 fn green_checks() -> Value {
