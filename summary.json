@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 85706,
-    "covered": 64359,
-    "percent": 75.09
+    "count": 91502,
+    "covered": 68999,
+    "percent": 75.41
   },
   "projects": [
     {
@@ -31,7 +31,7 @@
     },
     {
       "project": "chores",
-      "percent": 80.15
+      "percent": 79.52
     },
     {
       "project": "controlled_chaos",
@@ -39,7 +39,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 94.47
+      "percent": 94.43
     },
     {
       "project": "cost",
@@ -47,7 +47,7 @@
     },
     {
       "project": "design_system",
-      "percent": 59.06
+      "percent": 60.57
     },
     {
       "project": "evals",
@@ -66,6 +66,10 @@
       "percent": 97.08
     },
     {
+      "project": "genai",
+      "percent": 68.51
+    },
+    {
       "project": "homer",
       "percent": 98.33
     },
@@ -75,11 +79,15 @@
     },
     {
       "project": "jimhillr",
-      "percent": 85.2
+      "percent": 85.14
     },
     {
       "project": "luggage",
       "percent": 82.38
+    },
+    {
+      "project": "me",
+      "percent": 92.65
     },
     {
       "project": "monorepo",
@@ -91,7 +99,11 @@
     },
     {
       "project": "pane",
-      "percent": 44.67
+      "percent": 44.36
+    },
+    {
+      "project": "pay",
+      "percent": 97.23
     },
     {
       "project": "profiles/content_provider",
@@ -111,11 +123,11 @@
     },
     {
       "project": "sparkhill/blue_eel",
-      "percent": 75
+      "percent": 73.82
     },
     {
       "project": "sparkhill/blue_eel_cloudflare",
-      "percent": 0
+      "percent": 70.08
     },
     {
       "project": "sparkhill/cloudflare",
@@ -123,7 +135,7 @@
     },
     {
       "project": "sparkhill/tracing",
-      "percent": 88.04
+      "percent": 89.61
     },
     {
       "project": "sparkhill/webapp",
@@ -135,7 +147,11 @@
     },
     {
       "project": "sparkhill/website",
-      "percent": 93.22
+      "percent": 93.26
+    },
+    {
+      "project": "sponsor",
+      "percent": 97.36
     },
     {
       "project": "starcraft",
@@ -147,7 +163,7 @@
     },
     {
       "project": "threat",
-      "percent": 93.54
+      "percent": 93.62
     },
     {
       "project": "tofu_state",
