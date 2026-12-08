@@ -20,7 +20,7 @@
 # Rules version, written into every approval.
 set -euo pipefail
 
-RULES=v2
+RULES=v3
 REVIEWER=jimhillr-reviewer
 AUTHOR=jimhillr-agt
 MAX_LINES=1500
@@ -50,6 +50,7 @@ BLOCK_PATHS='^\.github/
 ^threat/
 ^auth_sdk/
 ^jimhillr/
+^genai/priorities\.toml$
 ^standards/
 (^|/)docs/threat\.toml$
 (^|/)docs/requirements\.md$

@@ -21,7 +21,7 @@ Rules the `genai` domain owns: multi-vendor AI coding agent orchestration, threa
     --exclude <comma-separated active projects or epics> \
     --skip <issue paths already in open PRs>
   ```
-  This keeps at least half of agent effort on product-plane projects (`docs/project.toml` `tier = "product"` / `plane = "product"`), spreads work one project per thread, and skips on-hold projects (`luggage`, `starcraft`, `profiles`).
+  This keeps at least half of agent effort on product-plane projects (`docs/project.toml` `tier = "product"` / `plane = "product"`), spreads work one project per thread, and follows Jim's priorities in [priorities.toml](priorities.toml) ([format](docs/priorities.md)): focus projects first, `low` ones only for priority fixes, `hold` ones never. `chores priorities` shows the table. Change the file only by a PR that quotes Jim; only a human approval lands it.
 - **One issue per thread, isolated workspace, one forge per PR.**
   - Every spawned worker completes exactly one issue following [start-a-new-task](../.agents/skills/start-a-new-task/SKILL.md) and [open-pull-request](../.agents/skills/open-pull-request/SKILL.md), deleting the issue file in the same PR.
   - Every worker operates inside its own isolated workspace (dedicated session clone or dedicated `git worktree`), never editing another worker's directory or the orchestrator's clean `main` checkout.

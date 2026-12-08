@@ -39,13 +39,13 @@ Be eager: take the first issue that qualifies under these rules.
    that part, saying why it can't be automated and linking its runbook in
    `standards/docs/runbooks/`, which you write in the same PR (the format
    is under "Human issues" in `standards/docs/issue-management.md`).
-3. Never work in a project listed under `# On Hold Projects` in the root
-   `issues/README.md`.
+3. Never work in a project with `status = "hold"` in `genai/priorities.toml`,
+   and in a `status = "low"` one only on a `priority` fix.
 4. Search in this order and stop at the first hit:
    1. `priority: priority` issues in the root `issues/`. Within an epic, take
       the earliest phase and lowest `order`.
-   2. `priority: priority` issues of each project under `# Priority Projects`
-      in the root `issues/README.md`, in list order (a project's sub-projects,
+   2. `priority: priority` issues of each focus project in
+      `genai/priorities.toml`, highest `usage` first (a project's sub-projects,
       such as `cahokia/web/issues/`, count as part of it).
    3. Any other issue, priority before backlog.
    4. `TODO`/`FIX` comments anywhere in the code.

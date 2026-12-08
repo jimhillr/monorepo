@@ -460,7 +460,13 @@ fn is_protected_path(path: &str) -> bool {
         || path.starts_with(".gitleaks")
         || matches!(
             path,
-            "AGENTS.md" | "CLAUDE.md" | "SECURITY.md" | "lefthook.yml" | "mise.toml"
+            "AGENTS.md"
+                | "CLAUDE.md"
+                | "SECURITY.md"
+                | "lefthook.yml"
+                | "mise.toml"
+                // Jim's work priorities (genai decision 0002): only a human lands them.
+                | "genai/priorities.toml"
         )
         || matches!(
             base,

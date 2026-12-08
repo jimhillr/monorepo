@@ -29,7 +29,10 @@ const SKIP_DIRS: &[&str] = &["target", "node_modules", "dist"];
 pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, String> {
     let root_mise = read(&root.join("mise.toml"))?;
     let roots = parse::config_roots(&root_mise)?;
-    let lists = parse::root_lists(&read_optional(&root.join("issues/README.md")));
+    let lists = parse::root_lists(
+        &read_optional(&root.join("genai/priorities.toml")),
+        taken_at.get(..10).unwrap_or(taken_at),
+    );
 
     let mut snapshot = Snapshot::new(commit, taken_at);
     let health = root.join(HEALTH_TOML);
