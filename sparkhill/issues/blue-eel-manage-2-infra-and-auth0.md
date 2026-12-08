@@ -7,12 +7,4 @@ order: 20
 added: 2026-12-06
 ---
 
-In `infra`: the Auth0 API `blue-eel-manage`, permission `manage:blue_eel`, role `blue-eel-expert`, its multi-factor Action and the app's single-page client (a credential change, Jim's second approval, decision 0010); the Worker `jimhillr-blue-eel-manage` in the cloudflare stack; the human task and runbook for Jim to give experts the role; `standards/settings.toml` entries; `sparkhill/docs/isolation.md` for the shared Auth0 tenant and D1 tenant. The Worker uses the shared token check in [`auth_sdk/token_check`](../../auth_sdk/token_check/README.md). Design section 2 of the [plan](../docs/plans/2026-12-blue-eel-management-app.md).
-
-Waiting on Jim (2026-12-08): [auth_sdk decision 0001](../../auth_sdk/docs/decisions/0001-roles-in-the-repo-sealed-grants.md)
-(proposed 2026-12-07, not yet approved) moves authorization out of Auth0
-roles and permissions into a role schema and sealed grants in the repo.
-If Jim approves it, this phase uses `sparkhill/authz/` grants and an
-Auth0 API only as a token audience, with no `blue-eel-expert` role or
-`manage:blue_eel` permission; if not, the plan's Auth0 role stands. Don't
-build this phase until he decides.
+In `infra`: the Auth0 API `blue-eel-manage` (an audience only, no roles or permissions, per [sparkhill decision 0002](../docs/decisions/0002-blue-eel-accounts-and-roles.md)), the multi-factor Action for its audience and the app's single-page client (a credential change, Jim's second approval, decision 0010); the Worker `jimhillr-blue-eel-manage` in the cloudflare stack; the schema `sparkhill/authz/schema.zed` and Jim as the admin, a sealed grant (domain experts are then appointed in the app) (auth_sdk decision 0001, needs its phases 1 and 2); `standards/settings.toml` entries; `sparkhill/docs/isolation.md` for the shared Auth0 tenant and D1 tenant. The Worker uses the shared token check in [`auth_sdk/token_check`](../../auth_sdk/token_check/README.md). Design section 2 of the [plan](../docs/plans/2026-12-blue-eel-management-app.md).
