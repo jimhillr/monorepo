@@ -231,6 +231,16 @@ manifest and icons in `public/` (dx copies them into the bundle's
 app installs to a phone's home screen and opens full screen like the live
 one. The icons are drawn from `public/icons/icon.svg`.
 
+`index.html` also paints the page before the 1 MB wasm has downloaded and
+run (WEB-306): a static copy of the header and of the first page (the
+home page, or a practice page's Welcome card and Start button), with the
+app's own inline styles, so nothing moves when the app takes over. It
+shows only while `#main` is empty and is removed once the app draws. On a
+throttled phone the largest paint of `/` and `/letter` fell from about
+5.9 s to 0.26 s. When you change the header, the home page or the
+practice card, change the copy too: `tests/first_paint.rs` fails until
+they match, and `e2e/first-paint.spec.ts` checks it shows and goes.
+
 ## License
 
 See LICENSE.md in the repository root.
