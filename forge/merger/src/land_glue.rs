@@ -21,6 +21,7 @@ use crate::land::{
     AGENT, Base, MAIN, Outcome, WALK_DEPTH, another, base, basic_auth, before_push, branch_update,
     landing_commit, merge_base, objects, outcome, summary, tree_of, update,
 };
+use crate::stack::{stack_base, stacked_on};
 use crate::trees::{Entry, Merged, merge, parse_tree};
 use std::collections::HashMap;
 
@@ -320,6 +321,7 @@ fn failed(lease: &Lease, why: String) -> Report {
         new_sha: None,
         forges: vec![],
         error: Some(why),
+        ..Default::default()
     }
 }
 
@@ -347,6 +349,23 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
     let Some((source, commits, b)) = found else {
         return Ok(None);
     };
+    // Stacked on open changes (forge decision 0011): wait for them, unless
+    // Jim's merge-next asks to land them together here.
+    let landed_heads: Vec<String> = lease.landed.iter().map(|(h, _)| h.clone()).collect();
+    let lower = stacked_on(
+        &commits,
+        &lease.head_sha,
+        &lease.main_sha,
+        &lease.open_heads,
+        &landed_heads,
+    );
+    if !lower.is_empty() && !lease.fold {
+        return Ok(Some(Report {
+            lease_id: lease.lease_id,
+            waits_for: lower,
+            ..Default::default()
+        }));
+    }
     let (tree, new_trees) = match b {
         Base::OnMain { tree } => (tree, vec![]),
         // A depth-limited walk that misses main almost always ends at the
@@ -392,7 +411,12 @@ async fn land(lease: &Lease, remotes: &[Remote], show_merged: bool) -> Result<Op
             Err(e) => console_log!("land: push to {} failed: {e}", r.forge),
         }
     }
-    Ok(summary(lease, new, landed, &diverged))
+    Ok(summary(lease, new, landed, &diverged).map(|mut r| {
+        if r.new_sha.is_some() {
+            r.carried = lower;
+        }
+        r
+    }))
 }
 
 /// Commits only, [`WALK_DEPTH`] deep.
@@ -415,17 +439,20 @@ async fn swap(
 ) -> Result<std::result::Result<(String, Vec<Object>), String>> {
     let main = parse_id(&lease.main_sha).map_err(err)?;
     let main_commits = source.fetch(&history(&[main])).await?;
-    let Some(mb) = merge_base(
+    let shared = merge_base(
         head_commits,
         &main_commits,
         &lease.head_sha,
         &lease.main_sha,
-    ) else {
+    );
+    let all: Vec<Object> = head_commits.iter().chain(&main_commits).cloned().collect();
+    // A stack whose lower change landed merges from that change's head,
+    // whose changes main already has (forge decision 0011).
+    let Some(mb) = stack_base(&all, &lease.head_sha, shared.as_deref(), &lease.landed) else {
         return Ok(Err(format!(
             "this branch and main don't meet within {WALK_DEPTH} commits: update the branch onto main"
         )));
     };
-    let all: Vec<Object> = head_commits.iter().chain(&main_commits).cloned().collect();
     let tree = |c: &str| -> Result<[u8; 20]> {
         let t = tree_of(&all, c).ok_or_else(|| err(format!("no tree for {c}")))?;
         parse_id(&t).map_err(err)

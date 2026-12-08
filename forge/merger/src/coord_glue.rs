@@ -179,11 +179,15 @@ impl Coordinator {
                 out["closing"] = serde_json::to_value(&st.closing).map_err(err)?;
                 out["alert"] = serde_json::to_value(st.to_alert()).map_err(err)?;
                 out["refuse"] = serde_json::to_value(st.to_refuse()).map_err(err)?;
+                out["stacked"] = serde_json::to_value(st.to_tell_stacked()).map_err(err)?;
                 out["stopped"] = st.stopped.clone().into();
             }
             (Method::Post, "/closed") => st.closed(s(&v, "forge"), s(&v, "reference")),
             (Method::Post, "/refused") => {
                 st.refused(s(&v, "forge"), s(&v, "reference"), s(&v, "login"));
+            }
+            (Method::Post, "/told-stacked") => {
+                st.told_stacked(s(&v, "forge"), s(&v, "reference"), s(&v, "head"));
             }
             (Method::Post, "/alerted") => st.alerted(s(&v, "forge"), s(&v, "reference")),
             (Method::Post, "/paged") => st.page_done(s(&v, "forge"), s(&v, "reference")),
@@ -992,6 +996,13 @@ pub async fn close_landed(env: &Env) -> Result<bool> {
         let note = front::refusal_note(&login);
         (forge, reference, note, false, "/refused", login)
     }));
+    let stacked: Vec<(String, String, String, Vec<String>)> =
+        serde_json::from_value(v["stacked"].clone()).unwrap_or_default();
+    // The head rides in the last slot; the record call sends it as `head`.
+    items.extend(stacked.into_iter().map(|(forge, reference, head, lower)| {
+        let note = crate::stack::stacked_note(&lower);
+        (forge, reference, note, false, "/told-stacked", head)
+    }));
     if items.is_empty() {
         return Ok(false);
     }
@@ -1046,7 +1057,7 @@ pub async fn close_landed(env: &Env) -> Result<bool> {
             env,
             Method::Post,
             done,
-            Some(&json!({ "forge": forge, "reference": reference, "login": login })),
+            Some(&json!({ "forge": forge, "reference": reference, "login": login, "head": login })),
         )
         .await?;
         console_log!("coordinator: {done} {forge} {reference}");

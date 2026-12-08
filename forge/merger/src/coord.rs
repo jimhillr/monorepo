@@ -49,6 +49,9 @@ fn retry_after_upgrade(blocked: &str) -> bool {
 }
 /// How a stop from a gate job's split report starts.
 const SPLIT_STOP: &str = "gate job for lease ";
+/// How many of the newest landings a lease carries for stack merge bases
+/// (forge decision 0011): a stack's lower change landed among them.
+pub const STACK_LANDED: usize = 50;
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
 /// How long after a catch-up that reached no forge the next one may run.
@@ -184,6 +187,11 @@ pub struct Change {
     /// Why a gate job could not land it (a conflict); cleared when the head
     /// changes, because then it is a new change.
     pub blocked: Option<String>,
+    /// Open changes below it in a stack (forge decision 0011): heads of other
+    /// open pull requests or MRs found in its history when the gate tried to
+    /// land it. It waits, keeping its place, until none of them is open.
+    #[serde(default)]
+    pub waits_for: Vec<String>,
 }
 
 impl Change {
@@ -247,12 +255,25 @@ pub struct Lease {
     /// the forge marks the change merged. Empty for a catch-up.
     #[serde(default)]
     pub branches: BTreeMap<String, String>,
+    /// Heads of the other open changes into main on any forge, not yet
+    /// landed: one in the head's history is a lower change of its stack
+    /// (forge decision 0011).
+    #[serde(default)]
+    pub open_heads: Vec<String>,
+    /// Heads the gate landed, with the main commit each became: a landed
+    /// lower change's head is the stack's merge base.
+    #[serde(default)]
+    pub landed: Vec<(String, String)>,
+    /// Land it even if it is stacked on open changes, which then count as
+    /// landed with it: Jim's `merge-next` label on the upper change.
+    #[serde(default)]
+    pub fold: bool,
     pub taken_at: i64,
     pub expires_at: i64,
 }
 
 /// What the gate job reports back (`chores land` posts it).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Report {
     pub lease_id: u64,
     /// The landed (or caught-up) main; `None` when it failed.
@@ -263,6 +284,13 @@ pub struct Report {
     /// Why it failed, e.g. "conflict".
     #[serde(default)]
     pub error: Option<String>,
+    /// Not landed: it is stacked on these open changes, and waits for them.
+    #[serde(default)]
+    pub waits_for: Vec<String>,
+    /// Landed: open changes below it in its stack, whose commits landed with
+    /// it (a `merge-next` fold). They are closed as landed.
+    #[serde(default)]
+    pub carried: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -326,6 +354,13 @@ pub struct State {
     /// again.
     #[serde(default)]
     pub paged: Option<(String, String)>,
+    /// Each forge's open changes into main when last read: head SHA to
+    /// reference (`#7`, `!12`). A stack waits on these.
+    #[serde(default)]
+    pub open: BTreeMap<String, BTreeMap<String, String>>,
+    /// Stacked changes told what they wait for: (forge, reference, head).
+    #[serde(default)]
+    pub told_stacked: Vec<(String, String, String)>,
 }
 
 /// How long a ready change may wait before the gate counts itself broken
@@ -436,6 +471,13 @@ impl State {
             }
         }
         let f = snap.forge.clone();
+        self.open.insert(
+            f.clone(),
+            snap.open
+                .iter()
+                .map(|h| (h.clone(), snap.refs.get(h).cloned().unwrap_or_default()))
+                .collect(),
+        );
         let h = self.health.entry(f.clone()).or_default();
         h.last_ok = Some(now);
         h.failures.clear();
@@ -470,6 +512,7 @@ impl State {
                     seen: [(f.clone(), s)].into(),
                     ready_since: None,
                     blocked: None,
+                    waits_for: vec![],
                 }),
             }
         }
@@ -529,6 +572,107 @@ impl State {
         );
         self.stopped = Some(why.clone());
         vec![why]
+    }
+
+    /// Heads of open changes on any forge that the gate hasn't landed,
+    /// except `except`: what a lease checks the head's history against.
+    #[must_use]
+    pub fn open_heads(&self, except: &str) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .open
+            .values()
+            .flat_map(BTreeMap::keys)
+            .filter(|h| *h != except && !self.landed.iter().any(|(l, _)| l == *h))
+            .cloned()
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// The changes below `c` in its stack that are still open and not
+    /// landed: while any is, `c` waits. A lower change closed without
+    /// landing no longer holds it, so closing the lower pull request is
+    /// one way to land them together.
+    #[must_use]
+    pub fn holding(&self, c: &Change) -> Vec<String> {
+        let open = self.open_heads(&c.head_sha);
+        c.waits_for
+            .iter()
+            .filter(|h| open.contains(h))
+            .cloned()
+            .collect()
+    }
+
+    /// A lower change whose commits landed inside an upper one (`merge-next`
+    /// on the upper): never queue it again, and close it with the note.
+    fn record_carried(&mut self, head: &str, sha: &str) {
+        for (forge, refs) in &self.open {
+            if let Some(r) = refs.get(head).filter(|r| !r.is_empty()) {
+                let item = (forge.clone(), r.clone(), sha.to_string());
+                if !self.closing.contains(&item) {
+                    self.closing.push(item);
+                }
+            }
+        }
+        self.queue.retain(|c| c.head_sha != head);
+        self.landed.push((head.to_string(), sha.to_string()));
+        if self.landed.len() > HISTORY {
+            let cut = self.landed.len() - HISTORY;
+            self.landed.drain(..cut);
+        }
+    }
+
+    /// Stacked changes that haven't been told what they wait for, as
+    /// (forge, reference, head, the lower changes' references): one note
+    /// each per head, so Jim sees why an approved change isn't landing.
+    #[must_use]
+    pub fn to_tell_stacked(&self) -> Vec<(String, String, String, Vec<String>)> {
+        let mut out = vec![];
+        for c in &self.queue {
+            let holding = self.holding(c);
+            if holding.is_empty() {
+                continue;
+            }
+            for s in c.seen.values() {
+                let item = (s.forge.clone(), s.reference.clone(), c.head_sha.clone());
+                if self.told_stacked.contains(&item) {
+                    continue;
+                }
+                let lower: Vec<String> = holding
+                    .iter()
+                    .map(|h| self.reference_of(h, &s.forge))
+                    .collect();
+                out.push((item.0, item.1, item.2, lower));
+            }
+        }
+        out
+    }
+
+    /// An open change's reference, preferring `forge`'s; its short SHA when
+    /// no forge named it.
+    fn reference_of(&self, head: &str, forge: &str) -> String {
+        let named = |f: &str| {
+            self.open
+                .get(f)
+                .and_then(|m| m.get(head))
+                .filter(|r| !r.is_empty())
+                .cloned()
+        };
+        named(forge)
+            .or_else(|| self.open.keys().find_map(|f| named(f)))
+            .unwrap_or_else(|| head.chars().take(8).collect())
+    }
+
+    /// Records that a stacked change was told what it waits for.
+    pub fn told_stacked(&mut self, forge: &str, reference: &str, head: &str) {
+        let item = (forge.to_string(), reference.to_string(), head.to_string());
+        if !self.told_stacked.contains(&item) {
+            self.told_stacked.push(item);
+        }
+        // Forget notes on heads that left the queue, so the list stays small.
+        let heads: Vec<String> = self.queue.iter().map(|c| c.head_sha.clone()).collect();
+        self.told_stacked.retain(|(_, _, h)| heads.contains(h));
     }
 
     fn record_landed(&mut self, head: &str, sha: &str) {
@@ -655,6 +799,7 @@ impl State {
             .queue
             .iter()
             .filter(|c| c.ready())
+            .filter(|c| self.holding(c).is_empty())
             .min_by_key(|c| c.place())
             .cloned();
         match pick {
@@ -730,6 +875,14 @@ impl State {
                 .filter_map(|f| Some((f.clone(), self.forge_main.get(f)?.clone())))
                 .collect(),
             branches: c.map(branches_of).unwrap_or_default(),
+            open_heads: c.map(|c| self.open_heads(&c.head_sha)).unwrap_or_default(),
+            landed: if c.is_some() {
+                let skip = self.landed.len().saturating_sub(STACK_LANDED);
+                self.landed[skip..].to_vec()
+            } else {
+                vec![]
+            },
+            fold: c.is_some_and(|c| c.front().is_some()),
             forges,
             taken_at: now,
             expires_at: now + LEASE_MS,
@@ -816,6 +969,7 @@ impl State {
         self.queue
             .iter()
             .filter(|c| c.ready())
+            .filter(|c| self.holding(c).is_empty())
             .filter(|c| c.ready_since.is_some_and(|t| now - t >= PAGE_AFTER_MS))
             .min_by_key(|c| c.ready_since)
     }
@@ -909,6 +1063,21 @@ impl State {
                 .is_none()
                 .then_some(lease.taken_at + CATCH_UP_BACKOFF_MS);
         }
+        if lease.kind == LeaseKind::Land
+            && r.new_sha.is_none()
+            && !r.waits_for.is_empty()
+            && let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == lease.head_sha)
+        {
+            // Stacked: not a failure. It keeps its place and lands once the
+            // changes below it have.
+            c.waits_for.clone_from(&r.waits_for);
+            return Ok(vec![format!(
+                "lease {}: {} waits for the changes below it: {}",
+                lease.lease_id,
+                lease.head_sha,
+                r.waits_for.join(", ")
+            )]);
+        }
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
             if lease.kind == LeaseKind::Land
@@ -922,6 +1091,9 @@ impl State {
         if lease.kind == LeaseKind::Land {
             self.advance(&sha);
             self.record_landed(&lease.head_sha, &sha);
+            for lower in &r.carried {
+                self.record_carried(lower, &sha);
+            }
         }
         for f in &r.forges {
             self.forge_main.insert(f.clone(), sha.clone());
@@ -1256,6 +1428,7 @@ mod tests {
             new_sha: Some("m1".into()),
             forges: vec!["github".into(), "gitlab".into()],
             error: None,
+            ..Default::default()
         })
         .expect("reported");
         assert_eq!(s.main.as_deref(), Some("m1"));
@@ -1266,7 +1439,8 @@ mod tests {
                 lease_id: l.lease_id,
                 new_sha: Some("x".into()),
                 forges: vec![],
-                error: None
+                error: None,
+                ..Default::default()
             })
             .is_err()
         );
@@ -1474,6 +1648,7 @@ mod tests {
             new_sha: None,
             forges: vec![],
             error: Some("catch-up reached no forge".into()),
+            ..Default::default()
         })
         .unwrap();
         assert!(matches!(s.next(T0 + 5_000), Next::Wait(w) if w.contains("next try")));
@@ -1485,6 +1660,7 @@ mod tests {
             new_sha: Some("m1".into()),
             forges: vec!["github".into()],
             error: None,
+            ..Default::default()
         })
         .unwrap();
         assert!(s.catch_up_after.is_none());
@@ -1824,6 +2000,7 @@ mod tests {
             new_sha: Some("m1".into()),
             forges: vec!["github".into(), "gitlab".into()],
             error: None,
+            ..Default::default()
         })
         .expect("reported");
         // Both forges still show h1 open: it is closed, never landed twice.
@@ -1866,6 +2043,7 @@ mod tests {
             new_sha: None,
             forges: vec![],
             error: Some("conflict".into()),
+            ..Default::default()
         })
         .expect("reported");
         assert!(matches!(s.next(T0), Next::Wait(_)));
@@ -1874,5 +2052,136 @@ mod tests {
             T0 + 1,
         );
         assert!(matches!(s.next(T0 + 1), Next::Dispatch(l) if l.head_sha == "h2"));
+    }
+
+    /// A lower change "lo" (#12, not yet approved) and an upper change "up"
+    /// (#13, approved and green) stacked on it.
+    fn stacked(front: bool) -> State {
+        let mut s = State::default();
+        let lo = Seen {
+            reference: "#12".into(),
+            ..seen("github", "lo", false, true)
+        };
+        let up = Seen {
+            reference: "#13".into(),
+            front: front.then(|| Front {
+                login: "jimhillr".into(),
+                at: "2026-12-08T18:00:00Z".into(),
+            }),
+            ..seen("github", "up", true, true)
+        };
+        s.observe(snap("github", "m0", vec![lo, up]), T0);
+        s
+    }
+
+    fn lease_out(s: &mut State, now: i64) -> Lease {
+        let Next::Dispatch(l) = s.next(now) else {
+            panic!("dispatch")
+        };
+        s.take(*l).expect("taken")
+    }
+
+    #[test]
+    fn an_upper_change_waits_for_the_one_below_then_lands_against_it() {
+        let mut s = stacked(false);
+        let l = lease_out(&mut s, T0);
+        assert_eq!(l.head_sha, "up");
+        assert_eq!(l.open_heads, vec!["lo".to_string()]);
+        assert!(!l.fold);
+        // The land finds "lo" in up's history: up waits, not blocked.
+        s.report(Report {
+            lease_id: l.lease_id,
+            waits_for: vec!["lo".into()],
+            ..Default::default()
+        })
+        .expect("reported");
+        let up = s.queue.iter().find(|c| c.head_sha == "up").expect("up");
+        assert!(up.blocked.is_none() && up.ready_since.is_some());
+        assert!(matches!(s.next(T0), Next::Wait(_)));
+        // Told once, naming the lower pull request; never paged for waiting.
+        let tell = s.to_tell_stacked();
+        assert_eq!(
+            tell,
+            [(
+                "github".to_string(),
+                "#13".to_string(),
+                "up".to_string(),
+                vec!["#12".to_string()]
+            )]
+        );
+        s.told_stacked("github", "#13", "up");
+        assert!(s.to_tell_stacked().is_empty());
+        assert!(s.to_page(T0 + PAGE_AFTER_MS + 1).is_none());
+        // Jim approves "lo": it lands first, then "up" with lo's landing.
+        let lo = Seen {
+            reference: "#12".into(),
+            ..seen("github", "lo", true, true)
+        };
+        let up = Seen {
+            reference: "#13".into(),
+            ..seen("github", "up", true, true)
+        };
+        s.observe(snap("github", "m0", vec![lo, up.clone()]), T0 + 1);
+        let l = lease_out(&mut s, T0 + 1);
+        assert_eq!(l.head_sha, "lo");
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into()],
+            ..Default::default()
+        })
+        .expect("reported");
+        // The pull request for lo is still open until the gate closes it.
+        let mut read = snap("github", "m1", vec![up]);
+        read.open.push("lo".into());
+        read.refs.insert("lo".into(), "#12".into());
+        s.observe(read, T0 + 2);
+        let l = lease_out(&mut s, T0 + 2);
+        assert_eq!(l.head_sha, "up");
+        assert!(l.open_heads.is_empty());
+        assert_eq!(l.landed, [("lo".to_string(), "m1".to_string())]);
+    }
+
+    #[test]
+    fn closing_the_lower_change_lets_the_upper_one_land() {
+        let mut s = stacked(false);
+        let l = lease_out(&mut s, T0);
+        s.report(Report {
+            lease_id: l.lease_id,
+            waits_for: vec!["lo".into()],
+            ..Default::default()
+        })
+        .expect("reported");
+        let up = Seen {
+            reference: "#13".into(),
+            ..seen("github", "up", true, true)
+        };
+        s.observe(snap("github", "m0", vec![up]), T0 + 1);
+        assert!(matches!(s.next(T0 + 1), Next::Dispatch(l) if l.head_sha == "up"));
+    }
+
+    #[test]
+    fn merge_next_on_the_upper_change_lands_the_stack_and_closes_the_lower() {
+        let mut s = stacked(true);
+        let l = lease_out(&mut s, T0);
+        assert!(l.fold);
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into()],
+            carried: vec!["lo".into()],
+            ..Default::default()
+        })
+        .expect("reported");
+        assert!(s.queue.is_empty());
+        assert!(s.landed.contains(&("lo".to_string(), "m1".to_string())));
+        assert!(
+            s.closing
+                .contains(&("github".to_string(), "#12".to_string(), "m1".to_string()))
+        );
+        assert!(
+            s.closing
+                .contains(&("github".to_string(), "#13".to_string(), "m1".to_string()))
+        );
     }
 }
