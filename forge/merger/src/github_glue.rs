@@ -194,6 +194,46 @@ impl Hub {
         Ok(v)
     }
 
+    /// GET `repos/<repo>/<path>`, or `None` on a 404.
+    pub async fn get_or_none(&mut self, path: &str) -> Result<Option<Value>> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        match self.send(Method::Get, &url, &token, None).await? {
+            (200, v) => Ok(Some(v)),
+            (404, _) => Ok(None),
+            (status, _) => Err(err(format!("GET {path}: HTTP {status}"))),
+        }
+    }
+
+    /// Reads from main the `docs/project.toml` of every project `paths`
+    /// touches that `policy` hasn't read yet, so it knows each one's plane
+    /// (decision 0022). Never from the change. A 404 means main has no such
+    /// file, and the project is in the strictest plane.
+    pub async fn load_planes(
+        &mut self,
+        policy: &mut ci_gate::policy::Policy,
+        paths: &[String],
+    ) -> Result<()> {
+        for project in policy.unread_projects(paths) {
+            let file = ci_gate::policy::project_file(&project);
+            let text = match self
+                .get_or_none(&format!("contents/{file}?ref=main"))
+                .await?
+            {
+                None => None,
+                Some(f) => {
+                    let content = f.get("content").and_then(Value::as_str).unwrap_or("");
+                    let bytes = crate::app::b64_decode(content).map_err(err)?;
+                    Some(String::from_utf8(bytes).map_err(err)?)
+                }
+            };
+            policy
+                .set_project_file(&project, text.as_deref())
+                .map_err(|e| err(e.0))?;
+        }
+        Ok(())
+    }
+
     /// A write to `repos/<repo>/<path>`; `Err` on any status but 2xx.
     pub async fn write(&mut self, method: Method, path: &str, body: &Value) -> Result<Value> {
         let url = format!("{}/repos/{}/{path}", self.api, self.repo);

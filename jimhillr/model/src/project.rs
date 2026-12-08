@@ -79,8 +79,8 @@ pub enum Error {
     BadProjectName(String),
     /// A plane id the [`Plane`] enum doesn't have.
     UnknownPlane(crate::UnknownValue),
-    /// A project listed in two planes.
-    TwoPlanes(String),
+    /// A `docs/project.toml` with no `plane`.
+    NoPlane(String),
     /// A file that isn't valid TOML for its shape.
     Toml(String),
 }
@@ -93,7 +93,7 @@ impl fmt::Display for Error {
                 "`{n}` is not a project name (lower-case letters, digits and `_`, starting with a letter)"
             ),
             Self::UnknownPlane(e) => write!(f, "{e}"),
-            Self::TwoPlanes(n) => write!(f, "project `{n}` is in more than one plane"),
+            Self::NoPlane(n) => write!(f, "{n}/docs/project.toml has no plane"),
             Self::Toml(e) => write!(f, "{e}"),
         }
     }
@@ -102,37 +102,33 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 #[derive(Deserialize)]
-struct ReviewersFile {
-    #[serde(default)]
-    planes: BTreeMap<String, PlaneEntry>,
+struct ProjectFile {
+    plane: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct PlaneEntry {
-    #[serde(default)]
-    projects: Vec<String>,
-}
-
-/// Reads every project and its plane from `standards/reviewers.toml`'s
-/// `[planes.*]` tables, sorted by name.
+/// Reads each project's plane from its own `docs/project.toml` (decision
+/// 0022), given as `(folder, file text)` pairs, sorted by name. The merge
+/// gate reads the same field from main; a folder with no such file is in
+/// the dev plane there and is left out here.
 ///
 /// # Errors
 ///
-/// When the file isn't TOML, names a plane the enum doesn't have, lists a
-/// bad project name or puts a project in two planes.
-pub fn projects_from_reviewers(text: &str) -> Result<Vec<Project>, Error> {
-    let file: ReviewersFile = toml::from_str(text).map_err(|e| Error::Toml(e.to_string()))?;
-    let mut seen = BTreeMap::new();
-    for (plane_id, entry) in &file.planes {
-        let plane = Plane::parse(plane_id).map_err(Error::UnknownPlane)?;
-        for name in &entry.projects {
-            let name = ProjectName::new(name)?;
-            if seen.insert(name.clone(), plane).is_some() {
-                return Err(Error::TwoPlanes(name.0));
-            }
-        }
+/// When a file isn't TOML, has no `plane`, names a plane the enum doesn't
+/// have, or the folder isn't a project name.
+pub fn projects_from_files<'a>(
+    files: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Result<Vec<Project>, Error> {
+    let mut out = BTreeMap::new();
+    for (folder, text) in files {
+        let name = ProjectName::new(folder)?;
+        let file: ProjectFile = toml::from_str(text).map_err(|e| Error::Toml(e.to_string()))?;
+        let plane_id = file
+            .plane
+            .ok_or_else(|| Error::NoPlane(folder.to_owned()))?;
+        let plane = Plane::parse(&plane_id).map_err(Error::UnknownPlane)?;
+        out.insert(name, plane);
     }
-    Ok(seen
+    Ok(out
         .into_iter()
         .map(|(name, plane)| Project { name, plane })
         .collect())
@@ -153,8 +149,12 @@ mod tests {
 
     #[test]
     fn reads_projects_and_their_planes() {
-        let text = "[planes.dev]\nprojects = [\"pane\", \"chores\"]\n[planes.product]\nprojects = [\"homer\"]\n";
-        let projects = projects_from_reviewers(text).unwrap();
+        let projects = projects_from_files([
+            ("pane", "plane = \"dev\"\n"),
+            ("homer", "name = \"homer\"\nplane = \"product\"\n"),
+            ("chores", "plane = \"dev\"\n"),
+        ])
+        .unwrap();
         let pairs: Vec<_> = projects
             .iter()
             .map(|p| (p.name.as_str(), p.plane))
@@ -170,12 +170,10 @@ mod tests {
     }
 
     #[test]
-    fn rejects_unknown_planes_and_doubles() {
-        let unknown = projects_from_reviewers("[planes.platform]\nprojects = []\n");
+    fn rejects_unknown_and_missing_planes() {
+        let unknown = projects_from_files([("pane", "plane = \"platform\"\n")]);
         assert!(matches!(unknown, Err(Error::UnknownPlane(_))));
-        let double = projects_from_reviewers(
-            "[planes.dev]\nprojects = [\"pane\"]\n[planes.shared]\nprojects = [\"pane\"]\n",
-        );
-        assert_eq!(double, Err(Error::TwoPlanes("pane".into())));
+        let missing = projects_from_files([("pane", "status = \"active\"\n")]);
+        assert_eq!(missing, Err(Error::NoPlane("pane".into())));
     }
 }

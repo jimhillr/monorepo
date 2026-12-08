@@ -2,6 +2,8 @@
 # docs/project.toml before merging, because this was written without repo access.
 name = "forge"
 tier = "software-development-platform"
+# The gate reads plane from main to decide who may approve a change here.
+plane = "dev"
 mission = "Keep jimhillr's code, reviews and processes working the same on several git hosts, so no single provider can stop work."
 owner = "jimhillr"
 status = "phase-0"
