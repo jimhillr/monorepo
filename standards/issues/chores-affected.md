@@ -1,0 +1,8 @@
+---
+kind: todo
+priority: backlog
+tags: [agent-generated]
+added: 2026-12-08
+---
+
+Port [affected.sh](../scripts/affected.sh) to a `chores affected` command (QUAL-404: no growing shell scripts). It now holds the docs rule (derived `include_str!` readers, `affected-by` files and globs, `--with-docs`), which is easier to test and faster in Rust (one pass over `git grep` instead of one grep per docs file). Keep the flags and JSON output so PR CI, Push Main, the git hooks, `chores main-deploy` and GitLab's checks.yml switch with a one-line change, and move [affected_docs_tests.rs](../../jimhillr/workflow_tests/tests/affected_docs_tests.rs) and the affected cases in deploy_check_tests.rs to unit tests.
