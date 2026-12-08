@@ -37,12 +37,11 @@ Main is mirrored on every merge. The nightly encrypted backup of the full forge,
 
 ```bash
 cd forge
-cargo run --quiet -- conformance --host gitlab-sandbox --report   # writes conformance-gitlab-sandbox.json
 cargo run --quiet -- conformance --host gitlab-monorepo --push-only   # cases 1, 2 and 12 only, no MRs: for a real repo
 cargo run --quiet -- hosts                                         # the hosts in hosts.toml
 ```
 
-It needs the host's agent token in the environment variable `hosts.toml` names (`GITLAB_FORGE_SANDBOX_TOKEN` for the sandbox). The token never goes in a URL, an argument or a file. A run makes about 33 writes, under the 150 an hour budget, and stops all writes on a rate-limit answer. It closes its test MRs and deletes their branches at the end (`--keep` leaves them open). Exit 0 means every required case passed, 1 means one didn't, 2 is an error.
+It needs the host's agent token in the environment variable `hosts.toml` names (`GITLAB_MONOREPO_TOKEN` for the monorepo). A full run needs a throwaway host; the sandbox it ran on is retired, so only `--push-only` runs today. The token never goes in a URL, an argument or a file. A run makes about 33 writes, under the 150 an hour budget, and stops all writes on a rate-limit answer. It closes its test MRs and deletes their branches at the end (`--keep` leaves them open). Exit 0 means every required case passed, 1 means one didn't, 2 is an error.
 
 | Case | How it's tested |
 | --- | --- |
