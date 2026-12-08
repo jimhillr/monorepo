@@ -5,9 +5,11 @@
 # Worker; otherwise the portal says sponsorship opens soon.
 
 [stripe]
-# `ready` until Jim opens the account and the portal key is minted
-# (standards/docs/runbooks/open-stripe-account.md); then `on`.
-state = "ready"
+# On since 2026-12-08: the account is open and the portal key lives only
+# as the Worker secret STRIPE_PORTAL_KEY
+# (standards/docs/runbooks/make-stripe-restricted-keys.md). Without that
+# secret the portal still says sponsorship opens soon.
+state = "on"
 
 [polar]
 state = "designed"

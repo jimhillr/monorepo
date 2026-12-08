@@ -15,7 +15,7 @@ Interview Jim, one question at a time, and record his answers (quoted, with the 
 - **Progress and social.** Which numbers show improvement; whether friends, follows, kudos, clubs or gyms are in, and how to keep beginners from feeling judged.
 - **Data and privacy.** Where sessions and any location live, who sees them, export and delete ([user trust](../../standards/docs/user-trust.md)); whether it should build on [luggage](../../luggage/README.md).
 - **Design.** The look and feel, and whether the old green Gumby logo (`me/assets/images/gumby.svg`) stays the brand.
-- **The name.** "Gumby" is a famous toy trademark and climbing slang for a beginner ([name check](../docs/names/gumby.md)): keep it and clear it before promotion, use "6umby", or rename. Until he decides, `docs/public.toml` keeps Gumby off the public site.
+- **The name.** Jim leans to keeping "Gumby" (2026-12-08; [name check](../docs/names/gumby.md)). Ask only whether the brand should be "Gumby" or "6umby" in print.
 - **Priority.** Where Gumby sits against Bear Down, Blue Eel and the other products, and whether it stays on hold after the interview.
 
 Then file the first build issues, and write `docs/requirements.md` with Jim's approval.

@@ -2,7 +2,7 @@
 # Print a JSON array of project directories (dirs with a mise.toml, other than
 # the repo root) that changes since BASE touch.
 #
-#   affected.sh [--all] [--changed-only] [--deploy] [BASE | --files]
+#   affected.sh [--all] [--changed-only] [--deploy] [--with-docs] [BASE | --files]
 #
 # BASE defaults to $AFFECTED_BASE, then origin/main. An empty BASE, or one of
 # all zeros (a new branch push), lists every project. With --files the changed
@@ -16,7 +16,28 @@
 #     workspace member sees the workspace's path dependencies;
 #   - a directory named on an `# affected-by: <dir>` line in its mise.toml
 #     changed, or is itself an affected project (for example a cloudflare
-#     project names the web app it deploys).
+#     project names the web app it deploys). The entry may be a glob, such
+#     as `../../*/docs/public.toml` (`*` also matches `/`);
+#   - code in it reads a changed docs file (see below).
+# Docs don't build (Jim, 2026-12-08: "we should not do code builds if only
+# docs change, with the exception of any .md files that are used in
+# buildable artifacts"). A docs file is one under a project's docs/ or
+# issues/, or a Markdown file at the project's top (README.md), except
+# docs/requirements.md, which the project's evals check. A change to
+# one affects no project by itself, only the projects whose code reads it,
+# found two ways:
+#   - derived: code that compiles it in (`include_str!`, `include_bytes!`,
+#     `cargo:rerun-if-changed`) is affected, wherever it is;
+#   - declared: code that reads it at run or test time (a test that checks
+#     a generated doc is current, a site that renders it) names it on an
+#     `# affected-by:` line, which may name the project's own files
+#     (`# affected-by: docs/contrast.md`).
+# A dir on an `affected-by` line that is itself a project doesn't count its
+# docs files as changes; a file, glob or other dir does. The nightly runs
+# check every project, so a reader nobody declared fails within a day. With
+# --with-docs (or AFFECTED_WITH_DOCS=1) a docs file
+# affects its project as before: the audit's per-project cost and threat
+# checks use that list, since they read docs/cost.toml and docs/threat.toml.
 # Changes to the root mise.toml, standards/scripts/ or the mise CI workflows
 # affect every project, except with --changed-only (or AFFECTED_CHANGED_ONLY=1),
 # which PR CI and the git hooks use. Then such a change affects only:
@@ -34,12 +55,15 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 all_flag="" changed_only="${AFFECTED_CHANGED_ONLY:-}" deploy="${AFFECTED_DEPLOY:-}"
+with_docs="${AFFECTED_WITH_DOCS:-}"
+[ "$with_docs" = 0 ] && with_docs=""
 files_flag="" base_arg=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --all) all_flag=1 ;;
     --changed-only) changed_only=1 ;;
     --deploy) deploy=1 ;;
+    --with-docs) with_docs=1 ;;
     --files) files_flag=1 ;;
     *) base_arg=$1 ;;
   esac
@@ -104,10 +128,63 @@ uses_script() {
   return 1
 }
 
+# The deepest project directory that contains path $1, if any.
+owner() {
+  local p best=""
+  for p in "${all[@]}"; do
+    case "$1" in
+      "$p"/*) [ ${#p} -gt ${#best} ] && best=$p ;;
+    esac
+  done
+  echo "$best"
+}
+
+# Whether $1, a path relative to its project, is a docs file.
+is_docs() {
+  case "$1" in
+    docs/requirements.md) return 1 ;;  # what the project's evals check
+    docs/*|issues/*) return 0 ;;
+    */*) return 1 ;;
+    *.md) return 0 ;;
+  esac
+  return 1
+}
+
+# Code that compiles a docs file in: an include_str!, include_bytes! or
+# cargo:rerun-if-changed line, outside docs and Markdown, naming the file.
+# A literal path that resolves to another file doesn't count; one that can't
+# be resolved (concat!, env!) does, so a doubtful match builds.
+docs_readers() {
+  local f=$1 line file text lit
+  git grep -I -F -e "$(basename "$f")" -- . \
+    ':(exclude,glob)**/docs/**' ':(exclude,glob)**/issues/**' ':(exclude,glob)**/*.md' \
+    | grep -E 'include_(str|bytes)!|rerun-if-changed' \
+    | while IFS= read -r line; do
+      file=${line%%:*} text=${line#*:}
+      text=${text#"${text%%[![:space:]]*}"}
+      case "$text" in //*) continue ;; esac
+      lit=$(sed -nE 's/.*include_(str|bytes)!\( *"([^"]+)" *\).*/\2/p' <<<"$text")
+      if [ -n "$lit" ] && [ "$(norm "$(dirname "$file")/$lit")" != "$f" ]; then
+        continue
+      fi
+      echo "$file"
+    done | sort -u
+}
+
 declare -A hit=()
 declare -A watch=()
+declare -A is_project=()
+docs_files=()
+for p in "${all[@]}"; do is_project[$p]=1; done
 for p in "${all[@]}"; do
-  watch[$p]=$(watched_dirs "$p" | grep -v "^$p\(/\|$\)" | sort -u || true)
+  # Its own folders are already covered, but not its own docs files.
+  watch[$p]=$(watched_dirs "$p" | while read -r w; do
+    case "$w" in
+      "$p") ;;
+      "$p"/*) if is_docs "${w#"$p"/}"; then echo "$w"; fi ;;
+      *) echo "$w" ;;
+    esac
+  done | sort -u || true)
 done
 
 for f in "${changed[@]}"; do
@@ -131,17 +208,29 @@ for f in "${changed[@]}"; do
       done
       continue ;;
   esac
-  best=""
-  for p in "${all[@]}"; do
-    case "$f" in
-      "$p"/*) [ ${#p} -gt ${#best} ] && best=$p ;;
-    esac
-  done
-  [ -n "$best" ] && hit[$best]=1
+  best=$(owner "$f")
+  [ -n "$best" ] || continue
+  if [ -z "$with_docs" ] && is_docs "${f#"$best"/}"; then
+    docs_files+=("$f")
+    continue
+  fi
+  hit[$best]=1
+done
+
+# Projects whose code reads a changed docs file.
+for f in "${docs_files[@]}"; do
+  while read -r r; do
+    o=$(owner "$r")
+    [ -n "$o" ] && hit[$o]=1
+  done < <(docs_readers "$f")
 done
 
 # Follow path dependencies and affected-by lines until nothing new is hit.
-# Changed files plus every affected project's directory count as changes.
+# Changed files plus every affected project's directory count as changes;
+# a project's docs files count only for a watched entry that isn't a
+# project (a file, a glob, another folder).
+declare -A docs_set=()
+for f in "${docs_files[@]}"; do docs_set[$f]=1; done
 touched() {
   printf '%s\n' "${changed[@]}"
   for p in "${!hit[@]}"; do echo "$p/"; done
@@ -154,9 +243,19 @@ while :; do
     [ -n "${watch[$p]}" ] || continue
     while read -r w; do
       for f in "${now[@]}"; do
-        case "$f" in
-          "$w"/*|"$w") hit[$p]=1; added=1; break 2 ;;
+        [ -n "$f" ] || continue
+        [ -n "${is_project[$w]:-}" ] && [ -n "${docs_set[$f]:-}" ] && continue
+        case "$w" in
+          *[*?[]*)
+            # shellcheck disable=SC2053 # $w is a glob on purpose
+            [[ $f == $w ]] || continue ;;
+          *)
+            case "$f" in
+              "$w"/*|"$w") ;;
+              *) continue ;;
+            esac ;;
         esac
+        hit[$p]=1; added=1; break 2
       done
     done <<< "${watch[$p]}"
   done

@@ -23,11 +23,11 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let mut phase = use_signal(|| PracticePhase::Start);
     let mut feedback = use_signal(|| "Have fun!".to_string());
     let mut canvas_initialized = use_signal(|| false);
-    // Where this session's progress is saved, or `None` while practising
+    // Where this session's progress is saved, or `None` while practicing
     // `?practice=` only, which is never saved.
     let mut progress_key = use_signal(|| None::<String>);
     // Where the learner's place in the course is saved (`place.rs`), or
-    // `None` while practising `?practice=` only.
+    // `None` while practicing `?practice=` only.
     let mut place_key = use_signal(|| None::<String>);
     // The level is fixed for the page, so a signal lets each handler read it.
     let level_name = use_signal(|| level.clone());
@@ -76,7 +76,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // from saved progress (`again: None`), or afresh with `again`'s
     // technique once the level has been finished with the one before.
     let begin = move |again: Option<Technique>| async move {
-        // `?practice=b,c` practises only those letters or words.
+        // `?practice=b,c` practices only those letters or words.
         let query = eval("return window.location.search;")
             .join::<String>()
             .await
@@ -133,7 +133,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             progress_key.set(None);
             place_key.set(None);
             state.set(AppState::new(&level));
-            state.write().practise_only(expressions);
+            state.write().practice_only(expressions);
             state.write().start_practice();
         } else {
             // The settings' sequence, or else the whole level; carry on from
@@ -178,7 +178,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 None => {
                     let mut fresh = AppState::new(&level);
                     if let Some(expressions) = sequence {
-                        fresh.practise_only(expressions);
+                        fresh.practice_only(expressions);
                     }
                     fresh.start_practice();
                     if let Some(js) = progress::save_js(&key, &fresh) {
@@ -234,13 +234,13 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             .await
             .ok();
         let recording = recording.unwrap_or_default();
-        let judgement = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
-        let success = judgement.passed;
-        let hint = judgement.hint;
+        let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
+        let success = judgment.passed;
+        let hint = judgment.hint;
         if check_mode() == CheckMode::Compare {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
         }
-        compared.set(judgement.compared);
+        compared.set(judgment.compared);
 
         let mut state_write = state.write();
         state_write.record_attempt(success);
