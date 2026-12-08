@@ -127,15 +127,19 @@ jobs:
 
       # After the project list, so a PR's cost check (COST-001 to COST-004,
       # COST-007 to COST-009) runs only for its affected projects, as the
-      # git hooks do. Runs with every project otherwise.
+      # git hooks do. Runs with every project otherwise. Docs changes count
+      # here (--with-docs): the checks read docs/cost.toml and
+      # docs/threat.toml, though they build nothing.
       - name: Audit standards
         if: inputs.audit
         env:
           AFFECTED_BASE: ${{ inputs.base }}
-          PROJECTS: ${{ steps.affected.outputs.projects }}
+          AFFECTED_CHANGED_ONLY: ${{ inputs.changed_only && '1' || '' }}
+          AFFECTED_WITH_DOCS: '1'
+          GITHUB_TOKEN: ${{ github.token }}  # mise's typos download (`chores spelling`)
         run: |
           if [ -n "$AFFECTED_BASE" ]; then
-            COST_PROJECTS=$(jq -r 'join(",")' <<<"$PROJECTS")
+            COST_PROJECTS=$(mise run --quiet //:affected | jq -r 'join(",")')
             export COST_PROJECTS
           fi
           mise run //:audit

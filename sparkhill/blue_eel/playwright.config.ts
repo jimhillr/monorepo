@@ -19,7 +19,7 @@ const liveURL = process.env.BASE_URL;
 
 /* Every run says who it is in the user agent (standards/docs/evals.md,
    EVL-005). Blue Eel has no analytics (SPRK-006), so nothing drops them
-   today; it keeps the runs recognisable in Cloudflare's logs, like every
+   today; it keeps the runs recognizable in Cloudflare's logs, like every
    other project's, and the telemetry Worker drops their events. */
 const SYNTHETIC_UA = 'jimhillr-evals/0.1 (synthetic check)';
 

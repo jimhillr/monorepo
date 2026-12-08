@@ -8,7 +8,7 @@ keeps everything on the device it runs on.
 
 Learners who are learning to write, often children, including children
 with dyslexia or other reading difficulties, and the parents and teachers
-who practise with them. Several learners can share one tablet: each one's
+who practice with them. Several learners can share one tablet: each one's
 progress is kept under their own name.
 
 ## Getting started
@@ -31,16 +31,19 @@ full screen with the Blue Eel icon.
 The page doesn't pinch-zoom on purpose, so a finger on the writing area
 always draws.
 
-## How to practise a letter
+## How to practice a letter
 
-Each letter (or word) is practised in three steps on the lined writing
+Each letter (or word) is practiced in three steps on the lined writing
 area:
 
 1. Press **Start**. Blue Eel shows the letter being written on the guide
    lines. With the Tracing technique (the default) every stroke is drawn
    from its start to its end, in order.
 2. When the learner has watched it, press **I'm Ready to Try**. The top of
-   the page says "Begin!".
+   the page says "Begin!", and the green start and orange end dots of each
+   stroke stay on the writing area to draw between. To try the letter
+   from memory instead, press the small **Hide dots** button beside **✓**
+   (**Show dots** brings them back). The next letter shows its dots again.
 3. The learner traces the letter with a finger, stylus or mouse, in the
    same order and direction they were shown, sitting on the same guide
    lines. Then press **✓**.
@@ -67,8 +70,8 @@ Press **⋮** at the top right to open **Settings**:
 - **Student:** the learner's name. Each name has its own progress on this
   device; with no name the progress is kept under "Standard". A new name
   starts afresh.
-- **Sequence:** the letters or words to practise, separated by commas, such
-  as `d, f, fun`. Single lowercase letters are practised on the letter
+- **Sequence:** the letters or words to practice, separated by commas, such
+  as `d, f, fun`. Single lowercase letters are practiced on the letter
   level, capitals on the capital level and longer entries on the word
   level. Leave it empty for the whole course. A sequence's progress is kept
   apart from the whole course's.
@@ -88,7 +91,7 @@ Press **Save**. Blue Eel remembers these on this device and starts the open
 level again with them. Press outside the panel or Escape to close it
 without saving.
 
-A teacher can also share a link that practises only a few letters, such as
+A teacher can also share a link that practices only a few letters, such as
 `https://jimhillr-blue-eel.pages.dev/letter?practice=b,d`, or
 `/word?practice=hi` or `/capital?practice=T`. A session from such a link
 never changes the learner's saved progress. Adding `&tech=Pattern` (or
@@ -138,7 +141,7 @@ still get today's check. To try the new one on your own device:
      and why (for example "stroke 2 is drawn backwards"), with the
      numbers behind it. A miss also says what to change, by the new
      check.
-4. Press **Save**, then **Start**, and practise as a learner would. Try
+4. Press **Save**, then **Start**, and practice as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
    Under **Letters**, choose **traced** for the letters as traced by hand,
    small wobbles and all, or **ideal** for the same strokes with the

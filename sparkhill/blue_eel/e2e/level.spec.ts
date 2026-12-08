@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
  * the congratulations page. `?practice=` keeps each level to a few letters or
  * words (src/state.rs), and a letter is traced right by following the
  * demonstration's own path (`eelCanvas.demonstrationPath()`). The "Go" tests
- * practise with `&tech=Freeform`, the last technique, so "Go" opens the next
+ * practice with `&tech=Freeform`, the last technique, so "Go" opens the next
  * level; technique.spec.ts covers Tracing, then Pattern, then Freeform.
  */
 

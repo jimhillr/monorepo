@@ -31,7 +31,7 @@ that only a wasm build uses, and the fix is then a recorded exception.
 | PQC-103 | No other crate depends on `ring` | Same reason. Known fixes: `quinn`/`quinn-proto` with the `rustls-aws-lc-rs` feature, `rcgen` with `aws_lc_rs` (`aws_lc_rs_unstable` for ML-DSA), `reqwest` 0.13 on its default rustls backend, `ureq` 3.6.0. |
 | PQC-104 | `ureq` 3.6.0 or later | 3.6.0 moves ureq's default backend from `ring` to `aws-lc-rs` and uses rustls 0.23.48. The Foundation prefers the upgrade to turning on `aws-lc-rs` in an older ureq. |
 | PQC-105 | `openssl-sys` 0.9.110 or later, built against OpenSSL 3.5 or later | OpenSSL has post-quantum key exchange from 3.5. A statically linked binary can be checked with `strings <binary> \| grep -m1 -E '^OpenSSL [0-9]+\.[0-9]+'`. |
-| PQC-106 | Avoid `native-tls` | Its post-quantum support depends on the system: OpenSSL 3.5+ on Linux, and none on macOS, whose Secure Transport API is deprecated and has no PQC. We standardise on rustls instead. |
+| PQC-106 | Avoid `native-tls` | Its post-quantum support depends on the system: OpenSSL 3.5+ on Linux, and none on macOS, whose Secure Transport API is deprecated and has no PQC. We standardize on rustls instead. |
 
 `reqwest` supports PQC from 0.12 with `native-tls` and from 0.13 with
 either backend (rustls, now its default, or `native-tls`); on our rules

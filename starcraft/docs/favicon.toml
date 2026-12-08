@@ -1,0 +1,15 @@
+# starcraft's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a ringed planet among stars"
+sky = "#0b1026"
+accent = "#f59e0b"
+art = '''
+<circle cx="6" cy="6" r="0.8" fill="{ink}"/>
+<circle cx="26" cy="5" r="0.6" fill="{ink}"/>
+<circle cx="25" cy="18" r="0.7" fill="{ink}"/>
+<circle cx="5" cy="17" r="0.6" fill="{ink}"/>
+<circle cx="16" cy="13" r="5.5" fill="{accent}"/>
+<ellipse cx="16" cy="13" rx="10" ry="2.8" fill="none" stroke="{ink}" stroke-width="1.5" transform="rotate(-18 16 13)"/>
+<path d="M10.7 11.3A5.5 5.5 0 0 1 21.3 11.3" fill="{accent}" transform="rotate(-18 16 13)"/>
+'''

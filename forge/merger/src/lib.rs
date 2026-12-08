@@ -344,6 +344,13 @@ mod glue {
             Some(Ok(p)) => p.unread_projects(&paths),
             _ => vec![],
         };
+        if unread.len() > ci_gate::planes::REST_FALLBACK_MAX {
+            return Err(format!(
+                "!{iid} touches {} projects; this path reads at most {} plane files",
+                unread.len(),
+                ci_gate::planes::REST_FALLBACK_MAX
+            ));
+        }
         for project in unread {
             let file = ci_gate::policy::project_file(&project).replace('/', "%2F");
             let text = api

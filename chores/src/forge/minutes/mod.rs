@@ -119,7 +119,7 @@ pub fn run_with(
     forges.dedup();
     let summaries: Vec<Summary> = forges
         .iter()
-        .map(|f| stats::summarise(f, args.days, &jobs))
+        .map(|f| stats::summarize(f, args.days, &jobs))
         .collect();
     let checks = if args.check {
         stats::check(&load_budgets(root)?, &summaries)

@@ -29,7 +29,7 @@ pub fn learner_name(typed: &str) -> String {
     }
 }
 
-/// `localStorage` key for `learner`'s progress in `level`. Practising a
+/// `localStorage` key for `learner`'s progress in `level`. Practicing a
 /// sequence from the settings panel keeps its own progress, apart from the
 /// whole level's, so changing the sequence never mixes the two up.
 pub fn progress_key(learner: &str, level: &str, sequence: Option<&[String]>) -> String {
