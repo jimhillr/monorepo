@@ -8,7 +8,7 @@ Forge decision 0004. Nobody copies CI files by hand any more.
 | `gitlab/checks.yml` | Every check an MR runs (audit, per-project ci and evals, gitleaks, SAST, osv-scanner). | change-reviewer for the dev plane |
 | `gate/` | The `jimhillr-gate` logic, in Rust: which (domain, project) cells an MR touches, and whether each has an approval from someone holding that domain's role. `jimhillr-gate --github OWNER/REPO SHA` applies the same rule to a GitHub pull request, read only. | change-reviewer for the dev plane |
 | `gate.py` | The Python gate the frozen bootstrap still runs. Deleted once the merger Worker runs the Rust gate (QUAL-408). | change-reviewer for the dev plane |
-| `../../standards/reviewers.toml` | Decision 0019's matrix: planes, domains by path, grants, and the narrow `[auto_reviewer]` table (forge decision 0008). | change-reviewer for the dev plane, plus minting-reviewer |
+| `../../standards/reviewers.toml` | Decision 0019's matrix: what each plane means (each project names its own in `docs/project.toml`), domains by path, grants, and the narrow `[auto_reviewer]` table (forge decision 0008). | change-reviewer for the dev plane, plus minting-reviewer |
 
 ## How a CI change lands
 

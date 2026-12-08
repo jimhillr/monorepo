@@ -19,8 +19,8 @@
 #   rules   - the standards it holds projects to
 
 # Product actors: one per product, so at least half of the runs are
-# product work (Jim, 2026-11-28). On-hold products (luggage, starcraft,
-# profiles) have none until they come off hold.
+# product work (Jim, 2026-11-28). On-hold products (luggage and starcraft)
+# have none until they come off hold.
 
 [actor.cookbook]
 lens = "product"

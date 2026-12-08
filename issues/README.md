@@ -18,9 +18,7 @@ committed).
 - pane
 
 # On Hold Projects
-- luggage
 - starcraft
-- profiles
 
 # Epic notes
 

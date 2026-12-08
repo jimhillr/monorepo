@@ -28,6 +28,10 @@ pub struct HostConfig {
     pub token_env: String,
     /// The only accounts that may push or merge main.
     pub owners: Vec<String>,
+    /// Merge service accounts that may also hold Maintain: they merge
+    /// approved changes but never approve (forge decision 0005).
+    #[serde(default)]
+    pub mergers: Vec<String>,
     /// The CI file the host must run, relative to the hosts file.
     pub expected_ci: PathBuf,
     #[serde(default = "default_max_writes")]

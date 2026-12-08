@@ -194,6 +194,89 @@ impl Hub {
         Ok(v)
     }
 
+    /// GET `repos/<repo>/<path>`, or `None` on a 404.
+    pub async fn get_or_none(&mut self, path: &str) -> Result<Option<Value>> {
+        let url = format!("{}/repos/{}/{path}", self.api, self.repo);
+        let token = self.token.clone();
+        match self.send(Method::Get, &url, &token, None).await? {
+            (200, v) => Ok(Some(v)),
+            (404, _) => Ok(None),
+            (status, _) => Err(err(format!("GET {path}: HTTP {status}"))),
+        }
+    }
+
+    /// Reads from main the `docs/project.toml` of every project `paths`
+    /// touches that `policy` hasn't read yet, so it knows each one's plane
+    /// (decision 0022). Never from the change. All of them in one GraphQL
+    /// request, so a wide change costs one subrequest
+    /// ([`ci_gate::planes`]); only if that fails, up to
+    /// [`ci_gate::planes::REST_FALLBACK_MAX`] one by one. A file main
+    /// doesn't have puts the project in the strictest plane.
+    pub async fn load_planes(
+        &mut self,
+        policy: &mut ci_gate::policy::Policy,
+        paths: &[String],
+    ) -> Result<()> {
+        let projects = policy.unread_projects(paths);
+        if projects.is_empty() {
+            return Ok(());
+        }
+        let body = ci_gate::planes::github_query(&self.repo, &projects).map_err(|e| err(e.0))?;
+        let url = format!("{}/graphql", self.api);
+        let token = self.token.clone();
+        let read = match self.send(Method::Post, &url, &token, Some(&body)).await? {
+            (200, answer) => ci_gate::planes::github_files(&projects, &answer).map_err(|e| e.0),
+            (status, _) => Err(format!("GraphQL: HTTP {status}")),
+        };
+        let files = match read {
+            Ok(files) => files,
+            Err(why) if projects.len() <= ci_gate::planes::REST_FALLBACK_MAX => {
+                worker::console_log!("plane files: {why}; reading {} one by one", projects.len());
+                self.planes_one_by_one(&projects).await?
+            }
+            Err(why) => {
+                return Err(err(format!(
+                    "could not read the plane of {} projects from main: {why}",
+                    projects.len()
+                )));
+            }
+        };
+        for (project, text) in files {
+            policy
+                .set_project_file(&project, text.as_deref())
+                .map_err(|e| err(e.0))?;
+        }
+        Ok(())
+    }
+
+    async fn planes_one_by_one(
+        &mut self,
+        projects: &[String],
+    ) -> Result<Vec<ci_gate::planes::File>> {
+        let mut out = vec![];
+        for project in projects {
+            let file = ci_gate::policy::project_file(project);
+            let text = match self
+                .get_or_none(&format!("contents/{file}?ref=main"))
+                .await?
+            {
+                None => None,
+                Some(f) => {
+                    let content = f.get("content").and_then(Value::as_str).unwrap_or("");
+                    let bytes = crate::app::b64_decode(content).map_err(err)?;
+                    Some(String::from_utf8(bytes).map_err(err)?)
+                }
+            };
+            out.push((project.clone(), text));
+        }
+        Ok(out)
+    }
+
+    /// Subrequests left in this run's budget.
+    pub fn remaining_calls(&self) -> u32 {
+        MAX_CALLS.saturating_sub(self.calls)
+    }
+
     /// A write to `repos/<repo>/<path>`; `Err` on any status but 2xx.
     pub async fn write(&mut self, method: Method, path: &str, body: &Value) -> Result<Value> {
         let url = format!("{}/repos/{}/{path}", self.api, self.repo);

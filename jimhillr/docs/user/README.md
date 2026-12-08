@@ -1,0 +1,54 @@
+# jimhillr user guide
+
+jimhillr has two kinds of users: people visiting the public site that lists
+every app we make, and contributors whose changes the repo tooling checks.
+
+## Who it's for
+
+- **Visitors** to the jimhillr site, <https://jimhillr-www.pages.dev>
+  (moving to `www.jimhillr.com`): anyone who wants to know what apps we
+  make, which ones they can use today, what's coming next, and how to
+  sponsor one.
+- **Contributors** to this repository, whose pull requests run the
+  workflow tests in [workflow_tests](../workflow_tests/README.md) and
+  whose plans use the shared vocabulary in [model](../model/README.md).
+
+## Getting started
+
+- **Visitors:** open <https://jimhillr-www.pages.dev>. Every app has a
+  card with its icon, its stage (Live, Preview, Building, Planned or
+  Paused), one line on what it does and one on what's next. **Open**
+  takes you to the app; **Sponsor** takes you to that app's page on the
+  sponsor portal.
+- **Contributors:** run `mise run ci` in `jimhillr/` for the workflow
+  tests and model, or in `jimhillr/www/` for the site.
+
+## How to ...
+
+- **Sponsor an app:** press any **Sponsor** button. The portal shows each
+  app's page, what a sponsorship pays for, and Stripe's checkout. The
+  site itself takes no payment and keeps nothing about you.
+- **Tell what a stage means:** **Live**, people use it today; **Preview**,
+  usable with rough edges; **Building**, not ready to use yet;
+  **Planned**, designed but not started; **Paused**, on hold for now.
+- **Change how a product appears on the site** (contributors): edit that
+  product's `docs/public.toml`; the format is in
+  [www/README.md](../www/README.md). The site rebuilds when the change
+  lands and again every night.
+- **Add a product to the site** (contributors): a project whose
+  `docs/project.toml` says `plane = "product"` must have a
+  `docs/public.toml`, with a `[[listing]]` or `listed = false` and a
+  reason, or the site's build fails.
+- **Read a workflow test failure** (contributors): the failing test names
+  the workflow file and the rule it broke; see
+  [workflow_tests](../workflow_tests/README.md).
+
+## Getting help
+
+- **An app's link is broken or its card is wrong:** the card's words come
+  from that product's `docs/public.toml`; fix it there, or say so to the
+  app's maker through the app's own help page.
+- **The site looks stale:** `/version.json` on the site names the commit
+  and the time it was deployed.
+- **Something else:** contributors write an issue file in
+  [jimhillr/issues/](../issues/) with the `write-issue` skill.

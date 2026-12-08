@@ -141,11 +141,19 @@ mod glue {
         }
 
         async fn text(&mut self, path: &str) -> Result<String> {
+            self.text_or_none(path)
+                .await?
+                .ok_or_else(|| format!("GET {path}: 404").into())
+        }
+
+        /// A GET's body, or `None` on a 404.
+        async fn text_or_none(&mut self, path: &str) -> Result<Option<String>> {
             let mut r = self.call(Method::Get, path, None).await?;
-            if r.status_code() != 200 {
-                return Err(format!("GET {path}: {}", r.status_code()).into());
+            match r.status_code() {
+                200 => Ok(Some(r.text().await?)),
+                404 => Ok(None),
+                code => Err(format!("GET {path}: {code}").into()),
             }
-            r.text().await
         }
 
         async fn write(
@@ -329,6 +337,31 @@ mod glue {
             Ok::<_, worker::Error>((versions, version, members))
         };
         let (versions, version, members) = read.await.map_err(|e| e.to_string())?;
+        // Each touched project's plane, from its docs/project.toml on main
+        // (decision 0022). A diff too big to list fails in the rules.
+        let paths = ci_gate::gitlab::touched_paths(&version).unwrap_or_default();
+        let unread = match &api.policy {
+            Some(Ok(p)) => p.unread_projects(&paths),
+            _ => vec![],
+        };
+        if unread.len() > ci_gate::planes::REST_FALLBACK_MAX {
+            return Err(format!(
+                "!{iid} touches {} projects; this path reads at most {} plane files",
+                unread.len(),
+                ci_gate::planes::REST_FALLBACK_MAX
+            ));
+        }
+        for project in unread {
+            let file = ci_gate::policy::project_file(&project).replace('/', "%2F");
+            let text = api
+                .text_or_none(&format!("repository/files/{file}/raw?ref=main"))
+                .await
+                .map_err(|e| format!("could not read {file} from main: {e}"))?;
+            if let Some(Ok(p)) = &mut api.policy {
+                p.set_project_file(&project, text.as_deref())
+                    .map_err(|e| e.0)?;
+            }
+        }
         let policy = match &api.policy {
             Some(Ok(p)) => p,
             Some(Err(e)) => return Err(e.clone()),

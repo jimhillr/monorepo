@@ -512,7 +512,13 @@ impl Host for GitLab {
             Hint::OnlyOwnersMaintain => format!(
                 "Set \"Allowed to push and merge\" to Maintainers (or No one) for `{}`, and keep only {} as Maintainer or Owner, in {p}/-/settings/repository and {p}/-/project_members.",
                 self.cfg.main,
-                self.cfg.owners.join(", ")
+                self.cfg
+                    .owners
+                    .iter()
+                    .chain(&self.cfg.mergers)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
             Hint::PipelinesMustSucceed => format!(
                 "Tick \"Pipelines must succeed\" and leave \"Skipped pipelines are considered successful\" unticked, in {p}/-/settings/merge_requests (Merge checks)."

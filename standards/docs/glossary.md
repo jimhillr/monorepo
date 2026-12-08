@@ -351,6 +351,19 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
   [naming.md](naming.md).
 
+## Just-in-time access
+
+- **Means:** access to a live system granted for one task, to one
+  identity, for a short time, that expires on its own: a credential
+  minted per job, or a session with an approval that expires. Reached
+  through zero trust: every request proves who makes it with a signed,
+  short-lived identity, whatever network it comes from.
+- **Not:** standing access (a long-lived token, a dashboard login that
+  never expires), or a trusted network or shared password.
+- **Source:** Jim, 2026-12-07 ("any live system requires just in time
+  access via zero trust"), rule 7 in [security.md](security.md#rules),
+  [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
+
 ## Kind
 
 - **Means:** what a project (or a part of one) is, separate from its plane:
@@ -362,6 +375,21 @@ source holds the full rule. Terms are in alphabetical order.
   `auth_sdk` is a shared-plane library; `chores` is dev-plane tooling;
   the cookbook web UI is a product-plane app.
 - **Source:** [planes.md](planes.md).
+
+## Live system
+
+- **Means:** anything deployed or hosted that serves people or runs our
+  work: Workers, Pages projects and their data, DNS and registrar
+  settings, the Auth0 tenant, vendor account settings and secrets, each
+  forge's settings and each forge's `main`. Agents change one only
+  through IaC: a change landed by the gate and applied by automation
+  from `main` (`infra`, Push Main CI/CD). Secrets and credentials are
+  outside that rule: they are minted instead (rule 9).
+- **Not:** the repo's other branches, pull requests and issue files,
+  which are how a change is proposed. Not a local `wrangler dev` either.
+- **Source:** Jim, 2026-12-07 ("No agent can ever write to a live system
+  without using IaC"), rule 8 in [security.md](security.md#rules),
+  [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 
 ## Management app
 

@@ -39,7 +39,13 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    "We should always use post quantum encryption whenever feasible." TLS
    we control negotiates TLS 1.3 with a hybrid post-quantum group
    (X25519MLKEM768): Rust uses `rustls` with the `aws-lc-rs` provider and
-   `prefer-post-quantum`, not `ring`. New signing, encryption and hashing
+   `prefer-post-quantum`, not `ring`. Following the Rust Foundation's
+   recommendations (2026-12-04), native Rust builds use `rustls` 0.23.48
+   or later, `ureq` 3.6.0 or later, `openssl-sys` 0.9.110 or later against
+   OpenSSL 3.5+, the `aws-lc-rs` features of `quinn` and `rcgen`, no
+   `ring` and no `native-tls`; the minimums and their reasons are in
+   [risk/docs/rust-post-quantum.md](../../risk/docs/rust-post-quantum.md)
+   and checked as PQC-101 to PQC-106. New signing, encryption and hashing
    we choose uses ML-DSA, ML-KEM, 256-bit symmetric keys and SHA-384 or
    stronger. A classical-only use that can't move yet (a vendor such as
    Auth0 or GitHub picks the algorithm) is recorded as an exception with a
@@ -48,6 +54,39 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
    [risk decision 0002](../../risk/docs/decisions/0002-post-quantum-cryptography.md),
    with the bill of materials and inventory tooling in its
    [plan](../../risk/docs/plans/2026-12-sbom-and-crypto-inventory.md).
+7. **Every live system needs just-in-time, zero trust access (Jim,
+   2026-12-07).** "Any live system requires just in time access via zero
+   trust." Nobody, person or machine, holds standing access to a live
+   system (a deployed service, its data, DNS, a vendor account or a
+   forge's settings or `main`). Machines get a credential minted per job
+   that expires within hours (forge OIDC or the secrets broker); people
+   reach operator pages through Cloudflare Access with short sessions,
+   and a page that changes a live system asks for an approval that
+   expires. No new long-lived token is added; existing ones are issue
+   files that only go down. Owned by the risk domain:
+   [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md),
+   built by the [zero-trust plan](../../secrets/docs/plans/2026-12-zero-trust-dev-plane.md).
+8. **Agents change live systems only through IaC (Jim, 2026-12-07).**
+   "No agent can ever write to a live system without using IaC." An
+   agent never writes to a live system by hand (a vendor write API, a
+   `wrangler` deploy, secret or remote D1 command, a connector write
+   action, a dashboard). The change goes in a pull request and is applied
+   by automation from `main`: `infra` for settings, Push Main CI/CD for
+   code. Reading to debug is fine. The only exception is a
+   [break-glass procedure](../../reliability/docs/plans/2026-12-break-glass-dr.md)
+   that Jim starts. Same decision as rule 7.
+9. **Credentials are minted, short-lived and easy to rotate (Jim,
+   2026-12-07).** "Secrets and credentials are excluded from the IaC
+   rule, but we should state that we should minimize the number of human
+   processes to build root credentials and use IaC and broker designs to
+   mint new credentials as much as possible making credential lifetimes
+   as short as possible and rotation as simple as possible." People make
+   only the bootstrap root credentials no automation can, and that count
+   only goes down; every other credential is minted by Infra Mint or the
+   secrets broker, never pasted in by hand; lifetimes are per job or
+   session where the vendor allows, else the shortest it offers; and
+   rotating one is re-running its mint. Rule 3 of
+   [risk decision 0003](../../risk/docs/decisions/0003-just-in-time-zero-trust-access.md).
 
 ## Checks
 
@@ -60,6 +99,7 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 | SEC-003 | A `Cargo.lock` has a RustSec advisory (vulnerable, unsound, yanked, or an unmaintained direct dependency) or a crate from a source other than crates.io or this repo. Config: [`standards/deny.toml`](../deny.toml), or a project's own `deny.toml`. Licences are not checked yet. | The hooks and PR CI (**Dependency audit**) for the lockfiles a change touches, and nightly over every lockfile (`all-dependency-audit.yml`). All through [`standards/scripts/deps-check.sh`](../scripts/deps-check.sh). | Phase 1, as a warning |
 | SEC-004 | A `package-lock.json` has a high or critical advisory in a production dependency (`npm audit --omit=dev --audit-level=high`). | Same as SEC-003. | Phase 1, as a warning |
 | SEC-005 | A workflow has a medium or high [zizmor](https://docs.zizmor.sh/audits/) finding: `pull_request_target` or `workflow_run` running PR code, template injection into `run:`, secrets reaching PR code, broad permissions or app tokens, credentials persisted by `actions/checkout`, or an action not pinned to a commit. Offline, with our ignores in [`.github/zizmor.yml`](../../.github/zizmor.yml). | The hooks and PR CI (**Workflow audit**, as annotations on the lines) for the workflows a change touches (every workflow when `.github/zizmor.yml` changed), and nightly over all of them (`all-dependency-audit.yml`). All through [`standards/scripts/workflows-check.sh`](../scripts/workflows-check.sh). | Phase 3, as a warning |
+| PQC-101 to PQC-106 | A `Cargo.lock` has `rustls` older than 0.23.48 or on `ring`, another crate on `ring`, `ureq` older than 3.6.0, `openssl-sys` older than 0.9.110, or `native-tls` ([rules](../../risk/docs/rust-post-quantum.md)). | `//:audit` over every lockfile, through `chores pqc-deps`. | 2026-12-07, as a warning until [rustls-off-ring](../../risk/docs/issues/rustls-off-ring.md) is done |
 | THR-* | A project's [threat model](#threat-models) is missing, breaks a rule above, or has drifted from its code (THR-004). | `//:audit` (and so the hooks and PR CI, for the affected projects), through `chores threat-check` ([chores](../../chores/README.md)). | Phase 2 (THR-004 phase 3), as warnings |
 | Live | What is deployed doesn't match the threat models (see [Live check](#live-check)). | Weekly, the **Live threat check** job of `all-security-scans.yml`, through [`standards/scripts/threat-live.sh`](../scripts/threat-live.sh). | Phase 3, as an error |
 

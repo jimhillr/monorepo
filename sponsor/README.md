@@ -1,0 +1,33 @@
+# sponsor
+
+The sponsorship portal
+([cost decision 0001](../cost/docs/decisions/0001-sponsorship-portal-and-payments.md),
+[plan](../cost/docs/plans/2026-12-sponsorship-portal.md)): a Rust
+Cloudflare Worker, `jimhillr-sponsor`, at
+<https://jimhillr-sponsor.jim-hill-r.workers.dev> until
+`sponsor.jimhillr.com` is routed. Plane `shared`, kind `service`.
+
+| Path | What it does |
+| --- | --- |
+| `/` | Every app that takes sponsorship ([apps.toml](apps.toml)). |
+| `/<app>?from=<placement>` | The app's page: the promise, the facts and the form, carrying the link's `from` tag. "Opens soon" until a seat is on. |
+| `POST /go` | Checks the form ([src/go.rs](src/go.rs)) and redirects to Stripe's hosted checkout with the app and placement written on the payment ([pay](../pay/README.md)). |
+| `/<app>/thanks` | After checkout. |
+| `/llms.txt`, `/livez`, `/readyz`, `/healthz`, `/startupz`, `/version.json` | For agents and probes. |
+
+[seats.toml](seats.toml) is the only switch: Stripe takes payments only
+when its state is `on` and the Worker has the `STRIPE_PORTAL_KEY` secret.
+Both files are compiled in, so a change is a PR and a deploy.
+
+No JavaScript, no cookies, no personal data: the Worker counts views and
+checkouts by app, event and placement in Analytics Engine, nothing more.
+The money run (phase 2 of the plan) books settled payments from Stripe;
+the portal never touches the ledger.
+
+## Develop
+
+```bash
+mise run ci        # fmt, clippy (host and wasm32), wasm build, tests
+mise run release   # worker-build
+mise run dev       # wrangler dev, with "opens soon" until a test key is set
+```
