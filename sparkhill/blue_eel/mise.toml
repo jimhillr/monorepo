@@ -1,5 +1,7 @@
 # sparkhill/blue_eel: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
+# The design system look (src/look.rs) compiles in its tokens and base CSS.
+# affected-by: ../../design_system
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

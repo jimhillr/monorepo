@@ -1,0 +1,217 @@
+/* Blue Eel's pages on the jimhillr design system: the `design-system` choice
+ * of the look mode (src/look.rs). Linked after the design system's
+ * tokens.css, base.css and design/theme.css, only while that choice is on;
+ * and every rule is under :root[data-blueeel-look], so the classic look is
+ * untouched. Use only --ds- tokens here (DS-001).
+ *
+ * The pages still carry the classic look's inline styles, so these rules
+ * need !important to win over them. When the experts approve this look and
+ * it becomes the default, the inline styles move into a stylesheet on these
+ * tokens and the !important goes (../issues/blue-eel-design-system-default.md).
+ */
+
+/* The page and its words. The letters font mode keeps its own font. */
+:root[data-blueeel-look] .shell {
+  background-color: var(--ds-color-bg) !important;
+  color: var(--ds-color-text);
+}
+
+:root[data-blueeel-look] .shell:not(.letters-font) {
+  font-family: var(--ds-font-body) !important;
+}
+
+/* The header keeps its fixed 56 px height, which the practice page's
+ * height in index.html counts on. */
+:root[data-blueeel-look] .app-header {
+  background-color: var(--ds-color-hero) !important;
+  color: var(--ds-color-on-hero);
+  box-shadow: var(--ds-shadow-1);
+}
+
+:root[data-blueeel-look] .header-button,
+:root[data-blueeel-look] .brand {
+  color: var(--ds-color-on-hero) !important;
+  font-family: var(--ds-font-heading);
+}
+
+:root[data-blueeel-look] .header-button {
+  min-width: var(--ds-target-min);
+  min-height: var(--ds-target-min);
+  border-radius: var(--ds-radius-md) !important;
+}
+
+:root[data-blueeel-look] .brand {
+  font-size: var(--ds-text-xl) !important;
+  font-weight: var(--ds-weight-strong) !important;
+}
+
+:root[data-blueeel-look] .app-main {
+  padding: var(--ds-space-4) !important;
+}
+
+/* Focus rings from the design system, on every control. */
+:root[data-blueeel-look] .shell :is(a, button, input, select, [tabindex]):focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus) !important;
+  outline-offset: var(--ds-focus-offset) !important;
+}
+
+/* The menu and settings drawers. */
+:root[data-blueeel-look] .drawer-backdrop {
+  background: var(--ds-color-text) !important;
+  opacity: 0.35;
+}
+
+:root[data-blueeel-look] .menu-drawer,
+:root[data-blueeel-look] [data-trap="settings"] {
+  background: var(--ds-color-surface-raised) !important;
+  color: var(--ds-color-text);
+  box-shadow: var(--ds-shadow-3) !important;
+}
+
+:root[data-blueeel-look] .menu-item {
+  color: var(--ds-color-text) !important;
+  padding: var(--ds-space-4) var(--ds-space-5) !important;
+  border-radius: var(--ds-radius-md);
+  margin: 0 var(--ds-space-2);
+}
+
+:root[data-blueeel-look] .menu-item:hover {
+  background: var(--ds-color-accent-soft);
+}
+
+:root[data-blueeel-look] .menu-item-name {
+  font-size: var(--ds-text-lg) !important;
+  font-weight: var(--ds-weight-strong) !important;
+}
+
+:root[data-blueeel-look] .menu-item-caption,
+:root[data-blueeel-look] .menu-footer,
+:root[data-blueeel-look] .text-muted,
+:root[data-blueeel-look] .lettering-version {
+  color: var(--ds-color-text-muted) !important;
+}
+
+/* The settings form. */
+:root[data-blueeel-look] [data-trap="settings"] h2 {
+  color: var(--ds-color-accent) !important;
+  font-size: var(--ds-text-xl) !important;
+}
+
+:root[data-blueeel-look] [data-trap="settings"] label {
+  color: var(--ds-color-text) !important;
+}
+
+:root[data-blueeel-look] [data-trap="settings"] label > span {
+  color: var(--ds-color-text-muted) !important;
+  font-size: var(--ds-text-sm) !important;
+}
+
+:root[data-blueeel-look] [data-trap="settings"] :is(input, select) {
+  background: var(--ds-color-surface-raised) !important;
+  color: var(--ds-color-text);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  min-height: var(--ds-target-min);
+}
+
+:root[data-blueeel-look] [data-trap="settings"] fieldset {
+  border: var(--ds-border-width) solid var(--ds-color-border) !important;
+  border-radius: var(--ds-radius-md) !important;
+  background: var(--ds-color-surface);
+}
+
+:root[data-blueeel-look] [data-trap="settings"] legend {
+  color: var(--ds-color-accent) !important;
+  font-weight: var(--ds-weight-strong) !important;
+}
+
+/* Buttons: the settings Save, the home page's Begin, Start Over, Go back
+ * and the practice buttons. */
+:root[data-blueeel-look] [data-trap="settings"] button[type="submit"],
+:root[data-blueeel-look] .btn-begin,
+:root[data-blueeel-look] .btn-primary,
+:root[data-blueeel-look] .practice-actions button {
+  background-color: var(--ds-color-accent) !important;
+  color: var(--ds-color-on-accent) !important;
+  border: var(--ds-border-width) solid var(--ds-color-accent) !important;
+  border-radius: var(--ds-radius-md) !important;
+  font-family: inherit;
+  font-weight: var(--ds-weight-strong);
+  min-height: var(--ds-target-min);
+  box-shadow: var(--ds-shadow-1);
+  transition: background-color var(--ds-motion-fast) var(--ds-ease);
+}
+
+:root[data-blueeel-look] [data-trap="settings"] button[type="submit"]:hover,
+:root[data-blueeel-look] .btn-begin:hover,
+:root[data-blueeel-look] .btn-primary:hover,
+:root[data-blueeel-look] .practice-actions button:hover {
+  background-color: var(--ds-color-accent-hover) !important;
+  border-color: var(--ds-color-accent-hover) !important;
+}
+
+/* Hide dots / Show dots: the one quiet button, outlined. */
+:root[data-blueeel-look] .practice-actions button[aria-pressed] {
+  background-color: var(--ds-color-surface-raised) !important;
+  color: var(--ds-color-accent) !important;
+  box-shadow: none;
+}
+
+/* The home page. */
+:root[data-blueeel-look] .page .text-primary {
+  color: var(--ds-color-accent) !important;
+  font-family: var(--ds-font-heading);
+}
+
+:root[data-blueeel-look] .page h1.text-primary {
+  font-size: var(--ds-text-display) !important;
+  font-weight: var(--ds-weight-strong) !important;
+}
+
+:root[data-blueeel-look] .page h2.text-primary {
+  color: var(--ds-color-text-muted) !important;
+  font-size: var(--ds-text-xl) !important;
+}
+
+:root[data-blueeel-look] .sad-face g {
+  stroke: var(--ds-color-text);
+}
+
+/* The practice page: the card, the buttons' row and the tracing paper. */
+:root[data-blueeel-look] .practice-card {
+  background-color: var(--ds-color-hero) !important;
+  color: var(--ds-color-on-hero) !important;
+  border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 0 0 !important;
+}
+
+:root[data-blueeel-look] .practice-actions {
+  background-color: var(--ds-color-surface-raised) !important;
+  border-inline: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+:root[data-blueeel-look] .practice-canvas {
+  background-color: var(--ds-color-surface) !important;
+  /* An outline, not a border: the canvas maps touches from its box
+   * (canvas_js.rs), and a border would shift them. */
+  outline: 1px solid var(--ds-color-border);
+  outline-offset: -1px;
+  border-radius: 0 0 var(--ds-radius-lg) var(--ds-radius-lg) !important;
+}
+
+:root[data-blueeel-look] .practice-compare {
+  background: var(--ds-color-surface-raised) !important;
+  color: var(--ds-color-text) !important;
+  border-inline: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+/* A phone in landscape puts the card on the left and the canvas on the
+ * right, as index.html does for the classic look. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root[data-blueeel-look] .practice-card {
+    border-radius: var(--ds-radius-lg) 0 0 0 !important;
+  }
+
+  :root[data-blueeel-look] .practice-canvas {
+    border-radius: 0 var(--ds-radius-lg) var(--ds-radius-lg) 0 !important;
+  }
+}
