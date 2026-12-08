@@ -1,0 +1,14 @@
+// A manager may do everything; an editor may edit and view.
+cookbook:main#manager@user:curator-1
+cookbook:main#editor@user:curator-2
+
+allow cookbook:main#manage@user:curator-1
+allow cookbook:main#edit@user:curator-1
+allow cookbook:main#view@user:curator-1
+
+deny cookbook:main#manage@user:curator-2
+allow cookbook:main#edit@user:curator-2
+allow cookbook:main#view@user:curator-2
+
+// Anyone else, nothing.
+deny cookbook:main#view@user:stranger

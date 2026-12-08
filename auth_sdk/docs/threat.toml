@@ -26,3 +26,9 @@ id = "AUTH-T3"
 stride = "spoofing"
 what = "On desktop or mobile, another local app takes the loopback port or registers the same URL scheme and receives the callback meant for ours."
 mitigation = "PKCE: the code is useless without the verifier, which never leaves our process. The callback must match the configured redirect URI and carry our state, and the loopback listener (src/native/loopback.rs) binds 127.0.0.1 only, accepts one GET /callback, and closes the port once it arrives or after a timeout. See docs/plans/2026-11-native-sign-in.md."
+
+[[threat]]
+id = "AUTH-T4"
+stride = "elevation-of-privilege"
+what = "The role check (authz/) grants a permission the schema doesn't give: a typo in a permission name, a relationship on the wrong relation or subject type, or a schema that changes meaning without anyone noticing."
+mitigation = "auth_sdk_authz checks every relationship against the schema when it loads and refuses the whole set if one is wrong; asking for an undefined permission or a role name is an error, never a quiet answer; no relationships grants nothing; and tests/schemas.rs runs each product's examples.txt, so a schema change that changes who may do what fails CI unless its examples change too."

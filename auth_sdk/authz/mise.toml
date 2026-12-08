@@ -1,0 +1,22 @@
+# auth_sdk/authz: rust library. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+# Workers run the check, so the last two steps lint and build it for wasm32
+# too, so it can't stop compiling there unnoticed.
+[tasks.ci]
+description = "Everything CI checks, plus clippy and a build for wasm32"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "cargo build",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown",
+]

@@ -1,0 +1,35 @@
+// The owner appoints domain experts; both may tune the letters.
+blue_eel:main#admin@user:owner-1
+blue_eel:main#domain_expert@user:expert-1
+
+allow blue_eel:main#appoint@user:owner-1
+allow blue_eel:main#tune@user:owner-1
+deny blue_eel:main#appoint@user:expert-1
+allow blue_eel:main#tune@user:expert-1
+deny blue_eel:main#tune@user:parent-1
+
+// A parent manages their learner; a linked educator assigns programs and
+// sees progress but can't manage the learner.
+learner:l1#guardian@user:parent-1
+learner:l1#educator@user:teacher-1
+learner:l1#school@school:s1
+school:s1#educator@user:teacher-1
+
+allow learner:l1#manage@user:parent-1
+allow learner:l1#assign_program@user:parent-1
+allow learner:l1#view_progress@user:parent-1
+deny learner:l1#manage@user:teacher-1
+allow learner:l1#assign_program@user:teacher-1
+allow learner:l1#view_progress@user:teacher-1
+
+// Another parent's learner is out of reach, and so is the admin's: being
+// the Blue Eel admin grants nothing on learners.
+deny learner:l2#view_progress@user:parent-1
+deny learner:l1#view_progress@user:owner-1
+
+allow school:s1#create_learner@user:teacher-1
+deny school:s1#create_learner@user:parent-1
+
+program:p1#owner@user:teacher-1
+allow program:p1#edit@user:teacher-1
+deny program:p1#edit@user:parent-1

@@ -1,0 +1,44 @@
+//! Role-based authorization from a public schema in the repo
+//! ([`auth_sdk` decision 0001](../../docs/decisions/0001-roles-in-the-repo-sealed-grants.md),
+//! item 7, where it is called `auth_sdk::authz`).
+//!
+//! A product writes who may do what as a schema in a subset of SpiceDB's
+//! language (definitions, relations, and permissions joined with `+`), and
+//! code asks for a permission, never a role:
+//!
+//! ```
+//! use auth_sdk_authz::{Authorizer, Object, Relationship, Schema};
+//!
+//! let schema = Schema::parse(
+//!     "definition user {}
+//!      definition cookbook {
+//!        relation manager: user
+//!        relation editor: user
+//!        permission manage = manager
+//!        permission edit = editor + manager
+//!      }",
+//! )?;
+//! let relationships = Relationship::parse_lines("cookbook:main#editor@user:auth0|abc")?;
+//! let authz = Authorizer::new(schema, relationships)?;
+//!
+//! let user: Object = "user:auth0|abc".parse()?;
+//! let cookbook: Object = "cookbook:main".parse()?;
+//! assert!(authz.check(&user, "edit", &cookbook)?);
+//! assert!(!authz.check(&user, "manage", &cookbook)?);
+//! # Ok::<(), auth_sdk_authz::Error>(())
+//! ```
+//!
+//! It has no dependencies and no I/O, so Workers, `chores` and pane's
+//! browser page all build the same check.
+
+mod check;
+mod error;
+pub mod examples;
+mod lexer;
+mod object;
+mod schema;
+
+pub use check::Authorizer;
+pub use error::Error;
+pub use object::{Object, Relationship};
+pub use schema::Schema;
