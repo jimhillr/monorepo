@@ -38,7 +38,7 @@ Android downloads are rebuilt every night.
 
 The game opens on its start screen. Press **Start Game** to begin.
 
-![The start screen: Start Game, and the Colours and Accessible settings](start-screen.png)
+![The start screen: Start Game, and the Colors and Accessible settings](start-screen.png)
 
 ## How to play a game
 
@@ -46,7 +46,7 @@ You are **Player 1**, on the left; the **CPU** is on the right. Each of you
 starts with **20 Life**, **2 Civilians** and **50 Happiness**, and three
 cards in your hand. Each card shows its name, its category (such as
 Technology or Economy) and its value in brackets, from 1 to 14. Only the
-value counts in a battle; the category is its colour.
+value counts in a battle; the category is its color.
 
 ![Player 1 defending against the CPU's attack, with three cards in hand](cpu-attacks.png)
 
@@ -129,10 +129,10 @@ Biodome (12) and Stock Market (11), and one each of the cards valued 1 to
 
 The start screen has two settings, below **Start Game**:
 
-- **Colours: Dark / Light** switches between the dark colour scheme (the
+- **Colors: Dark / Light** switches between the dark color scheme (the
   default) and a light one.
 - **Accessible: Off / On** turns on the strongest contrast, larger text
-  and the design system's accessible colours. In a browser it starts
+  and the design system's accessible colors. In a browser it starts
   on if your device asks websites for more contrast.
 
 Press a setting to switch it. The game remembers your choices on your

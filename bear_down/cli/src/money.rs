@@ -32,6 +32,7 @@ pub fn page() -> String {
 <title>Where the money goes · Bear Down</title>
 <meta name=\"description\" content=\"Bear Down is free and stays free. Any money it costs or receives goes only to running and improving it.\">
 <link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">
+<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">
 <link rel=\"stylesheet\" href=\"{STYLESHEET_PATH}\">
 </head>
 <body>

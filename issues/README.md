@@ -10,15 +10,11 @@ file, so they don't conflict. The format and rules are in
 To see the list, run `mise run //:issues` (it is generated, never
 committed).
 
-# Priority Projects
-- bear_down (top priority: Jim, 2026-12-05)
-- sparkhill (Blue Eel second: Jim, 2026-12-05)
-- cookbook
-- royalty
-- pane
-
-# On Hold Projects
-- starcraft
+Which projects agents work first is set by Jim in
+[genai/priorities.toml](../genai/priorities.toml) (format in
+[genai/docs/priorities.md](../genai/docs/priorities.md)); run
+`cargo run --quiet --manifest-path chores/Cargo.toml -- priorities` for
+the table.
 
 # Epic notes
 

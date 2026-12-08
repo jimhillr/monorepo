@@ -35,7 +35,7 @@ pub struct Summary {
     pub by_week: Vec<Group>,
 }
 
-pub fn summarise(forge: &str, days: i64, jobs: &[JobRun]) -> Summary {
+pub fn summarize(forge: &str, days: i64, jobs: &[JobRun]) -> Summary {
     let mine: Vec<&JobRun> = jobs.iter().filter(|j| j.forge == forge).collect();
     let billed: f64 = mine.iter().map(|j| j.billed_minutes).sum();
     Summary {

@@ -81,7 +81,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ inputs.ref }}
 
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install: false
 
@@ -136,6 +136,7 @@ jobs:
           AFFECTED_BASE: ${{ inputs.base }}
           AFFECTED_CHANGED_ONLY: ${{ inputs.changed_only && '1' || '' }}
           AFFECTED_WITH_DOCS: '1'
+          GITHUB_TOKEN: ${{ github.token }}  # mise's typos download (`chores spelling`)
         run: |
           if [ -n "$AFFECTED_BASE" ]; then
             COST_PROJECTS=$(mise run --quiet //:affected | jq -r 'join(",")')
@@ -192,7 +193,7 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.ref }}
 
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           working_directory: ${{ matrix.project }}
 

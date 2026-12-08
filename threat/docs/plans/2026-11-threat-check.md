@@ -43,7 +43,7 @@ down where people and tools can read it.
   skip Cloudflare Access) shows up within a week.
 - A PR that **weakens** security (makes something public, adds a secret,
   changes sign-in, widens workflow permissions, ignores an advisory) is
-  labelled `needs-human`, because those are Jim's calls.
+  labeled `needs-human`, because those are Jim's calls.
 
 ## Where we start
 
@@ -76,7 +76,7 @@ straight away. They reuse existing open-source tools rather than new code.
 | --- | --- | --- | --- |
 | SEC-001 | [gitleaks](https://github.com/gitleaks/gitleaks) (MIT) | A staged change, pushed commit or PR commit contains a secret (its default rules cover Cloudflare, GitHub, Auth0, AWS, private keys, JWTs and generic high-entropy tokens), plus our own rules for `RAPIDAPI_`, the PostHog personal key prefix `phx_` and the Auth0 management token. | Pre-commit: staged diff only (`gitleaks git --staged`), tens of milliseconds. Pre-push and PR CI: the commits being pushed or in the PR (`--log-opts=<base>..HEAD`). Weekly: the whole history. |
 | SEC-002 | `.gitignore` check in `//:audit` | `.gitignore` doesn't ignore `.env`, `.dev.vars`, `*.pem`, `*.key`, `*.p12`, `*.jks`, `*.keystore`, or a tracked file matches one of them (the public `.env.example` style is allowed). | Milliseconds. |
-| SEC-003 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) (MIT/Apache) | An affected project's `Cargo.lock` has a RustSec advisory (vulnerable, unsound or yanked), a crate from a source other than crates.io or this repo, or a licence outside our allowlist. | Only for projects whose `Cargo.lock` or `deny.toml` changed, plus a nightly run over all of them. About a second once the advisory database is cached (it refreshes at most daily). |
+| SEC-003 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) (MIT/Apache) | An affected project's `Cargo.lock` has a RustSec advisory (vulnerable, unsound or yanked), a crate from a source other than crates.io or this repo, or a license outside our allowlist. | Only for projects whose `Cargo.lock` or `deny.toml` changed, plus a nightly run over all of them. About a second once the advisory database is cached (it refreshes at most daily). |
 | SEC-004 | `npm audit --omit=dev --audit-level=high` | An affected project's `package-lock.json` has a high or critical advisory in a production dependency. | Only when that lockfile changed, plus nightly. One registry call, a second or two. |
 | SEC-005 | [zizmor](https://github.com/zizmorcore/zizmor) (MIT) | A changed workflow has a high-severity finding: `pull_request_target` or `workflow_run` checking out PR code, template injection of untrusted input into `run:`, secrets passed to a job that runs PR code, `permissions: write-all`, credentials persisted by `actions/checkout`, or an unpinned third-party action. | Only when `.github/workflows/` changed. Offline, well under a second. |
 | SEC-006 | `dependabot.yml` check in `//:audit` | A `Cargo.lock` or `package-lock.json` has no Dependabot entry for its directory, or an entry points at a directory that doesn't exist. | Milliseconds. |

@@ -183,7 +183,7 @@ What matters more than the count:
   Porkbun by default, and a name it doesn't sell goes to the cheapest
   registrar that does, added as a stack only if it has a provider.
 
-This favours Porkbun over Cloudflare Registrar further, and doesn't
+This favors Porkbun over Cloudflare Registrar further, and doesn't
 change the pick.
 
 Sources: [Cloudflare TLD support](https://developers.cloudflare.com/registrar/top-level-domains/),
@@ -254,7 +254,7 @@ choice alone. It strengthens Cloudflare as the DNS host:
   `*.jimhillr.com`, not `a.b.jimhillr.com`. Our names are one level deep
   (`cookbook.jimhillr.com`), so keep them that way; deeper names would
   need Advanced Certificate Manager (about $10 a month).
-- **Sites hosted elsewhere still work.** A DNS-only (grey cloud) record
+- **Sites hosted elsewhere still work.** A DNS-only (gray cloud) record
   pointing at another host, like the four names on Netlify today, gets
   its certificate from that host, which proves control over HTTP.
 - **Our own servers later** (Flux nodes, a self-hosted seat) get free

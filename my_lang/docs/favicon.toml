@@ -1,0 +1,9 @@
+# my_lang's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a lambda"
+sky = "#ede9fe"
+ink = "#5b21b6"
+art = '''
+<path d="M9.5 6.5C12 6.5 13 7.5 14 10L20.5 22M15.4 13L10 22" fill="none" stroke="{ink}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+'''
