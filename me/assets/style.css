@@ -41,7 +41,6 @@ img { max-width: 100%; }
 .grid { list-style: none; margin: 0 auto; padding: 0; max-width: 72rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-space-5); }
 .grid li { display: flex; flex: 0 1 calc((100% - 2 * var(--ds-space-5)) / 3); min-width: 19rem; }
 .card { flex: 1; flex-direction: row; align-items: flex-start; gap: var(--ds-space-4); }
-.thumb { flex: none; width: 64px; height: 64px; border-radius: var(--ds-radius-md); object-fit: cover; box-shadow: var(--ds-shadow-2); }
 .card h3 { margin: var(--ds-space-1) 0 var(--ds-space-2); font-size: var(--ds-text-lg); }
 .card h3 a { color: var(--ds-color-text); }
 .card h3 a:hover { color: var(--ds-color-link); }

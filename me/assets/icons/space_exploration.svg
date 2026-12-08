@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Space Exploration: a rocket among stars</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#231f4f"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <circle cx="7.5" cy="7" r="1" fill="#fffaf0"/>
+    <circle cx="25" cy="9.5" r="1" fill="#fffaf0"/>
+    <circle cx="8.5" cy="17" r="0.8" fill="#fffaf0"/>
+    <path d="M12.5 13L9.5 17.5H13Z M19.5 13L22.5 17.5H19Z" fill="#ff9f43"/>
+    <path d="M16 4C19.5 7 20.5 11 20 17H12C11.5 11 12.5 7 16 4Z" fill="#fffaf0"/>
+    <circle cx="16" cy="10.5" r="1.9" fill="#231f4f"/>
+    <path d="M14 18.5H18L16 22.5Z" fill="#ff9f43"/>
+  </g>
+</svg>

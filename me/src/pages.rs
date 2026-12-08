@@ -323,7 +323,7 @@ fn CardSection(section: Section) -> Element {
 
 #[component]
 fn Card(item: Item) -> Element {
-    let image = item.block.field("Image").unwrap_or_default().to_string();
+    let icon = item.block.field("Icon").unwrap_or_default().to_string();
     let link = item.block.field("Link").map(str::to_string);
     let text = item.block.paragraphs.join(" ");
     let title = rsx! {
@@ -336,11 +336,11 @@ fn Card(item: Item) -> Element {
     rsx! {
         article { class: "ds-card card",
             img {
-                class: "thumb",
-                src: "/images/{image}",
+                class: "ds-app-icon",
+                src: "/icons/{icon}.svg",
                 alt: "",
-                width: "72",
-                height: "72",
+                width: "64",
+                height: "64",
                 loading: "lazy",
                 decoding: "async",
             }

@@ -59,7 +59,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
         resume: content::load(&paths.content.join("resume.md"))?,
         apps: apps::load(&paths.repo)?,
     };
-    check_images(&content, &paths.assets)?;
+    check_icons(&content, &paths.assets)?;
     if paths.out.exists() {
         fs::remove_dir_all(&paths.out)?;
     }
@@ -96,15 +96,16 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
     Ok(written)
 }
 
-/// Every `Image:` a content file names must exist in `assets/images/`.
-fn check_images(content: &Content, assets: &Path) -> anyhow::Result<()> {
+/// Every `Icon:` a content file names must exist in `assets/icons/`, drawn
+/// by the favicon system from an `[[extra]]` in `docs/favicon.toml`.
+fn check_icons(content: &Content, assets: &Path) -> anyhow::Result<()> {
     for doc in [&content.home, &content.resume] {
         for item in doc.sections.iter().flat_map(|s| &s.items) {
-            if let Some(image) = item.block.field("Image") {
-                let path = assets.join("images").join(image);
+            if let Some(icon) = item.block.field("Icon") {
+                let path = assets.join("icons").join(format!("{icon}.svg"));
                 anyhow::ensure!(
                     path.is_file(),
-                    "{} names a missing image {image}",
+                    "{} names a missing icon {icon} (add it to docs/favicon.toml)",
                     item.title
                 );
             }
@@ -229,6 +230,8 @@ pub fn headers() -> String {
          Strict-Transport-Security: max-age=31536000; includeSubDomains\n  \
          Cache-Control: public, max-age=0, must-revalidate\n\n\
          /images/*\n  \
+         Cache-Control: public, max-age=86400\n\n\
+         /icons/*\n  \
          Cache-Control: public, max-age=86400\n\n\
          /*.md\n  \
          Content-Type: text/markdown; charset=utf-8\n\n",

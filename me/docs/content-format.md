@@ -18,7 +18,7 @@ reads them; anything it doesn't recognize becomes paragraph text.
 | --- | --- | --- |
 | `Description` | page | The page's meta description (70 to 160 characters). |
 | `Roles` | resume page | The line under the name, also the JSON-LD `jobTitle`. |
-| `Image` | home card | A file in `assets/images/`. |
+| `Icon` | home card | The card's picture: the name of an `[[extra]]` in `docs/favicon.toml`, drawn by the jimhillr favicon system (`design_system/docs/favicons.md`) into `assets/icons/<name>.svg`. Run `mise run favicons` in `design_system` after editing it. |
 | `Link` | home card | Makes the card's title a link. Never a GitHub link. |
 | `Organization` | resume entry | Shown after the role. |
 | `Years` | resume entry | Shown on the right. |

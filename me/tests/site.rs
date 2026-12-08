@@ -41,6 +41,9 @@ fn home_page_has_every_card() {
         assert!(home.contains(&format!("<h2>{section}</h2>")), "{section}");
     }
     assert_eq!(home.matches("class=\"ds-card card\"").count(), 10);
+    // Every passion and hobby card wears a favicon-system tile, no photos.
+    assert_eq!(home.matches("src=\"/icons/").count(), 10 + me::apps::SHOWN);
+    assert!(home.contains("src=\"/icons/fitness.svg\""));
     // The projects section: the six most complete product apps, each with
     // its favicon, from their docs/public.toml and docs/favicon.svg.
     assert_eq!(
@@ -223,14 +226,14 @@ fn no_private_details_or_github_links() {
 }
 
 #[test]
-fn a_card_naming_a_missing_image_fails_the_build() {
+fn a_card_naming_a_missing_icon_fails_the_build() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let tmp = std::env::temp_dir().join(format!("jimhillr-me-test-missing-{}", std::process::id()));
     let content = tmp.join("content");
     assert!(fs::create_dir_all(&content).is_ok());
     let _ = fs::write(
         content.join("home.md"),
-        "# Jim Hill\n\n## Row\n\n### Card\n\nText.\n\nImage: nope.webp\n",
+        "# Jim Hill\n\n## Row\n\n### Card\n\nText.\n\nIcon: nope\n",
     );
     let _ = fs::copy(root.join("content/resume.md"), content.join("resume.md"));
     let paths = Paths {
@@ -240,5 +243,5 @@ fn a_card_naming_a_missing_image_fails_the_build() {
         repo: root.parent().map_or_default(Into::into),
     };
     let err = site::build(&paths, &Deploy::default());
-    assert!(err.is_err_and(|e| e.to_string().contains("nope.webp")));
+    assert!(err.is_err_and(|e| e.to_string().contains("missing icon nope")));
 }
