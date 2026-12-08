@@ -73,7 +73,7 @@ pub fn key_name(generation: u32) -> String {
 
 /// OpenTofu state and plan encryption (decision 0007, item 7): AES-GCM with
 /// a key from a PBKDF2 passphrase, enforced so an unencrypted state is never
-/// written. Defense in depth: IAC-002 already keeps secrets out of state.
+/// written. Defence in depth: IAC-002 already keeps secrets out of state.
 ///
 /// In JSON the `method` and `keys` references are bare traversals, not
 /// `${...}` templates, which OpenTofu rejects here (`tofu validate` doesn't

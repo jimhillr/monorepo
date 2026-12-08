@@ -77,7 +77,7 @@ that project with the reason.
 
 ## Cleaning up
 
-When the check landed, 17 projects still had findings. Each one's
+When the check landed, 18 projects still had findings. Each one's
 `docs/spelling.toml` sets `pending = "issues/spelling-cleanup.md"`, which
 turns its findings into warnings. Fix a project's findings, delete its
 `pending` line in the same PR, and from then on new findings fail. A new
