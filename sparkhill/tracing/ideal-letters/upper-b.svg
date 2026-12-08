@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 57.7 180" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 62 180" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
   <title>Capital B, strokes in writing order, ideal</title>
-  <path d="M 1.6 3.7 C 1.1 36.1 0.5 68.6 0 101"/>
-  <path d="M 0.1 6.1 C 9.1 2.4 19.4 4.2 26.7 10.7 C 33.9 17.2 36.7 27.3 34 36.6 C 31.2 46 23.3 52.9 13.7 54.4 C 9.4 54.5 5 54.6 0.7 54.7 C 10.5 50.1 22.2 52.4 29.5 60.5 C 36.7 68.6 37.7 80.5 32 89.8 C 26.3 99 15.2 103.4 4.7 100.5"/>
+  <path d="M 0 0 C 0 33.3 0 66.7 0 100"/>
+  <path d="M 0 0 C 6 0 12 0 18 0 C 28.9 0 36 9.8 36 25 C 36 40.2 28.9 50 18 50 C 12 50 6 50 0 50 C 7.3 50 14.7 50 22 50 C 34.2 50 42 59.8 42 75 C 42 90.2 34.2 100 22 100 C 14.7 100 7.3 100 0 100"/>
 </svg>

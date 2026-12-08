@@ -16,9 +16,13 @@ use std::fmt::Write as _;
 
 /// The checks scored, in column order, each with its column's name: the
 /// `curves` check once per letter set.
-const CHECKS: [(&str, &dyn TracingCheck); 3] = [
+const CHECKS: [(&str, &dyn TracingCheck); 4] = [
     ("`points`", &Points),
     ("`curves`", &Curves(Letters::of(LetterSet::Traced))),
+    (
+        "`curves` on rigid letters",
+        &Curves(Letters::of(LetterSet::Rigid)),
+    ),
     (
         "`curves` on ideal letters",
         &Curves(Letters::of(LetterSet::Ideal)),

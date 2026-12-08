@@ -10,9 +10,9 @@ use crate::tracing_scorecard::cases;
 /// plus the rounding of the files' numbers.
 const HELD_WITHIN: f64 = 1.0;
 const _: () = assert!(TOLERANCE < HELD_WITHIN);
-/// How far apart, walked together, an ideal stroke and its traced stroke
+/// How far apart, walked together, an rigid stroke and its traced stroke
 /// may be: the curves check's leash.
-const IDEAL_APART: f64 = crate::tracing_check::LEASH;
+const RIGID_APART: f64 = crate::tracing_check::LEASH;
 
 fn letters() -> impl Iterator<Item = char> {
     ('a'..='z').chain('A'..='Z')
@@ -180,26 +180,26 @@ fn strokes_of(set: LetterSet, c: char) -> Vec<Vec<Xy>> {
         .collect()
 }
 
-/// How far the ideal letter's ink was moved sideways to sit at x = 0.
-fn ideal_shift(c: char) -> f64 {
+/// How far the rigid letter's ink was moved sideways to sit at x = 0.
+fn rigid_shift(c: char) -> f64 {
     let first = |set| strokes_of(set, c).first().and_then(|s| s.first().copied());
-    match (first(LetterSet::Traced), first(LetterSet::Ideal)) {
+    match (first(LetterSet::Traced), first(LetterSet::Rigid)) {
         (Some(t), Some(i)) => i.0 - t.0,
         _ => 0.0,
     }
 }
 
 #[test]
-fn ideal_strokes_start_and_end_where_the_traced_ones_do() {
+fn rigid_strokes_start_and_end_where_the_traced_ones_do() {
     // The same places relative to each other: the whole letter may move
     // sideways, when a circle bulges past the traced ink.
     for c in letters() {
         let (t, i) = (
             strokes_of(LetterSet::Traced, c),
-            strokes_of(LetterSet::Ideal, c),
+            strokes_of(LetterSet::Rigid, c),
         );
         assert_eq!(t.len(), i.len(), "{c}: stroke count");
-        let shift = ideal_shift(c);
+        let shift = rigid_shift(c);
         for (ts, is) in t.iter().zip(&i) {
             for (a, b) in [(ts[0], is[0]), (ts[ts.len() - 1], is[is.len() - 1])] {
                 let b = (b.0 - shift, b.1);
@@ -210,16 +210,16 @@ fn ideal_strokes_start_and_end_where_the_traced_ones_do() {
 }
 
 #[test]
-fn ideal_strokes_run_the_same_way_close_to_the_traced_ones() {
+fn rigid_strokes_run_the_same_way_close_to_the_traced_ones() {
     // Walked together from start to end, the two never part by more than
     // the curves check's leash, so a tracing of one is a tracing of the
     // other.
     let mut worst = (0.0, ' ');
     for c in letters() {
-        let (Some(t), Some(i)) = (letter(LetterSet::Traced, c), letter(LetterSet::Ideal, c)) else {
+        let (Some(t), Some(i)) = (letter(LetterSet::Traced, c), letter(LetterSet::Rigid, c)) else {
             continue;
         };
-        let shift = ideal_shift(c);
+        let shift = rigid_shift(c);
         let apart = t
             .strokes
             .iter()
@@ -231,7 +231,7 @@ fn ideal_strokes_run_the_same_way_close_to_the_traced_ones() {
             worst = (apart, c);
         }
     }
-    assert!(worst.0 <= IDEAL_APART, "{worst:?}");
+    assert!(worst.0 <= RIGID_APART, "{worst:?}");
 }
 
 #[test]
@@ -284,7 +284,7 @@ fn only_moves_and_cubics_parse() {
 
 #[test]
 fn a_word_is_its_letters_patterns() {
-    assert_eq!(patterns(LetterSet::Ideal, "hi").map(|p| p.len()), Some(2));
-    assert_eq!(patterns(LetterSet::Ideal, "h1"), None);
-    assert_eq!(patterns(LetterSet::Ideal, ""), None);
+    assert_eq!(patterns(LetterSet::Rigid, "hi").map(|p| p.len()), Some(2));
+    assert_eq!(patterns(LetterSet::Rigid, "h1"), None);
+    assert_eq!(patterns(LetterSet::Rigid, ""), None);
 }

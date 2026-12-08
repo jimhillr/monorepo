@@ -1,6 +1,6 @@
 //! The contact sheets: every letter file of a set on its guide lines, in
 //! one picture, for the domain experts to review (`docs/letters.svg` for
-//! the traced set, `docs/letters-ideal.svg` for the ideal one,
+//! the traced set, `docs/letters-rigid.svg` for the rigid one,
 //! `docs/letters-aligned.svg` for the traced set aligned), titled with
 //! the set's lettering version. Each stroke shows a green dot where it
 //! starts, its number in writing order, and an arrow where it ends.
@@ -137,6 +137,7 @@ fn draw(out: &mut String, letter: &Letter) {
 fn letter_sheets_are_current() {
     for (set, name) in [
         (Letters::of(LetterSet::Traced), "letters.svg"),
+        (LetterSet::Rigid.into(), "letters-rigid.svg"),
         (LetterSet::Ideal.into(), "letters-ideal.svg"),
         (Letters::aligned(LetterSet::Traced), "letters-aligned.svg"),
     ] {

@@ -11,7 +11,7 @@ export type SettingsChoice = {
   live?: string;
   /** The font mode, `system` or `letters`. */
   font?: string;
-  /** The letters mode, `traced` or `ideal`. */
+  /** The letters mode, `traced`, `rigid` or `ideal`. */
   letters?: string;
   /** The aligned mode, `on` or `off`. */
   aligned?: string;

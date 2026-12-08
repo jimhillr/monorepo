@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 62.6 180" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 64 180" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
   <title>Capital D, strokes in writing order, ideal</title>
-  <path d="M 0.4 2.3 C 0.3 34.7 0.1 67.2 0 99.6"/>
-  <path d="M 1.1 4.4 C 24.1 8.6 41 28.3 41.8 51.7 C 42.6 75 27 95.8 4.4 101.6"/>
+  <path d="M 0 0 C 0 33.3 0 66.7 0 100"/>
+  <path d="M 0 0 C 4 0 8 0 12 0 C 31.4 0 44 19.6 44 50 C 44 80.4 31.4 100 12 100 C 8 100 4 100 0 100"/>
 </svg>

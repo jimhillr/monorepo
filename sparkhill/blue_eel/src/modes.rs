@@ -2,7 +2,7 @@
 //! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares five:
 //! `tracing-check` and `live-feedback` from the tracing accuracy plan
 //! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
-//! `letters` (the letter set, `traced` or `ideal`, in `sparkhill_tracing`)
+//! `letters` (the letter set, `traced` or `rigid`, in `sparkhill_tracing`)
 //! and `aligned` (the letters stretched onto the guide lines).
 //!
 //! Decision 0018's flags service and Blue Eel's management app don't exist
@@ -40,6 +40,7 @@ pub const LIVE_FEEDBACK: ModeDeclaration = ModeDeclaration {
 pub fn letters_font_family(set: LetterSet) -> &'static str {
     match set {
         LetterSet::Traced => "Blue Eel Letters",
+        LetterSet::Rigid => "Blue Eel Letters Rigid",
         LetterSet::Ideal => "Blue Eel Letters Ideal",
     }
 }
@@ -157,14 +158,14 @@ mod tests {
     #[test]
     fn the_letters_are_the_traced_set_unless_chosen() {
         assert_eq!(chosen(&LETTER_SET, ""), "traced");
-        assert_eq!(chosen(&LETTER_SET, " Ideal "), "ideal");
+        assert_eq!(chosen(&LETTER_SET, " Rigid "), "rigid");
         assert!(
-            save_choice_js(&LETTER_SET, "Ada", "ideal")
-                .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "ideal")"#)
+            save_choice_js(&LETTER_SET, "Ada", "rigid")
+                .contains(r#"localStorage.setItem("blueeel.mode.letters.Ada", "rigid")"#)
         );
         assert_ne!(
             letters_font_family(LetterSet::Traced),
-            letters_font_family(LetterSet::Ideal)
+            letters_font_family(LetterSet::Rigid)
         );
     }
 

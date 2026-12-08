@@ -19,22 +19,34 @@ nothing about how a page looks.
   guide lines with each stroke's start, number and direction. To correct a
   letter, edit its file: the tests in `src/letters/tests.rs` hold the
   format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws the
-  contact sheets. The ideal set is made from these files, so regenerate it
+  contact sheets. The rigid set is made from these files, so regenerate it
   too, and give each set that changed a new lettering version (below). The
   web app builds its letters fonts from the same files
   (`../blue_eel/src/font.rs`): after a change, rebuild them with
   `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../blue_eel`.
-- `ideal-letters/`: the same 52 letters idealized (Jim, 2026-12-06): each
+- `rigid-letters/`: the same 52 letters made rigid (Jim, 2026-12-06; called
+  `ideal` until 2026-12-08, when the domain expert found it too rigid): each
   stroke keeps its start, end and direction, straight parts become exact
   lines, round parts arcs of perfect circles (ovals for the round
   capitals O, C and Q, which a circle would squash) and other curves
   smooth ones. Generated from `letters/` and the hand list
-  [`ideal-letters/shapes.txt`](ideal-letters/shapes.txt), which says
+  [`rigid-letters/shapes.txt`](rigid-letters/shapes.txt), which says
   which part of each stroke is which, so a regenerated set never drifts:
-  `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters`. Its
-  [contact sheet](../docs/letters-ideal.svg) is beside the traced one.
-  The `letters` mode (`traced` or `ideal`, `src/letters/set.rs`) picks the
-  set the demonstration, the `curves` check and the font use.
+  `UPDATE_RIGID_LETTERS=1 cargo test rigid_letters`. Its
+  [contact sheet](../docs/letters-rigid.svg) is beside the traced one.
+- `ideal-letters/`: the same 52 letters drawn like a plain computer
+  font's (Jim, 2026-12-08, from the domain expert's first feedback):
+  each stroke starts, ends and runs as the traced one does, but is drawn
+  on the guide lines from lines and squarish ovals, the same bowl wherever
+  letters share one, and strokes that go back over themselves (d's stem)
+  lie on one line. Drawn from the hand list
+  [`ideal-letters/design.txt`](ideal-letters/design.txt), not from the
+  traced ink: `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters`. Tests hold
+  each stroke's start and end within 17 units of the traced letter's
+  (aligned to the lines) and every loop turning the same way. Its
+  [contact sheet](../docs/letters-ideal.svg).
+- The `letters` mode (`traced`, `rigid` or `ideal`, `src/letters/set.rs`)
+  picks the set the demonstration, the `curves` check and the font use.
 - Aligned letters (`src/letters/aligned.rs`, Jim 2026-12-08, from the
   domain expert): the `aligned` mode stretches each letter of either set
   up and down onto the guide lines (small letters' tops on the mean line,
