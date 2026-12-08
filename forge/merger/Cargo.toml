@@ -20,7 +20,7 @@ unsafe_code = "forbid"
 
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 # The gate's rules (forge/ci/gate), without its CLI and network code.
 ci_gate = { path = "../ci/gate", default-features = false }
 # SHA-1 for git object IDs and pack trailers (src/wire.rs).
