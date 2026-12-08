@@ -5,7 +5,6 @@
 [[listing]]
 name = "Cookbook"
 tagline = "A recipe a day, a plan for the week and a shopping list that adds itself up."
-stage = "live"
 next = "Kitchen-tested recipes, marked so you know which ones to trust."
 url = "https://jimhillr-cookbook.pages.dev"
 rank = 3

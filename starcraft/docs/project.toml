@@ -2,3 +2,6 @@
 # decide who may approve a change here (standards/docs/planes.md).
 name = "starcraft"
 plane = "product"
+# SDLC phase (standards/docs/product-lifecycle.md): on hold (Jim), not
+# worked on and not supported.
+phase = "on-hold"

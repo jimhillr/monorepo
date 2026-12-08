@@ -213,7 +213,7 @@ fn Footer() -> Element {
 fn HomePage(listings: Vec<Listing>) -> Element {
     let live = listings
         .iter()
-        .filter(|l| l.entry.stage <= Stage::Preview)
+        .filter(|l| l.stage <= Stage::Preview)
         .count();
     let total = listings.len();
     rsx! {
@@ -290,7 +290,7 @@ fn HomePage(listings: Vec<Listing>) -> Element {
 #[component]
 fn Card(listing: Listing) -> Element {
     let entry = &listing.entry;
-    let stage = entry.stage;
+    let stage = listing.stage;
     let icon = format!("/icons/{}", listing.icon_file);
     let sponsor = listing.sponsor_link(SPONSOR_URL);
     let alt = format!("{} icon", entry.name);

@@ -1,6 +1,7 @@
 # 0029. Every project starts on a jimhillr.com subdomain, and a product earns its own domain through a promotion review
 
-- Status: Accepted (the rule, Jim 2026-11-28); the default goals in G3 and
+- Status: Accepted (the rule, Jim 2026-11-28); its Stages are superseded
+  by the phases of [decision 0039](0039-sdlc-phases.md); the default goals in G3 and
   G4 are proposed and open to Jim's review in the PR
 - Date: 2026-11-28
 - Asked by: Jim
