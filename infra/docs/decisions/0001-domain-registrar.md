@@ -28,6 +28,12 @@ Where things are (Jim's research, 2026-12-07):
   at the Netlify site `jimhillr.netlify.app`. No `MX` or `TXT` records, so
   no email.
 - Jim also holds several domains at Squarespace (radar, 2026-11-27).
+- Jim (2026-12-08): `eel.education` is also registered at AWS and must
+  move too ("I don't want anything on AWS at this time"). Squarespace
+  holds `passionfruit.dev`, which stays there, and `sparkhill.xyz`, which
+  is unrelated to this project ([domains](../domains/README.md)).
+  The [plan](../plans/2026-12-move-domains-off-aws.md) moves both AWS
+  names the same way.
 - Neither AWS nor Netlify is a vendor we use, so both go.
 
 ### Two jobs, two choices
@@ -62,8 +68,9 @@ nothing else is charged to keep the name.
 
 ## Decision (proposed)
 
-1. **Porkbun is the registrar** for `jimhillr.com`, and for Jim's other
-   domains as they come up for renewal (each a later, separate transfer).
+1. **Porkbun is the registrar** for `jimhillr.com` and `eel.education`
+   (added 2026-12-08), and for Jim's other domains as they come up for
+   renewal (each a later, separate transfer).
 2. **Cloudflare's free zone stays the DNS host** (standards 0031),
    reached through nameservers set at Porkbun. Cloudflare is the best free
    DNS host we found, and our Workers' custom domains need their zone on
@@ -314,9 +321,13 @@ Sources: [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates
 - Porkbun becomes an approved vendor (cost/AGENTS.md, the tech radar)
   when this decision is accepted.
 - `standards/settings.toml` gains `porkbun-billing`.
-- Jim's Squarespace domains can follow the same way, each at its own
-  renewal, once their list exists
-  ([human task](../../../issues/human/list-squarespace-domains.md)).
+- `eel.education` follows the same two steps, DNS first
+  ([human task](../../../issues/human/move-eel-education-dns-to-cloudflare.md)),
+  then the transfer
+  ([human task](../../../issues/human/transfer-eel-education-to-porkbun.md)).
+- Jim's Squarespace domain `passionfruit.dev` stays there for now
+  ([domains](../domains/README.md)); it can follow the same way at
+  its renewal if Jim ever wants it moved.
 
 ## Cost at scale
 
@@ -326,6 +337,6 @@ promoted product buys its own, at the same price, paid by that product.
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | ~30 | $0.98 ($11.81 a year), down from $1.33 at AWS | No free tier for names; DNS limits as in 0031 | This PR, then about 3 small PRs (terrars bindings, the porkbun stack, the domain check) |
+| Now | ~30 | $0.98 ($11.81 a year), down from $1.33 at AWS; with `eel.education` (2026-12-08), $3.34 for both ([plan](../plans/2026-12-move-domains-off-aws.md#cost-at-scale)) | No free tier for names; DNS limits as in 0031 | This PR, then about 3 small PRs (terrars bindings, the porkbun stack, the domain check) |
 | 5x | ~150 | $0.98, plus $0.98 per promoted product's own name | Same | Same; each new name is a few lines in the stack |
 | 100x | ~3,000 | $0.98, plus $0.98 per promoted product's own name; Verisign's increases could take `.com` to about $1.12 a month by 2029 | Same | Same |
