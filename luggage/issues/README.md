@@ -17,6 +17,6 @@ The phases of the
 [0003](../docs/decisions/0003-cryptographic-suite.md)). They run in
 order, except imports (phase 6), which can run beside phases 2 to 5.
 None starts before Jim accepts the decisions. No real person's data
-before phase 0's public review, and no outside recipient before the
-lawyer's terms
-([human task](../../issues/human/luggage-data-terms-legal-review.md)).
+before phase 0's public review, and no outside recipient at all: Jim chose
+on 2026-12-08 to share only with our own products
+([runbook](../../standards/docs/runbooks/luggage-data-terms-legal-review.md) for the day that changes, not open).

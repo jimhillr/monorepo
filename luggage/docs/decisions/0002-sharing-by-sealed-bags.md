@@ -94,8 +94,10 @@ because it would shut out nearly every recipient.
 - A **recipient library** (trolley for services) is part of the product:
   it signs acceptance, keeps keys in memory only and sends deletion
   receipts.
-- **Standard terms** must be written with a lawyer before any outside
-  recipient ([human task](../../../issues/human/luggage-data-terms-legal-review.md)).
+- **No outside recipients for now** (Jim, 2026-12-08): bags go only to
+  our own products, under their privacy notices. Standard terms written
+  with a lawyer are the first step if he later opens luggage to outside
+  companies ([runbook](../../../standards/docs/runbooks/luggage-data-terms-legal-review.md), not open).
 - **Our own products are the first recipients,** so the flow is proven
   before any outside company is asked to adopt it.
 - Cube definitions gain per-field notes: compartment, sensitivity, alias,
@@ -128,8 +130,7 @@ because it would shut out nearly every recipient.
 | 5x | 135, about 1,000 people | $0: about 20,000 bellhop requests a day | Workers' 100,000 requests a day, then D1's 100,000 rows written a day | About 1 session a month |
 | 100x | 2,700, about 100,000 people | About $20 to $30 on Workers Paid, which needs Jim's cost decision; less if people run their own bellhops | Workers free requests, passed at about 5,000 active people | About 1 session a week |
 
-One-off, outside the table: a lawyer for the terms, a few thousand
-dollars as an estimate
+No lawyer is planned: Jim chose our own products only, at $0
 ([plan, question 2](../plans/2026-12-architecture.md#questions-for-jim)).
 
 ## Questions for Jim
@@ -139,5 +140,6 @@ dollars as an estimate
 2. Accept that we host no steward, so ongoing grants need the person's
    own device or machine online? Recommended: yes ($0). The alternative,
    a hosted steward, would cost compute per person and hold their keys.
-3. Should the first outside recipients wait for the lawyer's terms
-   (phase 5)? Recommended: yes.
+3. Should the first outside recipients wait for the lawyer's terms?
+   **Answered (Jim, 2026-12-08): our own products only**, no lawyer and
+   no outside recipients until he decides otherwise ($0).

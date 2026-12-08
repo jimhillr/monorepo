@@ -35,9 +35,10 @@ in the [threat model](threat.md), what others have tried is in the
 [requirements.md](requirements.md). Luggage stays on hold for building
 ([issues/README.md](../../issues/README.md)); this is design only.
 
-Not legal advice. Everything about terms and law here needs a lawyer
-before a real person relies on it
-([human task](../../issues/human/luggage-data-terms-legal-review.md)).
+Not legal advice. Jim chose on 2026-12-08 that luggage shares only with
+our own products, with no lawyer for now, so everything here about terms
+binding an outside company is design for later
+([runbook](../../standards/docs/runbooks/luggage-data-terms-legal-review.md), not open).
 
 ## In one paragraph
 
@@ -74,7 +75,7 @@ signs first. The person keeps a signed record of every handover.
 | **A person** with data they care about | To stop being stuck with one vendor, and to know who has what | A closet they hold the keys to, on storage they pick, and a record of every handover |
 | **A person with a homelab** | Their own hardware first, vendors only as a backup | Any machine they run is a locker like any other, and can be the main one |
 | **An app maker** (our own products first) | To build an app without owning, securing and answering for users' data | A library: define a data shape, read and write it in the user's closet |
-| **A company with a service** that needs some of a person's data | Verified, well-formed data, with clear permission to use it | A signed bag with exactly the agreed fields, and proof of the person's consent |
+| **A service** that needs some of a person's data: our own products' services for now, outside companies only by a later decision | Verified, well-formed data, with clear permission to use it | A signed bag with exactly the agreed fields, and proof of the person's consent |
 | **A storage vendor** | Nothing: they are not a customer | They sell plain storage and never learn what is in it |
 
 Our own products are the first app makers: a product that keeps its

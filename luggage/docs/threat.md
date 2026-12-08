@@ -190,11 +190,12 @@ bug bounty ([risk decision 0001](../../risk/docs/decisions/0001-bug-bounty-progr
 ### Terms that don't hold
 
 If the terms turn out not to bind in a given country, the contractual
-half of the third promise is empty there. The lawyer's review is a gate
-before any outside recipient
-([human task](../../issues/human/luggage-data-terms-legal-review.md)),
-and the consent screen must not suggest more legal protection than the
-review supports.
+half of the third promise is empty there. Jim chose on 2026-12-08 to
+share only with our own products and not to engage a lawyer, so today
+the terms bind nobody outside us. A lawyer's review is the gate before
+any outside recipient ([runbook](../../standards/docs/runbooks/luggage-data-terms-legal-review.md), not open), and the consent screen
+must not suggest any legal protection beyond the product's own privacy
+notice.
 
 ## What remains, in one list
 

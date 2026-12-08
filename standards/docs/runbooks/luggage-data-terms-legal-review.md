@@ -2,10 +2,11 @@
 
 - **Kind:** one-time, then on demand (when the terms change or luggage is
   offered in a new country)
-- **Status:** open ([issues/human/luggage-data-terms-legal-review.md](../../../issues/human/luggage-data-terms-legal-review.md)).
-  Not due until luggage is off hold and phase 4 of its
-  [architecture plan](../../../luggage/docs/plans/2026-12-architecture.md#phases)
-  is under way.
+- **Status:** not open. Jim chose on 2026-12-08 that luggage shares only
+  with our own products, with no lawyer and no outside recipients
+  ([plan, question 2](../../../luggage/docs/plans/2026-12-architecture.md#questions-for-jim)).
+  Kept for the day he decides to let an outside company receive data:
+  that decision opens a human task that links here.
 - **Time:** about 2 hours of Jim's time across a few weeks: a briefing
   call, reading a draft, a sign-off
 - **Cost:** not $0. A few thousand dollars upward as an estimate from
@@ -33,8 +34,9 @@ behalf of the people who will rely on it.
 
 ## Before you start
 
-- Luggage is off hold, and phase 4 (bags) is being built or done, so
-  there is a working flow to show.
+- Jim has decided to open luggage to recipients outside our own products
+  (it is closed to them since 2026-12-08), and phase 4 (bags) is built,
+  so there is a working flow to show.
 - Have to hand: [section 7 of the architecture plan](../../../luggage/docs/plans/2026-12-architecture.md#7-terms-and-receipts)
   (the brief), the
   ["can and can't" table](../../../luggage/docs/plans/2026-12-architecture.md#what-technology-can-and-cant-enforce),

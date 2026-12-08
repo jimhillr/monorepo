@@ -472,7 +472,8 @@ new data is born in the closet.
 name at a fixed path on its own web address, and requests are signed with
 them. The consent screen shows the address and name. A registry of vetted
 recipients, like the Data Transfer Initiative's, is later work; until
-then our own products are the recipients.
+then, and by Jim's choice on 2026-12-08 until he decides otherwise, our
+own products are the only recipients.
 
 **Apps on the device** are not recipients. They get partition keys
 through trolley and work on the person's device, so nothing is handed
@@ -502,8 +503,11 @@ Details and costs are in
 The terms are a short, standard, versioned licence for personal data
 handed over in a bag, in three layers like a Creative Commons licence:
 
-1. **Legal text**, written with a lawyer
-   ([human task](../../../issues/human/luggage-data-terms-legal-review.md)).
+1. **Legal text**, written with a lawyer. Not written for now: Jim chose
+   on 2026-12-08 to share only with our own products
+   ([question 2](#questions-for-jim)), so this layer is each product's
+   own privacy notice until outside recipients are wanted
+   ([runbook](../../../standards/docs/runbooks/luggage-data-terms-legal-review.md), not open).
 2. **A plain summary** shown on the consent screen and to the recipient's
    developers.
 3. **A machine-readable policy** in the bag: an ODRL policy using the Data
@@ -739,12 +743,13 @@ luggage off hold.
 | 2. Many lockers | Mirror, move, homelab first, rollback detection, the conformance suite, a consumer drive adapter | LUGG-001 to 003, 104, 105 pass; Jim's own data moves between two vendors and a homelab |
 | 3. Devices and apps | Device joining, recovery kit, removal; trolley on the device; one of our products keeps its users' data in closets | LUGG-301, 303, 304 pass |
 | 4. Bags | Grants, bags, half-keys, the bellhop, receipts, recipient identity, trolley for recipients, with one of our own services as the first recipient | LUGG-201 to 207 pass |
-| 5. Terms | The reviewed legal text, its machine-readable form, standard terms by purpose, markers | The lawyer signs off; LUGG-204, 208 pass with real terms |
+| 5. Terms | The terms for our own products: the machine-readable policy, the plain summary, standard purposes, markers, and each product's privacy notice committing to them. No lawyer and no outside recipients (question 2) | LUGG-204, 208 pass between a person and one of our products |
 | 6. Imports | The first vendor export importer | LUGG-005 passes on Jim's own export |
 | 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUGG-209 passes; the rest by decision |
 
 Real people's data enters only after phase 0's public review and phase 3.
-Outside recipients only after phase 5.
+There are no outside recipients: bags go only to our own products until
+Jim decides otherwise (question 2).
 
 ## Cost at scale
 
@@ -769,8 +774,9 @@ so both are [questions for Jim](#questions-for-jim):
   general knowledge, not a quote). Jim chose the free public review
   instead (question 1), so this is $0 unless the revisit trigger there
   fires.
-- **A lawyer for the terms:** a few thousand dollars upward for drafting
-  and review (also an estimate).
+- **A lawyer for the terms** would cost a few thousand dollars upward
+  (also an estimate). Jim chose our own products only (question 2), so
+  this is $0 unless he later opens luggage to outside recipients.
 
 If we ever sold a locker ourselves, storage would dominate: at R2's list
 price of about $0.015 a GB-month, 100,000 people with 5 GB each is about
@@ -792,9 +798,11 @@ $7,500 a month. That is why lockers are the person's.
   a grant is live.
 - **Vendors still see shape and timing:** an account, a total size, when
   it changes.
-- **The terms are untested.** Until a lawyer writes them and someone
-  relies on them, the contractual half of the third promise is an
-  intention.
+- **There are no lawyer-written terms.** By Jim's choice luggage shares
+  only with our own products, under their privacy notices. The
+  contractual half of the third promise therefore covers only us, and
+  Jim's original case, an outside company's service, waits for a later
+  decision and a lawyer.
 - **Recipients must integrate.** A company has to use trolley and accept
   standard terms. Until the idea has pull, our own products are the only
   recipients. Solid and others stalled here.
@@ -834,11 +842,16 @@ $7,500 a month. That is why lockers are the person's.
    than a paid review (we had recommended one), and the threat model says
    so. Revisit a paid review before the first outside recipient, or when
    a product on luggage has revenue to pay for it.
-2. **A lawyer for the terms?** Recommended: yes, before any outside
-   recipient (phase 5), a few thousand dollars as an estimate. It is a
-   [human task](../../../issues/human/luggage-data-terms-legal-review.md).
-   $0 alternative: our own products only, under their own privacy
-   notices, with no outside recipients.
+2. **A lawyer for the terms?** **Answered (Jim, 2026-12-08): our own
+   products only** ($0). Luggage hands bags only to our own products'
+   services, each under its own published privacy notice, and no outside
+   company can be a recipient. Bags still carry the machine-readable
+   terms, end dates, deletion demands and receipts, so the mechanism is
+   proven and our products are held to it; what is missing is legal text
+   a lawyer wrote, so nothing in the app may suggest a contract with an
+   outside party. Opening luggage to outside recipients is a new decision
+   for Jim, and its first step is the lawyer
+   ([runbook](../../../standards/docs/runbooks/luggage-data-terms-legal-review.md), kept but not open).
 3. **Is "we can't enforce it fully through technology" the right reading
    of the ask?** The whole design assumes it.
 4. **Lockers are the person's own, and we sell no storage.** Recommended:
