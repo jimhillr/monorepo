@@ -76,9 +76,19 @@ epic `secrets / Declared secrets` in [issues/](../../issues/).
    GitHub secret, GitLab masked and protected variable). A plain variable
    may not end in one, except `_PUBLIC_KEY` and `_PUBLISHABLE_KEY`. Names
    a tool fixes for us (`GITHUB_TOKEN`, `CI_JOB_TOKEN`) already comply.
-   `ANDROID_KEYSTORE_BASE64` is renamed `ANDROID_KEYSTORE_SECRET`. Plain
-   values stored as secrets (the client IDs, domains and account ID) are
-   allowed but reported, so they can move to variables over time.
+   `ANDROID_KEYSTORE_BASE64` is renamed `ANDROID_KEYSTORE_SECRET`.
+   **The rule works both ways (Jim, 2026-12-08: "Ensure in the env
+   variable as secrets work that it is not possible to make a secret that
+   doesn't fit the reserved set").** A secret whose name doesn't end in
+   the set is refused everywhere we control: a `kind = "secret"`
+   declaration with such a name fails the audit, the ensure step (point 5)
+   only creates declared names so it can never make one, the static check
+   fails any workflow or config that reads one, and the live audit opens a
+   FIX for any that exists. The seven non-secret values now stored as
+   GitHub secrets (the Auth0 client IDs and domains and
+   `CLOUDFLARE_ACCOUNT_ID`) move to GitHub variables. No vendor lets us
+   reject a name pattern when a person types one in its dashboard, so that
+   path is caught by the daily audit until phase 5 finds a way to block it.
 3. **An audit checks declared, named and live agree** (a new SEC rule in
    [security.md](../../../standards/docs/security.md)). Statically, in the
    repo audit: no plain variable in a `wrangler` config, workflow `vars.`
