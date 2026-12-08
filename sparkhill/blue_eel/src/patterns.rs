@@ -1,14 +1,14 @@
 //! The JavaScript that starts a demonstration, drawn from the letter files
 //! in `sparkhill_tracing` (`../../tracing/`).
 
-use crate::letters::LetterSet;
+use crate::letters::Letters;
 use crate::technique::Technique;
 
 /// JavaScript that demonstrates `expression` on the canvas the way
 /// `technique` shows it (`technique.rs`), drawn from the letter files of
-/// `set` (the `letters` mode), or marks the demonstration done at once when
+/// `set` (the `letters` and `aligned` modes), or marks the demonstration done at once when
 /// a letter has none.
-pub fn demonstration_js(set: LetterSet, expression: &str, technique: Technique) -> String {
+pub fn demonstration_js(set: impl Into<Letters>, expression: &str, technique: Technique) -> String {
     match crate::letters::demonstration_json(set, expression) {
         // A JSON object is a valid JavaScript literal.
         Some(json) => format!(
@@ -22,6 +22,7 @@ pub fn demonstration_js(set: LetterSet, expression: &str, technique: Technique) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::letters::LetterSet;
     use crate::state::{
         DEFAULT_CAPITAL_SEQUENCES, DEFAULT_LETTER_SEQUENCES, DEFAULT_WORD_SEQUENCES,
     };
@@ -60,6 +61,14 @@ mod tests {
                 "{t:?}"
             );
         }
+    }
+
+    #[test]
+    fn aligned_letters_are_demonstrated_aligned() {
+        assert_ne!(
+            demonstration_js(Letters::aligned(LetterSet::Traced), "c", Technique::Tracing),
+            demonstration_js(LetterSet::Traced, "c", Technique::Tracing)
+        );
     }
 
     #[test]

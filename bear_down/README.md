@@ -68,4 +68,4 @@ with Bears navy and orange, in light, dark and accessible mode, and the
 page's appearance picker also offers the six standard themes. After
 changing `theme.toml`, run `mise run render` in `design_system` to
 regenerate `theme.css`; `design_system`'s CI fails until you do, and also
-fails if any colour pair misses its WCAG contrast minimum.
+fails if any color pair misses its WCAG contrast minimum.

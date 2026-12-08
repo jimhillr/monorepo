@@ -1,4 +1,4 @@
-/* Page layout. Colours, fonts and the reset come from the design system
+/* Page layout. Colors, fonts and the reset come from the design system
  * (design_system_dioxus::Stylesheets); the default theme is earthy. */
 .page-content {
     padding: var(--ds-space-6);

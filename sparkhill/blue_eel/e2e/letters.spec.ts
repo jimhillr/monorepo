@@ -52,3 +52,28 @@ test('with the font on, the ideal letters use their own font', async ({ page }) 
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check("16px 'Blue Eel Letters Ideal'"))).toBe(true);
 });
+
+test('aligned letters are demonstrated aligned and name it in their version', async ({ page }) => {
+  await page.goto('/letter');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const aligned = page.getByRole('dialog', { name: 'Settings' }).locator('select[name="aligned"]');
+  await expect(aligned).toHaveValue('off');
+  await aligned.selectOption('on');
+  await expect(version(page)).toContainText(/Lettering version traced 1\.\d+ aligned/);
+  await page.keyboard.press('Escape');
+
+  // The t's top reaches the top line once aligned.
+  const top = async () => {
+    await page.getByRole('button', { name: 'Start' }).click();
+    const path = await page.evaluate(() => (window as any).eelCanvas.demonstrationPath() as { y: number }[]);
+    return Math.min(...path.map((p) => p.y));
+  };
+  await saveSettings(page, { student: 'Expert', sequence: 't' });
+  const before = await top();
+  await saveSettings(page, { aligned: 'on' });
+  expect(await top()).toBeLessThan(before);
+
+  await saveSettings(page, { check: 'compare' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('region', { name: 'Both checks' })).toContainText(/Lettering version traced 1\.\d+ aligned/);
+});

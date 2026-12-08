@@ -9,6 +9,7 @@ use pane_model::backlog::Backlog;
 use pane_model::costs::{
     Costs, ProjectCosts, build_costs, build_history, months_ending, shared_cents,
 };
+use pane_model::repo_health::RepoHealth;
 use pane_model::signoff::{self, SignOff};
 use pane_model::{DeliverableKind, Project, Snapshot, WorkKind, WorkSource};
 
@@ -29,7 +30,10 @@ const SKIP_DIRS: &[&str] = &["target", "node_modules", "dist"];
 pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, String> {
     let root_mise = read(&root.join("mise.toml"))?;
     let roots = parse::config_roots(&root_mise)?;
-    let lists = parse::root_lists(&read_optional(&root.join("issues/README.md")));
+    let lists = parse::root_lists(
+        &read_optional(&root.join("genai/priorities.toml")),
+        taken_at.get(..10).unwrap_or(taken_at),
+    );
 
     let mut snapshot = Snapshot::new(commit, taken_at);
     let health = root.join(HEALTH_TOML);
@@ -137,6 +141,7 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
     }
     snapshot.resources.sort();
     snapshot.costs = costs(root, &roots, taken_at)?;
+    snapshot.repo_health = repo_health(root)?;
     Ok(snapshot)
 }
 
@@ -167,6 +172,18 @@ pub fn signoffs(root: &Path, folder: &str) -> Result<Vec<SignOff>, String> {
     }
     found.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(found)
+}
+
+/// The repo health badges, the same file the README's tables are written
+/// from. A checkout without it (a test fixture) has none; one that doesn't
+/// parse fails the snapshot, so pane never shows fewer badges than the
+/// README.
+pub fn repo_health(root: &Path) -> Result<RepoHealth, String> {
+    let path = root.join(pane_model::repo_health::SOURCE);
+    if !path.exists() {
+        return Ok(RepoHealth::default());
+    }
+    toml::from_str(&read(&path)?).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Every project's `docs/cost.toml` with the radar's budgets and the free

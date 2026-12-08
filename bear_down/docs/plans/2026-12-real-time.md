@@ -129,7 +129,7 @@ browser can do three honest things without any server:
   time left, possession and the pregame line; a small model in
   `bear_down_core`, scored against past seasons like the rest of the
   model) and move the team's odds along the published swing. It is
-  labelled an estimate, and the next full simulation replaces it.
+  labeled an estimate, and the next full simulation replaces it.
 - **The playoff picture if scores hold.** The standings and tiebreaker
   code in `bear_down_core` has no I/O and is fast, so it can run in the
   page: "as it stands, the Bears are the 3 seed".
@@ -163,7 +163,7 @@ only from `main`. The live loop involves no deploy at all.
 Trust comes first ([user trust](../../../standards/docs/user-trust.md)),
 and a live page can mislead in new ways. The rules:
 
-- **Three kinds of number, always labelled.** *Live* (a score from a
+- **Three kinds of number, always labeled.** *Live* (a score from a
   named source, with its age), *Estimate* (worked out in the page from
   live scores) and *Simulated* (the guide, with when it was built and the
   latest final it includes, as BEAR-008 already requires).
@@ -207,7 +207,7 @@ nflverse's lag, which is why phases 2 and 3 exist.
 | Play by play, who just scored | Phase 5 |
 | Injuries, stats, the week ahead | Phase 6 |
 | Where to watch and what it costs | Already here ([BEAR-013](../requirements.md#bear-013-the-cheapest-way-to-watch-every-game)) |
-| Video highlights, photos, team logos | Not planned: all licensed, and [decision 0012](../decisions/0012-team-colours.md) already keeps logos off the page |
+| Video highlights, photos, team logos | Not planned: all licensed, and [decision 0012](../decisions/0012-team-colors.md) already keeps logos off the page |
 | News and columns | Not planned as our own content; phase 6 decides whether we list headlines with links |
 | Chat with other fans | Not planned: moderation is a real hazard to users and nobody would run it |
 | Betting and fantasy | Not planned |
@@ -232,7 +232,7 @@ the [paid live API](../../issues/paid-live-predictions-api.md) is where
 that would be decided.
 
 Scores are facts, and we show them plainly with their source named. That
-is an engineering judgement, not legal advice. Two lines we hold: the
+is an engineering judgment, not legal advice. Two lines we hold: the
 free site never charges for scores, and the paid API on the roadmap
 never resells a score that came from an unlicensed source.
 
@@ -284,7 +284,7 @@ Nothing here is booked in the financial ledger: these are estimates.
 
 - **The live source is unlicensed and undocumented.** It can change or
   block us without notice. The page then falls back to today's
-  behaviour, and the adapter is one file to fix or swap.
+  behavior, and the adapter is one file to fix or swap.
 - **Anyone can spend our request budget.** A script hammering the live
   Worker uses the account's allowance even when we answer "paused". The
   30,000 cap protects the other Workers from Bear Down's own fans, not
@@ -293,7 +293,7 @@ Nothing here is booked in the financial ledger: these are estimates.
   ([issue](../../issues/jimhillr-com-phase-4-move-to-subdomain.md)), so
   that move should land before or with phase 2.
 - **Estimates can be wrong in public.** A live odds number that the next
-  simulation contradicts costs trust. It is labelled, scored against
+  simulation contradicts costs trust. It is labeled, scored against
   past seasons before it ships, and never changes a pick.
 - **More moving parts.** Bear Down goes from no backend to one Worker
   and one Durable Object, with the health endpoints, load eval, threat

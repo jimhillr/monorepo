@@ -12,6 +12,7 @@ fn build(name: &str) -> PathBuf {
         content: root.join("content"),
         assets: root.join("assets"),
         out: out.clone(),
+        repo: root.parent().map_or_default(Into::into),
     };
     let deploy = Deploy {
         commit: "0123456789abcdef".into(),
@@ -33,13 +34,24 @@ const PAGES: [&str; 3] = ["index.html", "resume.html", "404.html"];
 fn home_page_has_every_card() {
     let out = build("home");
     let home = read(&out, "index.html");
-    assert!(home.contains("<h1>Jim Hill</h1>"));
+    assert!(home.contains(">Jim Hill</h1>"));
+    assert!(home.contains(r#"<link rel="stylesheet" href="/tokens.css">"#));
     assert!(home.contains("Be better, build better."));
     for section in ["My Passion", "My Projects", "My Hobbies"] {
         assert!(home.contains(&format!("<h2>{section}</h2>")), "{section}");
     }
-    assert_eq!(home.matches("class=\"card\"").count(), 15);
-    assert!(home.contains(r#"<a href="https://blue.eel.education">Blue Eel</a>"#));
+    assert_eq!(home.matches("class=\"ds-card card\"").count(), 10);
+    // The projects section: the six most complete product apps, each with
+    // its favicon, from their docs/public.toml and docs/favicon.svg.
+    assert_eq!(
+        home.matches("class=\"ds-card card app\"").count(),
+        me::apps::SHOWN
+    );
+    assert!(home.contains(">Bear Down</a>"));
+    assert!(
+        !home.contains("/favicon.svg\" alt=\"\" width=\"64\""),
+        "an app without its icon"
+    );
 }
 
 #[test]
@@ -85,11 +97,11 @@ fn pages_meet_the_web_standard_in_html() {
     for page in PAGES {
         let html = read(&out, page);
         assert!(
-            html.starts_with("<!DOCTYPE html>\n<html lang=\"en\">"),
+            html.starts_with("<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"jimhillr\">"),
             "{page}"
         );
         assert!(html.contains("<meta charset=\"utf-8\">"), "{page}");
-        assert_eq!(html.matches("<h1>").count(), 1, "{page}: one h1");
+        assert_eq!(html.matches("<h1").count(), 1, "{page}: one h1");
         assert!(html.contains("<main"), "{page}: main landmark");
         assert!(!html.contains("<script src"), "{page}: no JavaScript");
         let title = html
@@ -225,6 +237,7 @@ fn a_card_naming_a_missing_image_fails_the_build() {
         content,
         assets: root.join("assets"),
         out: tmp.join("out"),
+        repo: root.parent().map_or_default(Into::into),
     };
     let err = site::build(&paths, &Deploy::default());
     assert!(err.is_err_and(|e| e.to_string().contains("nope.webp")));

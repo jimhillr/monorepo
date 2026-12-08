@@ -1,0 +1,74 @@
+# Jim's work priorities: how agent effort splits across projects (genai
+# decision 0002). Format, statuses and caps: genai/docs/priorities.md.
+# Every number is a percentage of the week's Claude usage. Change it by a
+# PR that quotes Jim; only a human approval lands it (a protected path).
+# `chores priorities` shows the table; `chores priorities --check` checks it.
+updated = 2026-12-08
+review_by = 2026-12-22
+
+[split]
+product = 50 # % of usage for product work; other work gets the rest (Jim, 2026-11-28 and 2026-12-05)
+
+[spikes] # % of usage for spikes, counted inside each half's cap
+product = 5
+other = 5
+
+# Product work (50%): 20 + 12 + 8 + 2 + 5 spikes = 47; the last 3% is
+# shared by the active product projects with work to do.
+
+[[project]]
+name = "bear_down"
+usage = 20
+note = "Top priority (Jim, 2026-12-05)"
+
+[[project]]
+name = "sparkhill"
+usage = 12
+note = "Blue Eel, second priority (Jim, 2026-12-05)"
+
+[[project]]
+name = "cookbook"
+usage = 8
+note = "Management app first"
+
+[[project]]
+name = "luggage"
+usage = 2
+note = "Architecture phases 0 and 1 only, at low priority; later phases wait for Jim (Jim, 2026-12-08)"
+
+[[project]]
+name = "bogan"
+status = "low"
+note = "Deprioritized (Jim, 2026-12-05)"
+
+[[project]]
+name = "controlled_chaos"
+status = "low"
+note = "Deprioritized (Jim, 2026-12-05)"
+
+[[project]]
+name = "homer"
+status = "low"
+note = "Deprioritized (Jim, 2026-12-05)"
+
+[[project]]
+name = "starcraft"
+status = "hold"
+
+# Other work (50%): 12 + 6 + 2 + 5 spikes = 25; the other 25% is shared by the
+# active projects with work to do, the root issues/ folder included.
+
+[[project]]
+name = "cost"
+usage = 12
+note = "Sponsorship portal, urgent: \"No reason to keep building stuff if we can't get paid\" (Jim, 2026-12-07); most portal issues live here"
+
+[[project]]
+name = "sponsor"
+usage = 6
+note = "Sponsorship portal Worker, urgent (Jim, 2026-12-07)"
+
+[[project]]
+name = "pay"
+usage = 2
+note = "Sponsorship portal payment libraries, urgent (Jim, 2026-12-07)"

@@ -235,6 +235,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [money.md](money.md), [cost.md](cost.md) ("Accounting
   rules"), [decision 0016](decisions/0016-holding-and-handling-money.md).
 
+## Focus (project)
+
+- **Means:** a project Jim gave a usage target in
+  `genai/priorities.toml`. `chores next-task` works focus projects first,
+  highest target first.
+- **Not:** "priority" on an issue (`priority: priority`), which orders
+  work inside a project.
+- **Source:** [genai decision 0002](../../genai/docs/decisions/0002-work-prioritization.md),
+  [priorities.md](../../genai/docs/priorities.md).
+
 ## Forge
 
 - **Means:** provider-agnostic source control:
@@ -608,6 +618,16 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Settings made by hand"),
   [evals.md](evals.md) ("Human checks").
 
+## Spike
+
+- **Means:** one time-boxed thread of design work, usually on a `low` or
+  active project, whose deliverable is a plan, a decision, a prototype
+  behind a flag or new issue files, never a production feature. Each half
+  (product and other work) keeps a percentage of usage for spikes.
+- **Not:** an experiment in production or open-ended research.
+- **Source:** [genai decision 0002](../../genai/docs/decisions/0002-work-prioritization.md),
+  [priorities.md](../../genai/docs/priorities.md).
+
 ## Standards
 
 - **Means:** the repo-wide rules in `standards/docs/`. When AGENTS.md
@@ -648,6 +668,17 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** Jim, 2026-11-28 (decision card: "Threat is one item in
   risk"), [security.md](security.md),
   [issue](../../issues/risk-term-code-names.md).
+
+## Usage target
+
+- **Means:** the percentage of the week's Claude usage Jim wants a project
+  to get, set as `usage` in `genai/priorities.toml`. Product targets plus
+  product spikes stay within the product share (`[split] product`, 50%),
+  and the same for other work.
+- **Not:** a money budget, a promise, or a thread count; the weekly
+  credit pacer decides how many threads run.
+- **Source:** [genai decision 0002](../../genai/docs/decisions/0002-work-prioritization.md),
+  [priorities.md](../../genai/docs/priorities.md).
 
 ## Write budgets
 

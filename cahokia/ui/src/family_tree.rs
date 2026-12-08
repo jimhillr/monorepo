@@ -39,9 +39,9 @@ const WHEEL_ZOOM_RATE: f64 = 0.0015;
 const MIN_VIEW_HEIGHT: f64 = 240.0;
 const MAX_VIEW_HEIGHT: f64 = 640.0;
 
-// Colours, line widths and the frame's look are in `family_tree.css`, as
+// Colors, line widths and the frame's look are in `family_tree.css`, as
 // classes on each element, because a `style` attribute needs
-// `style-src 'unsafe-inline'` in the Content Security Policy. The colours
+// `style-src 'unsafe-inline'` in the Content Security Policy. The colors
 // are the design system's --ds- tokens, so the tree follows the page's
 // theme, light or dark, and accessible mode.
 const FAMILY_TREE_CSS: Asset = asset!("/assets/styling/family_tree.css");
@@ -222,7 +222,7 @@ pub fn FamilyTreeView(
                             }
                             if let Some(node) = tree.tree_layout_with(spacing).node(&id) {
                                 let (width, height) = view_size().unwrap_or((content_width, view_height));
-                                move_to(viewport().centred_on(node.center(), width, height));
+                                move_to(viewport().centered_on(node.center(), width, height));
                             }
                             focus.set(Some(id));
                         },

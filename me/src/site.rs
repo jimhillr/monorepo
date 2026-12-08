@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::apps;
 use crate::content;
 use crate::pages::{self, Content, Page};
 use crate::{SITE_NAME, SITE_URL};
@@ -22,6 +23,8 @@ pub struct Paths {
     pub content: PathBuf,
     pub assets: PathBuf,
     pub out: PathBuf,
+    /// The repo root, whose product projects fill the projects section.
+    pub repo: PathBuf,
 }
 
 /// Crawlers that collect training data, blocked by WEB-206 ("Agents yes,
@@ -36,6 +39,11 @@ pub const TRAINING_CRAWLERS: [&str; 7] = [
     "meta-externalagent",
 ];
 
+/// The design system's generated sheets each page loads before its own
+/// `style.css`: the tokens of every theme, then the reset, elements and
+/// jimhillr components (`design_system/README.md`).
+pub const DESIGN_SYSTEM_SHEETS: [&str; 2] = ["tokens.css", "base.css"];
+
 /// Health and status paths, each `ok` for a static site (deploy decision
 /// 0002, point 4).
 pub const PROBES: [&str; 3] = ["livez", "readyz", "startupz"];
@@ -49,6 +57,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
     let content = Content {
         home: content::load(&paths.content.join("home.md"))?,
         resume: content::load(&paths.content.join("resume.md"))?,
+        apps: apps::load(&paths.repo)?,
     };
     check_images(&content, &paths.assets)?;
     if paths.out.exists() {
@@ -58,6 +67,12 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
     let mut files: Vec<(String, String)> = Vec::new();
     for page in Page::ALL {
         files.push((page.file().to_string(), pages::document(page, &content)));
+    }
+    for sheet in DESIGN_SYSTEM_SHEETS {
+        let path = paths.repo.join("design_system/dist").join(sheet);
+        let css =
+            fs::read_to_string(&path).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+        files.push((sheet.to_string(), css));
     }
     files.push(("index.md".into(), content.home.source.clone()));
     files.push(("resume.md".into(), content.resume.source.clone()));
@@ -76,6 +91,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
         written.push(name);
     }
     copy_dir(&paths.assets, &paths.out, &mut written)?;
+    write_icons(&content, &paths.out, &mut written)?;
     written.sort();
     Ok(written)
 }
@@ -92,6 +108,19 @@ fn check_images(content: &Content, assets: &Path) -> anyhow::Result<()> {
                     item.title
                 );
             }
+        }
+    }
+    Ok(())
+}
+
+/// Each shown app's favicon, served at `/icons/<project>.svg`.
+fn write_icons(content: &Content, out: &Path, written: &mut Vec<String>) -> anyhow::Result<()> {
+    let dir = out.join("icons");
+    for app in &content.apps {
+        if let Some(svg) = &app.icon {
+            fs::create_dir_all(&dir)?;
+            fs::write(dir.join(&app.icon_file), svg)?;
+            written.push(format!("icons/{}", app.icon_file));
         }
     }
     Ok(())
