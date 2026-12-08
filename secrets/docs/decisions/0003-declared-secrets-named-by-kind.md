@@ -1,6 +1,6 @@
 # 0003. Declare every secret, name it by kind, and let IaC make the slot
 
-- Status: Proposed
+- Status: Accepted (Jim, decision card, 2026-12-08 23:13 UTC: "Reserved suffix set (recommended)")
 - Date: 2026-12-08
 - Deciders: Jim
 - Asked by: Jim, 2026-12-08: "Maybe we implement some convention for env variables such that we know by the name of the variable if it should be secret. Something like suffix of '_S' or something. That would allow us to audit every secret that we have and if it is a secret. We should also have our IaC created secrets if they don't exist with dummy values so that we could eventually restrict humans from every creating a variable. Humans should only ever populate a value."
