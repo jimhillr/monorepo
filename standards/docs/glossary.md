@@ -264,6 +264,17 @@ source holds the full rule. Terms are in alphabetical order.
   budget.
 - **Source:** [free-tiers.md](free-tiers.md).
 
+## Full suite
+
+- **Means:** every test of every project: unit, integration, end-to-end
+  (Playwright) and ci-stage evals, what Nightly CI runs. It runs on every
+  landing on main and nightly, and passes before any deploy.
+- **Not:** the tests of the projects a PR affects (what pull request CI
+  runs), and not the `cd` evals that check a live deploy afterwards.
+- **Source:** Jim, 2026-12-08 ("We basically just want the full suite to
+  always run before a deploy"); [ci.md](ci.md),
+  [decision 0040](decisions/0040-ci-speed-and-full-suite.md).
+
 ## Gate
 
 - **Means:** any check that blocks progress until it passes: a merge
