@@ -20,7 +20,7 @@
 # where the last ended:
 #
 #   L x,y                     a straight line to x,y
-#   E cx,cy rx,ry from to     part of an oval centred at cx,cy, rx wide and
+#   E cx,cy rx,ry from to     part of an oval centered at cx,cy, rx wide and
 #                             ry tall each side, from the angle `from` to
 #                             the angle `to`, in degrees: 0 is its right,
 #                             90 its bottom, 180 its left, 270 or -90 its

@@ -83,16 +83,16 @@ fn read_stroke(text: &str) -> Result<Vec<Cubic>, String> {
                 at = to;
             }
             "E" => {
-                let centre = point(tokens.next())?;
+                let center = point(tokens.next())?;
                 let radii = point(tokens.next())?;
                 let (from, to) = (number(tokens.next())?, number(tokens.next())?);
-                let start = on_oval(centre, radii, from);
+                let start = on_oval(center, radii, from);
                 if distance(start, at) > JOIN {
                     return Err(format!(
                         "the oval starts at {start:?}, not where the stroke is, {at:?}"
                     ));
                 }
-                let arc = oval(centre, radii, from, to);
+                let arc = oval(center, radii, from, to);
                 if let Some(last) = arc.last() {
                     at = last[3];
                 }
@@ -119,15 +119,15 @@ fn line(a: Xy, b: Xy) -> Cubic {
 }
 
 /// The point at `degrees` on the oval.
-fn on_oval(centre: Xy, radii: Xy, degrees: f64) -> Xy {
+fn on_oval(center: Xy, radii: Xy, degrees: f64) -> Xy {
     let a = degrees.to_radians();
-    (centre.0 + radii.0 * a.cos(), centre.1 + radii.1 * a.sin())
+    (center.0 + radii.0 * a.cos(), center.1 + radii.1 * a.sin())
 }
 
 /// Part of an oval from `from` to `to` degrees, cut at its top, bottom and
 /// sides (so the squarer curve never pokes past a guide line it touches),
 /// its control points `SQUARENESS` times farther out than an ellipse's.
-fn oval(centre: Xy, radii: Xy, from: f64, to: f64) -> Vec<Cubic> {
+fn oval(center: Xy, radii: Xy, from: f64, to: f64) -> Vec<Cubic> {
     let up = to > from;
     // The cuts: `from`, each multiple of 90 degrees strictly between, `to`.
     let mut cuts = vec![from];
@@ -151,7 +151,7 @@ fn oval(centre: Xy, radii: Xy, from: f64, to: f64) -> Vec<Cubic> {
         .map(|w| {
             let (a, b) = (w[0], w[1]);
             let k = SQUARENESS * 4.0 / 3.0 * ((b - a).to_radians() / 4.0).tan();
-            let (p0, p3) = (on_oval(centre, radii, a), on_oval(centre, radii, b));
+            let (p0, p3) = (on_oval(center, radii, a), on_oval(center, radii, b));
             let (t0, t3) = (tangent(a), tangent(b));
             [
                 p0,
