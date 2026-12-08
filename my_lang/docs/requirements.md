@@ -48,7 +48,7 @@ requirement is also checked through that binary by the transcripts in
 
 - Priority: should
 - Why: People check what the compiler made from their program, and later
-  stages (AOT, optimisation) build on the same module.
+  stages (AOT, optimization) build on the same module.
 - Accept: compiling a program gives one LLVM module with one `i64`
   function per declaration, named as in the source, taking `i64`
   parameters and containing the matching integer instructions (`add`,

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Infra: stacked building blocks</title>
+  <!-- Generated from infra/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#44403c"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <rect x="6.5" y="15.5" width="9" height="7" rx="1" fill="#fffaf0"/>
+    <rect x="16.5" y="15.5" width="9" height="7" rx="1" fill="#fffaf0"/>
+    <rect x="11.5" y="7.5" width="9" height="7" rx="1" fill="#fb923c"/>
+  </g>
+</svg>

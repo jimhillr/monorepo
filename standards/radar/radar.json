@@ -370,6 +370,22 @@
     "budget": 0
   },
   {
+    "name": "typos",
+    "ring": "Adopt",
+    "quadrant": "Tools",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Spell check in American English (SPL rules): `chores spelling` runs it in the audit, so in the git hooks and PR CI. Pinned in chores/src/spelling/typos.rs; config in .typos.toml, project words in <project>/docs/spelling.toml.",
+    "exemplars": [
+      "standards"
+    ],
+    "sources": [
+      "standards/docs/spelling.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
     "name": "cargo-deny",
     "ring": "Adopt",
     "quadrant": "Tools",

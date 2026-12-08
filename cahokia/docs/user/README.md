@@ -4,7 +4,7 @@
 
 Cahokia is for families who want to see their family history at a glance.
 It draws a family tree, with parents above their children and partners side
-by side, that you can move around, zoom and centre on one person to see
+by side, that you can move around, zoom and center on one person to see
 their ancestors and descendants.
 
 Cahokia is early. Today it shows a made-up sample family, three generations
@@ -46,7 +46,7 @@ there are no downloads of them yet, so use the web address above.
    tree. Picking from the list also moves the tree so they're in the middle.
    With a keyboard, use Tab to reach a box and press Enter.
 2. Their box gets a thick outline. Their ancestors and descendants keep
-   their colour, the lines between them get bolder, and everyone else
+   their color, the lines between them get bolder, and everyone else
    fades. The line under the tree says how many ancestors and descendants
    they have.
 3. To clear it, choose **No one** in the **Focus on** list or press Escape.
@@ -77,7 +77,7 @@ build yet."
 ## How to change how it looks
 
 Open the sidebar (☰). Its **Appearance** box sets the **Theme**, the
-**Colours** (light, dark or match your device) and **Accessible mode**,
+**Colors** (light, dark or match your device) and **Accessible mode**,
 which raises the contrast. Cahokia remembers your choice on that device.
 In the desktop and phone apps the same box is at the foot of each page.
 

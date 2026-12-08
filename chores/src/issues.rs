@@ -198,42 +198,16 @@ pub fn quote(value: &str) -> String {
     }
 }
 
-/// The `# Priority Projects` and `# On Hold Projects` lists in the root
-/// `issues/README.md`: each bullet's first word.
+/// The project lists `next-task` orders and filters by, read from
+/// `genai/priorities.toml` by [`crate::priorities::project_lists`].
 #[derive(Debug, Default, Clone, Serialize)]
 pub struct ProjectLists {
+    /// Focus projects, highest usage first.
     pub priority: Vec<String>,
+    /// Only priority fixes; in-flight work finishes.
+    pub low: Vec<String>,
+    /// Never picked.
     pub on_hold: Vec<String>,
-}
-
-pub fn project_lists(root: &Path) -> Result<ProjectLists> {
-    let path = root.join("issues/README.md");
-    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    Ok(parse_project_lists(&text))
-}
-
-pub fn parse_project_lists(text: &str) -> ProjectLists {
-    let mut lists = ProjectLists::default();
-    let mut current: Option<&mut Vec<String>> = None;
-    for line in text.lines() {
-        if let Some(heading) = line.strip_prefix("# ") {
-            current = match heading.trim() {
-                "Priority Projects" => Some(&mut lists.priority),
-                "On Hold Projects" => Some(&mut lists.on_hold),
-                _ => None,
-            };
-            continue;
-        }
-        if let (Some(list), Some(item)) = (current.as_deref_mut(), line.strip_prefix("- "))
-            && let Some(word) = item.split_whitespace().next()
-        {
-            list.push(
-                word.trim_matches(|c: char| c == '`' || c == '*')
-                    .to_string(),
-            );
-        }
-    }
-    lists
 }
 
 /// The section of a folder's `README.md` under a heading named after the
@@ -298,15 +272,6 @@ mod tests {
         assert_eq!(quote("Eval engine"), "Eval engine");
         assert_eq!(quote("Epic / Phase 1: x"), "\"Epic / Phase 1: x\"");
         assert_eq!(quote("a \"b\""), "\"a \\\"b\\\"\"");
-    }
-
-    #[test]
-    fn reads_project_lists() {
-        let lists = parse_project_lists(
-            "# Issues\n\n# Priority Projects\n- sparkhill (Blue Eel first)\n- cookbook\n\n# On Hold Projects\n- luggage\n\n# Epic notes\n- not a project\n",
-        );
-        assert_eq!(lists.priority, vec!["sparkhill", "cookbook"]);
-        assert_eq!(lists.on_hold, vec!["luggage"]);
     }
 
     #[test]

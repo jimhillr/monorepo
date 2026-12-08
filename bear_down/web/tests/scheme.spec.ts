@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * The masthead's one-tap scheme button is the page's only colour control
+ * The masthead's one-tap scheme button is the page's only color control
  * (the footer's Appearance picker is gone, Jim 2026-12-05): it flips the
  * scheme, says what the next tap does, and the browser remembers it.
  */

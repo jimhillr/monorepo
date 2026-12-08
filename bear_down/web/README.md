@@ -19,7 +19,7 @@ bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so 
 - `src/main.rs`: the page and its tabs.
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
 - `src/feedback.rs`: the A/B arm, exposure events and the disagree event.
-- `src/teams.rs`: team names and colours.
+- `src/teams.rs`: team names and colors.
 - `src/cries.rs`: each team's rallying cry, the heading and tab title for that team ([sources](../docs/team-cries.md)).
 - `tests/`: Playwright tests for the A/B arms, disagreeing, past weeks, teams, playoffs, page head and accessibility.
 

@@ -518,7 +518,7 @@ pub fn ThemePicker(
                 }
             }
             label {
-                "Colours "
+                "Colors "
                 select {
                     value: "{current.scheme}",
                     onchange: move |e| set_theme(choice, Choice { scheme: e.value(), ..c2.clone() }),

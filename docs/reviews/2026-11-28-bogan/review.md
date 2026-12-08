@@ -10,7 +10,7 @@ Guesses are marked as guesses.
 
 Bogan is a marketplace for small makers whose difference is supply-chain
 transparency: every listing shows who made the item, each hop it took to
-the buyer and how well each claim is backed, and no white-labelled or
+the buyer and how well each claim is backed, and no white-labeled or
 copy-cat goods are allowed. It has existed as a nine-line README since
 2025-12-20, and became buildable only today, when Jim approved the
 [product brief](../../../bogan/docs/plans/2026-11-product-brief.md)

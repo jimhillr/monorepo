@@ -186,7 +186,7 @@ pub fn decide(input: &Input<'_>) -> Verdict {
     }
     if input.labels.iter().any(|l| l == COST_LABEL) {
         reasons.push(format!(
-            "labelled `{COST_LABEL}` by the Cost summary (something the repo uses or costs moved)"
+            "labeled `{COST_LABEL}` by the Cost summary (something the repo uses or costs moved)"
         ));
     }
     let needs_human = !reasons.is_empty();

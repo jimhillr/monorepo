@@ -1,0 +1,14 @@
+# chores's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a busy broom"
+sky = "#4d7c0f"
+accent = "#e8b46b"
+art = '''
+<path d="M24.5 4.5L15.5 15" stroke="{accent}" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M12.8 13.2L18.3 17.8L13.5 23Q9 22 6.5 19.5Z" fill="{ink}"/>
+<path d="M12.8 13.2L18.3 17.8" stroke="{accent}" stroke-width="2" stroke-linecap="round"/>
+<path d="M12.5 16.5L9.8 20.3M15 18.5L12.5 21.8" stroke="{sky}" stroke-width="0.9" stroke-linecap="round"/>
+<circle cx="22" cy="19" r="1" fill="{ink}"/>
+<circle cx="25" cy="15.5" r="0.7" fill="{ink}"/>
+'''

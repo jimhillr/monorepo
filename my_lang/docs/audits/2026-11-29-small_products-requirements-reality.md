@@ -35,7 +35,7 @@ nothing new.
    `JitRunner::new` never verifies the module, though `aot.rs` does:
    `my_lang build` rejects the same program with "Incorrect number of
    arguments passed to called function". Running invalid IR is undefined
-   behaviour, which also undercuts the SAFETY comment on the crate's only
+   behavior, which also undercuts the SAFETY comment on the crate's only
    `unsafe` block. No end user is at risk (it is a local tool running the
    user's own program), so this waits for the harvest.
    [call-arity-unchecked.md](../../issues/call-arity-unchecked.md)
@@ -126,5 +126,5 @@ nothing new.
 
 - macOS (only Linux x86_64 was run).
 - The user guide step by step (that is the `user-docs` audit, next in this
-  actor's list for my_lang); it matched every behaviour probed here.
+  actor's list for my_lang); it matched every behavior probed here.
 - `cargo audit` and the threat model (the `risk` audit).

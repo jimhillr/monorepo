@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Reliability: a lighthouse</title>
+  <!-- Generated from reliability/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#0c4a6e"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M14 8.5L5 5.5V11.5ZM18 8.5L27 5.5V11.5Z" fill="#fde047" fill-opacity="0.55"/>
+    <path d="M13 22.5L14.2 10H17.8L19 22.5Z" fill="#fffaf0"/>
+    <path d="M13.9 13.5H18.1L18.3 15.5H13.7ZM13.5 17.8H18.5L18.7 19.8H13.3Z" fill="#ef4444"/>
+    <rect x="14" y="7" width="4" height="3" fill="#fde047"/>
+    <path d="M13.3 7L16 4.3L18.7 7Z" fill="#ef4444"/>
+  </g>
+</svg>

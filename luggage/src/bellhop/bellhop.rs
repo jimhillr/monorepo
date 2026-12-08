@@ -190,7 +190,7 @@ mod tests {
     #[tokio::test]
     async fn create_cube_definition() -> Result<()> {
         let _test_name = "create_cube_definition";
-        let server = TestServer::new(app(None).await?)?;
+        let server = TestServer::new(app(None).await?);
         let cube = CreateCube {
             bellhop_header: BellhopHeader { closet_id: None },
             cube_header: CubeHeader {
@@ -211,7 +211,7 @@ mod tests {
     #[tokio::test]
     async fn create_closet() -> Result<()> {
         let _test_name = "create_closet";
-        let server = TestServer::new(app(None).await?)?;
+        let server = TestServer::new(app(None).await?);
         let cube = CreateCube {
             bellhop_header: BellhopHeader { closet_id: None },
             cube_header: CubeHeader {
@@ -232,7 +232,7 @@ mod tests {
     #[tokio::test]
     async fn create_test_content_in_default_provider() -> Result<()> {
         let test_name = "create_test_content_using_default_provider";
-        let server = TestServer::new(app(None).await?)?;
+        let server = TestServer::new(app(None).await?);
         let test_cube_definition_id = Uuid::now_v7();
         let test_cube_definition = CreateCube {
             bellhop_header: BellhopHeader { closet_id: None },
@@ -271,7 +271,7 @@ mod tests {
 
     #[tokio::test]
     async fn swagger_ui_is_accessible() -> Result<()> {
-        let server = TestServer::new(app(None).await?).unwrap();
+        let server = TestServer::new(app(None).await?);
         let response = server.get("/swagger-ui/").await;
         response.assert_status(StatusCode::OK);
         Ok(())
@@ -279,7 +279,7 @@ mod tests {
 
     #[tokio::test]
     async fn openapi_json_is_accessible() -> Result<()> {
-        let server = TestServer::new(app(None).await?).unwrap();
+        let server = TestServer::new(app(None).await?);
         let response = server.get("/api-docs/openapi.json").await;
         response.assert_status(StatusCode::OK);
 
