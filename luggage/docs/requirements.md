@@ -9,7 +9,8 @@ nothing here is built yet, and only phases 0 and 1 of the plan are
 cleared to build (Jim, 2026-12-08).
 
 The numbers group the requirements: 0xx no vendor holds you, 1xx storage
-vendors see nothing, 2xx sharing, 3xx the person's own safety. Ids are
+vendors see nothing, 2xx sharing, 3xx the person's own safety, 4xx owning digital things (the final stage,
+added 2026-12-08). Ids are
 in order of writing within a group, so LUGG-210 follows LUGG-209.
 
 ## LUGG-001: Move to another locker in one click
@@ -272,3 +273,51 @@ in order of writing within a group, so LUGG-210 follows LUGG-209.
   person's own data would be another kind of lock-in.
 - Accept: sealing, syncing, moving and sharing work with lockers the
   person already has, with no payment to us.
+
+## LUGG-401: A purchase is the person's for good
+
+- Priority: could
+- Why: Jim, 2026-12-08: "allow people to own digital things again. So
+  when you buy a song it's yours forever." The final stage, after
+  everything above.
+- Accept: a seller's signed deed and the work it names are kept in the
+  person's closet. Both still open and check, with no network, after the
+  seller's service and the person's account with it are gone.
+
+## LUGG-402: Any player can check a deed
+
+- Priority: could
+- Why: Jim: "You get choice of music player back instead of the music
+  license and the music player being linked."
+- Accept: two players written by unrelated parties from the public spec
+  alone both verify the same deed and play the same work, with no
+  agreement with the seller and no key from us.
+
+## LUGG-403: A deed says in plain terms what the person may do
+
+- Priority: could
+- Why: ownership that depends on a store's changing terms is not
+  ownership.
+- Accept: every deed carries its rights in machine-readable and plain
+  form: use on any device and player, no end date, and whether it may be
+  given, lent, sold or inherited. The seller can't change or withdraw it
+  after the refund window the deed states.
+
+## LUGG-404: Deeds don't track the person
+
+- Priority: could
+- Why: user trust and privacy come first; a portable licence must not
+  become a portable identifier.
+- Accept: each seller sees a different holder key. A player learns only
+  the deeds of the kinds the person approved for it. Playing a work
+  contacts nobody.
+
+## LUGG-405: A transferable deed changes hands once
+
+- Priority: could
+- Why: Jim asks for licences that are portable; giving or leaving a
+  purchase to someone is part of owning it, where the seller's terms and
+  the law allow.
+- Accept: where a deed's terms allow transfer, the old holder signs it
+  over, the transfer log shows one current holder, and a player refuses
+  the old holder's copy once it has seen the newer entry.

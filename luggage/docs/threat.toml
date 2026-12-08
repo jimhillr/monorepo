@@ -95,3 +95,21 @@ id = "LUGG-T37"
 stride = "denial-of-service"
 what = "A person loses every device and the recovery kit and can never open their closet again."
 mitigation = "No reset by us, by design (LUGG-106). The app requires proof of the recovery kit at setup and at intervals, pushes for a second device and locker, and says in its first screen that we can't recover a closet (LUGG-303). Some people will still lose data; this is Jim's informed choice in decision 0001."
+
+[[threat]]
+id = "LUGG-T42"
+stride = "information-disclosure"
+what = "Final stage (owned things, not built): a work bought with a deed is copied and passed on."
+mitigation = "Design: none by technology, by choice. Copy protection would tie the work to approved players, which is what the stage exists to remove. A deed proves a purchase and never prevents a copy; a seller may mark sold copies so a leak points to a purchase (docs/threat.md model 7; plan section 12)."
+
+[[threat]]
+id = "LUGG-T43"
+stride = "denial-of-service"
+what = "Final stage (owned things, not built): a seller withdraws a purchase, changes its terms, closes the person's account or closes down."
+mitigation = "Design: the deed and the work live in the person's closet, players check the seller's signature offline and never ask the seller, and a deed has no end date (LUGG-401, LUGG-403)."
+
+[[threat]]
+id = "LUGG-T44"
+stride = "information-disclosure"
+what = "Final stage (owned things, not built): deeds let sellers match one person across stores, or let a player report what a person owns and plays."
+mitigation = "Design: a different holder key per seller, a player sees only the kinds of deed the person approved for it, and checking a deed needs no network (LUGG-404). An approved player can still misuse what it sees (LUGG-T30)."

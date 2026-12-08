@@ -79,6 +79,9 @@ with it.
   no searchable encryption.
 - **One small service, the bellhop**, relays requests and plays
   gatekeeper. A person can run their own or use another.
+- **Last stage, a sketch only: owned things.** A purchase is a signed
+  **deed** in the closet that any player can check, so the licence and
+  the player come apart ([section 12](#12-owned-things-deeds-final-stage-a-sketch)).
 - **Technology stops at decryption.** The section below is the contract
   between this design and the truth.
 
@@ -693,6 +696,149 @@ What we leave out for now: private information retrieval, oblivious
 storage and homomorphic encryption. Each hides more, and each costs
 orders of magnitude in speed or bandwidth.
 
+## 12. Owned things: deeds (final stage, a sketch)
+
+Jim, 2026-12-08: "One final requirement that is more of a stretch or a
+final stage is to allow people to own digital things again. So when you
+buy a song it's yours forever. You get choice of music player back
+instead of the music license and the music player being linked. So some
+design around how we sign licenses and allow them to be portable between
+different 'content players' is a long term vision."
+
+This is the last stage, after phases 0 to 7, and nothing in the earlier
+phases waits for it. It is a sketch to keep the earlier phases from
+closing the door, not a decision: phase 8 writes the decision record
+(LUGG-401 to 405, [issue](../../issues/architecture-phase-8-deeds.md)).
+
+### The idea
+
+Today a bought song is a row in one store's database, readable only by
+that store's player, for as long as the store and the account last. The
+licence and the player are one product. Luggage already has the parts to
+pull them apart: a closet the person holds, signatures a stranger can
+check, and machine-readable terms.
+
+- A **deed** (working name) is a signed statement by a seller: "the
+  holder of this key bought this work, on these terms, for good". It is
+  a cube like any other, so it is sealed, mirrored and moved with the
+  closet, and outlives the seller.
+- The **work** is the file itself (the song, the book, the film, the
+  game), kept in the closet as sealed cubes, or fetched again from any
+  store that honours the deed.
+- A **player** is any app that reads the deed and the work through
+  trolley. The player is the person's choice, and the seller has no say
+  in it.
+
+```mermaid
+sequenceDiagram
+    participant S as Seller
+    participant C as Person's closet
+    participant P as Any player
+    S->>C: deed (signed) + the work, at purchase
+    Note over C: sealed, mirrored, moved like any cube
+    P->>C: ask for deeds of kind "music" (trolley)
+    C->>P: deed + proof the closet holds its key + the work
+    P->>P: check the seller's signature offline, then play
+```
+
+### What a deed holds
+
+A deed follows the W3C Verifiable Credentials Data Model 2.0 in shape
+(issuer, subject, claims, proof), so existing wallets and verifiers can
+read it, and uses luggage's own suite for the proof, since the W3C's
+recommended signature suites are classical only
+([prior art](../prior-art.md#4-owning-digital-things)).
+
+| Part | Holds |
+| --- | --- |
+| Issuer | The seller's name, web address and signing key, as for a recipient in section 6 |
+| Holder | A public key made by the closet for this seller alone, so two sellers can't match the same person by key |
+| Work | Standard identifiers (ISRC for a recording, ISBN for a book, and so on) and the hashes of the files sold, so the deed names exact bytes |
+| Rights | An ODRL policy, as in section 7: play, keep private copies, change format, on any device and any player, with no end date. Whether it may be given, lent, sold or inherited is stated, never implied |
+| Sale | Date, and a salted hash of the price and payment reference, so the person can prove the purchase without showing the price to every player |
+| Proof | The seller's hybrid signature (ML-DSA with a classical signature, [decision 0003](../decisions/0003-cryptographic-suite.md)), plus the seller's key history at the time of sale |
+
+### How it stays the person's forever
+
+"Forever" fails in four ways, and the design answers each:
+
+1. **The seller closes.** The deed and the work are in the closet, and
+   the seller's key history is archived with the deed, so a player
+   checks the signature with no server at all. Nothing is ever fetched
+   from the seller to play.
+2. **The seller changes its mind.** A deed has no end date and players
+   never ask the seller "is this still good?". The only withdrawal is a
+   refund inside a short window that the deed itself states, shown as a
+   signed receipt in the closet.
+3. **The signature scheme breaks.** The closet's signed log records when
+   the deed arrived. A deed logged before a scheme was broken stays
+   good, and the closet can re-sign its log under a newer suite.
+4. **The person loses the closet.** The same as any cube (LUGG-303):
+   mirrors and the recovery kit. A seller that is still alive may issue
+   the deed again, and the terms say whether it must.
+
+### Portable between players
+
+- The deed format, the work's packaging and the trolley calls are an
+  open spec with test vectors, like the closet format (phase 0). A player
+  needs no agreement with any seller and no key from us.
+- A player asks trolley for deeds of the kinds it plays. The person
+  approves that once, as for any app (LUGG-301). The player gets the
+  deed, a proof that this closet holds the deed's key, and the work.
+- A store that is not the seller may honour a deed too (a re-download,
+  a better format, a stream). That is a business choice between stores.
+  Luggage only makes the deed checkable by anyone.
+
+### The honest limit, again
+
+The work must be readable by any player, so it can also be copied. This
+is the same wall as section 6: whatever a program can read, it can
+copy. So:
+
+- **We don't build copy protection.** Protection that survives a
+  determined copier needs keys locked in hardware that the seller, not
+  the person, controls, and that is exactly the player lock-in this
+  stage exists to remove.
+- **A deed proves a purchase. It does not prevent a copy.** It lets an
+  honest person prove what they own to any player, store or court, and
+  it lets a player show the difference between owned and unknown files.
+- **Sellers who want a deterrent can mark the copy** they sell with the
+  buyer's deed id, as LUGG-208 does for shared fields, so a leaked copy
+  points back to a purchase. The deed says when a work is marked.
+- **Sellers must choose this.** A catalogue sold without copy protection
+  is the seller's decision, and many large rights holders won't make it.
+  Independent music has for years; that is where this starts.
+
+### Giving, selling and inheriting
+
+A deed that may change hands needs one thing a closet can't give alone:
+proof that the old holder no longer holds it. Copies are free, so
+"I gave it away" must be recorded somewhere both sides trust.
+
+- Transfer is a signed handover from the old holder's key to the new
+  holder's key, entered in an append-only **transfer log** kept by the
+  seller, with the bellhop as a second seat and a self-hosted third
+  ([seats](#seats)). The newest entry names the owner. No blockchain:
+  a signed log with witnesses does this at no cost per transfer.
+- A transfer makes players ask the log once in a while, which brings
+  back a server. So a deed says which kind it is: **kept** (never
+  checked, never transferable, the default) or **transferable** (checked
+  against the log, can be given, sold or left in a will).
+- Whether resale is allowed is the seller's term and the law's. Courts
+  in the US and the EU have ruled that reselling a downloaded file is
+  not covered by the rules that let people resell a disc or a paper
+  book, so luggage transfers only what the deed's terms permit.
+- Inheritance uses the closet's own recovery path: whoever the person
+  gave a recovery kit to opens the closet and its kept deeds. The terms
+  must say that is allowed.
+
+### Not in this stage
+
+Copy protection of any kind, a store of our own that sells other
+people's work, proof that the seller really held the rights it sold (a
+deed proves the seller's promise, not the chain behind it), and any
+token on a public ledger.
+
 ## Stronger modes, later
 
 - **Answers instead of data** (LUGG-209): the device computes the derived
@@ -727,6 +873,7 @@ port. Luggage's whole purpose is that rule applied to a person's data.
 | Bellhop compute | The service core with a thin adapter ([register row 3](../../../reliability/docs/vendors.md)) | Cloudflare Workers | As row 3 names | A container at home or on FluxCloud |
 | Bellhop rows | The SQLite store port ([register row 4](../../../reliability/docs/vendors.md)) | Cloudflare D1 | As row 4 names | SQLite on our own or the person's node |
 | Push delivery to devices | A "wake this device" call | Apple and Google push (no choice on phones) | Web Push | Polling |
+| Deed transfer log (phase 8 only) | An append-only signed log: add an entry, read the newest | The seller's own log | The bellhop | A log the person or a seller runs at home |
 
 Lockers are the person's choice. A locker they bring is their cost, so
 it adds no vendor to our approved list. Our own paid locker (question 4)
@@ -751,6 +898,7 @@ the rest wait until Jim says so.
 | 5. Terms | The terms for our own products: the machine-readable policy, the plain summary, standard purposes, markers, and each product's privacy notice committing to them. No lawyer and no outside recipients (question 2) | LUGG-204, 208 pass between a person and one of our products |
 | 6. Imports | The first vendor export importer | LUGG-005 passes on Jim's own export |
 | 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUGG-209 passes; the rest by decision |
+| 8. Owned things (final stage, a sketch for now) | Its own decision record first; then the deed format, a seller signing tool, trolley calls for players, one of our own products selling or giving a deed, a reference player; the transfer log last | LUGG-401 to 404 pass with a deed from one of our products opened in two unrelated players; LUGG-405 by decision |
 
 Real people's data enters only after phase 0's public review and phase 3.
 There are no outside recipients: bags go only to our own products until
@@ -789,6 +937,12 @@ price has to cover it: at R2's list price of about $0.015 a GB-month,
 $7,500, before payment fees. R2 is at a budget of zero in the free-tier
 rules today, so turning it on is part of that cost decision.
 
+Owned things (phase 8, section 12) add no cost of ours while deeds are
+the kept kind: the seller signs, the closet stores, the player checks
+offline. Now and at 5x that is $0. At 100x a transfer log on the bellhop
+is a few rows per transfer, inside the bellhop figure above. Claude Code
+effort is about 10 to 15 sessions, and only after phase 5.
+
 ## Downsides
 
 - **It is a lot to build well**, and cryptography done slightly wrong is
@@ -816,6 +970,10 @@ rules today, so turning it on is part of that cost decision.
 - **Post-quantum pieces are young.** X-Wing is still a draft, and the
   pure-Rust post-quantum crates were unaudited at the last public review.
   The format carries a suite id so it can move.
+- **Owned things depend on sellers, not on us.** A deed is worth what
+  sellers and players make of it. Large rights holders sell licences
+  tied to players on purpose, so this may stay small, and a deed never
+  stops a copy (section 12).
 - **Field-level sealing costs bytes:** about 16 bytes of authentication
   per compartment, plus padding. Fine for records; packs keep it small.
 - **Merging by "latest change wins" can drop a concurrent edit** to the
@@ -835,6 +993,8 @@ rules today, so turning it on is part of that cost decision.
 - A web closet app, until its code delivery can be trusted.
 - Shared or family closets, in this plan.
 - Promising, anywhere, that a recipient is unable to keep a copy.
+- Copy protection for owned works, or a deed on a public ledger
+  (section 12).
 
 ## Questions for Jim
 

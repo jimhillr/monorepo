@@ -19,6 +19,8 @@ The phases of the
 [0002](../docs/decisions/0002-sharing-by-sealed-bags.md) and
 [0003](../docs/decisions/0003-cryptographic-suite.md)). They run in
 order, except imports (phase 6), which can run beside phases 2 to 5.
+Phase 8 (owned things, Jim's long-term vision of 2026-12-08) is the
+final stage and only a sketch until its own decision record.
 None starts before Jim accepts the decisions, and only phases 0 and 1
 are cleared to build. No real person's data
 before phase 0's public review, and no outside recipient at all: Jim chose

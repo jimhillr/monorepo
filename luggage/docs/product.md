@@ -149,10 +149,44 @@ Every consent screen says which protections are technical and which are
 contractual. The full list is the "can and can't" table in the
 [technical plan](plans/2026-12-architecture.md#what-technology-can-and-cant-enforce).
 
+## The long-term vision: own digital things again
+
+Jim, 2026-12-08: "One final requirement that is more of a stretch or a
+final stage is to allow people to own digital things again. So when you
+buy a song it's yours forever. You get choice of music player back
+instead of the music license and the music player being linked."
+
+This is the last stage, later than everything above, and nothing before
+it waits for it.
+
+Today, "buying" a song, a book or a film mostly buys a line in one
+store's database that only that store's player will honour, for as long
+as the store and the account last. The purchase and the player are sold
+as one thing. Luggage's fourth promise, when it gets there:
+
+- **What you buy is yours for good.** The seller signs a **deed** saying
+  you bought the work, and the deed and the work live in your closet,
+  sealed and mirrored like everything else. If the seller closes, changes
+  its terms or closes your account, you still have both.
+- **Any player can play it.** The deed is in an open format any app can
+  check without asking the seller or us. You pick the music player, the
+  reader, the screen.
+- **The terms are in the deed.** Whether you may give it away, lend it,
+  sell it or leave it to someone is written in the deed in plain words,
+  not left to a store's changing terms of service.
+
+The limit is the same honest one. A work any player can open can also be
+copied, and luggage builds no copy protection, because copy protection
+is what ties a purchase to one player. A deed proves what you own. It
+does not stop anyone copying. Sellers choose whether to sell this way,
+and many large ones won't, so this starts with our own products and
+independent sellers who already sell files without locks. The sketch is
+[section 12 of the plan](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch).
+
 ## Words
 
 Luggage keeps the names it already has
-([README](../README.md#key-terms)) and adds four. Names people will see
+([README](../README.md#key-terms)) and adds five. Names people will see
 are working names until they pass the
 [name check](../../standards/docs/name-check.md)
 ([issue](../issues/name-check-luggage-words.md)).
@@ -168,6 +202,7 @@ are working names until they pass the
 | **Receipt** (new) | A signed record of a step in a handover: terms accepted, bag opened, data deleted. |
 | **Bellhop** | The small service that carries messages between a person's devices and a recipient, and checks a grant is still live before a bag can be opened. It never holds a key that opens data. |
 | **Trolley** | The library an app uses to read and write cubes, on a person's device or in a recipient's service. |
+| **Deed** (new, final stage) | A seller's signed statement that the holder bought a work for good, on stated terms. It lives in the closet and any player can check it. |
 
 ## What a person does
 
@@ -229,6 +264,8 @@ recovery kit, and removes the lost one, which rotates the keys it knew.
 - **Hiding from a vendor that a person stores something there.** A vendor
   still sees an account, object counts, rough sizes and when they change.
   The threat model says exactly what.
+- **Copy protection.** When luggage reaches owned things, a deed proves
+  a purchase and never locks a file to a player.
 - **Team or company data.** One person, one closet, first. Families and
   shared closets are later work.
 - **Recovering a closet for someone who lost every device and their
@@ -257,8 +294,8 @@ order, and each stage is useful alone:
 3. **Apps on the device**: our own products keep their users' data in
    closets.
 4. **Bags**: field-level, time-boxed handovers with signed terms.
-5. **Stronger modes**: answers instead of data, and recipients that can
-   prove what code handles the data.
+. **Owned things** (the long-term vision): purchases as signed deeds
+   that any player can check.
 
 No stage holds real people's data before a public review of the
 cryptography and the format (Jim chose the free review on 2026-12-08)

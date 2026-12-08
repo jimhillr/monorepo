@@ -28,6 +28,9 @@ until Jim says so.
   own services (phases 4 and 5).
 - Imports from the big vendors' exports (phase 6).
 - Answers instead of data, and other stronger modes (phase 7).
+- The long-term vision: own digital things again. Purchases as signed
+  deeds that any player can check (phase 8, the final stage; Jim,
+  2026-12-08).
 
 ## Technical roadmap
 

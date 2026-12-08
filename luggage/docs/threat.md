@@ -12,7 +12,8 @@ In this repo "risk" means risk to the people who use what we build
 whole page is about: what luggage could let happen to a person's data,
 and what is left over after every mitigation.
 
-There are six models, one per party a person has to deal with, then the
+There are six models, one per party a person has to deal with, a seventh
+for the final stage (owned things), then the
 hazards that have no attacker, and a plain list of what remains.
 
 ## What is being protected
@@ -137,6 +138,27 @@ or after being breached.
 | LUGG-T35 | Information disclosure | The recovery kit is found or photographed | It is a high-entropy secret shown once, with advice on storing it; an optional passphrase on top | A found kit plus access to any locker opens the closet |
 | LUGG-T36 | Information disclosure | Someone with power over the person (a partner, an employer, a border official) makes them unlock or share | Out of reach of technology. The app should not make things worse: no feature that proves to a third party that nothing is hidden | Coercion |
 
+## Model 7: owned things (final stage, a sketch)
+
+For the deeds of
+[plan section 12](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch),
+which nothing builds before phase 8. The new parties are a **seller**,
+who signs deeds, and a **player**, an app that checks them. It is here so
+the earlier phases are designed with it in view; phase 8 redoes it
+against a real format.
+
+| ID | STRIDE | Threat | Mitigation | What is left |
+| --- | --- | --- | --- | --- |
+| LUGG-T41 | Spoofing | A forged deed: someone signs deeds in a seller's name, or with a stolen seller key | Deeds are signed with the seller's hybrid key, published at its own web address with a key history; the closet's signed log records when each deed arrived, so deeds logged before a key was reported stolen stay good | Deeds signed with a stolen key before anyone notices. The harm is to the seller, not the person |
+| LUGG-T42 | Information disclosure | **The work is copied and passed on** | None by technology, by choice: copy protection would tie the work to approved players. A seller may mark each sold copy with the deed id so a leak points to a purchase | **Not preventable.** This is the seller's hazard, and the reason some sellers won't take part |
+| LUGG-T43 | Denial of service | A seller withdraws a purchase, changes its terms, closes the account or closes down | The deed and the work are in the closet; players check offline and never ask the seller; the deed has no end date and states its own refund window (LUGG-401, 403) | A seller that never issues a real deed, or a player that chooses to obey a seller's blocklist |
+| LUGG-T44 | Information disclosure | Deeds become a tracker: sellers match one person across stores, or a player reports what is played and owned | A different holder key per seller; a player gets only deeds of the kinds the person approved; checking needs no network (LUGG-404) | A player the person approved can still phone home with what it sees (as LUGG-T30). A marked copy identifies its buyer if it leaks |
+| LUGG-T45 | Tampering | A transferable deed is given away or sold twice, or kept after being given | An append-only, signed transfer log names one current holder; players of transferable deeds check it now and then; kept deeds can't be transferred at all (LUGG-405) | A player that hasn't seen the newest entry plays the old holder's copy for a while. The old holder still has the file (LUGG-T42) |
+| LUGG-T46 | Repudiation | A seller denies the sale, or a person claims a purchase they never made | The deed is the seller's signature over the work, the holder key and a hash of the payment reference; the person can reveal the payment reference to prove it | A seller with no assets or no interest in honouring its signature |
+| LUGG-T47 | Spoofing | A seller sells deeds for work it has no right to sell | The deed names the seller, so the claim is the seller's and is traceable. Luggage says plainly that a deed proves the seller's promise, not the rights behind it | The buyer of a deed from a seller who had no rights owns a promise from a wrongdoer |
+| LUGG-T48 | Tampering | A signature scheme is broken years later, and old deeds can be forged or doubted | Hybrid signatures; the closet log timestamps each deed and can be re-signed under a newer suite before the old one fails | A break nobody announces before forgeries appear |
+| LUGG-T49 | Denial of service | The person loses their closet and with it everything they bought | Mirrors and the recovery kit (LUGG-303); a living seller may issue the deed again if its terms say so | Total for kept deeds if the seller is gone too. Owning a thing includes being able to lose it |
+
 ## Hazards with no attacker
 
 These harm users without anyone attacking, and under
@@ -214,8 +236,8 @@ After everything above, a person using luggage is still exposed to:
 5. **A break in young cryptography**: hedged by hybrids and the suite id,
    not removed.
 6. **Coercion and trickery** aimed at the person.
-7. **Apps the person approved** misusing the cubes they can read
-   (LUGG-T30).
+. **In the final stage only: a bought work can be copied, and a deed
+   is worth what sellers and players make of it** (LUGG-T42, T47).
 
 Nothing on this list is unique to luggage; items 1, 2, 6 and 7 are true
 of every system that lets a person share data. The difference luggage
@@ -228,6 +250,8 @@ person.
   bytes.
 - Before phase 4: redo models 3 and 4 against the real bellhop and
   recipient library.
+- Before phase 8: redo model 7 against the deed format and a real
+  seller and player.
 - When a surface is first deployed: [threat.toml](threat.toml) gains its
   surface, headers, secrets and sign-in, and the live threat check starts
   covering it.

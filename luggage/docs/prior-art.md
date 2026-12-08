@@ -82,6 +82,24 @@ to choose a direction, not to cite.
 | **Email aliases and canary values** (Apple's Hide My Email, SimpleLogin) | A unique address per recipient, so mail can be cut off and leaks traced | Cheap, already understood by users, and it makes a breach of terms visible | Works only for fields that can be aliased | LUGG-208 | recalled |
 | **DRM** | Technical limits on copying media | None for us | Fails the same way: whatever a person or program can read, it can copy | The lesson, stated on every consent screen | recalled |
 
+## 4. Owning digital things
+
+Added 2026-12-08 for the final stage
+([plan section 12](plans/2026-12-architecture.md#12-owned-things-deeds-final-stage-a-sketch)).
+
+| Prior art | What it is | What it gets right | Where it falls short for us | Reuse | Checked |
+| --- | --- | --- | --- | --- | --- |
+| **Stores that sell files without locks** (Bandcamp, GOG, most music download stores since about 2009, some e-book publishers) | The buyer downloads an ordinary file that any player opens | It is ownership in practice, and it has been commercially viable for independent music and older games for years | Nothing proves the purchase once the file leaves the store: no signed record, and a lost file needs the store's account to fetch again | The model for the work itself: a plain file in an open format | recalled |
+| **W3C Verifiable Credentials Data Model 2.0** and **Data Integrity** | A standard shape for a signed claim by an issuer about a subject, checkable by anyone. A W3C Recommendation since 2025 | Exactly "a seller signs that this holder bought this"; wallets and verifiers exist | The recommended signature suites (EdDSA, ECDSA) are classical; quantum-safe suites are only a Community Group report (v0.3, 2026-04) | The deed's shape, with our own hybrid proof until a standard post-quantum suite exists | 2026-12-08 |
+| **Signed receipts** (ISO/IEC TS 27560 consent receipts, already in section 3; software licence files signed by a vendor key) | A record signed by one party that the other keeps | Offline checking with one public key; decades of practice in software licensing | Licence files are usually tied to a machine or an account server | The deed is a receipt for a purchase, using the receipt machinery of phase 4 | recalled |
+| **Readium LCP** (ISO/IEC 23078-2:2024) | An open, royalty-free protection scheme for e-books: a licence document travels with the book, and any certified reading app opens it with the reader's passphrase | The licence is a portable document, not a row in a store; many reading apps support it; no account server needed to read | Still copy protection: apps must be certified to get the keys, so player choice is limited to approved players | The idea of a licence document that travels with the work, without the certified-player gate | 2026-12-08 |
+| **UltraViolet** (closed 2019) and **Movies Anywhere** | A shared rights locker: a film bought at one store plays at the others | Proof that buyers want the purchase separate from the store, and that stores will honour each other's sales | The locker is one more central server. When UltraViolet shut, the rights depended on which stores had been linked | A deed any store can check with no central locker | recalled |
+| **Platform copy protection** (FairPlay, Widevine, PlayReady, Kindle, console stores) | Keys locked in hardware or a vendor's player; the licence server decides what plays | Rights holders trust it | The licence and the player are one product, which is the problem Jim names; purchases have been withdrawn when stores closed or lost rights | Nothing. The lesson is the row "DRM" in section 3 | recalled |
+| **NFTs and "tokenised" media** | A token on a public ledger said to stand for a work | Transfer without the seller's server; a public record of who holds what | A token points at a work and conveys no rights by itself; public ledgers expose every purchase; fees; most projects collapsed | Only the need they tried to meet: transfer needs a log both sides trust. A signed log does it without a ledger | recalled |
+| **Resale and the law** (Capitol Records v. ReDigi, 2nd Cir. 2018; Tom Kabinet, CJEU 2019; UsedSoft v. Oracle, CJEU 2012) | Court rulings on reselling downloads | UsedSoft allowed resale of a software licence when the seller's copy is made unusable | ReDigi and Tom Kabinet held that reselling a downloaded music file or e-book is not covered by the rule that lets people resell physical copies | A deed transfers only where its own terms allow it; phase 8 checks the law again before building transfer | 2026-12-08 for ReDigi; the rest recalled |
+| **California AB 2426** (in force 2025-01-01) | Sellers of digital goods may not say "buy" or "purchase" for a revocable licence without a clear disclosure. Goods provided for permanent offline use are outside it | A legal line between a licence and a thing you keep, drawn where this design draws it | One state; disclosure only | The test for calling something a deed: permanent, offline, not revocable | 2026-12-08 |
+| **C2PA content credentials** | Signed statements about where a media file came from, bound to the file by hash | Binding a signed claim to exact bytes, with wide tool support | About origin and edits, not about who bought a copy | Naming the work by the hashes of its files | recalled |
+
 ## What we reuse, in one list
 
 - **Repository layout:** restic and Kopia's packs, index and immutable
@@ -119,6 +137,12 @@ Looked up 2026-12-07:
 - Post-quantum HPKE, with MLKEM1024-P384 (looked up 2026-12-08, from
   search results): [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/html/draft-ietf-hpke-pq-05),
   [concrete hybrid KEMs](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-concrete-hybrid-kems).
+- Owning digital things (looked up 2026-12-08, from search results):
+  [Verifiable Credentials 2.0 is a W3C Recommendation](https://www.w3.org/news/2025/the-verifiable-credentials-2-0-family-of-specifications-is-now-a-w3c-recommendation),
+  [Quantum-Safe Cryptosuites v0.3](https://www.w3.org/community/reports/credentials/CG-FINAL-di-quantum-safe-20260422/),
+  [Readium LCP](https://readium.org/lcp-specs),
+  [Capitol Records v. ReDigi](https://law.justia.com/cases/federal/appellate-courts/ca2/16-2321/16-2321-2018-12-12.html),
+  [AB 2426](https://www.gtlaw.com/en/insights/2024/12/ab-2426-new-california-law-requires-clear-licensing-disclosures-for-digital-goods).
 - X-Wing: [draft-connolly-cfrg-xwing-kem](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/)
   (draft 11, September 2026, per search results);
   [RustCrypto x-wing](https://docs.rs/x-wing/0.1.0-rc.0/src/x_wing/lib.rs.html),
