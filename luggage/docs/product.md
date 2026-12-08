@@ -96,6 +96,8 @@ Three promises, in Jim's order, and one limit.
   a closet from its objects and the person's recovery kit alone.
 - Bring data in from where it is today, starting with the exports the big
   vendors already offer.
+- Use a locker of ours if that is easier: paid, sealed like every other,
+  and as easy to leave as any vendor's.
 
 ### 2. Storage vendors see nothing
 
@@ -217,8 +219,10 @@ recovery kit, and removes the lost one, which rotates the keys it knew.
 
 ## Not doing
 
-- **A storage business.** People bring their own lockers. A paid locker of
-  ours may come later, and would be one option among others.
+- **Storage as the only way in.** People can always bring their own
+  lockers at no cost to us or them. We also offer a paid locker of our
+  own (Jim, 2026-12-08), sealed like any other so we can't read it, as
+  one option among others and never the required one.
 - **Guaranteeing deletion by technology.** See the limit above.
 - **A marketplace for selling personal data.** Sharing here is for getting
   a service done, not for payment.

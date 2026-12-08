@@ -42,7 +42,12 @@ services' rows are the separate, smaller
 6. **The format is public and versioned,** and a stand-alone open tool
    reads a closet from its objects and the recovery kit, with no service
    of ours.
-7. **Lockers are the person's own.** We sell no storage.
+7. **Lockers are the person's choice.** Any store they already have
+   works, at no cost to us. We also offer a paid locker of our own (Jim,
+   2026-12-08): the same four calls, sealed like any other so we can't
+   read it, priced to cover its cost, never required and never the only
+   locker we suggest. It needs its own cost decision before it is built
+   ([issue](../../issues/our-own-locker.md)).
 8. **Erasing is destroying a key,** so a vendor that keeps an object
    after "delete" keeps nothing readable.
 
@@ -94,7 +99,11 @@ person's own setting.
 
 ## Cost at scale
 
-The decision itself adds no service. People's lockers are their own cost.
+The decision itself adds no service. People's own lockers are their
+cost. The table is bring-your-own; our own paid locker, which Jim added
+on 2026-12-08, is priced in its own cost decision and would add up to
+about $75 a month at 5x and $7,500 at 100x in storage, recovered in its
+price.
 
 | Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
@@ -108,8 +117,11 @@ The gate before real data is the free public review Jim chose
 ## Questions for Jim
 
 1. Accept C, with lockers as the person's own and no storage sold by us?
-   Recommended: yes ($0 at every scale; B would cost about $7,500 a month
-   in storage at 100x).
+   **Answered (Jim, 2026-12-08): C, and also offer our own paid locker**
+   as one option. Bring-your-own stays $0 to us at every scale. Our own
+   locker costs about $0.015 a GB-month at R2's list price: about $75 a
+   month at 5x and $7,500 at 100x if every person kept 5 GB with us, to
+   be covered by its price. We had recommended selling none.
 2. Accept "no reset by us" as the price of point 2? Recommended: yes,
    with the recovery checks in the plan. The alternative, a recovery key
    we hold, costs $0 and makes us a party that can open every closet.

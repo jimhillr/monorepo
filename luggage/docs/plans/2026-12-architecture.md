@@ -725,8 +725,10 @@ port. Luggage's whole purpose is that rule applied to a person's data.
 | Bellhop rows | The SQLite store port ([register row 4](../../../reliability/docs/vendors.md)) | Cloudflare D1 | As row 4 names | SQLite on our own or the person's node |
 | Push delivery to devices | A "wake this device" call | Apple and Google push (no choice on phones) | Web Push | Polling |
 
-Lockers are the person's choice and cost, not ours, so no vendor is added
-to our approved list by this plan. The register gets its row when phase 2
+Lockers are the person's choice. A locker they bring is their cost, so
+it adds no vendor to our approved list. Our own paid locker (question 4)
+sits on a store we pay for, R2 first, and gets its seats and its cost
+decision with its [issue](../../issues/our-own-locker.md). The register gets its row when phase 2
 builds the port
 ([issue](../../issues/architecture-phase-2-many-lockers.md)).
 
@@ -754,8 +756,8 @@ Jim decides otherwise (question 2).
 ## Cost at scale
 
 Luggage's cost follows people, not projects, so the table gives both.
-"People" are active users of any product built on luggage. Storage is the
-person's own locker and is not our cost; that is the design's main cost
+"People" are active users of any product built on luggage. Storage in a
+person's own locker is not our cost; that is the design's main cost
 decision ([0001](../decisions/0001-sealed-closet-on-dumb-lockers.md)).
 The bellhop is the only thing we run, and sync never touches it: assume
 about 20 bellhop requests a person a day while they have live grants.
@@ -778,9 +780,11 @@ so both are [questions for Jim](#questions-for-jim):
   (also an estimate). Jim chose our own products only (question 2), so
   this is $0 unless he later opens luggage to outside recipients.
 
-If we ever sold a locker ourselves, storage would dominate: at R2's list
-price of about $0.015 a GB-month, 100,000 people with 5 GB each is about
-$7,500 a month. That is why lockers are the person's.
+Our own paid locker (question 4) is outside the table too, because its
+price has to cover it: at R2's list price of about $0.015 a GB-month,
+1,000 people with 5 GB each is about $75 a month and 100,000 is about
+$7,500, before payment fees. R2 is at a budget of zero in the free-tier
+rules today, so turning it on is part of that cost decision.
 
 ## Downsides
 
@@ -821,7 +825,8 @@ $7,500 a month. That is why lockers are the person's.
   levels of section 11 show a store keys in the open or hashed; they
   don't pretend to search sealed values.
 - Any server, ours included, that holds a key which opens a closet.
-- A hosted steward, a hosted locker, or account reset.
+- A hosted steward, or account reset. (A hosted locker is planned, by
+  Jim's choice: it holds only sealed objects.)
 - A blockchain or token for receipts. A signed log in the person's closet
   is enough.
 - A web closet app, until its code delivery can be trusted.
@@ -855,9 +860,15 @@ $7,500 a month. That is why lockers are the person's.
 3. **Is "we can't enforce it fully through technology" the right reading
    of the ask?** **Answered (Jim, 2026-12-08): yes, he meant can't.** The
    limit and the can-and-can't table stand.
-4. **Lockers are the person's own, and we sell no storage.** Recommended:
-   yes ($0 to us at every scale). Offering a paid locker later is a
-   separate decision.
+4. **Lockers are the person's own, and we sell no storage?** **Answered
+   (Jim, 2026-12-08): also offer our own locker.** Bring-your-own stays
+   the base and costs us $0. We add a paid locker of ours as one option:
+   the same locker port, sealed so we can't read it, priced to cover
+   storage (about $75 a month at 5x and $7,500 at 100x if everyone kept
+   5 GB with us) and payment fees. It is never required, the app always
+   suggests a second locker somewhere else, and leaving it is the same
+   one-click move. It is built after phase 2 and needs its own cost
+   decision first ([issue](../../issues/our-own-locker.md)).
 5. **Hybrid at the ML-KEM-768 level (X-Wing), not 1024?** Recommended:
    X-Wing, the level `age` and TLS use and the one with Rust
    implementations, with the suite id leaving room for a 1024 suite
