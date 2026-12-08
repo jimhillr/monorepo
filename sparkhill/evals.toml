@@ -28,7 +28,7 @@ stages = ["cd"]
 kind = "http"
 path = "/"
 body_contains = "apple-mobile-web-app-title\" content=\"Blue Eel\""
-max_ms = 3000
+max_ms = 1000
 
 [[eval]]
 id = "first-session-judged"
@@ -442,7 +442,7 @@ id = "practice-link-keeps-saved-progress"
 requirement = "SPRK-008"
 stages = ["ci"]
 kind = "playwright"
-grep = "never changes the learner's saved progress"
+grep = "link never changes the learner"
 description = "A ?practice= session traced right leaves every saved value as it was, and the learner carries on where they were without the link."
 
 [[eval]]
@@ -464,7 +464,7 @@ id = "practice-ends-when-stable"
 requirement = "SPRK-008"
 stages = ["ci"]
 kind = "cargo"
-filter = "practising_only_some_letters_ends_once_they_are_stable"
+filter = "practicing_only_some_letters_ends_once_they_are_stable"
 
 [[eval]]
 id = "sequence-split-between-levels"
@@ -541,3 +541,21 @@ requirement = "SPRK-012"
 stages = ["ci"]
 kind = "playwright"
 description = "With live feedback on, a stroke drawn far below an o is marked as it is drawn; a tracing on the letter is not; it is off unless an expert turns it on."
+
+# SPRK-013: Blue Eel is quick on a mid-range phone
+
+[[eval]]
+id = "first-paint-in-time"
+requirement = "SPRK-013"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:first-paint-in-time"
+description = "On a throttled phone (4x CPU, 1.6 Mbps, 150 ms), the home page and the letter page show their content within 2.5 s (largest contentful paint). Warns until 2026-12-15, then fails (PERF-603)."
+
+[[eval]]
+id = "first-load-weight"
+requirement = "SPRK-013"
+stages = ["cd"]
+kind = "playwright"
+grep = "@eval:first-load-weight"
+description = "A first visit to the live site downloads at most 600 KB of JavaScript and wasm, compressed. Only the deployed build is compressed and optimized, so CI skips it. Warns until 2026-12-15, then fails (PERF-603)."
