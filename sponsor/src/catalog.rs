@@ -22,6 +22,29 @@ pub struct App {
     pub url: String,
     /// One line on what it is, in customer words.
     pub blurb: String,
+    /// Its `design_system` theme, set as `data-theme` on its pages.
+    pub theme: String,
+    /// The theme's generated CSS, from the repo root, when the theme is
+    /// the app's own rather than one in `design_system/dist/tokens.css`.
+    /// Served at `/themes/<id>.css`.
+    #[serde(default)]
+    pub theme_css: Option<String>,
+}
+
+impl App {
+    /// Where its theme's style sheet is served, when it has its own.
+    #[must_use]
+    pub fn theme_sheet(&self) -> Option<String> {
+        self.theme_css
+            .as_ref()
+            .map(|_| format!("/themes/{}.css", self.id))
+    }
+
+    /// Where its icon is served.
+    #[must_use]
+    pub fn icon(&self) -> String {
+        format!("/icons/{}.svg", self.id)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -43,6 +66,14 @@ impl Catalog {
             }
             if !app.url.starts_with("https://") {
                 return Err(format!("app {} has a non-https url", app.id));
+            }
+            if app.theme.is_empty()
+                || !app
+                    .theme
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            {
+                return Err(format!("app {} has a bad theme name", app.id));
             }
         }
         Ok(catalog)
@@ -152,11 +183,42 @@ mod tests {
     }
 
     #[test]
+    fn every_theme_exists_and_its_files_are_copied() -> Result<(), String> {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+        let read = |path: &str| {
+            std::fs::read_to_string(format!("{root}/{path}")).map_err(|e| format!("{path}: {e}"))
+        };
+        let tokens = read("design_system/dist/tokens.css")?;
+        let mise = read("sponsor/mise.toml")?;
+        assert!(tokens.contains(r#"[data-theme="jimhillr"]"#));
+        for app in Catalog::committed()?.apps {
+            let selector = format!(r#"[data-theme="{}"]"#, app.theme);
+            let sheet = match &app.theme_css {
+                Some(path) => {
+                    let copy = format!("cp ../{path} public/themes/{}.css", app.id);
+                    assert!(mise.contains(&copy), "mise.toml lacks `{copy}`");
+                    read(path)?
+                }
+                None => tokens.clone(),
+            };
+            assert!(sheet.contains(&selector), "{} has no {selector}", app.id);
+            let icon = format!(
+                "cp ../{}/docs/favicon.svg public/icons/{}.svg",
+                app.project, app.id
+            );
+            assert!(mise.contains(&icon), "mise.toml lacks `{icon}`");
+        }
+        Ok(())
+    }
+
+    #[test]
     fn refuses_bad_catalogs() {
-        let twice = "[[app]]\nid='a'\nname='A'\nproject='a'\nurl='https://a'\nblurb='x'\n";
+        let twice =
+            "[[app]]\nid='a'\nname='A'\nproject='a'\nurl='https://a'\nblurb='x'\ntheme='x'\n";
         assert!(Catalog::parse(&format!("{twice}{twice}")).is_err());
         assert!(Catalog::parse(&twice.replace("https", "http")).is_err());
         assert!(Catalog::parse(&twice.replace("id='a'", "id='A'")).is_err());
+        assert!(Catalog::parse(&twice.replace("theme='x'", "theme='X y'")).is_err());
     }
 
     #[test]
