@@ -60,8 +60,10 @@ for Jim to confirm, with a professional where it says so.
   on the payment, so every dollar in the ledger says which app and which
   link brought it. No cookies, no trackers, no personal data kept by us.
 - **The portal is also where the money story lives.** Each app's page says,
-  in customer words, that the app is free, that sponsorship pays only for
-  that app, what it costs to run and what sponsors gave. It is prerendered
+  in customer words, that the app is free, that a sponsorship supports the
+  whole suite of apps (Jim, 2026-12-08: no promise the money is spent on
+  the app picked; the pick is kept for tracking and accounting), what it
+  costs to run and what sponsors gave. It is prerendered
   from the public ledger at build time. Each app's own `/money` page
   shrinks to two lines and a link.
 - **GitHub Sponsors goes away** (Jim's new rule: GitHub only as a forge,
@@ -155,7 +157,7 @@ flowchart LR
 
 | Path | What it shows |
 | --- | --- |
-| `/` | One short promise ("Our apps are free. Sponsorship pays for the app you pick and nothing else."), the list of apps that take sponsorship, and the overall numbers. |
+| `/` | One short promise ("Our apps are free. A sponsorship supports the whole suite of apps."), the list of apps that take sponsorship, and the overall numbers. |
 | `/<app>` | That app's page: the promise, what it costs to run a month, what sponsors gave, how much its maker fronted and has been paid back, the 1% and 1% splits, "gifts aren't tax-deductible", and the amount picker (one-time or monthly; preset amounts and a custom one, $5 minimum). |
 | `/<app>/thanks` | After checkout. No upsell, no share buttons. |
 | `/go` (POST) | Validates the form, creates a hosted checkout with the seat that is on, and redirects. The only dynamic route. |
