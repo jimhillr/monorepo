@@ -23,16 +23,18 @@ branch, a new vendor that keeps user data) adds its row here.
 | `evals-results`, `coverage-results` branches | evals | 4 | None needed | Rerun the nightly workflows |
 | Repo settings, rulesets, environments, labels | infra | 2 | The `github` IaC stack; by-hand ones in `standards/settings.toml` | `infra-apply`, then the settings runbooks |
 | GitHub secrets and variables | infra | 3 | Never backed up | Bootstrap credentials by hand, then Infra Mint ([infra-credentials-environment.md](../../../standards/docs/runbooks/infra-credentials-environment.md)) |
-| Actions artifacts (D1 exports, review decks) | backups | 1 | They are the backup | - |
+| Actions artifacts (review decks) | various | 4 | None needed | Rebuild from the repo |
 
 ## Cloudflare
 
 | What | Owner | Tier | Backup | Restore |
 | --- | --- | --- | --- | --- |
-| D1 `jimhillr-tofu-state` (OpenTofu state, already encrypted) | tofu_state | 1 | 10 versions per stack in the Worker; Time Travel 7 days; nightly encrypted export (phase 1) | Roll back a version (tofu_state README), Time Travel, or import the export |
-| Product D1 data (flags, feedback, support; decisions 0018, 0020, 0021) | each product | 1 | Planned: nightly encrypted export from the day it exists (phase 1) | Time Travel, or import the export |
+| D1 `jimhillr-tofu-state` (OpenTofu state, already encrypted) | tofu_state | 1 | 10 versions per stack in the Worker; Time Travel 7 days; nightly export to R2, encrypted ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | Roll back a version (tofu_state README), Time Travel, or restore through the `jimhillr-backups` Worker |
+| Product D1 data (flags, feedback, support; decisions 0018, 0020, 0021) | each product | 1 | Planned: nightly export to R2, encrypted, from the day it exists, and the second seat on first ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | Time Travel, or restore through the `jimhillr-backups` Worker |
 | Pages projects, Workers, routes, bindings | each project | 2 | The repo (`wrangler.toml`, deploy workflows) and the `cloudflare` stack | Nightly CD and `infra-apply` |
 | Analytics Engine (telemetry events), Workers Logs | telemetry, observability | 4 | None | Accept the loss |
+| R2 `jimhillr-backups` (the encrypted D1 exports, locked 30 days and 1 year) | reliability | 1 | It is the backup. Same account as the originals, so a second seat is needed before product data ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | - |
+| Secrets Store `BACKUP_AGE_IDENTITY` (the backup key) | reliability | 3 | Never copied: lost means rotate, and the exports made to it become unreadable | Infra Mint makes a new pair, then a fresh export |
 
 ## Other vendors
 
