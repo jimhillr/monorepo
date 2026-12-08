@@ -185,6 +185,34 @@ ledger (all merges stop). A stop from a split report lifts by itself once
 every forge reads main at the ledger's commit again, since that split was a
 stale read; any other stop waits for a person.
 
+### Webhooks
+
+The `jimhillr-gate` App's webhook (`POST /v1/webhooks/github`) makes the
+gate read GitHub the moment something can make a change ready: an
+approving review, a green `CI result` check run, a draft marked ready, or
+a `merge-next` label (`src/hook.rs`). The read is the same as the
+odd-minute cron's, in the webhook's own invocation (its own 50
+subrequests), and the coordinator's alarm then lands what is ready within
+seconds, so an approved, green pull request lands in well under a minute
+(Jim, 2026-12-08: "It should merge within 60 seconds"). Every delivery is
+checked against `X-Hub-Signature-256` with the Worker secret
+`GITHUB_WEBHOOK_SECRET` in constant time; a bad signature gets 401, and
+without the secret the route answers 404, so the gate simply polls. Other
+events get 204. Turning it on is
+[a runbook for Jim](../../standards/docs/runbooks/gate-webhook.md).
+
+### Paging when the gate is broken
+
+When an approved change with green checks has been ready for 30 minutes
+(`PAGE_AFTER_MS`) without landing, whatever the cause (a stop, a forge
+that can't catch up, leases that keep failing), the coordinator comments
+once on its pull request or MR with an @mention of `PAGE_LOGIN` (Jim), the
+reason and the break-glass runbook. GitHub Mobile turns the mention into a
+push (operate decision 0002's pager). It pages once per outage and
+re-arms once no ready change has waited that long. It runs inside the
+merger, so a merger that is down pages nothing: the watchdog check for
+that is [operate-page-gate-broken-30-min](../../operate/docs/issues/operate-page-gate-broken-30-min.md).
+
 ### Clearing a stop
 
 A stop for a main the ledger never landed (someone merged on a forge
@@ -294,8 +322,7 @@ a commit only GitHub has.
   Switching it to `"0"` is a one-line MR.
 - At most 40 API calls and 2 writes per run, under the free plan's 50
   subrequests. It stops on any rate-limit answer.
-- The fetch handler only answers `GET /health` and `GET /version.json` (the deployed commit, deploy/AGENTS.md). Nothing a request sends can
-  make it write.
+- The fetch handler answers `GET /health`, `GET /version.json` (the deployed commit, deploy/AGENTS.md), the coordinator's read-only state, the gate job's OIDC-verified lease and report, and the signed GitHub webhook. A webhook can only make the gate read GitHub sooner: what lands is still decided by the same reads and rules.
 
 ## Code
 

@@ -5,5 +5,4 @@
 [[listing]]
 name = "my_lang"
 tagline = "A small programming language built around pure functions."
-stage = "building"
 next = "Strings, friendlier error messages and checks that keep functions pure."
