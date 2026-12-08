@@ -59,7 +59,7 @@ test('the settings panel has Student, Sequence and Technique, and no upload swit
   await expect(panel).toBeHidden();
 });
 
-test('a sequence practises only its letters, and its words on the word level @smoke @req:SPRK-008', async ({ page }) => {
+test('a sequence practices only its letters, and its words on the word level @smoke @req:SPRK-008', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { sequence: 'd, f, fun' });
   await page.getByRole('link', { name: 'Begin' }).click();
