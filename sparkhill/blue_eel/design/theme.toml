@@ -1,0 +1,54 @@
+# Blue Eel's custom theme: its own teal header, buttons and cards on top of
+# the airy theme, the one the design system plan gives sparkhill. Everything
+# not set here (type scale, radii, spacing, shadows, motion, status colors,
+# the data palette and accessible-mode rules) comes from airy. Checked for
+# WCAG contrast with the standard themes; results in
+# design_system/docs/contrast.md. Regenerate design/theme.css with
+# `mise run render` in design_system.
+#
+# The app uses it only behind the `look` mode (src/look.rs), off by default,
+# until Blue Eel's domain expert approves it.
+
+name = "blueeel"
+label = "Blue Eel"
+extends = "airy"
+offer_standard = false
+
+[primitives]
+eel = "#178ca4"          # the header and home title, as on the live app
+eel-deep = "#0e7a80"     # buttons
+eel-card = "#11768c"     # the practice card
+eel-ink = "#072a40"      # text
+eel-paper = "#f9f7f0"    # the tracing paper
+eel-light = "#6fd0dc"    # the accent on dark pages
+
+[light.color]
+bg = "#f9f9f9"
+surface = "eel-paper"
+surface-raised = "#ffffff"
+text = "eel-ink"
+text-muted = "#4f5d66"
+accent = "eel-deep"
+accent-hover = "#0a5f63"
+accent-soft = "#e3f3f5"
+on-accent = "#ffffff"
+focus = "eel-ink"
+hero = "eel-card"
+on-hero = "#ffffff"
+
+[dark.color]
+accent = "eel-light"
+accent-hover = "#9be0e8"
+accent-soft = "#173341"
+on-accent = "bg"
+hero = "#0f4a5a"
+on-hero = "#f2fafb"
+
+[accessible.light.color]
+accent = "#0a5a5e"
+accent-hover = "#07474a"
+hero = "#0b5868"
+text-muted = "#3b464d"
+
+[accessible.dark.color]
+accent-soft = "#0f222c"   # text-muted needs 7:1 on it

@@ -17,12 +17,14 @@ pub fn NotFound(segments: Vec<String>) -> Element {
             style: "display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; gap: 24px; text-align: center;",
             SadFace {}
             h1 {
+                class: "text-muted",
                 style: "font-size: 1.2rem; font-weight: 400; color: #555; margin: 0;",
                 "Sorry, you appear to have turned to the wrong page... "
                 strong { "(404)" }
             }
             Link {
                 to: Route::Home {},
+                class: "btn-primary",
                 style: "background-color: #11768C; color: white; padding: 12px 32px; border-radius: 8px; font-size: 1.1rem; text-decoration: none; min-width: 136px;",
                 "Go back"
             }
@@ -39,6 +41,7 @@ fn SadFace() -> Element {
             view_box: "0 0 100 100",
             width: "150",
             height: "150",
+            class: "sad-face",
             style: "width: 30vw; max-width: 150px; height: auto;",
             role: "img",
             "aria-label": "Sad face",

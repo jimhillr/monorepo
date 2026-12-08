@@ -1,0 +1,23 @@
+[package]
+name = "genai_cli"
+description = "The genai admin CLI: validate agent profiles, compute six-day pacing, and bootstrap orchestration sessions."
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "genai"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+genai_model = { path = "../model" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

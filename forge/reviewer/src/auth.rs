@@ -1,7 +1,7 @@
 //! Constant-time webhook signature (`X-Hub-Signature-256`) and sweep bearer
 //! authentication helpers. Pure Rust, tested natively with `cargo test`.
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;

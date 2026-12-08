@@ -5,7 +5,3 @@
 # spelling never goes here: fix it.
 #   planed: wood that has been through a planer.
 words = ["planed"]
-
-# While set, this project's spelling findings are warnings, not errors.
-# Delete the line in the PR that fixes the last one (SPL-003).
-pending = "issues/spelling-cleanup.md"

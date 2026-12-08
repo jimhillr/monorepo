@@ -1,0 +1,23 @@
+id = "antigravity"
+display_name = "Google Gemini / Antigravity"
+status = "active"
+last_reviewed = "2026-12-06"
+adapter_doc = "genai/docs/antigravity-orchestration.md"
+startup_skill = ".agents/skills/start-orchestrator/SKILL.md"
+
+[models]
+orchestrator_mode = "plan-execute"
+orchestrator_planning_model = "pro"
+orchestrator_execution_model = "flash"
+worker_complex_model = "pro"
+worker_simple_model = "flash"
+inherit_caveat = "In Plan-Execute mode, invoke_subagent Model='inherit' inherits the lighter execution-turn model; always pass explicit Model='pro' for Rust/Wasm/Worker/architecture/security tasks and Model='flash' for localized/docs tasks."
+
+[capabilities]
+telemetry_mode = "manual_or_conservative"
+supports_six_day_pacing = true
+workspace_isolation = "git_worktree"
+auth_method = "broker_device_login"
+forge_writer_cap = 5
+actor_overflow_cap = 4
+skill_discovery_path = "~/.agents/skills"

@@ -49,7 +49,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await picker(page).selectOption({ label: 'Kansas City Chiefs' });
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page).toHaveURL(/\?arm=a&team=KC$/);
-    // The Chiefs' colours (decision 0012): a variant of the bears theme.
+    // The Chiefs' colors (decision 0012): a variant of the bears theme.
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-variant', 'kc');
     await expect(html).toHaveAttribute('data-theme', 'bears');

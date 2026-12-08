@@ -50,23 +50,23 @@ plays the smoke script against the released build (eval engine phase 2).
   next, whose turn it is, how the last battle went (both cards and who
   won, until the next draw) and why the game ended.
 
-## CHAOS-004: Everything on screen is easy to read, in any colour setting
+## CHAOS-004: Everything on screen is easy to read, in any color setting
 
 - Priority: should
 - Why: The game uses the design system's gamey theme and must be readable
   by everyone, including players who need more contrast.
-- Accept: every text and button colour meets WCAG AA contrast against its
+- Accept: every text and button color meets WCAG AA contrast against its
   background in dark and light; accessible mode meets AAA and makes text
   one step larger, and starts on in a browser that asks for more contrast;
-  the eight card categories each have their own colour, distinct from the
+  the eight card categories each have their own color, distinct from the
   card body.
 
 ## CHAOS-005: The game remembers display settings between launches
 
 - Priority: should
-- Why: A player who picks light colours or accessible mode shouldn't have
+- Why: A player who picks light colors or accessible mode shouldn't have
   to pick it again each time.
-- Accept: the colour scheme and accessible mode chosen on the start screen
+- Accept: the color scheme and accessible mode chosen on the start screen
   are the same at the next launch, on web, desktop and Android; the
   settings stay on the player's device; a missing, damaged or unwritable
   settings file never stops the game from starting.

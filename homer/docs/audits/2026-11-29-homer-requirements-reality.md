@@ -52,7 +52,7 @@ with. The next run should check whether the five issues below were worked.
    a wrong or truncated number", and can print
    `Bathrooms: 1.8 (need at least 1.8)` for a miss. Issue:
    [bathrooms-shown-without-rounding](../../issues/bathrooms-shown-without-rounding.md).
-4. **Shipped behaviour with no requirement or named eval.** `not-found`
+4. **Shipped behavior with no requirement or named eval.** `not-found`
    (a 200 reply with no property stops homer) has no requirement;
    `not-found`, `fuzzy-match` and `contradictory-bedrooms` have transcript
    cases but no eval names them, and `cli-transcripts`, which runs every

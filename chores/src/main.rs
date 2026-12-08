@@ -24,7 +24,9 @@ mod next_task;
 mod plans;
 mod pqc_deps;
 mod pr_body;
+mod priorities;
 mod quality;
+mod repo_health;
 mod retire;
 mod retire_approved;
 mod schedules;
@@ -175,6 +177,10 @@ enum Command {
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
+    /// Jim's work priorities from genai/priorities.toml (genai decision
+    /// 0002): a table per half with each project's usage target, actual
+    /// share, outstanding work and weeks to finish; `--check` for the audit.
+    Priorities(priorities::Args),
     /// After a push to main: deploy-only when it is one gate landing, and
     /// which deploying projects skip ci because their PR's checks passed on
     /// the same inputs. Prints the record for the job summary.
@@ -392,6 +398,15 @@ enum Command {
     /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
     /// Run by `mise run //:audit`.
     Spelling(spelling::Args),
+    /// HLT-001: check that the "Repo health" tables in README.md and
+    /// standards/docs/repo-health.md match standards/repo-health.toml, the
+    /// one source pane reads too. Exits 1 when one differs. Run by
+    /// `mise run //:audit`.
+    RepoHealth {
+        /// Rewrite the tables instead of checking them.
+        #[arg(long)]
+        write: bool,
+    },
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -875,6 +890,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::Claims(args) => claims::run(&root, &args)?,
+        Command::Priorities(args) => priorities::run(&root, &args)?,
         Command::DeployRef(args) => {
             if !deploy_ref::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
@@ -1032,6 +1048,24 @@ fn run() -> Result<ExitCode> {
         Command::Spelling(args) => {
             if !spelling::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::RepoHealth { write } => {
+            if write {
+                for file in repo_health::write(&root)? {
+                    println!("repo-health: wrote {file}");
+                }
+            } else {
+                let stale = repo_health::check(&root)?;
+                for file in &stale {
+                    println!(
+                        "error[HLT-001] {file}: its Repo health table differs from {}; run `chores repo-health --write`",
+                        repo_health::SOURCE
+                    );
+                }
+                if !stale.is_empty() {
+                    return Ok(ExitCode::FAILURE);
+                }
             }
         }
         Command::ShellScripts { json } => {

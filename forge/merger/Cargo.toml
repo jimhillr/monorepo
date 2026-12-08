@@ -24,7 +24,7 @@ serde_json = "1.0.154"
 # The gate's rules (forge/ci/gate), without its CLI and network code.
 ci_gate = { path = "../ci/gate", default-features = false }
 # SHA-1 for git object IDs and pack trailers (src/wire.rs).
-sha1 = { version = "0.10.7", default-features = false }
+sha1 = { version = "0.11.0", default-features = false }
 # Inflates the packs a fetch returns (src/fetch.rs).
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 # The landing commit's bytes, shared with `chores land` (forge decision 0007).
