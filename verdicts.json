@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T18:16:24.839300439Z",
+  "generated_at": "2026-12-08T18:37:50.195739895Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
@@ -1599,7 +1599,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-paint-in-time has no ci results yet"
+            "first-paint-in-time has no ci results yet",
+            "tracing-answered-in-time has no ci results yet"
           ]
         }
       ]
