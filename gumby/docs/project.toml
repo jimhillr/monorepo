@@ -4,10 +4,10 @@ name = "gumby"
 plane = "product"
 kind = "service"
 owner = "jimhillr"
-# Placeholder only: no app is built yet. Its public stage is "planned" in
-# docs/public.toml; the lifecycle stage is `incubating` like every new project
-# (standards/docs/product-lifecycle.md).
-status = "planned"
+# Placeholder only: no app is built yet.
 # Listed on the public jimhillr site, part of Jim's free app suite
 # (jimhillr/www/README.md). Its card is docs/public.toml.
 showcase = true
+# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
+# live, promoted, on-hold or retired. It moves only through its phase gate.
+phase = "planned"
