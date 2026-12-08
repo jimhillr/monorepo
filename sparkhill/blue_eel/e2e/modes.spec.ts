@@ -56,7 +56,7 @@ test('curves asks for the strokes the right way round, and says so @req:SPRK-012
   await expect(page.getByRole('region', { name: 'Both checks' })).toHaveCount(0);
 });
 
-test('in compare, an expert saves a labelled tracing to the device, with no name in it', async ({ page }) => {
+test('in compare, an expert saves a labeled tracing to the device, with no name in it', async ({ page }) => {
   await page.goto('/letter');
   await saveSettings(page, { student: 'Zephyrina', sequence: 'o', check: 'compare' });
   await page.getByRole('button', { name: 'Start' }).click();
