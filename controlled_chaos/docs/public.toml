@@ -5,7 +5,6 @@
 [[listing]]
 name = "Controlled Chaos"
 tagline = "A quick card game against the computer. A few minutes a game, no account."
-stage = "preview"
 next = "The full deck of rules cards, a play-again button and a game that fills your phone."
 url = "https://jimhillr-controlled-chaos.pages.dev"
 rank = 5
