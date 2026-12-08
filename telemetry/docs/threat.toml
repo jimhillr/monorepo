@@ -5,11 +5,11 @@ summary = "One public Worker route, POST /event, that validates small JSON event
 [[surface]]
 name = "event API"
 kind = "worker"
-url = "https://jimhillr-telemetry.jim-hill-r.workers.dev"
+url = "https://jimhillr-telemetry.jim-hill-r.workers.dev/version.json"
 access = "public"
 data = "public"
 headers = "telemetry/src/lib.rs"
-notes = "Accepts any origin (Access-Control-Allow-Origin: *) on purpose: events carry no credentials. It returns only status codes, never stored data. SECURITY_HEADERS in src/lib.rs go on every response."
+notes = "Accepts any origin (Access-Control-Allow-Origin: *) on purpose: events carry no credentials. It returns only status codes, never stored data. SECURITY_HEADERS in src/lib.rs go on every response. The live check requests GET /version.json, the one route that answers a GET."
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"

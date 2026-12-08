@@ -555,6 +555,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "threat_model",
+ "toml",
 ]
 
 [[package]]

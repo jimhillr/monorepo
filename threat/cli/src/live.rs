@@ -2,6 +2,7 @@
 //! `standards/scripts/threat-live.sh` fetched from Cloudflare and the
 //! declared URLs.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
@@ -33,6 +34,52 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))
 }
 
+/// Where resources given up on purpose are listed (standards/docs/resources.md).
+const RESOURCES_FILE: &str = "standards/resources.toml";
+
+#[derive(serde::Deserialize)]
+struct Resources {
+    #[serde(default)]
+    retired: Vec<Retired>,
+}
+
+#[derive(serde::Deserialize)]
+struct Retired {
+    kind: String,
+    name: String,
+    #[serde(default)]
+    deleted: String,
+}
+
+/// `(kind, name)` of each `[[retired]]` resource not yet deleted. The
+/// resource sweep reports these (`retired-pending`, or `retired-still-live`
+/// once `delete_after` passes), so the live check leaves them out rather
+/// than report them a second time as unclaimed. No file means none.
+fn retired(root: &Path) -> Result<BTreeSet<(String, String)>> {
+    let path = root.join(RESOURCES_FILE);
+    let Ok(text) = fs::read_to_string(&path) else {
+        return Ok(BTreeSet::new());
+    };
+    let file: Resources =
+        toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
+    Ok(file
+        .retired
+        .into_iter()
+        .filter(|r| r.deleted.is_empty())
+        .map(|r| (r.kind, r.name))
+        .collect())
+}
+
+/// Drops the retired Pages projects and Workers from the account.
+fn without_retired(mut account: Account, retired: &BTreeSet<(String, String)>) -> Account {
+    let gone = |kind: &str, name: &str| retired.contains(&(kind.to_string(), name.to_string()));
+    account.pages.retain(|p| !gone("pages", &p.name));
+    if let Some(workers) = account.workers.as_mut() {
+        workers.retain(|w| !gone("worker", w));
+    }
+    account
+}
+
 pub struct Outcome {
     /// The URLs to request (without probes) or the Markdown report.
     pub output: String,
@@ -49,7 +96,7 @@ pub fn live(
     issues_dir: Option<&Path>,
     today: &str,
 ) -> Result<Outcome> {
-    let account: Account = read_json(account)?;
+    let account = without_retired(read_json(account)?, &retired(root)?);
     let parsed = models(root)?;
     let models: Vec<Model> = parsed
         .iter()
@@ -152,6 +199,36 @@ mod tests {
         let issue = fs::read_to_string(issues.join("issues/claim-or-delete-pages-pane-dbc.md"))
             .expect("issue file");
         assert!(issue.contains("added: 2026-11-30"), "{issue}");
+    }
+
+    #[test]
+    fn test_retired_resources_are_left_to_the_sweep() {
+        let dir = fixture();
+        let root = dir.path();
+        write(
+            root,
+            "standards/resources.toml",
+            "[[retired]]\nkind = \"pages\"\nname = \"pane-dbc\"\nurl = \"https://pane-dbc.pages.dev\"\ndelete_after = \"2026-12-05\"\ndeleted = \"\"\n\n[[retired]]\nkind = \"worker\"\nname = \"old-worker\"\ndeleted = \"2026-11-01\"\n",
+        );
+        write(
+            root,
+            "account.json",
+            r#"{"pages": [{"name": "jimhillr-app", "preview_url": "https://abc.jimhillr-app.pages.dev"}, {"name": "pane-dbc"}], "workers": ["old-worker"]}"#,
+        );
+        let out = live(
+            root,
+            &root.join("account.json"),
+            Some(&root.join("probes.json")),
+            None,
+            "2026-11-30",
+        )
+        .expect("live");
+        // pane-dbc is retired and not yet deleted, so only the sweep
+        // reports it; old-worker says it was deleted, so it is still
+        // unclaimed here.
+        assert!(!out.output.contains("pane-dbc"), "{}", out.output);
+        assert!(out.output.contains("old-worker"), "{}", out.output);
+        assert_eq!(out.findings, 2, "{}", out.output);
     }
 
     #[test]
