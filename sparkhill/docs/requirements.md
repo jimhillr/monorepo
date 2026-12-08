@@ -66,7 +66,10 @@ load it since 2026-11-27; the gaps that turned up are in
   Tracing, "Go" starts it again with Pattern, and after Pattern with
   Freeform (SPRK-009); when it ends with Freeform, "Go" opens the next
   one, back with Tracing: letters, then words, then capitals, then the
-  congratulations page, whose "Start Over" goes home.
+  congratulations page, whose "Start Over" goes home. When a new group
+  opens, up to 8 letters already learned come back with it for review,
+  oldest first, and leave again after one tracing right first time; once
+  every group is open nothing comes back, so the level ends.
 
 ## SPRK-005: Each learner's progress is kept on their device
 
@@ -177,3 +180,17 @@ load it since 2026-11-27; the gaps that turned up are in
   compressed; and a tracing is answered within 150 ms of tapping ✓ (300 ms
   on the slow phone). New budgets warn for a week before they fail
   (PERF-603).
+
+## SPRK-014: A wrong address and the version are shown as on the live app
+
+- Priority: should
+- Why: A mistyped or old link should tell a child they took a wrong turn
+  and take them home, not show a blank page; and the version at the foot
+  of the menu lets a teacher or Jim say which Blue Eel they saw when they
+  report a problem.
+- Accept: an address the app has no page for shows the live app's
+  wrong-page screen ("Sorry, you appear to have turned to the wrong
+  page...", "(404)" and a sad face) and its "Go back" goes home, and the
+  deployed site answers that address with a 404 status (WEB-106); the foot
+  of the practice menu shows the app's version (`v` and three numbers) and
+  "© 2020", as on the live app.

@@ -259,6 +259,20 @@ path = "/capital"
 asset_contains = "You have graduated!"
 description = "The live bundle carries the page the last level opens."
 
+[[eval]]
+id = "learned-letters-come-back-for-review"
+requirement = "SPRK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "opening_a_batch_brings_back_the_stable_letters_to_review"
+
+[[eval]]
+id = "a-reviewed-letter-leaves-again"
+requirement = "SPRK-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_letter_back_for_review_is_stable_again_after_one_good_tracing"
+
 # SPRK-005: Each learner's progress is kept on their device
 
 [[eval]]
@@ -568,3 +582,28 @@ stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:tracing-answered-in-time"
 description = "A letter (b) and a word (have) traced right are answered within 150 ms of tapping ✓, and 300 ms with 4x CPU slowdown, timed by the app's own performance marks. Held on the deployed build only (CI's dev build is unoptimized, so CI only checks the marks); warns until 2026-12-15, then fails (PERF-603)."
+
+# SPRK-014: A wrong address and the version are shown as on the live app
+
+[[eval]]
+id = "unknown-address-routes-to-the-wrong-page"
+requirement = "SPRK-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_unknown_address_opens_the_wrong_page_screen"
+
+[[eval]]
+id = "wrong-page-screen"
+requirement = "SPRK-014"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:wrong-page-screen"
+description = "/no-such-page shows the wrong-page screen with (404) and a sad face, and Go back goes home; after deploy the site answers it with 404."
+
+[[eval]]
+id = "menu-shows-the-version"
+requirement = "SPRK-014"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:menu-shows-the-version"
+description = "The practice menu's foot shows v and three numbers, and © 2020."
