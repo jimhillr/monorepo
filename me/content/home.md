@@ -55,7 +55,6 @@ Image: luggage.webp
 Data-driven health and fitness for everyone.
 
 Image: gumby.svg
-Link: https://www.6umby.com
 
 ### Passion Fruit
 
