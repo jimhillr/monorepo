@@ -191,7 +191,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 fieldset {
                     style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 18px;",
                     legend { style: "padding: 0 6px; color: #0E7A80; font-weight: bold;", "For domain experts" }
-                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing, its two letter sets and its own font. Each choice is kept on this device for this student." }
+                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing, its lettering versions, aligned letters and its own font. Each choice is kept on this device for this student." }
                     label {
                         style: LABEL_STYLE,
                         "{TRACING_CHECK.name}"
