@@ -83,6 +83,7 @@ programs for their own learners.
      relation educator: user
      permission manage = guardian
      permission assign_program = guardian + educator
+     permission view_progress = guardian + educator
    }
 
    definition program {
@@ -99,9 +100,9 @@ programs for their own learners.
      other permission hangs from (Jim, 2026-12-08, answering open
      question 1).
    - `blue_eel:main#domain_expert` is written by the admin from the
-     management app's Experts page: Jim enters a signed-in person's
-     account (they see it on the "no access" page), and removing them
-     takes effect at once. Each change is in the append-only history.
+     management app's Experts page, and removing them takes effect at
+     once. Each change is in the append-only history. See item 10 for how
+     the admin finds the person.
    - `learner#guardian`, `learner#educator` and `program#owner` are
      written by the app when a parent creates a learner, links an
      educator or an educator makes a program. They are rows in the
@@ -120,12 +121,16 @@ programs for their own learners.
    can revoke it from their account. On a shared classroom tablet the
    learner taps their avatar (and, if the educator turns it on, a
    three-picture code), never a typed password.
-5. **The learner's drawings still never leave the device.** A learner key
-   fetches the learner's program and nothing is sent back. So SPRK-006
-   changes only in that the app may fetch a program for a learner set up
-   by an adult; its "nothing a learner types or draws leaves their
-   device" holds. Sharing progress with an educator or parent would
-   change that, and is open question 2, not part of this decision.
+5. **Progress reaches the learner's adults; drawings never leave the
+   device.** With a learner key, Blue Eel sends which letters and words
+   the learner finished and when (Jim, 2026-12-08, answering open
+   question 2: "progress only, no drawings"). It goes only to Blue Eel's
+   own origin, carries no name and no tracing, and only the learner's
+   guardians and linked educators can read it (`permission view_progress
+   = guardian + educator` on `learner`). A device with no learner key
+   sends nothing, as today. This changes SPRK-006, which the
+   parents-and-learners phase rewords in a requirements PR for Jim, and
+   the consent review must cover it.
 6. **An educator reaches a learner only through the guardian.** An
    educator can't create learners. The guardian creates the learner and
    sends an invite link, or accepts one from the educator, which writes
@@ -145,9 +150,31 @@ programs for their own learners.
    learners and programs). Blue Eel itself, the learners' app, gets only
    the learner-key exchange and never shows an adult sign-in to a child.
 9. **Start small.** Phase 1 is the admin and one domain expert: Jim's
-   sealed grant, the Experts page and the management app's expert pages. Self sign-up for parents and
-   educators stays off behind a mode until the parent-and-learner phase
-   lands and Jim turns it on.
+   sealed grant, the Experts page and the management app's expert
+   pages. Self sign-up for parents and educators stays off behind a mode
+   until the parent-and-learner phase lands and Jim turns it on.
+10. **People are found by email but stored by `sub`.** Every grant and
+    relationship stores the person's Auth0 `sub` (`auth0|…`), which never
+    changes, and never an email or username (decision 0027 rule 2). To
+    get access, a person signs in once and lands on the "no access"
+    page, which records an access request with their `sub` and the email
+    from their ID token. The admin's Experts page lists requests by
+    email and approves one, which writes the `sub`. Educator invites use
+    the same request flow. No Management API credential is needed, and
+    a changed email changes only what the list shows.
+11. **Every piece of learner data that is shared is stated plainly
+    (Jim, 2026-12-08: "Any learners data that is shared should be very
+    clearly stated").** Before a guardian creates a learner, and again
+    before linking an educator, the app shows a short list in plain
+    words of exactly what leaves the device (which letters and words
+    were finished, and when), who can see it (this learner's guardians
+    and the educators they linked), how long it is kept, and what never
+    leaves (drawings, and anything typed). The guardian agrees to that
+    list, and the same list sits on Blue Eel's privacy page and in its
+    user guide. A new kind of shared data means a new list and a new
+    agreement, never a silent change. This is a requirement for the
+    parents-and-learners phase, with an e2e test that checks the list
+    matches what the code sends.
 
 ## Options considered
 
@@ -190,9 +217,8 @@ programs for their own learners.
 
 1. Answered (Jim, 2026-12-08): a fifth actor, the admin, is Jim as a
    sealed grant, and the admin appoints domain experts in the app.
-2. Should a learner's progress (which letters they finished, not the
-   drawings) ever reach their educator or parent? Today nothing leaves
-   the device.
+2. Answered (Jim, 2026-12-08): yes, progress only, no drawings
+   (item 5).
 3. Can an educator (a school) create learners for a class, with
    parental consent collected by the school, or does every learner start
    with a parent?
