@@ -14,7 +14,7 @@ pub struct StartGameButton;
 /// A display setting the splash screen offers as a button.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingButton {
-    /// Switches between the light and dark colour scheme.
+    /// Switches between the light and dark color scheme.
     Scheme,
     /// Turns accessible mode (higher contrast, larger text) on or off.
     Accessible,
@@ -22,12 +22,12 @@ pub enum SettingButton {
 
 impl SettingButton {
     /// The button's label, showing the current value, such as
-    /// `"Colours: Dark"`.
+    /// `"Colors: Dark"`.
     pub fn label(self, theme: &GameTheme) -> &'static str {
         match self {
             SettingButton::Scheme => match theme.scheme {
-                design_system_palette::Scheme::Light => "Colours: Light",
-                design_system_palette::Scheme::Dark => "Colours: Dark",
+                design_system_palette::Scheme::Light => "Colors: Light",
+                design_system_palette::Scheme::Dark => "Colors: Dark",
             },
             SettingButton::Accessible => {
                 if theme.accessible {
@@ -48,7 +48,7 @@ impl SettingButton {
     }
 }
 
-/// Marks every button on the splash screen, so they share hover colours.
+/// Marks every button on the splash screen, so they share hover colors.
 #[derive(Component, Debug)]
 pub struct SplashButton;
 
@@ -58,7 +58,7 @@ pub struct SplashButton;
 /// overlay with the game title, a "Start Game" button and the display
 /// settings (light or dark, and accessible mode). Pressing Start Game
 /// transitions to [`AppState::InGame`] and the overlay is torn down; changing
-/// a setting redraws the splash screen in the new colours.
+/// a setting redraws the splash screen in the new colors.
 pub struct SplashPlugin;
 
 impl Plugin for SplashPlugin {
@@ -91,7 +91,7 @@ const SPLASH_BUTTON_WIDTH: f32 = 260.0;
 ///   ├── StartGameButton
 ///   │     └── "Start Game" label
 ///   └── Settings row
-///         ├── SettingButton::Scheme      "Colours: Dark"
+///         ├── SettingButton::Scheme      "Colors: Dark"
 ///         └── SettingButton::Accessible  "Accessible: Off"
 /// ```
 pub fn spawn_splash(mut commands: Commands, theme: Res<GameTheme>) {
@@ -207,7 +207,7 @@ pub fn handle_setting_buttons(
 }
 
 /// Redraws the splash screen after a display setting changed, so every
-/// colour and size follows the new choice.
+/// color and size follows the new choice.
 pub fn respawn_splash(
     mut commands: Commands,
     theme: Res<GameTheme>,
@@ -222,7 +222,7 @@ pub fn respawn_splash(
     spawn_splash(commands, theme);
 }
 
-/// Colours the splash screen buttons and their labels for their hover and
+/// Colors the splash screen buttons and their labels for their hover and
 /// press states.
 pub fn highlight_splash_buttons(
     theme: Res<GameTheme>,
@@ -270,7 +270,7 @@ mod tests {
         app.world_mut().query::<&C>().iter(app.world()).count()
     }
 
-    /// The splash root's background colour.
+    /// The splash root's background color.
     fn splash_bg(app: &mut App) -> Color {
         let mut q = app
             .world_mut()
@@ -319,11 +319,11 @@ mod tests {
     #[test]
     fn setting_labels_show_the_current_value() {
         let mut theme = GameTheme::default();
-        assert_eq!(SettingButton::Scheme.label(&theme), "Colours: Dark");
+        assert_eq!(SettingButton::Scheme.label(&theme), "Colors: Dark");
         assert_eq!(SettingButton::Accessible.label(&theme), "Accessible: Off");
         SettingButton::Scheme.apply(&mut theme);
         SettingButton::Accessible.apply(&mut theme);
-        assert_eq!(SettingButton::Scheme.label(&theme), "Colours: Light");
+        assert_eq!(SettingButton::Scheme.label(&theme), "Colors: Light");
         assert_eq!(SettingButton::Accessible.label(&theme), "Accessible: On");
     }
 
@@ -366,7 +366,7 @@ mod tests {
     }
 
     #[test]
-    fn highlight_colours_hovered_buttons() {
+    fn highlight_colors_hovered_buttons() {
         let mut app = make_test_app();
         app.world_mut().run_system_once(spawn_splash);
         let button = setting_button(&mut app, SettingButton::Scheme);

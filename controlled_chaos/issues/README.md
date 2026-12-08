@@ -13,7 +13,7 @@ battles, life, happiness and deck exhaustion, written down in
 listed there under "Not built yet". The rulebook is a brainstorm with gaps
 (no profession effects, blank action cards, crises with no stated way to
 avert them), so each phase first proposes its rules in official_rules.md in
-a PR labelled `needs-human` for Jim, and builds them only once he agrees.
+a PR labeled `needs-human` for Jim, and builds them only once he agrees.
 Rules live in the `RulesEngine` (`src/rules.rs`), each with a CHAOS-002
 eval in `evals.toml`. The phases don't depend on each other; work them in
 order.

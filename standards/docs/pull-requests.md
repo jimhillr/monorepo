@@ -373,7 +373,8 @@ judged by.
 5. No protected path: `.github/`, `.agents/`, `.claude/`, `AGENTS.md`,
    `CLAUDE.md`, `SECURITY.md`, gitleaks settings, `lefthook.yml`, the root
    `mise.toml`, `infra/`, `tofu_state/`, `threat/`, `auth_sdk/`,
-   `jimhillr/`, `standards/` (its own rules included), and in any project
+   `jimhillr/`, `standards/` (its own rules included),
+   `genai/priorities.toml` (Jim's work priorities, rules v3), and in any project
    `docs/threat.toml`, `docs/requirements.md`, `docs/cost.toml`,
    `evals.toml`, `royalty.toml`, `wrangler.toml`, `wrangler.json`,
    `wrangler.jsonc`, `_headers` and `.env*`.
@@ -385,7 +386,7 @@ Anything else waits for Jim, who approves it from pane's Approve page.
 
 **What it records.** Each approval is a review on the head commit (so a
 push dismisses it) whose text names the rules version and what passed:
-"jimhillr-reviewer rules v2 (decision 0014): checks green on `<sha>`, no
+"jimhillr-reviewer rules v3 (decision 0014): checks green on `<sha>`, no
 red or orange label or attention tag, no protected path, N files, +a/-d." Each run's summary
 lists every open agent PR with "approve" or "skip" and the reason.
 

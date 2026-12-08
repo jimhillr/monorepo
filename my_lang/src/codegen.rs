@@ -470,7 +470,7 @@ impl<'ctx> CodeGenerator<'ctx> {
             .ok_or_else(|| CodegenError::UndefinedFunction(function_name.to_string()))?;
 
         // A call with the wrong number of arguments is invalid IR, which the
-        // JIT would run as undefined behaviour, so reject it here.
+        // JIT would run as undefined behavior, so reject it here.
         let expected = function.count_params() as usize;
         if arguments.len() != expected {
             return Err(CodegenError::ArgumentCount {

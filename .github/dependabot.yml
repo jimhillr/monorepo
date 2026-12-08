@@ -245,6 +245,20 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/genai"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/threat"
     schedule:
       interval: "weekly"

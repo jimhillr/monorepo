@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Performance: a racing stopwatch</title>
+  <!-- Generated from performance/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#facc15"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <rect x="14.5" y="4.3" width="3" height="2.6" rx="0.8" fill="#422006"/>
+    <path d="M2.5 11.5H6.5M3.5 15H7M2.5 18.5H6.5" stroke="#422006" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="16" cy="14.5" r="7.6" fill="#ffffff" stroke="#422006" stroke-width="2"/>
+    <path d="M16 14.5L19.5 10.3" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="16" cy="14.5" r="1.3" fill="#422006"/>
+  </g>
+</svg>

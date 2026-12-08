@@ -1,0 +1,13 @@
+[package]
+name = "design_system_favicon"
+description = "The jimhillr favicon system: read a project's docs/favicon.toml, check it and compose its SVG."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+toml = { workspace = true }

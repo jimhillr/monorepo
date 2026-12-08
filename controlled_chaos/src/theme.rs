@@ -1,6 +1,6 @@
-//! The game's colours and text sizes, from the design system's gamey theme.
+//! The game's colors and text sizes, from the design system's gamey theme.
 //!
-//! Every colour on screen comes from `design_system_palette`, so the game
+//! Every color on screen comes from `design_system_palette`, so the game
 //! matches the other apps and gets the design system's contrast checks. The
 //! player picks light or dark and turns accessible mode on or off on the
 //! splash screen; [`GameTheme`] holds that choice, and `settings` saves it
@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 use design_system_palette::{GAMEY, Rgba, Scheme, Tokens};
 
-/// Holds the player's [`GameTheme`] and keeps the window's clear colour on
+/// Holds the player's [`GameTheme`] and keeps the window's clear color on
 /// the theme's `bg`.
 pub struct ThemePlugin;
 
@@ -22,7 +22,7 @@ impl Plugin for ThemePlugin {
     }
 }
 
-/// Sets the window's clear colour, seen behind any UI, to the theme's `bg`.
+/// Sets the window's clear color, seen behind any UI, to the theme's `bg`.
 pub fn sync_clear_color(theme: Res<GameTheme>, mut clear: ResMut<ClearColor>) {
     clear.0 = color(theme.tokens().bg);
 }
@@ -77,7 +77,7 @@ impl GameTheme {
         self.tokens().target_min_px.max(MIN_TOUCH_TARGET_PX)
     }
 
-    /// The colours of a button in each of its states.
+    /// The colors of a button in each of its states.
     pub fn button(&self) -> ButtonColors {
         let t = self.tokens();
         ButtonColors {
@@ -101,7 +101,7 @@ const STANDARD_BODY_PX: f32 = 16.0;
 /// The game's own minimum touch target, for phones.
 const MIN_TOUCH_TARGET_PX: f32 = 48.0;
 
-/// A button's background and label colours.
+/// A button's background and label colors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ButtonColors {
     pub normal: Rgba,
@@ -126,13 +126,13 @@ impl ButtonColors {
     }
 }
 
-/// A design system colour as a Bevy colour.
+/// A design system color as a Bevy color.
 pub fn color(c: Rgba) -> Color {
     Color::srgba_u8(c.0, c.1, c.2, c.3)
 }
 
-/// Whichever of the theme's `text` and `bg` colours reads better on `bg`:
-/// used for labels on coloured fills such as card frames.
+/// Whichever of the theme's `text` and `bg` colors reads better on `bg`:
+/// used for labels on colored fills such as card frames.
 pub fn readable_on(t: &Tokens, bg: Rgba) -> Rgba {
     if contrast(t.text, bg) >= contrast(t.bg, bg) {
         t.text
@@ -141,7 +141,7 @@ pub fn readable_on(t: &Tokens, bg: Rgba) -> Rgba {
     }
 }
 
-/// The WCAG 2.2 contrast ratio between two opaque colours, from 1 to 21.
+/// The WCAG 2.2 contrast ratio between two opaque colors, from 1 to 21.
 pub fn contrast(a: Rgba, b: Rgba) -> f32 {
     let (la, lb) = (luminance(a), luminance(b));
     let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
@@ -187,8 +187,8 @@ mod tests {
         assert!((contrast(black, white) - 21.0).abs() < 0.01);
         assert!((contrast(white, white) - 1.0).abs() < 0.01);
         // #767676 on white is the classic 4.54:1.
-        let grey = Rgba(0x76, 0x76, 0x76, 255);
-        assert!((contrast(grey, white) - 4.54).abs() < 0.01);
+        let gray = Rgba(0x76, 0x76, 0x76, 255);
+        assert!((contrast(gray, white) - 4.54).abs() < 0.01);
     }
 
     #[test]
@@ -278,9 +278,9 @@ mod tests {
     }
 
     #[test]
-    fn category_colours_stand_out_from_the_card_body() {
-        // Cards draw their category colour as a frame and artwork block on a
-        // `surface` body, with `text` labels, so the colour is never behind
+    fn category_colors_stand_out_from_the_card_body() {
+        // Cards draw their category color as a frame and artwork block on a
+        // `surface` body, with `text` labels, so the color is never behind
         // text: the data palette is only checked to 3:1 (non-text).
         for theme in every_choice() {
             let t = theme.tokens();
@@ -292,7 +292,7 @@ mod tests {
     }
 
     #[test]
-    fn plugin_sets_the_clear_colour_from_the_theme() {
+    fn plugin_sets_the_clear_color_from_the_theme() {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins)
             .init_resource::<ClearColor>()

@@ -1,0 +1,10 @@
+# jimhillr's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "the sun rising over the hill"
+sky = "#3b82c4"
+accent = "#ffd166"
+art = '''
+<circle cx="16" cy="16" r="5.5" fill="{accent}"/>
+<path d="M8 16H5M10.3 10.3L8.2 8.2M16 8V5M21.7 10.3L23.8 8.2M24 16H27" stroke="{accent}" stroke-width="2" stroke-linecap="round"/>
+'''

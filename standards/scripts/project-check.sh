@@ -26,7 +26,7 @@
 #            standards/docs/rust.md.
 #
 # A project is a directory with a mise.toml (not the repo root). Every check
-# is an error. Projects under the "# On Hold Projects" list in issues/README.md
+# is an error. Projects with status = "hold" in genai/priorities.toml
 # are exempt from DOC-* and LIN-* until they come back off hold. Exits
 # non-zero on any error.
 set -euo pipefail
@@ -110,13 +110,17 @@ level_ok() {
 
 projects=$(git ls-files -- '*/mise.toml' | xargs -r -n1 dirname | sort -u)
 
-# The on hold projects: the "- name" lines under "# On Hold Projects".
+# The on hold projects: each [[project]] in genai/priorities.toml with
+# status = "hold" (genai decision 0002). An `until` day is ignored here.
 on_hold=""
-if [ -f issues/README.md ]; then
+if [ -f genai/priorities.toml ]; then
   on_hold=$(awk '
-    /^#/ { in_list = ($0 ~ /^#[[:space:]]+On Hold Projects[[:space:]]*$/); next }
-    in_list && /^[[:space:]]*-[[:space:]]+/ { sub(/^[[:space:]]*-[[:space:]]+/, ""); sub(/[[:space:]]+$/, ""); print }
-  ' issues/README.md)
+    function flush() { if (name != "" && hold) print name; name = ""; hold = 0 }
+    /^[[:space:]]*\[/ { flush(); in_p = ($0 ~ /^[[:space:]]*\[\[project\]\]/); next }
+    in_p && /^[[:space:]]*name[[:space:]]*=/ { v = $0; sub(/^[^"]*"/, "", v); sub(/".*$/, "", v); name = v }
+    in_p && /^[[:space:]]*status[[:space:]]*=[[:space:]]*"hold"/ { hold = 1 }
+    END { flush() }
+  ' genai/priorities.toml)
 fi
 # held PATH: PATH is in, or is, an on hold project.
 held() {

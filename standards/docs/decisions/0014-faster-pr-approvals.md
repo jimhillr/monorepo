@@ -175,3 +175,7 @@ public repo; the workflow runs 96 times a day for under a minute each.
   red or orange tag (or no Attention section), and needs the new `Human
   review` check (PR-004), which holds a red or cost PR until a human (never
   an agent account or `jimhillr-reviewer`) approves it ("Human review" in [pull-requests.md](../pull-requests.md)).
+- 2026-12-08, rules v3: `genai/priorities.toml`, Jim's work priorities
+  ([genai decision 0002](../../../genai/docs/decisions/0002-work-prioritization.md)),
+  is a protected path, so only a human approval lands a change to it and
+  no agent can reprioritize itself.

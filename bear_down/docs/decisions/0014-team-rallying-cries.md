@@ -2,13 +2,13 @@
 
 - Status: Accepted, by Jim's approval of the pull request that adds it
 - Date: 2026-12-06
-- Builds on: [0011](0011-any-team.md), [0012](0012-team-colours.md)
+- Builds on: [0011](0011-any-team.md), [0012](0012-team-colors.md)
 
 ## Context
 
 The app is named for the Bears' "Bear Down". Since decision 0011 any fan
 can pick their team, and since 0012 the page takes on that team's
-colours, but a Bengals fan still reads "Bear Down" across the top. Jim,
+colors, but a Bengals fan still reads "Bear Down" across the top. Jim,
 2026-12-06: "I think it would be awesome if when you change the team in
 bear down the title of the page changes. I have no idea what all teams
 have as far as fun little individualized sayings, but I do no bengals
@@ -38,7 +38,7 @@ reality?"
   switching teams fetches nothing new. The prerendered guide in
   `index.html` is the Bears' (decision 0011's default), so it keeps
   "Bear Down"; another team's cry shows once the app starts, with its
-  colours.
+  colors.
 
 ## Trademarks
 
@@ -48,7 +48,7 @@ the Vikings registered SKOL, Who Dat? Inc. claims WHO DAT, and others are
 reported. We use each the way fans and the press do, as words that name
 the team a fan roots for, on a free page that sells nothing with them,
 and we never put them on merchandise, a logo or a paid feature. That is
-an engineering judgement, not legal advice; Jim decides whether to ask a
+an engineering judgment, not legal advice; Jim decides whether to ask a
 lawyer before any paid feature ships. The page shows no team logos or
 wordmarks, as decision 0012 already said.
 

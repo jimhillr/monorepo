@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Athenaeum: an open book</title>
+  <!-- Generated from athenaeum/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#5c4033"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M16 10C13 8 9 8 6 9V21C9 20 13 20 16 22Z" fill="#fffaf0"/>
+    <path d="M16 10C19 8 23 8 26 9V21C23 20 19 20 16 22Z" fill="#fffaf0"/>
+    <path d="M16 10V22M8.5 12.5H13.5M8.5 15.5H13.5M18.5 12.5H23.5M18.5 15.5H23.5" stroke="#5c4033" stroke-width="1" stroke-linecap="round"/>
+  </g>
+</svg>

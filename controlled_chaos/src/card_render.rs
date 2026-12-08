@@ -13,7 +13,7 @@ pub const CARD_HEIGHT: f32 = 180.0;
 /// Height of the artwork placeholder area inside a card.
 pub const CARD_ARTWORK_HEIGHT: f32 = 80.0;
 
-/// Width of the category-coloured frame around a card, in pixels.
+/// Width of the category-colored frame around a card, in pixels.
 pub const CARD_FRAME_WIDTH: f32 = 4.0;
 
 /// Marks the root UI node of a rendered card visual.
@@ -94,13 +94,13 @@ pub fn cleanup_orphaned_visuals(
 ///
 /// The hierarchy is:
 /// ```text
-/// CardVisualRoot (surface body with a category-coloured frame, CARD_WIDTH × CARD_HEIGHT)
+/// CardVisualRoot (surface body with a category-colored frame, CARD_WIDTH × CARD_HEIGHT)
 ///   ├── CardNameText   (card name, top of frame)
-///   ├── CardArtwork    (artwork placeholder, a block of the category colour)
+///   ├── CardArtwork    (artwork placeholder, a block of the category color)
 ///   └── CardStatsText  (card stats / power value, bottom of frame)
 /// ```
 ///
-/// The category colour is the design system's data colour for it, drawn as
+/// The category color is the design system's data color for it, drawn as
 /// the frame and the artwork block but never behind text, because the data
 /// palette is only guaranteed 3:1 against `surface`. Labels use `text` on
 /// `surface`.
