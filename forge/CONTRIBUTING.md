@@ -4,8 +4,9 @@
 
 ### Install Toolchain
 
-forge is a docs-only project today: it needs no toolchain beyond mise itself
-(see the root AGENTS.md "Dev commands"):
+forge is a Rust project (the `forge` admin CLI and the gate Worker in
+`gate/`). mise installs the Rust toolchain it pins (see the root AGENTS.md
+"Dev commands"):
 
 ```bash
 cd forge
@@ -14,11 +15,13 @@ mise install
 
 ### Build
 
-There is nothing to build yet. The docs are Markdown.
+```bash
+mise run build
+```
 
 ### Test
 
-To run the project's CI task, as CI runs it:
+To run the project's CI task (fmt, clippy and tests), as CI runs it:
 
 ```bash
 mise run ci

@@ -41,11 +41,13 @@ const test = base.extend<{ consoleErrors: string[]; githubApi: void }>({
 const NAV: [string, string, string][] = [
   // [nav label, path, page heading]
   ['Today', '/', 'Today'],
+  ['Backlog', '/backlog', 'Backlog'],
   ['Approve', '/approve', 'Approve'],
   ['Acknowledge', '/acknowledge', 'Acknowledge'],
   ['Health', '/health', 'Health'],
   ['Projects', '/projects', 'Projects'],
   ['Money', '/money', 'Money'],
+  ['Resources', '/resources', 'Resources'],
   ['Deliverables', '/deliverables', 'Deliverables'],
   ['Reviews', '/reviews', 'Reviews'],
   ['Human issues', '/human-issues', 'Human issues'],
@@ -267,7 +269,7 @@ test('the reviews page lists the rotation and opens a deck as slides @smoke @req
   await page.goto('/reviews');
 
   const rotation = page.getByTestId('reviews-rotation');
-  await expect(rotation.getByRole('columnheader')).toHaveText(['Date', 'Project', 'Deck', 'Scorecard', 'Comments']);
+  await expect(rotation.getByRole('columnheader')).toHaveText(['Date', 'Project', 'Deck', 'Scorecard', 'Signed off', 'Comments']);
   const row = rotation.locator('tbody tr').first();
   await expect(row.locator('td').first()).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
   await expect(row.getByRole('link', { name: 'PDF' })).toHaveAttribute(
@@ -279,12 +281,16 @@ test('the reviews page lists the rotation and opens a deck as slides @smoke @req
   // snapshot's every_real_deck_has_a_scorecard test checks it).
   await expect(row.getByTestId('scorecard-summary')).toHaveText(/^\d+ (Good|Fair|Poor)( · \d+ (Good|Fair|Poor))*$/);
 
+  // Who signed the deck off: "Not yet", or the latest reviewer and date.
+  await expect(row.getByTestId('review-signed-off')).toHaveText(/^(Not yet|[a-z0-9-]+(, needs changes)?, \d{4}-\d{2}-\d{2}.*)$/);
+
   await row.getByRole('link', { name: 'Slides' }).click();
   await expect(page).toHaveURL(/\/review\/[^/]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ deep review$/);
   const scorecard = page.getByTestId('review-scorecard');
   await expect(scorecard.getByRole('columnheader')).toHaveText(['Area', 'Rating', 'Why']);
   await expect(scorecard.locator('tbody tr').first().locator('td').first()).toHaveText(/^(Good|Fair|Poor)$/);
+  await expect(page.getByTestId('review-signoffs').getByRole('heading', { level: 2 })).toHaveText('Sign-offs');
   const deck = page.getByTestId('deck');
   await expect(deck).toHaveAttribute('src', /^\/reviews\/[^/]+\/deck\.html$/);
   await expect(page.frameLocator('[data-testid="deck"]').locator('section').first()).toBeVisible();
@@ -345,4 +351,37 @@ test('an unknown review shows a message @req:PANE-008', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Review not found');
   await page.getByRole('link', { name: 'All reviews' }).click();
   await expect(page).toHaveURL('/reviews');
+});
+
+test('accessible mode makes pane text bigger', async ({ page }) => {
+  // pane's CSS reads the design system's --ds-text-* tokens, which accessible
+  // mode raises, so its headings and labels grow with it
+  // (pane/web/assets/main.css, design_system/README.md).
+  await page.goto('/');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('Today');
+  const size = () => heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+
+  await page.evaluate(() => document.documentElement.setAttribute('data-a11y', 'off'));
+  const normal = await size();
+  await page.evaluate(() => document.documentElement.setAttribute('data-a11y', 'on'));
+  expect(await size()).toBeGreaterThan(normal);
+});
+
+test('the backlog page totals open issues by half @smoke', async ({ page }) => {
+  await page.goto('/backlog');
+
+  await expect(page.getByTestId('backlog-summary')).toContainText(/\d+ open issues across \d+ projects/);
+  await expect(page.getByTestId('product-work').getByRole('heading', { level: 2 })).toContainText('Product work');
+  await expect(page.getByTestId('other-work').getByRole('heading', { level: 2 })).toContainText('Other work');
+  await expect(page.getByTestId('other-work').locator('tfoot')).toContainText('Total');
+});
+
+test('the resources page lists what the repo declares by vendor @smoke', async ({ page }) => {
+  await page.goto('/resources');
+
+  await expect(page.getByTestId('resources-summary')).toContainText(/\d+ resources? in the inventory/);
+  await expect(page.getByTestId('drift').getByRole('heading', { level: 2 })).toContainText('Drift');
+  await expect(page.getByTestId('resources-cloudflare').getByRole('heading', { level: 2 })).toContainText('Cloudflare');
+  await expect(page.getByTestId('resources-cloudflare')).toContainText('jimhillr-pane');
 });

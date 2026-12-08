@@ -197,3 +197,23 @@ body {
     font-size: var(--ds-text-sm);
   }
 }
+
+/* On the narrowest phones the sign-in button's words wrap onto two lines,
+ * so it never runs off the header whatever the fonts' widths. */
+@media (max-width: 400px) {
+  .header-left {
+    gap: var(--ds-space-3);
+  }
+
+  .header-auth {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .header-auth button {
+    line-height: 1.15;
+    max-width: 7rem;
+    text-align: center;
+    white-space: normal;
+  }
+}

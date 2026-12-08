@@ -76,6 +76,28 @@ in any order. Anything else there is the description.
 Any other `## ` section, such as `## Notes`, is kept in the file but not
 read yet.
 
+### Recipes found on the web
+
+The placeholders are being replaced with real recipes found on the web
+(Jim, 2026-12-06: "365 diversified recipes ... A mix of different cultures
+and styles while not requiring any super specific ingredients that a
+typical American grocery store wouldn't have"). A recipe's wording is its
+author's work, so:
+
+- **Write it in our own words.** Take the dish and its proportions from the
+  source; write the headnote and every step fresh. Never paste a page's text.
+- **Credit the source** in `Source:` as `Inspired by <author or site>,
+  <recipe title> (<link>); written in our own words, not yet
+  kitchen-tested`. The credit stays when a curator tests the recipe.
+- **Mark it `draft`**, never `tested`: only a curator who cooked it sets that.
+- **Everyday ingredients only**, the kind a typical American supermarket
+  carries, with the quantity first so the shopping list adds them up.
+- **Vary the week**: different cuisines, proteins and techniques across the
+  seven days, a quick dish midweek and a slower one at the weekend, and a
+  real `Theme:` for the week.
+- **One week per pull request**, the next week on the calendar that still
+  has placeholders first ([issue](../issues/real-recipes-week-by-week.md)).
+
 ### Status
 
 Every recipe file in `content/` states its status, so progress toward the
@@ -94,6 +116,13 @@ An unknown status fails the build
 never hides a recipe from the count. Outside `content/`, a file without a
 `Status:` line is read as `draft`.
 
+Recipe titles in `content/` are also ratcheted toward zero duplicates for
+COOK-007 (`test_duplicate_recipe_titles_do_not_increase` in
+[`data_md/tests/integration_test.rs`](../data_md/tests/integration_test.rs)):
+adding a duplicate title fails CI, and replacing duplicate placeholder
+recipes requires lowering `DUPLICATE_TITLE_BASELINE` so the count strictly
+shrinks to zero.
+
 ## Plan files
 
 A plan lives in `content/week-<n>.md` and puts seven recipes on the days of
@@ -105,19 +134,31 @@ ISO week `<n>`, Monday to Sunday.
 Meal plan for ISO 8601 week 1.
 
 Week: 1
+Theme: Cozy winter weeknights
 Recipe UUIDs: <monday>, <tuesday>, <wednesday>, <thursday>, <friday>, <saturday>, <sunday>
+
+## Staples
+
+- Olive oil
+- Kosher salt
+- Black pepper
+- Garlic
 ```
 
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `Recipe UUIDs:` | yes | Exactly seven recipe UUIDs, comma-separated, Monday first. |
-| `Week:` | no | The ISO week, which the file name already gives. |
+| Field / Section | Required | Format | Meaning |
+| --- | --- | --- | --- |
+| `Recipe UUIDs:` | yes | comma-separated UUIDs | Exactly seven recipe UUIDs, Monday first. |
+| `Theme:` | yes in `content/` | text | Free-text weekly theme (season, cuisine, or cooking focus), shown at the top of the plan page. A theme containing `(placeholder)` is not shown. |
+| `Week:` | no | a whole number | The ISO week, which the file name already gives. |
+| `## Staples` | yes in `content/` | `- ` list | Kitchen staples the week's recipes assume are already on hand, shown above the shopping list with the amounts the recipes use; the shopping list leaves them out. |
+
+Every plan file in `content/` states a `Theme:` and a `## Staples` list
+(`test_every_plan_file_has_a_theme` in `data_md`). All 53 plans started with
+placeholder themes and staples until curated.
 
 The `Year:` and `Days:` lines and the `## Recipe Days` list in today's plan
 files are left from the day-numbered layout and aren't read. The plan's
-dates are always the current year's ISO week. The weekly theme and staples
-(COOK-008) will be added as `Theme:` and `## Staples` by the
-[next issue](../issues/plan-themes-and-staples.md).
+dates are always the current year's ISO week.
 
 ## Other files
 

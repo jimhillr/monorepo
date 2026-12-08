@@ -1,6 +1,6 @@
 [package]
 name = "design_system_dioxus"
-description = "The design system for Dioxus 0.7 apps: stylesheets, fonts and a theme picker."
+description = "The design system for Dioxus 0.7 apps: stylesheets, fonts, a theme picker and the jimhillr account button."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,4 +16,4 @@ serde_json = { workspace = true }
 # In the browser the theme is applied with web-sys rather than an inline
 # script or eval, so it works under a strict Content Security Policy.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-web-sys = { version = "0.3", features = ["Document", "Element", "Storage", "Window"] }
+web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList", "Storage", "Window"] }

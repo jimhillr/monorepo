@@ -1,0 +1,39 @@
+[package]
+name = "cookbook_manage_worker"
+description = "The cookbook management app's Worker: serves the app as static assets and checks the curator's Auth0 token on every /api call"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, outside the cookbook's: worker-build builds this crate
+# alone for wasm, and its lockfile stays separate from the web apps'.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+base64 = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The Worker glue and WebCrypto only build for wasm, so `cargo test` checks
+# the token rules natively without them.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9"
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Crypto", "CryptoKey", "SubtleCrypto", "WorkerGlobalScope"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

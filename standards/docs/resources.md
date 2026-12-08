@@ -56,6 +56,10 @@ Words used here:
 7. **Retired entries stay after deletion,** with `deleted` set to the date
    the sweep confirmed it was gone, so the repo remembers every name we
    gave up.
+8. **Every wanted resource is defined in infrastructure as code,** a
+   `wrangler.toml` or an `infra` stack ([decision 0007](decisions/0007-infrastructure-as-code.md)),
+   or its kind is exempt with a reason. The sweep reports the gap (below,
+   "Infrastructure as code").
 
 ## `standards/resources.toml`
 
@@ -78,7 +82,46 @@ delete_after = "2026-12-04"        # at least 7 days later; remove the entry bef
 deleted = ""                       # set once the sweep confirms it is gone
 ```
 
+A retired infra definition uses the OpenTofu resource type as its `kind`
+(such as `github_repository_ruleset`) unless the type defines one of the
+kinds above, and its address name as `name`.
+
 The file holds no secrets: names, addresses and dates only.
+
+## Infrastructure as code
+
+Claiming a resource says we want it; defining it in IaC says how it is set
+up, so it can be rebuilt without the dashboard ("Part 6" of the
+[resource cleanup plan](plans/2026-11-resource-cleanup.md)). The `[iac]`
+table in `standards/resources.toml` says which kinds must be defined:
+
+```toml
+[iac]
+managed = []                       # kinds whose unmanaged resources fail the sweep
+
+[[iac.exempt]]
+kind = "branch"                    # a kind the sweep lists
+why = "Git branches are made by pushes; there is nothing to define."
+review = "2027-05-28"              # the sweep warns after this date
+```
+
+A resource counts as defined when a `wrangler.toml` declares it or an
+infra stack's synthesized `infra/out/<stack>/main.tf.json` defines it
+(both are claims from `resources.sh claims`; a release tag is a claim but
+not a definition). The sweep adds these findings beside the statuses:
+
+| Finding | Meaning | Red |
+| --- | --- | --- |
+| `unmanaged` | A `claimed` or `kept` resource of a kind that isn't exempt, and no IaC defines it (a `[[keep]]`, a DNS record claimed only by a `threat.toml` url) | only for a kind in `managed` |
+| `drift` | A stack's job in the newest finished [Infra Drift](../../.github/workflows/infra-drift.yml) run failed: its live settings differ from IaC | only when the stack holds a kind in `managed` |
+| `drift-unchecked` | That job was cancelled or timed out | no |
+| `exempt-overdue` | An `[[iac.exempt]]` entry past its `review` date | no |
+
+Infra Drift runs half an hour after the sweep, so the sweep reports the
+previous week's drift run. Orphans and retired resources get no IaC
+finding: they are already findings of their own. Onboarding a kind moves
+it into IaC and adds it to `managed` in the same PR, so unmanaged becomes
+an error for it.
 
 ## Safe deletion order
 
@@ -101,11 +144,30 @@ sign-in codes.
    hostname go last, so private content is never public in between.
 5. **Verify.** The next sweep confirms it is gone, and `deleted` is set.
 
-Each deletion is skipped while the name is still claimed on `main`, while a
-Pages project has had a production deployment in the last 7 days, or while
-any inbound reference remains. Until the cleanup workflow exists, a person
-deletes by following a runbook, such as
-[Delete old Pages projects](runbooks/delete-old-pages-projects.md).
+The weekly
+[All Retire Resources](../../.github/workflows/all-retire-resources.yml)
+run does steps 3 and 5 for Pages projects, the one kind the deploy token
+may delete (`chores retire-approved` plans it, the workflow deletes). It
+deletes only `[[retired]]` entries past `delete_after`, only from the
+default branch (a manual run is a dry run unless `dry_run` is false), and
+holds an entry, as a hard stop, while:
+
+- its `name` is still claimed on `main` for the same kind (a Worker of the
+  same name is no claim on the Pages project);
+- its `replaced_by` is set but nothing on `main` claims that name;
+- the Pages project had a production deployment in the last 7 days, or a
+  production deployment's date can't be read;
+- any open human task (an `issues/human/` file) names its `url` or host,
+  or its `name` as a whole word unless `match_name = false`. This is how
+  step 2 waits for a person: the retirement PR adds a human task to remove
+  the Auth0 URLs, and deletion starts once that file is deleted;
+- Pages projects couldn't be listed at all.
+
+Every other kind (Worker, D1, KV, DNS) is listed in the run summary as
+"delete by hand" and follows a runbook, such as
+[Delete old Pages projects](runbooks/delete-old-pages-projects.md), until
+the token gets that permission. Step 4 (Access applications) is by hand
+too; today no retired resource has one.
 
 ## Temporary resources
 
@@ -153,14 +215,16 @@ in `jimhillr/workflow_tests/tests/resources_tests.rs`.
 | RES-001 a dropped claim needs an entry | `mise run //:audit` when it has a base: PR CI and pushes to `main` (`AFFECTED_BASE`), and the pre-push hook (`RESOURCES_BASE`) | Lists the claims on the base and in the working tree (`resources.sh claims [REF]`); each one that disappeared needs a `[[retired]]` or `[[keep]]` entry |
 | RES-002 no references to retired names or addresses | `mise run //:audit` | Searches every tracked file except `standards/resources.toml`, plans, decisions, reviews, retros, issue files and changelogs for each retired `url`, and for the `name` as a whole word unless the entry sets `match_name = false` (for a name that is also an ordinary word, such as a project name) |
 | RES-003 artifact retention of 7 days or less | `mise run //:audit` | Every `actions/upload-artifact` step sets `retention-days` of 7 or less, or has a `# RES-003:` comment in the step saying why it keeps longer |
-| RES-004 entries are well formed | `mise run //:audit` | Known `kind`, the required fields, dates as `YYYY-MM-DD`, `delete_after` at least 7 days after `retired` |
+| RES-004 entries are well formed | `mise run //:audit` | Known `kind`, the required fields, dates as `YYYY-MM-DD`, `delete_after` at least 7 days after `retired`; the `[iac]` table names only kinds the sweep lists, each exemption has `why` and `review`, and no kind is both managed and exempt |
 | `needs-human` on new entries | PR CI, **Resource entries** job | `resources.sh new-entries BASE` lists the `[[retired]]` and `[[keep]]` entries a PR adds; the job lists them in its summary and labels the PR `needs-human` |
-| Weekly sweep for orphans, overdue keeps and failed deletions | [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), first step of the `threat-live` job, Mondays | `resources.sh sweep` lists what is live and `chores sweep` sorts it (below); the report is in the run summary and the `threat-live` artifact (`report.json`, kept 7 days) |
+| Weekly sweep for orphans, overdue keeps, failed deletions, unmanaged resources and drift | [All Security Scans](../../.github/workflows/all-security-scans.yml), first step of the `threat-live` job, Mondays | `resources.sh sweep` lists what is live and `chores sweep` sorts it (below); the report is in the run summary and the `threat-live` artifact (`report.json`, kept 7 days) |
 
 What the claims are, per kind: a `wrangler.toml` gives `pages` or `worker`
 by its `name`, `d1` by `database_name`, `kv` as `<worker>/<binding>`, `r2`
 by `bucket_name`, `queue` by queue name and `cron` as `<worker>/<schedule>`;
-a project's `RELEASE_TAG` gives `release`. A retirement entry uses the same
+a project's `RELEASE_TAG` gives `release`; an infra stack's
+`infra/out/<stack>/main.tf.json` gives each resource it defines, so
+removing a definition needs an entry too. A retirement entry uses the same
 `kind` and `name`.
 
 ### The weekly sweep
@@ -169,7 +233,8 @@ a project's `RELEASE_TAG` gives `release`. A retirement entry uses the same
 workflow's `GITHUB_TOKEN`, every Pages project (with its deployment
 count), Worker, Cron Trigger, D1 database, KV namespace, Queue, DNS record
 (once a zone exists), branch, release and Actions cache (one row per ref),
-into `live.json`. A kind a token can't read is a warning, not a failure,
+and each stack's result in the newest finished Infra Drift run, into
+`live.json`. A kind a token can't read is a warning, not a failure,
 and retired entries of that kind are left alone. `chores sweep` then gives
 each one a status:
 

@@ -2,7 +2,10 @@
 //! combination of theme, scheme and accessible mode.
 
 use crate::color::Rgba;
-use crate::spec::{COLOR_TOKENS, OTHER_TOKENS, Scheme, TEXT_STEPS, ThemeFile, custom_may_override};
+use crate::spec::{
+    COLOR_TOKENS, OTHER_TOKENS, Scheme, TEXT_STEPS, ThemeFile, VARIANT_TOKENS, Variant,
+    custom_may_override,
+};
 use crate::{DesignSystem, STANDARD_THEMES};
 use std::collections::BTreeMap;
 use std::fmt;
@@ -198,6 +201,69 @@ pub fn validate(theme: &ThemeFile) -> Vec<String> {
             }
         }
     }
+    if !custom && !theme.variants.is_empty() {
+        out.push("variants are for custom app themes only".into());
+    }
+    for (id, v) in &theme.variants {
+        out.extend(
+            validate_variant(theme, id, v)
+                .into_iter()
+                .map(|p| format!("[variants.{id}] {p}")),
+        );
+    }
+    out
+}
+
+fn is_kebab(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// Everything wrong with one variant of `theme`.
+fn validate_variant(theme: &ThemeFile, id: &str, v: &Variant) -> Vec<String> {
+    let mut out = Vec::new();
+    if !is_kebab(id) {
+        out.push(format!("id {id:?} must be lowercase kebab-case"));
+    }
+    if v.label.trim().is_empty() {
+        out.push("label must not be empty".into());
+    }
+    for (k, value) in &v.primitives {
+        if COLOR_TOKENS.contains(&k.as_str()) || OTHER_TOKENS.contains(&k.as_str()) {
+            out.push(format!(
+                "primitive {k:?} has the same name as a semantic token"
+            ));
+        }
+        if Rgba::parse_hex(value).is_none() {
+            out.push(format!("primitive {k:?} = {value:?} is not a #hex colour"));
+        }
+    }
+    for s in Scheme::ALL {
+        let sections = [
+            (format!("{}.color", s.name()), &v.scheme(s).color),
+            (
+                format!("accessible.{}.color", s.name()),
+                &v.accessible.scheme(s).color,
+            ),
+        ];
+        for (section, map) in sections {
+            if !map.is_empty() && !theme.schemes().contains(&s) {
+                out.push(format!(
+                    "sets [{section}] but the theme's schemes don't include {:?}",
+                    s.name()
+                ));
+            }
+            for k in map.keys() {
+                if !VARIANT_TOKENS.contains(&k.as_str()) {
+                    out.push(format!(
+                        "[{section}] may set only the accent and hero colours ({}), not {k:?}",
+                        VARIANT_TOKENS.join(", ")
+                    ));
+                }
+            }
+        }
+    }
     out
 }
 
@@ -217,8 +283,8 @@ pub fn validate_shared(ds: &DesignSystem) -> Vec<String> {
     if ds.base.type_scale.base.is_none() || ds.base.type_scale.ratio.is_none() {
         out.push("base.toml [type] must set base and ratio".into());
     }
-    if ds.base.fonts.tokens().count() != 3 {
-        out.push("base.toml [fonts] must set heading, body and mono".into());
+    if ds.base.fonts.tokens().count() != 4 {
+        out.push("base.toml [fonts] must set heading, body, mono and display".into());
     }
     for k in ds.modes.accessible.tokens.keys() {
         if !OTHER_TOKENS.contains(&k.as_str()) {
@@ -263,13 +329,25 @@ pub fn resolve(
     combo: Combo,
 ) -> Result<Resolved, String> {
     let layers: Vec<&ThemeFile> = parent.into_iter().chain([theme]).collect();
+    resolve_layers(ds, &layers, combo)
+}
+
+/// Resolve every token of a stack of theme layers in `combo`, each layer on
+/// top of the one before: a standard theme, an app theme that extends it and
+/// one of the app theme's variants. The result is named after the last layer.
+pub fn resolve_layers(
+    ds: &DesignSystem,
+    layers: &[&ThemeFile],
+    combo: Combo,
+) -> Result<Resolved, String> {
+    let theme = layers.last().ok_or("no theme layers to resolve")?;
     let s = combo.scheme;
 
     // Colours: the base theme's scheme, then its accessible overrides, then
     // the custom theme's scheme and its accessible overrides.
     let mut primitives = BTreeMap::new();
     let mut raw = BTreeMap::new();
-    for t in &layers {
+    for t in layers {
         primitives.extend(t.primitives.clone());
         raw.extend(t.scheme(s).color.clone());
         if combo.accessible {
@@ -296,7 +374,7 @@ pub fn resolve(
         .collect();
     let mut base_rem = ds.base.type_scale.base.unwrap_or(1.0);
     let mut ratio = ds.base.type_scale.ratio.unwrap_or(1.2);
-    for t in &layers {
+    for t in layers {
         other.extend(t.tokens.clone());
         fonts.extend(t.fonts.tokens().map(|(k, v)| (k, v.clone())));
         base_rem = t.type_scale.base.unwrap_or(base_rem);
@@ -310,7 +388,7 @@ pub fn resolve(
         ratio = a.type_scale.ratio.unwrap_or(ratio);
     }
     let mut tokens = Vec::new();
-    for k in ["font-body", "font-heading", "font-mono"] {
+    for k in ["font-body", "font-heading", "font-mono", "font-display"] {
         let v = fonts
             .get(k)
             .ok_or_else(|| format!("{} {combo}: {k} is not defined", theme.name))?;

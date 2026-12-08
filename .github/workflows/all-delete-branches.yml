@@ -10,6 +10,8 @@ name: All Delete Branches
 # - The default branch is never deleted.
 # - evals-results is never deleted: it is the eval engine's long-lived data
 #   branch (every eval result and verdicts.json, standards/docs/evals.md).
+# - claims is never deleted: it holds who is working which project (genai
+#   decision 0003).
 # - A branch that is the head of an open pull request is skipped.
 # - dry_run defaults to true and only reports what would be deleted.
 on:
@@ -68,6 +70,10 @@ jobs:
             fi
             if [ "$branch" = evals-results ]; then
               echo "::warning::Skipping $branch: it is the eval results data branch and is never deleted"
+              skipped=$((skipped + 1)); continue
+            fi
+            if [ "$branch" = claims ]; then
+              echo "::warning::Skipping $branch: it holds live claims (genai decision 0003) and is never deleted"
               skipped=$((skipped + 1)); continue
             fi
             if printf '%s\n' "$open_pr_heads" | grep -qxF -- "$branch"; then

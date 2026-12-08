@@ -36,3 +36,11 @@ only reliable for the coming week and good sources usually need a paid API.
   ([elo-tuning.md](../elo-tuning.md)). Home field is now 30 Elo points,
   since the home edge has shrunk since 2019; K = 20, the one-third
   regression and the margin multiplier held up and stay.
+- Amended 2026-12-05 by [0013](0013-uncertain-team-strength.md): a
+  simulated season plays its Elo games with each team's rating plus a
+  draw 100 points wide (`rating_sd`). The chance shown for a game is
+  unchanged.
+- Amended 2026-12-05: the line is read as `Φ(spread_line / 11.5)`. The
+  old divisor called favorites 77% that won 82%; 11.5 was picked on 2005
+  to 2014 and is calibrated on 2015 to 2025. The moneyline was scored and
+  was no better ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).

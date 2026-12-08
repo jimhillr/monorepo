@@ -3,6 +3,9 @@
 # days: the weekly human issues digest writes a due check as a human task,
 # issues/human/settings-check-<id>.md, and his answer is recorded in
 # settings-checks.jsonl.
+#
+# isolation-check: names only (standards/docs/project-isolation.md): this
+# file lists settings, so the isolation check does not count its names as use.
 # Format and process: "Human checks" in standards/docs/evals.md.
 #
 # Never put a secret's value here: only that it exists and what it is for.
@@ -31,7 +34,7 @@ every = "30d"
 id = "claude-scheduled-tasks"
 vendor = "Claude"
 where = "claude.ai > the Monorepo project > Scheduled tasks"
-expect = "PR triage (7:50, 12:50 and 17:50 New York), Credit window check (hourly), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
+expect = "PR triage (7:50, 12:50 and 17:50 New York), Weekly credit pacer (hourly), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
 why = "PRs stop merging and human tasks stop reaching Jim when a task is paused or failing."
 every = "30d"
 
@@ -49,7 +52,7 @@ every = "30d"
 id = "github-main-ruleset"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default"
-expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked."
+expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked. Its bypass list has the jimhillr-gate App and no Deploy keys entry (the GitLab push mirror is gone, 2026-12-05)."
 why = "Without it anyone, agents included, can push straight to main."
 every = "90d"
 
@@ -109,13 +112,29 @@ expect = "The ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD repo secrets
 why = "nightly-downloads.yml signs controlled_chaos's Android APK with them; a lost key means testers must reinstall, a leaked one lets anyone sign over our app."
 every = "180d"
 
+[[setting]]
+id = "gitlab-github-deploy-mirror"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/monorepo > Settings > Repository > Mirroring repositories, and jimhillr/monorepo > Settings > Deploy keys"
+expect = "GitLab has no push mirror to github.com, and GitHub has no deploy key gitlab-mirror (both removed 2026-12-05; standards/docs/runbooks/gitlab-to-github-deploy-mirror.md). The merge gate is the only writer of main on both forges."
+why = "A mirror left on after the gate's cutover force-pushed GitHub main on 2026-12-05 and stopped the gate; a stale key with write access to main must not outlive it."
+every = "90d"
+
+[[setting]]
+id = "github-sponsors-payouts"
+vendor = "GitHub"
+where = "github.com/sponsors/jimhillr/dashboard > Settings (payout account and tax form), and the public page github.com/sponsors/jimhillr"
+expect = "The sponsor page is published with one tier per product (Bear Down first) and no perks beyond a thank-you; payouts go to Jim's personal account through Stripe Connect until the project account from decision 0016 opens, and every payout so far is a `[[revenue]]` with `received_by = \"jim\"` in its product's docs/cost.toml."
+why = "Bear Down's footer links this page, and the financial ledger can only reconcile what Jim holds against what he is owed if every payout is booked (cost/docs/money.md, Money Jim holds)."
+every = "30d"
+
 # Cloudflare.
 
 [[setting]]
 id = "cloudflare-api-token-scopes"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Manage Account > Account API Tokens > jimhillr-deploy"
-expect = "The token in CLOUDFLARE_API_TOKEN is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write and Account Analytics Read for this account only, and no other token with those permissions is left over from before."
+expect = "The token in CLOUDFLARE_API_TOKEN is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write, Account Analytics Read and Access: Apps and Policies Read for this account only, and no other token with those permissions is left over from before."
 why = "A token missing a scope, or expired, fails every deploy."
 every = "90d"
 
@@ -126,6 +145,14 @@ where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's su
 expect = "The Billing check shows Cloudflare with no payment method and only free subscriptions; if it says not checked, the billing page shows the Free plan, no payment method and no paid add-on (Workers Paid, R2 paid, Images)."
 why = "Every service stays on its free plan (standards/docs/free-tiers.md). The weekly Billing check proves it once CLOUDFLARE_BILLING_READ_TOKEN is minted, so this is a yearly backstop."
 every = "365d"
+
+[[setting]]
+id = "porkbun-billing"
+vendor = "Porkbun"
+where = "porkbun.com > Account > Billing, and Domain Management > jimhillr.com > Details"
+expect = "Once the transfer is done (issues/human/transfer-jimhillr-com-to-porkbun.md): the only charges are domain renewals; jimhillr.com is active with auto renew on, transfer lock on, WHOIS privacy on, API access on, expiry more than 60 days away; the account has a WebAuthn security key and one API key, jimhillr-infra."
+why = "A lapsed or unlocked name takes every jimhillr.com site down or lets it be stolen, and Porkbun has no billing read API (infra decision 0001)."
+every = "180d"
 
 [[setting]]
 id = "cloudflare-analytics-engine"
@@ -139,7 +166,7 @@ every = "90d"
 id = "cloudflare-infra-token-scopes"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Manage Account > Account API Tokens, and jimhillr/monorepo > Settings > Secrets and variables > Actions"
-expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read (which Web Analytics uses); jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
+expect = "jimhillr-infra-read (CLOUDFLARE_INFRA_READ_TOKEN, a repository secret) has only Account Settings Read and Access: Apps and Policies Read; jimhillr-infra-apply (CLOUDFLARE_INFRA_APPLY_TOKEN, only in the infra environment) has only Account Settings Write and Access: Apps and Policies Write; jimhillr-billing-read (CLOUDFLARE_BILLING_READ_TOKEN, only in the infra environment) has only Billing Read, never Billing Edit. All three are minted by the Infra Mint workflow, limited to this account, and have no API Tokens permission."
 why = "PR plans must not be able to change anything, and OpenTofu must never be able to mint or change tokens, so no secret ever reaches state (AGENTS.md, IAC-002)."
 every = "90d"
 
@@ -162,9 +189,9 @@ every = "180d"
 [[setting]]
 id = "github-secrets-tofu-state"
 vendor = "GitHub"
-where = "jimhillr/monorepo > Settings > Secrets and variables > Actions, and Environments > infra"
-expect = "TOFU_STATE_READ_PASSWORD and TOFU_STATE_PASSPHRASE are repository secrets and TOFU_STATE_WRITE_PASSWORD is only in the infra environment, which is limited to main. The Infra Mint workflow made them, and no copy exists outside GitHub and the Worker."
-why = "The OpenTofu state Worker accepts only these (decision 0009); a write password outside infra would let any PR change state."
+where = "jimhillr/monorepo > Settings > Secrets and variables > Actions, and Environments > infra and infra-credentials"
+expect = "TOFU_STATE_READ_PASSWORD and TOFU_STATE_PASSPHRASE are repository secrets and TOFU_STATE_WRITE_PASSWORD is only in the infra and infra-credentials environments (same value, both limited to main). The Infra Mint workflow made them, and no copy exists outside GitHub and the Worker."
+why = "The OpenTofu state Worker accepts only these (decision 0009); a write password outside infra or infra-credentials would let any PR change state."
 every = "90d"
 
 # Auth0.
@@ -189,8 +216,16 @@ every = "90d"
 id = "auth0-infra-apps"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > Machine to Machine, and APIs > Auth0 Management API > Machine to Machine Applications"
-expect = "infra-read has only read:clients and infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants and update:client_grants."
+expect = "infra-read has only read:clients, read:resource_servers, read:roles and read:actions; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions and update:actions."
 why = "A wider grant would let a PR plan or a non-credential apply change sign-in settings or mint secrets past Jim's approval (decision 0010)."
+every = "90d"
+
+[[setting]]
+id = "auth0-cookbook-managers"
+vendor = "Auth0"
+where = "manage.auth0.com > User Management > Roles > cookbook-manager > Users, and > Security > Multi-factor Auth"
+expect = "Only Jim and his wife hold the cookbook-manager role, an MFA factor on the Free plan (One-time Password or WebAuthn) is enabled on the tenant, and the require-mfa-for-managers Post-Login Action is active (standards/docs/runbooks/assign-cookbook-manager-role.md)."
+why = "Who holds a manager role names people and never enters git (decision 0018, item 6), so only this periodic check confirms nobody else has manage:cookbook or lost MFA."
 every = "90d"
 
 # RapidAPI.
@@ -199,7 +234,7 @@ every = "90d"
 id = "rapidapi-free-plan"
 vendor = "RapidAPI"
 where = "rapidapi.com > My Apps > Billing"
-expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan."
+expect = "The Zillow API subscription is on the free plan, with no payment method and no paid plan. Tell an agent the plan's monthly request quota and whether it stops or bills past it, so it goes into standards/radar/limits.toml (free) and homer's lookup cap."
 why = "homer may use RapidAPI only on its free plan; it must never cost money (AGENTS.md)."
 every = "30d"
 
@@ -208,7 +243,7 @@ id = "squarespace-billing"
 vendor = "Squarespace"
 where = "account.squarespace.com > Billing"
 expect = "Squarespace bills only the domain renewals you already pay for (Jim, 2026-11-27: several domains), with no new domain, paid plan or add-on since the last check, and each renewal's date and price match what the cost framework records once it tracks them."
-why = "Squarespace is an approved vendor with no billing API, so only you can check it. Its domains are real money outside the free-tier rule, and bringing them into the cost framework (docs/cost.toml and the radar budget) is issues/cost-tracking-phase-4-domains-as-costs.md (plan: standards/docs/plans/2026-11-cost-tracking.md, Phase 4). See standards/docs/free-tiers.md#billing-checks."
+why = "Squarespace is an approved vendor with no billing API, so only you can check it. Its domains are real money outside the free-tier rule, and bringing them into the cost framework (docs/cost.toml and the radar budget) is issues/cost-tracking-phase-4-domains-as-costs.md (plan: cost/docs/plans/2026-11-cost-tracking.md, Phase 4). See standards/docs/free-tiers.md#billing-checks."
 every = "90d"
 
 # Read-only billing credentials for the weekly Billing check
@@ -364,6 +399,14 @@ why = "It lives outside GitHub, on your machine, so only a reminder rotates it."
 every = "365d"
 
 [[setting]]
+id = "rotate-forge-gate-read-token"
+vendor = "GitLab"
+where = "gitlab.com/jim.hill.r/forge-sandbox > Settings > Access tokens, and Settings > CI/CD > Variables"
+expect = "forge-gate-read is a Reporter token with only read_api, it expires within 365 days, and GATE_READ_TOKEN is its masked value (forge/docs/issues/human/forge-ci-gate-job.md)."
+why = "The jimhillr-gate job reads approvals with it. A wider scope or role would let any CI job write to the project."
+every = "365d"
+
+[[setting]]
 id = "rotate-forge-merge-token"
 vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
@@ -377,4 +420,48 @@ vendor = "GitHub"
 where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gate > Private keys, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"
 expect = "The jimhillr-gate App has exactly one private key, made within the last 365 days, the Worker secret GITHUB_GATE_APP_KEY holds it, and the App has only Contents write, Pull requests write, Commit statuses write, Checks read and Metadata read."
 why = "The forge merger reads GitHub pull requests and checks with it, comments on and closes the ones that landed, and mints the one-hour token the gate job pushes main with, so a leaked key could write main."
+every = "365d"
+
+[[setting]]
+id = "rotate-gitlab-gate-push-token"
+vendor = "GitLab"
+where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
+expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
+why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
+every = "365d"
+
+# Stripe: the sponsorship portal's first payment seat (cost decision 0001).
+
+[[setting]]
+id = "stripe-account-settings"
+vendor = "Stripe"
+where = "dashboard.stripe.com > Settings > Business, Billing and Payouts"
+expect = "Once the account exists (standards/docs/runbooks/open-stripe-account.md): activated as a sole proprietor selling free software apps with optional sponsorships (not donations), used only by the sponsorship portal (no Payment Links, invoices or manual charges, so every payment carries its attribution), statement descriptor JIMHILLR APPS, no paid products or subscriptions under Billing, no card on file, Radar on its default rules, payouts going to the account named in the runbook, and two-step sign-in on."
+why = "Made by hand when the account opened; a paid add-on, a changed payout account or a wrong business description (Stripe takes donations only for a charitable purpose; ours are sponsorships of a free app) would cost money or get the account closed."
+every = "90d"
+
+[[setting]]
+id = "rotate-stripe-keys"
+vendor = "Stripe"
+where = "dashboard.stripe.com > Developers > API keys > Restricted keys"
+expect = "Once made (standards/docs/runbooks/make-stripe-restricted-keys.md): only the restricted keys made so far from that runbook (jimhillr-portal, Checkout Sessions write only; later jimhillr-ledger-read and jimhillr-infra-read and -apply), no leftover jimhillr-portal-test once live, each rolled within the last 365 days with the new value where its job holds it, and no standard secret key in use."
+why = "The portal and the money run hold these keys; neither may refund or pay out, and a key nobody rolls stays valid forever."
+every = "365d"
+
+# Backups and disaster recovery (reliability decision 0003).
+
+[[setting]]
+id = "account-recovery-codes"
+vendor = "GitHub"
+where = "Your password manager and the paper sheet, for GitHub, GitLab, Cloudflare, Auth0, PostHog, Squarespace, Claude and your email"
+expect = "Every account in standards/docs/runbooks/account-recovery-codes.md has 2FA on and saved, unused recovery codes or a second passkey."
+why = "Losing an account is the one disaster no backup undoes."
+every = "365d"
+
+[[setting]]
+id = "disaster-recovery-tabletop"
+vendor = "GitHub"
+where = "A thread with an agent, reading reliability/docs/runbooks/disaster-recovery.md"
+expect = "You and an agent walked through restoring after losing a forge account and the Cloudflare account within the last 365 days, and the agent's PR fixed every wrong step."
+why = "A restore plan that has never been read against today's setup is out of date when it is needed."
 every = "365d"

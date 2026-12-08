@@ -100,7 +100,7 @@ fn page(ds: &DesignSystem, themes: &[(String, String, Vec<Resolved>)], app_css: 
         .map(|(n, l, _)| format!("<a href=\"#{}\">{}</a>", esc(n), esc(l)))
         .collect();
     format!(
-        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"professional\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <a href=\"https://github.com/jimhillr/monorepo/blob/main/design_system/docs/contrast.md\">contrast.md</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <a href=\"https://github.com/jimhillr/monorepo/blob/main/design_system/docs/contrast.md\">contrast.md</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
         names.join(" "),
         nav.join(" · ")
     )
@@ -218,7 +218,7 @@ mod tests {
                 assert!(html.contains(&attrs(&t.name, c)), "{} {c}", t.name);
             }
         }
-        assert_eq!(html.matches("class=\"panel\"").count(), 20);
+        assert_eq!(html.matches("class=\"panel\"").count(), 28);
         assert!(
             attrs(
                 "gamey",

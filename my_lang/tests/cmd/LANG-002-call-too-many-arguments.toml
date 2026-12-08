@@ -1,0 +1,6 @@
+# A call that passes more arguments than the function declares is an
+# error naming the function and both counts, not a garbage answer.
+bin.name = "my_lang"
+args = ["run", "one.my"]
+env.remove = ["RUST_BACKTRACE", "RUST_LIB_BACKTRACE"]
+status.code = 1

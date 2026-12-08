@@ -5,7 +5,7 @@
 # eval runs against a mock of the Zillow API. The trycmd evals name the
 # existing case files in tests/cmd/ with `glob`. They list the `cd` stage
 # for the run against the release binary that eval engine phase 2 adds
-# (issues/eval-engine-phase-2-trycmd-script.md); until then their results
+# (evals/issues/trycmd-cd-and-script-kind.md); until then their results
 # come from the `cli-transcripts` cargo eval, which runs every case.
 
 prefix = "HOME"
@@ -33,6 +33,35 @@ requirement = "HOME-001"
 stages = ["ci", "cd"]
 kind = "trycmd"
 glob = "tests/cmd/lookup.toml"
+
+[[eval]]
+id = "price-kind"
+requirement = "HOME-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_price_kind_"
+description = "Each homeStatus labels the price (for sale, sold, rent, Zestimate, unstated); a rent is no purchase price."
+
+[[eval]]
+id = "price-rent-transcript"
+requirement = "HOME-001"
+stages = ["ci", "cd"]
+kind = "trycmd"
+glob = "tests/cmd/price-rent.toml"
+
+[[eval]]
+id = "price-sold-transcript"
+requirement = "HOME-001"
+stages = ["ci", "cd"]
+kind = "trycmd"
+glob = "tests/cmd/price-sold.toml"
+
+[[eval]]
+id = "price-zestimate-transcript"
+requirement = "HOME-001"
+stages = ["ci", "cd"]
+kind = "trycmd"
+glob = "tests/cmd/price-zestimate.toml"
 
 # HOME-002: A property is scored against Jim's preferences
 

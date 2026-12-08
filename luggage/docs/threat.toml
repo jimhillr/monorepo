@@ -1,0 +1,115 @@
+# luggage: threat model. Format and rules: standards/docs/security.md
+# The long form, for the system as designed, is docs/threat.md.
+reviewed = "2026-12-07"
+summary = "On hold and not deployed: a prototype bellhop API that runs only locally with an in-memory database. The designed system (docs/threat.md) seals a person's data on their devices, stores it with vendors that can't read it, and shares fields by sealed, time-boxed bags."
+notes = "The [[threat]] entries below are the designed system's main threats, so the design is checked from the start. Surfaces, secrets and sign-in are added when something is first deployed."
+
+[[surface]]
+name = "bellhop prototype"
+kind = "api"
+access = "none"
+data = "personal"
+notes = "The Axum service in src/bellhop, with a Swagger UI. Not deployed anywhere; runs on localhost with an in-memory SurrealDB and holds only test data. It has no sign-in and must not be deployed as it is. The architecture plan replaces it (docs/plans/2026-12-architecture.md)."
+
+[[surface]]
+name = "luggage crate"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "Cube, closet and bellhop types. Not published. No cryptography yet."
+
+[[threat]]
+id = "LUGG-T1"
+stride = "information-disclosure"
+what = "A storage vendor, an attacker inside it, or an authority with an order reads a person's data."
+mitigation = "Design: everything, names and tags included, is sealed on the person's device under keys the vendor never holds; a locker is asked only to store, fetch, list and delete (requirements LUGG-101, 102, 106; decision 0001)."
+
+[[threat]]
+id = "LUGG-T2"
+stride = "information-disclosure"
+what = "Ciphertext recorded at a vendor today is opened later by a quantum computer."
+mitigation = "Design: every public-key step is a hybrid of post-quantum and classical algorithms (HPKE with the highest-level standard hybrid KEM available, ML-DSA with a classical signature) and symmetric keys are 256 bits; a public review of the format (open call, bug bounty, second implementation) is the gate before real data (LUGG-107; decision 0003)."
+
+[[threat]]
+id = "LUGG-T5"
+stride = "tampering"
+what = "A storage vendor changes objects, serves an old state or hides recent ones."
+mitigation = "Design: authenticated sealing, signed and hash-chained log segments, devices that remember the newest state seen, and a second locker to compare against (LUGG-104)."
+
+[[threat]]
+id = "LUGG-T6"
+stride = "denial-of-service"
+what = "A storage vendor loses or withholds the data, or closes the account."
+mitigation = "Design: two or more lockers kept in step, a homelab as the main copy if wanted, and a working copy on the device (LUGG-002, 003, 304)."
+
+[[threat]]
+id = "LUGG-T13"
+stride = "information-disclosure"
+what = "The bellhop operator, which is us by default, learns who shares with whom."
+mitigation = "Design: the bellhop holds only half-keys that open nothing and per-recipient sender ids, deletes grant state when a grant ends, and can be run by the person instead. Pseudonymous sharing patterns remain visible while a grant is live (docs/threat.md, model 3)."
+
+[[threat]]
+id = "LUGG-T17"
+stride = "tampering"
+what = "We, or someone who breaks our build or update channel, ship code that sends a person's keys elsewhere."
+mitigation = "Design: open source, reproducible and signed builds, native or installed apps only (no web closet at first), pinned dependencies. This is the largest technical exposure left; a person who installs a malicious build has no defence."
+
+[[threat]]
+id = "LUGG-T19"
+stride = "spoofing"
+what = "A fake recipient asks for a person's data under a trusted name."
+mitigation = "Design: requests are signed with keys published at the recipient's own web address, and the consent screen shows the verified name and address; unverified requests are refused or marked (LUGG-207)."
+
+[[threat]]
+id = "LUGG-T21"
+stride = "information-disclosure"
+what = "A recipient keeps, copies or passes on data after the grant ends."
+mitigation = "Not preventable by technology once a bag is opened. Design: only granted fields are ever sent, for the shortest time; the recipient signs terms with a duty to delete before it can open anything; signed receipts and per-recipient markers make a breach provable and sometimes traceable; the person can revoke early and send a signed deletion demand (LUGG-210); the product says plainly that this part is contractual (LUGG-201 to 208; decision 0002)."
+
+[[threat]]
+id = "LUGG-T23"
+stride = "elevation-of-privilege"
+what = "A recipient opens a bag after its end date, after the grant was ended, or without accepting the terms."
+mitigation = "Design: the bag key is in two halves, and a gatekeeper releases its half only for a signed acceptance, inside the grant's window, while the grant is live. A recipient that saved the key or the data during the window is LUGG-T21."
+
+[[threat]]
+id = "LUGG-T38"
+stride = "information-disclosure"
+what = "A query store that the person opted into, holding hashed or open keys of their data for SQL-style queries, tells its vendor more than a sealed locker does."
+mitigation = "Design: level 0 (everything sealed, queries on the device) is the default. Higher exposure levels are opt-in per cube definition and per store, kept in a separate query store, never used for fields marked personal or special beyond hashed keys, and the app lists what the store sees. What each level leaks is written down (LUGG-108; decision 0004; docs/threat.md LUGG-T38 to T40). A leak can't be taken back."
+
+[[threat]]
+id = "LUGG-T29"
+stride = "information-disclosure"
+what = "An app on the person's device reads cubes it was not given."
+mitigation = "Design: an app receives only the partition keys for the cube definitions the person approved for it (LUGG-301)."
+
+[[threat]]
+id = "LUGG-T33"
+stride = "information-disclosure"
+what = "Malware on a person's device, or a stolen unlocked device, reads keys and plain data."
+mitigation = "Keys sit in the operating system's key store behind the device lock, and removing a device rotates the keys it knew (LUGG-303). A compromised device is a compromised closet; the user guide says so."
+
+[[threat]]
+id = "LUGG-T37"
+stride = "denial-of-service"
+what = "A person loses every device and the recovery kit and can never open their closet again."
+mitigation = "No reset by us, by design (LUGG-106). The app requires proof of the recovery kit at setup and at intervals, pushes for a second device and locker, and says in its first screen that we can't recover a closet (LUGG-303). Some people will still lose data; this is Jim's informed choice in decision 0001."
+
+[[threat]]
+id = "LUGG-T42"
+stride = "information-disclosure"
+what = "Final stage (owned things, not built): a work bought with a deed is copied and passed on."
+mitigation = "Design: by default each release is one sealed file under its own work key, the same for every buyer, double sealed: each deed holds half the key wrapped for its owner and players whose makers signed the player terms hold the other half, so copies travel freely, open only with a valid deed, and a holder alone can't release the key. A holder who digs the key out of a player or breaks signed player terms can still publish it, which opens that release for everyone; a key per release limits it. Hardware-bound keys that would stop it are left out by choice, since they end player choice and backups. A seller who wants traceable copies seals per owner and marks them instead (docs/threat.md model 7; plan section 12)."
+
+[[threat]]
+id = "LUGG-T43"
+stride = "denial-of-service"
+what = "Final stage (owned things, not built): a seller withdraws a purchase, changes its terms, closes the person's account or closes down."
+mitigation = "Design: the deed and the work live in the person's closet, players check the seller's signature offline and never ask the seller, and a deed has no end date (LUGG-401, LUGG-403)."
+
+[[threat]]
+id = "LUGG-T44"
+stride = "information-disclosure"
+what = "Final stage (owned things, not built): deeds let sellers match one person across stores, or let a player report what a person owns and plays."
+mitigation = "Design: a different holder key per seller, a player sees only the kinds of deed the person approved for it, and checking a deed needs no network (LUGG-404). An approved player can still misuse what it sees (LUGG-T30)."

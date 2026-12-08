@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["core"]
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

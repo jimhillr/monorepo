@@ -47,7 +47,7 @@ uses these words throughout:
 | **App manager** | A non-engineer, signed in with Auth0, who manages one or more apps' modes for their users. Holds the `manager` role for each app they manage. |
 | **Mode** | A named way an app can behave (a flag, in engineering terms), with a plain-language name and description, and a fixed set of choices. |
 | **Setting a mode** | Choosing one of a mode's choices for one user, or for everyone in the app. |
-| **Management app** | Each project's own web app where that project's app managers set modes and see the history of changes, for example a Blue Eel management app for `sparkhill/webapp`. For internal platform processes, pane is the management app. (Jim, 2026-11-27: "Lets not call them console. I hate that. Lets call it the management app or something like that." and "It should not be one management app. It should be one management app per project. For internal platform processes we can have the management app be pane, but for things like sparkhill webapp we need a sparkhill webapp management app.") |
+| **Management app** | Each project's own web app where that project's app managers set modes and see the history of changes, for example a Blue Eel management app for `sparkhill/blue_eel`. For internal platform processes, pane is the management app. (Jim, 2026-11-27: "Lets not call them console. I hate that. Lets call it the management app or something like that." and "It should not be one management app. It should be one management app per project. For internal platform processes we can have the management app be pane, but for things like sparkhill webapp we need a sparkhill webapp management app.") |
 | **Developer** | Jim and the agents: they add modes to an app's code and deploy it, and appoint app managers. |
 
 Other names considered: *operator* (sounds like infrastructure),
@@ -206,6 +206,7 @@ Option F. Each item is a default, so Jim can answer "yes to all".
    following a runbook added with phase 2, and a settings check in the
    weekly digest lists every manager so Jim can confirm the list. A pane
    page for Jim to appoint managers can follow later.
+   *Replaced 2026-12-07 by [auth_sdk decision 0001](../../../auth_sdk/docs/decisions/0001-roles-in-the-repo-sealed-grants.md) (proposed): roles live in a public schema and grants are sealed files in the repo.*
 7. **Modes never grant permissions.** A mode changes how an app looks or
    behaves for a person; it is never what lets someone read or change data
    they otherwise couldn't, and never makes someone a manager. Who may do

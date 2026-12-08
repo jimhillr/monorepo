@@ -1,0 +1,9 @@
+# Project metadata (decision 0022). Field names copied from secrets/docs/project.toml.
+name = "performance"
+tier = "software-development-platform"
+# Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
+plane = "dev"
+kind = "tooling"
+mission = "Every jimhillr service and site stays fast for its users and inside the free plans' limits, and a change that makes it slower is caught before it merges."
+owner = "jimhillr"
+status = "phase-0"

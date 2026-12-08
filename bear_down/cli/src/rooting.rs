@@ -5,13 +5,13 @@ use bear_down_core::{
     Cause, Channel, Game, GameImpact, GameType, Record, Simulation, Standings, Swing, Team,
     TeamOdds,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::banner::Banner;
 use crate::why::{self, Goal};
 
 /// The whole file.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Guide {
     /// When the guide was built, as an RFC 3339 UTC timestamp.
     pub generated_at: String,
@@ -22,24 +22,32 @@ pub struct Guide {
     pub week: Option<u8>,
     /// The playoff round the current week is: `wild_card`, `divisional`,
     /// `conference` or `super_bowl`. `None` in the regular season.
-    pub round: Option<&'static str>,
+    pub round: Option<String>,
     /// How many seasons were simulated.
     pub simulations: u32,
     /// The most recent game with a final score, to show how fresh the data is.
     pub latest_game: Option<LatestGame>,
-    /// The Bears' record and odds.
-    pub bears: Bears,
+    /// The team the guide is for, as an nflverse abbreviation: `CHI` for
+    /// `rooting.json`, any team for `teams/<team>.json`.
+    pub team: String,
+    /// That team's record and odds.
+    pub focus: Focus,
     /// The celebration banner, worked out from the current results: only
-    /// when the Bears' most recent game was a win, otherwise `None`.
+    /// when the team's most recent game was a win, otherwise `None`.
     pub banner: Option<Banner>,
     /// The chance all four NFC North teams reach the divisional round.
     pub nfc_north_divisional: f64,
     /// The current week's remaining games, in schedule order.
     pub games: Vec<GameEntry>,
+    /// The cheapest way to watch the team's remaining games (BEAR-013),
+    /// or `None` when no broadcast file covers the season. Missing in older
+    /// files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watch: Option<crate::watch::Watch>,
 }
 
 /// The latest played game.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct LatestGame {
     pub id: String,
     pub gameday: String,
@@ -50,8 +58,8 @@ pub struct LatestGame {
 }
 
 /// The focus team's record and odds.
-#[derive(Debug, Serialize)]
-pub struct Bears {
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Focus {
     pub record: RecordEntry,
     pub odds: Odds,
     /// Games ahead of the best division rival, by record alone (no
@@ -80,7 +88,7 @@ fn division_lead(standings: &Standings, focus: Team) -> (f64, Team) {
 }
 
 /// A win-loss-tie record.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct RecordEntry {
     pub wins: u32,
     pub losses: u32,
@@ -88,7 +96,7 @@ pub struct RecordEntry {
 }
 
 /// How far a team gets, as shares of the simulations.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Odds {
     pub playoffs: f64,
     pub divisional_round: f64,
@@ -98,23 +106,28 @@ pub struct Odds {
 }
 
 /// One remaining game and its swing on each goal.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct GameEntry {
     pub id: String,
     pub gameday: String,
+    /// Kickoff, `HH:MM` in US Eastern time, or `None` when nflverse has none.
+    pub gametime: Option<String>,
     pub away: String,
     pub home: String,
     pub home_win_probability: f64,
-    /// The swing on the Bears winning the Super Bowl (the default goal).
+    /// Where `home_win_probability` comes from: `line` (the betting line) or
+    /// `elo` (Elo ratings, for games without a line), BEAR-007.
+    pub odds_source: String,
+    /// The swing on the team winning the Super Bowl (the default goal).
     pub champion: SwingEntry,
-    /// The swing on the Bears making the playoffs.
+    /// The swing on the team making the playoffs.
     pub playoffs: SwingEntry,
     /// The swing on all four NFC North teams reaching the divisional round.
     pub nfc_north: SwingEntry,
 }
 
 /// One goal's odds if each team wins.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct SwingEntry {
     pub if_home_wins: f64,
     pub if_away_wins: f64,
@@ -126,10 +139,10 @@ pub struct SwingEntry {
     /// The team to root for, or `None` for "doesn't matter".
     pub root_for: Option<String>,
     /// How much the game matters: `matters`, `small`, `negligible` or
-    /// `none` (it can't reach the Bears).
-    pub tier: &'static str,
+    /// `none` (it can't reach the team).
+    pub tier: String,
     /// The plain-language explanation, never empty: the channels through
-    /// which the game reaches the Bears, or why it doesn't.
+    /// which the game reaches the team, or why it doesn't.
     pub why: Vec<String>,
     /// The measured channels behind `why`, biggest first. Empty for the
     /// NFC North goal.
@@ -137,11 +150,11 @@ pub struct SwingEntry {
 }
 
 /// One channel's share of a swing.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ChannelEntry {
     /// `division_title`, `wild_card`, `seed`, `playoff_path`, `bracket` or
     /// `super_bowl_opponent`.
-    pub channel: &'static str,
+    pub channel: String,
     /// For the seeding channels, what decided it: `record`, `coin flip` or a
     /// tiebreaker step such as `strength of victory`. Null otherwise.
     pub cause: Option<String>,
@@ -170,10 +183,11 @@ impl Guide {
             generated_at,
             season: simulation.season,
             week: simulation.week,
-            round: simulation.round.and_then(round_name),
+            round: simulation.round.and_then(round_name).map(String::from),
             simulations: simulation.simulations,
             latest_game: latest.and_then(LatestGame::new),
-            bears: Bears {
+            team: team(focus),
+            focus: Focus {
                 record: record(standings.record(focus)),
                 odds: odds(simulation.odds(focus)),
                 division_lead: division_lead(standings, focus).0,
@@ -185,9 +199,12 @@ impl Guide {
                 .games
                 .iter()
                 .map(|impact| {
-                    GameEntry::new(impact, standings, &|team| simulation.odds(team).playoffs)
+                    GameEntry::new(focus, impact, standings, &|team| {
+                        simulation.odds(team).playoffs
+                    })
                 })
                 .collect(),
+            watch: None,
         }
     }
 }
@@ -207,7 +224,12 @@ impl LatestGame {
 }
 
 impl GameEntry {
-    fn new(impact: &GameImpact, standings: &Standings, playoff_odds: &dyn Fn(Team) -> f64) -> Self {
+    fn new(
+        focus: Team,
+        impact: &GameImpact,
+        standings: &Standings,
+        playoff_odds: &dyn Fn(Team) -> f64,
+    ) -> Self {
         let swing = |swing: &Swing, goal: Goal| {
             let (root, tier) = why::verdict(impact, goal, swing);
             SwingEntry {
@@ -216,14 +238,14 @@ impl GameEntry {
                 swing: swing.swing(),
                 std_error: swing.std_error,
                 root_for: root.map(team),
-                tier: tier.name(),
-                why: why::reasons(impact, goal, swing, standings, playoff_odds),
+                tier: tier.name().to_string(),
+                why: why::reasons(focus, impact, goal, swing, standings, playoff_odds),
                 channels: why::shown_channels(impact, goal)
                     .into_iter()
                     .filter_map(|channel| {
                         let (share, std_error) = why::share(channel, goal)?;
                         Some(ChannelEntry {
-                            channel: channel_name(channel.channel),
+                            channel: channel_name(channel.channel).to_string(),
                             cause: channel.cause.map(cause_name),
                             favors: team(if share > 0.0 {
                                 impact.home
@@ -245,9 +267,15 @@ impl GameEntry {
         GameEntry {
             id: impact.game_id.clone(),
             gameday: impact.gameday.to_string(),
+            gametime: impact.gametime.map(|kickoff| kickoff.to_string()),
             away: team(impact.away),
             home: team(impact.home),
             home_win_probability: impact.home_win_probability,
+            odds_source: if impact.from_betting_line {
+                "line".to_string()
+            } else {
+                "elo".to_string()
+            },
             champion: swing(&impact.champion, Goal::Champion),
             playoffs: swing(&impact.playoffs, Goal::Playoffs),
             nfc_north: swing(&impact.nfc_north, Goal::NfcNorth),

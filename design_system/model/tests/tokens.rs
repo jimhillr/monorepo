@@ -53,7 +53,7 @@ accent-hover = "#ffc2a6"
 #[test]
 fn every_standard_theme_is_complete_and_passes() {
     let ds = ds();
-    assert_eq!(ds.themes.len(), 5);
+    assert_eq!(ds.themes.len(), 7);
     for t in &ds.themes {
         assert_eq!(validate(t), Vec::<String>::new(), "{}", t.name);
         let all = ds.resolve_all(t).unwrap();
@@ -81,6 +81,49 @@ fn accessible_mode_changes_more_than_colour() {
     assert!(get(std, "font-heading").contains("Press Start 2P"));
     assert!(get(acc, "font-heading").contains("Atkinson Hyperlegible"));
     assert_eq!(get(acc, "text-base"), "1.125rem");
+}
+
+#[test]
+fn stadium_has_display_type_and_a_hero_band_accessible_mode_keeps_legible() {
+    let ds = ds();
+    let t = ds.theme("stadium").unwrap();
+    let all = ds.resolve_all(t).unwrap();
+    let get = |c: Combo, k: &str| {
+        all.iter()
+            .find(|r| r.combo == c)
+            .and_then(|r| r.token(k))
+            .unwrap()
+            .to_string()
+    };
+    let (std, acc) = (Combo::ALL[0], Combo::ALL[2]);
+    assert!(get(std, "font-display").contains("Barlow Condensed"));
+    assert!(get(acc, "font-display").contains("Atkinson Hyperlegible"));
+    assert_eq!(get(std, "weight-display"), "800");
+    assert_eq!(get(std, "radius-xl"), "20px");
+    assert_eq!(get(std, "blur-glass"), "12px");
+    assert_eq!(get(acc, "blur-glass"), "0px");
+    assert_eq!(get(acc, "ease-spring"), "linear");
+    assert!(get(std, "text-display").starts_with("clamp("));
+    // The hero band is a deep navy in both schemes, not the page colour.
+    for r in &all {
+        let hero = r.colors.iter().find(|(k, _)| k == "hero").unwrap().1;
+        let bg = r.colors.iter().find(|(k, _)| k == "bg").unwrap().1;
+        assert_ne!(hero, bg, "{}", r.combo);
+    }
+}
+
+#[test]
+fn other_themes_default_the_new_colours_to_existing_ones() {
+    let ds = ds();
+    for name in ["earthy", "airy", "professional", "colorful", "gamey"] {
+        let t = ds.theme(name).unwrap();
+        for r in ds.resolve_all(t).unwrap() {
+            let c = |k: &str| r.colors.iter().find(|(n, _)| n == k).unwrap().1;
+            assert_eq!(c("hero"), c("surface-raised"), "{name} {}", r.combo);
+            assert_eq!(c("on-hero"), c("text"), "{name} {}", r.combo);
+            assert_eq!(c("accent-soft"), c("surface"), "{name} {}", r.combo);
+        }
+    }
 }
 
 #[test]
@@ -183,4 +226,121 @@ text = "no-such-primitive"
     assert!(validate(&t)[0].contains("unknown colour token \"acent\""));
     let err = ds.resolve_all(&t).unwrap_err();
     assert!(err.contains("no-such-primitive"), "{err}");
+}
+
+/// The Bears theme with a Packers variant that sets only the accent family.
+fn with_packers(light_accent: &str) -> String {
+    format!(
+        r##"{BEARS_OK}
+[variants.gb]
+label = "Green Bay Packers"
+
+[variants.gb.primitives]
+packers-green = "#203731"
+
+[variants.gb.light.color]
+accent = "{light_accent}"
+accent-hover = "#7c5600"
+hero = "packers-green"
+on-hero = "#ffffff"
+
+[variants.gb.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc96e"
+hero = "packers-green"
+
+[variants.gb.accessible.light.color]
+accent = "#6d4c03"
+accent-hover = "#5d4003"
+
+[variants.gb.accessible.dark.color]
+accent = "#ffb612"
+accent-hover = "#ffc769"
+"##
+    )
+}
+
+fn variant_failures(ds: &DesignSystem, t: &ThemeFile) -> Vec<String> {
+    ds.resolve_variants(t)
+        .unwrap()
+        .iter()
+        .flat_map(|(_, _, all)| all.iter().map(|r| check(ds, r).unwrap().failures()))
+        .flatten()
+        .collect()
+}
+
+#[test]
+fn a_variant_resolves_on_top_of_its_theme_in_every_combination() {
+    let ds = ds();
+    let t = custom(&with_packers("#926602"));
+    assert_eq!(validate(&t), Vec::<String>::new());
+    assert_eq!(variant_failures(&ds, &t), Vec::<String>::new());
+    let variants = ds.resolve_variants(&t).unwrap();
+    let (id, label, all) = &variants[0];
+    assert_eq!((id.as_str(), label.as_str()), ("gb", "Green Bay Packers"));
+    assert_eq!(all.len(), 4);
+    assert!(all.iter().all(|r| r.theme == "bears:gb"));
+    let bears = ds.resolve_all(&t).unwrap();
+    for (v, b) in all.iter().zip(&bears) {
+        assert_eq!(v.combo, b.combo);
+        assert_eq!(v.color("hero").unwrap().to_string(), "#203731");
+        // Everything outside the accent family is the theme's.
+        assert_eq!(v.color("text"), b.color("text"));
+        assert_eq!(v.color("bg"), b.color("bg"));
+        assert_eq!(v.tokens, b.tokens);
+    }
+    // The variant's accessible accent wins over the theme's accessible one,
+    // and link follows the variant's accent.
+    let a_light = all.iter().find(|r| r.combo == Combo::ALL[2]).unwrap();
+    assert_eq!(a_light.color("accent").unwrap().to_string(), "#6d4c03");
+    assert_eq!(a_light.color("link"), a_light.color("accent"));
+}
+
+#[test]
+fn a_variant_that_fails_contrast_fails_the_check() {
+    let ds = ds();
+    // Packers gold is 1.9:1 on the light page.
+    let t = custom(&with_packers("#ffb612"));
+    let f = variant_failures(&ds, &t);
+    assert!(
+        f.iter()
+            .any(|m| m.starts_with("bears:gb light: accent on bg")),
+        "{f:#?}"
+    );
+}
+
+#[test]
+fn a_variant_may_set_only_accent_and_hero_colours() {
+    let t = custom(&format!(
+        "{}\n[variants.gb.dark.color]\nbg = \"#000000\"\n",
+        BEARS_OK.replace(
+            "[accessible.dark.color]",
+            "[variants.gb]\nlabel = \"GB\"\n\n[accessible.dark.color]"
+        )
+    ));
+    let problems = validate(&t);
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.starts_with("[variants.gb] [dark.color] may set only")
+                && p.contains("\"bg\"")),
+        "{problems:?}"
+    );
+    let standard = custom("name = \"plain\"\nlabel = \"P\"\n[variants.x]\nlabel = \"X\"\n");
+    assert!(
+        validate(&standard)
+            .iter()
+            .any(|p| p == "variants are for custom app themes only")
+    );
+    let unknown: Result<ThemeFile, _> =
+        toml::from_str("name = \"a\"\nlabel = \"A\"\n[variants.x]\nlabel = \"X\"\nfonts = {}\n");
+    assert!(unknown.is_err());
+}
+
+#[test]
+fn jimhillr_is_the_default_and_first_theme() {
+    assert_eq!(design_system_model::STANDARD_THEMES[0], "jimhillr");
+    let ds = ds();
+    let t = ds.theme("jimhillr").unwrap();
+    assert_eq!(t.label, "jimhillr");
 }

@@ -7,7 +7,9 @@
 
 use std::fmt;
 
+pub mod backlog;
 pub mod health;
+pub mod resources;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -57,6 +59,14 @@ pub struct Snapshot {
     /// them (the Requirements light is then grey).
     #[serde(default)]
     pub requirements: Option<requirements::Requirements>,
+    /// Open issue files per project, product work first, counted when the
+    /// snapshot was built.
+    #[serde(default)]
+    pub backlog: backlog::Backlog,
+    /// Every resource the repo declares, and what the weekly sweep found
+    /// live when the snapshot was given its report.
+    #[serde(default)]
+    pub resources: resources::Resources,
 }
 
 impl Snapshot {
@@ -77,6 +87,8 @@ impl Snapshot {
             thresholds: health::Thresholds::default(),
             audit: None,
             requirements: None,
+            backlog: backlog::Backlog::default(),
+            resources: resources::Resources::default(),
         }
     }
 
@@ -275,6 +287,9 @@ pub struct Review {
     pub pr: Option<String>,
     #[serde(default)]
     pub scorecard: Vec<ScorecardRow>,
+    /// Who has signed the deck off, oldest first (`signoffs/` beside it).
+    #[serde(default)]
+    pub signoffs: Vec<signoff::SignOff>,
 }
 
 impl Review {
@@ -353,10 +368,12 @@ pub struct Link {
 }
 
 pub mod acks;
+pub mod approvals;
 pub mod costs;
 pub mod money;
 pub mod queue;
 pub mod requirements;
+pub mod signoff;
 
 pub mod audit;
 
@@ -428,6 +445,18 @@ mod tests {
                 area: "Tests".into(),
                 rating: "Good".into(),
                 why: "Covered.".into(),
+            }],
+            signoffs: vec![signoff::SignOff {
+                reviewer: "jim".into(),
+                date: "2026-11-28".into(),
+                verdict: signoff::Verdict::Changes,
+                path: "docs/reviews/2026-11-24-pane/signoffs/2026-11-28-jim.md".into(),
+                feedback: vec![signoff::Feedback {
+                    slide: Some(2),
+                    text: "Add a retro.".into(),
+                    issue: Some("pane/issues/review-2026-11-24-pane-jim-1.md".into()),
+                    open: true,
+                }],
             }],
         });
         s.retros.push(Retro {

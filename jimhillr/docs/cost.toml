@@ -1,3 +1,10 @@
 # jimhillr: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-11-26"
-summary = "Repo tooling and workflow tests that run locally and in CI; no outside service of its own. $0 a month."
+reviewed = "2026-12-08"
+summary = "Repo tooling and workflow tests that run in CI, and the public site (www), a static site on Cloudflare Pages prerendered at build time. $0 a month."
+
+[[service]]
+blip = "Cloudflare Pages"
+plan = "free"
+why = "Hosts the public site (Pages project `jimhillr-www`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
+[service.usage]
+pages_projects = 1

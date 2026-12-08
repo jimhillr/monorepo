@@ -39,13 +39,15 @@ log() { echo "mint: $*"; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
 
-# The secrets this script makes, and where each lives: "repo" or an
-# environment name. Read credentials are repository secrets because PR plans
-# use them; anything that can change a vendor is only in `infra`.
+# The secrets this script makes, and where each lives: "repo" or one or more
+# space-separated environment names. Read credentials are repository secrets
+# because PR plans use them; anything that can change a vendor is only in
+# `infra` (`TOFU_STATE_WRITE_PASSWORD` also goes to `infra-credentials` so
+# credential applies can lock and write state).
 declare -A WHERE=(
   [TOFU_STATE_READ_PASSWORD]=repo
   [TOFU_STATE_PASSPHRASE]=repo
-  [TOFU_STATE_WRITE_PASSWORD]=infra
+  [TOFU_STATE_WRITE_PASSWORD]="infra infra-credentials"
   [CLOUDFLARE_API_TOKEN]=repo
   [CLOUDFLARE_INFRA_READ_TOKEN]=repo
   [CLOUDFLARE_INFRA_APPLY_TOKEN]=infra
@@ -66,9 +68,9 @@ declare -A WHERE=(
 # Web Analytics (the RUM API) has no permission group of its own: it takes
 # Account Settings, so the infra tokens use that (checked against the live
 # API, 2026-11-27).
-CF_DEPLOY_PERMS=("Pages Write" "Workers Scripts Write" "D1 Write" "Account Analytics Read")
-CF_READ_PERMS=("Account Settings Read")
-CF_APPLY_PERMS=("Account Settings Write")
+CF_DEPLOY_PERMS=("Pages Write" "Workers Scripts Write" "D1 Write" "Account Analytics Read" "Access: Apps and Policies Read")
+CF_READ_PERMS=("Account Settings Read" "Access: Apps and Policies Read")
+CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write")
 # The weekly billing check (standards/scripts/billing-check.sh): reads
 # payment methods and subscriptions, and can't add a card or change a plan
 # (that is Billing Edit). In `infra`, so PR branches never get it.
@@ -85,7 +87,7 @@ CLOUDFLARE_INFRA_READ_TOKEN CLOUDFLARE_INFRA_APPLY_TOKEN CLOUDFLARE_BILLING_READ
 CF_TOKEN_DAYS=${CF_TOKEN_DAYS:-180}
 
 # Auth0 Machine to Machine apps for the Management API, and their scopes.
-AUTH0_READ_SCOPES='["read:clients"]'
+AUTH0_READ_SCOPES='["read:clients","read:resource_servers","read:roles","read:actions"]'
 AUTH0_APPLY_SCOPES='["read:clients","update:clients"]'
 
 bootstrap=(GH_TOKEN GITHUB_REPOSITORY AUTH0_INFRA_CREDENTIALS_DOMAIN AUTH0_INFRA_CREDENTIALS_CLIENT_ID
@@ -107,8 +109,8 @@ ready() {
 
 declare -A HAVE=()
 load_existing() {
-  local env name
-  for env in repo infra; do
+  local env name names
+  for env in repo infra infra-credentials; do
     if [ "$env" = repo ]; then
       names=$(gh secret list --repo "$GITHUB_REPOSITORY" --json name -q '.[].name')
     else
@@ -118,29 +120,34 @@ load_existing() {
   done
 }
 
-# wanted NAME: true if NAME should be (re)made in this run.
+# wanted NAME: true if NAME should be (re)made in this run (missing from any
+# target environment, or named in MINT_ROTATE).
 wanted() {
-  local name=$1
-  [ -z "${HAVE["${WHERE[$name]}/$name"]:-}" ] && return 0
+  local name=$1 env
+  for env in ${WHERE[$name]}; do
+    [ -z "${HAVE["$env/$name"]:-}" ] && return 0
+  done
   [[ " ${MINT_ROTATE:-} " == *" $name "* ]]
 }
 
 changed=no
-# put NAME VALUE: store VALUE as the GitHub secret NAME, without it touching
-# a file or the command line.
+# put NAME VALUE: store VALUE as the GitHub secret NAME in every target listed
+# in WHERE[NAME], without it touching a file or the command line.
 put() {
-  local name=$1 value=$2 env=${WHERE[$1]}
+  local name=$1 value=$2 env line
   [ -n "$value" ] || die "empty value for $name; not storing it"
   # Mask every line (a keystore or key can span several).
   while IFS= read -r line; do [ -n "$line" ] && echo "::add-mask::$line"; done <<<"$value"
-  if [ "$env" = repo ]; then
-    printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY"
-  else
-    printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY" --env "$env"
-  fi
-  HAVE["$env/$name"]=1
-  log "set $name ($([ "$env" = repo ] && echo repository secret || echo "secret of $env"))"
-  echo "| \`$name\` | $([ "$env" = repo ] && echo repository || echo "$env") |" >>"$summary_rows"
+  for env in ${WHERE[$name]}; do
+    if [ "$env" = repo ]; then
+      printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY"
+    else
+      printf '%s' "$value" | gh secret set "$name" --repo "$GITHUB_REPOSITORY" --env "$env"
+    fi
+    HAVE["$env/$name"]=1
+    log "set $name ($([ "$env" = repo ] && echo repository secret || echo "secret of $env"))"
+    echo "| \`$name\` | $([ "$env" = repo ] && echo repository || echo "$env") |" >>"$summary_rows"
+  done
 }
 
 # --- generated passwords ----------------------------------------------------
@@ -191,7 +198,12 @@ cf_policies() {
   local acct="com.cloudflare.api.account.$CLOUDFLARE_ACCOUNT_ID" ids="[]" name id
   [ -n "$cf_groups" ] || cf_groups=$(cf GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/permission_groups?per_page=1000")
   for name in "$@"; do
-    id=$(jq -r --arg n "$name" '[.result[] | select(.name == $n)][0].id // empty' <<<"$cf_groups")
+    # Filter to account scope: Cloudflare returns duplicate names for zone and
+    # account scopes (e.g. "Access: Apps and Policies Read/Write"), and attaching
+    # a zone-scoped group to an account policy causes 403 auth.forbidden (1010).
+    id=$(jq -r --arg n "$name" \
+      '[.result[] | select(.name == $n and ((.scopes // []) | (length == 0) or (index("com.cloudflare.api.account") != null)))][0].id // empty' \
+      <<<"$cf_groups")
     if [ -z "$id" ]; then
       local word=${name%% *}
       die "no Cloudflare permission group '$name'; groups like it: $(jq -r --arg w "$word" '[.result[].name | select(test($w; "i"))] | join(", ")' <<<"$cf_groups")"

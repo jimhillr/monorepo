@@ -18,7 +18,8 @@ name: mise projects
         description: >-
           Pass --changed-only to affected.sh: a change to the root mise.toml,
           standards/scripts/ or the CI workflows checks only the projects that
-          test or use those files, not every project. Used by pull requests.
+          test or use those files, not every project. Used by pull requests
+          and pushes to main; the nightly runs check every project.
         type: boolean
         default: false
       deploy:
@@ -31,6 +32,19 @@ name: mise projects
           their mise.toml [env]).
         type: boolean
         default: false
+      audit:
+        description: >-
+          Run the standards audit. Push Main CI/CD turns it off for a
+          deploy-only landing, whose PR already passed it.
+        type: boolean
+        default: true
+      verified:
+        description: >-
+          JSON array of projects whose `mise run ci` already passed on the
+          landed PR's head with the same inputs (`chores main-deploy`).
+          They skip ci and go straight to deploy.
+        type: string
+        default: '[]'
       project:
         description: >-
           Run only this project directory (for example cookbook/cloudflare),
@@ -113,14 +127,19 @@ jobs:
 
       # After the project list, so a PR's cost check (COST-001 to COST-004,
       # COST-007 to COST-009) runs only for its affected projects, as the
-      # git hooks do. Runs with every project otherwise.
+      # git hooks do. Runs with every project otherwise. Docs changes count
+      # here (--with-docs): the checks read docs/cost.toml and
+      # docs/threat.toml, though they build nothing.
       - name: Audit standards
+        if: inputs.audit
         env:
           AFFECTED_BASE: ${{ inputs.base }}
-          PROJECTS: ${{ steps.affected.outputs.projects }}
+          AFFECTED_CHANGED_ONLY: ${{ inputs.changed_only && '1' || '' }}
+          AFFECTED_WITH_DOCS: '1'
+          GITHUB_TOKEN: ${{ github.token }}  # mise's typos download (`chores spelling`)
         run: |
           if [ -n "$AFFECTED_BASE" ]; then
-            COST_PROJECTS=$(jq -r 'join(",")' <<<"$PROJECTS")
+            COST_PROJECTS=$(mise run --quiet //:affected | jq -r 'join(",")')
             export COST_PROJECTS
           fi
           mise run //:audit
@@ -187,7 +206,10 @@ jobs:
           key: ${{ matrix.project }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # Skipped for a project whose landed PR's ci passed on the same
+      # inputs (deploy-only pushes to main, `chores main-deploy`).
       - name: mise run ci
+        if: ${{ !contains(fromJSON(inputs.verified), matrix.project) }}
         run: mise run ci
 
       # Turn the test reports `ci` saved into one result per eval (stage ci)
@@ -197,7 +219,7 @@ jobs:
       # settled, a bug in it must not block a PR.
       - name: mise run evals
         id: evals
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) }}
         continue-on-error: true
         env:
           EVALS_STAGE: ci
@@ -228,7 +250,8 @@ jobs:
           ROLLBACK_REF: ${{ inputs.ref }}
         run: |
           set -o pipefail
-          # This step only runs once `mise run ci` passed. Deploy only the
+          # This step only runs once `mise run ci` passed here, or on the
+          # landed PR's head with the same inputs. Deploy only the
           # latest version of main: skip when a newer commit on main changes
           # this project (its own run deploys it). A rollback (ref given)
           # deploys exactly what was asked for.
@@ -259,6 +282,37 @@ jobs:
             echo "| Commit | \`$(git rev-parse HEAD)\` |"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+      # The live app says what it runs (deploy/AGENTS.md): its
+      # /version.json must name this commit within two minutes of the
+      # deploy. An app behind Cloudflare Access (pane) answers with a
+      # sign-in redirect, so it is only noted.
+      - name: Check live version.json
+        if: ${{ !cancelled() && steps.deploy.outputs.deployed == 'true' }}
+        env:
+          DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
+        shell: python3 {0}
+        run: |
+          import json, os, subprocess, time, urllib.request
+          url = os.environ["DEPLOY_URL"].rstrip("/") + "/version.json"
+          want = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          got = ""
+          for attempt in range(12):
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "jimhillr-deploy", "Cache-Control": "no-cache"})
+                  with urllib.request.urlopen(req, timeout=15) as r:
+                      if "cloudflareaccess.com" in r.url:
+                          print(f"::notice::{url} is behind Cloudflare Access, so its version can't be checked here")
+                          raise SystemExit(0)
+                      got = json.loads(r.read()).get("commit", "")
+              except (OSError, ValueError) as e:
+                  got = f"unreadable ({e})"
+              if got == want:
+                  print(f"{url} names {want}")
+                  raise SystemExit(0)
+              time.sleep(10)
+          print(f"::error::{url} names {got!r}, not the deployed commit {want}")
+          raise SystemExit(1)
 
       # Stage cd: right after a deploy, run the project's `@smoke`
       # Playwright tests against the live site (`evals.sh smoke`;

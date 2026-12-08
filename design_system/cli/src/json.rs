@@ -8,7 +8,7 @@ fn token_type(name: &str) -> Option<&'static str> {
         Some("fontFamily")
     } else if name.starts_with("motion-") {
         Some("duration")
-    } else if name == "ease" {
+    } else if name.starts_with("ease") {
         Some("cubicBezier")
     } else if name.starts_with("weight-") {
         Some("fontWeight")

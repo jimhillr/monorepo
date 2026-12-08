@@ -1,10 +1,12 @@
-//! QUAL-404: scripts stay Rust-only (Jim, 2026-11-27, decision 0015). No
-//! new tracked `.sh` file may be added; the ones not yet ported into
-//! `chores` are listed in `standards/shell-scripts.toml`, which only
-//! shrinks.
+//! Scripts and tools stay Rust-only. Each check fails a tracked file of its
+//! language that isn't on its allow list, which only shrinks.
 //!
-//!   QUAL-404  A tracked `.sh` file is not on the list, or the list names a
-//!             file that is no longer tracked (delete its line).
+//!   QUAL-404  Shell (Jim, 2026-11-27, decision 0015): a tracked `.sh`
+//!             file not in `standards/shell-scripts.toml`, or a listed file
+//!             that is no longer tracked (delete its line).
+//!   QUAL-408  Python (Jim, 2026-11-29: "our repo should not include any
+//!             python. Everything should be rust"): the same for `.py`
+//!             files and `standards/python-files.toml`.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -15,12 +17,36 @@ use std::process::Command;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-/// The allow list, from the repo root.
-pub const ALLOW_LIST: &str = "standards/shell-scripts.toml";
+/// One language that must not grow: its rule, files and allow list.
+#[derive(Debug, Clone, Copy)]
+pub struct Kind {
+    pub rule: &'static str,
+    pub pattern: &'static str,
+    pub list: &'static str,
+    pub what: &'static str,
+    pub advice: &'static str,
+}
+
+pub const SHELL: Kind = Kind {
+    rule: "QUAL-404",
+    pattern: "*.sh",
+    list: "standards/shell-scripts.toml",
+    what: "shell script",
+    advice: "write it as a chores command instead \
+             (scripts stay Rust-only, standards/docs/plans/2026-11-code-quality.md)",
+};
+
+pub const PYTHON: Kind = Kind {
+    rule: "QUAL-408",
+    pattern: "*.py",
+    list: "standards/python-files.toml",
+    what: "Python file",
+    advice: "write it in Rust instead (Jim, 2026-11-29: everything should be Rust)",
+};
 
 #[derive(Debug, Default, Deserialize)]
 struct AllowList {
-    /// Tracked `.sh` files still to port, from the repo root.
+    /// Tracked files still to port, from the repo root.
     #[serde(default)]
     scripts: Vec<String>,
 }
@@ -59,11 +85,11 @@ pub fn compare(tracked: &[String], listed: &[String]) -> Report {
     }
 }
 
-fn tracked_scripts(root: &Path) -> Result<Vec<String>> {
+fn tracked_files(root: &Path, pattern: &str) -> Result<Vec<String>> {
     let out = Command::new("git")
         .arg("-C")
         .arg(root)
-        .args(["ls-files", "--", "*.sh"])
+        .args(["ls-files", "--", pattern])
         .output()
         .context("running git ls-files")?;
     anyhow::ensure!(
@@ -78,32 +104,38 @@ fn tracked_scripts(root: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Check the repo at `root`.
-pub fn check(root: &Path) -> Result<Report> {
-    let path = root.join(ALLOW_LIST);
-    let text = fs::read_to_string(&path).with_context(|| format!("reading {ALLOW_LIST}"))?;
-    let list: AllowList = toml::from_str(&text).with_context(|| format!("parsing {ALLOW_LIST}"))?;
-    Ok(compare(&tracked_scripts(root)?, &list.scripts))
+/// Check the repo at `root` for one kind of file.
+pub fn check(root: &Path, kind: Kind) -> Result<Report> {
+    let list = kind.list;
+    let text = fs::read_to_string(root.join(list)).with_context(|| format!("reading {list}"))?;
+    let allowed: AllowList = toml::from_str(&text).with_context(|| format!("parsing {list}"))?;
+    Ok(compare(
+        &tracked_files(root, kind.pattern)?,
+        &allowed.scripts,
+    ))
 }
 
 /// The report as audit lines.
-pub fn render(report: &Report) -> String {
+pub fn render(report: &Report, kind: Kind) -> String {
+    let Kind {
+        rule,
+        list,
+        what,
+        advice,
+        ..
+    } = kind;
     let mut out = String::new();
     for f in &report.new {
-        let _ = writeln!(
-            out,
-            "error[QUAL-404] {f}: new shell script; write it as a chores command instead \
-             (scripts stay Rust-only, standards/docs/plans/2026-11-code-quality.md)"
-        );
+        let _ = writeln!(out, "error[{rule}] {f}: new {what}; {advice}");
     }
     for f in &report.stale {
         let _ = writeln!(
             out,
-            "error[QUAL-404] {ALLOW_LIST} lists {f}, which is no longer tracked; delete its line"
+            "error[{rule}] {list} lists {f}, which is no longer tracked; delete its line"
         );
     }
     if report.ok() {
-        let _ = writeln!(out, "shell scripts: ok ({} left to port)", report.left);
+        let _ = writeln!(out, "{what}s: ok ({} left to port)", report.left);
     }
     out
 }
@@ -121,7 +153,7 @@ mod tests {
         let r = compare(&s(&["a.sh", "b/c.sh"]), &s(&["b/c.sh", "a.sh"]));
         assert!(r.ok());
         assert_eq!(r.left, 2);
-        assert!(render(&r).contains("2 left to port"));
+        assert!(render(&r, SHELL).contains("2 left to port"));
     }
 
     #[test]
@@ -129,7 +161,7 @@ mod tests {
         let r = compare(&s(&["a.sh", "new.sh"]), &s(&["a.sh"]));
         assert_eq!(r.new, s(&["new.sh"]));
         assert!(!r.ok());
-        assert!(render(&r).contains("error[QUAL-404] new.sh: new shell script"));
+        assert!(render(&r, SHELL).contains("error[QUAL-404] new.sh: new shell script"));
     }
 
     #[test]
@@ -137,7 +169,16 @@ mod tests {
         let r = compare(&s(&["a.sh"]), &s(&["a.sh", "gone.sh"]));
         assert_eq!(r.stale, s(&["gone.sh"]));
         assert!(!r.ok());
-        assert!(render(&r).contains("lists gone.sh, which is no longer tracked"));
+        assert!(render(&r, SHELL).contains("lists gone.sh, which is no longer tracked"));
+    }
+
+    #[test]
+    fn a_new_python_file_fails_under_its_own_rule() {
+        let r = compare(&s(&["forge/ci/new.py"]), &s(&[]));
+        let out = render(&r, PYTHON);
+        assert!(out.contains("error[QUAL-408] forge/ci/new.py: new Python file; write it in Rust"));
+        let ok = render(&compare(&s(&["a.py"]), &s(&["a.py"])), PYTHON);
+        assert!(ok.contains("Python files: ok (1 left to port)"));
     }
 
     #[test]
@@ -163,13 +204,19 @@ mod tests {
         fs::write(root.join("standards/scripts/old.sh"), "").unwrap();
         fs::write(root.join("standards/scripts/new.sh"), "").unwrap();
         fs::write(
-            root.join(ALLOW_LIST),
+            root.join(SHELL.list),
             "scripts = [\"standards/scripts/old.sh\"]\n",
         )
         .unwrap();
         git(&["add", "standards/scripts/old.sh"]);
-        assert!(check(root).unwrap().ok(), "untracked files don't count");
+        assert!(
+            check(root, SHELL).unwrap().ok(),
+            "untracked files don't count"
+        );
         git(&["add", "standards/scripts/new.sh"]);
-        assert_eq!(check(root).unwrap().new, s(&["standards/scripts/new.sh"]));
+        assert_eq!(
+            check(root, SHELL).unwrap().new,
+            s(&["standards/scripts/new.sh"])
+        );
     }
 }

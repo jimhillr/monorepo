@@ -15,6 +15,28 @@
     ]
   },
   "resource": {
+    "auth0_action": {
+      "require_mfa_for_managers": {
+        "code": "// Require multi-factor sign-in for anyone holding an app manager role (decision 0018).\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n\nexports.onExecutePostLogin = async (event, api) => {\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
+        "deploy": true,
+        "dynamic": {
+          "supported_triggers": null
+        },
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "require-mfa-for-managers",
+        "runtime": "node22",
+        "supported_triggers": [
+          {
+            "id": "post-login",
+            "version": "v3"
+          }
+        ]
+      }
+    },
     "auth0_client": {
       "cahokia": {
         "allowed_logout_urls": [
@@ -101,6 +123,71 @@
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ]
+      }
+    },
+    "auth0_resource_server": {
+      "cookbook_manage": {
+        "allow_offline_access": false,
+        "enforce_policies": true,
+        "identifier": "https://jimhillr-cookbook-manage.pages.dev/api",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "cookbook-manage",
+        "signing_alg": "RS256",
+        "skip_consent_for_verifiable_first_party_clients": true,
+        "token_dialect": "access_token_authz",
+        "token_lifetime": 3600.0,
+        "token_lifetime_for_web": 3600.0
+      }
+    },
+    "auth0_resource_server_scope": {
+      "cookbook_manage": {
+        "description": "Curate recipes, plans and cooking logs in the cookbook management app",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "resource_server_identifier": "${auth0_resource_server.cookbook_manage.identifier}",
+        "scope": "manage:cookbook"
+      }
+    },
+    "auth0_role": {
+      "cookbook_manager": {
+        "description": "App manager (curator) for the cookbook management app (decision 0018)",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "cookbook-manager"
+      }
+    },
+    "auth0_role_permission": {
+      "cookbook_manager_manage": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "permission": "${auth0_resource_server_scope.cookbook_manage.scope}",
+        "resource_server_identifier": "${auth0_resource_server.cookbook_manage.identifier}",
+        "role_id": "${auth0_role.cookbook_manager.id}"
+      }
+    },
+    "auth0_trigger_action": {
+      "post_login_require_mfa_for_managers": {
+        "action_id": "${auth0_action.require_mfa_for_managers.id}",
+        "display_name": "require-mfa-for-managers",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "trigger": "post-login"
       }
     }
   },

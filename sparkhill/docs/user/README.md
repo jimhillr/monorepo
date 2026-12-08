@@ -1,6 +1,6 @@
 # Sparkhill user guide
 
-Sparkhill has two things people use: **Blue Eel**, a free app for practising
+Sparkhill has two things people use: **Blue Eel**, a free app for practicing
 writing letters and words, and the **Spark Hill website**, which tells
 families about Spark Hill's reading tutoring. This page gets you started
 with both; each has its own page with the details.
@@ -21,7 +21,7 @@ with both; each has its own page with the details.
 
 ## Getting started
 
-- **Blue Eel:** open <https://jimhillr-sparkhill-webapp.pages.dev> on a
+- **Blue Eel:** open <https://jimhillr-blue-eel.pages.dev> on a
   tablet, phone or computer and press **Begin**. A tablet with a finger or
   stylus works best. You can add it to your home screen to open it like an
   app. [Using Blue Eel](blue-eel.md#getting-started) has the first steps.
@@ -30,9 +30,10 @@ with both; each has its own page with the details.
 
 ## How to use each one
 
-- [How to practise letters in Blue Eel](blue-eel.md#how-to-practise-a-letter)
-- [How to set up a learner and choose what to practise](blue-eel.md#how-to-set-up-a-learner)
+- [How to practice letters in Blue Eel](blue-eel.md#how-to-practice-a-letter)
+- [How to set up a learner and choose what to practice](blue-eel.md#how-to-set-up-a-learner)
 - [How to move through the levels](blue-eel.md#how-to-move-through-the-levels)
+- [How domain experts compare the two tracing checks](blue-eel.md#how-to-compare-the-two-checks)
 - [How to find something on the website and contact Spark Hill](website.md#how-to-find-something-on-the-website)
 
 ## Getting help

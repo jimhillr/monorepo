@@ -20,8 +20,12 @@ Who may approve is the gate's rules, [`forge/ci/gate`](../ci/gate/README.md)
 (a path dependency, built without its CLI) with `standards/reviewers.toml`
 read from main once per run. The Worker checks them itself for every
 approved MR with green checks, at 3 reads an MR: the MR's versions, the
-head version's diff and the project's members. Machine accounts, every
-`NAME[bot]` included, never count. The `Gate:` trailer is that verdict.
+head version's diff and the project's members. Machine accounts never hold
+human roles; on GitHub, only the narrow `[auto_reviewer]` entry in
+`standards/reviewers.toml` (`jimhillr-reviewer-app[bot]`, forge decision 0008)
+may satisfy eligible auto-review PRs (product-plane agent change PRs, or safe
+patch/minor Dependabot bumps outside protected domains and pinned dependencies),
+recorded in `Approved-by:`. The `Gate:` trailer is that verdict.
 
 While the frozen bootstrap still has the `jimhillr-gate` CI job, the job
 must pass too. Once a bootstrap paste removes it
@@ -86,13 +90,29 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
 - **Queue:** changes keyed by head SHA, so a commit's GitHub PR and GitLab
   MR are one change. It is ready when one forge's gate rules pass on that
   forge's approvals and one forge's checks passed on that commit. Ready
-  changes land in the order they became ready.
+  changes land in the order they became ready, except front changes
+  (below).
+- **Front of the line** ([`src/front.rs`](src/front.rs), the
+  [roadmap's](../docs/plans/2026-12-merge-gate-roadmap.md) "Front of the
+  line"): Jim adds the `merge-next` label to a pull request (or MR) and,
+  once it is ready, it lands ahead of every other waiting change; among
+  several, the earliest label first. A labelled change is read on every
+  GitHub poll, plus one read of its label events to see who added it. The
+  label counts only when a human named in a grant in
+  `standards/reviewers.toml` added it (Jim today; not the catch-all
+  `collaborators`, never a machine). Anyone else's label is ignored and
+  the change is told so in one comment. It never skips approval, checks
+  or the gate's rules and never interrupts a lease that is out. The
+  landing commit records it as `Gate-priority: front, <login>, <when>`.
 - **Forge health:** down after 3 failed reads in 5 minutes, up after one
   success. Gate jobs go to GitHub Actions first, then GitLab CI.
 
 A cron every minute reads one forge, GitLab on even minutes and GitHub on
 odd ones (read only, as the gate App in `GITHUB_CI_APP_ID`), and looks
-closely at 5 changes a run, in turn. **Dry run:** today's merger still lands
+closely at 5 changes a run, in turn. Pull requests the coordinator wants
+(approved, checks not yet green) and any updated in the last 10 minutes
+(an approval moves `updated_at`) are read first, so a fresh approval is
+read within about 2 minutes instead of waiting for the rotation. **Dry run:** today's merger still lands
 GitLab MRs and the mirror copies them, so the coordinator follows that main
 instead of stopping, never hands out a lease and writes to neither forge.
 It logs what it would dispatch. `GET /v1/coordinator` shows its state.
@@ -120,8 +140,25 @@ GitLab: project `jim.hill.r/monorepo`, ref `main`, protected. Anything else
 gets 401.
 
 When live, the coordinator remembers every head it landed, never queues one
-again, and on the bridge's minute closes its still-open PR or MR with a
-note naming the main commit (at most 3 a run).
+again. A landing queues its PR and MR to close at once, and the next even
+minute with anything to close spends its run on that instead of the GitLab
+read: a note naming the main commit and a close, at most 3 a run.
+
+**Merged, not closed** (`SHOW_MERGED = "1"`, off until trialled): the
+landing push to GitHub also moves the pull request's branch (same
+repository only, not a fork) from the approved head to the landing commit,
+atomically with main. GitHub then finds the head on main and marks the pull
+request merged, so it shows as Merged and pane's Acknowledge page lists it.
+The closing minute still posts the note, reads the pull request first, and
+skips the close when it is already merged. If GitHub refuses the two-ref
+push, main is pushed alone as before and the pull request is closed. GitLab
+MRs keep closing for now. Design and trial:
+[merged, not closed](../docs/research/2026-12-merged-not-closed.md).
+
+**When merges stop**, the same closing minutes comment once on each
+approved change the stop holds up, with the reason and where to look, so
+the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
+#1130 stopped the gate for over 40 minutes before anyone noticed).
 
 ```json
 {"lease_id": 1, "kind": "Land", "runner": "github",
@@ -129,7 +166,7 @@ note naming the main commit (at most 3 a run).
  "author_name": "...", "author_email": "...", "author_date": "2026-11-29T19:14:38Z",
  "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@users.noreply.jimhillr.com",
  "committer_date": "2026-11-29T19:14:38Z",
- "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-run: ...\n",
+ "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-priority: ... (front changes only)\nGate-run: ...\n",
  "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
 ```
 
@@ -144,16 +181,38 @@ became ready, so every runner builds the same commit. The report:
 with `new_sha` null and `error` `"conflict"` when the change can't be
 squashed onto main (the change waits for a new head), or `error`
 `"diverged: <forges>"` when a forge's main isn't a fast-forward from the
-ledger (all merges stop until a person looks). A forge that was down is
+ledger (all merges stop). A stop from a split report lifts by itself once
+every forge reads main at the ledger's commit again, since that split was a
+stale read; any other stop waits for a person.
+
+### Clearing a stop
+
+A stop for a main the ledger never landed (someone merged on a forge
+without the gate, such as GitHub auto-merge) clears only by a reviewed
+break-glass deploy: a PR sets `ADOPT_MAIN` in `wrangler.toml` to that exact
+commit, Jim approves it, and it deploys from the PR, since the stopped
+gate can't land it. The steps are the break-glass runbooks
+[the gate is stopped](../../reliability/docs/runbooks/break-glass-gate-stopped.md) and
+[deploy a commit not on main](../../reliability/docs/runbooks/break-glass-deploy-unlanded-commit.md). The coordinator adopts that commit as
+main, the forge still at the old main gets a catch-up lease, and the gate
+then lands the PR itself. The next merger PR removes `ADOPT_MAIN`. A forge that was down is
 left out of `forges` and caught up later. Unknown fields, such as the
 per-forge `outcomes`, are ignored.
 
 ### The coordinator lands it itself (forge decision 0007)
 
 With `COORD_LIVE` and `COORD_PUSH` both `"1"`, no gate job is needed: the
-coordinator takes each lease itself (runner `coordinator`) on the minute
-cron every fifth minute (`minute % 5 == 4`), with its own 50 subrequests.
-For a landing it:
+coordinator takes leases itself (runner `coordinator`), continuously: whenever
+a lease for it is ready, the Durable Object sets an alarm for now, and the
+alarm lands it. Each alarm is a fresh invocation with its own 50
+subrequests, and the report that ends a landing sets the next alarm while
+another change is ready, so landings follow one another back to back and
+stop only when the queue is empty. A failed landing doesn't chain: the next
+try waits for the minute cron, so a forge that keeps refusing can't loop.
+The every-2-minutes cron, which the old merger no longer uses once live, is
+the backstop should an alarm be late or lost. A run (alarm or cron) lands
+up to 3 leases one after another while a worst-case lease (24 subrequests)
+still fits. For a landing it:
 
 1. Fetches the head's commits (`tree:0`, up to 100 deep) from the first
    forge that has them, and checks the lease's main is the head or an
@@ -161,10 +220,14 @@ For a landing it:
    since the branch's base, it also fetches main's commits, finds the merge
    base, and merges the base, head and main trees path by path
    ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
-   paths (one round per directory level, at most 8). The new trees go in
-   the push. If both sides changed the same file, or one made a file what
-   the other made a directory, the lease fails with a note to update the
-   branch (the file-overlap check of epic `Land safety`).
+   paths (one round per directory level, at most 8). A regular file both
+   sides changed is merged by lines like `git merge-file`
+   ([`src/lines.rs`](src/lines.rs), histogram diffs): its three versions are
+   fetched, and the merged file goes in the push with the new trees. If both
+   sides changed the same or neighbouring lines differently, a file is
+   binary or over 512 KiB, a symlink or submodule changed on both sides, or
+   one made a file what the other made a directory, the lease fails with a
+   note to update the branch.
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
 3. Pushes a pack of the commit (and any merged trees) to main on each
@@ -179,16 +242,18 @@ A catch-up lease fetches canonical main from a forge that has it (have the
 behind forge's main) and pushes it to the one behind.
 
 Before each push it reads that forge's main from its ref advertisement: at
-the new commit already counts as landed (the GitLab push mirror or an
-earlier run got there), and anywhere but the old main is diverged, without
-pushing.
+the new commit already counts as landed (an earlier run got there).
+Anywhere else still pushes: right after a push, GitHub's ref
+advertisement can lag by seconds (2026-12-01, lease 111), so the forge's
+own compare-and-swap on the old main decides whether it diverged.
 
 GitHub main's Default ruleset requires pull requests and signed commits,
-and only Jim edits its bypass list (IAC-005). Until he adds the jimhillr-gate
-App there, GitHub refuses the gate's push: the coordinator lands on GitLab
-alone, the GitLab push mirror carries main to GitHub, and the next catch-up
-lease sees GitHub already there. So the mirror stays on until the bypass is
-in place.
+and only Jim edits its bypass list (IAC-005); the jimhillr-gate App is on
+it. The GitLab push mirror to GitHub is gone (Jim deleted it 2026-12-05):
+nothing but the gate may write either main. It had been left on after the
+cutover, and at 06:26 UTC that day it force-pushed GitLab's older main over
+GitHub's, which stopped the gate until both forges read the same main
+again.
 
 GitHub gets a one-hour contents-write token from the jimhillr-gate App,
 once the ruleset bypass above is in place. GitLab gets `MERGE_TOKEN`. A run is about 9

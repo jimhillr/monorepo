@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Forge: an anvil throwing sparks</title>
+  <!-- Generated from forge/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#7c2d12"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M14 7.5L13 4.8M17 7L17.8 4.2M20 7.5L22.3 5.3" stroke="#fbbf24" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M4.5 9.5H23C23 11.5 21.5 12.8 19 12.8V15C19 16 20 17 21.5 17.5V21.5H10.5V17.5C12 17 13 16 13 15V12.8H10C7 12.8 5.5 11.5 4.5 9.5Z" fill="#fffaf0"/>
+  </g>
+</svg>

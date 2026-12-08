@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Tofu State: a happy block of tofu</title>
+  <!-- Generated from tofu_state/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#d9f99d"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <path d="M16 8L24.5 12L16 16L7.5 12Z" fill="#fffdf5"/>
+    <path d="M7.5 12L16 16V23L7.5 19Z" fill="#f1e6c8"/>
+    <path d="M16 16L24.5 12V19L16 23Z" fill="#e2d3a6"/>
+    <path d="M16 8L24.5 12V19L16 23L7.5 19V12ZM7.5 12L16 16L24.5 12M16 16V23" fill="none" stroke="#365314" stroke-width="0.9" stroke-linejoin="round"/>
+    <circle cx="10.6" cy="16.2" r="0.75" fill="#365314"/>
+    <circle cx="13.4" cy="17.5" r="0.75" fill="#365314"/>
+    <path d="M10.9 18.6Q12 19.8 13.1 19.6" fill="none" stroke="#365314" stroke-width="0.7" stroke-linecap="round"/>
+  </g>
+</svg>

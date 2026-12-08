@@ -5,20 +5,43 @@ games to root for this week. When it loads it fetches `/rooting.json`, which
 the `bear_down` CLI writes at build time ([format](../docs/rooting-json.md)),
 and ranks the week's games by their swing on the selected goal: the Bears'
 Super Bowl odds, their playoff odds, or all four NFC North teams reaching the
-divisional round. Each game also takes a fan's yes, no or confusing vote,
-sent to [telemetry](../../telemetry/README.md). Under the guide, a "Past
-weeks" picker shows an earlier week's guide from `/archive/` (no votes
+divisional round. Each game also has "I disagree with your assessment and would like to
+say why", a form that sends the fan's reason to
+[telemetry](../../telemetry/README.md) only when they tap Send. Under the guide, a "Past
+weeks" picker shows an earlier week's guide from `/archive/` (no feedback
 there), once the deploy builds one
 ([archive plan](../docs/plans/2026-11-archive.md)).
 
 The page uses the shared [design system](../../design_system/README.md) with
-bear_down's own "Chicago Bears" theme (`../design/theme.css`).
+bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so `asset!` can link it as a file; the CSP allows no inline styles).
 
+- `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags).
 - `src/main.rs`: the page and its tabs.
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
-- `src/feedback.rs`: the A/B arm, exposure events and votes.
+- `src/feedback.rs`: the A/B arm, exposure events and the disagree event.
 - `src/teams.rs`: team names and colours.
-- `tests/`: Playwright tests for the A/B arms, the votes and past weeks.
+- `src/cries.rs`: each team's rallying cry, the heading and tab title for that team ([sources](../docs/team-cries.md)).
+- `tests/`: Playwright tests for the A/B arms, disagreeing, past weeks, teams, playoffs, page head and accessibility.
 
 It is deployed by [bear_down/cloudflare](../cloudflare/README.md).
 How to build and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Release size
+
+The workspace `[profile.release]` in `../Cargo.toml` keeps the deployed page
+small (WEB-304, WEB-307): `lto`, `codegen-units = 1`, `strip = "debuginfo"`,
+and `opt-level = "z"` for this crate and every dependency. The simulator in
+`bear_down_core` keeps `opt-level = 3`, so the nightly build stays fast.
+`strip` is not `true`: that drops the `target_features` section and
+wasm-bindgen then refuses the wasm. `tests/release_profile.rs` checks it.
+
+Measured on 2026-12-05 with `dx bundle --platform web --release` (dx 0.7.10,
+after wasm-opt):
+
+| Build | wasm | wasm gzipped | JS gzipped |
+| --- | --- | --- | --- |
+| No release profile | 2,409,444 | 597,616 | 14,002 |
+| Size-tuned profile | 694,514 | 260,589 | 13,999 |
+
+The same profile makes a 100,000-season Bears run of the CLI about 15%
+faster (41 s to 34 s), from `lto`.

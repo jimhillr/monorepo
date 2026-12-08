@@ -28,6 +28,29 @@
 # delete_after = "2026-12-04"
 # deleted = ""
 
+# Which kinds must be defined in IaC (a wrangler.toml or an infra stack in
+# infra/out/), and which are exempt with a reason ("Infrastructure as code"
+# in standards/docs/resources.md). A wanted resource no IaC defines is an
+# `unmanaged` finding: an error for a kind in `managed`, else a warning.
+# Onboarding a kind to IaC adds it to `managed` in the same PR.
+[iac]
+managed = []
+
+[[iac.exempt]]
+kind = "branch"
+why = "Git branches are made by pushes and deleted by the retire workflow; there is nothing to define."
+review = "2027-05-28"
+
+[[iac.exempt]]
+kind = "cache"
+why = "Actions caches are made by workflow runs and expire on their own."
+review = "2027-05-28"
+
+[[iac.exempt]]
+kind = "release"
+why = "Nightly releases are made and replaced by nightly-downloads.yml, which is their definition."
+review = "2027-05-28"
+
 [[retired]]
 kind = "pages"
 name = "jimhillr-pane"
@@ -46,3 +69,13 @@ name = "jimhillr-forge-merger/2-57/5 * * * *"
 why = "The merger's GitHub landing cron (MR !81) was removed by MR !86: a GitHub API squash would make a GitHub-only SHA, so GitHub landings move to the gate coordinator. The Worker's next deploy drops the trigger."
 retired = "2026-11-30"
 delete_after = "2026-12-14"
+
+[[retired]]
+kind = "pages"
+name = "jimhillr-sparkhill-webapp"
+url = "https://jimhillr-sparkhill-webapp.pages.dev"
+replaced_by = "jimhillr-blue-eel"
+why = "Jim, 2026-12-06: Blue Eel moves to its own Pages project, jimhillr-blue-eel. The old project has no custom domain or Auth0 URL pointing at it; links in the repo moved with this PR."
+retired = "2026-12-06"
+delete_after = "2026-12-13"
+deleted = ""

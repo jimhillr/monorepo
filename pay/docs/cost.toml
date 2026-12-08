@@ -1,0 +1,8 @@
+# pay: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-07"
+summary = "Rust libraries for payment seats. They call no service themselves: the sponsorship portal sends their requests to Stripe (an approved vendor, cost decision 0001), which charges only a fee out of each payment received (2.9% + 30c a US card). $0 a month."
+
+[[service]]
+blip = "Stripe"
+plan = "free"
+why = "No monthly fee or card on file: Stripe keeps 2.9% + 30c of each US card payment it settles, and $15 a dispute (refunded if won). The library only builds requests; the portal and the money run send them."

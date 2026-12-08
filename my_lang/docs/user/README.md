@@ -19,7 +19,7 @@ You need Rust, LLVM 18 and a C compiler (`cc`, which links the executables
 `my_lang build` writes).
 
 1. Install LLVM 18. On Debian or Ubuntu run
-   `sudo apt-get install llvm-18-dev libpolly-18-dev libzstd-dev`. On macOS
+   `sudo apt-get install llvm-18-dev libpolly-18-dev libzstd-dev zlib1g-dev`. On macOS
    run `brew install llvm@18`, then
    `export LLVM_SYS_181_PREFIX=$(brew --prefix llvm@18)`.
 2. Get the repository and install the command from the `my_lang` folder:
@@ -112,7 +112,9 @@ failed:
   number is too big for 64 bits.
 - **`codegen error: ...`**: the program parses, but it can't be compiled.
   The message names the problem, such as `undefined variable: 'y'`,
-  `undefined function: 'foo'`, or
+  `undefined function: 'foo'`,
+  `function 'add' takes 2 arguments, but the call passes 1` (a call inside
+  your program passes the wrong number of arguments), or
   `function 'main' gives no value: add a 'return' or end its body with an expression`.
 - **`no entry function 'main' in the program`**: add a `main`.
 - **`'main' takes 2 arguments, but 1 were given`**: pass one number for

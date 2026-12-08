@@ -105,6 +105,98 @@ impl Auth0App {
     }
 }
 
+/// A project's management app Auth0 API, permission and manager role
+/// (decision 0018, item 6).
+///
+/// Each project gets its own Auth0 API (`https://jimhillr-{project}-manage.pages.dev/api`),
+/// permission `manage:{project}` and role `{project}-manager`. The `auth0` stack
+/// also attaches a shared Post-Login Action requiring multi-factor sign-in for
+/// anyone holding any manager role. Who holds a role names a person, so role
+/// assignments stay in the Auth0 dashboard and never enter git.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManagementApi {
+    /// The monorepo project, such as `cookbook`. Used for Terraform resource IDs.
+    pub project: String,
+    /// The Auth0 API display name, `{project}-manage`.
+    pub api_name: String,
+    /// The Auth0 API identifier (the JWT `aud` claim).
+    pub identifier: String,
+    /// The permission name, `manage:{project}`.
+    pub permission: String,
+    /// Human description of the permission.
+    pub permission_description: String,
+    /// The Auth0 role name, `{project}-manager`.
+    pub role_name: String,
+    /// Human description of the role.
+    pub role_description: String,
+}
+
+impl ManagementApi {
+    /// A management API following the naming rules of decision 0018.
+    pub fn new(project: &str, permission_description: &str, role_description: &str) -> Self {
+        let slug = project.replace('_', "-");
+        Self {
+            project: project.to_string(),
+            api_name: format!("{slug}-manage"),
+            identifier: format!("https://jimhillr-{slug}-manage.pages.dev/api"),
+            permission: format!("manage:{slug}"),
+            permission_description: permission_description.to_string(),
+            role_name: format!("{slug}-manager"),
+            role_description: role_description.to_string(),
+        }
+    }
+}
+
+/// A self-hosted Cloudflare Zero Trust Access application protecting an
+/// internal hostname (such as `pane`), with optional public bypass paths such
+/// as `/version.json` for post-deploy introspection (deploy decision 0002).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccessApp {
+    /// The monorepo project, such as `pane`. Used for Terraform resource IDs.
+    pub project: String,
+    /// Display name in Cloudflare Zero Trust Access, such as `jimhillr-pane`.
+    pub name: String,
+    /// Hostname protected by Access, such as `jimhillr-pane.jim-hill-r.workers.dev`.
+    pub domain: String,
+    /// Cloudflare Zero Trust team subdomain (the `<team>` in
+    /// `<team>.cloudflareaccess.com`).
+    pub team: String,
+    /// Session duration for issued Access tokens (for example `"24h"`).
+    pub session_duration: String,
+    /// Exact paths under `domain` that bypass Access (for example
+    /// `"/version.json"`).
+    pub bypass_paths: Vec<String>,
+}
+
+impl AccessApp {
+    /// A self-hosted Access application with a 24-hour session duration.
+    pub fn new(project: &str, name: &str, domain: &str, team: &str) -> Self {
+        Self {
+            project: project.to_string(),
+            name: name.to_string(),
+            domain: domain.to_string(),
+            team: team.to_string(),
+            session_duration: "24h".to_string(),
+            bypass_paths: Vec::new(),
+        }
+    }
+
+    /// Add a public path under `domain` that bypasses Access (for example
+    /// `"/version.json"`).
+    pub fn bypass_path(mut self, path: &str) -> Self {
+        self.bypass_paths.push(path.to_string());
+        self
+    }
+
+    /// Full `domain + path` URIs for every bypassed path.
+    pub fn bypass_uris(&self) -> Vec<String> {
+        self.bypass_paths
+            .iter()
+            .map(|p| format!("{}{}", self.domain, p))
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,5 +237,42 @@ mod tests {
         let host = preview.trim_start_matches("https://");
         assert_eq!(host.matches('*').count(), 1);
         assert!(host.starts_with("*."));
+    }
+
+    #[test]
+    fn management_api_follows_decision_0018_naming() {
+        let api = ManagementApi::new("cookbook", "Curate recipes", "Cookbook curator");
+        assert_eq!(api.api_name, "cookbook-manage");
+        assert_eq!(
+            api.identifier,
+            "https://jimhillr-cookbook-manage.pages.dev/api"
+        );
+        assert_eq!(api.permission, "manage:cookbook");
+        assert_eq!(api.role_name, "cookbook-manager");
+
+        let underscored = ManagementApi::new("bear_down", "Manage bear down", "Manager");
+        assert_eq!(underscored.api_name, "bear-down-manage");
+        assert_eq!(
+            underscored.identifier,
+            "https://jimhillr-bear-down-manage.pages.dev/api"
+        );
+        assert_eq!(underscored.permission, "manage:bear-down");
+        assert_eq!(underscored.role_name, "bear-down-manager");
+    }
+
+    #[test]
+    fn access_app_builds_bypass_uris_from_domain_and_paths() {
+        let app = AccessApp::new(
+            "pane",
+            "jimhillr-pane",
+            "jimhillr-pane.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .bypass_path("/version.json");
+        assert_eq!(app.session_duration, "24h");
+        assert_eq!(
+            app.bypass_uris(),
+            vec!["jimhillr-pane.jim-hill-r.workers.dev/version.json"]
+        );
     }
 }

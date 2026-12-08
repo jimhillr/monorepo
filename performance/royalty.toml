@@ -1,0 +1,3 @@
+[project]
+name = "performance"
+description = "Speed budgets, measurement and regression checks for every jimhillr service and site."

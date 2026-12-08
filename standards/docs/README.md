@@ -4,10 +4,12 @@ This directory contains development standards and guidelines for the monorepo.
 
 ## Quick Links
 
+- [User trust comes first](./user-trust.md) - User trust, privacy and safety outrank every other standard, cost and speed included
 - [Code quality](./code-quality.md) - The QUAL rules for design, code, APIs and each language, and the ratchet that keeps them green
 - [Configuration](./configuration.md) - Configuration file standards
 - [Decisions](./decisions/README.md) - Repo-wide decision records
 - [Documentation](./documentation.md) - Documentation standards
+- [Project isolation](./project-isolation.md) - Every project independent; shared live resources documented with migration guides
 - [Cost](./cost.md) - Each project's cost analysis (`docs/cost.toml`), the cost check and how an expense is approved
 - [Evals](./evals.md) - Product requirements (`docs/requirements.md`) and the evals that check them (`evals.toml`)
 - [Money](./money.md) - The financial ledger's monthly statements and the runway, written by `cost money`
@@ -18,12 +20,15 @@ This directory contains development standards and guidelines for the monorepo.
 - [Issue Management](./issue-management.md) - Issue tracking and TODO conventions
 - [Runbooks](./runbooks/README.md) - Step-by-step runbooks for every task only a person can do
 - [Naming](./naming.md) - Naming conventions
+- [Name check](./name-check.md) - Trademark, restricted-word and language checks for every name people see
+- [Spelling](./spelling.md) - American English everywhere, checked by typos in the audit (SPL rules)
 - [Planes and kinds](./planes.md) - Dev, shared and product planes, the service, library and tooling kinds, and the rules on what may call what
-- [Plans](./plans/) - Repo-wide plans, such as [feedback on every change](./plans/2026-11-deploy-feedback.md), the [eval engine](./plans/2026-11-eval-engine.md), the [cost check](./plans/2026-11-cost-check.md), [cost tracking](./plans/2026-11-cost-tracking.md), the [threat check](./plans/2026-11-threat-check.md), the [design system](./plans/2026-11-design-system.md), [resource cleanup](./plans/2026-11-resource-cleanup.md), [code quality](./plans/2026-11-code-quality.md), [baked skills](./plans/2026-11-baked-skills.md) and [revenue](./plans/2026-11-revenue-402.md)
+- [Plans](./plans/) - Repo-wide plans, such as [feedback on every change](./plans/2026-11-deploy-feedback.md), the [eval engine](../../evals/docs/plans/2026-11-eval-engine.md), the [cost check](../../cost/docs/plans/2026-11-cost-check.md), [cost tracking](../../cost/docs/plans/2026-11-cost-tracking.md), the [threat check](../../threat/docs/plans/2026-11-threat-check.md), the [design system](../../design_system/docs/plans/2026-11-design-system.md), [resource cleanup](./plans/2026-11-resource-cleanup.md), [code quality](./plans/2026-11-code-quality.md), [baked skills](../../chores/docs/plans/2026-11-baked-skills.md) and [revenue](../../cost/docs/plans/2026-11-revenue-402.md)
 - [Product lifecycle](./product-lifecycle.md) - Every project starts on a jimhillr.com subdomain; the promotion gates and review deck a product needs for its own domain
+- [Performance](../../performance/README.md) - The performance domain's rules (PERF IDs): Worker load evals on a local Worker, production metrics, timed flows, Worker size and queries
 - [Pull Requests](./pull-requests.md) - How every PR is driven to merge or close
 - [Repo health](./repo-health.md) - The README's health badges, and how PR triage checks them and fixes what is red
-- [Scheduled tasks](./scheduled-tasks/) - The exact prompts of the Claude scheduled tasks, such as [PR triage](./scheduled-tasks/pr-triage.md) and the hourly [credit window check](./scheduled-tasks/credit-window.md)
+- [Scheduled tasks](./scheduled-tasks/) - The exact prompts of the Claude scheduled tasks, such as [PR triage](./scheduled-tasks/pr-triage.md) and the hourly [weekly credit pacer](./scheduled-tasks/weekly-credit-pacer.md)
 - [Resources](./resources.md) - Every live resource is claimed, and a renamed or removed one is retired and deleted safely
 - [Rust](./rust.md) - Rust coding standards
 - [Security](./security.md) - Security rules and the checks that enforce them (secret scanning, ignored secret files, Dependabot coverage)
@@ -43,6 +48,11 @@ Exceptions:
 - TypeScript (for vscode extensions only)
 - Configuration files (TOML, YAML, JSON, etc.)
 - Documentation (Markdown, etc.)
+
+Python is never an exception (Jim, 2026-11-29). The audit fails a new
+`.py` file (QUAL-408), and the ones left to port are in
+`standards/python-files.toml`. Shell scripts are being ported into `chores`
+(QUAL-404).
 
 No shell scripts (bash, sh, etc.) should be used. All scripting and automation must be done in Rust.
 

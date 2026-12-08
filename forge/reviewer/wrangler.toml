@@ -1,0 +1,33 @@
+# forge reviewer (README.md): GitHub App 3 (jimhillr-reviewer-app, App ID 6036432).
+# Free plan only: no usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+# Zero Cron Triggers (forge decision 0008 Option A): webhook-driven, with fallback sweeps
+# triggered via POST /v1/sweep.
+
+name = "jimhillr-forge-reviewer"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+# Keep vars set in the dashboard when a deploy runs, instead of wiping them.
+keep_vars = true
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+[observability]
+enabled = true
+
+[vars]
+GITHUB_API = "https://api.github.com"
+GITHUB_APP_ID = "6036432"
+GITHUB_REPO = "jimhillr/monorepo"
+# "1" logs what it would approve and writes nothing. "0" since 2026-12-05, after a clean dry run
+# (#1113, #1115 Dependabot, #1179 agent). Set it back to "1" to stop approvals at once.
+DRY_RUN = "0"
+
+# Secrets, set by Jim only in the dashboard (Worker > Settings > Variables and Secrets,
+# type Secret), never in git, state, or a chat:
+# - GITHUB_APP_KEY: private key (.pem text) for GitHub App 3 (jimhillr-reviewer-app, ID 6036432).
+# - GITHUB_WEBHOOK_SECRET: webhook secret configured on jimhillr-reviewer-app.
+# - SWEEP_SECRET (optional): bearer token for POST /v1/sweep fallback sweeps; when unset,
+#   POST /v1/sweep accepts GITHUB_WEBHOOK_SECRET as its bearer token (and fails closed 503 if
+#   neither secret is set).
+# Runbook: forge/docs/runbooks/github-apps.md#app-3-jimhillr-reviewer.

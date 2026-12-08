@@ -20,7 +20,7 @@ setting = "github-secrets-tofu-state"
 name = "TOFU_STATE_WRITE_PASSWORD"
 where = "github"
 used_by = ["infra-apply.yml"]
-scope = "Reads, writes and locks state; infra environment only"
+scope = "Reads, writes and locks state; infra and infra-credentials environments only"
 setting = "github-secrets-tofu-state"
 
 [[secret]]
@@ -34,21 +34,21 @@ setting = "github-secrets-tofu-state"
 name = "AUTH0_INFRA_READ_DOMAIN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles and read:actions only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_ID"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles and read:actions only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_SECRET"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles and read:actions only"
 setting = "auth0-infra-apps"
 
 [[secret]]
@@ -76,42 +76,42 @@ setting = "auth0-infra-apps"
 name = "AUTH0_INFRA_CREDENTIALS_DOMAIN"
 where = "github"
 used_by = ["infra-apply.yml credentials job", "infra-mint.yml"]
-scope = "Bootstrap Auth0 app that manages clients and grants; infra-credentials only"
+scope = "Bootstrap Auth0 app that manages clients, grants, resource servers, roles and actions; infra-credentials only"
 setting = "rotate-auth0-infra-credentials"
 
 [[secret]]
 name = "AUTH0_INFRA_CREDENTIALS_CLIENT_ID"
 where = "github"
 used_by = ["infra-apply.yml credentials job", "infra-mint.yml"]
-scope = "Bootstrap Auth0 app that manages clients and grants; infra-credentials only"
+scope = "Bootstrap Auth0 app that manages clients, grants, resource servers, roles and actions; infra-credentials only"
 setting = "rotate-auth0-infra-credentials"
 
 [[secret]]
 name = "AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET"
 where = "github"
 used_by = ["infra-apply.yml credentials job", "infra-mint.yml"]
-scope = "Bootstrap Auth0 app that manages clients and grants; infra-credentials only"
+scope = "Bootstrap Auth0 app that manages clients, grants, resource servers, roles and actions; infra-credentials only"
 setting = "rotate-auth0-infra-credentials"
 
 [[secret]]
 name = "CLOUDFLARE_INFRA_READ_TOKEN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "jimhillr-infra-read: Account Settings Read only"
+scope = "jimhillr-infra-read: Account Settings Read and Access: Apps and Policies Read only"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]
 name = "CLOUDFLARE_INFRA_APPLY_TOKEN"
 where = "github"
 used_by = ["infra-apply.yml"]
-scope = "jimhillr-infra-apply: Account Settings Write only; infra environment only"
+scope = "jimhillr-infra-apply: Account Settings Write and Access: Apps and Policies Write; infra environment only"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]
 name = "CLOUDFLARE_INFRA_CREDENTIALS_TOKEN"
 where = "github"
 used_by = ["infra-apply.yml credentials job", "infra-mint.yml"]
-scope = "Bootstrap token: Account API Tokens Write only; infra-credentials only"
+scope = "Bootstrap token: Account API Tokens Write only; infra-credentials only (mints a 15-minute ephemeral apply token during credential applies, deleted on exit)"
 setting = "cloudflare-infra-credentials-token"
 
 [[secret]]
@@ -125,7 +125,7 @@ setting = "github-secret-cloudflare-account-id"
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"
 used_by = ["infra-mint.yml"]
-scope = "jimhillr-deploy, which Infra Mint rotates: Pages, Workers Scripts and D1 Write"
+scope = "jimhillr-deploy, which Infra Mint rotates: Pages, Workers Scripts, D1 Write, Account Analytics Read and Access: Apps and Policies Read"
 setting = "cloudflare-api-token-scopes"
 
 [[secret]]
@@ -146,7 +146,7 @@ setting = "github-app-infra-read"
 id = "INFRA-T1"
 stride = "elevation-of-privilege"
 what = "A pull request uses the plan's credentials to change settings."
-mitigation = "infra-plan gets only read-only credentials (read:clients, Account Settings Read, the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
+mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, Account Settings Read, Access: Apps and Policies Read, the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
 
 [[threat]]
 id = "INFRA-T2"

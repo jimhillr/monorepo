@@ -2,20 +2,40 @@
 //! writes `rooting.json` for the web app (decision 0001). The file's format
 //! is described in `docs/rooting-json.md`.
 //!
+//! `bear_down backtest` scores the model against past seasons instead; see
+//! `backtest.rs`. `bear_down page` writes a guide into `index.html` as plain
+//! HTML; see `page.rs`. `bear_down stale` says whether the live guide is
+//! out of date; see `stale.rs`.
+//!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
-//! [--week <n> [--season <year>]]`. `--week` rebuilds a past week's guide
-//! from the results before it, for the archive
-//! (`docs/plans/2026-11-archive.md`).
+//! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
+//! [--archive <dir>]`. `--week` rebuilds a past week's guide from the results
+//! before it, and `--archive` rebuilds every past week of the season into a
+//! folder, for the archive (`docs/plans/2026-11-archive.md`). `--team` writes
+//! the guide for another team than the Bears, and `--teams-dir` also writes every other
+//! team's guide to `<dir>/<team>.json`, for the team picker
+//! (`docs/decisions/0011-any-team.md`).
 
+use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use anyhow::{Context, bail};
 
 use bear_down_core::{
     EloParams, Ratings, Schedule, SimConfig, Simulation, Standings, Team, TeamOdds, simulate,
 };
 
+mod archive;
+mod backtest;
 mod banner;
+mod money;
+mod page;
 mod rooting;
+mod scorecard;
+mod stale;
+mod watch;
 mod why;
 
 /// Where nflverse publishes `games.csv` (decision 0006).
@@ -35,19 +55,29 @@ struct Args {
     week: Option<u8>,
     /// The season of `week`; `None` is the latest one.
     season: Option<u16>,
+    /// The team the guide at `out` is for.
+    team: Team,
+    /// Where to write every other team's guide, as `<team>.json`; `None`
+    /// writes only `out`.
+    teams_dir: Option<String>,
+    /// Also rebuild every past week into this folder, with `index.json`.
+    archive: Option<String>,
 }
 
-fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
+fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     let mut parsed = Args {
         games: GAMES_URL.to_string(),
         out: "rooting.json".to_string(),
         simulations: None,
         week: None,
         season: None,
+        team: Team::BEARS,
+        teams_dir: None,
+        archive: None,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
-        let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+        let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
         match arg.as_str() {
             "--games" => parsed.games = value()?,
             "--out" => parsed.out = value()?,
@@ -55,9 +85,9 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                 let text = value()?;
                 let count = text
                     .parse()
-                    .map_err(|_| format!("--simulations {text:?} is not a whole number"))?;
+                    .with_context(|| format!("--simulations {text:?} is not a whole number"))?;
                 if count == 0 {
-                    return Err("--simulations must be at least 1".to_string());
+                    bail!("--simulations must be at least 1");
                 }
                 parsed.simulations = Some(count);
             }
@@ -67,57 +97,125 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                     text.parse()
                         .ok()
                         .filter(|week| *week >= 1)
-                        .ok_or_else(|| format!("--week {text:?} is not a week number"))?,
+                        .with_context(|| format!("--week {text:?} is not a week number"))?,
                 );
             }
             "--season" => {
                 let text = value()?;
                 parsed.season = Some(
                     text.parse()
-                        .map_err(|_| format!("--season {text:?} is not a year"))?,
+                        .with_context(|| format!("--season {text:?} is not a year"))?,
                 );
             }
-            "--help" | "-h" => return Err(usage()),
-            other => return Err(format!("unknown argument {other:?}\n{}", usage())),
+            "--team" => {
+                let text = value()?;
+                parsed.team = Team::from_abbr(&text.to_ascii_uppercase())
+                    .with_context(|| format!("--team {text:?} is not an nflverse team"))?;
+            }
+            "--teams-dir" => parsed.teams_dir = Some(value()?),
+            "--archive" => parsed.archive = Some(value()?),
+            "--help" | "-h" => bail!(usage()),
+            other => bail!("unknown argument {other:?}\n{}", usage()),
         }
     }
     if parsed.season.is_some() && parsed.week.is_none() {
-        return Err("--season needs --week".to_string());
+        bail!("--season needs --week");
+    }
+    if parsed.archive.is_some() && parsed.week.is_some() {
+        bail!("--archive rebuilds every past week, so it can't take --week");
     }
     Ok(parsed)
 }
 
 fn usage() -> String {
-    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]]"
+    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>] [--archive <dir>]"
         .to_string()
 }
 
 fn main() -> ExitCode {
-    match parse_args(std::env::args().skip(1)).and_then(|args| run(&args)) {
+    let mut args = std::env::args().skip(1).peekable();
+    let result = match args.peek().map(String::as_str) {
+        Some("backtest") => {
+            backtest::parse_args(args.skip(1)).and_then(|args| backtest::run(&args))
+        }
+        Some("page") => page::parse_args(args.skip(1)).and_then(|args| page::run(&args)),
+        Some("stale") => stale::parse_args(args.skip(1)).and_then(|args| stale::run(&args)),
+        _ => parse_args(args).and_then(|args| run(&args)),
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("bear_down: {error}");
+            eprintln!("bear_down: {error:#}");
             ExitCode::FAILURE
         }
     }
 }
 
-fn run(args: &Args) -> Result<(), String> {
+fn run(args: &Args) -> anyhow::Result<()> {
     eprintln!("bear_down: reading {}", args.games);
     let csv = read_games(&args.games)?;
-    let schedule = Schedule::parse(&csv).map_err(|error| format!("games.csv: {error}"))?;
+    let schedule = Schedule::parse(&csv)?;
     let schedule = match args.week {
         Some(week) => as_of(&schedule, args.season, week)?,
         None => schedule,
     };
     let generated_at = rfc3339(SystemTime::now());
-    let guide = build(&schedule, args.simulations, generated_at)?;
-    let json = serde_json::to_string_pretty(&guide).map_err(|error| error.to_string())?;
-    std::fs::write(&args.out, json + "\n")
-        .map_err(|error| format!("couldn't write {}: {error}", args.out))?;
+    write_guide(
+        &schedule,
+        args.simulations,
+        &generated_at,
+        args.team,
+        &args.out,
+    )?;
+    if let Some(dir) = &args.teams_dir {
+        std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {dir}"))?;
+        let others: Vec<Team> = Team::all().filter(|&team| team != args.team).collect();
+        for_each_in_parallel(&others, |team| {
+            let out = Path::new(dir).join(format!("{}.json", team.abbr()));
+            write_guide(
+                &schedule,
+                args.simulations,
+                &generated_at,
+                team,
+                &out.to_string_lossy(),
+            )
+        })?;
+    }
+    if let Some(dir) = &args.archive {
+        let weeks = archive::write(Path::new(dir), &schedule, |before| {
+            to_json(&build(
+                before,
+                args.simulations,
+                generated_at.clone(),
+                args.team,
+            )?)
+        })?;
+        eprintln!("bear_down: wrote {} past weeks to {dir}", weeks.len());
+    }
+    Ok(())
+}
+
+/// A guide as `rooting.json` text.
+fn to_json(guide: &rooting::Guide) -> anyhow::Result<String> {
+    Ok(serde_json::to_string_pretty(guide)? + "\n")
+}
+
+/// Builds `team`'s guide from `schedule` and writes it to `out`.
+fn write_guide(
+    schedule: &Schedule,
+    simulations: Option<u32>,
+    generated_at: &str,
+    team: Team,
+    out: &str,
+) -> anyhow::Result<()> {
+    let mut guide = build(schedule, simulations, generated_at.to_string(), team)?;
+    if let Some(season) = schedule.latest_season() {
+        guide.watch = watch::section(&season, team)?;
+    }
+    let json = to_json(&guide)?;
+    std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
     eprintln!(
-        "bear_down: wrote {} (season {}, week {}, {} games, {} simulations)",
-        args.out,
+        "bear_down: wrote {out} ({team}, season {}, week {}, {} games, {} simulations)",
         guide.season,
         guide
             .week
@@ -128,48 +226,80 @@ fn run(args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-fn read_games(source: &str) -> Result<String, String> {
+/// Runs `job` for every team, on as many threads as the machine has cores,
+/// and returns the first error.
+fn for_each_in_parallel(
+    teams: &[Team],
+    job: impl Fn(Team) -> anyhow::Result<()> + Sync,
+) -> anyhow::Result<()> {
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let queue = Mutex::new(teams.iter().copied());
+    let errors = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..threads.min(teams.len()) {
+            scope.spawn(|| {
+                loop {
+                    let next = queue.lock().map_or(None, |mut teams| teams.next());
+                    let Some(team) = next else { break };
+                    if let Err(error) = job(team)
+                        && let Ok(mut errors) = errors.lock()
+                    {
+                        errors.push(error.context(team.to_string()));
+                    }
+                }
+            });
+        }
+    });
+    let errors = errors.into_inner().unwrap_or_default();
+    match errors.into_iter().next() {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
+fn read_games(source: &str) -> anyhow::Result<String> {
     if source.starts_with("http://") || source.starts_with("https://") {
         let response = reqwest::blocking::get(source)
             .and_then(|response| response.error_for_status())
-            .map_err(|error| format!("couldn't download {source}: {error}"))?;
+            .with_context(|| format!("couldn't download {source}"))?;
         response
             .text()
-            .map_err(|error| format!("couldn't read {source}: {error}"))
+            .with_context(|| format!("couldn't read {source}"))
     } else {
-        std::fs::read_to_string(source).map_err(|error| format!("couldn't read {source}: {error}"))
+        std::fs::read_to_string(source).with_context(|| format!("couldn't read {source}"))
     }
 }
 
 /// The schedule just before `week` of `season` (the latest one if `None`).
-fn as_of(schedule: &Schedule, season: Option<u16>, week: u8) -> Result<Schedule, String> {
+fn as_of(schedule: &Schedule, season: Option<u16>, week: u8) -> anyhow::Result<Schedule> {
     let year = match season {
         Some(year) => year,
         None => {
             schedule
                 .latest_season()
-                .ok_or("games.csv has no games")?
+                .context("games.csv has no games")?
                 .year
         }
     };
-    schedule.as_of(year, week)
+    Ok(schedule.as_of(year, week)?)
 }
 
-/// Simulates the schedule's latest season and builds the guide.
+/// Simulates the schedule's latest season and builds `team`'s guide.
 fn build(
     schedule: &Schedule,
     simulations: Option<u32>,
     generated_at: String,
-) -> Result<rooting::Guide, String> {
-    let season = schedule.latest_season().ok_or("games.csv has no games")?;
-    let simulation = run_simulation(schedule, simulations)?;
+    team: Team,
+) -> anyhow::Result<rooting::Guide> {
+    let season = schedule.latest_season().context("games.csv has no games")?;
+    let simulation = run_simulation(schedule, simulations, team)?;
     let standings = Standings::from_season(&season)?;
     let banner = banner::banner(&banner::Context {
         season: &season,
         standings: &standings,
         focus: simulation.focus,
         odds: simulation.odds(simulation.focus),
-        odds_before: odds_before(schedule, simulations),
+        odds_before: odds_before(schedule, simulations, team),
     });
     Ok(rooting::Guide::new(
         &simulation,
@@ -180,30 +310,39 @@ fn build(
     ))
 }
 
-/// Simulates the rest of the schedule's latest season.
-fn run_simulation(schedule: &Schedule, simulations: Option<u32>) -> Result<Simulation, String> {
-    let season = schedule.latest_season().ok_or("games.csv has no games")?;
+/// Simulates the rest of the schedule's latest season, measuring each
+/// game's swing on `team`.
+fn run_simulation(
+    schedule: &Schedule,
+    simulations: Option<u32>,
+    team: Team,
+) -> anyhow::Result<Simulation> {
+    let season = schedule.latest_season().context("games.csv has no games")?;
     let ratings = Ratings::from_schedule(schedule, EloParams::default());
     let week = season.current_week().map_or(0, |week| week.number);
     let mut config = SimConfig::weekly(season.year, week);
+    config.focus = team;
     if let Some(simulations) = simulations {
         config.simulations = simulations;
     }
-    simulate(&season, &ratings, &config)
+    Ok(simulate(&season, &ratings, &config)?)
 }
 
-/// The Bears' odds just before the week of their latest regular-season
-/// game, for the banner's "odds up from" line: a second simulation of the
-/// schedule as it stood then. `None` when there is no such game or it was a
-/// playoff game.
-fn odds_before(schedule: &Schedule, simulations: Option<u32>) -> Option<TeamOdds> {
+/// `team`'s odds just before the week of its latest regular-season game,
+/// for the banner's "odds up from" line: a second simulation of the
+/// schedule as it stood then. `None` when there is no such game, it was a
+/// playoff game or it wasn't a win (the banner only follows a win).
+fn odds_before(schedule: &Schedule, simulations: Option<u32>, team: Team) -> Option<TeamOdds> {
     let season = schedule.latest_season()?;
-    let game = banner::latest_game(&season, Team::BEARS)?;
+    let game = banner::latest_game(&season, team)?;
+    if game.winner() != Some(team.abbr()) {
+        return None;
+    }
     if game.game_type.is_playoff() {
         return None;
     }
     let before = schedule.as_of(season.year, game.week).ok()?;
-    let simulation = run_simulation(&before, simulations).ok()?;
+    let simulation = run_simulation(&before, simulations, team).ok()?;
     Some(simulation.odds(simulation.focus))
 }
 
@@ -241,8 +380,9 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
+    /// The parsed arguments, or the error as `main` prints it.
     fn args(list: &[&str]) -> Result<Args, String> {
-        parse_args(list.iter().map(|arg| arg.to_string()))
+        parse_args(list.iter().map(|arg| arg.to_string())).map_err(|error| format!("{error:#}"))
     }
 
     #[test]
@@ -255,6 +395,9 @@ mod tests {
                 simulations: None,
                 week: None,
                 season: None,
+                team: Team::BEARS,
+                teams_dir: None,
+                archive: None,
             })
         );
     }
@@ -276,11 +419,18 @@ mod tests {
                 simulations: Some(500),
                 week: None,
                 season: None,
+                team: Team::BEARS,
+                teams_dir: None,
+                archive: None,
             })
         );
         assert_eq!(
             args(&["--week", "12", "--season", "2024"]).map(|a| (a.week, a.season)),
             Ok((Some(12), Some(2024)))
+        );
+        assert_eq!(
+            args(&["--archive", "web/public/archive"]).map(|a| a.archive),
+            Ok(Some("web/public/archive".to_string()))
         );
     }
 
@@ -294,6 +444,77 @@ mod tests {
         assert!(args(&["--week", "twelve"]).is_err());
         assert!(args(&["--season", "2024"]).is_err());
         assert!(args(&["--week", "3", "--season", "last"]).is_err());
+        assert!(args(&["--archive"]).is_err());
+        assert!(args(&["--archive", "a", "--week", "3"]).is_err());
+    }
+
+    #[test]
+    fn team_options_pick_the_guides_team() {
+        let parsed = args(&["--team", "kc", "--teams-dir", "web/public/teams"]);
+        assert_eq!(
+            parsed.map(|a| (a.team.abbr(), a.teams_dir)),
+            Ok(("KC", Some("web/public/teams".to_string())))
+        );
+        assert!(args(&["--team", "Bears"]).is_err());
+        assert!(args(&["--team"]).is_err());
+    }
+
+    #[test]
+    fn any_team_gets_its_own_guide() {
+        // 2025 before week 18: the Steelers and Ravens play for the AFC
+        // North title.
+        let Some(steelers) = Team::from_abbr("PIT") else {
+            panic!("PIT is a team");
+        };
+        let guide = match build(&before_week_18(), Some(1_000), String::new(), steelers) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        assert_eq!(guide.team, "PIT");
+        assert_eq!(guide.games.len(), 16);
+        let own_game = guide
+            .games
+            .iter()
+            .find(|game| game.away == "PIT" || game.home == "PIT");
+        let Some(own_game) = own_game else {
+            panic!("the Steelers play in week 18");
+        };
+        // The team's own game is always a pick for it (BEAR-001).
+        assert_eq!(
+            own_game.champion.why[0].split(':').next(),
+            Some("The Steelers' own game")
+        );
+        assert!(own_game.champion.root_for.is_some());
+        assert!(
+            own_game
+                .champion
+                .why
+                .iter()
+                .any(|line| line.contains("AFC North")),
+            "{:?}",
+            own_game.champion.why
+        );
+        for game in &guide.games {
+            for swing in [&game.champion, &game.playoffs] {
+                assert!(!swing.why.is_empty(), "{}", game.id);
+                for line in &swing.why {
+                    // Explanations are about the Steelers, never the Bears,
+                    // unless the Bears play in the game.
+                    if game.away != "CHI" && game.home != "CHI" {
+                        assert!(!line.contains("Bears"), "{}: {line}", game.id);
+                    }
+                    assert!(!line.contains("NFC North title"), "{}: {line}", game.id);
+                    assert!(!line.contains("NFC playoff field"), "{}: {line}", game.id);
+                }
+            }
+        }
+        let json = match serde_json::to_value(&guide) {
+            Ok(json) => json,
+            Err(error) => panic!("guide should serialize: {error}"),
+        };
+        assert_eq!(json["team"], "PIT");
+        let record = &json["focus"]["record"];
+        assert_eq!(record["wins"].as_u64().map(|w| w > 0), Some(true));
     }
 
     #[test]
@@ -348,6 +569,7 @@ mod tests {
             &before_week_18(),
             Some(2_000),
             "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
         ) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
@@ -365,7 +587,8 @@ mod tests {
             "week",
             "simulations",
             "latest_game",
-            "bears",
+            "team",
+            "focus",
             "banner",
             "nfc_north_divisional",
             "games",
@@ -377,6 +600,14 @@ mod tests {
             Some(10)
         );
         let game = &json["games"][0];
+        assert!(
+            game.get("gametime").is_some(),
+            "each game has its kickoff time, or null"
+        );
+        assert!(
+            matches!(game["odds_source"].as_str(), Some("line" | "elo")),
+            "each game says where its win chance comes from (BEAR-007)"
+        );
         for goal in ["champion", "playoffs", "nfc_north"] {
             for key in [
                 "if_home_wins",
@@ -390,9 +621,9 @@ mod tests {
                 assert!(game[goal].get(key).is_some(), "{goal} should have {key}");
             }
         }
-        let odds = &json["bears"]["odds"];
+        let odds = &json["focus"]["odds"];
         assert!(odds["playoffs"].as_f64() >= odds["champion"].as_f64());
-        let record = &json["bears"]["record"];
+        let record = &json["focus"]["record"];
         assert_eq!(
             record["wins"].as_u64().unwrap_or(0)
                 + record["losses"].as_u64().unwrap_or(0)
@@ -401,8 +632,8 @@ mod tests {
         );
         // 2025 before week 18: the 11-5 Bears led the 9-6-1 Packers by a
         // game and a half.
-        assert_eq!(json["bears"]["division_lead"].as_f64(), Some(1.5));
-        assert_eq!(json["bears"]["division_rival"], "GB");
+        assert_eq!(json["focus"]["division_lead"].as_f64(), Some(1.5));
+        assert_eq!(json["focus"]["division_rival"], "GB");
         // Their latest game, week 17 at the 49ers, was a 42-38 loss.
         assert!(json["banner"].is_null());
     }
@@ -418,7 +649,12 @@ mod tests {
                 Ok(schedule) => schedule,
                 Err(error) => panic!("2025 week {week}: {error}"),
             };
-            match build(&schedule, Some(2_000), "2026-01-01T00:00:00Z".into()) {
+            match build(
+                &schedule,
+                Some(2_000),
+                "2026-01-01T00:00:00Z".into(),
+                Team::BEARS,
+            ) {
                 Ok(guide) => guide.banner,
                 Err(error) => panic!("build should succeed: {error}"),
             }
@@ -452,7 +688,7 @@ mod tests {
             Ok(schedule) => schedule,
             Err(error) => panic!("2024 week 12: {error}"),
         };
-        let guide = match build(&past, Some(500), String::new()) {
+        let guide = match build(&past, Some(500), String::new(), Team::BEARS) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
@@ -472,7 +708,7 @@ mod tests {
 
     #[test]
     fn every_game_is_explained_from_what_was_measured() {
-        let guide = match build(&before_week_18(), Some(2_000), String::new()) {
+        let guide = match build(&before_week_18(), Some(2_000), String::new(), Team::BEARS) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
@@ -486,7 +722,7 @@ mod tests {
                     "{} {goal} has no explanation",
                     game.id
                 );
-                match swing.tier {
+                match swing.tier.as_str() {
                     "matters" => assert!(swing.root_for.is_some(), "{} {goal}", game.id),
                     "negligible" | "none" => {
                         assert!(swing.root_for.is_none(), "{} {goal}", game.id)
@@ -545,13 +781,18 @@ mod tests {
     /// Rams in week 14).
     #[test]
     fn golden_week_2018_week_17() {
-        let guide = match build(&before_week(2018, 17), Some(4_000), String::new()) {
+        let guide = match build(
+            &before_week(2018, 17),
+            Some(4_000),
+            String::new(),
+            Team::BEARS,
+        ) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
         assert_eq!((guide.season, guide.week), (2018, Some(17)));
         assert_eq!(guide.games.len(), 16);
-        assert!((guide.bears.odds.playoffs - 1.0).abs() < 1e-12);
+        assert!((guide.focus.odds.playoffs - 1.0).abs() < 1e-12);
         let game = |away: &str, home: &str| match guide
             .games
             .iter()
@@ -614,7 +855,12 @@ mod tests {
     /// loss to the Rams (they lost, and got in when the Rams won).
     #[test]
     fn golden_week_2020_week_17() {
-        let guide = match build(&before_week(2020, 17), Some(4_000), String::new()) {
+        let guide = match build(
+            &before_week(2020, 17),
+            Some(4_000),
+            String::new(),
+            Team::BEARS,
+        ) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
@@ -668,14 +914,19 @@ mod tests {
     /// card round. The 8-8 Bears were the No. 7 seed at the Saints.
     #[test]
     fn golden_wild_card_round_2020() {
-        let guide = match build(&as_of_week(2020, 18), Some(4_000), String::new()) {
+        let guide = match build(
+            &as_of_week(2020, 18),
+            Some(4_000),
+            String::new(),
+            Team::BEARS,
+        ) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
         assert_eq!((guide.season, guide.week), (2020, Some(18)));
-        assert_eq!(guide.round, Some("wild_card"));
+        assert_eq!(guide.round.as_deref(), Some("wild_card"));
         assert_eq!(guide.games.len(), 6);
-        assert!((guide.bears.odds.playoffs - 1.0).abs() < 1e-12);
+        assert!((guide.focus.odds.playoffs - 1.0).abs() < 1e-12);
         let game = |away: &str, home: &str| match guide
             .games
             .iter()
@@ -720,13 +971,13 @@ mod tests {
     /// nothing is left to root for.
     #[test]
     fn a_playoff_round_after_the_bears_are_out() {
-        let guide = match build(&as_of_week(2020, 19), Some(500), String::new()) {
+        let guide = match build(&as_of_week(2020, 19), Some(500), String::new(), Team::BEARS) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };
-        assert_eq!(guide.round, Some("divisional"));
+        assert_eq!(guide.round.as_deref(), Some("divisional"));
         assert_eq!(guide.games.len(), 4);
-        assert_eq!(guide.bears.odds.champion, 0.0);
+        assert_eq!(guide.focus.odds.champion, 0.0);
         for game in &guide.games {
             assert_eq!(game.champion.tier, "none", "{}", game.id);
             assert!(
@@ -739,7 +990,12 @@ mod tests {
 
     #[test]
     fn the_regular_season_has_no_round() {
-        let guide = match build(&before_week(2020, 17), Some(200), String::new()) {
+        let guide = match build(
+            &before_week(2020, 17),
+            Some(200),
+            String::new(),
+            Team::BEARS,
+        ) {
             Ok(guide) => guide,
             Err(error) => panic!("build should succeed: {error}"),
         };

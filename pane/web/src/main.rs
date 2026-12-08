@@ -1,26 +1,34 @@
 //! Pane: one place to review the monorepo. Reads `/data/snapshot.json`
 //! (built by `pane_snapshot` in the release) and shows it.
 
+use design_system_dioxus::{Choice, FooterLink, SchemeToggle, SiteFooter, set_theme, use_theme};
 use dioxus::prelude::*;
 use pane_model::{
     Deliverable, DeliverableKind, HumanIssue, Review, ScorecardRow, Snapshot, WorkItem, WorkKind,
+    signoff::SignOff,
 };
 
 mod acknowledge;
 mod approve;
+mod backlog;
 mod markdown;
 mod money;
 mod requirements;
+mod resources;
 mod view;
 mod visits;
 
-use acknowledge::Acknowledge;
+use acknowledge::{Acknowledge, AutoApprovedStat};
 use approve::Approve;
+use backlog::{Backlog, BacklogStat};
 use money::Money;
+use resources::{Resources, ResourcesStat};
 use view::{Bucket, WorkFilter};
 use visits::Visits;
 
 const MAIN_CSS: Asset = asset!("/assets/main.css");
+/// Pane's design system theme. Its one user picks only light or dark.
+const THEME: &str = "professional";
 const SNAPSHOT_URL: &str = "/data/snapshot.json";
 
 fn main() {
@@ -70,12 +78,18 @@ fn record_visit(snapshot: &Snapshot) -> Option<Visits> {
 
 #[component]
 fn App() -> Element {
+    let choice = use_theme();
+    use_hook(move || reset_retired_choices(choice));
     let snapshot = use_resource(load_snapshot);
     let loaded: Memo<Loaded> = use_memo(move || snapshot.read().clone());
     use_context_provider(|| loaded);
     rsx! {
         document::Title { "Pane" }
-        design_system_dioxus::Stylesheets { default_theme: "professional" }
+        // The jimhillr favicon system (pane/docs/favicon.toml); public/ also
+        // serves /favicon.ico for browsers without SVG icons.
+        document::Link { rel: "icon", href: "/favicon.svg", r#type: "image/svg+xml" }
+        document::Link { rel: "apple-touch-icon", href: "/apple-touch-icon.png" }
+        design_system_dioxus::Stylesheets { default_theme: THEME }
         document::Link { rel: "stylesheet", href: MAIN_CSS }
         Router::<Route> {}
     }
@@ -92,6 +106,8 @@ mod route {
         #[layout(Shell)]
         #[route("/")]
         Today {},
+        #[route("/backlog")]
+        Backlog {},
         #[route("/approve")]
         Approve {},
         #[route("/acknowledge")]
@@ -102,6 +118,8 @@ mod route {
         Projects {},
         #[route("/money")]
         Money {},
+        #[route("/resources")]
+        Resources {},
         #[route("/projects/:..path")]
         ProjectPage { path: Vec<String> },
         #[route("/deliverables")]
@@ -126,14 +144,16 @@ mod route {
 use route::Route;
 
 /// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 11] {
+fn nav() -> [(Route, &'static str); 13] {
     [
         (Route::Today {}, "Today"),
+        (Route::Backlog {}, "Backlog"),
         (Route::Approve {}, "Approve"),
         (Route::Acknowledge {}, "Acknowledge"),
         (Route::Health {}, "Health"),
         (Route::Projects {}, "Projects"),
         (Route::Money {}, "Money"),
+        (Route::Resources {}, "Resources"),
         (Route::Deliverables {}, "Deliverables"),
         (Route::Reviews {}, "Reviews"),
         (Route::HumanIssues {}, "Human issues"),
@@ -142,7 +162,41 @@ fn nav() -> [(Route, &'static str); 11] {
     ]
 }
 
-/// Left nav, the page, and a footer with the snapshot's commit and age.
+/// Pane's user guide, which the footer's About, Privacy and Help link into.
+const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/pane/docs/user/README.md";
+
+/// The standard footer's links (design_system_dioxus::SiteFooter).
+fn footer_links() -> Vec<FooterLink> {
+    vec![
+        FooterLink::about(format!("{GUIDE}#who-its-for")),
+        FooterLink::privacy(format!("{GUIDE}#privacy")),
+        FooterLink::help(format!("{GUIDE}#getting-help")),
+        FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/pane"),
+    ]
+}
+
+/// The footer's Appearance picker is gone (Jim, 2026-12-05), so a theme or
+/// accessible-mode choice saved from it could no longer be undone. Put them
+/// back to pane's theme and the device's contrast setting, keeping the
+/// light/dark choice the header toggle controls.
+fn reset_retired_choices(choice: Signal<Option<Choice>>) {
+    let Some(saved) = choice.peek().clone() else {
+        return;
+    };
+    if saved.theme != THEME || saved.a11y != "system" {
+        set_theme(
+            choice,
+            Choice {
+                theme: THEME.into(),
+                a11y: "system".into(),
+                ..saved
+            },
+        );
+    }
+}
+
+/// Left nav with the light/dark toggle, the page, and the standard footer
+/// with the snapshot's commit and age.
 #[component]
 fn Shell() -> Element {
     let loaded = use_context::<Memo<Loaded>>();
@@ -154,7 +208,10 @@ fn Shell() -> Element {
     rsx! {
         div { class: "shell",
             nav { class: "nav", "aria-label": "Main",
-                Link { class: "brand", to: Route::Today {}, "Pane" }
+                div { class: "brand-row",
+                    Link { class: "brand", to: Route::Today {}, "Pane" }
+                    SchemeToggle { default_theme: THEME }
+                }
                 ul {
                     for (to, label) in nav() {
                         li {
@@ -164,9 +221,10 @@ fn Shell() -> Element {
                 }
             }
             main { class: "page", Outlet::<Route> {} }
-            footer { class: "footer",
-                p { "data-testid": "snapshot-footer", "{footer}" }
-                design_system_dioxus::ThemePicker {}
+            div { class: "footer",
+                SiteFooter { app: "Pane", links: footer_links(),
+                    p { "data-testid": "snapshot-footer", "{footer}" }
+                }
             }
         }
     }
@@ -267,12 +325,15 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                     " open TODOs and FIXes"
                 }
             }
+            BacklogStat { backlog: s.backlog.clone() }
+            ResourcesStat { counts: s.resources.counts(), checked: s.resources.live.is_some() }
             li {
                 Link { to: Route::HumanIssues {},
                     strong { "{human}" }
                     " human issues"
                 }
             }
+            AutoApprovedStat {}
             if let Some(n) = new_count {
                 li {
                     a { href: "#new",
@@ -732,6 +793,7 @@ fn Reviews() -> Element {
                                     th { scope: "col", "Project" }
                                     th { scope: "col", "Deck" }
                                     th { scope: "col", "Scorecard" }
+                                    th { scope: "col", "Signed off" }
                                     th { scope: "col", "Comments" }
                                 }
                             }
@@ -766,6 +828,13 @@ fn ReviewRow(review: Review) -> Element {
             }
             td {
                 ScorecardSummary { rows: review.scorecard.clone() }
+            }
+            td { "data-testid": "review-signed-off",
+                if review.signoffs.is_empty() {
+                    span { class: "muted", "Not yet" }
+                } else {
+                    "{view::signoff_summary(&review)}"
+                }
             }
             td {
                 if let Some(pr) = &review.pr {
@@ -937,11 +1006,66 @@ fn ReviewPage(folder: String) -> Element {
                         "Leave comments on the pull request, on the lines of the slide."
                     }
                     Scorecard { rows: review.scorecard.clone() }
+                    SignOffs { signoffs: review.signoffs.clone(), commit: s.commit.clone() }
                 }
             },
         }
     }
 }
+
+/// Who has signed the deck off, with each verdict and feedback item, and
+/// whether an agent has done the item yet (its issue file deleted).
+#[component]
+fn SignOffs(signoffs: Vec<SignOff>, commit: String) -> Element {
+    rsx! {
+        section { class: "group", "data-testid": "review-signoffs",
+            h2 { "Sign-offs" }
+            if signoffs.is_empty() {
+                p { class: "muted", "Nobody has signed this deck off yet." }
+            }
+            for s in signoffs {
+                div { key: "{s.path}", class: "signoff",
+                    p {
+                        strong { "{s.reviewer}" }
+                        " · {s.verdict.label()} · {s.date} · "
+                        a { href: "{view::github_file_url(&commit, &s.path)}", "sign-off file" }
+                    }
+                    if !s.feedback.is_empty() {
+                        ul { class: "feedback",
+                            for (i , f) in s.feedback.iter().enumerate() {
+                                li { key: "{i}",
+                                    if let Some(n) = f.slide {
+                                        "Slide {n}: "
+                                    }
+                                    "{f.text} "
+                                    match (&f.issue, f.open) {
+                                        (Some(issue), true) => rsx! {
+                                            a { class: "badge", href: "{view::github_file_url(&commit, issue)}", "Open issue" }
+                                        },
+                                        (Some(_), false) => rsx! {
+                                            span { class: "badge rating-good", "Done" }
+                                        },
+                                        (None, _) => rsx! {
+                                            span { class: "badge muted", "Not filed" }
+                                        },
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            p { class: "muted",
+                "Signing off from pane, with feedback that becomes issue files for agents, comes once pane is behind its sign-in; see the "
+                a { href: "{view::github_file_url(&commit, PLAN)}", "deck sign-off plan" }
+                "."
+            }
+        }
+    }
+}
+
+/// The deck sign-off plan.
+const PLAN: &str = "pane/docs/plans/2026-11-deck-sign-off.md";
 
 #[component]
 fn HumanIssues() -> Element {

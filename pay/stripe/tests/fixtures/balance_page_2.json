@@ -1,0 +1,37 @@
+{
+  "object": "list",
+  "url": "/v1/balance_transactions",
+  "has_more": false,
+  "data": [
+    {
+      "id": "txn_0",
+      "object": "balance_transaction",
+      "amount": 500,
+      "currency": "usd",
+      "fee": 45,
+      "net": 455,
+      "created": 1765000000,
+      "type": "charge",
+      "reporting_category": "charge",
+      "source": {
+        "id": "ch_0",
+        "object": "charge",
+        "invoice": "in_1",
+        "payment_intent": "pi_0",
+        "metadata": {}
+      }
+    },
+    {
+      "id": "txn_p",
+      "object": "balance_transaction",
+      "amount": -900,
+      "currency": "usd",
+      "fee": 0,
+      "net": -900,
+      "created": 1764900000,
+      "type": "payout",
+      "reporting_category": "payout",
+      "source": "po_1"
+    }
+  ]
+}

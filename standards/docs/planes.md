@@ -56,9 +56,31 @@ never ever be called by shared-plane services or product-plane services."
 
 ## Where the labels live
 
-Each project's `docs/project.toml` gets `plane = "dev" | "shared" |
-"product"` and `kind = "app" | "service" | "library" | "tooling"`. Until that
-lands, decision 0019's tier table and `chores/src/tiers.rs` still use the
-old names; see [issues/planes-rename.md](../../issues/planes-rename.md).
-A check for rule 4 is in
+Each project's `docs/project.toml` says `plane = "dev" | "shared" |
+"product"` (decision 0022; `kind` comes with the
+[planes rename](../../issues/planes-rename.md)). There is no central list
+(Jim, 2026-12-08, agreeing that the gate should stop needing one).
+
+The merge gate (`forge/ci/gate`, the merger and the reviewer Worker) reads
+that field from **main**, never from the change, to decide who may approve
+a change to the project. So:
+
+- A change can't lower its own project's plane: the plane it is judged in
+  is the one main already has.
+- A new project needs no separate gate change. Until the change that adds
+  it lands, main has no `docs/project.toml` for it, so it is judged in the
+  root plane (`root = true` in `standards/reviewers.toml`, the dev plane),
+  the strictest. After it lands, its own file decides.
+- A `docs/project.toml` with no `plane`, or a plane `standards/reviewers.toml`
+  doesn't list, fails closed.
+- Editing a `docs/project.toml` is in the `minting` review domain, like
+  `standards/reviewers.toml`, because a plane decides who approves.
+- Root files, dot folders and folders that aren't projects (`docs/`,
+  `issues/`, `tofu_state/`) are in the root plane.
+
+`standards/reviewers.toml` keeps only what each plane means (`protection`,
+which one is `root`) and who holds which role over it.
+
+Until the rename lands, `chores/src/tiers.rs` still reads the old `tier`
+field. A check for rule 4 is in
 [issues/planes-dev-plane-call-check.md](../../issues/planes-dev-plane-call-check.md).

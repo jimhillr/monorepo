@@ -120,6 +120,14 @@ description = "Previous / next day links wrap round the year."
 # COOK-007: The recipes are real and varied
 
 [[eval]]
+id = "duplicate-titles-ratchet"
+requirement = "COOK-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_duplicate_recipe_titles_do_not_increase"
+description = "Duplicate recipe titles in content/ do not exceed the shrinking ratchet baseline."
+
+[[eval]]
 id = "recipes-read-as-real"
 requirement = "COOK-007"
 stages = ["judge"]
@@ -130,7 +138,24 @@ ingredients and steps match its title and could be cooked as written, and
 the ten span several meal types and cuisines. Fail on repeated titles,
 template phrasing, or steps that don't use the listed ingredients."""
 
-# COOK-008 and COOK-009 have no evals until the features exist.
+# COOK-008: Each week has a theme and lists its staples
+
+[[eval]]
+id = "plans-have-theme-and-staples"
+requirement = "COOK-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_every_plan_file_has_a_theme"
+description = "Every weekly plan file in content/ parses with a Theme and Staples list."
+
+[[eval]]
+id = "plan-theme-and-staples-page"
+requirement = "COOK-008"
+stages = ["ci"]
+kind = "playwright"
+description = "The plan page shows the week's theme and kitchen staples above the shopping list."
+
+# COOK-009 has no evals until the feature exists.
 
 # COOK-010: Every recipe says how close it is to the book
 
@@ -141,3 +166,64 @@ stages = ["ci"]
 kind = "cargo"
 filter = "test_every_recipe_file_states_a_known_status"
 description = "Every recipe file in content/ has a known Status line."
+
+# COOK-011: Only the curators can use the management app
+
+[[eval]]
+id = "manage-shows-content-only-to-curators"
+requirement = "COOK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_else_sees_any_content"
+description = "The management app renders no content for anyone the server hasn't called a curator."
+
+[[eval]]
+id = "manage-server-answer-decides"
+requirement = "COOK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "anything_else_never_lets_anyone_in"
+description = "Only a 200 with a name from /api/me counts as a curator."
+
+# COOK-012: The curators can see how far the book has come
+
+[[eval]]
+id = "manage-book-progress"
+requirement = "COOK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "progress_counts_each_status_and_rounds_the_percentage_down"
+
+[[eval]]
+id = "manage-library-real-content"
+requirement = "COOK-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_real_content_loads_365_recipes_and_their_plans"
+description = "The library loads all 365 recipes and every plan from the real content."
+
+[[eval]]
+id = "manage-api-refuses-without-a-token"
+requirement = "COOK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "me_refuses_with_the_rejections_status_and_never_names_anyone"
+description = "/api/me refuses every rejected token with 401, 403 or 503 and names nobody."
+
+[[eval]]
+id = "manage-token-rules"
+requirement = "COOK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_broken_rule_is_refused"
+description = "A token from another issuer, for another API, expired, not yet valid or without manage:cookbook is refused."
+
+[[eval]]
+id = "manage-api-live-refuses-strangers"
+requirement = "COOK-011"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev/api/me"
+status = 401
+body_contains = "sign in first"
+description = "The live management app's API refuses a call with no token."

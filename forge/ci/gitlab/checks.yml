@@ -49,6 +49,7 @@ stages: [plan, test]
 
 
 variables:
+  CI_IMAGE: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
   MISE_VERSION: v2026.11.14
   MISE_YES: "1"
   MISE_TRUSTED_CONFIG_PATHS: $CI_PROJECT_DIR
@@ -66,6 +67,9 @@ variables:
   cache:
     key: mise-$CI_JOB_NAME_SLUG
     paths: [.cache/]
+    # Save the cache even when the job fails, so a slow first build (Dioxus
+    # e2e) isn't repeated cold on every rerun.
+    when: always
   before_script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null
     - curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
@@ -79,9 +83,55 @@ variables:
         export BASE_REF=""
       fi
 
-# Lists the affected projects (affected.sh --changed-only, as GitHub PR CI),
-# runs the standards audit for them, and writes one ci job per project into a
-# child pipeline.
+# Lists the affected projects (affected.sh --changed-only, as GitHub PR CI)
+# and writes one ci job per project into a child pipeline. It needs only git
+# and jq, so the project jobs start within a minute instead of waiting for the
+# audit (forge decision 0006, rollout step 0).
+plan:
+  extends: .always
+  stage: plan
+  image: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+  cache: []
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates git jq >/dev/null
+    - |
+      set -eu
+      target="${MR_TARGET_BRANCH:-${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-}}"
+      if [ -n "$target" ]; then
+        git fetch -q origin "$target"
+        projects=$(AFFECTED_BASE="origin/$target" AFFECTED_CHANGED_ONLY=1 bash standards/scripts/affected.sh)
+      else
+        projects=$(bash standards/scripts/affected.sh --all)
+      fi
+      echo "Projects: $projects"
+      jq -n --argjson projects "$projects" --arg img "$CI_IMAGE" '
+        def job($p): {
+          rules: [{when: "on_success"}],
+          image: $img,
+          variables: {PROJECT: $p, MISE_VERSION: "v2026.11.14", MISE_YES: "1",
+                      GIT_DEPTH: "0", MISE_DATA_DIR: "$CI_PROJECT_DIR/.cache/mise",
+                      CARGO_HOME: "$CI_PROJECT_DIR/.cache/cargo",
+                      MISE_TRUSTED_CONFIG_PATHS: "$CI_PROJECT_DIR"},
+          cache: {key: ("project-" + ($p | gsub("/"; "-"))), paths: [".cache/", ($p + "/target/")], when: "always"},
+          script: [
+            "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null",
+            "curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh",
+            "export PATH=\"$MISE_DATA_DIR/shims:$PATH\"",
+            "cd \"$PROJECT\"",
+            "mise run ci",
+            "EVALS_STAGE=ci EVALS_RESULTS=/tmp/evals-results.jsonl mise run evals || { rc=$?; [ \"$rc\" = 2 ] && echo \"evals engine error (exit 2), warning only\" || exit $rc; }"
+          ]};
+        if ($projects | length) == 0
+        then {"no affected projects": {rules: [{when: "on_success"}], image: $img, script: ["echo nothing to build"]}}
+        else reduce $projects[] as $p ({}; . + {("ci " + $p): job($p)})
+        end' > projects-pipeline.yml
+      cat projects-pipeline.yml
+  artifacts:
+    paths: [projects-pipeline.yml]
+    expire_in: 1 day
+
+# Runs the standards audit, scoped to the MR's projects, beside the project
+# jobs rather than before them.
 audit:
   extends: .mise
   stage: plan
@@ -89,7 +139,8 @@ audit:
     - |
       set -eu
       if [ -n "$BASE_REF" ]; then
-        projects=$(AFFECTED_BASE="$BASE_REF" AFFECTED_CHANGED_ONLY=1 mise run --quiet //:affected)
+        # Docs changes count here: the cost and threat checks read docs/*.toml.
+        projects=$(AFFECTED_BASE="$BASE_REF" AFFECTED_CHANGED_ONLY=1 AFFECTED_WITH_DOCS=1 mise run --quiet //:affected)
         COST_PROJECTS=$(echo "$projects" | jq -r 'join(",")'); export COST_PROJECTS
       else
         projects=$(mise run --quiet //:projects)
@@ -120,40 +171,10 @@ audit:
         echo "--- New retired/keep resource entries (need Jim)"
         bash standards/scripts/resources.sh new-entries "$BASE_REF" || true
       fi
-      python3 - "$projects" > projects-pipeline.yml <<'PY'
-      import json, sys
-      projects = json.loads(sys.argv[1])
-      img = "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b"
-      jobs = {}
-      for p in projects:
-          jobs["ci " + p] = {
-              "rules": [{"when": "on_success"}],
-              "image": img,
-              "variables": {"PROJECT": p, "MISE_VERSION": "v2026.11.14", "MISE_YES": "1",
-                            "GIT_DEPTH": "0", "MISE_DATA_DIR": "$CI_PROJECT_DIR/.cache/mise",
-                            "CARGO_HOME": "$CI_PROJECT_DIR/.cache/cargo",
-                            "MISE_TRUSTED_CONFIG_PATHS": "$CI_PROJECT_DIR"},
-              "cache": {"key": "project-" + p.replace("/", "-"), "paths": [".cache/", p + "/target/"]},
-              "script": [
-                  "apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 build-essential pkg-config libssl-dev sudo >/dev/null",
-                  "curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh",
-                  'export PATH="$MISE_DATA_DIR/shims:$PATH"',
-                  'cd "$PROJECT"',
-                  "mise run ci",
-                  'EVALS_STAGE=ci EVALS_RESULTS=/tmp/evals-results.jsonl mise run evals || { rc=$?; [ "$rc" = 2 ] && echo "evals engine error (exit 2), warning only" || exit $rc; }',
-              ],
-          }
-      if not jobs:
-          jobs["no affected projects"] = {"rules": [{"when": "on_success"}], "image": img, "script": ["echo nothing to build"]}
-      print(json.dumps(jobs, indent=2))
-      PY
-      cat projects-pipeline.yml
   cache:
     key: mise-$CI_JOB_NAME_SLUG
     paths: [.cache/, "*/target/"]
-  artifacts:
-    paths: [projects-pipeline.yml]
-    expire_in: 1 day
+    when: always
 
 # One job per affected project: `mise run ci`, then `mise run evals` (stage
 # ci). Failing tests fail ci; like GitHub, a bug in the evals engine must not
@@ -161,11 +182,11 @@ audit:
 projects:
   extends: .always
   stage: test
-  needs: [audit]
+  needs: [plan]
   trigger:
     include:
       - artifact: projects-pipeline.yml
-        job: audit
+        job: plan
     strategy: depend
 
 # SEC-001, gitleaks over the MR's commits (whole history on main).

@@ -99,7 +99,11 @@ const UNAPPROVED: &str = "unapproved this merge request";
 pub fn is_machine(login: &str) -> bool {
     matches!(
         login,
-        "jimhillr-agt" | "jimhillr-agt-app" | "jimhillr-reviewer" | "jimhillr-gate"
+        "jimhillr-agt"
+            | "jimhillr-agt-app"
+            | "jimhillr-reviewer"
+            | "jimhillr-reviewer-app"
+            | "jimhillr-gate"
     ) || login.ends_with("[bot]")
         || login.starts_with("project_")
         || login.starts_with("group_")
@@ -581,7 +585,11 @@ mod tests {
 
     #[test]
     fn the_rules_run_on_the_real_policy() {
-        let policy = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+        let mut policy = Policy::parse(include_str!("../../../standards/reviewers.toml"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        // The Worker reads each project's docs/project.toml from main.
+        policy
+            .load_project_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
             .unwrap_or_else(|e| panic!("{e}"));
         let mr = serde_json::json!({"iid": 7, "state": "opened", "target_branch": "main",
             "sha": "abc", "author": {"username": "project_1_bot_x"}});

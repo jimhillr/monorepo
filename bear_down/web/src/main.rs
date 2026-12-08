@@ -1,30 +1,89 @@
-//! The bear_down web page: which NFL games a Bears fan should root for this
-//! week. It fetches `/rooting.json` (written by the `cli`) when it loads and
-//! ranks the week's games by their swing on the selected goal (decisions 0002
-//! and 0007).
+//! The bear_down web page: which NFL games a Bears fan, or a fan of any
+//! team they pick, should root for this week. It fetches the team's guide
+//! (`/rooting.json` for the Bears, `/teams/<team>.json` otherwise, written by
+//! the `cli`) and ranks the week's games by their swing on the selected goal
+//! (decisions 0002, 0007 and 0011).
 
+mod cries;
 mod data;
 mod feedback;
+mod gameday;
+mod kickoff;
+mod schedule;
 mod teams;
+mod watch;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, swing_percent,
-    timestamp,
+    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
+    swing_for, swing_percent, timestamp,
 };
-use design_system_dioxus::{Stylesheets, ThemePicker};
+use design_system_dioxus::{
+    Choice, FooterLink, FundingBanner, Runway, SiteFooter, Stylesheets, Support, SupportNote,
+    set_theme, use_theme,
+};
 use dioxus::prelude::*;
 use feedback::{
-    ARM_ID_KEY, Arm, Ballot, MAX_NOTE, TELEMETRY_URL, Vote, exposure, exposure_key, verdict,
-    vote_key,
+    ARM_ID_KEY, Arm, Assessment, MAX_NOTE, TELEMETRY_URL, exposure, exposure_key, verdict,
+    what_is_sent,
 };
 
-const STYLE: &str = include_str!("style.css");
-/// The generated "bears" theme (`design_system_cli render`).
-const THEME_CSS: &str = include_str!("../../design/theme.css");
+/// The page's own styles, linked as a file so the CSP needs no
+/// `'unsafe-inline'` styles.
+const STYLE: Asset = asset!("/src/style.css");
+/// The generated "bears" theme and its team variants (`design_system_cli render`).
+const THEME_CSS: Asset = asset!("/design/theme.css");
 
-/// bear_down's own theme, offered first in the picker.
+/// bear_down's own theme, the only one it shows.
 fn bears() -> Option<(String, String)> {
     Some(("bears".into(), "Chicago Bears".into()))
+}
+
+/// The user guide, which holds the About and Privacy pages until the app
+/// serves its own `/privacy` (design_system decision 0001).
+const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/bear_down/docs/user/README.md";
+
+/// Bear Down's sponsor page on its own sponsorship portal, once that
+/// exists (cost/docs/plans/2026-12-sponsorship-portal.md, phase 3). `None`
+/// for now: apps never link to GitHub, so the GitHub Sponsors link came
+/// down (2026-12-06), and with no page the masthead shows no sponsor link,
+/// the schedule no sponsor note and the footer says we don't take money
+/// yet.
+const SPONSOR_URL: Option<&str> = None;
+
+/// How people can support Bear Down, for the footer note and the banner.
+fn support() -> Support {
+    Support::new("Bear Down").with_sponsor(SPONSOR_URL)
+}
+
+/// The standard footer's links (Jim, 2026-12-05: "a more standard footer
+/// with about, privacy etc..").
+fn footer_links() -> Vec<FooterLink> {
+    vec![
+        FooterLink::about(format!("{GUIDE}#who-its-for")),
+        FooterLink::privacy(format!("{GUIDE}#privacy")),
+        FooterLink::help(format!("{GUIDE}#getting-help")),
+        FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/bear_down"),
+    ]
+}
+
+/// The footer's Appearance picker is gone (Jim, 2026-12-05), so a theme or
+/// accessible-mode choice saved from it could no longer be undone. Put
+/// them back to the Bears theme and the device's contrast setting, keeping
+/// the light/dark choice the header toggle still controls.
+fn reset_retired_choices(choice: Signal<Option<Choice>>) {
+    let Some(saved) = choice.peek().clone() else {
+        return;
+    };
+    if saved.theme != "bears" || saved.a11y != "system" {
+        set_theme(
+            choice,
+            Choice {
+                theme: "bears".into(),
+                a11y: "system".into(),
+                ..saved
+            },
+        );
+    }
 }
 
 fn main() {
@@ -33,7 +92,20 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    let rooting = use_resource(load);
+    let choice = use_theme();
+    use_hook(move || reset_retired_choices(choice));
+    // The guide the deploy wrote into index.html for before the app runs
+    // (`bear_down page`, WEB-201): the app shows the live one instead.
+    use_effect(remove_prerender);
+    let team = use_signal(initial_team);
+    let prefs = schedule::Prefs {
+        in_market: use_signal(watch::saved_in_market),
+        schedule: use_signal(schedule::initial_schedule),
+    };
+    // The picked team's colours (decision 0012) and rallying cry (decision 0014).
+    use_effect(move || set_team_colors(&team()));
+    use_effect(move || set_title(&cries::title(&team())));
+    let rooting = use_resource(move || load(team()));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
@@ -53,25 +125,45 @@ fn App() -> Element {
         .as_ref()
         .and_then(|r| r.as_ref().ok())
         .and_then(Rooting::archive_week);
+    // The archive holds only the Bears' past guides (decision 0011).
     let weeks = archive
         .read()
         .as_ref()
         .and_then(|index| index.as_ref().ok())
+        .filter(|_| team() == bear_down_core::BEARS)
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
+    let fans = teams::nickname(&team()).to_string();
+    let market = rooting
+        .read()
+        .as_ref()
+        .and_then(|r| r.as_ref().ok())
+        .and_then(|r| r.watch.as_ref().map(|w| w.market.clone()));
+    let cry = cries::words(&team());
+    // A long cry gets a smaller size on a phone (style.css).
+    let wordmark = if cry.chars().count() > 16 {
+        "ds-display brand-wordmark brand-wordmark-long"
+    } else {
+        "ds-display brand-wordmark"
+    };
     let body = match showing() {
         None => match &*rooting.read() {
             None => rsx! { p { class: "status", "Loading this week's games…" } },
             Some(Err(e)) => rsx! {
                 p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
             },
-            Some(Ok(r)) => rsx! { Guide { rooting: r.clone(), archived: false } },
+            Some(Ok(r)) if (prefs.schedule)() => rsx! {
+                schedule::ScheduleView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
+            },
+            Some(Ok(r)) => {
+                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs } }
+            }
         },
         Some(week) => {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { rooting: r.clone(), archived: true } }
+                    rsx! { Guide { rooting: r.clone(), archived: true, prefs } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -90,19 +182,257 @@ fn App() -> Element {
         }
     };
     rsx! {
-        Stylesheets { default_theme: "bears", app_css: Some(THEME_CSS.into()), custom: bears() }
-        style { {STYLE} }
+        Stylesheets {
+            default_theme: "bears",
+            app_stylesheet: THEME_CSS.to_string(),
+            custom: bears(),
+        }
+        document::Stylesheet { href: STYLE }
+        header { class: "ds-masthead",
+            div { class: "masthead-inner",
+                h1 { class: "brand",
+                    span { class: "brand-crest", aria_hidden: "true",
+                        svg {
+                            view_box: "0 0 24 24",
+                            width: "16",
+                            height: "16",
+                            fill: "none",
+                            stroke: "currentColor",
+                            stroke_width: "2.2",
+                            stroke_linecap: "round",
+                            stroke_linejoin: "round",
+                            path { d: "M17.5 6.5c2.6 2.6 2.2 7.2-1.1 10.5S8.5 20.7 5.9 18.1 3.7 10.9 7 7.6 14.9 3.9 17.5 6.5Z" }
+                            path { d: "M9.5 14.5l5-5M10.2 11.2l2.6 2.6" }
+                        }
+                    }
+                    span { class: "{wordmark}", "{cry}" }
+                }
+                div { class: "masthead-controls",
+                    TeamPicker { team, showing }
+                    schedule::MarketPicker { prefs, market, team: team() }
+                    SchemeToggle {}
+                    if let Some(url) = SPONSOR_URL {
+                        a {
+                            class: "sponsor-link",
+                            href: "{url}",
+                            rel: "noopener",
+                            title: "Bear Down is free. Sponsoring pays only for the app.",
+                            aria_label: "Sponsor Bear Down",
+                            span { aria_hidden: "true", "\u{2665}" }
+                            span { class: "sponsor-text", aria_hidden: "true", " Sponsor" }
+                        }
+                    }
+                }
+            }
+        }
         main {
-            header {
-                h1 { "bear_down" }
-                p { class: "tagline", "Which NFL games to root for this week, for Bears fans." }
+            // Shows nothing until the build ships the ledger's runway (revenue phase 2).
+            FundingBanner { support: support(), runway: Runway::Unknown }
+            if !(prefs.schedule)() {
+                p { class: "tagline", "Which NFL games to root for this week, for {fans} fans." }
             }
             {body}
             if !weeks.is_empty() {
                 WeekPicker { weeks, showing }
             }
-            footer { class: "appearance", ThemePicker { custom: bears() } }
+            SiteFooter { app: "Bear Down", links: footer_links(),
+                SupportNote { support: support() }
+            }
         }
+    }
+}
+
+/// One-tap light/dark toggle in the masthead. Without a saved choice the page
+/// follows `prefers-color-scheme`; tapping flips to the opposite scheme.
+#[component]
+fn SchemeToggle() -> Element {
+    let choice = use_theme();
+    let current = choice.read().clone().unwrap_or(Choice {
+        theme: "bears".into(),
+        scheme: "system".into(),
+        a11y: "system".into(),
+    });
+    let effective_dark = match current.scheme.as_str() {
+        "dark" => true,
+        "light" => false,
+        _ => system_prefers_dark(),
+    };
+    let next = if effective_dark { "light" } else { "dark" };
+    let label = if effective_dark {
+        "Switch to light mode"
+    } else {
+        "Switch to dark mode"
+    };
+    let caption = if effective_dark { "Light" } else { "Dark" };
+    rsx! {
+        button {
+            r#type: "button",
+            class: "scheme-toggle",
+            aria_label: "{label}",
+            onclick: move |_| {
+                set_theme(
+                    choice,
+                    Choice {
+                        scheme: next.into(),
+                        ..current.clone()
+                    },
+                );
+            },
+            span { aria_hidden: "true", if effective_dark { "☀" } else { "☾" } }
+            "{caption}"
+        }
+    }
+}
+
+fn system_prefers_dark() -> bool {
+    web_sys::window()
+        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
+        .map(|m| m.matches())
+        .unwrap_or(false)
+}
+
+/// Sets the tab's title, as `Dioxus.toml` does for the Bears (decision 0014).
+/// Set straight on the document, like the colours, so it never needs a
+/// script the CSP would refuse.
+fn set_title(title: &str) {
+    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+        document.set_title(title);
+    }
+}
+
+/// Shows `team`'s colours: sets `data-variant` on `<html>` to its variant of
+/// the "bears" theme, or removes it for the Bears.
+fn set_team_colors(team: &str) {
+    let Some(html) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+    else {
+        return;
+    };
+    let _ = match teams::variant(team) {
+        Some(id) => html.set_attribute("data-variant", &id),
+        None => html.remove_attribute("data-variant"),
+    };
+}
+
+/// The team the page opens on: `?team=` if it names one, then the team the
+/// fan starred, then the Bears. Picking a team is only browsing; a star opts
+/// in to opening on it (Jim, 2026-12-05: "Lets make sure it always
+/// defaults to bears", then "Put a star on a team and it will always load
+/// that team"). The key an older page kept every pick under is cleared.
+fn initial_team() -> String {
+    if let Some(storage) = local_storage() {
+        let _ = storage.remove_item(teams::OLD_STORAGE_KEY);
+    }
+    let search = web_sys::window()
+        .and_then(|window| window.location().search().ok())
+        .unwrap_or_default();
+    teams::from_query(&search)
+        .or_else(|| starred_team().as_deref().and_then(teams::known))
+        .unwrap_or(bear_down_core::BEARS)
+        .to_string()
+}
+
+/// The team this browser starred, if any.
+fn starred_team() -> Option<String> {
+    local_storage()?.get_item(teams::STAR_KEY).ok().flatten()
+}
+
+/// Stars `team` (the page opens on it) or, with `None`, clears the star.
+fn set_starred_team(team: Option<&str>) {
+    let Some(storage) = local_storage() else {
+        return;
+    };
+    let _ = match team {
+        Some(team) => storage.set_item(teams::STAR_KEY, team),
+        None => storage.remove_item(teams::STAR_KEY),
+    };
+}
+
+/// "Your team": a picker of all 32 teams. Choosing one loads its guide and
+/// puts it in the address, so the link opens on that team (decision 0011).
+/// The star beside it makes the page open on that team; without one it
+/// opens on the Bears.
+#[component]
+fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Element {
+    let selected = team();
+    let mut starred = use_signal(starred_team);
+    let is_starred = starred().as_deref() == Some(selected.as_str());
+    let nickname = teams::nickname(&selected);
+    let (star, star_label) = if is_starred {
+        ("\u{2605}", format!("Stop opening on the {nickname}"))
+    } else {
+        ("\u{2606}", format!("Always open on the {nickname}"))
+    };
+    rsx! {
+        label { class: "team-picker",
+            span { class: "team-monogram", aria_hidden: "true", "{selected}" }
+            span { class: "team-picker-label", "Your team " }
+            select {
+                value: "{selected}",
+                onchange: move |event| {
+                    let Some(picked) = teams::known(&event.value()) else { return };
+                    set_address(picked);
+                    showing.set(None);
+                    team.set(picked.to_string());
+                },
+                for abbr in teams::ALL {
+                    option {
+                        key: "{abbr}",
+                        value: "{abbr}",
+                        selected: selected == abbr,
+                        "{teams::name(abbr)}"
+                    }
+                }
+            }
+        }
+        button {
+            r#type: "button",
+            class: "team-star",
+            aria_pressed: "{is_starred}",
+            aria_label: "{star_label}",
+            title: "{star_label}",
+            onclick: move |_| {
+                let team = team();
+                let next = (!is_starred).then_some(team);
+                set_starred_team(next.as_deref());
+                starred.set(next);
+            },
+            "{star}"
+        }
+    }
+}
+
+/// Puts `team` in the address bar (`?team=DET`, nothing for the Bears)
+/// without reloading, keeping any other query parameter such as `?arm=`.
+fn set_address(team: &str) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let location = window.location();
+    let path = location.pathname().unwrap_or_else(|_| "/".to_string());
+    let search = location.search().unwrap_or_default();
+    let mut params: Vec<String> = search
+        .trim_start_matches('?')
+        .split('&')
+        .filter(|pair| !pair.is_empty() && !pair.starts_with("team="))
+        .map(str::to_string)
+        .collect();
+    let team_query = teams::query(team);
+    if let Some(pair) = team_query.strip_prefix('?') {
+        params.push(pair.to_string());
+    }
+    let query = if params.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", params.join("&"))
+    };
+    if let Ok(history) = window.history() {
+        let _ = history.replace_state_with_url(
+            &wasm_bindgen::JsValue::NULL,
+            "",
+            Some(&format!("{path}{query}")),
+        );
     }
 }
 
@@ -139,9 +469,9 @@ fn WeekPicker(weeks: Vec<ArchiveWeek>, showing: Signal<Option<ArchiveWeek>>) -> 
     }
 }
 
-/// Fetches and parses `/rooting.json` from the same origin.
-async fn load() -> Result<Rooting, String> {
-    Rooting::parse(&fetch_text("/rooting.json").await?)
+/// Fetches and parses `team`'s guide from the same origin.
+async fn load(team: String) -> Result<Rooting, String> {
+    Rooting::parse(&fetch_text(&teams::guide_path(&team)).await?)
 }
 
 /// Fetches and parses `/archive/index.json`. Until the deploy builds the
@@ -176,124 +506,178 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 }
 
 /// A week's guide. `archived` is a past week from the archive: it has no
-/// banner and no voting, and reports no exposures, since votes on old weeks
-/// would mix into the A/B test's results.
+/// banner and takes no feedback, and reports no exposures, since feedback on
+/// old weeks would mix into the A/B test's results. Feedback and exposures
+/// name the team
+/// whose guide showed, so each team's results stay apart (decision 0011). The
+/// NFC North goal is only for an NFC North team.
 #[component]
-fn Guide(rooting: Rooting, archived: bool) -> Element {
+fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
     let mut goal = use_signal(Goal::default);
-    let goal_now = goal();
+    let nfc_north = rooting.nfc_north_team();
+    let goal_now = match goal() {
+        Goal::NfcNorth if !nfc_north => Goal::default(),
+        goal => goal,
+    };
+    let nick = teams::nickname(&rooting.team).to_string();
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
-    // The week votes and exposures are for; none for a past week.
+    // The week feedback and exposures are for; none for a past week. Every
+    // team's guide takes feedback, each kept apart by its team.
     let week_now = rooting.week.filter(|_| !archived);
+    let team_now = rooting.team.clone();
     use_effect(move || {
         let goal = goal();
-        if let Some(week) = week_now.filter(|_| voting_allowed()) {
-            let key = exposure_key(arm, season, week, goal);
+        if let Some(week) = week_now.filter(|_| tracking_allowed()) {
+            let key = exposure_key(&team_now, arm, season, week, goal);
             if mark_once(session_storage(), &key) {
-                post(exposure(arm, season, week, goal));
+                post(exposure(&team_now, arm, season, week, goal));
             }
         }
     });
-    let odds = &rooting.bears.odds;
+    let odds = &rooting.focus.odds;
     let week = rooting.when();
     let goals = rooting.goals();
-    let record = rooting.bears.record.display();
+    let record = rooting.focus.record.display();
+    let name = teams::name(&rooting.team).to_string();
     let games = rooting.ranked(goal_now);
+    let inside = (prefs.in_market)();
+    let live_watch = rooting.watch.as_ref().filter(|_| !archived);
+    let teaser = live_watch.map(|watch| {
+        format!(
+            "Full schedule and streaming guide: {}",
+            watch::teaser(watch, inside)
+        )
+    });
+    // Gameday hype, a recent win or the next game; none on a past week.
+    let header = (!archived)
+        .then(|| gameday::header(&rooting, js_sys::Date::now()))
+        .flatten();
+    let max_swing = games
+        .iter()
+        .map(|g| goal_now.swing(g).swing.abs())
+        .fold(0.0_f64, f64::max);
 
     rsx! {
-        if let Some(banner) = rooting.banner.as_ref().filter(|_| !archived) {
-            div { class: "banner", role: "status",
-                span { class: "banner-bear", aria_hidden: "true", "🐻" }
-                div {
-                    p { class: "banner-headline", "{banner.headline}" }
-                    for line in &banner.lines {
-                        p { class: "banner-line", "{line}" }
+        div { class: "guide",
+            // Beside the ranked games on a wide screen, above them on a phone.
+            div { class: "guide-side",
+                section { class: "ds-hero bears",
+                    if let Some(header) = header {
+                        div { class: "banner", role: "status",
+                            p { class: "banner-headline", "{header.headline}" }
+                            for line in &header.lines {
+                                p { class: "banner-line", "{line}" }
+                            }
+                            if let Some(cry) = &header.cry {
+                                p { class: "banner-cry", "{cry}" }
+                            }
+                        }
+                    }
+                    div { class: "hero-body",
+                        div { class: "hero-head",
+                            div {
+                                p { class: "ds-eyebrow week", "{week}" }
+                                h2 {
+                                    "{name} "
+                                    span { class: "ds-num record", "{record}" }
+                                }
+                            }
+                        }
+                        dl { class: "odds",
+                            Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
+                            Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
+                            Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
+                            if nfc_north {
+                                Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
+                            }
+                        }
                     }
                 }
-                span { class: "banner-bear", aria_hidden: "true", "🏈" }
-            }
-        }
-        section { class: "bears",
-            h2 { "Chicago Bears " span { class: "record", "{record}" } }
-            p { class: "week", "{week}" }
-            dl { class: "odds",
-                Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
-                Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
-                Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
-                Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
-            }
-        }
 
-        section { class: "games",
-            div { class: "toggle", role: "group", aria_label: "Rank games by",
-                button {
-                    class: if goal_now == Goal::SuperBowl { "active" },
-                    aria_pressed: goal_now == Goal::SuperBowl,
-                    onclick: move |_| goal.set(Goal::SuperBowl),
-                    "Bears Super Bowl"
+                if let Some(text) = teaser {
+                    schedule::ScheduleLink { prefs, text }
                 }
-                if goals.contains(&Goal::Playoffs) {
-                    button {
-                        class: if goal_now == Goal::Playoffs { "active" },
-                        aria_pressed: goal_now == Goal::Playoffs,
-                        onclick: move |_| goal.set(Goal::Playoffs),
-                        "Make the playoffs"
+
+                div { class: "games-head",
+                    div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
+                        button {
+                            class: if goal_now == Goal::SuperBowl { "active" },
+                            aria_pressed: goal_now == Goal::SuperBowl,
+                            onclick: move |_| goal.set(Goal::SuperBowl),
+                            "{nick} Super Bowl"
+                        }
+                        if goals.contains(&Goal::Playoffs) {
+                            button {
+                                class: if goal_now == Goal::Playoffs { "active" },
+                                aria_pressed: goal_now == Goal::Playoffs,
+                                onclick: move |_| goal.set(Goal::Playoffs),
+                                "Make the playoffs"
+                            }
+                        }
+                        if goals.contains(&Goal::NfcNorth) {
+                            button {
+                                class: if goal_now == Goal::NfcNorth { "active" },
+                                aria_pressed: goal_now == Goal::NfcNorth,
+                                onclick: move |_| goal.set(Goal::NfcNorth),
+                                "NFC North"
+                            }
+                        }
                     }
                 }
-                if goals.contains(&Goal::NfcNorth) {
-                    button {
-                        class: if goal_now == Goal::NfcNorth { "active" },
-                        aria_pressed: goal_now == Goal::NfcNorth,
-                        onclick: move |_| goal.set(Goal::NfcNorth),
-                        "NFC North"
+                p { class: "explain",
+                    match goal_now {
+                        Goal::SuperBowl => format!("Games ranked by how much they move the {nick}' chance of winning the Super Bowl."),
+                        Goal::Playoffs => format!("Games ranked by how much they move the {nick}' chance of making the playoffs."),
+                        Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.".to_string(),
                     }
                 }
             }
-            p { class: "explain",
-                match goal_now {
-                    Goal::SuperBowl => "Games ranked by how much they move the Bears' chance of winning the Super Bowl.",
-                    Goal::Playoffs => "Games ranked by how much they move the Bears' chance of making the playoffs.",
-                    Goal::NfcNorth => "Games ranked by how much they move the chance that the Bears, Lions, Packers and Vikings all reach the divisional round.",
-                }
-            }
-            if rooting.bears_eliminated() {
-                p { class: "status", "The Bears have been eliminated from the playoffs, so there is nothing left to root for this season." }
-            } else if games.is_empty() {
-                p { class: "status", "No games this week." }
-            } else {
-                ol {
-                    for game in games {
-                        GameRow {
-                            key: "{goal_now.tab()}-{game.id}",
-                            game: game.clone(),
-                            goal: goal_now,
-                            season: rooting.season,
-                            week: week_now,
-                            arm,
+            section { class: "games",
+                if rooting.eliminated() {
+                    p { class: "status", "The {nick} have been eliminated from the playoffs, so there is nothing left to root for this season." }
+                } else if games.is_empty() {
+                    p { class: "status", "No games this week." }
+                } else {
+                    ol {
+                        for (idx, game) in games.into_iter().enumerate() {
+                            GameRow {
+                                key: "{goal_now.tab()}-{game.id}",
+                                rank: idx + 1,
+                                game: game.clone(),
+                                goal: goal_now,
+                                max_swing,
+                                season: rooting.season,
+                                week: week_now,
+                                arm,
+                                team: rooting.team.clone(),
+                                live: !archived,
+                                watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
+                                prefs,
+                            }
                         }
                     }
                 }
             }
-        }
 
-        footer {
-            if voting_allowed() && week_now.is_some() {
-                p { class: "privacy",
-                    "A vote sends the game, the verdict shown, your answer and any note to this site's own server. No cookies, no sign-in, and Do Not Track turns voting off."
+            footer {
+                if week_now.is_some() {
+                    p { class: "privacy",
+                        "Feedback is sent only when you tap Send under \u{201c}I disagree with your assessment and would like to say why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in."
+                    }
                 }
-            }
-            p {
-                if archived { "Rebuilt " } else { "Updated " }
-                "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
-            }
-            if let Some(g) = &rooting.latest_game {
                 p {
-                    "Latest game included: {teams::nickname(&g.away)} {g.away_score} at {teams::nickname(&g.home)} {g.home_score} ({g.gameday})."
+                    if archived { "Rebuilt " } else { "Updated " }
+                    "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
                 }
-            } else {
-                p { "No games of this season are included yet." }
+                if let Some(g) = &rooting.latest_game {
+                    p {
+                        "Latest game included: {teams::nickname(&g.away)} {g.away_score} at {teams::nickname(&g.home)} {g.home_score} ({g.gameday})."
+                    }
+                } else {
+                    p { "No games of this season are included yet." }
+                }
             }
         }
     }
@@ -304,17 +688,45 @@ fn Stat(label: &'static str, value: String) -> Element {
     rsx! {
         div { class: "stat",
             dt { "{label}" }
-            dd { "{value}" }
+            dd { class: "ds-num ds-stat", "{value}" }
         }
     }
 }
 
 #[component]
-fn GameRow(game: Game, goal: Goal, season: u16, week: Option<u8>, arm: Arm) -> Element {
+fn GameRow(
+    rank: usize,
+    game: Game,
+    goal: Goal,
+    max_swing: f64,
+    season: u16,
+    week: Option<u8>,
+    arm: Arm,
+    /// The team whose guide this is.
+    team: String,
+    /// This week's guide, not a past week's: says whether a game has
+    /// kicked off.
+    live: bool,
+    /// For the team's own game: its channel and the service that shows it,
+    /// for the fan's market (BEAR-013).
+    watch_on: Option<String>,
+    prefs: schedule::Prefs,
+) -> Element {
     let s = goal.swing(&game);
+    let when = kickoff::label(&game.gameday, game.gametime.as_deref());
+    let status = if live {
+        kickoff::status(&game.gameday, game.gametime.as_deref(), js_sys::Date::now())
+    } else {
+        kickoff::Status::Upcoming
+    };
     let away = teams::nickname(&game.away);
     let home = teams::nickname(&game.home);
+    let matchup_label = format!("{away} at {home}");
     let home_p = percent(game.home_win_probability);
+    let chance = match game.odds_source_label() {
+        Some(source) => format!("{home} {home_p} to win, {source}"),
+        None => format!("{home} {home_p} to win"),
+    };
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
@@ -325,7 +737,14 @@ fn GameRow(game: Game, goal: Goal, season: u16, week: Option<u8>, arm: Arm) -> E
         _ => s.why.clone(),
     };
     let pick = root.as_deref().map(teams::name);
-    let ballot = week.filter(|_| voting_allowed()).map(|week| Ballot {
+    // Offered whatever Do Not Track or Global Privacy Control say: nothing
+    // is sent until the fan writes a reason and taps Send.
+    let shown = match pick {
+        Some(name) => format!("Root for the {name}"),
+        None => no_pick_label(tier).to_string(),
+    };
+    let assessment = week.map(|week| Assessment {
+        team: team.clone(),
         arm: arm.name().to_string(),
         season,
         week,
@@ -336,36 +755,81 @@ fn GameRow(game: Game, goal: Goal, season: u16, week: Option<u8>, arm: Arm) -> E
     let impact = format!("{} {}", swing_percent(s.swing), goal.odds_label());
     // Playoff odds are larger and easier to feel, so the Super Bowl view
     // shows their swing too (decision 0002).
-    let playoffs = (goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
-        .then(|| format!("{} playoff odds", swing_percent(game.playoffs.swing)));
+    // It is signed for the team picked above: on a game where the goals
+    // disagree, the Super Bowl pick costs playoff odds.
+    let playoffs = root
+        .as_deref()
+        .filter(|_| goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
+        .map(|team| {
+            let gain = swing_for(team, &game.home, game.playoffs.swing);
+            format!("{} playoff odds", signed_percent(gain))
+        });
+    let pct = if max_swing > 0.0 {
+        ((s.swing.abs() / max_swing) * 100.0).clamp(4.0, 100.0)
+    } else {
+        0.0
+    };
+    let played = status == kickoff::Status::Played;
+    let card_class = match (pick.is_some() && !played, rank <= 2) {
+        _ if played => "game played",
+        (false, _) => "game neutral",
+        (true, true) => "game top-pick",
+        (true, false) => "game",
+    };
+    let why_summary = if why.len() == 1 {
+        "Why it matters: 1 reason".to_string()
+    } else {
+        format!("Why it matters: {} reasons", why.len())
+    };
 
     rsx! {
-        li { class: if pick.is_none() { "game neutral" } else { "game" },
-            div { class: "matchup",
-                span { class: "teams", "{away} at {home}" }
-                span { class: "meta", "{game.gameday} · {home} {home_p} to win" }
-            }
-            div { class: "pick",
-                match pick {
-                    Some(team) => rsx! {
-                        span { class: "root", "Root for the {team}" }
-                        span { class: "impact", "{impact}" }
-                        if let Some(p) = playoffs {
-                            span { class: "impact secondary", "{p}" }
+        li { class: "{card_class}", "data-game": "{game.id}",
+            div { class: "game-main",
+                div { class: "matchup",
+                    span { class: "teams",
+                        span { class: "ds-num ds-eyebrow rank-badge", "#{rank}" }
+                        "{away} at {home}"
+                        if status == kickoff::Status::InProgress {
+                            span { class: "ds-pill live", "In progress" }
                         }
-                    },
-                    None => rsx! { span { class: "root", "{no_pick_label(tier)}" } },
+                    }
+                    span { class: "ds-num meta", "{when} · {chance}" }
+                    if let Some(line) = watch_on {
+                        span { class: "watch-on",
+                            "Watch: {line} · "
+                            schedule::ScheduleLink { prefs, text: "Full schedule and streaming guide".to_string() }
+                        }
+                    }
                 }
-            }
-            if !why.is_empty() {
-                ul { class: "why",
-                    for reason in why.iter() {
-                        li { "{reason}" }
+                div { class: "pick",
+                    match pick.filter(|_| !played) {
+                        Some(team) => rsx! {
+                            span { class: "ds-pill root", "data-tone": "accent", "Root for the {team}" }
+                            span { class: "ds-num impact", "{impact}" }
+                            if let Some(p) = playoffs {
+                                span { class: "ds-num impact secondary", "{p}" }
+                            }
+                            div { class: "meter", aria_hidden: "true",
+                                span { class: "meter-fill", width: "{pct:.0}%" }
+                            }
+                        },
+                        None if played => rsx! { span { class: "ds-pill root", "Played: the guide updates soon" } },
+                        None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }
             }
-            if let Some(ballot) = ballot {
-                VoteBox { ballot }
+            if !why.is_empty() {
+                details { class: "why-disclosure", open: rank <= 2 && !played,
+                    summary { "{why_summary}" }
+                    ul { class: "why",
+                        for reason in why.iter() {
+                            li { "{reason}" }
+                        }
+                    }
+                }
+            }
+            if let Some(assessment) = assessment {
+                DisagreeBox { assessment, matchup: matchup_label, shown }
             }
         }
     }
@@ -420,86 +884,99 @@ fn current_arm() -> Arm {
     Arm::for_id(&id)
 }
 
-/// Where a game's vote stands in this browser.
+/// Where a game's disagree form stands.
 #[derive(Clone, Copy, PartialEq)]
-enum Voting {
-    Open,
-    /// Voted; the optional note box is showing.
-    Voted,
-    Done,
+enum Disagreeing {
+    /// Only the button shows.
+    Closed,
+    /// The form is open; nothing has been sent.
+    Writing,
+    /// The fan tapped Send.
+    Sent,
 }
 
-/// "Does this verdict look right?" with Yes, No and Confusing, then
-/// "Thanks" and an optional note (BEAR-010).
+/// "I disagree with your assessment and would like to say why" (BEAR-010,
+/// Jim 2026-12-05). The button opens a short form that names the game and
+/// the verdict shown and says exactly what Send sends and where; nothing is
+/// sent until the fan writes a reason and taps Send. Because the fan sends
+/// it on purpose, it is offered under Do Not Track and Global Privacy
+/// Control too. The `role="group"` names the matchup so screen reader users
+/// can tell the games apart (WEB-204).
 #[component]
-fn VoteBox(ballot: Ballot) -> Element {
-    let key = vote_key(ballot.season, ballot.week, ballot.goal, &ballot.game);
-    let mut state = use_signal({
-        let key = key.clone();
-        move || {
-            if has_voted(&key) {
-                Voting::Done
-            } else {
-                Voting::Open
-            }
-        }
-    });
-    let mut note = use_signal(String::new);
+fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Element {
+    let mut state = use_signal(|| Disagreeing::Closed);
+    let mut why = use_signal(String::new);
+    let group_label = format!("Feedback on {matchup}");
+    let guide = teams::nickname(&assessment.team);
+    let sent_text = what_is_sent(guide, &matchup, &shown);
     match state() {
-        Voting::Open => rsx! {
-            div { class: "vote", role: "group", aria_label: "Does this verdict look right?",
-                span { class: "vote-question", "Does this verdict look right?" }
-                for vote in Vote::ALL {
-                    button {
-                        class: "vote-button",
-                        onclick: {
-                            let (ballot, key) = (ballot.clone(), key.clone());
-                            move |_| {
-                                post(ballot.vote(vote));
-                                remember_vote(&key);
-                                state.set(Voting::Voted);
-                            }
-                        },
-                        "{vote.label()}"
-                    }
+        Disagreeing::Closed => rsx! {
+            div { class: "disagree", role: "group", aria_label: "{group_label}",
+                button {
+                    r#type: "button",
+                    class: "disagree-button",
+                    aria_expanded: "false",
+                    onclick: move |_| state.set(Disagreeing::Writing),
+                    "I disagree with your assessment and would like to say why"
                 }
             }
         },
-        Voting::Voted => rsx! {
+        Disagreeing::Writing => rsx! {
             form {
-                class: "vote thanks",
+                class: "disagree open",
+                role: "group",
+                aria_label: "{group_label}",
                 onsubmit: {
-                    let ballot = ballot.clone();
+                    let assessment = assessment.clone();
                     move |event: FormEvent| {
                         event.prevent_default();
-                        if let Some(body) = ballot.note(&note()) {
+                        if let Some(body) = assessment.disagree(&why()) {
                             post(body);
+                            state.set(Disagreeing::Sent);
                         }
-                        state.set(Voting::Done);
                     }
                 },
-                span { class: "vote-thanks", "Thanks!" }
-                label { class: "vote-note",
-                    "What's off? (optional)"
-                    input {
-                        r#type: "text",
+                p { class: "disagree-shown",
+                    "You disagree with \u{201c}{shown}\u{201d} for {matchup}."
+                }
+                label { class: "disagree-why",
+                    "Why? What did we get wrong?"
+                    textarea {
                         maxlength: "{MAX_NOTE}",
-                        value: "{note}",
-                        oninput: move |event| note.set(event.value()),
+                        rows: "3",
+                        value: "{why}",
+                        oninput: move |event| why.set(event.value()),
                     }
                 }
-                button { r#type: "submit", class: "vote-button", "Send" }
+                p { class: "disagree-sent", "{sent_text}" }
+                div { class: "disagree-actions",
+                    button {
+                        r#type: "submit",
+                        class: "disagree-button",
+                        disabled: why().trim().is_empty(),
+                        "Send"
+                    }
+                    button {
+                        r#type: "button",
+                        class: "disagree-button quiet",
+                        onclick: move |_| state.set(Disagreeing::Closed),
+                        "Cancel"
+                    }
+                }
             }
         },
-        Voting::Done => rsx! {
-            div { class: "vote thanks", span { class: "vote-thanks", "Thanks for your vote." } }
+        Disagreeing::Sent => rsx! {
+            div { class: "disagree", role: "status",
+                span { class: "disagree-thanks", "Thanks for telling us why. It was sent." }
+            }
         },
     }
 }
 
-/// Whether the browser allows sending votes: Do Not Track and Global
-/// Privacy Control both turn it off.
-fn voting_allowed() -> bool {
+/// Whether the browser lets the page report which ranking it showed (the
+/// A/B test's exposures): Do Not Track and Global Privacy Control both turn
+/// it off. Feedback a fan sends on purpose doesn't depend on it.
+fn tracking_allowed() -> bool {
     let Some(window) = web_sys::window() else {
         return false;
     };
@@ -534,18 +1011,6 @@ fn mark_once(storage: Option<web_sys::Storage>, key: &str) -> bool {
     true
 }
 
-fn has_voted(key: &str) -> bool {
-    local_storage()
-        .and_then(|storage| storage.get_item(key).ok().flatten())
-        .is_some()
-}
-
-fn remember_vote(key: &str) {
-    if let Some(storage) = local_storage() {
-        let _ = storage.set_item(key, "1");
-    }
-}
-
 /// Posts an event to the `telemetry` Worker without waiting for it. The
 /// body goes as `text/plain`, which needs no CORS preflight, and `keepalive`
 /// lets it finish if the fan leaves the page.
@@ -561,4 +1026,87 @@ fn post(body: String) {
     wasm_bindgen_futures::spawn_local(async move {
         let _ = wasm_bindgen_futures::JsFuture::from(request).await;
     });
+}
+
+#[cfg(test)]
+mod tests {
+    const INDEX_HTML: &str = include_str!("../index.html");
+    const DIOXUS_TOML: &str = include_str!("../Dioxus.toml");
+    const EXPECTED_TITLE: &str = "Bear Down: which NFL games to root for this week";
+
+    /// Extracts the `content="..."` value from the first `<meta>` tag matching `attr`.
+    fn meta_content<'a>(html: &'a str, attr: &str) -> Option<&'a str> {
+        let after = html.split_once(attr)?.1;
+        let content = after.split_once("content=\"")?.1;
+        Some(content.split_once('"')?.0)
+    }
+
+    #[test]
+    fn page_head_has_lang_charset_viewport_title_description_and_og_tags() {
+        assert!(INDEX_HTML.contains(r#"<html lang="en""#));
+        assert!(INDEX_HTML.contains(r#"<meta charset="utf-8">"#));
+        assert!(
+            INDEX_HTML.contains(
+                r#"<meta name="viewport" content="width=device-width, initial-scale=1">"#
+            )
+        );
+
+        // Charset comes first in <head> (WEB-102).
+        let Some(head_pos) = INDEX_HTML.find("<head>") else {
+            panic!("index.html should have a <head> element");
+        };
+        let Some(charset_pos) = INDEX_HTML.find(r#"<meta charset="utf-8">"#) else {
+            panic!("index.html should declare utf-8 charset");
+        };
+        let Some(viewport_pos) = INDEX_HTML.find(r#"<meta name="viewport""#) else {
+            panic!("index.html should declare viewport");
+        };
+        assert!(head_pos < charset_pos && charset_pos < viewport_pos);
+
+        // Dioxus 0.7 inserts [web.app].title into <title>, so index.html leaves
+        // it empty to avoid a doubled title; keep the title within WEB-101's 60 chars.
+        assert!(EXPECTED_TITLE.chars().count() <= 60);
+        assert!(INDEX_HTML.contains("<title></title>"));
+        assert!(DIOXUS_TOML.contains(&format!("title = \"{EXPECTED_TITLE}\"")));
+
+        // Meta description is 70 to 160 characters (WEB-101).
+        let Some(desc) = meta_content(INDEX_HTML, r#"name="description""#) else {
+            panic!("index.html should have a meta description");
+        };
+        let desc_len = desc.chars().count();
+        assert!(
+            (70..=160).contains(&desc_len),
+            "meta description length {desc_len} should be between 70 and 160"
+        );
+
+        // Open Graph tags match title, description, type and production URL (WEB-108).
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:type""#),
+            Some("website")
+        );
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:title""#),
+            Some(EXPECTED_TITLE)
+        );
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:description""#),
+            Some(desc)
+        );
+        assert_eq!(
+            meta_content(INDEX_HTML, r#"property="og:url""#),
+            Some("https://jimhillr-bear-down.pages.dev/")
+        );
+        assert!(INDEX_HTML.contains(r#"<div id="main"></div>"#));
+    }
+}
+
+/// Removes the plain-HTML guide that `bear_down page` writes into
+/// `index.html`, once the app has drawn its own.
+fn remove_prerender() {
+    if let Some(prerender) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("prerender"))
+    {
+        prerender.remove();
+    }
 }

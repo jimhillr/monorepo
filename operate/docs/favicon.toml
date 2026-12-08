@@ -1,0 +1,12 @@
+# operate's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a ringing bell"
+sky = "#a16207"
+accent = "#7c2d12"
+art = '''
+<path d="M6.5 9Q5.3 11.5 6.5 14M25.5 9Q26.7 11.5 25.5 14" fill="none" stroke="{ink}" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="16" cy="20.3" r="2.1" fill="{accent}"/>
+<circle cx="16" cy="5.2" r="1.4" fill="{ink}"/>
+<path d="M16 5.8C11.5 5.8 10 9 10 12.5V16L8 18.5H24L22 16V12.5C22 9 20.5 5.8 16 5.8Z" fill="{ink}"/>
+'''

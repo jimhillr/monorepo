@@ -84,7 +84,7 @@ The eval process makes intent **written, numbered and checked**, the same
 way in every project.
 
 Approved 2026-11-26: the
-[plan](../../../standards/docs/plans/2026-11-eval-engine.md) and
+[plan](../../../evals/docs/plans/2026-11-eval-engine.md) and
 [decision 0003](../../../standards/docs/decisions/0003-eval-engine.md).
 
 ---
@@ -95,7 +95,7 @@ Approved 2026-11-26: the
 | --- | --- | --- |
 | **Requirement** | A promise, with an ID and a priority (must, should, could) | COOK-001: there is a recipe for every day of the year (must) |
 | **Eval** | One check of one requirement | Test `cook_001_...` passes; `/recipe/1` answers on the live site |
-| **Verdict** | The light for a requirement | Green met, amber at risk, red not met, grey unknown |
+| **Verdict** | The light for a requirement | Green met, amber at risk, red not met, gray unknown |
 
 Jim approves requirements (they define "working"). Agents draft them and
 write the evals.
@@ -109,9 +109,9 @@ write the evals.
 | Red, not met | Latest production check failed, or Jim rated it not met since the last deploy |
 | Amber, at risk | Flaky (2 of last 7 failed), near a limit, stale (no production result in 3 days), or a hand-made setting never checked |
 | Green, met | Every eval passes **and** a production result is under 2 days old |
-| Grey, unknown | No evals, or no production result yet |
+| Gray, unknown | No evals, or no production result yet |
 
-Strict on purpose: **no production evidence means grey, never green.**
+Strict on purpose: **no production evidence means gray, never green.**
 Only must requirements can turn a project red.
 
 ---
@@ -168,6 +168,41 @@ Access policies. They break silently.
 
 ---
 
+# Where the code lives
+
+Added 2026-11-28 at Jim's request. One project, `evals/`, holds the engine;
+the rest lives next to what it checks, on purpose.
+
+| What | Where |
+| --- | --- |
+| Engine: types and verdict rules; the `evals` command | `evals/model`, `evals/cli`, `evals/verdicts.toml` |
+| Each project's promises and checks | `<project>/docs/requirements.md`, `<project>/evals.toml` |
+| Format and rules | `standards/docs/evals.md`, plan, decision 0003 |
+| CI and deploy wiring | `mise-projects.yml`, `push-main.yml`, `nightly-*.yml`, `standards/scripts/evals.sh` |
+| Store, triage, fire drill | `evals-store.yml`, `evals-triage.yml`, `evals-fire-drill.yml` |
+| Results and verdicts | `evals-results` branch |
+| Hand-made settings | `standards/settings.toml`, `standards/settings-checks.jsonl` |
+| Its to-do list | `evals/issues/` ([roadmap](../../../evals/docs/roadmap.md)) |
+
+---
+
+# Dependencies and vendors
+
+| Dependency | Version | Used for |
+| --- | --- | --- |
+| serde, serde_json, toml | 1, 1, 1 | Reading `evals.toml`, writing results and verdicts |
+| chrono | 0.4 | Result times and freshness (flagged unmaintained: a Threat check issue) |
+| clap, anyhow, thiserror | 4, 1, 2 | Command line and errors |
+| ureq | 3 | The live `http` evals |
+
+| Vendor | Plan | Cost a month | Billing check | Approved |
+| --- | --- | --- | --- | --- |
+| GitHub Actions | Free (public repo) | $0 | Billing API plus a settings check | Yes |
+| Cloudflare Pages | Free (the projects' own sites, about 30 requests a night) | $0 | Billing Read API plus a settings check | Yes |
+| Claude Code | The one paid service | Share of $25 (on-demand `eval-triage` skill) | Settings check | Yes |
+
+---
+
 <!-- _class: lead -->
 
 # Where it stands
@@ -194,7 +229,7 @@ Access policies. They break silently.
 
 # Coverage by project
 
-| Project | Requirements (musts) | Evals | Green | Amber | Grey |
+| Project | Requirements (musts) | Evals | Green | Amber | Gray |
 | --- | --- | --- | --- | --- | --- |
 | bear_down | 9 (6) | 17 | 6 | 0 | 3 |
 | cahokia | 7 (2) | 25 | 1 | 1 | 5 |
@@ -207,12 +242,12 @@ controlled_chaos, design_system, telemetry, homer, my_lang.
 
 ---
 
-# Why so much grey
+# Why so much gray
 
 - Most should and could requirements have **only CI evals**. The rules
-  refuse green without production evidence, so they stay grey. Working as
+  refuse green without production evidence, so they stay gray. Working as
   designed.
-- **COOK-005 (accessibility, a must)** is grey: its production check is a
+- **COOK-005 (accessibility, a must)** is gray: its production check is a
   Playwright test, and nothing runs Playwright against production yet.
 - **CAHO-003 (sign-in, a must)** is amber: its Auth0 setting has never been
   checked by hand. The first digest that asks will clear it.
@@ -242,7 +277,7 @@ catch something**, go red, file a fix and go green again.
 # What's working
 
 - **One question, one light per promise**, the same in every project.
-- **Strict rules**: no evidence is grey, an unchecked setting is amber.
+- **Strict rules**: no evidence is gray, an unchecked setting is amber.
 - **Reuses existing tests**: evals read the reports CI already writes, so
   nothing runs twice.
 - **Plain files, no new vendor, $0**: results are in git, readable on
@@ -367,7 +402,7 @@ Reply on this PR with your picks, or in the project chat.
 
 # Appendix: method and evidence
 
-- Read: the [plan](../../../standards/docs/plans/2026-11-eval-engine.md),
+- Read: the [plan](../../../evals/docs/plans/2026-11-eval-engine.md),
   [decision 0003](../../../standards/docs/decisions/0003-eval-engine.md),
   [evals.md](../../../standards/docs/evals.md),
   [evals/README.md](../../../evals/README.md), the four projects'
@@ -392,3 +427,20 @@ Reply on this PR with your picks, or in the project chat.
 | 2. What comes next | Evals are continuous improvement, not a project: always green, red feeds the issue process, coverage grows per project, with a coverage metric and badge |
 | 3. Pause the in-app toolbar? | No, Jim wants it. It stays as phase 6 |
 | 4. Requirement PRs | Approve as they come (#812 merged) |
+
+---
+
+# Jim's feedback, 2026-11-28
+
+"I agree with everything." What followed:
+
+- The findings are now the [evals roadmap](../../../evals/docs/roadmap.md):
+  trust the green, cover every project, deeper evidence, then chaos and
+  the judge. Its issues are in `evals/issues/` and each project's own
+  `issues/`.
+- Every review deck now has **Where the code lives** and **Dependencies
+  and vendors** slides (the `deep-project-review` skill and
+  `docs/reviews/README.md`).
+- The review toolbar moves to the feedback component as one tool: who is
+  signed in (user, app manager, product owner, engineer) picks the kind of
+  feedback and where it goes. The eval engine only reads the results.

@@ -49,7 +49,7 @@ that any product embeds so its users can:
 3. **Send feedback**: a short form (topic, optional rating, note) and
    one-tap votes like bear_down's Yes / No / Confusing.
 
-Blue Eel (sparkhill/webapp) embeds it first, under its hardest rule,
+Blue Eel (sparkhill/blue_eel) embeds it first, under its hardest rule,
 [SPRK-006](../../../sparkhill/docs/requirements.md): nothing leaves the
 device unless the user presses Send, only what they typed or picked is
 sent, and there is no tracking, cookie, account or third-party script.
@@ -77,7 +77,7 @@ tenant-scoped tables.
 
 | Piece | Where it is planned or built | Who uses it | What happens to it |
 | --- | --- | --- | --- |
-| Review toolbar: Vercel-like pins on a page, Jim only, sent to pane | [Eval engine plan](2026-11-eval-engine.md), Phase 6; decision 0003 item 8 | Jim and reviewers | Becomes the staff modes of the same Feedback button users see ([One feedback tool, four roles](#one-feedback-tool-four-roles)), built in Phase 8 with its own browser extension. Its eval engine issues moved to this epic (Jim, 2026-11-28). |
+| Review toolbar: Vercel-like pins on a page, Jim only, sent to pane | [Eval engine plan](../../../evals/docs/plans/2026-11-eval-engine.md), Phase 6; decision 0003 item 8 | Jim and reviewers | Becomes the staff modes of the same Feedback button users see ([One feedback tool, four roles](#one-feedback-tool-four-roles)), built in Phase 8 with its own browser extension. Its eval engine issues moved to this epic (Jim, 2026-11-28). |
 | Fan votes on each game, with an A/B test | [bear_down fan feedback plan](../../../bear_down/docs/plans/2026-11-fan-feedback.md), `bear_down/web/src/feedback.rs` | Public fans | The buttons become the shared `QuickVote` component, and the votes move to bear_down's own endpoint and tenant tables (Phase 7). |
 | The `telemetry` Worker | [telemetry/](../../../telemetry/README.md) | Every app | Not used for user feedback or support: it is a shared service, which the rule above rules out for product data. Its validation and scrubbing code moves into `feedback/model` so products reuse it as a library. Whether telemetry itself becomes a library is a separate question for later. |
 
@@ -105,11 +105,13 @@ button, and who is signed in picks what it does:
   a staff sign-in returns a role, so a user's page never runs it and
   SPRK-006 holds. The production builds of strict products can leave the
   module out entirely and rely on the browser extension (Phase 8).
-- **Staff sign-in** uses Auth0, as the management apps do (decision 0018):
-  a popup returns a short-lived token with the role, kept in
-  `sessionStorage`. Product owner and engineering roles are platform roles
-  held in pane; app manager is a per-product role, so one product's
-  managers can't send as another's.
+- **Staff sign-in** is split by who signs in
+  ([pane decision 0001](../../../pane/docs/decisions/0001-internal-sign-in.md)). App managers use
+  the product's Auth0 sign-in, as the management apps do (decision 0018),
+  so one product's managers can't send as another's. Product owners and
+  engineers are internal: they sign in through pane's Cloudflare Access
+  login, and their staff modes come only through the browser extension
+  (Phase 8), which sends to pane. No product build carries their code.
 - **Same origin for product data.** User and app manager feedback goes to
   the product's own `/api/feedback`. Product owner and engineering
   feedback is about how we build software, so it goes to pane, the

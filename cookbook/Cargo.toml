@@ -1,7 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["cloudflare", "core", "data_md", "web", "recipe_gen"]
-default-members = ["web", "core", "data_md", "recipe_gen"]
+members = ["cloudflare", "core", "data_md", "web", "manage", "recipe_gen"]
+default-members = ["web", "manage", "core", "data_md", "recipe_gen"]
+# The management app's Worker is its own workspace: worker-build builds it alone.
+exclude = ["manage_worker"]
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

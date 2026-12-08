@@ -2,7 +2,7 @@
 //! each combination of scheme and accessible mode, and check contrast.
 //!
 //! See `design_system/README.md` and the plan in
-//! `standards/docs/plans/2026-11-design-system.md`.
+//! `design_system/docs/plans/2026-11-design-system.md`.
 
 pub mod check;
 pub mod color;
@@ -11,15 +11,23 @@ pub mod spec;
 
 pub use check::{Report, check};
 pub use color::{Rgba, Vision};
-pub use resolve::{Combo, Resolved, resolve, validate};
-pub use spec::{Scheme, ThemeFile};
+pub use resolve::{Combo, Resolved, resolve, resolve_layers, validate};
+pub use spec::{Scheme, ThemeFile, VARIANT_TOKENS, Variant};
 
 use spec::{Base, Modes, Pairs};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The standard themes, in the order every output lists them.
-pub const STANDARD_THEMES: [&str; 5] = ["earthy", "airy", "professional", "colorful", "gamey"];
+pub const STANDARD_THEMES: [&str; 7] = [
+    "jimhillr",
+    "earthy",
+    "airy",
+    "professional",
+    "colorful",
+    "gamey",
+    "stadium",
+];
 
 /// Where an app keeps its custom theme, relative to the app's directory.
 pub const APP_THEME_FILE: &str = "design/theme.toml";
@@ -99,6 +107,29 @@ impl DesignSystem {
         Self::combos(theme)
             .into_iter()
             .map(|c| resolve(self, theme, parent, c))
+            .collect()
+    }
+
+    /// Resolve every combination of each of `theme`'s variants, in id order:
+    /// `(id, label, combinations)`. A variant's results are named
+    /// `<theme>:<id>`.
+    pub fn resolve_variants(
+        &self,
+        theme: &ThemeFile,
+    ) -> Result<Vec<(String, String, Vec<Resolved>)>, String> {
+        let parent = self.parent_of(theme);
+        theme
+            .variants
+            .iter()
+            .map(|(id, v)| {
+                let layer = v.layer(theme, id);
+                let layers: Vec<&ThemeFile> = parent.into_iter().chain([theme, &layer]).collect();
+                let resolved = Self::combos(theme)
+                    .into_iter()
+                    .map(|c| resolve_layers(self, &layers, c))
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok((id.clone(), v.label.clone(), resolved))
+            })
             .collect()
     }
 }

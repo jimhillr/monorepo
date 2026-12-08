@@ -14,6 +14,10 @@ new number only for a truly repo-wide standard
 [deploy](../../../deploy/docs/decisions/) and
 [forge](../../../forge/docs/decisions/).
 
+Every new record has a `## Cost at scale` section: the decision's cost as
+implemented across all current projects, and at 5x and 100x as many
+(Jim, 2026-11-28; ["Cost at scale"](../cost.md#cost-at-scale-plans-and-decisions)).
+
 Earlier repo-wide decisions about the move to mise are listed in
 [../mise.md](../mise.md#decisions).
 
@@ -31,7 +35,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0010](0010-credential-second-approval.md) | A second approval for credential changes: a GitHub environment only Jim can approve | Accepted |
 | [0011](0011-mint-secrets-by-workflow.md) | Mint infra secrets with a workflow, outside OpenTofu | Accepted |
 | [0012](0012-revenue-and-http-402.md) | Revenue: a public financial ledger and GitHub Sponsors first, HTTP 402 (x402) staged | Accepted |
-| [0013](0013-credit-window-scheduler.md) | Start work by the Claude usage window, checked every hour | Accepted |
+| [0013](0013-credit-window-scheduler.md) | Start work by the Claude usage window, checked every hour | Superseded by genai decision 0001 |
 | [0014](0014-faster-pr-approvals.md) | Faster PR approvals: an Approve page in pane, one approval per stack, a `jimhillr-reviewer` account for low-impact PRs and post-merge acknowledgement | Accepted |
 | [0015](0015-code-quality-process.md) | A standing code quality process: one standard, a ratchet, triage into issues | Accepted |
 | [0016](0016-holding-and-handling-money.md) | Holding and handling money: a separate free account, accounting books in the repo, a merchant of record for card sales | Accepted |
@@ -40,7 +44,14 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0019](0019-review-roles.md) | Review roles: who may approve what, as a matrix of domains (cost, threat, requirements, credentials...) and project tiers, in one file | Accepted |
 | [0020](0020-user-feedback-and-support.md) | User feedback, support and in-app user guides as platform libraries: each product its own endpoint, data and inbox | Accepted |
 | [0021](0021-tenant-scoped-product-data.md) | Product runtime data in one shared D1 database, in tenant-scoped tables with per-tenant budgets and a one-command move out | Accepted |
+| [0022](0022-project-metadata-and-product-docs.md) | Project metadata in one file per project, and a mission, vision and roadmaps in every product | Accepted |
+| 0024 | Internal sign-in: moved before merging to pane as its [decision 0001](../../../pane/docs/decisions/0001-internal-sign-in.md) | Moved |
 | [0025](0025-review-deck-demo-videos.md) | Narrated, captioned demo videos in the review decks, recorded from a script with Playwright, Kokoro and ffmpeg | Proposed |
+| [0026](0026-project-isolation.md) | Every project is independent; anything live it shares has a migration guide in the project, checked per project | Accepted |
+| [0027](0027-one-jimhillr-account.md) | One jimhillr account: every product signs in to one shared Auth0 user pool, branded jimhillr | Accepted |
 | [0028](0028-web-checks.md) | Check SEO, agent readiness and web performance with Lighthouse CI on the runner's Chrome, a Rust site check and real-user Core Web Vitals | Proposed |
 | [0029](0029-product-promotion-path.md) | Every project starts on a jimhillr.com subdomain; a product earns its own domain through promotion gates in every domain of concern and a review deck Jim approves | Accepted |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Proposed |
+| 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
+| 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |
+| 0030 | Backups and disaster recovery: moved before merging to the reliability domain as its [decision 0003](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md) | Moved |

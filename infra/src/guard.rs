@@ -34,8 +34,16 @@ pub const ALLOWED_PROVIDERS: &[&str] = &[
 /// The GitHub types are repository settings on a public repo, which are
 /// free (code security included).
 pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
+    "auth0_action",
     "auth0_client",
+    "auth0_resource_server",
+    "auth0_resource_server_scope",
+    "auth0_role",
+    "auth0_role_permission",
+    "auth0_trigger_action",
     "cloudflare_web_analytics_site",
+    "cloudflare_zero_trust_access_application",
+    "cloudflare_zero_trust_access_policy",
     "github_repository",
     "github_repository_dependabot_security_updates",
     "github_repository_ruleset",
@@ -361,11 +369,13 @@ pub const CREDENTIALS_ENVIRONMENT: &str = "infra-credentials";
 /// separate repo settings from rulesets and secrets, so the `github` stack
 /// always needs the second approval.
 pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
+    "auth0_action",
     "auth0_client_credentials",
     "auth0_client_grant",
     "auth0_resource_server",
     "auth0_connection",
     "auth0_role",
+    "auth0_trigger_action",
     "auth0_user_permission",
     "auth0_user_role",
     "cloudflare_api_token",
@@ -819,6 +829,51 @@ mod tests {
                 .contains("github_repository_environment.credentials")
         );
         assert!(findings[1].message.contains("bypass list"));
+        Ok(())
+    }
+
+    #[test]
+    fn management_api_role_and_mfa_action_pass_guards_and_need_second_approval()
+    -> anyhow::Result<()> {
+        let plan = plan("credential-auth0-manager.json")?;
+        let findings = check(&plan, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let addresses: Vec<String> = credential_changes(&plan)
+            .into_iter()
+            .map(|c| c.address)
+            .collect();
+        assert_eq!(
+            addresses,
+            [
+                "auth0_resource_server.cookbook_manage",
+                "auth0_resource_server_scope.cookbook_manage",
+                "auth0_role.cookbook_manager",
+                "auth0_role_permission.cookbook_manager_manage",
+                "auth0_action.require_mfa_for_managers",
+                "auth0_trigger_action.post_login_require_mfa_for_managers",
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn pane_access_app_and_policies_pass_guards_and_need_second_approval() -> anyhow::Result<()> {
+        let plan = plan("credential-cloudflare-access.json")?;
+        let findings = check(&plan, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let addresses: Vec<String> = credential_changes(&plan)
+            .into_iter()
+            .map(|c| c.address)
+            .collect();
+        assert_eq!(
+            addresses,
+            [
+                "cloudflare_zero_trust_access_policy.pane_allow",
+                "cloudflare_zero_trust_access_policy.pane_bypass",
+                "cloudflare_zero_trust_access_application.pane",
+                "cloudflare_zero_trust_access_application.pane_bypass",
+            ]
+        );
         Ok(())
     }
 }

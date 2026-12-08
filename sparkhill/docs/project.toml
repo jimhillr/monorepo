@@ -1,0 +1,4 @@
+# Project metadata (decision 0022). The gate reads `plane` from main to
+# decide who may approve a change here (standards/docs/planes.md).
+name = "sparkhill"
+plane = "product"

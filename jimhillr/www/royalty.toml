@@ -1,0 +1,3 @@
+[project]
+name = "www"
+description = "The public jimhillr site: every product, its stage and what's next, prerendered with Dioxus and served from Cloudflare Pages."

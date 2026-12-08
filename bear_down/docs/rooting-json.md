@@ -1,7 +1,11 @@
 # rooting.json
 
-The `bear_down` CLI writes `rooting.json`, and the web page fetches it from
-the same origin at page load (decision 0001). The Rust types are in
+The `bear_down` CLI writes `rooting.json`, the Bears' guide, and the web
+page fetches it from the same origin at page load (decision 0001). With
+`--teams-dir` it also writes every other team's guide in the same format,
+as `teams/<team>.json` such as `teams/KC.json`, which the page fetches
+when a fan picks that team (decision 0011). Everything below about "the
+Bears" holds for the guide's team. The Rust types are in
 `cli/src/rooting.rs`; change this file with them.
 
 Probabilities are shares from 0 to 1. Teams are nflverse abbreviations, for
@@ -15,16 +19,28 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
-| `bears.record` | object | `wins`, `losses`, `ties`. |
-| `bears.division_lead` | number | Games ahead of the best NFC North rival, by record alone (no tiebreakers; a tie counts half): positive is alone in first place, 0 is tied for it, negative is behind. |
-| `bears.division_rival` | string | That best rival. |
-| `bears.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
-| `banner` | object or null | The celebration banner, worked out every build from the current results, or null unless the Bears' most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, the first that apply in this order: the next playoff round, the NFC North race (clinched, alone in first or tied for it), a clear move in Super Bowl or playoff odds since just before that week (from a second simulation as of then), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
-| `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). |
+| `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
+| `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
+| `focus.division_lead` | number | Games ahead of the best rival in the team's division, by record alone (no tiebreakers; a tie counts half): positive is alone in first place, 0 is tied for it, negative is behind. |
+| `focus.division_rival` | string | That best rival. |
+| `focus.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
+| `banner` | object or null | The celebration banner, worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, the first that apply in this order: the next playoff round, the NFC North race (clinched, alone in first or tied for it), a clear move in Super Bowl or playoff odds since just before that week (from a second simulation as of then), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
+| `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
+| `watch` | object | The cheapest way to watch the team's remaining regular-season games at home (BEAR-013), described below. Missing in older files and in archived weeks, and when no broadcast file covers the season. |
 
-Each game has `id`, `gameday`, `away`, `home`, `home_win_probability` and one
-swing object per goal:
+Each game has `id`, `gameday`, `gametime`, `away`, `home`,
+`home_win_probability`, `odds_source` and one swing object per goal.
+`gametime` is the kickoff, `HH:MM` in US Eastern time as nflverse lists it,
+or `null` when it has none; the page shows "Sun, Nov 29 · 4:25 PM ET" and
+marks a game that has kicked off. Guides written before it was added don't
+have it. `odds_source` says where
+`home_win_probability` comes from: `line` (the betting line in nflverse's
+`spread_line`) or `elo` (Elo ratings, for a game with no line yet), and the
+page shows it beside the win chance (BEAR-007). Guides written before it was
+added don't have it, and the page then shows the chance alone.
+
+The swing objects:
 
 - `champion`: the Bears winning the Super Bowl, the default goal (decision 0002).
 - `playoffs`: the Bears making the playoffs.
@@ -66,6 +82,36 @@ A swing object has:
   probability), `std_error` and `seasons` (the share of simulated seasons
   in that channel and cause). Empty for `nfc_north`.
 
+## The cheapest way to watch
+
+`watch` answers [BEAR-013](requirements.md#bear-013-the-cheapest-way-to-watch-every-game)
+for both answers to the page's one question, so nothing is worked out in
+the browser ([plan](plans/2026-12-cheapest-way-to-watch.md)). No antenna
+is counted. The solver is `bear_down_core::watch::cheapest`: exact, over
+30-day monthly passes that start on a game day and season passes, with ties
+to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
+
+- `market`: the team's home TV market from `data/watch/markets.toml`:
+  `name`, `description` (plain words for the page), `source`, `checked`.
+- `in_market` and `out_of_market`: one plan each, for a fan whose local
+  CBS and FOX stations are the team's and for anyone else in the US.
+  - `total_cents`: the total in US cents, before tax.
+  - `subscriptions`: in date order, each with `offer` (an id in `offers`),
+    `start` (the day to subscribe), `cancel_by` (the last day before a
+    monthly offer renews, or null for a season offer), `price_cents` and
+    `games` (the game ids it is bought for).
+  - `games`: every remaining regular-season game in date order, with `id`,
+    `gameday`, `gametime`, `away`, `home`, `outlets` (codes from the data
+    files such as `CBS`, `PRIME` or `LOCAL`, the local station in the two
+    teams' home markets; empty when not yet known) and `watch`: the offer
+    id it is watched on, `free`, `unavailable` (nothing this fan can buy
+    shows it) or `unknown` (its outlet isn't set yet, as for week 18 until
+    the season file lists it). Those three are left out of the total.
+- `offers`: every offer either plan buys, from `data/watch/services.toml`,
+  with `id`, `name`, `price_cents`, `period` (`month` or `season`),
+  `source`, `vendor_page`, `checked` and `note`, so the page can show each
+  price's source and date.
+
 ## Example
 
 ```json
@@ -75,7 +121,8 @@ A swing object has:
   "week": 12,
   "simulations": 100000,
   "latest_game": { "id": "2026_12_GB_LA", "gameday": "2026-11-25", "away": "GB", "home": "LA", "away_score": 13, "home_score": 26 },
-  "bears": {
+  "team": "CHI",
+  "focus": {
     "record": { "wins": 8, "losses": 2, "ties": 0 },
     "odds": { "playoffs": 0.907, "divisional_round": 0.580, "conference_game": 0.301, "super_bowl": 0.145, "champion": 0.068 },
     "division_lead": 1.0,
@@ -88,8 +135,9 @@ A swing object has:
   "nfc_north_divisional": 0.0006,
   "games": [
     {
-      "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "away": "CHI", "home": "DET",
+      "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "gametime": "13:00", "away": "CHI", "home": "DET",
       "home_win_probability": 0.569,
+      "odds_source": "line",
       "champion": {
         "if_home_wins": 0.055, "if_away_wins": 0.083, "swing": -0.028, "std_error": 0.001, "root_for": "CHI", "tier": "matters",
         "why": [
@@ -121,15 +169,34 @@ The site also serves past weeks' guides for the archive
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
+`bear_down --archive web/public/archive` writes both on every deploy: one
+file for each regular-season week of the latest season whose games have all
+been played, oldest first in the index. The week the live guide shows still
+has games left, so it is never there, and playoff rounds are left out.
+
 ## Running the CLI
 
 From `bear_down/`:
 
 ```sh
-cargo run --release -p bear_down_cli -- --out web/public/rooting.json
+cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams
 ```
 
-It downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
+`--team <abbr>` writes another team's guide to `--out` instead of the
+Bears', and `--teams-dir <dir>` writes every team but that one to
+`<dir>/<team>.json`, on as many threads as the machine has cores.
+
+`bear_down page --guide web/public/rooting.json --index web/index.html
+--site web/public` then writes that guide into `index.html` as plain HTML
+(between its `prerender` markers), so the page is readable before the app
+runs or with JavaScript off (WEB-201), and writes `robots.txt`,
+`sitemap.xml`, `llms.txt` and the money page (`money.html`, served at
+`/money`, with `pages.css`) beside it. The app removes the plain guide
+once it starts. The committed `index.html` holds the committed sample's;
+run the command again when the sample changes (a test checks).
+
+The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
-four times as many. A weekly build takes under a minute in a release build.
+four times as many. A weekly build takes under a minute in a release build
+for one team, and about four minutes for all 32 on four cores.

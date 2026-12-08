@@ -68,6 +68,10 @@ jobs:
         run: |
           origin=$(bash scripts/origin.sh)
           bash scripts/smoke.sh "$origin"
+          # The live Worker names this commit (deploy/AGENTS.md).
+          curl -fsS --retry 6 --retry-delay 10 --retry-all-errors "$origin/version.json" \
+            | jq -e --arg c "$(git rev-parse HEAD)" '.commit == $c' >/dev/null \
+            || { echo "::error::$origin/version.json doesn't name $(git rev-parse HEAD)"; exit 1; }
           {
             echo "### Deployed tofu_state"
             echo

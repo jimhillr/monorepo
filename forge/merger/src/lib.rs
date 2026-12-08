@@ -21,8 +21,10 @@ pub mod bridge;
 pub mod coord;
 pub mod decide;
 pub mod fetch;
+pub mod front;
 pub mod hub;
 pub mod land;
+pub mod lines;
 pub mod oidc;
 pub mod trees;
 pub mod wire;
@@ -139,11 +141,19 @@ mod glue {
         }
 
         async fn text(&mut self, path: &str) -> Result<String> {
+            self.text_or_none(path)
+                .await?
+                .ok_or_else(|| format!("GET {path}: 404").into())
+        }
+
+        /// A GET's body, or `None` on a 404.
+        async fn text_or_none(&mut self, path: &str) -> Result<Option<String>> {
             let mut r = self.call(Method::Get, path, None).await?;
-            if r.status_code() != 200 {
-                return Err(format!("GET {path}: {}", r.status_code()).into());
+            match r.status_code() {
+                200 => Ok(Some(r.text().await?)),
+                404 => Ok(None),
+                code => Err(format!("GET {path}: {code}").into()),
             }
-            r.text().await
         }
 
         async fn write(
@@ -327,6 +337,31 @@ mod glue {
             Ok::<_, worker::Error>((versions, version, members))
         };
         let (versions, version, members) = read.await.map_err(|e| e.to_string())?;
+        // Each touched project's plane, from its docs/project.toml on main
+        // (decision 0022). A diff too big to list fails in the rules.
+        let paths = ci_gate::gitlab::touched_paths(&version).unwrap_or_default();
+        let unread = match &api.policy {
+            Some(Ok(p)) => p.unread_projects(&paths),
+            _ => vec![],
+        };
+        if unread.len() > ci_gate::planes::REST_FALLBACK_MAX {
+            return Err(format!(
+                "!{iid} touches {} projects; this path reads at most {} plane files",
+                unread.len(),
+                ci_gate::planes::REST_FALLBACK_MAX
+            ));
+        }
+        for project in unread {
+            let file = ci_gate::policy::project_file(&project).replace('/', "%2F");
+            let text = api
+                .text_or_none(&format!("repository/files/{file}/raw?ref=main"))
+                .await
+                .map_err(|e| format!("could not read {file} from main: {e}"))?;
+            if let Some(Ok(p)) = &mut api.policy {
+                p.set_project_file(&project, text.as_deref())
+                    .map_err(|e| e.0)?;
+            }
+        }
         let policy = match &api.policy {
             Some(Ok(p)) => p,
             Some(Err(e)) => return Err(e.clone()),
@@ -692,27 +727,32 @@ mod glue {
     async fn scheduled(e: ScheduledEvent, env: Env, _c: ScheduleContext) {
         if e.cron() == COORD_CRON {
             let minute = worker::Date::now().as_millis() / 60_000;
-            if crate::bridge::due(minute) {
-                // Live, the gate lands GitHub pull requests itself, so this
-                // minute closes the landed ones instead of bridging.
-                let r = if crate::coord_glue::live(&env) {
-                    crate::coord_glue::close_landed(&env).await
-                } else {
-                    crate::bridge_glue::run(&env, minute).await
-                };
-                if let Err(e) = r {
-                    console_log!("bridge run failed: {e}");
+            // Live, the bridge is off: closing landed pull requests (and
+            // telling held-up ones about a stop) takes a GitLab minute only
+            // when there is something to do, so GitHub, which every change
+            // is approved on today, is read every other minute without a
+            // gap, and a landed pull request closes within about 2 minutes
+            // instead of up to 5.
+            if crate::coord_glue::live(&env) {
+                if minute.is_multiple_of(2) {
+                    match crate::coord_glue::close_landed(&env).await {
+                        Ok(true) => return,
+                        Ok(false) => {}
+                        Err(e) => {
+                            console_log!("closing run failed: {e}");
+                            return;
+                        }
+                    }
+                }
+                if let Err(e) = crate::coord_glue::tick(&env).await {
+                    console_log!("coordinator run failed: {e}");
                 }
                 return;
             }
-            // Forge decision 0007: the coordinator lands a lease itself,
-            // in a minute of its own so it has its own 50 subrequests.
-            if crate::land_glue::land_due(minute)
-                && crate::coord_glue::live(&env)
-                && crate::coord_glue::push_self(&env)
-            {
-                if let Err(e) = crate::land_glue::run(&env).await {
-                    console_log!("landing run failed: {e}");
+            if crate::bridge::due(minute) {
+                // Dry run only: live returned above.
+                if let Err(e) = crate::bridge_glue::run(&env, minute).await {
+                    console_log!("bridge run failed: {e}");
                 }
                 return;
             }
@@ -721,9 +761,16 @@ mod glue {
             }
             return;
         }
-        // Live, only the gate job writes main: no merges and no rebases here.
+        // Live, only the gate writes main: no merges and no rebases here.
+        // Forge decision 0007: the coordinator lands leases itself, from
+        // its alarm as soon as one is ready; this cron is the backstop, with
+        // its own 50 subrequests, should an alarm be late or lost.
         if crate::coord_glue::live(&env) {
-            console_log!("merger: COORD_LIVE=1, the gate coordinator lands changes");
+            if crate::coord_glue::push_self(&env)
+                && let Err(e) = crate::land_glue::run(&crate::land_glue::Coord::Stub(&env)).await
+            {
+                console_log!("landing run failed: {e}");
+            }
             return;
         }
         if let Err(e) = run(&env).await {
@@ -748,6 +795,9 @@ mod glue {
         }
         if r.path() == "/v1/coordinator" {
             return crate::coord_glue::state(&env).await;
+        }
+        if r.path() == "/v1/parity" {
+            return crate::coord_glue::parity(&env).await;
         }
         if r.method() == Method::Post && r.path() == "/v1/lease" {
             return crate::coord_glue::lease(&env, r).await;

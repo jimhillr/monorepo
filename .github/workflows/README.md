@@ -96,8 +96,10 @@ ruleset.
 Runs when a pull request is opened, edited, reopened, pushed to or marked ready, and
 warns (PR-001, `mise run //:pr-summary`, `standards/scripts/pr-summary-check.sh`)
 when its description is missing a section (Attention, What changed, Why,
-Cost changes, Risk changes, Details), has an unknown attention tag, or has a
-summary over its word limit ("Pull request descriptions" in
+Cost changes, Risk changes, Details), has an unknown attention tag, has a
+summary over its word limit, or changes a plan or decision (from the merge
+commit's diff, so it checks out two commits) without the Now, 5x and 100x
+cost estimates ("Pull request descriptions" in
 [standards/docs/pull-requests.md](../../standards/docs/pull-requests.md)).
 Warnings only, so it never fails and CI result doesn't wait for it. It runs
 on edits, so fixing the description clears the warning without re-running
@@ -196,6 +198,27 @@ puts the new verdicts and runs on each Project page's Requirements section
 pending redeploy (`pane-redeploy` concurrency group). Tests:
 `jimhillr/workflow_tests/tests/pane_redeploy_workflow_tests.rs`.
 
+## bear-down-gameday.yml (Bear Down game day)
+
+Runs once an hour while NFL games finish, September to February: Sunday
+from 20:15 UTC to 05:15 UTC on Monday, the same early-morning hours on
+Sunday for Saturday's games, and 03:15 to 05:15 UTC after Thursday and
+Monday night games (and on `workflow_dispatch`). Its `check` job first
+runs `bear_down stale` (a minute or two): the live guide is out of date
+only when nflverse has a final score for a game it still lists, since a
+game in progress changes nothing in it. Only then (or when the run was
+started by hand, or the live guide can't be read) it deploys
+`bear_down/cloudflare` from the latest `main` through `mise-projects.yml`,
+which reruns the season simulation with the newest results, so a final
+score reaches the rooting guide within about an hour instead of the next
+morning. It is phase 1 of
+[bear_down's real-time plan](../../bear_down/docs/plans/2026-12-real-time.md)
+([decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md));
+phase 3 makes the check run more often and the rebuild faster. Runs queue
+one at a time and never cancel a deploy
+that is under way (`bear-down-gameday` concurrency group). Tests:
+`jimhillr/workflow_tests/tests/bear_down_gameday_workflow_tests.rs`.
+
 ## pull-request-review-decks.yml (Review decks)
 
 Runs on pull requests that touch `docs/reviews/` (and on `workflow_dispatch`).
@@ -247,13 +270,15 @@ only for now, so it stays green; findings are in the log.
 
 ## all-free-tier-usage.yml
 
-Weekly (Mondays, 7 AM Pacific), by hand, or called from another workflow:
-runs `standards/scripts/free-tiers.sh usage`, which reads how many Cloudflare
-Pages projects and Workers exist and how much Actions cache and artifact
-storage the repo uses, writes a table to the run summary, and fails when
-anything reaches its budget in
-[standards/docs/free-tiers.md](../../standards/docs/free-tiers.md). It only
-reads.
+Daily (7 AM UTC), by hand, or called from another workflow: runs
+`standards/scripts/free-tiers.sh usage`, which reads every free allowance an
+API shows (Pages projects, Workers, Cron Triggers, D1 databases and storage,
+R2 buckets, the busiest day's Workers requests and D1 rows, repo
+visibility, Actions cache and artifacts), rates each green, yellow or red,
+writes a table to the run summary and the `free-tier-usage` JSON artifact,
+warns on yellow and fails on red (see "Usage check" in
+[standards/docs/free-tiers.md](../../standards/docs/free-tiers.md#usage-check)).
+It only reads.
 
 A **Billing check** job runs `standards/scripts/billing-check.sh all` in
 the `infra` environment, from `main` only: read-only billing credentials
@@ -261,11 +286,18 @@ show that Cloudflare, GitHub and PostHog still have no payment method, paid
 plan or charge (see "Billing checks" in
 [free-tiers.md](../../standards/docs/free-tiers.md#billing-checks)).
 
-A further job, **Secret scan (full history)**, runs gitleaks over every commit
-(`standards/scripts/secrets-check.sh history`), so a new rule catches an old
-commit within a week.
-
 Tests: `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
+
+## all-security-scans.yml
+
+Weekly (Mondays, 7 AM Pacific) or by hand. **Secret scan (full history)**
+runs gitleaks over every commit (`standards/scripts/secrets-check.sh
+history`), so a new rule catches an old commit within a week. **GitHub
+security settings** fails if private vulnerability reporting is off.
+**Live threat check** compares what is deployed on Cloudflare with the
+threat models (`standards/scripts/threat-live.sh`). They were jobs of
+`all-free-tier-usage.yml` until it went daily; they stay weekly here, with
+their own badge.
 
 ## all-codeql.yml
 

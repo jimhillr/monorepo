@@ -14,6 +14,11 @@ plan = "free"
 why = "The cloudflare stack turns on Web Analytics (free, no usage limit we track) for each production Pages site. It creates no Pages projects; wrangler does, and free-tiers.sh counts them."
 
 [[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The cloudflare stack manages Cloudflare Zero Trust Access applications and policies for internal Workers (`jimhillr-pane`), on the Zero Trust Free plan (up to 50 users, 1 used, $0 a month). It creates no Workers; wrangler does, and free-tiers.sh counts them."
+
+[[service]]
 blip = "Auth0"
 plan = "free"
 why = "The auth0 stack manages the existing cookbook and cahokia applications (callback, origin and logout URLs). It adds no users or applications, so no MAU."

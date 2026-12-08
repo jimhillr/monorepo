@@ -20,6 +20,10 @@
 //!    another forge (want the head, have main) in the same pack.
 //! 4. Read each answer with [`outcome`]: landed, missing objects, diverged
 //!    (stop everything) or failed (try again on the next run).
+//! 5. With `SHOW_MERGED` on, the push to the change's own forge also moves
+//!    its source branch to the landing commit, atomically with main
+//!    ([`branch_update`]), so the forge shows the pull request merged. If
+//!    that push is refused, main is pushed alone, as before.
 
 use crate::coord::{Lease, Report as LeaseReport};
 use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
@@ -62,6 +66,23 @@ pub fn header(data: &[u8]) -> Option<Header> {
         tree: tree?,
         parents,
     })
+}
+
+/// Leases one run may land, one after another, while its subrequests
+/// last: a failed or quick lease no longer costs the next one a run.
+pub const LEASES_PER_RUN: u32 = 3;
+/// The most one lease can use: lease and report, two forges' main reads
+/// and pushes, the head's history, a swap (main's history and 8 tree
+/// rounds) and objects for a forge missing them.
+pub const LEASE_WORST: u32 = 24;
+/// Workers Free allows 50 subrequests an invocation.
+pub const SUBREQUESTS: u32 = 50;
+
+/// Whether another lease fits this run: under [`LEASES_PER_RUN`], with
+/// room left for a worst-case lease.
+#[must_use]
+pub fn another(done: u32, used: u32) -> bool {
+    done < LEASES_PER_RUN && used + LEASE_WORST <= SUBREQUESTS
 }
 
 /// Where the head stands against the lease's main.
@@ -204,6 +225,25 @@ pub fn update(old: &str, new: &str) -> Result<Update, WireError> {
     })
 }
 
+/// The update that moves the change's source branch on `forge` from the
+/// approved head to the landing commit `new`, sent in the same atomic push
+/// as main (`SHOW_MERGED`). The forge then finds the pull request's head on
+/// main and shows it merged, not closed. `None` when the lease names no
+/// branch there or the branch is main itself.
+#[must_use]
+pub fn branch_update(lease: &Lease, forge: &str, new: &str) -> Option<Update> {
+    let branch = lease.branches.get(forge)?;
+    let name = format!("refs/heads/{branch}");
+    if name == MAIN {
+        return None;
+    }
+    Some(Update {
+        old: parse_id(&lease.head_sha).ok()?,
+        new: parse_id(new).ok()?,
+        name,
+    })
+}
+
 /// What one forge did with a push.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -232,7 +272,15 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
         .refusal()
         .unwrap_or_else(|| format!("{} not in the report", u.name));
     let lower = why.to_ascii_lowercase();
-    if lower.contains("missing") || lower.contains("connectivity") || lower.contains("bad object") {
+    // A forge that checks objects as it unpacks (GitLab) dies in
+    // index-pack when the pack names a blob it lacks, such as a GitHub-only
+    // branch's new files: "unpack index-pack abnormal exit". Sending the
+    // missing objects is the cure; a pack still refused after that fails.
+    if lower.contains("missing")
+        || lower.contains("connectivity")
+        || lower.contains("bad object")
+        || lower.contains("index-pack")
+    {
         Outcome::Missing(why)
     } else if [
         "fetch first",
@@ -252,16 +300,16 @@ pub fn outcome(answer: &Result<Report, WireError>, u: &Update) -> Outcome {
 
 /// What a forge's main, read just before the push, already says: `Landed`
 /// when it is the new commit (the GitLab push mirror or an earlier run got
-/// there first), `Diverged` when it is neither the old nor the new one, and
-/// `None` when the push should go ahead (or main couldn't be read: the push
-/// names the old main anyway).
+/// there first), and `None` otherwise, so the push goes ahead.
+///
+/// A main that is neither the old nor the new commit is not trusted: right
+/// after a push, GitHub's ref advertisement can lag by seconds and still
+/// show an older landing (2026-12-01, lease 111 stopped the gate on a split
+/// that wasn't there). The push names the old main, so the forge itself
+/// refuses it when main really moved, and [`outcome`] calls that diverged.
 #[must_use]
-pub fn before_push(now: Option<&str>, old: &str, new: &str) -> Option<Outcome> {
-    match now {
-        Some(n) if n == new => Some(Outcome::Landed),
-        Some(n) if n != old => Some(Outcome::Diverged(format!("main is {n}, not {old}"))),
-        _ => None,
-    }
+pub fn before_push(now: Option<&str>, _old: &str, new: &str) -> Option<Outcome> {
+    (now == Some(new)).then_some(Outcome::Landed)
 }
 
 /// The objects to push: the landing commit first, then any the forge was
@@ -336,6 +384,14 @@ pub fn summary(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_run_takes_leases_while_a_worst_case_one_fits() {
+        assert!(another(0, 3));
+        assert!(another(1, 26));
+        assert!(!another(1, 27));
+        assert!(!another(LEASES_PER_RUN, 0));
+    }
     use super::*;
     use crate::coord::{COMMITTER_EMAIL, COMMITTER_NAME, LeaseKind};
     use crate::wire::parse_report;
@@ -359,6 +415,7 @@ mod tests {
             message: "forge: a change (!1)\n\nApproved-by: Jim\n".into(),
             forges: vec!["github".into(), "gitlab".into()],
             forge_main: std::collections::BTreeMap::new(),
+            branches: std::collections::BTreeMap::new(),
             taken_at: 0,
             expires_at: 0,
         }
@@ -523,6 +580,41 @@ mod tests {
     }
 
     #[test]
+    fn the_branch_moves_from_the_approved_head_to_the_landing_commit() {
+        let mut l = lease();
+        let new = "2222222222222222222222222222222222222222";
+        assert_eq!(branch_update(&l, "github", new), None, "no branch named");
+        l.branches.insert("github".into(), "claude/fix-it".into());
+        let u = branch_update(&l, "github", new).unwrap();
+        assert_eq!(u.name, "refs/heads/claude/fix-it");
+        assert_eq!(hex(&u.old), l.head_sha);
+        assert_eq!(hex(&u.new), new);
+        assert_eq!(branch_update(&l, "gitlab", new), None, "other forge");
+        l.branches.insert("github".into(), "main".into());
+        assert_eq!(branch_update(&l, "github", new), None, "never main");
+    }
+
+    #[test]
+    fn main_taken_in_an_atomic_push_is_a_landing_even_if_the_branch_was_not() {
+        let new = "2222222222222222222222222222222222222222";
+        let u = update(MAIN_SHA, new).unwrap();
+        // An atomic forge refuses both; the glue then pushes main alone.
+        let both = report(&[
+            "unpack ok\n",
+            "ng refs/heads/main atomic push failure\n",
+            "ng refs/heads/claude/x stale info\n",
+        ]);
+        assert_ne!(outcome(&both, &u), Outcome::Landed);
+        // A forge that took main but not the branch still landed.
+        let main_only = report(&[
+            "unpack ok\n",
+            "ok refs/heads/main\n",
+            "ng refs/heads/claude/x stale info\n",
+        ]);
+        assert_eq!(outcome(&main_only, &u), Outcome::Landed);
+    }
+
+    #[test]
     fn reads_outcomes() {
         let u = update(MAIN_SHA, TREE).unwrap();
         assert_eq!(
@@ -554,7 +646,7 @@ mod tests {
                     "unpack index-pack abnormal exit\n",
                     "ng refs/heads/main unpacker error\n",
                 ],
-                "failed",
+                "missing",
             ),
             (
                 vec![
@@ -591,10 +683,8 @@ mod tests {
     #[test]
     fn reads_main_before_pushing() {
         assert_eq!(before_push(Some("c1"), "m0", "c1"), Some(Outcome::Landed));
-        assert!(matches!(
-            before_push(Some("x"), "m0", "c1"),
-            Some(Outcome::Diverged(_))
-        ));
+        // A stale or moved main is left to the forge's own compare-and-swap.
+        assert_eq!(before_push(Some("x"), "m0", "c1"), None);
         assert_eq!(before_push(Some("m0"), "m0", "c1"), None);
         assert_eq!(before_push(None, "m0", "c1"), None);
     }

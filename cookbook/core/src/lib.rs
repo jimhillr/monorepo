@@ -813,6 +813,10 @@ impl std::error::Error for PlanError {}
 /// Result type for plan operations
 pub type PlanResult<T> = Result<T, PlanError>;
 
+/// The words that mark a generated theme no curator has set yet, as in
+/// "Week 49 — theme to be curated (placeholder)".
+pub const PLACEHOLDER_THEME_MARK: &str = "(placeholder)";
+
 /// Represents a weekly meal plan with associated recipes.
 ///
 /// Plans use ISO 8601 week numbering (weeks 1-53, starting Monday).
@@ -822,6 +826,10 @@ pub type PlanResult<T> = Result<T, PlanError>;
 pub struct Plan {
     /// ISO 8601 week number (1-53)
     pub week: u32,
+    /// Free-text weekly theme (e.g. a season, cuisine, or cooking focus).
+    pub theme: Option<String>,
+    /// Kitchen staples the week's recipes assume are on hand.
+    pub staples: Vec<String>,
     /// Recipe UUIDs for this week's plan, ordered Monday through Sunday.
     /// Must contain exactly 7 values.
     pub recipe_uuids: Vec<Uuid>,
@@ -846,6 +854,8 @@ impl Plan {
         #[allow(deprecated)]
         Ok(Self {
             week,
+            theme: None,
+            staples: Vec::new(),
             recipe_uuids,
             recipe_days: None,
         })
@@ -865,6 +875,8 @@ impl Plan {
         Self::validate(week, recipe_days.len(), "recipe days")?;
         Ok(Self {
             week,
+            theme: None,
+            staples: Vec::new(),
             recipe_uuids: vec![Uuid::nil(); 7], // Placeholder UUIDs
             recipe_days: Some(recipe_days),
         })
@@ -885,6 +897,17 @@ impl Plan {
             )));
         }
         Ok(())
+    }
+
+    /// The theme to show readers: `None` when the plan has none or its theme
+    /// still carries the generator's [`PLACEHOLDER_THEME_MARK`], so readers
+    /// never see "theme to be curated (placeholder)".
+    #[must_use]
+    pub fn curated_theme(&self) -> Option<&str> {
+        self.theme
+            .as_deref()
+            .map(str::trim)
+            .filter(|theme| !theme.is_empty() && !theme.contains(PLACEHOLDER_THEME_MARK))
     }
 
     /// Get the recipe UUID for a specific weekday (0=Monday, 6=Sunday)
@@ -960,6 +983,20 @@ mod plan_tests {
 
         assert_eq!(error1, error2);
         assert_ne!(error1, error3);
+    }
+
+    #[test]
+    fn test_plan_curated_theme_hides_placeholders() {
+        let Ok(mut plan) = Plan::new(49, vec![Uuid::nil(); 7]) else {
+            panic!("seven recipes make a plan");
+        };
+        assert_eq!(plan.curated_theme(), None);
+        plan.theme = Some("Week 49 — theme to be curated (placeholder)".into());
+        assert_eq!(plan.curated_theme(), None);
+        plan.theme = Some("   ".into());
+        assert_eq!(plan.curated_theme(), None);
+        plan.theme = Some(" Cozy winter soups ".into());
+        assert_eq!(plan.curated_theme(), Some("Cozy winter soups"));
     }
 
     // Tests for Plan struct
@@ -1151,6 +1188,23 @@ mod plan_tests {
         let uuid8 = Uuid::new_v4();
         let plan3 = Plan::new(1, vec![uuid8, uuid2, uuid3, uuid4, uuid5, uuid6, uuid7]).unwrap();
         assert_ne!(plan1, plan3);
+    }
+
+    #[test]
+    fn test_plan_theme_and_staples() {
+        let uuids = vec![Uuid::new_v4(); 7];
+        let mut plan1 = Plan::new(4, uuids.clone()).unwrap();
+        assert_eq!(plan1.theme, None);
+        assert!(plan1.staples.is_empty());
+
+        let mut plan2 = Plan::new(4, uuids).unwrap();
+        plan1.theme = Some("One-pot weeknights".to_string());
+        plan1.staples = vec!["Olive oil".to_string(), "Kosher salt".to_string()];
+        assert_ne!(plan1, plan2);
+
+        plan2.theme = Some("One-pot weeknights".to_string());
+        plan2.staples = vec!["Olive oil".to_string(), "Kosher salt".to_string()];
+        assert_eq!(plan1, plan2);
     }
 
     // Mock implementation of PlanReader for testing

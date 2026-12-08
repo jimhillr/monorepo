@@ -89,8 +89,10 @@ so they don't depend on decision 0001.
 - **A capped lookup Function**
   ([cap](../issues/web-ui-lookup-cap.md),
   [Function](../issues/web-ui-shared-key-lookup.md)): a Durable Object
-  counts every lookup and refuses at 80% of the free quota, a Turnstile
-  check and a daily share per visitor keep bots from draining it, and the
+  counts every lookup and refuses at 80% of the free quota, a daily share
+  per visitor, a daily share for everyone and a same-origin check keep
+  bots from draining it (no Turnstile, which standards decision 0020
+  rejected), and the
   Function holds the key as a Worker secret, calls only RapidAPI's Zillow
   host and stores and logs nothing.
 - **Public-site security**: `_headers` with a strict CSP, the threat model
@@ -115,8 +117,7 @@ sharing the Cloudflare account. Limits are in
 | Item | 1x | 5x | 100x | Free-tier use |
 | --- | --- | --- | --- | --- |
 | Cloudflare Pages static site | $0 | $0 | $0 | Static requests are free and unlimited; direct upload uses none of the 500 builds a month |
-| Lookup Function and its Durable Object counter | $0 | $0 | $0 | About 3 Worker requests and a few Durable Object calls a lookup: under 1% of the account's 100,000 a day even at 100x users; SQLite Durable Objects are in Workers Free |
-| Turnstile | $0 | $0 | $0 | Free |
+| Lookup Function and its Durable Object counter | $0 | $0 | $0 | About 3 Worker requests and a few Durable Object calls a lookup: under 1% of the account's 100,000 a day even at 100x users; SQLite Durable Objects are in Workers Free. The same counter enforces the fair-share limits, so there is no Turnstile |
 | RapidAPI (Zillow data), one shared key | $0 | $0 | $0 | Every visitor and Jim's CLI share one free quota; the cap stops lookups at 80% of it. Plenty at 1x; at 5x the cap is likely reached part way through some months, at 100x within days, and after that the site is manual entry only until the reset |
 | Custom domain | $0 | $0 | $0 | `homer.jimhillr.com` is a subdomain of a domain we already pay for (decision 0031) |
 | Claude Code build effort | 6 issues, about 6 to 8 small PRs over several weeks | same | same | A few dollars of the $25 a month budget |
@@ -138,5 +139,5 @@ is forbidden.
   busy months end in manual entry only; the page says so plainly.
 - **The site holds a secret.** A bug in the Function or a log could leak
   the key, and bots could drain the quota. The key stays server side, the
-  Function returns only parsed fields and logs nothing, and Turnstile and
-  the per-visitor share limit draining.
+  Function returns only parsed fields and logs nothing, and the per-visitor
+  and daily shares limit draining to one day's lookups.

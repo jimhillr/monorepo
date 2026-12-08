@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Auth Sdk: a key</title>
+  <!-- Generated from auth_sdk/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#fde68a"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#8a6fc4"/>
+    <circle cx="10" cy="13" r="4.5" fill="none" stroke="#78350f" stroke-width="2.6"/>
+    <path d="M14.5 13H26M21 13V17.5M25 13V16.5" fill="none" stroke="#78350f" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

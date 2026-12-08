@@ -18,6 +18,7 @@ cargo run -p pane_snapshot -- --out snapshot.json
 | `--taken-at TIME` | Now, UTC, RFC 3339 |
 | `--evals DIR` | None: a copy of the `evals-results` branch's `verdicts.json` and `results/`, which pane/web's `eval-results` task writes to `pane/web/target/evals-results/`. Without it, or with no `verdicts.json` there, `requirements` is null and the Requirements light is grey. |
 | `--audit FILE` | None: the saved output of `mise run //:audit`, which pane's release writes to `pane/web/target/audit.txt`. Without it `audit` is null and Standards is grey. |
+| `--resources FILE` | None: the weekly resource sweep's `report.json` (`resources.sh sweep`). Without it `resources.live` is null and every resource's live state is `unchecked`. |
 
 It exits non-zero, writing nothing, if the root `mise.toml` has no
 `[monorepo].config_roots`, if any project's `docs/cost.toml`,
@@ -51,6 +52,7 @@ results line that doesn't parse.
 | `thresholds` | `pane/health.toml`, so the web app lights signals with the same thresholds. Missing keys take the plan's values; an unknown key fails the snapshot. The plan's values when the file isn't there. |
 | `audit` | The `--audit` file: each `error[CODE]` and `warning[CODE]` line with its project (the longest config root containing the first word of the message, `:line` suffixes dropped) and file, or none for a repo-wide finding. Null when the file has no closing `audit: ok` or `audit: N error(s)` line, so an audit that crashed never shows as clean. A file that can't be read fails the snapshot. |
 | `requirements` | The `--evals` folder: `verdicts.json` (the eval engine's verdict, reasons and coverage for each top-level project's requirements, `standards/docs/evals.md`), and every `results/<project>/<yyyy-mm>.jsonl` line attached to its requirement, grouped by eval and stage with the newest 10 runs (status, time, commit, evidence link and note), newest first. Results for a requirement `verdicts.json` doesn't list are dropped. Null without `--evals`. |
+| `resources` | Each `wrangler.toml` (its Worker or Pages project, D1, KV, R2, queues, Durable Object classes and Cron Triggers, named as `resources.sh claims` names them, owned by the top-level folder), each project's `RELEASE_TAG`, every resource in `infra/out/<stack>/main.tf.json`, and the `[[keep]]` and `[[retired]]` entries of `standards/resources.toml`. With `--resources`, each row gets the sweep's live status, a declared row of a kind the sweep lists that it didn't find is missing, and live rows nothing declares are added. |
 
 Everywhere, `target/`, `node_modules/`, `dist/` and hidden directories are
 skipped, as are code blocks in Markdown.

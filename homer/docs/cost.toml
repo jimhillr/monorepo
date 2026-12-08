@@ -1,9 +1,11 @@
 # homer: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-11-26"
-summary = "Local CLI that reads Zillow listings through RapidAPI on its free plan, run by hand only. $0 a month."
+reviewed = "2026-12-05"
+summary = "Local CLI that reads Zillow listings through RapidAPI on its free plan, run by hand only. The web app with a shared, capped key (decision 0001) is not built yet. $0 a month."
 
 [[service]]
 blip = "RapidAPI (Zillow data)"
 plan = "free"
-why = "Zillow listing data. The user supplies the key; homer stops before a request once the free quota is used up, and no workflow may use the key (FT-002)."
-notes = "Usage is a handful of requests per manual run; the quota number is on the API's pricing page."
+why = "Zillow listing data, with Jim's one RapidAPI key (decision 0001, option B). Today only the CLI uses it, by hand; homer stops before a request once the free quota is used up, and no workflow may use the key (FT-002). Once the web app's lookup ships, the site shares the same key and quota from a Worker secret, behind a hard cap at 80% of the quota."
+notes = "The free quota is read from RapidAPI's x-ratelimit-requests-limit header; its number is not recorded in limits.toml yet (Jim's rapidapi-free-plan settings check). Usage is the CLI's few manual runs a month."
+[service.usage]
+rapidapi_requests_per_month = 10

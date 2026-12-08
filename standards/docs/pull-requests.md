@@ -5,6 +5,42 @@ either merged or closed. Nothing is left open without someone owning the next
 step. This page is the policy that the "PR triage" scheduled agent task
 and every agent thread follow.
 
+## One forge per pull request
+
+Open each pull request on **one forge only** (Jim, 2026-12-01). Never open both
+a GitHub PR and a GitLab MR for the same branch.
+
+- Push the branch to both forges at the same commit with `chores creds push`
+  (which passes `-o ci.skip` to GitLab so GitLab CI minutes aren't spent).
+- Open the draft PR on **one** forge: GitHub by default
+  (`chores creds pr --title "<title>" --body-file <file>`), where GitHub Actions
+  runs CI and reviewers approve. Check `chores mr-budget` first.
+- **Both forges land changes (Jim, 2026-12-01).** "As soon as the backlog
+  is merged, we should resume using both gitlab and github to merge PRs to
+  test the parallel merging and then we can start leveraging gitlab again
+  whenever minutes are available." So a change may be opened as a GitLab
+  MR instead (`chores forge mr create --repo gitlab`), when GitHub is
+  unavailable or to keep parallel landing exercised, while GitLab's CI
+  minutes allow it:
+  - Every GitLab MR that leaves draft runs the full checks
+    (`forge/ci/gitlab/checks.yml`) on GitLab's shared runners, which count
+    against the free 400 minutes a month that reset on the 1st. Open one
+    only while this month's minutes are under 300, at most 2 a UTC day,
+    and prefer small or docs-only changes, which build no project.
+  - Keep a GitLab MR in draft until it is ready, since drafts run no
+    pipeline. Approval and checks then both come from GitLab (no mixing);
+    the gate lands it on both forges like any other change.
+  - After each GitLab landing, check the month's minutes again and stop
+    opening GitLab MRs at 300. Until `chores` reads them
+    ([issue](../../forge/docs/issues/forge-gitlab-minutes-command.md)),
+    add up the `duration` of this month's jobs on shared runners from
+    GitLab's pipelines API; the namespace's own usage page is only
+    visible to Jim.
+- Once the PR is approved with green checks, the **merger service**
+  ([`forge/merger`](../../forge/merger/README.md)) lands the single squash
+  commit onto `main` on **both** forges with the same SHA. Opening a second
+  PR/MR on the other forge duplicates review and can hold up the merger.
+
 ## Pull request descriptions
 
 PR descriptions must be quick to read. Jim, 2026-11-27: "Every PR should
@@ -25,7 +61,11 @@ Every PR description, from any agent, has, in this order:
 3. `## What changed`: at most **50 words** on what the PR changes.
 4. `## Why`: at most **50 words** on why, and any engineering tradeoffs.
 5. `## Cost changes`: under **25 words** on money, free-tier usage or
-   Claude budget the PR moves, or `None.`
+   Claude budget the PR moves, or `None.` A **planning PR**, one that adds
+   or edits a plan or decision record, never says just `None.`: it gives
+   the plan's cost as implemented across all current projects, at 5x and
+   at 100x as many, naming `Now`, `5x` and `100x` (Jim, 2026-11-28;
+   ["Cost at scale"](cost.md#cost-at-scale-plans-and-decisions)).
 6. `## Risk changes`: under **25 words** on security, threat, requirement
    or reliability risk the PR moves, or `None.`
 7. `## Details`: anything else, with no limit: the issue it closes, how it
@@ -44,7 +84,10 @@ shape, and `chores pr-body` writes it. The **PR summary** check (PR-001,
 `.github/workflows/pull-request-summary.yml`, and `chores pr-body --check`
 with the same rules) warns when a section is missing, empty or still the
 template's placeholder, a summary is over its limit, or the Attention
-section has an unknown tag or not exactly one tag per group. It is a
+section has an unknown tag or not exactly one tag per group, or a
+planning PR's Cost changes leaves out `Now`, `5x` or `100x` (the
+workflow passes the PR's added and edited files as `PR_FILES`; `chores
+pr-body` reads them from git). It is a
 warning only, so it never blocks a merge; fix the description and the
 check reruns on the edit.
 
@@ -205,11 +248,10 @@ A PR that needs a human:
    agents never approve it. The `main` ruleset needs one approval and
    dismisses it when commits are pushed, so only a human's approval of the
    head can merge the PR.
-3. **Merges on the human's approval** (Jim, 2026-11-28: "Yes, merge on my
-   approval"). An agent marks it ready and turns auto-merge on as soon as
-   its checks are green, the same as any agent PR, so the approval is the
-   last step. Without auto-merge, that human, PR triage or any agent merges
-   it by hand under the merge rule.
+3. **Lands on the human's approval** (Jim, 2026-11-28: "Yes, merge on my
+   approval"). An agent marks it ready as soon as its checks are green,
+   the same as any agent PR, so the approval is the last step: the gate
+   lands it (see "Landing").
 
 **It is not a CI check** (Jim, 2026-11-28: "this new human review check is
 causing all kinds of problems. It is preventing claude from marking PRs as
@@ -228,13 +270,20 @@ Nothing GitHub itself enforces checks the tags; the hold is the approval
 rule above. The `CI` ruleset in the `github` stack of `infra` requires only
 `CI result`.
 
-## Auto-merge
+## Landing
 
-GitHub auto-merge is on for this repo (squash only). An agent turns it on for
-its own PR when it marks the PR ready for review (Jim, 2026-11-26), with
-`gh api -X PUT repos/jimhillr/monorepo/pulls/<n>/ccr/auto_merge -f merge_method=SQUASH`
-(Claude sessions can't use GraphQL, so `gh pr merge --auto` fails there). It does so only when all of
-these hold:
+The merge gate ([forge/merger](../../forge/merger/README.md), forge
+decision 0007) is the only writer of `main`. It lands a PR that is
+approved on its head with green checks as one commit, the same SHA on
+both forges, and closes the PR with a comment naming it. Nobody turns on
+GitHub auto-merge or uses a merge button: a forge-side merge writes one
+forge only, and the gate stops until a break-glass deploy (#1130,
+2026-12-05). The repo setting `allow_auto_merge` is off in the `github`
+stack of `infra`. Turn it off on any PR that has it.
+
+The rest of this section is the old auto-merge rule (Jim, 2026-11-26),
+kept for its readiness conditions, which still decide when an agent marks
+a PR ready:
 
 - The PR meets the `open-pull-request` ready checklist: complete, every check
   finished and green on the head commit, and nothing left for a human to

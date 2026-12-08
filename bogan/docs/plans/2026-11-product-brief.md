@@ -25,7 +25,8 @@ It builds on, and doesn't repeat:
   per product);
 - [decision 0016](../../../standards/docs/decisions/0016-holding-and-handling-money.md)
   (where money is held, no card processor yet), which is why payments are
-  their own decision (`issues/propose-payments-decision.md`).
+  their own decision (now [cost decision 0001](../../../cost/docs/decisions/0001-sponsorship-portal-and-payments.md)
+  and `issues/cart-phase-2-stripe-connect-decision.md`).
 
 ## Goal
 
@@ -166,8 +167,9 @@ What a buyer sees:
 - **Sell on Bogan.** The rule, what evidence helps, and how to apply.
 
 What a seller does in the first version: applies by a short form through
-the platform's support requests once they exist (decision 0020 phase 5),
-and until then by a link to contact Jim. An agent turns an accepted
+the platform's support requests (decision 0020 phase 5), which phase 3
+waits for (Jim, 2026-11-28, answering the executive review: no contact
+link first). An agent turns an accepted
 application into listing files in a pull request; Jim's review of that
 pull request is the curation, and merging publishes it. Sellers edit a
 listing the same way, by asking. Seller self-service (accounts and a
@@ -262,7 +264,7 @@ Each phase is issue files in [bogan/issues/](../../issues/) with
    listings (R2, on hold, or another store); a private store for proof;
    seller accounts and a listing editor
    (Auth0 plus the `bogan` tenant in D1); the management app's curation
-   queue; payments (`issues/propose-payments-decision.md`), which a link-out
+   queue; payments (`issues/cart-phase-2-stripe-connect-decision.md`), which a link-out
    catalog doesn't need until Jim wants Bogan to take orders itself.
 
 ## Questions for Jim

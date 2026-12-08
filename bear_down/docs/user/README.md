@@ -5,12 +5,14 @@
 bear_down is for Chicago Bears fans who watch the rest of the NFL on a
 Sunday and wonder whom to cheer for. For every game on this week's slate it
 tells you which team to root for to give the Bears the best chance of
-winning the Super Bowl, and how much that game really matters.
+winning the Super Bowl, and how much that game really matters. Fans of any
+other NFL team can pick theirs and get the same guide for their team.
 
 It works this out by playing the rest of the season and the playoffs
 100,000 times on a computer, once with each result of each game, and
 comparing how often the Bears win it all. The site is rebuilt every night,
-so the odds include the latest scores.
+and every hour while games finish on game days, so the odds include the
+latest final scores.
 
 ## Getting started
 
@@ -19,27 +21,66 @@ so the odds include the latest scores.
 2. The top of the page shows the Bears' record, the week and season, and
    their odds of winning the Super Bowl, making the playoffs, reaching the
    divisional round, and all four NFC North teams reaching the divisional
-   round. When the Bears' most recent game was a win, a banner above
-   celebrates it with the score and a line or two about where things stand
-   now, such as their place in the NFC North, how much the win moved their
-   Super Bowl odds, a winning streak or the next playoff round. It is
-   rebuilt every night, and disappears after a loss.
+   round. A header above it, in your team's colours, follows the
+   schedule: on game day it shows the opponent, the kickoff time and your
+   team's rallying cry, then "Game on!" once it kicks off. For three days
+   after a win it celebrates it with the score and a line or two about
+   where things stand now, such as their place in the NFC North, how much
+   the win moved their Super Bowl odds, a winning streak or the next
+   playoff round. Other days it shows your team's next game.
 3. Below that is this week's list of games, the most important first.
+
+The page opens on the Bears. To follow another team, see "How to pick your
+team" below.
+
+## How to pick your team
+
+At the top of the page, **Your team** lists all 32 NFL teams. Choose yours
+and the page shows that team's guide: its record and odds, and which games
+to root for to help that team win the Super Bowl or make the playoffs,
+with every explanation written for that team.
+
+- The address changes to include the team (for example `?team=DET` for
+  the Lions), so you can bookmark it or send the link to a friend and it
+  opens on that team.
+- Picking a team doesn't stick: next time the page opens on the Bears. To
+  make it open on your team every time, tap the star (☆) beside the
+  picker; it fills in (★) and your browser remembers it. Tap it again
+  to go back to the Bears.
+- The page takes on your team's colours: the scoreboard at the top and the
+  buttons and highlights change to match. They are adjusted where needed so
+  text stays easy to read in light, dark and accessible mode.
+- The heading at the top and the tab title change to your team's fan
+  rallying cry, such as "Who Dey" for the Bengals or "Go Pack Go" for the
+  Packers. The Bears keep "Bear Down". If you think your team's should be
+  different, tell us (see "Getting help").
+- The **NFC North** button and the "all four NFC North teams" odds appear
+  only for the Bears, Lions, Packers and Vikings.
+- **Past weeks** is on the Bears' guide only for now; the "I disagree" button is on every team's.
 
 ## How to read this week's rooting list
 
 Each game in the list shows:
 
-- **The matchup**, written "away team at home team", with the game day and
-  the home team's chance of winning.
+- **The matchup**, written "away team at home team", with the day and
+  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and the home
+  team's chance of winning. That chance comes from the betting line when the
+  game has one ("from the betting line") and from team ratings built from
+  past results otherwise ("Elo estimate, no betting line yet"). A game that
+  has kicked off says **In progress**; about four hours after kickoff it
+  says **Played: the guide updates soon** instead of a pick, because
+  rooting for a finished game no longer helps. The next rebuild (within
+  about an hour or two on a game day, overnight otherwise) then drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
   "+1.8%" means the Bears' Super Bowl chance is 1.8 points higher if your
   team wins than if it loses. On the Super Bowl list, a pick also shows how
   much it moves the Bears' playoff odds, which are bigger numbers and easier
-  to feel.
-- **Why**, in a few short lines: how the game reaches the Bears (a division
+  to feel. Now and then the two goals disagree: a pick that helps the Super
+  Bowl chance can cost playoff odds, and then that number has a minus sign,
+  such as "−1.4% playoff odds".
+- **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
   and how big it is, and the net when they pull opposite ways.
@@ -60,16 +101,19 @@ simulated, and the latest game it includes.
 
 ## How to change what the games are ranked by
 
-Above the list are three buttons. The one that's highlighted is in use:
+Above the list are three buttons (two for a team outside the NFC North).
+The one that's highlighted is in use:
 
-- **Bears Super Bowl** (the default): ranks games by how much they move the
-  Bears' chance of winning the Super Bowl.
+- **Bears Super Bowl** (the default; it carries your team's name when you
+  pick another team): ranks games by how much they move the Bears' chance
+  of winning the Super Bowl.
 - **Make the playoffs:** ranks games by how much they move the Bears'
   chance of making the playoffs at all. Use it when you just want to get
   in.
-- **NFC North:** ranks games by how much they move the chance that the
-  Bears, Lions, Packers and Vikings all reach the divisional round. It's a
-  long shot for division pride, so many games show "Doesn't matter" here.
+- **NFC North** (for NFC North teams only): ranks games by how much they
+  move the chance that the Bears, Lions, Packers and Vikings all reach the
+  divisional round. It's a long shot for division pride, so many games show
+  "Doesn't matter" here.
 
 The line under the buttons says which goal the list is using. Your choice
 resets to Bears Super Bowl when you reload the page.
@@ -86,22 +130,47 @@ and **NFC North** goes after the wild card round, once that goal is decided.
 When the Bears are knocked out, the page says there is nothing left to root
 for.
 
-## How to vote on a verdict
+## How to tell us a verdict is wrong
 
-Under each game is "Does this verdict look right?" with three buttons:
+Under each game is a button, **I disagree with your assessment and would
+like to say why**. Nothing is sent by looking at the page or by tapping
+it:
 
-1. Press **Yes** if it looks right, **No** if you think it's wrong, or
-   **Confusing** if you can't tell what it means.
-2. A box appears asking "What's off? (optional)". Type a short note if you
-   like and press **Send**, or just leave it.
-3. The game then says "Thanks for your vote." Your browser remembers that
-   you voted, so you vote once per game, per week and per ranking.
+1. Tap the button. A short form opens that names the game and the verdict
+   you disagree with, such as "Root for the Eagles" or "Doesn't matter".
+2. Under **Why? What did we get wrong?** write a sentence or two (up to
+   200 characters). The form says exactly what **Send** will send and
+   where.
+3. Tap **Send**, or **Cancel** to close the form and send nothing. After
+   Send the game says "Thanks for telling us why. It was sent."
 
-Votes help us find verdicts that are wrong or badly explained. A vote sends
-the game, the verdict shown, your answer and any note to this site's own
-server: no cookies, no sign-in and nothing about who you are. If your
-browser has Do Not Track or Global Privacy Control turned on, the vote
-buttons don't appear at all.
+What you write helps us find verdicts that are wrong or badly explained.
+Here is exactly what the page sends and where it goes:
+
+- **Send** sends the game, the verdict shown, the team whose guide you are
+  reading, the ranking you are on and what you wrote to our telemetry
+  service at `jimhillr-telemetry.jim-hill-r.workers.dev`, a separate
+  address from the page, run on Cloudflare. Nothing else, and no id.
+- **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
+  also sends which ranking and which version of the page (A or B) you saw,
+  once per visit. It carries no id, so views can't be tied to you or to
+  each other. If your browser has Do Not Track or Global Privacy Control
+  turned on, this is not sent.
+- **Your IP address** is read by the telemetry service only to stop one
+  device from sending too many events at once. It is never stored.
+- **Where it ends up:** events are kept in Cloudflare Analytics Engine for
+  about 90 days. Each week the counts (how many fans disagreed with which
+  verdicts, and views per version) are published in this project's public
+  repository; what you wrote never is, and stays private until it expires.
+- **Page views:** Cloudflare Web Analytics, which hosts the site, counts
+  visits without cookies or a personal id.
+
+There are no cookies and no sign-in. For this, your browser keeps only
+a random id that keeps you on the same version of the page each
+visit (only the version, A or B, is ever sent). Because you send feedback
+on purpose, the button is there even when your browser has Do Not Track or
+Global Privacy Control on. Every team's guide has it, and each message says
+which team's guide it was on, so each team's feedback is counted apart.
 
 ## How to look back at a past week
 
@@ -114,34 +183,92 @@ week** in the picker) returns to the current guide.
 
 A past week is rebuilt every night with today's model, so it can differ a
 little from what the page said that week, for example after an
-improvement to the odds or the explanations. Past weeks have no vote
-buttons and no celebration banner.
+improvement to the odds or the explanations. Past weeks have no "I disagree"
+button and no celebration banner.
+
+## How to find the cheapest way to watch
+
+Bear Down works out the cheapest way to watch your team's remaining
+regular-season games at home, without an antenna.
+
+1. At the top of the page, beside your team, pick **In market** if your
+   local CBS and FOX stations are your team's, or **Out of market** if you
+   live anywhere else in the US. Tap **?** beside it for help, with your
+   team's home TV area described. That is all it asks: never your address
+   or location. Your browser remembers the answer, like the star.
+2. In the rooting list, your team's game says which channel shows it and
+   which service you'd watch it on. Tap **Full schedule and streaming
+   guide** there, or the line above the list with the total, to open the
+   full schedule.
+3. The full schedule shows the total, then **Game by game** (each game's
+   channel or stream and which of your subscriptions shows it) and
+   **Subscribe and cancel** (the day to sign up for each service and the
+   last day to cancel before it renews). A monthly plan runs 30 days from
+   the day you subscribe; NFL Sunday Ticket is paid once for the rest of
+   the season. Week 18's channels are set only after week 17, so its game
+   is counted once they are.
+4. **Prices** lists each price with the date we last checked it and a link
+   to where we found it. Prices are before tax, with ads, and without
+   trials or deals, and they change often, so check before you buy. Bear
+   Down earns nothing from these services.
+5. **Back to the rooting guide** returns to this week's games. The full
+   schedule has its own link (`?view=schedule`), so you can share it.
 
 ## How to change the colours
 
-At the bottom of the page, **Appearance** has three choices: **Theme**
-(the Chicago Bears navy and orange, or one of the standard themes),
-**Colours** (light, dark, or match your device) and **Accessible mode**
-(stronger contrast, or match your device). Your browser remembers them.
+In the top bar, **Dark** / **Light** switches between the night-stadium
+and daylight looks in one tap. Without a choice, the page matches your
+device, and your browser remembers the one you pick.
+
+Accessible mode (larger, easier-to-read type and stronger contrast) follows
+your device: turn on **Increase contrast** in macOS or iOS, or a
+**Contrast theme** in Windows, and the page switches with it.
+Reduced motion follows your device's setting too.
+
+## Privacy
+
+There are no cookies and no sign-in. Your browser keeps a few things for
+itself: a team you starred, Dark or Light if you picked one, a random id
+that keeps you on the same version of the page. What feedback sends, where
+it goes and how long it's kept are under
+[How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
+Analytics counts visits without cookies or a personal id.
+
+## How to support Bear Down
+
+Bear Down is free and stays free, with no ads, and nothing about you is
+ever sold. Open **Support Bear Down** at the bottom of the page to see how
+it is paid for. We don't take money yet; if we ever do, paying will
+never unlock anything and not paying will never lock anything. **See
+where the money goes** there opens Bear Down's own money page
+(`/money`): any money it costs or receives goes only to running and improving the app, and a public
+page with every dollar in and out is coming soon.
 
 ## Getting help
 
-- **"Loading this week's games…" never goes away, or the page says it
+- **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
-- **The odds don't include last night's game.** The site rebuilds every
-  night, so a game is included the morning after it's played. The footer
-  says which game is the latest one included.
+- **The odds don't include a game that just ended.** The site rebuilds
+  every hour while games finish on game days (Sunday, and Thursday,
+  Saturday and Monday nights) and every night, from a public results file
+  that can itself run a little behind. So a final score usually shows
+  within an hour or two, and by the next morning at the latest. The footer
+  says which game is the latest one included and when the guide was built.
 - **"No games this week."** There are no games left to play in the week
   the page is showing, such as between the end of the regular season and
-  the next update. Check back after the nightly update.
-- **I can't see the vote buttons.** Your browser has Do Not Track or Global
-  Privacy Control on, so voting is off. Everything else still works.
+  the next update. Check back after the next update.
+- **Where did the Yes / No / Confusing buttons go?** We replaced them with
+  **I disagree with your assessment and would like to say why**, so you
+  can tell us what is wrong, and only when you choose to.
+- **The page shows a different team than I expected.** It opens on the
+  team in the link, or else the team you starred, or else the Bears.
+  Choose yours under **Your team** and tap the star to keep it.
 - **A friend sees a slightly different verdict on a close game.** We're
   testing two "doesn't matter" lines, so some browsers call a few more
   tiny edges than others. The big games are the same for everyone.
 
-To report a problem or a verdict you disagree with, use the **No** or
-**Confusing** vote on that game and say what's off in the note. For
+To report a problem or a verdict you disagree with, tap **I disagree with
+your assessment and would like to say why** on that game and say why. For
 anything else, tell the person who shared bear_down with you, with what you
 saw and on which device.

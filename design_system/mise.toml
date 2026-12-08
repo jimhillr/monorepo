@@ -4,7 +4,9 @@
 # directory on an `# affected-by:` line so their CI reruns when it changes.
 # App theme folders (*/design) are listed below too, so check reruns when one changes.
 # affected-by: ../standards/docs/reset.css
-# affected-by: ../bear_down/design
+# affected-by: ../bear_down/web/design
+# ci checks the generated docs/contrast.md is current.
+# affected-by: docs/contrast.md
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
@@ -21,6 +23,7 @@ run = [
   "cargo build",
   "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
   "cargo run --quiet -p design_system_cli -- check",
+  "cargo run --quiet -p design_system_favicons -- check",
 ]
 
 [tasks.render]
@@ -30,6 +33,10 @@ run = "cargo run --quiet -p design_system_cli -- render"
 [tasks.check]
 description = "Contrast check across every theme, scheme and mode, and generated files up to date"
 run = "cargo run --quiet -p design_system_cli -- check"
+
+[tasks.favicons]
+description = "Render every project's favicon (docs/favicon.svg and its PNG, ICO and SVG outputs) from its docs/favicon.toml"
+run = "cargo run --quiet -p design_system_favicons -- render"
 
 [tasks.fix]
 description = "Format, apply safe clippy fixes and regenerate outputs"

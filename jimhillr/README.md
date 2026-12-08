@@ -2,16 +2,25 @@
 
 [![Eval coverage](https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badges/monorepo.svg)](https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json)
 
-A Cargo workspace for code about the repository itself rather than any one
-project. Today that is [workflow_tests](workflow_tests/README.md), which
-checks the GitHub Actions workflows in `.github/workflows/`. How to build
+Code about the repository itself rather than any one project, and the
+public jimhillr site, [www](www/README.md). The Cargo workspace holds [model](model/README.md), the dev plane's shared types, and
+[workflow_tests](workflow_tests/README.md), which checks the GitHub
+Actions workflows in `.github/workflows/`. How to build
 and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Projects
 
+### model
+
+The dev plane's shared vocabulary (planes, kinds, domains, review domains, projects, decisions) as Rust types, and the generated [concepts page](docs/concepts.md). See [model/README.md](model/README.md).
+
 ### workflow_tests
 
 Tests for GitHub Actions workflows in this repository. See [workflow_tests/README.md](workflow_tests/README.md) for details.
+
+### www
+
+The public jimhillr site, <https://jimhillr-www.pages.dev> (later `www.jimhillr.com`): every product, its stage and what's next, with sponsor links throughout. Its own crate, not a workspace member, deployed to Cloudflare Pages. See [www/README.md](www/README.md). The user guide is [docs/user/README.md](docs/user/README.md).
 
 ## Structure
 

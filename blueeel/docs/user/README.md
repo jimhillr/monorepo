@@ -12,8 +12,8 @@ support. There are no lessons, accounts or progress tracking yet, and the
 app isn't published anywhere: you run it on your own computer.
 
 Looking for the Blue Eel letter and word tracing app? That one is live, and
-it lives in [sparkhill/webapp](../../../sparkhill/webapp/README.md), served
-at <https://jimhillr-sparkhill-webapp.pages.dev>.
+it lives in [sparkhill/blue_eel](../../../sparkhill/blue_eel/README.md), served
+at <https://jimhillr-blue-eel.pages.dev>.
 
 ## Getting started
 
