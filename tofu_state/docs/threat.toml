@@ -5,10 +5,10 @@ summary = "A Worker and D1 database serving OpenTofu's http backend for infra (d
 [[surface]]
 name = "state API"
 kind = "api"
-url = "https://jimhillr-tofu-state.jim-hill-r.workers.dev"
+url = "https://jimhillr-tofu-state.jim-hill-r.workers.dev/states/cloudflare"
 access = "token"
 data = "private"
-notes = "Basic auth with a read password (PR plans) or a write password (infra apply, main only). preview_urls = false."
+notes = "Basic auth with a read password (PR plans) or a write password (infra apply, main only). preview_urls = false. The live check requests /states/cloudflare, which must answer 401 without a password; any other path is a 404."
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"

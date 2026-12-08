@@ -561,8 +561,17 @@ fn claimed_by(r: &LiveResource, claims: &Claims) -> Option<String> {
         "dns" if claims.hosts.contains(&r.name.to_lowercase()) => {
             Some("a threat.toml surface url".to_string())
         }
+        "release" if is_tool_release(&r.name) => Some("tools-chores.yml".to_string()),
         _ => None,
     }
+}
+
+/// A prebuilt `chores` binary: `tools-chores.yml` publishes one release
+/// per version of `chores/`, tagged `chores-<git tree sha>`, and jobs
+/// download the one matching their commit.
+fn is_tool_release(name: &str) -> bool {
+    name.strip_prefix("chores-")
+        .is_some_and(|tree| tree.len() == 40 && tree.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Whole days from `from` to `to`, both YYYY-MM-DD.
@@ -742,6 +751,18 @@ name = "landing"
 why = "Jim's"
 review = "2027-01-01"
 "#;
+
+    #[test]
+    fn prebuilt_chores_releases_are_claimed() {
+        let tree = "chores-0846aa295f0221ec51c2817471a9964059a1c52e";
+        let live = Live {
+            resources: vec![live("release", tree), live("release", "chores-latest")],
+            ..Live::default()
+        };
+        let r = sweep(&live, &claims("", IAC, &[]), "2026-12-08");
+        assert_eq!(status(&r, "release", tree), "claimed");
+        assert_eq!(status(&r, "release", "chores-latest"), "orphan");
+    }
 
     #[test]
     fn wanted_resources_no_iac_defines_are_unmanaged() {

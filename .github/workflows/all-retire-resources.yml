@@ -85,7 +85,15 @@ jobs:
           else
             api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
             cf() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
-            cf "$api?per_page=100" | jq -c '.result[] | {name, canonical: (.canonical_deployment.id // "")}' >"$out/projects.jsonl"
+            # The Pages projects list takes at most 10 a page; more is a 400.
+            : >"$out/projects.jsonl"
+            page=1
+            while :; do
+              body=$(cf "$api?per_page=10&page=$page")
+              jq -c '.result[] | {name, canonical: (.canonical_deployment.id // "")}' <<<"$body" >>"$out/projects.jsonl"
+              [ "$(jq '.result | length' <<<"$body")" -eq 10 ] || break
+              page=$((page + 1))
+            done
             while IFS= read -r project; do
               name=$(jq -r .name <<<"$project")
               : >"$out/deployments.jsonl"

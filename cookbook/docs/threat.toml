@@ -15,11 +15,11 @@ notes = "Static Dioxus build. Sign-in happens in the browser only; nothing is se
 [[surface]]
 name = "manage"
 kind = "worker"
-url = "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev"
+url = "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev/api/me"
 access = "auth0"
 data = "public"
 headers = "cookbook/manage/public/_headers"
-notes = "The management app (cookbook/manage, served by cookbook/manage_worker). Its pages are static assets anyone can load, built from content that is already public; only /api/* runs code, and every route but /api/health needs an Auth0 access token for the cookbook-manage API carrying manage:cookbook, which only the two curators' role holds. Its own Auth0 application (callbacks on this host and localhost) is not made yet (cookbook/issues/manage-auth0-spa-client.md), so nobody can sign in until it is. preview_urls = false."
+notes = "The management app (cookbook/manage, served by cookbook/manage_worker). Its pages are static assets anyone can load, built from content that is already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token), and every route but /api/health needs an Auth0 access token for the cookbook-manage API carrying manage:cookbook, which only the two curators' role holds. Its own Auth0 application (callbacks on this host and localhost) is not made yet (cookbook/issues/manage-auth0-spa-client.md), so nobody can sign in until it is. preview_urls = false."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
