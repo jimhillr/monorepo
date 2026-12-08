@@ -41,24 +41,22 @@ writes_per_hour = 150
 gate_writes_per_hour = 20
 
 # Every top-level folder is in exactly one plane (glossary: planes and
-# kinds). Root files and dot folders are in the dev plane. The gate fails
-# closed on a folder that is in no plane.
+# kinds). A project names its plane in its own `docs/project.toml`
+# (`plane = "product"`, decision 0022), which the gate reads from main,
+# never from the change, so a change can't lower its own plane. Root
+# files, dot folders and any folder main has no `docs/project.toml` for
+# (a new project, until the change adding it lands) are in the `root`
+# plane, the strictest. A project.toml that names no plane, or a plane
+# not listed here, fails closed.
 [planes.dev]
 protection = "strict"
 root = true
-projects = ["athenaeum", "chores", "cost", "deploy", "docs", "evals", "forge",
-  "genai", "infra", "issues", "jimhillr", "operate", "pane", "performance",
-  "reliability", "risk", "secrets", "standards", "threat", "tofu_state"]
 
 [planes.shared]
 protection = "reviewed"
-projects = ["auth_sdk", "design_system", "royalty", "telemetry"]
 
 [planes.product]
 protection = "fast"
-projects = ["bear_down", "blueeel", "bogan", "cahokia", "controlled_chaos",
-  "cookbook", "homer", "luggage", "my_lang", "profiles", "psy_ents",
-  "sparkhill", "starcraft"]
 
 # Domains a gate can see from paths. `change` needs no paths: every file is
 # in it. `docs` applies when every changed file is docs (*.md or a docs/
@@ -86,9 +84,12 @@ paths = ["performance/**", "standards/perf.toml"]
 [domains.credential]
 paths = ["infra/**", "tofu_state/**", "**/secrets.toml"]
 
+# A project.toml names its plane, which decides who approves its changes,
+# so like reviewers.toml it is minting (decision 0022: "Adding a
+# project.toml or changing its tier counts as a [dev plane] change").
 [domains.minting]
 paths = ["infra/scripts/mint.sh", ".github/workflows/infra-mint.yml",
-  "standards/reviewers.toml"]
+  "standards/reviewers.toml", "*/docs/project.toml"]
 
 # Grants: who holds each domain's role, and over what scope: "repo",
 # "plane:<name>" or "project:<name>". `collaborators` means every human

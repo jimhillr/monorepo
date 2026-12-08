@@ -16,7 +16,8 @@ use crate::rules::{Decision, already_approved, evaluate, is_generator};
 use crate::webhook::{WebhookTarget, parse_event};
 
 /// Minimum subrequests needed to evaluate and optionally approve one PR.
-const CALLS_PER_PR: u32 = 9;
+// One more than the PR reads, for a project.toml read from main (cached per run).
+const CALLS_PER_PR: u32 = 10;
 
 fn json_response(status: u16, value: &Value) -> Result<Response> {
     let mut resp = Response::from_json(value)?;
@@ -138,7 +139,7 @@ async fn evaluate_targets(
         }
     };
 
-    let policy = match client.fetch_policy_from_main().await {
+    let mut policy = match client.fetch_policy_from_main().await {
         Ok(p) => p,
         Err(e) => {
             console_log!("Failed to load standards/reviewers.toml from main: {e}");
@@ -176,7 +177,7 @@ async fn evaluate_targets(
             }));
             break;
         }
-        let outcome = evaluate_one(&mut client, &policy, number, dry_run).await;
+        let outcome = evaluate_one(&mut client, &mut policy, number, dry_run).await;
         results.push(outcome);
     }
 
@@ -192,7 +193,7 @@ async fn evaluate_targets(
 
 async fn evaluate_one(
     client: &mut GitHubClient,
-    policy: &Policy,
+    policy: &mut Policy,
     number: u64,
     dry_run: bool,
 ) -> Value {
@@ -210,6 +211,10 @@ async fn evaluate_one(
             return json!({"pr": number, "action": "error", "reason": e.to_string()});
         }
     };
+    if let Err(e) = client.load_planes(policy, &files).await {
+        console_log!("PR #{number}: reading project planes from main failed: {e}");
+        return json!({"pr": number, "action": "error", "reason": e.to_string()});
+    }
     let check_runs = match client.fetch_check_runs(&pr.head_sha).await {
         Ok(c) => c,
         Err(e) => {

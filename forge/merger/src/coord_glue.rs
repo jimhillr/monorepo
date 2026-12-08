@@ -352,6 +352,16 @@ impl GitLab {
     }
 
     pub(crate) async fn get_text(&mut self, path: &str) -> Result<String> {
+        self.get_text_or_none(path).await?.ok_or_else(|| {
+            err(format!(
+                "GET {}: 404",
+                path.split('?').next().unwrap_or(path)
+            ))
+        })
+    }
+
+    /// A GET's body, or `None` on a 404.
+    pub(crate) async fn get_text_or_none(&mut self, path: &str) -> Result<Option<String>> {
         if self.calls >= GITLAB_MAX_CALLS {
             return Err(err("subrequest budget used"));
         }
@@ -362,14 +372,34 @@ impl GitLab {
         init.with_method(Method::Get).with_headers(h);
         let req = Request::new_with_init(&format!("{}/{path}", self.base), &init)?;
         let mut r = Fetch::Request(req).send().await?;
-        if r.status_code() != 200 {
-            return Err(err(format!(
-                "GET {}: {}",
-                path.split('?').next().unwrap_or(path),
-                r.status_code()
-            )));
+        match r.status_code() {
+            200 => Ok(Some(r.text().await?)),
+            404 => Ok(None),
+            code => Err(err(format!(
+                "GET {}: {code}",
+                path.split('?').next().unwrap_or(path)
+            ))),
         }
-        r.text().await
+    }
+
+    /// Reads from main the `docs/project.toml` of every project `paths`
+    /// touches that `policy` hasn't read yet (decision 0022), never from
+    /// the change. A 404 puts the project in the strictest plane.
+    pub(crate) async fn load_planes(
+        &mut self,
+        policy: &mut Policy,
+        paths: &[String],
+    ) -> Result<()> {
+        for project in policy.unread_projects(paths) {
+            let file = ci_gate::policy::project_file(&project).replace('/', "%2F");
+            let text = self
+                .get_text_or_none(&format!("repository/files/{file}/raw?ref=main"))
+                .await?;
+            policy
+                .set_project_file(&project, text.as_deref())
+                .map_err(|e| err(e.0))?;
+        }
+        Ok(())
     }
 
     pub(crate) async fn get(&mut self, path: &str) -> Result<Value> {
@@ -404,14 +434,14 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         .await?;
     let mut changes = vec![];
     if !approved.is_empty() {
-        let policy = Policy::parse(
+        let mut policy = Policy::parse(
             &gl.get_text("repository/files/standards%2Freviewers.toml/raw?ref=main")
                 .await?,
         )
         .map_err(|e| err(e.0))?;
         let members = gl.list("members/all?per_page=100").await?;
         for m in rotate(&approved, minute, READ_PER_RUN) {
-            match gitlab_change(&mut gl, &policy, &members, owner.as_deref(), &m).await {
+            match gitlab_change(&mut gl, &mut policy, &members, owner.as_deref(), &m).await {
                 Ok(c) => changes.push(c),
                 Err(e) => console_log!("coordinator: gitlab !{}: {e}", m["iid"]),
             }
@@ -431,7 +461,7 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
 
 async fn gitlab_change(
     gl: &mut GitLab,
-    policy: &Policy,
+    policy: &mut Policy,
     members: &[Value],
     owner: Option<&str>,
     m: &Value,
@@ -451,6 +481,9 @@ async fn gitlab_change(
             let version = gl
                 .get(&format!("merge_requests/{iid}/versions/{v}"))
                 .await?;
+            // A diff too big to list fails in the rules, so read what it lists.
+            let paths = ci_gate::gitlab::touched_paths(&version).unwrap_or_default();
+            gl.load_planes(policy, &paths).await?;
             gate_rules(
                 policy,
                 &sha,
@@ -682,6 +715,10 @@ pub(crate) async fn github_change(
     }
     let detail = hub.get(&format!("pulls/{number}")).await?;
     let files = hub.pages(&format!("pulls/{number}/files"), 3).await?;
+    if let Some(pol) = policy.as_mut() {
+        hub.load_planes(pol, &ci_gate::github::listed_paths(&files))
+            .await?;
+    }
     let commit = hub.get(&format!("commits/{sha}")).await?;
     seen.author_name = commit
         .pointer("/commit/author/name")

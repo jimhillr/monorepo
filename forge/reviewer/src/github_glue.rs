@@ -230,6 +230,36 @@ impl GitHubClient {
         Policy::parse(&text).map_err(|e| err(e.0))
     }
 
+    /// Reads from `main` (never the PR branch) the `docs/project.toml` of
+    /// every project `files` touches that `policy` hasn't read yet, so it
+    /// knows each one's plane (decision 0022). A 404 means main has no such
+    /// file and the project is in the strictest plane.
+    pub async fn load_planes(&mut self, policy: &mut Policy, files: &[String]) -> Result<()> {
+        for project in policy.unread_projects(files) {
+            let file = ci_gate::policy::project_file(&project);
+            let url = format!("{}/repos/{}/contents/{file}?ref=main", self.api, self.repo);
+            let token = self.token.clone();
+            let (status, text) = self
+                .send_raw(
+                    Method::Get,
+                    &url,
+                    &token,
+                    "application/vnd.github.raw+json",
+                    None,
+                )
+                .await?;
+            let text = match status {
+                200 => Some(text),
+                404 => None,
+                _ => return Err(err(format!("GET {file}@main: HTTP {status}"))),
+            };
+            policy
+                .set_project_file(&project, text.as_deref())
+                .map_err(|e| err(e.0))?;
+        }
+        Ok(())
+    }
+
     /// Lists open PRs targeting `main` (up to 100, newest updated first).
     pub async fn list_open_prs(&mut self) -> Result<Vec<Value>> {
         let val = self

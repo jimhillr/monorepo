@@ -153,7 +153,7 @@ fn has_blocking_attention_tag(pr: &Value) -> bool {
 /// - zero protected-domain cells and not `docs`-only (only plain `change`),
 /// - author is not an auto-reviewer itself (no self-approval), and
 /// - Case 1: agent PR (`jimhillr-agt-app[bot]` or `jimhillr-agt`) touching
-///   only `planes.product`, OR
+///   only projects whose `docs/project.toml` on main says `plane = "product"`, OR
 /// - Case 2: Dependabot PR (`dependabot[bot]`) across `product`/`shared`/`dev`
 ///   whose bumps (the title, or a group's table and `Updates` lines) are all
 ///   safe patch/minor bumps of no pinned dep ([`dependabot::check_bumps`]).
@@ -268,6 +268,14 @@ pub fn paths(files: &[Value], changed_files: u64) -> Result<Vec<String>> {
             files.len()
         ));
     }
+    Ok(listed_paths(files))
+}
+
+/// The paths in a list of pull request files, renames' old names included,
+/// without checking the list is whole: for choosing which projects'
+/// `docs/project.toml` to read. [`paths`] is the check.
+#[must_use]
+pub fn listed_paths(files: &[Value]) -> Vec<String> {
     let mut out = BTreeSet::new();
     for f in files {
         for k in ["filename", "previous_filename"] {
@@ -276,7 +284,7 @@ pub fn paths(files: &[Value], changed_files: u64) -> Result<Vec<String>> {
             }
         }
     }
-    Ok(out.into_iter().collect())
+    out.into_iter().collect()
 }
 
 /// The repo's owner when it is a person: a user namespace's owner holds

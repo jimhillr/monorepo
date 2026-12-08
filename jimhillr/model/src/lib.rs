@@ -17,5 +17,5 @@ pub use concept::{Concept, UnknownValue};
 pub use decision::{BadDecision, DecisionId};
 pub use domain::{Domain, ReviewDomain};
 pub use facets::{Kind, Plane};
-pub use project::{Error, Project, ProjectName, projects_from_reviewers};
+pub use project::{Error, Project, ProjectName, projects_from_files};
 pub use render::{CONCEPTS_PATH, concepts_page};
