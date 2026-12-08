@@ -1,0 +1,17 @@
+---
+id: HUM-5HJ4
+added: 2026-12-08
+runbook: standards/docs/runbooks/shut-down-original-blue-eel-on-aws.md
+---
+
+## Requirement
+
+Retire the original Blue Eel app (Jim's choice, 2026-12-08) under the `retired` gate: first put a notice on `blue.eel.education` giving a retirement date at least 30 days away and how a learner or teacher can ask for their uploaded tracings; answer any request by sending that person their own files; then, on the date, once the redirect to our Blue Eel is live (sparkhill/issues/redirect-blue-eel-education.md), delete the CloudFront distribution, its ACM certificate and the S3 buckets, including `eel3-data`, whose `practice/` folder holds learners' tracings. With both domain transfers done, this is the last thing on AWS, so the account can then be closed (plan infra/docs/plans/2026-12-move-domains-off-aws.md).
+
+## Why it can't be automated
+
+The app and its data are in Jim's own AWS account, agents never hold an AWS credential, only Jim may open learners' files to answer a request, and deleting their data and closing an account can't be undone.
+
+## Runbook
+
+[Retire the original Blue Eel app and shut it down on AWS](../../standards/docs/runbooks/shut-down-original-blue-eel-on-aws.md)

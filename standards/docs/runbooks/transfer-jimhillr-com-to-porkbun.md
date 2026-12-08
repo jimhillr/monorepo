@@ -1,6 +1,7 @@
 # Transfer jimhillr.com from AWS to Porkbun
 
-- **Kind:** one-time (repeat the transfer steps for any other domain)
+- **Kind:** one-time (repeat the transfer steps for any other domain;
+  `eel.education` follows it too, see "Other names" at the end)
 - **Status:** open (issues/human/transfer-jimhillr-com-to-porkbun.md)
 - **Time:** about 25 minutes of clicking, then up to 5 to 7 days for the
   transfer to finish (often less if you approve it at AWS)
@@ -106,3 +107,19 @@ at Porkbun, get its auth code from the domain's Details, and transfer it
 to the next registrar (Cloudflare Registrar is the named fallback). To
 rotate the API key, make a new one at Porkbun, replace both secrets,
 then delete the old key.
+
+## Other names
+
+The same steps move any other name off AWS. Differences per name:
+
+- **`eel.education`** ([human task](../../../issues/human/transfer-eel-education-to-porkbun.md),
+  [plan](../../../infra/docs/plans/2026-12-move-domains-off-aws.md)).
+  Do it after its DNS move
+  ([runbook](move-eel-education-dns-to-cloudflare.md)) has settled, so
+  `blue.eel.education` keeps answering through the transfer. The
+  transfer costs about $27.32 and renews at about $28.32 a year (price
+  tracker, October 2026; check at checkout). Skip step 1 if the Porkbun
+  account already exists. In step 9, turn on API Access for this domain
+  too; the same `jimhillr-infra` key covers both names, so don't make a
+  second key. Step 11's hosted zone is deleted by the DNS runbook
+  instead.

@@ -41,7 +41,7 @@ branch, a new vendor that keeps user data) adds its row here.
 | Auth0 tenant config (apps, URLs, grants) | infra | 2 | The `auth0` IaC stack | `infra-apply` |
 | Auth0 users | auth_sdk | 4 | None (reliability decision 0003, part 6) | Users sign up again |
 | PostHog session replays and settings | each product | 4 | Settings in `standards/settings.toml` | Re-enter the settings |
-| Squarespace domains | Jim | 2 | `list-squarespace-domains.md` keeps the list; auto-renew and lock by hand | The registrar's own recovery |
+| Squarespace domains | Jim | 2 | [infra/docs/domains/](../../../infra/docs/domains/README.md) keeps the list; auto-renew and lock by hand | The registrar's own recovery |
 | Claude project, connectors, scheduled tasks | jimhillr | 2 | Prompts in `standards/docs/scheduled-tasks/`; [claude-setup.md](../../../standards/docs/runbooks/claude-setup.md) | Follow the runbook |
 
 ## Accounts
