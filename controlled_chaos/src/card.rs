@@ -5,7 +5,7 @@ use crate::theme;
 
 /// The category of a card, corresponding to the card types defined in the
 /// rulebook.  Each category is drawn in one of the design system's eight
-/// categorical colours (`data-1` to `data-8`).
+/// categorical colors (`data-1` to `data-8`).
 ///
 /// From the rulebook:
 /// - 13 Technology Cards (Blue)
@@ -52,7 +52,7 @@ impl CardCategory {
     ];
 
     /// The category's place in [`Self::ALL`], 0 to 7: which of the design
-    /// system's `data-1` to `data-8` colours it is drawn in.
+    /// system's `data-1` to `data-8` colors it is drawn in.
     pub fn index(&self) -> usize {
         match self {
             CardCategory::Technology => 0,
@@ -66,8 +66,8 @@ impl CardCategory {
         }
     }
 
-    /// The category's colour in the given theme: its design system data
-    /// colour, used for the card frame and artwork block.
+    /// The category's color in the given theme: its design system data
+    /// color, used for the card frame and artwork block.
     pub fn frame_color(&self, tokens: &Tokens) -> Color {
         theme::color(tokens.data[self.index()])
     }
@@ -92,7 +92,7 @@ impl CardCategory {
 pub struct Card {
     pub name: String,
     pub value: u32,
-    /// The category of this card, which determines its colour and role in play.
+    /// The category of this card, which determines its color and role in play.
     pub category: CardCategory,
 }
 
@@ -194,16 +194,16 @@ mod tests {
     }
 
     #[test]
-    fn every_category_has_its_own_colour_in_every_mode() {
+    fn every_category_has_its_own_color_in_every_mode() {
         use design_system_palette::{GAMEY, Scheme};
         for scheme in [Scheme::Light, Scheme::Dark] {
             for accessible in [false, true] {
                 let tokens = GAMEY.tokens(scheme, accessible);
-                let colours: Vec<String> = CardCategory::ALL
+                let colors: Vec<String> = CardCategory::ALL
                     .iter()
                     .map(|c| format!("{:?}", c.frame_color(tokens)))
                     .collect();
-                let unique: std::collections::HashSet<&String> = colours.iter().collect();
+                let unique: std::collections::HashSet<&String> = colors.iter().collect();
                 assert_eq!(unique.len(), 8, "{scheme:?} accessible={accessible}");
             }
         }

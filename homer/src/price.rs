@@ -140,7 +140,7 @@ mod tests {
     }
 
     #[test]
-    fn test_price_kind_for_sale_is_labelled() {
+    fn test_price_kind_for_sale_is_labeled() {
         let price = price_for(&json!({ "price": 750_000, "homeStatus": "FOR_SALE" }));
         assert_eq!(price.kind, PriceKind::ForSale);
         assert_eq!(price.label(), "$750,000 (for sale)");

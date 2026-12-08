@@ -9,7 +9,7 @@ Drafted by an agent on 2026-11-26 from `core/README.md`, the
 `Family tree visualization` epic in `core/issues/`, the
 [OIDC error plan](plans/2026-11-prod-oidc-error.md) and the existing tests.
 Cahokia has no deep review yet, so these are a first guess at Jim's intent.
-Its colours are left out: the design system migration
+Its colors are left out: the design system migration
 (`design-system-phase-3-move-cahokia` in the root `issues/`) will replace
 the current earthy palette.
 

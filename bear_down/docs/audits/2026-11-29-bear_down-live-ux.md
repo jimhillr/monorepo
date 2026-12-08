@@ -101,7 +101,7 @@ First run of this actor; there is no earlier report to compare with.
   `issues/web-standard-phase-1-site-list.md`).
 
 What works well: no console errors besides the two 404s, no horizontal
-scroll at 320 px, dark mode passes axe colour contrast, the error state is
+scroll at 320 px, dark mode passes axe color contrast, the error state is
 clear ("Couldn't load this week's rooting guide. The server answered
 503."), arm A/B and votes send exactly the events the plan describes, and
 the guide renders within 300 ms of load locally.
