@@ -62,9 +62,13 @@ post-quantum proxy re-encryption or attribute-based encryption exists.
    RustCrypto or `libcrux`, chosen in phase 0 and recorded as a risk
    decision, since risk decision 0002 has not yet approved them. No
    `ring`, and no cryptography written by us beyond calling these.
-6. **A written format with test vectors, then an outside review, before
+6. **A written format with test vectors, then a public review, before
    any real person's data.** The byte-level format and key hierarchy are
-   published as a spec in phase 0. Its review is the gate.
+   published as a spec in phase 0. The gate is the free public review
+   Jim chose on 2026-12-08
+   ([plan, question 1](../plans/2026-12-architecture.md#questions-for-jim)):
+   a 60-day open call, the bug bounty, a second implementation from the
+   spec, and fuzzing.
 7. **`age` for the edges:** the recovery kit and plain exports use `age`
    with its post-quantum recipients, so a person can open them with a
    common tool.
@@ -107,8 +111,11 @@ open for when a standard exists.
 - **768, not 1024.** Below the CNSA 2.0 level that risk decision 0002
   cites for national security systems. The classical half and the
   256-bit symmetric keys are unaffected.
-- **An outside review costs money** and takes weeks. Skipping it means
-  trusting our own reading of our own design.
+- **No paid outside review.** Jim chose the free public review. It costs
+  $0 and proves less: nobody is paid to read every line, so a quiet flaw
+  can outlast the open call. The design answers by composing only
+  standard pieces, and the choice is revisited before the first outside
+  recipient.
 - **Hybrid signatures are large,** which shapes the log format.
 - **No audited fallback for WebAssembly** if the chosen crates turn out
   weak; the adapter boundary in `luggage_seal` keeps a swap small.
@@ -123,14 +130,13 @@ The cryptography runs on people's devices, so it adds no service.
 | 5x | 135 | $0 | None | A session when a suite is added or a crate is replaced |
 | 100x | 2,700 | $0 | None | The same, plus a yearly review of the suite against new standards |
 
-One-off, outside the table: the outside review, typically tens of
-thousands of dollars for a format and its code (an estimate from general
-knowledge, to be replaced by quotes).
+A paid outside review (tens of thousands of dollars, as an estimate) is
+not planned: Jim chose the free public review, at $0.
 
 ## Questions for Jim
 
 1. Accept suite 1 at the X-Wing level? Recommended: yes ($0). The 1024
    alternative is also $0 but means composing a hybrid ourselves.
-2. Pay for an outside review before real data, priced when phase 0 ends?
-   Recommended: yes. The $0 alternative is a public review call plus the
-   bug bounty.
+2. Pay for an outside review before real data? **Answered (Jim,
+   2026-12-08): no, free review only** ($0): a public review call plus
+   the bug bounty, as the plan's question 1 sets out.

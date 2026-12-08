@@ -66,7 +66,7 @@ separate query store.
 | ID | STRIDE | Threat | Mitigation | What is left |
 | --- | --- | --- | --- | --- |
 | LUGG-T1 | Information disclosure | The vendor, an attacker inside it, or an authority with an order reads the person's data | Everything is sealed on the device under keys the vendor never has (LUGG-101, 106); object names are random | Nothing readable. An order served on the vendor yields ciphertext |
-| LUGG-T2 | Information disclosure | Recorded ciphertext is opened years later by a quantum computer | Hybrid post-quantum sealing for every public-key step, 256-bit symmetric keys (LUGG-107) | A break of both halves of the hybrid, or of the composition; hence the outside review |
+| LUGG-T2 | Information disclosure | Recorded ciphertext is opened years later by a quantum computer | Hybrid post-quantum sealing for every public-key step, 256-bit symmetric keys (LUGG-107) | A break of both halves of the hybrid, or of the composition; hence the public review |
 | LUGG-T3 | Information disclosure | The vendor infers things from shape: how much a person stores, when they are active, how big items are | Packs and padding hide item counts and sizes; the tag and definitions are sealed (LUGG-105) | The vendor knows an account exists, its total size, when it changes and from which network address. A photo-heavy closet looks different from a text one |
 | LUGG-T4 | Tampering | The vendor alters or swaps objects | Authenticated sealing: a changed object fails to open. Log segments are signed and chained (LUGG-104) | None beyond denial of service |
 | LUGG-T5 | Tampering | The vendor serves an old state (rollback) or hides recent objects | Devices remember the newest log head seen from every device and compare across lockers | A person with one device and one locker can be shown an old state until another device or locker disagrees |
@@ -182,7 +182,9 @@ is its source.
 A flaw in the format or the sealing code silently breaks every promise
 at once. Mitigations: standard pieces only
 ([decision 0003](decisions/0003-cryptographic-suite.md)), a written spec
-with test vectors, an outside review before real data, fuzzing, and the
+with test vectors, a public review before real data (free, by Jim's
+choice on 2026-12-08, so weaker than a paid one: nobody is paid to read
+every line), a second implementation from the spec, fuzzing, and the
 bug bounty ([risk decision 0001](../../risk/docs/decisions/0001-bug-bounty-program.md)).
 
 ### Terms that don't hold

@@ -102,7 +102,7 @@ The decision itself adds no service. People's lockers are their own cost.
 | 5x | 135, about 5 on luggage, about 1,000 people | $0 | None of ours; each person's locker has its own (R2 gives 10 GB free, for example) | About 1 session a month, plus 2 to 3 for each new adapter |
 | 100x | 2,700, about 100 on luggage, about 100,000 people | $0 | None of ours | A standing actor, about 1 session a week |
 
-One-off, outside the table: the outside cryptographic review
+The gate before real data is the free public review Jim chose
 ([plan, question 1](../plans/2026-12-architecture.md#questions-for-jim)).
 
 ## Questions for Jim

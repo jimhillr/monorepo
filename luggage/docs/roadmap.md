@@ -38,8 +38,8 @@ proposed and waiting on Jim.
 ### Next
 
 - The byte-level format as a public spec with test vectors, the pure-Rust
-  post-quantum crates approved by the risk domain, and an outside review
-  arranged ([phase 0](../issues/architecture-phase-0-format-and-review.md)).
+  post-quantum crates approved by the risk domain, and the public review
+  opened ([phase 0](../issues/architecture-phase-0-format-and-review.md)).
 - The crate split into `luggage_cube`, `luggage_seal`, `luggage_locker`
   and `luggage_closet`; SurrealDB removed.
 

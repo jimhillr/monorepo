@@ -43,7 +43,8 @@ It builds on, and doesn't repeat:
 
 Not legal advice. Not a finished cryptographic specification either: this
 plan fixes the shape, and [phase 0](#phases) writes the byte-level format
-that an outside reviewer checks before any real person's data is sealed
+that goes through a public review ([question 1](#questions-for-jim))
+before any real person's data is sealed
 with it.
 
 ## Summary
@@ -733,7 +734,7 @@ luggage off hold.
 
 | Phase | Builds | Done when |
 | --- | --- | --- |
-| 0. Format and review | The byte-level format and key hierarchy as a public spec with test vectors; the pure-Rust post-quantum crates approved by the risk domain; an outside cryptographic review arranged | The spec is reviewed and its findings are fixed or filed |
+| 0. Format and review | The byte-level format and key hierarchy as a public spec with test vectors; the pure-Rust post-quantum crates approved by the risk domain; the public review of question 1 opened | The public review has run its 60 days and its findings are fixed or filed |
 | 1. A sealed closet on one locker | `luggage_cube`, `luggage_seal`, `luggage_locker` (folder and S3), `luggage_closet`; a command-line closet tool; the stand-alone reader | LUGG-004, 101 to 103, 106, 107, 302 pass on test data |
 | 2. Many lockers | Mirror, move, homelab first, rollback detection, the conformance suite, a consumer drive adapter | LUGG-001 to 003, 104, 105 pass; Jim's own data moves between two vendors and a homelab |
 | 3. Devices and apps | Device joining, recovery kit, removal; trolley on the device; one of our products keeps its users' data in closets | LUGG-301, 303, 304 pass |
@@ -742,7 +743,7 @@ luggage off hold.
 | 6. Imports | The first vendor export importer | LUGG-005 passes on Jim's own export |
 | 7. Stronger modes | Answers, run-their-logic-here, attested recipients, split gatekeepers | LUGG-209 passes; the rest by decision |
 
-Real people's data enters only after phase 0's review and phase 3.
+Real people's data enters only after phase 0's public review and phase 3.
 Outside recipients only after phase 5.
 
 ## Cost at scale
@@ -763,9 +764,11 @@ about 20 bellhop requests a person a day while they have live grants.
 Two one-off costs sit outside the table and outside the free-plan rule,
 so both are [questions for Jim](#questions-for-jim):
 
-- **An outside cryptographic review** before real data: typically tens of
-  thousands of dollars for a focused review of a format and its Rust code
-  (an estimate from general knowledge, not a quote).
+- **A paid outside cryptographic review** would typically cost tens of
+  thousands of dollars for a format and its Rust code (an estimate from
+  general knowledge, not a quote). Jim chose the free public review
+  instead (question 1), so this is $0 unless the revisit trigger there
+  fires.
 - **A lawyer for the terms:** a few thousand dollars upward for drafting
   and review (also an estimate).
 
@@ -776,8 +779,9 @@ $7,500 a month. That is why lockers are the person's.
 ## Downsides
 
 - **It is a lot to build well**, and cryptography done slightly wrong is
-  worse than none, because people trust it. Hence the review gate and the
-  refusal to invent anything.
+  worse than none, because people trust it. Hence the public review gate
+  and the refusal to invent anything. The gate is free, not a paid
+  review, by Jim's choice, so it leans harder on inventing nothing.
 - **No reset.** Some people will lose their closet. Every mitigation
   (kit checks, a second device, trusted contacts later) is persuasion,
   not a guarantee.
@@ -818,11 +822,18 @@ $7,500 a month. That is why lockers are the person's.
 
 ## Questions for Jim
 
-1. **Paid outside review before real data?** Recommended: yes, as the
-   gate at the end of phase 0, priced then with real quotes. The
-   alternative ($0) is a public review call and our bug bounty
-   ([risk decision 0001](../../../risk/docs/decisions/0001-bug-bounty-program.md)),
-   which is slower and proves less.
+1. **Paid outside review before real data?** **Answered (Jim,
+   2026-12-08): free review only.** The gate before real data is a
+   **public review**, at $0: the format spec and test vectors are
+   published; a call for review stays open for at least 60 days; luggage
+   is in scope of our bug bounty
+   ([risk decision 0001](../../../risk/docs/decisions/0001-bug-bounty-program.md));
+   the stand-alone reader is written from the spec alone, as a second
+   implementation checked against the same test vectors; the sealing code
+   is fuzzed in CI; and every finding is fixed or filed. This proves less
+   than a paid review (we had recommended one), and the threat model says
+   so. Revisit a paid review before the first outside recipient, or when
+   a product on luggage has revenue to pay for it.
 2. **A lawyer for the terms?** Recommended: yes, before any outside
    recipient (phase 5), a few thousand dollars as an estimate. It is a
    [human task](../../../issues/human/luggage-data-terms-legal-review.md).

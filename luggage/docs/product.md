@@ -255,8 +255,8 @@ order, and each stage is useful alone:
 5. **Stronger modes**: answers instead of data, and recipients that can
    prove what code handles the data.
 
-No stage holds real people's data before an independent review of the
-cryptography and the format
+No stage holds real people's data before a public review of the
+cryptography and the format (Jim chose the free review on 2026-12-08)
 ([question 1](plans/2026-12-architecture.md#questions-for-jim)).
 
 ## Open product questions
