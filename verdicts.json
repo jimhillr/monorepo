@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-08T00:11:24.821541740Z",
+  "generated_at": "2026-12-08T04:33:13.745965042Z",
   "coverage": {
     "projects": 34,
-    "projects_with_requirements": 13,
+    "projects_with_requirements": 14,
     "percent": 9.4,
-    "musts_percent": 25.4,
+    "musts_percent": 18.5,
     "judged_percent": 10.0,
     "warn_below": 80.0,
     "warning": true
@@ -492,7 +492,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh failed 2 of its last 7 cd runs"
+            "nightly-downloads-are-fresh failed in cd at 2026-12-08 04:31:38.327343183 UTC"
           ]
         },
         {
@@ -825,16 +825,324 @@
     },
     {
       "project": "luggage",
-      "musts": 0,
+      "musts": 22,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 34,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "LUGG-001",
+          "title": "Move to another locker in one click",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-002",
+          "title": "Keep two or more lockers in step",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-003",
+          "title": "A homelab can be the main copy",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-004",
+          "title": "A closet can be read without us",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-005",
+          "title": "Data can come in from where it is today",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-101",
+          "title": "A storage vendor can read nothing",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-102",
+          "title": "A storage vendor only stores",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-103",
+          "title": "Every sealed item says what it is, to its owner",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-104",
+          "title": "Changed, hidden or rolled-back objects are noticed",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-105",
+          "title": "A vendor learns as little as possible from shape and timing",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-106",
+          "title": "Only the person holds the keys",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-107",
+          "title": "Sealing holds against a future quantum computer",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-108",
+          "title": "A store sees more than sealed objects only by explicit choice",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-109",
+          "title": "Queries are fast where the data is",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-201",
+          "title": "A handover holds only the chosen fields",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-202",
+          "title": "A handover ends",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-203",
+          "title": "The person can end a handover early",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-204",
+          "title": "Terms travel with the data and are signed before it opens",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-205",
+          "title": "Both sides hold receipts",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-206",
+          "title": "The app is plain about what is enforced",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-207",
+          "title": "A person knows who is asking",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-208",
+          "title": "Leaks point back to who leaked",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-209",
+          "title": "An answer instead of the data",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-210",
+          "title": "The person can revoke a grant and demand deletion now",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-301",
+          "title": "An app on the device gets only its own cubes",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-302",
+          "title": "Deleting something makes every copy unreadable",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-303",
+          "title": "Losing a device doesn't lose the closet, or open it",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-304",
+          "title": "It works offline",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-305",
+          "title": "The core costs a person nothing beyond their own storage",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-401",
+          "title": "A purchase is the person's for good",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-402",
+          "title": "Any player can check a deed",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-403",
+          "title": "A deed says in plain terms what the person may do",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-404",
+          "title": "Deeds don't track the person",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "LUGG-405",
+          "title": "A transferable deed changes hands once",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
     },
     {
       "project": "my_lang",
