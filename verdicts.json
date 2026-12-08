@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-08T00:00:06.292938204Z",
+  "generated_at": "2026-12-08T00:11:24.821541740Z",
   "coverage": {
     "projects": 34,
     "projects_with_requirements": 13,
-    "percent": 9.6,
+    "percent": 9.4,
     "musts_percent": 25.4,
     "judged_percent": 10.0,
     "warn_below": 80.0,
@@ -42,8 +42,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 14,
-        "met": 10,
-        "percent": 71.4,
+        "met": 9,
+        "percent": 64.3,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -92,7 +92,10 @@
           "requirement": "BEAR-007",
           "title": "Win chances use the best available odds",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "guide-page-odds-source failed in cd at 2026-12-08 00:10:39.709411591 UTC"
+          ]
         },
         {
           "requirement": "BEAR-008",
@@ -489,7 +492,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-downloads-are-fresh failed 2 of its last 6 cd runs"
+            "nightly-downloads-are-fresh failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1128,7 +1131,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "home-page-live failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
@@ -1137,7 +1140,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "app-loads-live failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "app-loads-live failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
@@ -1146,7 +1149,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "tracing-page-live failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "tracing-page-live failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
@@ -1155,7 +1158,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "capital-level-live failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "capital-level-live failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
@@ -1164,7 +1167,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "home-page-live-for-progress failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "home-page-live-for-progress failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
@@ -1173,7 +1176,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "connects-only-to-itself-live failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
@@ -1182,9 +1185,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "home-screen-icon-live failed in cd at 2026-12-07 23:24:08.983507173 UTC",
-            "manifest-live failed in cd at 2026-12-07 23:24:08.983507173 UTC",
-            "no-zoom-live failed in cd at 2026-12-07 23:24:08.983507173 UTC"
+            "home-screen-icon-live failed in cd at 2026-12-08 00:01:20.290072673 UTC",
+            "manifest-live failed in cd at 2026-12-08 00:01:20.290072673 UTC",
+            "no-zoom-live failed in cd at 2026-12-08 00:01:20.290072673 UTC"
           ]
         },
         {
