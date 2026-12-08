@@ -64,13 +64,41 @@ impl Stage {
     }
 }
 
+/// A project's SDLC phase, from `phase` in its `docs/project.toml`, the one
+/// source of truth for how far along it is
+/// (`standards/docs/product-lifecycle.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Phase {
+    Planned,
+    Building,
+    Preview,
+    Live,
+    Promoted,
+    Retired,
+}
+
+impl Phase {
+    /// The badge, or none for a retired project. On hold shows as paused,
+    /// and a promoted product is simply live (on its own domain).
+    fn stage(self, on_hold: bool) -> Option<Stage> {
+        match self {
+            Phase::Retired => None,
+            _ if on_hold => Some(Stage::Paused),
+            Phase::Planned => Some(Stage::Planned),
+            Phase::Building => Some(Stage::Building),
+            Phase::Preview => Some(Stage::Preview),
+            Phase::Live | Phase::Promoted => Some(Stage::Live),
+        }
+    }
+}
+
 /// One card as `docs/public.toml` writes it. Fields this site doesn't
 /// show are ignored, so the public site can grow the format.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 struct Entry {
     name: String,
     tagline: String,
-    stage: Stage,
     url: Option<String>,
     /// The icon, relative to the project; `docs/favicon.svg` by default.
     icon: Option<String>,
@@ -92,6 +120,9 @@ fn yes() -> bool {
 #[derive(Debug, Deserialize)]
 struct ProjectFile {
     plane: Option<String>,
+    phase: Option<Phase>,
+    /// `active` or `on-hold` (decision 0022).
+    status: Option<String>,
 }
 
 /// One app card, resolved.
@@ -124,9 +155,9 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
         .collect();
     folders.sort();
     for folder in folders {
-        if !is_product(&folder)? {
+        let Some(meta) = product(&folder)? else {
             continue;
-        }
+        };
         let public = folder.join("docs/public.toml");
         let file: PublicFile = toml::from_str(&fs::read_to_string(&public)?)
             .map_err(|e| anyhow::anyhow!("{}: {e}", public.display()))?;
@@ -136,6 +167,12 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
         let project = folder
             .file_name()
             .map_or_default(|name| name.to_string_lossy().into_owned());
+        let phase = meta.phase.ok_or_else(|| {
+            anyhow::anyhow!("{project}: a listed product needs a phase in docs/project.toml")
+        })?;
+        let Some(stage) = phase.stage(meta.status.as_deref() == Some("on-hold")) else {
+            continue;
+        };
         apps.extend(file.listing.into_iter().map(|entry| {
             let icon_path = entry
                 .icon
@@ -150,7 +187,7 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
                 project: project.clone(),
                 name: entry.name,
                 tagline: entry.tagline,
-                stage: entry.stage,
+                stage,
                 url: entry.url,
                 rank: entry.rank,
                 icon,
@@ -168,42 +205,51 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     Ok(apps)
 }
 
-fn is_product(folder: &Path) -> anyhow::Result<bool> {
+/// The project's metadata when it is in the product plane.
+fn product(folder: &Path) -> anyhow::Result<Option<ProjectFile>> {
     let path = folder.join("docs/project.toml");
     let Ok(text) = fs::read_to_string(&path) else {
-        return Ok(false);
+        return Ok(None);
     };
     let file: ProjectFile =
         toml::from_str(&text).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
-    Ok(file.plane.as_deref() == Some("product"))
+    Ok((file.plane.as_deref() == Some("product")).then_some(file))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn project(root: &Path, name: &str, plane: &str, public: &str, icon: bool) {
+    fn project(root: &Path, name: &str, meta: &str, public: &str, icon: bool) {
         let docs = root.join(name).join("docs");
         fs::create_dir_all(&docs).ok();
-        fs::write(docs.join("project.toml"), format!("plane = \"{plane}\"\n")).ok();
+        fs::write(docs.join("project.toml"), meta).ok();
         fs::write(docs.join("public.toml"), public).ok();
         if icon {
             fs::write(docs.join("favicon.svg"), "<svg/>").ok();
         }
     }
 
-    fn card(name: &str, stage: &str, rank: u32) -> String {
-        format!(
-            "[[listing]]\nname = \"{name}\"\ntagline = \"t\"\nstage = \"{stage}\"\nnext = \"n\"\nrank = {rank}\n"
-        )
+    fn card(name: &str, rank: u32) -> String {
+        format!("[[listing]]\nname = \"{name}\"\ntagline = \"t\"\nnext = \"n\"\nrank = {rank}\n")
+    }
+
+    fn product(phase: &str) -> String {
+        format!("plane = \"product\"\n{phase}\n")
     }
 
     #[test]
-    fn ranks_by_stage_then_rank_and_keeps_six() {
+    fn ranks_by_phase_then_rank_and_keeps_six() {
         let root = std::env::temp_dir().join(format!("me-apps-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        for (i, stage) in [
-            "building", "live", "preview", "live", "paused", "planned", "live",
+        for (i, phase) in [
+            "phase = \"building\"",
+            "phase = \"live\"",
+            "phase = \"preview\"",
+            "phase = \"promoted\"",
+            "phase = \"live\"\nstatus = \"on-hold\"",
+            "phase = \"planned\"",
+            "phase = \"live\"",
         ]
         .iter()
         .enumerate()
@@ -212,13 +258,26 @@ mod tests {
             project(
                 &root,
                 &format!("p{i}"),
-                "product",
-                &card(&format!("App {i}"), stage, rank),
+                &product(phase),
+                &card(&format!("App {i}"), rank),
                 i == 1,
             );
         }
-        project(&root, "tool", "dev", &card("Tool", "live", 0), false);
-        project(&root, "hidden", "product", "listed = false\n", false);
+        project(&root, "tool", "plane = \"dev\"\n", &card("Tool", 0), false);
+        project(
+            &root,
+            "gone",
+            &product("phase = \"retired\""),
+            &card("Gone", 0),
+            false,
+        );
+        project(
+            &root,
+            "hidden",
+            "plane = \"product\"\n",
+            "listed = false\n",
+            false,
+        );
         let apps = load(&root).unwrap_or_default();
         let names: Vec<_> = apps.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(

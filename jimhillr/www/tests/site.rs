@@ -150,12 +150,19 @@ fn showcase_is_opt_in_and_needs_a_listing() {
         "plane = \"product\"\nshowcase = true\n",
     )
     .expect("write");
+    let err = catalog::load(&repo).expect_err("no phase");
+    assert!(err.to_string().contains("phase"));
+    fs::write(
+        repo.join("widget/docs/project.toml"),
+        "plane = \"product\"\nshowcase = true\nphase = \"building\"\n",
+    )
+    .expect("write");
     let err = catalog::load(&repo).expect_err("no public.toml");
     assert!(err.to_string().contains("widget"));
 
     fs::write(
         repo.join("widget/docs/public.toml"),
-        "[[listing]]\nname = \"Widget\"\ntagline = \"A widget.\"\nstage = \"live\"\nnext = \"More.\"\nurl = \"https://github.com/x\"\n",
+        "[[listing]]\nname = \"Widget\"\ntagline = \"A widget.\"\nnext = \"More.\"\nurl = \"https://github.com/x\"\n",
     )
     .expect("write");
     let err = catalog::load(&repo).expect_err("forge link");
@@ -163,11 +170,34 @@ fn showcase_is_opt_in_and_needs_a_listing() {
 
     fs::write(
         repo.join("widget/docs/public.toml"),
-        "[[listing]]\nname = \"Widget\"\ntagline = \"A widget.\"\nstage = \"building\"\nnext = \"More.\"\n",
+        "[[listing]]\nname = \"Widget\"\ntagline = \"A widget.\"\nnext = \"More.\"\n",
     )
     .expect("write");
     let listings = catalog::load(&repo).expect("loads");
     assert!(listings[0].icon_svg.contains(">W</text>"), "fallback icon");
+    assert_eq!(
+        listings[0].stage,
+        Stage::Building,
+        "the badge follows the phase"
+    );
+
+    // On hold shows as paused; a promoted product is live; retired leaves.
+    for (meta, stage) in [
+        (
+            "phase = \"live\"\nstatus = \"on-hold\"\n",
+            Some(Stage::Paused),
+        ),
+        ("phase = \"promoted\"\n", Some(Stage::Live)),
+        ("phase = \"retired\"\n", None),
+    ] {
+        fs::write(
+            repo.join("widget/docs/project.toml"),
+            format!("plane = \"product\"\nshowcase = true\n{meta}"),
+        )
+        .expect("write");
+        let listings = catalog::load(&repo).expect("loads");
+        assert_eq!(listings.first().map(|l| l.stage), stage, "{meta}");
+    }
     let _ = fs::remove_dir_all(&repo);
 }
 

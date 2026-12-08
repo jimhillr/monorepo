@@ -21,7 +21,8 @@ repository root:
 | What | From |
 | --- | --- |
 | Which projects to show | Every top-level folder whose `docs/project.toml` says `showcase = true` (product plane only) |
-| Each card's words, stage, link and rank | That product's own `docs/public.toml` (below) |
+| Each card's stage badge | The project's `phase` and `status` in its `docs/project.toml` ([phases](../../standards/docs/product-lifecycle.md#phases)): `planned`, `building`, `preview` and `live` show as themselves, `promoted` as Live, `on-hold` as Paused, and a `retired` project leaves the site |
+| Each card's words, link and rank | That product's own `docs/public.toml` (below) |
 | Each card's icon | The jimhillr favicon system, `docs/favicon.svg` ([favicons](../../design_system/docs/favicons.md)), or a plain tile with the initial until a product has one |
 | The sponsor button | The portal's [apps.toml](../../sponsor/apps.toml): an app with the same project and URL |
 
@@ -34,7 +35,7 @@ deploy task adds `/version.json`.
 
 A product joins the site by adding `showcase = true` to its
 `docs/project.toml`; the build fails if that project isn't in the product
-plane or has no `docs/public.toml`. Product-plane projects that aren't part
+plane, has no `phase` or has no `docs/public.toml`. Product-plane projects that aren't part
 of Jim's free app suite (sparkhill's Blue Eel and Spark Hill, Jim
 2026-12-08) leave it out and keep no `public.toml`. The card is one file
 per product, owned by the product, so parallel PRs never touch a shared
@@ -44,7 +45,6 @@ list.
 [[listing]]
 name = "Bear Down"                    # up to 40 characters
 tagline = "Which games to root for..." # up to 110: what it does, for a visitor
-stage = "live"                        # live, preview, building, planned or paused
 next = "Live scores and..."           # up to 110: the roadmap, in one line
 url = "https://jimhillr-bear-down.pages.dev"  # optional; https, never a forge
 icon = "docs/favicon.svg"             # optional; an .svg inside the project

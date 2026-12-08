@@ -1,6 +1,8 @@
 # Product lifecycle
 
-Every project starts on a subdomain of `jimhillr.com`. A product moves to a
+Every project moves through the same SDLC phases, from `planned` to
+`live`, each entered through its phase gates, while it is served on a
+subdomain of `jimhillr.com`. A product moves to a
 domain of its own only when it earns it: it passes a promotion gate in
 every domain of concern this repo tracks, and Jim approves an executive
 review deck that makes the case
@@ -14,40 +16,161 @@ stability, quality etc... each domain of concern should be include in the
 promotion path. An executive review deck needs to be made making the case
 for promotion and reviewed by jim."
 
+Jim (2026-12-08): "I think we need to formalize our SDLC phases, gates to
+change phase, and how things get promoted out of jimhillr into their own
+domain."
+
 How a project lands on its subdomain and how a promoted product's domain
 is pointed at it (DNS, certificates, redirects) is the jimhillr.com
 hosting decision and its
 [plan](plans/2026-11-jimhillr-com.md) (PR #961). This page says *when* a
-product may move and *how the case is made*.
+project may change phase, *when* a product may move to its own domain
+and *how the case is made*.
 
-## Stages
+## Phases
 
-| Stage | Where it is served | Who it is for | How it gets here |
+Every project is in exactly one SDLC phase, recorded as `phase` in its own
+`docs/project.toml` ([decision 0039](decisions/0039-sdlc-phases.md)).
+That field is the one source of truth for how far along a project is: the
+public site ([jimhillr/www](../../jimhillr/www/README.md)) and Jim's home
+page ([me](../../me/README.md)) turn it into their badges, and no other
+file keeps a second list.
+
+| Phase | Means | Where it is served | Badge on the site |
 | --- | --- | --- | --- |
-| `incubating` | `<name>.jimhillr.com` (the Pages project or Worker name without `jimhillr-`, such as `bear-down.jimhillr.com`; see the hosting decision) | Early users, friends, Jim | Every new project starts here |
-| `candidate` | Still `<name>.jimhillr.com` | The same users | An agent or Jim opens a promotion review (below) |
-| `promoted` | Its own domain; `<name>.jimhillr.com` redirects there with a permanent `301`, forever | The public, as its own company | Jim approves the promotion review |
+| `planned` | Designed or sketched; nothing anyone can use yet | Nowhere | Planned |
+| `building` | Code on `main`; nobody outside us relies on it | Previews only | Building |
+| `preview` | Real people can use it, with rough edges and no promises | `<name>.jimhillr.com` | Preview |
+| `live` | People can rely on it | `<name>.jimhillr.com` | Live |
+| `promoted` | A product on a domain of its own | Its own domain; `<name>.jimhillr.com` redirects there with a permanent `301`, forever | Live |
+| `retired` | Shut down, users' data returned or deleted | Nothing (a redirect is kept until the domain's next renewal) | Not listed |
 
-Two things sit beside the stage, not inside it:
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> planned: new project (PH-1xx)
+    planned --> building: PH-2xx
+    building --> preview: PH-3xx, Jim approves
+    preview --> live: PH-4xx, Jim approves
+    live --> promoted: G1 to G14 and the promotion review, Jim approves
+    promoted --> live: 90 days failing a gate, new deck, Jim decides
+    live --> preview: 30 days failing a PH-4xx gate, Jim approves
+    preview --> building: 30 days failing a PH-3xx gate, Jim approves
+    planned --> retired: sunset, Jim approves
+    building --> retired
+    preview --> retired
+    live --> retired
+    promoted --> retired
+    retired --> [*]
+```
 
-- **Tier** ([decision 0019](decisions/0019-review-roles.md)). Only
-  `product` projects can be promoted. `technical-platform` and
-  `software-development-platform` projects (pane, standards, auth_sdk,
-  design_system...) stay on a `jimhillr.com` subdomain, or have no site at
-  all, because they serve us, not a market.
-- **Status** (`active` or `on-hold`, [decision 0022](decisions/0022-project-metadata-and-product-docs.md)).
-  An on-hold product keeps its stage and is not reviewed for promotion.
+`incubating` is the word for every phase before `promoted`: the project
+lives on a `jimhillr.com` subdomain (or nowhere yet).
 
-The stage will be recorded as `stage` in the project's own
-`docs/project.toml` (decision 0022), added with the check that reads it.
-Until then the stage is `incubating` for every project unless a merged
-promotion review says otherwise.
+Three things sit beside the phase, not inside it:
 
-A product moves back only through another review deck: a promoted product
-that has failed a gate for 90 days gets a deck proposing a fix, a move back
-to its subdomain, or a sunset, and Jim decides. The domain is kept (and
-keeps redirecting) at least until its next renewal, so no link breaks.
+- **Status** (`active` or `on-hold`,
+  [decision 0022](decisions/0022-project-metadata-and-product-docs.md)).
+  An on-hold project keeps its phase, nothing moves it forward, it is not
+  reviewed for promotion, and the site shows it as Paused.
+- **Plane** ([planes.md](planes.md)). Projects in every plane use the same
+  phases, but only a `product` project can be `promoted`. Dev-plane and
+  shared-plane projects stay on a `jimhillr.com` subdomain, or have no site
+  at all, because they serve us, not a market.
+- **Kind**. For a `library` or `tooling` project, "served" means used
+  from `main` by another project. The gates marked *service* below apply
+  only to a `service`.
 
+## Phase gates
+
+A project moves forward only when every gate of the phase it enters is
+**Met**, with evidence a reader can open. The PR that changes `phase`
+lists each gate ID with its evidence in its Details section. Each gate
+points at the standard that owns it; when that standard tightens, the
+gate tightens with it. Only Jim can waive a gate, in his approval, with
+the reason written in the PR. User trust, privacy and safety come first
+([user-trust.md](user-trust.md)), so the gates that protect people
+(PH-304, PH-403) are never waived to save time.
+
+### Into `planned`: a new project
+
+| ID | Gate | Owning standard |
+| --- | --- | --- |
+| PH-101 | The folder has a `README.md`, an `issues/` folder, `docs/user/README.md` and `docs/project.toml` with `plane`, `kind` and `phase = "planned"` | [decision 0022](decisions/0022-project-metadata-and-product-docs.md), [documentation.md](documentation.md#user-docs) |
+| PH-102 | A `product` project has `docs/mission.md` and `docs/roadmap.md`, or a `[pending]` exemption naming its issue | DOC-009 to DOC-012 |
+| PH-103 | A name people will see has a name check record before it appears anywhere public, the site included | [name-check.md](name-check.md) |
+
+Approval: ordinary review; a new `product` project also needs Jim's yes,
+because each product is its own company.
+
+### `planned` to `building`
+
+| ID | Gate | Owning standard |
+| --- | --- | --- |
+| PH-201 | An accepted plan, design or roadmap says what the first usable release is, with its `## Cost at scale` | [documentation.md](documentation.md#cost-at-scale) |
+| PH-202 | The work for that release is issue files in the project's `issues/` | [issue-management.md](issue-management.md) |
+| PH-203 | `mise run ci` passes for the project on `main` | [mise.md](mise.md) |
+| PH-204 | `docs/cost.toml` and `docs/threat.toml` exist and the cost and threat checks pass | [cost.md](cost.md), [security.md](security.md) |
+
+Approval: ordinary review.
+
+### `building` to `preview`: the first real users
+
+| ID | Gate | Owning standard |
+| --- | --- | --- |
+| PH-301 | *Service*: deployed from `main` by Push Main CI/CD at `<name>.jimhillr.com`, answering `/version.json` and the health paths | [deploy/AGENTS.md](../../deploy/AGENTS.md) |
+| PH-302 | `docs/requirements.md` has a `must` for each main journey, and each has a production eval that is green | [evals.md](evals.md#requirements) |
+| PH-303 | The user guide passes DOC-005 to DOC-008 with no exemption | [documentation.md](documentation.md#user-docs) |
+| PH-304 | User trust: the threat model names every piece of user data kept; a privacy page on the project's own origin says what is kept and why; the threat check and the live check (headers, CSP, TLS) pass; no open Critical or High finding | [user-trust.md](user-trust.md), [security.md](security.md) |
+| PH-305 | The name check record has no open conflict or offensive meaning | [name-check.md](name-check.md) |
+| PH-306 | The guide's Getting help section says how people reach us | [documentation.md](documentation.md#user-docs) |
+| PH-307 | Every service the project uses is on its free plan and `cost check` passes | [cost.md](cost.md), [free-tiers.md](free-tiers.md) |
+
+Approval: Jim (`needs-human`), because it is the first time the project
+touches people outside us.
+
+### `preview` to `live`: people can rely on it
+
+| ID | Gate | Owning standard |
+| --- | --- | --- |
+| PH-401 | Every `must` requirement has been green in production for the last 14 days | [evals.md](evals.md) |
+| PH-402 | *Service*: watched by the operate project (watchdog and paging into incidents), with no open incident | [operate decision 0002](../../operate/docs/decisions/0002-observability.md) |
+| PH-403 | Every data store has a backups inventory row and its export passed the backups drill; the one-command move-out export works | [reliability decision 0003](../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md), [decision 0021](decisions/0021-tenant-scoped-product-data.md) |
+| PH-404 | No open `FIX` issue in the project, and quality findings at or below the ratchet baseline | [code-quality.md](code-quality.md) |
+| PH-405 | *Service*: the WEB rules pass on production | [web.md](web.md) |
+| PH-406 | A rollback has been done or rehearsed | [deploy/AGENTS.md](../../deploy/AGENTS.md) |
+| PH-407 | *Service*: in-app feedback and a support inbox are live on the project's own endpoint | [decision 0020](decisions/0020-user-feedback-and-support.md) |
+
+Approval: Jim (`needs-human`).
+
+### `live` to `promoted`
+
+Only a `product` project, through every promotion gate below (G1 to
+G14) and a promotion review deck Jim approves.
+
+### Into `retired`
+
+A sunset PR Jim approves (`needs-human`). People are told in the app at
+least 30 days ahead and can export their data first; their data is
+deleted on the published date; every resource is retired in
+`standards/resources.toml` ([resources.md](resources.md)), never deleted
+on the spot; a promoted product's domain keeps redirecting until its
+next renewal, so no link breaks.
+
+### Moving back
+
+A project keeps meeting the gates of its phase. A gate it misses becomes
+a `FIX` issue in its own `issues/`, the same loop as evals. When a
+`preview` or `live` project has missed one for 30 days, an agent opens a
+PR moving it back to the phase whose gates it meets, and Jim approves it.
+A `promoted` product that has failed a promotion gate for 90 days gets a
+review deck proposing a fix, a move back to its subdomain, or a sunset,
+and Jim decides.
+
+Phases were first recorded on 2026-12-08 from the badges the site showed
+that day, before any gate was checked; checking each project against its
+gates is tracked in
+[issues/check-project-phases.md](../issues/check-project-phases.md).
 ## Promotion gates
 
 A product is ready for promotion when every gate below is **Met**, with
@@ -90,8 +213,7 @@ written with the
 skill's promotion mode.
 
 **When to open one.** When Jim asks, or when an agent finds every
-agent-checkable gate (G1, G2 and G5 to G13) met for a product in
-`incubating`. A product that falls short gets no deck; its unmet gates
+agent-checkable gate (G1, G2 and G5 to G13) met for a `live` product. A product that falls short gets no deck; its unmet gates
 become ordinary `TODO` or `FIX` issue files in its own `issues/`, the same
 loop as evals, so each product works toward promotion through its normal
 issues.
@@ -135,7 +257,7 @@ After the deck merges:
    deploy URL, `docs/threat.toml`'s surface, evals and the live check, the
    user guide, canonical links and the sitemap, Auth0 callback and logout
    URLs, and the support endpoint.
-4. The stage becomes `promoted` in `docs/project.toml`, and any resource
+4. The phase becomes `promoted` in `docs/project.toml`, and any resource
    the move replaces is retired in `standards/resources.toml` (never
    deleted on the spot).
 5. After 30 days on the new domain, an agent checks G6, G7 and G12 there
