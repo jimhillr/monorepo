@@ -63,7 +63,7 @@ impl Technique {
             .and_then(Technique::parse)
     }
 
-    /// The technique to practise with: the query's, else the saved one,
+    /// The technique to practice with: the query's, else the saved one,
     /// else Tracing.
     pub fn choose(query: &str, saved: &str) -> Technique {
         Technique::from_query(query)
@@ -71,7 +71,7 @@ impl Technique {
             .unwrap_or_default()
     }
 
-    /// The technique a level is practised with again once it is finished
+    /// The technique a level is practiced with again once it is finished
     /// with this one, or `None` after Freeform, when the next level opens.
     pub fn next(self) -> Option<Technique> {
         match self {

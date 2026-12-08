@@ -80,17 +80,17 @@ fn practice_menu() -> [(Route, &'static str, &'static str); 3] {
         (
             Route::Letter {},
             "Letter Practice",
-            "Practise writing individual letters with assistance or freeform",
+            "Practice writing individual letters with assistance or freeform",
         ),
         (
             Route::Word {},
             "Word Practice",
-            "Practise combining letters to form complete words",
+            "Practice combining letters to form complete words",
         ),
         (
             Route::Capital {},
             "Capital Practice",
-            "Practise writing capital letters",
+            "Practice writing capital letters",
         ),
     ]
 }

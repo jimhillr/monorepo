@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /**
  * The app installs to a phone's home screen like blue.eel.education: the
  * page links a web app manifest whose icons load, and has the live app's
- * title, theme colour and no-zoom viewport (index.html).
+ * title, theme color and no-zoom viewport (index.html).
  */
 test('links a manifest with icons that load @smoke @req:SPRK-007', async ({ page, request }) => {
   await page.goto('/');
