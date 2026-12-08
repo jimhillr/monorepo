@@ -6,7 +6,7 @@
 //! (Jim's free app suite, the same flag the public jimhillr site reads) or
 //! `profile = true` (shown only here; Jim, 2026-12-08: "The blue eel app
 //! can show up in the 'me' site"), and either one is only for
-//! `plane = "product"`. Its cards come from that file
+//! `plane = "product"`. Its badge comes from its `phase`. Its cards come from that file
 //! (`jimhillr/www/README.md` has the format) and its icon from
 //! `docs/favicon.svg` (`design_system/docs/favicons.md`).
 
@@ -67,13 +67,43 @@ impl Stage {
     }
 }
 
+/// A project's SDLC phase, from `phase` in its `docs/project.toml`, the one
+/// source of truth for how far along it is
+/// (`standards/docs/product-lifecycle.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Phase {
+    Planned,
+    Building,
+    Preview,
+    Live,
+    Promoted,
+    /// Not worked on, not supported, not retired.
+    OnHold,
+    Retired,
+}
+
+impl Phase {
+    /// The badge, or none for a retired project. On hold shows as paused, and a
+    /// promoted product is simply live (on its own domain).
+    fn stage(self) -> Option<Stage> {
+        match self {
+            Phase::Retired => None,
+            Phase::Planned => Some(Stage::Planned),
+            Phase::Building => Some(Stage::Building),
+            Phase::Preview => Some(Stage::Preview),
+            Phase::Live | Phase::Promoted => Some(Stage::Live),
+            Phase::OnHold => Some(Stage::Paused),
+        }
+    }
+}
+
 /// One card as `docs/public.toml` writes it. Fields this site doesn't
 /// show are ignored, so the public site can grow the format.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 struct Entry {
     name: String,
     tagline: String,
-    stage: Stage,
     url: Option<String>,
     /// The icon, relative to the project; `docs/favicon.svg` by default.
     icon: Option<String>,
@@ -89,6 +119,7 @@ struct PublicFile {
 #[derive(Debug, Deserialize)]
 struct ProjectFile {
     plane: Option<String>,
+    phase: Option<Phase>,
     /// In Jim's free app suite, listed on the jimhillr site too.
     #[serde(default)]
     showcase: bool,
@@ -119,7 +150,7 @@ pub struct App {
 /// # Errors
 /// When a `docs/project.toml` or `docs/public.toml` can't be read or
 /// parsed, a project opts in outside the product plane, or an opted-in
-/// project has no `docs/public.toml`.
+/// project has no `docs/public.toml` or no phase.
 pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     let mut apps = Vec::new();
     let mut folders: Vec<_> = fs::read_dir(repo)?
@@ -129,9 +160,9 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
         .collect();
     folders.sort();
     for folder in folders {
-        if !shown(&folder)? {
+        let Some(meta) = shown(&folder)? else {
             continue;
-        }
+        };
         let public = folder.join("docs/public.toml");
         anyhow::ensure!(
             public.is_file(),
@@ -143,6 +174,12 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
         let project = folder
             .file_name()
             .map_or_default(|name| name.to_string_lossy().into_owned());
+        let phase = meta.phase.ok_or_else(|| {
+            anyhow::anyhow!("{project}: a shown product needs a phase in docs/project.toml")
+        })?;
+        let Some(stage) = phase.stage() else {
+            continue;
+        };
         apps.extend(file.listing.into_iter().map(|entry| {
             let icon_path = entry
                 .icon
@@ -157,7 +194,7 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
                 project: project.clone(),
                 name: entry.name,
                 tagline: entry.tagline,
-                stage: entry.stage,
+                stage,
                 url: entry.url,
                 rank: entry.rank,
                 icon,
@@ -175,22 +212,22 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     Ok(apps)
 }
 
-/// Whether a project opts in (`showcase` or `profile`), checked to be in
-/// the product plane.
-fn shown(folder: &Path) -> anyhow::Result<bool> {
+/// The project's metadata when it opts in (`showcase` or `profile`),
+/// checked to be in the product plane.
+fn shown(folder: &Path) -> anyhow::Result<Option<ProjectFile>> {
     let path = folder.join("docs/project.toml");
     let text = fs::read_to_string(&path)?;
     let file: ProjectFile =
         toml::from_str(&text).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
     if !(file.showcase || file.profile) {
-        return Ok(false);
+        return Ok(None);
     }
     anyhow::ensure!(
         file.plane.as_deref() == Some("product"),
         "{}: showcase and profile are only for product-plane projects",
         path.display()
     );
-    Ok(true)
+    Ok(Some(file))
 }
 
 #[cfg(test)]
@@ -207,18 +244,26 @@ mod tests {
         }
     }
 
-    fn card(name: &str, stage: &str, rank: u32) -> String {
-        format!(
-            "[[listing]]\nname = \"{name}\"\ntagline = \"t\"\nstage = \"{stage}\"\nnext = \"n\"\nrank = {rank}\n"
-        )
+    fn card(name: &str, rank: u32) -> String {
+        format!("[[listing]]\nname = \"{name}\"\ntagline = \"t\"\nnext = \"n\"\nrank = {rank}\n")
+    }
+
+    fn product(phase: &str) -> String {
+        format!("plane = \"product\"\nshowcase = true\n{phase}\n")
     }
 
     #[test]
-    fn ranks_by_stage_then_rank_and_keeps_six() {
+    fn ranks_by_phase_then_rank_and_keeps_six() {
         let root = std::env::temp_dir().join(format!("me-apps-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        for (i, stage) in [
-            "building", "live", "preview", "live", "paused", "planned", "live",
+        for (i, phase) in [
+            "phase = \"building\"",
+            "phase = \"live\"",
+            "phase = \"preview\"",
+            "phase = \"promoted\"",
+            "phase = \"on-hold\"",
+            "phase = \"planned\"",
+            "phase = \"live\"",
         ]
         .iter()
         .enumerate()
@@ -227,27 +272,28 @@ mod tests {
             project(
                 &root,
                 &format!("p{i}"),
-                if i == 3 {
-                    "plane = \"product\"\nprofile = true\n"
+                &if i == 3 {
+                    format!("plane = \"product\"\nprofile = true\n{phase}\n")
                 } else {
-                    "plane = \"product\"\nshowcase = true\n"
+                    product(phase)
                 },
-                &card(&format!("App {i}"), stage, rank),
+                &card(&format!("App {i}"), rank),
                 i == 1,
             );
         }
+        project(&root, "tool", "plane = \"dev\"\n", &card("Tool", 0), false);
         project(
             &root,
-            "tool",
-            "plane = \"dev\"\n",
-            &card("Tool", "live", 0),
+            "gone",
+            &product("phase = \"retired\""),
+            &card("Gone", 0),
             false,
         );
         project(
             &root,
             "hidden",
-            "plane = \"product\"\n",
-            &card("Hidden", "live", 0),
+            "plane = \"product\"\nphase = \"live\"\n",
+            &card("Hidden", 0),
             false,
         );
         let apps = load(&root).unwrap_or_default();
@@ -269,7 +315,7 @@ mod tests {
             &root,
             "tool",
             "plane = \"dev\"\nprofile = true\n",
-            &card("Tool", "live", 0),
+            &card("Tool", 0),
             false,
         );
         assert!(load(&root).is_err_and(|e| e.to_string().contains("only for product-plane")));

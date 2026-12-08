@@ -128,6 +128,13 @@ project, because that commit's own run deploys it. "Changes" is decided by
 run deploys every project this way, so each site is rebuilt and republished
 from main at least once a day.
 
+> **Superseded** by [decision 0040](decisions/0040-ci-speed-and-full-suite.md)
+> (Jim, 2026-12-08): every landing on main runs the full suite, and a
+> deploy goes out only from a SHA whose full suite passed (CI-203 and
+> CI-301 in [ci.md](ci.md)). The deploy-only path below stays until
+> [its issue](../../forge/issues/ci-main-full-suite-before-deploy.md)
+> lands, then this section goes.
+
 `mise run ci` passes either in the same job or on the landed PR's head
 with the same inputs (Jim, 2026-12-06, decision card in the CI minutes
 thread). The gate lands only PRs whose checks are green, so a push to main

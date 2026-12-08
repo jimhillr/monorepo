@@ -1,0 +1,475 @@
+//! The rules for an Auth0 access token, kept free of the Workers runtime so
+//! `cargo test` checks every one natively. The signature itself is checked
+//! with WebCrypto in the Worker (`crate::webcrypto`); this module decides
+//! everything else, and only a token whose signature was checked can reach
+//! the claim checks ([`Unverified::verified`]).
+//!
+//! Nothing here belongs to one app: a [`Policy`] names the issuer, audience
+//! and permission, and a Worker may word [`Rejection::NoPermission`] for its
+//! own users.
+
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use serde::Deserialize;
+
+/// Clock skew allowed on `exp` and `nbf`, in seconds.
+pub const LEEWAY_SECONDS: u64 = 60;
+
+/// What a token must say to be let in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Policy {
+    /// The Auth0 tenant, with its trailing slash, as Auth0 writes `iss`.
+    pub issuer: String,
+    /// The API identifier the token must be for.
+    pub audience: String,
+    /// The permission the user must hold on that API.
+    pub permission: String,
+}
+
+impl Policy {
+    /// Where the tenant publishes its signing keys.
+    #[must_use]
+    pub fn jwks_url(&self) -> String {
+        format!("{}.well-known/jwks.json", self.issuer)
+    }
+}
+
+/// Why a request was refused. Only [`Rejection::NoPermission`] is a 403; a
+/// token problem is a 401 (sign in again), and keys we can't fetch a 503.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rejection {
+    NoToken,
+    Malformed,
+    WrongAlgorithm,
+    UnknownKey,
+    BadSignature,
+    WrongIssuer,
+    WrongAudience,
+    Expired,
+    NotYetValid,
+    NoPermission,
+    KeysUnavailable,
+}
+
+impl Rejection {
+    /// The HTTP status to answer with.
+    #[must_use]
+    pub fn status(self) -> u16 {
+        match self {
+            Rejection::NoPermission => 403,
+            Rejection::KeysUnavailable => 503,
+            _ => 401,
+        }
+    }
+
+    /// A short reason for the response body. It never echoes the token.
+    #[must_use]
+    pub fn reason(self) -> &'static str {
+        match self {
+            Rejection::NoToken => "sign in first",
+            Rejection::Malformed => "the token is not a JWT",
+            Rejection::WrongAlgorithm => "the token must be signed with RS256",
+            Rejection::UnknownKey => "the token is signed with a key the tenant does not publish",
+            Rejection::BadSignature => "the token signature is wrong",
+            Rejection::WrongIssuer => "the token is from another issuer",
+            Rejection::WrongAudience => "the token is for another API",
+            Rejection::Expired => "the token has expired",
+            Rejection::NotYetValid => "the token is not valid yet",
+            Rejection::NoPermission => "your account may not use this app",
+            Rejection::KeysUnavailable => "the sign-in keys could not be fetched",
+        }
+    }
+}
+
+/// The token from an `Authorization: Bearer <token>` header.
+///
+/// # Errors
+///
+/// [`Rejection::NoToken`] when there is no header, it isn't a bearer token,
+/// or the token is empty.
+pub fn bearer(authorization: Option<&str>) -> Result<&str, Rejection> {
+    let value = authorization.ok_or(Rejection::NoToken)?.trim();
+    let (scheme, token) = value.split_once(' ').ok_or(Rejection::NoToken)?;
+    let token = token.trim();
+    if !scheme.eq_ignore_ascii_case("bearer") || token.is_empty() {
+        return Err(Rejection::NoToken);
+    }
+    Ok(token)
+}
+
+#[derive(Deserialize)]
+struct Header {
+    alg: String,
+    kid: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Audience {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl Audience {
+    fn contains(&self, audience: &str) -> bool {
+        match self {
+            Audience::One(one) => one == audience,
+            Audience::Many(many) => many.iter().any(|a| a == audience),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Claims {
+    iss: String,
+    sub: String,
+    aud: Audience,
+    exp: u64,
+    nbf: Option<u64>,
+    #[serde(default)]
+    permissions: Vec<String>,
+}
+
+/// A parsed token whose signature hasn't been checked yet.
+pub struct Unverified {
+    /// The ID of the tenant key it says it was signed with.
+    pub kid: String,
+    /// `header.payload`, the bytes the signature covers.
+    pub signing_input: String,
+    /// The RS256 signature.
+    pub signature: Vec<u8>,
+    claims: Claims,
+}
+
+/// A token whose signature checked out. Only this can be checked against a
+/// [`Policy`].
+pub struct Verified(Claims);
+
+/// The person a token belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct User {
+    /// The Auth0 user ID.
+    pub sub: String,
+}
+
+fn decode(part: &str) -> Result<Vec<u8>, Rejection> {
+    URL_SAFE_NO_PAD
+        .decode(part)
+        .map_err(|_| Rejection::Malformed)
+}
+
+/// Splits and decodes a compact JWT. Only RS256 with a key ID is accepted,
+/// so `none` and HMAC tokens are refused before any key is looked up.
+///
+/// # Errors
+///
+/// [`Rejection::Malformed`] for anything but three base64url parts with a
+/// JSON header and payload, and [`Rejection::WrongAlgorithm`] for any
+/// algorithm but RS256.
+pub fn parse(token: &str) -> Result<Unverified, Rejection> {
+    let mut parts = token.split('.');
+    let (Some(header), Some(payload), Some(signature), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return Err(Rejection::Malformed);
+    };
+    let head: Header =
+        serde_json::from_slice(&decode(header)?).map_err(|_| Rejection::Malformed)?;
+    if head.alg != "RS256" {
+        return Err(Rejection::WrongAlgorithm);
+    }
+    let kid = head.kid.ok_or(Rejection::UnknownKey)?;
+    let claims: Claims =
+        serde_json::from_slice(&decode(payload)?).map_err(|_| Rejection::Malformed)?;
+    let signature = decode(signature)?;
+    if signature.is_empty() {
+        return Err(Rejection::BadSignature);
+    }
+    Ok(Unverified {
+        kid,
+        signing_input: format!("{header}.{payload}"),
+        signature,
+        claims,
+    })
+}
+
+impl Unverified {
+    /// The token once its signature has been checked: `signature_ok` is the
+    /// answer of an RS256 check of [`Self::signature`] over
+    /// [`Self::signing_input`] with the tenant key [`Self::kid`].
+    ///
+    /// # Errors
+    ///
+    /// [`Rejection::BadSignature`] when the signature didn't check out.
+    pub fn verified(self, signature_ok: bool) -> Result<Verified, Rejection> {
+        if signature_ok {
+            Ok(Verified(self.claims))
+        } else {
+            Err(Rejection::BadSignature)
+        }
+    }
+}
+
+impl Verified {
+    /// Checks the issuer, audience, lifetime and permission at `now`
+    /// (seconds since the Unix epoch).
+    ///
+    /// # Errors
+    ///
+    /// The first rule the token breaks, in that order.
+    pub fn check(self, policy: &Policy, now: u64) -> Result<User, Rejection> {
+        let claims = self.0;
+        if claims.iss != policy.issuer {
+            return Err(Rejection::WrongIssuer);
+        }
+        if !claims.aud.contains(&policy.audience) {
+            return Err(Rejection::WrongAudience);
+        }
+        if now >= claims.exp.saturating_add(LEEWAY_SECONDS) {
+            return Err(Rejection::Expired);
+        }
+        if claims
+            .nbf
+            .is_some_and(|nbf| now.saturating_add(LEEWAY_SECONDS) < nbf)
+        {
+            return Err(Rejection::NotYetValid);
+        }
+        if !claims.permissions.iter().any(|p| p == &policy.permission) {
+            return Err(Rejection::NoPermission);
+        }
+        Ok(User { sub: claims.sub })
+    }
+}
+
+/// One RSA signing key from the tenant's JWKS.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Jwk {
+    pub kid: String,
+    pub kty: String,
+    /// The modulus, base64url.
+    pub n: String,
+    /// The exponent, base64url.
+    pub e: String,
+}
+
+#[derive(Deserialize)]
+struct Jwks {
+    keys: Vec<serde_json::Value>,
+}
+
+/// The RSA key `kid` in the JWKS document `jwks`.
+///
+/// # Errors
+///
+/// [`Rejection::KeysUnavailable`] when the document isn't a JWKS, and
+/// [`Rejection::UnknownKey`] when it has no RSA key with that ID.
+pub fn find_key(jwks: &str, kid: &str) -> Result<Jwk, Rejection> {
+    let jwks: Jwks = serde_json::from_str(jwks).map_err(|_| Rejection::KeysUnavailable)?;
+    jwks.keys
+        .into_iter()
+        .filter_map(|key| serde_json::from_value::<Jwk>(key).ok())
+        .find(|key| key.kid == kid && key.kty == "RSA")
+        .ok_or(Rejection::UnknownKey)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const NOW: u64 = 1_800_000_000;
+
+    fn policy() -> Policy {
+        Policy {
+            issuer: "https://tenant.example/".into(),
+            audience: "https://manage.example/api".into(),
+            permission: "manage:cookbook".into(),
+        }
+    }
+
+    fn b64(value: &serde_json::Value) -> String {
+        URL_SAFE_NO_PAD.encode(value.to_string())
+    }
+
+    fn token(header: serde_json::Value, claims: serde_json::Value) -> String {
+        format!(
+            "{}.{}.{}",
+            b64(&header),
+            b64(&claims),
+            URL_SAFE_NO_PAD.encode(b"sig")
+        )
+    }
+
+    fn rs256() -> serde_json::Value {
+        json!({"alg": "RS256", "typ": "JWT", "kid": "k1"})
+    }
+
+    fn good_claims() -> serde_json::Value {
+        json!({
+            "iss": "https://tenant.example/",
+            "sub": "auth0|manager",
+            "aud": ["https://manage.example/api", "https://tenant.example/userinfo"],
+            "exp": NOW + 3600,
+            "iat": NOW - 10,
+            "permissions": ["manage:cookbook"],
+        })
+    }
+
+    fn check(claims: serde_json::Value) -> Result<User, Rejection> {
+        parse(&token(rs256(), claims))?
+            .verified(true)?
+            .check(&policy(), NOW)
+    }
+
+    fn with(key: &str, value: serde_json::Value) -> serde_json::Value {
+        let mut claims = good_claims();
+        claims[key] = value;
+        claims
+    }
+
+    #[test]
+    fn a_managers_token_is_let_in() {
+        assert_eq!(
+            check(good_claims()),
+            Ok(User {
+                sub: "auth0|manager".into()
+            })
+        );
+        // A single audience string works too.
+        assert!(check(with("aud", json!("https://manage.example/api"))).is_ok());
+    }
+
+    #[test]
+    fn a_bad_signature_never_reaches_the_claims() {
+        let unverified = parse(&token(rs256(), good_claims())).unwrap_or_else(|e| panic!("{e:?}"));
+        assert_eq!(unverified.kid, "k1");
+        assert_eq!(unverified.signature, b"sig");
+        assert!(unverified.signing_input.ends_with(&b64(&good_claims())));
+        assert!(matches!(
+            unverified.verified(false),
+            Err(Rejection::BadSignature)
+        ));
+    }
+
+    #[test]
+    fn each_broken_rule_is_refused() {
+        let cases = [
+            (
+                with("iss", json!("https://evil.example/")),
+                Rejection::WrongIssuer,
+            ),
+            (
+                with("aud", json!("https://other.example/api")),
+                Rejection::WrongAudience,
+            ),
+            (with("aud", json!([])), Rejection::WrongAudience),
+            (with("exp", json!(NOW - LEEWAY_SECONDS)), Rejection::Expired),
+            (
+                with("nbf", json!(NOW + LEEWAY_SECONDS + 1)),
+                Rejection::NotYetValid,
+            ),
+            (
+                with("permissions", json!(["read:cookbook"])),
+                Rejection::NoPermission,
+            ),
+            (with("permissions", json!([])), Rejection::NoPermission),
+        ];
+        for (claims, want) in cases {
+            assert_eq!(check(claims.clone()), Err(want), "{claims}");
+        }
+        let mut no_permissions = good_claims();
+        if let Some(map) = no_permissions.as_object_mut() {
+            map.remove("permissions");
+        }
+        assert_eq!(check(no_permissions), Err(Rejection::NoPermission));
+    }
+
+    #[test]
+    fn clock_skew_inside_the_leeway_is_allowed() {
+        assert!(check(with("exp", json!(NOW - LEEWAY_SECONDS + 1))).is_ok());
+        assert!(check(with("nbf", json!(NOW + LEEWAY_SECONDS))).is_ok());
+    }
+
+    #[test]
+    fn only_rs256_with_a_key_id_is_accepted() {
+        for alg in ["none", "HS256", "RS512", "ES256"] {
+            let header = json!({"alg": alg, "kid": "k1"});
+            assert!(
+                matches!(
+                    parse(&token(header, good_claims())),
+                    Err(Rejection::WrongAlgorithm)
+                ),
+                "{alg}"
+            );
+        }
+        let no_kid = json!({"alg": "RS256"});
+        assert!(matches!(
+            parse(&token(no_kid, good_claims())),
+            Err(Rejection::UnknownKey)
+        ));
+    }
+
+    #[test]
+    fn malformed_tokens_are_refused() {
+        let good = token(rs256(), good_claims());
+        let (head, rest) = good.split_once('.').unwrap_or_default();
+        for bad in [
+            "",
+            "abc",
+            "a.b",
+            "a.b.c.d",
+            "!!!.???.###",
+            &format!("{head}.{}.c2ln", URL_SAFE_NO_PAD.encode("not json")),
+            &format!("{}.{rest}", URL_SAFE_NO_PAD.encode("{}")),
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+        let unsigned = format!("{}.{}.", b64(&rs256()), b64(&good_claims()));
+        assert!(matches!(parse(&unsigned), Err(Rejection::BadSignature)));
+    }
+
+    #[test]
+    fn the_bearer_scheme_is_required() {
+        assert_eq!(bearer(Some("Bearer abc")), Ok("abc"));
+        assert_eq!(bearer(Some("bearer  abc ")), Ok("abc"));
+        for bad in [
+            None,
+            Some(""),
+            Some("abc"),
+            Some("Basic abc"),
+            Some("Bearer "),
+        ] {
+            assert_eq!(bearer(bad), Err(Rejection::NoToken), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn statuses_say_sign_in_again_or_forbidden() {
+        assert_eq!(Rejection::NoPermission.status(), 403);
+        assert_eq!(Rejection::Expired.status(), 401);
+        assert_eq!(Rejection::NoToken.status(), 401);
+        assert_eq!(Rejection::KeysUnavailable.status(), 503);
+    }
+
+    #[test]
+    fn keys_are_found_by_id_and_type() {
+        let jwks = json!({"keys": [
+            {"kid": "k0", "kty": "EC", "crv": "P-256", "x": "x", "y": "y"},
+            {"kid": "k1", "kty": "RSA", "n": "bW9k", "e": "AQAB", "alg": "RS256", "use": "sig"},
+        ]})
+        .to_string();
+        let key = find_key(&jwks, "k1").unwrap_or_else(|e| panic!("{e:?}"));
+        assert_eq!((key.n.as_str(), key.e.as_str()), ("bW9k", "AQAB"));
+        assert_eq!(find_key(&jwks, "k0"), Err(Rejection::UnknownKey));
+        assert_eq!(find_key(&jwks, "k9"), Err(Rejection::UnknownKey));
+        assert_eq!(find_key("<html>", "k1"), Err(Rejection::KeysUnavailable));
+    }
+
+    #[test]
+    fn the_keys_live_under_the_issuer() {
+        assert_eq!(
+            policy().jwks_url(),
+            "https://tenant.example/.well-known/jwks.json"
+        );
+    }
+}

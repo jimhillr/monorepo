@@ -2,6 +2,10 @@
 
 - Status: Accepted (Jim chose a reviewer account and post-merge review,
   2026-11-27); the reviewer starts once its human task is done
+- Amended: option 2's retarget-and-auto-merge steps are replaced by
+  [forge decision 0011](../../../forge/docs/decisions/0011-stacked-pull-requests.md)
+  (2026-12-08): the gate lands stacks bottom first, and Jim's `merge-next`
+  label on the top PR lands a stack in one step.
 - Date: 2026-11-27
 - Related: [pull-requests.md](../pull-requests.md),
   [review dashboard plan](../../../pane/docs/plans/2026-11-review-dashboard.md),

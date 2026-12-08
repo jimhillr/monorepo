@@ -66,7 +66,10 @@ load it since 2026-11-27; the gaps that turned up are in
   Tracing, "Go" starts it again with Pattern, and after Pattern with
   Freeform (SPRK-009); when it ends with Freeform, "Go" opens the next
   one, back with Tracing: letters, then words, then capitals, then the
-  congratulations page, whose "Start Over" goes home.
+  congratulations page, whose "Start Over" goes home. When a new group
+  opens, up to 8 letters already learned come back with it for review,
+  oldest first, and leave again after one tracing right first time; once
+  every group is open nothing comes back, so the level ends.
 
 ## SPRK-005: Each learner's progress is kept on their device
 
@@ -88,7 +91,9 @@ load it since 2026-11-27; the gaps that turned up are in
 - Accept: using the app makes no request to any other site, and none to
   its own site carrying a name or a tracing; the site's security headers
   let the page connect only to its own origin; there is no sign-in,
-  cookie or third-party script.
+  cookie or third-party script; and there are no analytics, not even
+  Cloudflare Web Analytics, which Pages would add as a beacon script
+  (Jim: Blue Eel stays analytics-free; the `infra` stack leaves it off).
 
 ## SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
@@ -162,3 +167,32 @@ load it since 2026-11-27; the gaps that turned up are in
   as the learner draws it, and ink drawn the wrong way along the letter
   (every stroke point near the pen heads more than 120 degrees away)
   turns purple and dashed.
+
+## SPRK-013: Blue Eel is quick on a mid-range phone
+
+- Priority: should
+- Why: Learners use school tablets and family phones on slow networks,
+  and a child who waits on a blank page or a slow answer gives up. A
+  requirement with numbers lets the performance budgets hold it
+  (PERF-601).
+- Accept: on a mid-range phone (Lighthouse's mobile settings: 4x CPU
+  slowdown, 1.6 Mbps and 150 ms round trips), the first page's content
+  paints within 2.5 s of opening it (largest contentful paint, WEB-303);
+  a first visit downloads at most 600 KB of JavaScript and wasm,
+  compressed; and a tracing is answered within 150 ms of tapping ✓ (300 ms
+  on the slow phone). New budgets warn for a week before they fail
+  (PERF-603).
+
+## SPRK-014: A wrong address and the version are shown as on the live app
+
+- Priority: should
+- Why: A mistyped or old link should tell a child they took a wrong turn
+  and take them home, not show a blank page; and the version at the foot
+  of the menu lets a teacher or Jim say which Blue Eel they saw when they
+  report a problem.
+- Accept: an address the app has no page for shows the live app's
+  wrong-page screen ("Sorry, you appear to have turned to the wrong
+  page...", "(404)" and a sad face) and its "Go back" goes home, and the
+  deployed site answers that address with a 404 status (WEB-106); the foot
+  of the practice menu shows the app's version (`v` and three numbers) and
+  "© 2020", as on the live app.

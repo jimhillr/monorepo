@@ -68,17 +68,20 @@ fn even(stroke: &[Xy]) -> Vec<Xy> {
         return Vec::new();
     };
     let mut out = vec![first];
-    let mut carried = 0.0;
+    // How far along the stroke the last point kept is behind `from`.
+    let mut since = 0.0;
     for w in stroke.windows(2) {
         let (from, to) = (w[0], w[1]);
         let seg = (to.0 - from.0).hypot(to.1 - from.1);
-        let mut at = STEP - carried;
-        while at < seg {
+        // A point that falls on the end of a segment is kept there, so a
+        // stroke that turns back on itself (b's stem) loses no step.
+        let mut at = STEP - since;
+        while at <= seg {
             let t = at / seg;
             out.push((from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t));
             at += STEP;
         }
-        carried = (carried + seg) % STEP;
+        since = seg - (at - STEP);
     }
     out.push(last);
     out
@@ -167,7 +170,7 @@ mod tests {
     fn the_set_picks_the_shapes() {
         assert_ne!(
             demonstration_json(LetterSet::Traced, "o"),
-            demonstration_json(LetterSet::Ideal, "o")
+            demonstration_json(LetterSet::Rigid, "o")
         );
     }
 }

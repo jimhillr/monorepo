@@ -22,10 +22,13 @@ pub mod coord;
 pub mod decide;
 pub mod fetch;
 pub mod front;
+pub mod hook;
 pub mod hub;
 pub mod land;
 pub mod lines;
 pub mod oidc;
+pub mod stack;
+pub mod sweep;
 pub mod trees;
 pub mod wire;
 
@@ -39,6 +42,8 @@ mod github_glue;
 mod land_glue;
 #[cfg(target_arch = "wasm32")]
 mod oidc_glue;
+#[cfg(target_arch = "wasm32")]
+mod sweep_glue;
 
 /// The body of `GET /version.json`: what is deployed (deploy/AGENTS.md).
 /// `var` reads the `DEPLOY_*` vars that `mise run deploy` passes to
@@ -771,6 +776,9 @@ mod glue {
             {
                 console_log!("landing run failed: {e}");
             }
+            if crate::sweep::due(crate::sweep::minute_of(e.schedule())) {
+                crate::sweep_glue::run(&env).await;
+            }
             return;
         }
         if let Err(e) = run(&env).await {
@@ -804,6 +812,9 @@ mod glue {
         }
         if r.method() == Method::Post && r.path() == "/v1/report" {
             return crate::coord_glue::report(&env, r).await;
+        }
+        if r.method() == Method::Post && r.path() == "/v1/webhooks/github" {
+            return crate::coord_glue::webhook(&env, r).await;
         }
         Response::error("not found: the merger runs on its 5-minute cron", 404)
     }

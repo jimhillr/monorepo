@@ -104,6 +104,16 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
   the change is told so in one comment. It never skips approval, checks
   or the gate's rules and never interrupts a lease that is out. The
   landing commit records it as `Gate-priority: front, <login>, <when>`.
+- **Stacks** ([`src/stack.rs`](src/stack.rs),
+  [decision 0011](../docs/decisions/0011-stacked-pull-requests.md)): every
+  forge read records each open change's head and reference. A change whose
+  history (fetched to land it anyway) holds another open change's head
+  waits for it (`waits_for` in the state), keeps its place, is told once in
+  a comment and is never paged as stuck. Once the lower change lands, the
+  upper one merges with the lower change's head as its merge base (the
+  lease carries the newest 50 landings), so it needs no update, CI run or
+  new approval. Jim's `merge-next` label on an upper change lands it with
+  the open changes below it inside, and closes those as landed.
 - **Forge health:** down after 3 failed reads in 5 minutes, up after one
   success. Gate jobs go to GitHub Actions first, then GitLab CI.
 
@@ -184,6 +194,44 @@ squashed onto main (the change waits for a new head), or `error`
 ledger (all merges stop). A stop from a split report lifts by itself once
 every forge reads main at the ledger's commit again, since that split was a
 stale read; any other stop waits for a person.
+
+### Webhooks
+
+The `jimhillr-gate` App's webhook (`POST /v1/webhooks/github`) makes the
+gate read GitHub the moment something can make a change ready: an
+approving review, a green `CI result` check run, a draft marked ready, or
+a `merge-next` label (`src/hook.rs`). The read is the same as the
+odd-minute cron's, in the webhook's own invocation (its own 50
+subrequests), and the coordinator's alarm then lands what is ready within
+seconds, so an approved, green pull request lands in well under a minute
+(Jim, 2026-12-08: "It should merge within 60 seconds"). Every delivery is
+checked against `X-Hub-Signature-256` with the Worker secret
+`GITHUB_WEBHOOK_SECRET` in constant time; a bad signature gets 401, and
+without the secret the route answers 404, so the gate simply polls. Other
+events get 204. Turning it on is
+[a runbook for Jim](../../standards/docs/runbooks/gate-webhook.md).
+
+### Reviewer sweep
+
+The reviewer bot ([`forge/reviewer`](../reviewer/README.md)) runs on
+its own webhook and has no cron. So that a missed delivery can't leave a
+pull request unreviewed, the 2-minute cron calls its `POST /v1/sweep`
+every 10 minutes over the `REVIEWER` service binding (`src/sweep.rs`),
+with the bearer `SWEEP_SECRET`. Without that secret the call is skipped.
+The sweep only spends its calls on pull requests auto-review could
+approve (not drafts, an eligible author, no blocking label).
+
+### Paging when the gate is broken
+
+When an approved change with green checks has been ready for 30 minutes
+(`PAGE_AFTER_MS`) without landing, whatever the cause (a stop, a forge
+that can't catch up, leases that keep failing), the coordinator comments
+once on its pull request or MR with an @mention of `PAGE_LOGIN` (Jim), the
+reason and the break-glass runbook. GitHub Mobile turns the mention into a
+push (operate decision 0002's pager). It pages once per outage and
+re-arms once no ready change has waited that long. It runs inside the
+merger, so a merger that is down pages nothing: the watchdog check for
+that is [operate-page-gate-broken-30-min](../../operate/docs/issues/operate-page-gate-broken-30-min.md).
 
 ### Clearing a stop
 
@@ -294,8 +342,7 @@ a commit only GitHub has.
   Switching it to `"0"` is a one-line MR.
 - At most 40 API calls and 2 writes per run, under the free plan's 50
   subrequests. It stops on any rate-limit answer.
-- The fetch handler only answers `GET /health` and `GET /version.json` (the deployed commit, deploy/AGENTS.md). Nothing a request sends can
-  make it write.
+- The fetch handler answers `GET /health`, `GET /version.json` (the deployed commit, deploy/AGENTS.md), the coordinator's read-only state, the gate job's OIDC-verified lease and report, and the signed GitHub webhook. A webhook can only make the gate read GitHub sooner: what lands is still decided by the same reads and rules.
 
 ## Code
 

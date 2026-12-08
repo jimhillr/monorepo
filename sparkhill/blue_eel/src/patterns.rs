@@ -56,7 +56,7 @@ mod tests {
     fn the_demonstration_uses_the_technique() {
         for t in Technique::ALL {
             assert!(
-                demonstration_js(LetterSet::Ideal, "a", t)
+                demonstration_js(LetterSet::Rigid, "a", t)
                     .ends_with(&format!(", '{}');", t.as_str())),
                 "{t:?}"
             );
@@ -74,7 +74,7 @@ mod tests {
     #[test]
     fn no_runtime_fetch() {
         for t in Technique::ALL {
-            assert!(!demonstration_js(LetterSet::Ideal, "a", t).contains("fetch"));
+            assert!(!demonstration_js(LetterSet::Rigid, "a", t).contains("fetch"));
         }
     }
 }

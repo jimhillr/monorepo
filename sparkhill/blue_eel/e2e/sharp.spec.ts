@@ -11,7 +11,7 @@ type Point = { x: number; y: number; type?: string };
 
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
 
-test('the canvas is drawn at the screen\'s density and a right tracing still passes @req:SPRK-003 @req:SPRK-007', async ({ page }) => {
+test('the canvas is drawn at the screen\'s density and a right tracing still passes @req:SPRK-003 @req:SPRK-007 @eval:sharp-canvas-on-dense-screens', async ({ page }) => {
   await page.goto('/letter?practice=b');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();

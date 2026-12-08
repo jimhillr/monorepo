@@ -1,7 +1,8 @@
 //! The letters as curves: one SVG file per letter in `tracing/letters/`
 //! (`lower-a.svg` to `upper-z.svg`), design section 1 of the tracing
 //! accuracy plan (`docs/plans/2026-12-tracing-accuracy.md`), and the same
-//! letters idealized in `tracing/ideal-letters/` (`set.rs`, `ideal/`).
+//! letters made rigid in `tracing/rigid-letters/` (`rigid/`) and drawn like a
+//! font's in `tracing/ideal-letters/` (`ideal/`), see `set.rs`.
 //!
 //! Each file has one `<path>` per stroke, in the order the strokes are
 //! written; a path runs the way its stroke is drawn. A path uses only "move
@@ -21,6 +22,8 @@ mod fit;
 #[cfg(test)]
 mod ideal;
 mod layout;
+#[cfg(test)]
+mod rigid;
 mod set;
 #[cfg(test)]
 mod sheet;
@@ -31,7 +34,7 @@ mod tests;
 mod versions;
 
 pub use layout::demonstration_json;
-pub use set::{ALIGNED, Change, LETTER_SET, LetterSet, Lettering, Letters};
+pub use set::{ALIGNED, LETTER_SET, LetterSet, Lettering, Letters};
 
 use crate::tracing_check::{Boundary, Path, Point};
 use std::sync::LazyLock;
@@ -61,10 +64,12 @@ fn parsed(set: LetterSet) -> Vec<(char, Letter)> {
         .collect()
 }
 
-static TRACED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| parsed(LetterSet::Traced));
-static IDEAL: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| parsed(LetterSet::Ideal));
-static TRACED_ALIGNED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| aligned_all(&TRACED));
-static IDEAL_ALIGNED: LazyLock<Vec<(char, Letter)>> = LazyLock::new(|| aligned_all(&IDEAL));
+/// Every set's letters that parse, in `LetterSet::ALL`'s order, as they
+/// are and aligned to the guide lines.
+static PARSED: LazyLock<Vec<Vec<(char, Letter)>>> =
+    LazyLock::new(|| LetterSet::ALL.into_iter().map(parsed).collect());
+static ALIGNED_SETS: LazyLock<Vec<Vec<(char, Letter)>>> =
+    LazyLock::new(|| PARSED.iter().map(|set| aligned_all(set)).collect());
 
 /// `letters`, each aligned to the guide lines.
 fn aligned_all(letters: &[(char, Letter)]) -> Vec<(char, Letter)> {
@@ -79,13 +84,16 @@ fn aligned_all(letters: &[(char, Letter)]) -> Vec<(char, Letter)> {
 #[must_use]
 pub fn letter(letters: impl Into<Letters>, c: char) -> Option<&'static Letter> {
     let letters = letters.into();
-    let all = match (letters.set, letters.aligned) {
-        (LetterSet::Traced, false) => &TRACED,
-        (LetterSet::Ideal, false) => &IDEAL,
-        (LetterSet::Traced, true) => &TRACED_ALIGNED,
-        (LetterSet::Ideal, true) => &IDEAL_ALIGNED,
+    let sets = if letters.aligned {
+        &ALIGNED_SETS
+    } else {
+        &PARSED
     };
-    all.iter().find(|(l, _)| *l == c).map(|(_, letter)| letter)
+    let i = LetterSet::ALL.iter().position(|s| *s == letters.set)?;
+    sets.get(i)?
+        .iter()
+        .find(|(l, _)| *l == c)
+        .map(|(_, letter)| letter)
 }
 
 #[cfg(test)]
@@ -94,6 +102,7 @@ pub fn letter(letters: impl Into<Letters>, c: char) -> Option<&'static Letter> {
 pub fn folder(set: LetterSet) -> String {
     let dir = match set {
         LetterSet::Traced => "letters",
+        LetterSet::Rigid => "rigid-letters",
         LetterSet::Ideal => "ideal-letters",
     };
     format!("{}/{dir}", env!("CARGO_MANIFEST_DIR"))

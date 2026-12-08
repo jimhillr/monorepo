@@ -45,8 +45,17 @@ COORD_PUSH = "1"
 # Merged instead of Closed. Off until a trial landing on one pull request
 # (forge/docs/research/2026-12-merged-not-closed.md).
 SHOW_MERGED = "0"
+# Who the gate pages (an @mention on the oldest held pull request) when an
+# approved, green change has waited 30 minutes without landing (src/coord.rs
+# PAGE_AFTER_MS; Jim, 2026-12-08).
+PAGE_LOGIN = "jimhillr"
 # "1" logs what it would do and writes nothing. Set to "0" after a clean dry run.
 DRY_RUN = "0"
+
+# Secret GITHUB_WEBHOOK_SECRET, set by Jim only in the dashboard: the
+# jimhillr-gate App's webhook secret (src/hook.rs). Without it POST
+# /v1/webhooks/github answers 404 and the gate polls. Runbook:
+# standards/docs/runbooks/gate-webhook.md.
 
 # Secret MERGE_TOKEN, set by Jim only in the dashboard (Worker > Settings >
 # Variables and Secrets, type Secret): GitLab project access token
@@ -62,3 +71,13 @@ class_name = "Coordinator"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Coordinator"]
+
+# The reviewer bot (forge/reviewer), called every 10 minutes for its
+# fallback sweep (src/sweep.rs) so a missed GitHub webhook can't leave a PR
+# unreviewed. A service binding: free, and the call never leaves Cloudflare.
+# Secret SWEEP_SECRET, set by Jim only in the dashboard on BOTH this Worker
+# and jimhillr-forge-reviewer (the same random value); without it the sweep
+# is off. Runbook: standards/docs/runbooks/gate-webhook.md.
+[[services]]
+binding = "REVIEWER"
+service = "jimhillr-forge-reviewer"

@@ -47,7 +47,7 @@ async function traceRight(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Done' }).click();
 }
 
-test('turning the phone mid-letter refits the canvas and a right tracing still passes @smoke @req:SPRK-003 @req:SPRK-007', async ({ page }) => {
+test('turning the phone mid-letter refits the canvas and a right tracing still passes @smoke @req:SPRK-003 @req:SPRK-007 @eval:turning-the-phone-refits-the-canvas', async ({ page }) => {
   await page.goto('/letter?practice=b');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
@@ -56,7 +56,7 @@ test('turning the phone mid-letter refits the canvas and a right tracing still p
   await expect(page.getByText('Great job!')).toBeVisible();
 });
 
-test('turning the phone during the demonstration refits it, and a right tracing passes @req:SPRK-003 @req:SPRK-007', async ({ page }) => {
+test('turning the phone during the demonstration refits it, and a right tracing passes @req:SPRK-003 @req:SPRK-007 @eval:turning-the-phone-refits-the-canvas', async ({ page }) => {
   await page.goto('/word?practice=have');
   await page.getByRole('button', { name: 'Start' }).click();
   await turn(page, LANDSCAPE);
@@ -71,7 +71,7 @@ test('turning the phone during the demonstration refits it, and a right tracing 
   await expect(page.getByText(/Great job!|Amazing!/)).toBeVisible();
 });
 
-test('the canvas keeps its size from the demonstration to drawing, so no stroke is dropped @req:SPRK-003', async ({ page }) => {
+test('the canvas keeps its size from the demonstration to drawing, so no stroke is dropped @req:SPRK-003 @eval:canvas-keeps-its-size', async ({ page }) => {
   const size = () =>
     page.locator('#eel-canvas').evaluate((c: HTMLCanvasElement) => `${c.clientWidth}x${c.clientHeight}`);
   await page.goto('/letter?practice=b');

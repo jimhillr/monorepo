@@ -78,7 +78,7 @@ later.
 That is the `points` check, the default. The `curves` check
 (`../tracing/src/tracing_check/curves.rs`) also judges stroke order and direction
 against the letter files of the learner's letter set (`../tracing/letters/`
-or `../tracing/ideal-letters/`, the `letters` mode); the
+`../tracing/rigid-letters/` or `../tracing/ideal-letters/`, the `letters` mode); the
 [tracing scorecard](../docs/tracing-scorecard.md) scores both. Which one
 decides is the `tracing-check` mode (`src/modes.rs`): a domain expert
 picks `points`, `curves` or `compare` under Check in Settings ("For domain
@@ -131,15 +131,22 @@ The letters fitted as curves, the checks and the scorecard are in their
 own crate, [`../tracing`](../tracing/README.md), with no Dioxus in them;
 the app uses it as a path dependency.
 
-There are two sets of the same letters: `traced`, as fitted from the
-recordings, and `ideal`, with straight lines straight and round parts
-perfect circles (`../tracing/ideal-letters/`). The `letters` mode
+There are three sets of the same letters: `traced`, as fitted from the
+recordings; `rigid`, with straight lines straight and round parts
+perfect circles (`../tracing/rigid-letters/`, called `ideal` until
+2026-12-08); and `ideal`, drawn on the guide lines like a computer
+font's letters with the same strokes (`../tracing/ideal-letters/`). The `letters` mode
 (`src/modes.rs`) picks the set a learner's demonstration, `curves` check
-and letters font use, `traced` by default. Each set has a lettering
-version, such as `traced 1.0`, which Settings, the compare strip and every
-saved tracing show, so feedback names the exact shapes.
+and letters font use. Each set is a numbered lettering version, `v0`
+(traced, the default), `v1` (rigid) and `v2` (ideal), shown in the picker
+as "v0 (traced)", "v1 (rigid)" and "v2 (latest)"; Settings, the compare
+strip and every saved tracing show it, such as `v2 (ideal)`, so feedback
+names the exact shapes. A version never changes once made; new shapes
+are a new version ("Adding a lettering version" in
+`../tracing/README.md`).
 
-`public/fonts/blue-eel-letters.ttf` and `blue-eel-letters-ideal.ttf` are
+`public/fonts/blue-eel-letters.ttf`, `blue-eel-letters-rigid.ttf` and
+`blue-eel-letters-ideal.ttf` are
 Blue Eel's own fonts, one per set, built from the letter files by
 `src/font.rs` (a test, so it adds nothing to the app's download): each
 stroke widened with round ends, `a` to `z`, `A` to `Z` and the space, about
@@ -235,6 +242,22 @@ app installs to a phone's home screen and opens full screen like the live
 one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
 [`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
 `design_system` after changing it).
+
+`index.html` also paints the page before the 1 MB wasm has downloaded and
+run (WEB-306): a static copy of the header and of the first page (the
+home page, or a practice page's Welcome card and Start button), with the
+app's own inline styles, so nothing moves when the app takes over. It
+shows only while `#main` is empty and is removed once the app draws. On a
+throttled phone the largest paint of `/` and `/letter` fell from about
+5.9 s to 0.26 s. When you change the header, the home page or the
+practice card, change the copy too: `tests/first_paint.rs` fails until
+they match, and `e2e/first-paint.spec.ts` checks it shows and goes.
+
+SPRK-013 holds Blue Eel's speed: `e2e/speed.spec.ts` times the first
+paint on a throttled phone, the first visit's download, and a tracing's
+answer, from the app's own `performance.mark`s (`eel-check-tapped` when
+✓ is tapped, `eel-check-answered` once the answer is painted, measured as
+`eel-check`, in `src/components/practice.rs`).
 
 ## License
 

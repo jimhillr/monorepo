@@ -2,7 +2,10 @@
 //! `cargo test` checks them natively. Every route but [`Route::Health`]
 //! needs a curator's token; the Worker checks it before calling a route.
 
-use crate::token::{Curator, Rejection};
+use auth_sdk_token_check::Rejection;
+
+/// A curator: someone whose token holds [`PERMISSION`].
+pub use auth_sdk_token_check::User as Curator;
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -35,7 +38,11 @@ impl ApiResponse {
     /// The answer to a request whose token was refused.
     #[must_use]
     pub fn refused(rejection: Rejection) -> Self {
-        Self::error(rejection.status(), rejection.reason())
+        let reason = match rejection {
+            Rejection::NoPermission => "only the cookbook curators may use this app",
+            other => other.reason(),
+        };
+        Self::error(rejection.status(), reason)
     }
 }
 
@@ -133,6 +140,13 @@ mod tests {
             assert!(response.body.contains("\"error\""));
             assert!(!response.body.contains("sub"));
         }
+        // The shared check words a missing permission for any app; this one
+        // names its curators.
+        assert!(
+            answer(Route::Me, Err(Rejection::NoPermission))
+                .body
+                .contains("only the cookbook curators")
+        );
     }
 
     #[test]

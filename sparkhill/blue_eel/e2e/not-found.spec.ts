@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
  * ../blue_eel_cloudflare's release adds); `dx serve` answers every path
  * with 200, so only a run against a deployed site checks the status.
  */
-test('an unknown address shows the wrong-page screen @smoke', async ({ page }) => {
+test('an unknown address shows the wrong-page screen @smoke @req:SPRK-014 @eval:wrong-page-screen', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   if (process.env.BASE_URL) {
     expect(response?.status()).toBe(404);
@@ -22,7 +22,7 @@ test('an unknown address shows the wrong-page screen @smoke', async ({ page }) =
   await expect(page.getByRole('link', { name: 'Begin' })).toBeVisible();
 });
 
-test('the practice menu shows the version', async ({ page }) => {
+test('the practice menu shows the version @smoke @req:SPRK-014 @eval:menu-shows-the-version', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Menu' }).click();
   const footer = page.locator('.menu-footer');

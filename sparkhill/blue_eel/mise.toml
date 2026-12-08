@@ -9,5 +9,9 @@ cargo-binstall = "latest"
 node = "24"
 "cargo:dioxus-cli" = "0.6"  # latest 0.6.x: must match dioxus in Cargo.lock (0.6.3)
 
+[env]
+# Install only the browser the Playwright projects use (standards/tasks/dioxus-web.toml).
+PLAYWRIGHT_BROWSERS = "chromium"
+
 [task_config]
 includes = ["../../standards/tasks/dioxus-web.toml"]

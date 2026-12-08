@@ -1,0 +1,90 @@
+# How the ideal letters (this folder) are drawn: src/letters/ideal/ reads
+# this list (Jim, 2026-12-08, from the domain expert's first feedback). They
+# look like a plain computer font's letters but keep the traced letters'
+# strokes: each stroke starts, ends and runs the way the traced one does
+# (../letters/), in the same order. Unlike the rigid set (../rigid-letters/)
+# they are drawn on the guide lines, not fitted to the traced ink:
+#
+#   cap line y = 0     tall letters and capitals start here
+#   mean line y = 50   the tops of small letters (dashed on the canvas)
+#   base line y = 100  every letter stands here
+#   beard line y = 150 tails reach down to here
+#
+# and strokes that should lie on top of each other do (d goes up its stem
+# and back down the same line). Bowls are the same ovals wherever they
+# appear (a, d, g and q share one; b and p another), slightly squarer than
+# an ellipse, as a font's are.
+#
+# One line per letter: its strokes in writing order, separated by "|". A
+# stroke is "M x,y" (where it starts) followed by pieces, each going on from
+# where the last ended:
+#
+#   L x,y                     a straight line to x,y
+#   E cx,cy rx,ry from to     part of an oval centered at cx,cy, rx wide and
+#                             ry tall each side, from the angle `from` to
+#                             the angle `to`, in degrees: 0 is its right,
+#                             90 its bottom, 180 its left, 270 or -90 its
+#                             top. Counting up goes clockwise on the screen,
+#                             counting down anticlockwise. It must start
+#                             where the stroke is.
+#
+# Units are the letter files': x from the letter's left; every letter is
+# moved so its leftmost ink is at x = 0.
+#
+# After a change: UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters, then
+# UPDATE_LETTER_SHEET=1 cargo test letter_sheet, and add a new version to
+# lettering.json (UPDATE_LETTERING=1 cargo test lettering fills its hash).
+
+a: M 36,60 E 20,75 20,25 -36.87 -323.13 L 36,50 L 36,100
+b: M 0,0 L 0,100 L 0,60 E 16,75 20,25 216.87 503.13
+c: M 33.6,62.5 E 18,75 18,25 -30 -315
+d: M 36,60 E 20,75 20,25 -36.87 -323.13 L 36,0 L 36,100
+e: M 0.13,72 L 35.87,72 E 18,75 18,25 -6.9 -320
+f: M 43.2,10.5 E 30,16 14,16 -20 -180 L 16,100 | M 0,50 L 32,50
+g: M 36,60 E 20,75 20,25 -36.87 -323.13 L 36,50 L 36,128 E 18,128 18,22 0 160
+h: M 0,0 L 0,100 L 0,72 E 16,72 16,22 180 360 L 32,100
+i: M 0,50 L 0,100 | M 0,25 L 0,29
+j: M 20,50 L 20,128 E 10,128 10,22 0 170 | M 20,25 L 20,25
+k: M 0,0 L 0,100 | M 30,50 L 0,74 L 32,100
+l: M 0,0 L 0,100
+m: M 0,50 L 0,100 L 0,70 E 13,70 13,20 180 360 L 26,100 L 26,70 E 39,70 13,20 180 360 L 52,100
+n: M 0,50 L 0,100 L 0,72 E 16,72 16,22 180 360 L 32,100
+o: M 31.8,58.9 E 18,75 18,25 -40 -410
+p: M 0,50 L 0,150 L 0,60 E 16,75 20,25 216.87 503.13
+q: M 36,60 E 20,75 20,25 -36.87 -323.13 L 36,50 L 36,138 E 44,138 8,12 180 0
+r: M 0,50 L 0,100 L 0,72 E 16,72 16,22 180 330
+s: M 27.2,58.2 E 14,62.5 14,12.5 -20 -270 E 14,87.5 14,12.5 -90 160
+t: M 16,0 L 16,100 | M 0,50 L 32,50
+u: M 0,50 L 0,78 E 16,78 16,22 180 0 L 32,50 L 32,100
+v: M 0,50 L 18,100 L 36,50
+w: M 0,50 L 12,100 L 26,50 L 40,100 L 52,50
+x: M 34,50 L 0,100 | M 0,50 L 34,100
+y: M 0,50 L 0,78 E 16,78 16,22 180 0 L 32,50 L 32,128 E 16,128 16,22 0 160
+z: M 0,50 L 34,50 L 0,100 L 34,100
+
+A: M 24,0 L 0,100 | M 24,0 L 48,100 | M 12,50 L 36,50
+B: M 0,0 L 0,100 | M 0,0 L 18,0 E 18,25 18,25 -90 90 L 0,50 L 22,50 E 22,75 20,25 -90 90 L 0,100
+C: M 53,17.9 E 30,50 30,50 -40 -320
+D: M 0,0 L 0,100 | M 0,0 L 12,0 E 12,50 32,50 -90 90 L 0,100
+E: M 0,0 L 0,100 | M 0,0 L 32,0 | M 0,50 L 28,50 | M 0,100 L 32,100
+F: M 0,0 L 0,100 | M 0,0 L 34,0 | M 0,50 L 28,50
+G: M 53,17.9 E 30,50 30,50 -40 -360 | M 34,50 L 60,50
+H: M 0,0 L 0,100 | M 42,0 L 42,100 | M 0,50 L 42,50
+I: M 18,0 L 18,100 | M 0,0 L 36,0 | M 0,100 L 36,100
+J: M 30,0 L 30,78 E 15,78 15,22 0 180 | M 14,0 L 46,0
+K: M 0,0 L 0,100 | M 36,0 L 0,54 L 38,100
+L: M 0,0 L 0,100 L 32,100
+M: M 0,0 L 0,100 | M 0,0 L 28,100 L 56,0 L 56,100
+N: M 0,0 L 0,100 | M 0,0 L 38,100 L 38,0
+O: M 51.2,14.6 E 30,50 30,50 -45 -415
+P: M 0,0 L 0,100 | M 0,0 L 16,0 E 16,25 22,25 -90 90 L 0,50
+Q: M 51.2,14.6 E 30,50 30,50 -45 -405 | M 38,70 L 62,100
+R: M 0,0 L 0,100 | M 0,0 L 16,0 E 16,25 22,25 -90 90 L 0,50 L 38,100
+S: M 42.7,16.4 E 22,25 22,25 -20 -270 E 22,75 22,25 -90 160
+T: M 26,0 L 26,100 | M 0,0 L 52,0
+U: M 0,0 L 0,72 E 22,72 22,28 180 0 L 44,0 L 44,100
+V: M 0,0 L 28,100 L 56,0
+W: M 0,0 L 18,100 L 36,50 L 54,100 L 72,0
+X: M 0,0 L 42,100 | M 42,0 L 0,100
+Y: M 0,0 L 22,50 L 44,0 | M 22,50 L 22,100
+Z: M 0,0 L 48,0 L 0,100 L 48,100

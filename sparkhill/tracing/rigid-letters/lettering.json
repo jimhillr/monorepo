@@ -1,0 +1,7 @@
+{
+  "version": "v1",
+  "name": "rigid",
+  "date": "2026-12-06",
+  "files": "fnv1a64:70a375e5ed955eca",
+  "what": "Made from v0 by shapes.txt, with each stroke's start, end and direction kept, straight parts exact lines, round parts arcs of perfect circles and the rest smooth curves. Called ideal 1.0 until 2026-12-08, when the domain expert found it too rigid and it was renamed (only each file's title changed)."
+}

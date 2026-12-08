@@ -313,27 +313,37 @@ is green, and turns it off before any push (see "Working on an existing PR").
 
 ## Stacked pull requests
 
-A stack is a chain of PRs where each one's base is the branch of the one
-below it, so they reach `main` only together. Each step stays its own
-reviewable PR, but Jim approves the stack once (decision
-[0014](decisions/0014-faster-pr-approvals.md)):
+Don't stack unless you have to (Jim, 2026-12-08: "try hard to never stack
+PRs unless we have to. Try to keep changes as independent as possible").
+Branch each change from `main` and make it stand on its own; stack only
+when a change truly can't work without another open one.
 
-1. When every PR in the stack is complete and green, the thread retargets
-   the **top** PR to `main`. Its diff is now the whole stack.
-2. It edits the top PR's description: the What changed and Why sections
-   cover the whole stack, and a line `Stack: #a, #b, #c` lists every PR in it, lowest
-   first, the top one last. Pane's Approve page reads that line.
-3. It moves every other PR in the stack back to draft, with a one-line
-   comment naming the top PR, and turns off their auto-merge.
-4. It marks the top PR ready and turns on auto-merge as usual. One
-   approval squash-merges the whole stack as one commit.
-5. Once it merges, the thread (or PR triage) closes the step PRs with a
-   comment saying they merged in the top PR.
+A stack is a chain of PRs where each one's branch is built on the branch of
+the one below. The gate lands stacks bottom first ([forge decision
+0011](../../forge/docs/decisions/0011-stacked-pull-requests.md)):
 
-A change to a step after this is made on that step's branch and merged up
-through the stack to the top branch, which needs a fresh approval like any
-push. PR triage treats the draft step PRs of a stack whose top PR is open
-as part of it, not as orphans.
+1. Every PR in the stack targets `main`, so its diff holds its own commits
+   and the lower ones'. Each is its own reviewable PR, and the top PR's
+   description has a line `Stack: #a, #b, #c` listing the stack, lowest
+   first (pane's Approve page groups by it).
+2. Mark each PR ready once it is green, like any PR. Jim may approve them
+   all at once, in any order: a PR whose branch has another open PR's head
+   waits for that one to land, and gets one comment saying so.
+3. After a lower PR lands, leave the branches above it alone. Don't merge
+   `main` into them: the gate merges each upper PR from the lower PR's
+   head, so its checks and approval still count. Update a branch only for
+   a real conflict with something else on `main` the gate reports.
+4. A change to a lower step after the PRs above it exist goes on that
+   step's branch and is merged up through the branches above, like any
+   push (new CI, new approval).
+5. To land a stack in one step, Jim approves the top PR and adds the
+   `merge-next` label to it: the gate lands the whole stack as one commit
+   and closes the lower PRs as landed with it (this replaces decision
+   [0014](decisions/0014-faster-pr-approvals.md)'s retarget-and-auto-merge
+   steps). Agents never add that label.
+
+PR triage treats the PRs of a stack as one piece of work, not as orphans or
+duplicates.
 
 Human reviews from pane's **Approve** page (`/approve` on
 <https://jimhillr-pane.jim-hill-r.workers.dev>): every green PR waiting on review, clear

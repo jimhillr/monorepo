@@ -1,0 +1,12 @@
+[package]
+name = "genai_model"
+description = "Pure types, agent profile validation, six-day credit pacing math, and task-model selection for genai. No I/O."
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+toml = { workspace = true }

@@ -107,3 +107,72 @@ fn every_route_loads_and_other_addresses_are_404() {
         "release's copies should match the app's routes"
     );
 }
+
+/// Every value `_headers` sets for `name` in the rule for exactly `path`.
+fn rule_headers(headers: &str, path: &str, name: &str) -> Vec<String> {
+    let prefix = format!("{name}:");
+    let mut in_rule = false;
+    let mut values = Vec::new();
+    for line in headers.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if line.starts_with(char::is_whitespace) {
+            if in_rule && let Some(value) = trimmed.strip_prefix(prefix.as_str()) {
+                values.push(value.trim().to_string());
+            }
+        } else {
+            in_rule = trimmed == path;
+        }
+    }
+    values
+}
+
+#[test]
+fn pages_and_bundle_are_cached_by_web_305() {
+    const REVALIDATE: &str = "public, max-age=0, must-revalidate";
+    let headers = read("_headers");
+    // Pages joins the values of every matching rule, so the catch-all rule
+    // must not set one.
+    assert!(rule_headers(&headers, "/*", "Cache-Control").is_empty());
+    let mise = read("mise.toml");
+    let routes = mise
+        .lines()
+        .find_map(|line| {
+            line.trim()
+                .strip_prefix("\"for route in ")?
+                .split_once("; do")
+                .map(|(routes, _)| routes.to_string())
+        })
+        .unwrap_or_default();
+    let mut pages: Vec<String> = [
+        "/",
+        "/index.html",
+        "/version.json",
+        "/assets/manifest.webmanifest",
+    ]
+    .map(String::from)
+    .to_vec();
+    pages.extend(routes.split_whitespace().map(|route| format!("/{route}")));
+    assert!(pages.len() > 4, "release's route list not found");
+    for page in &pages {
+        assert_eq!(
+            rule_headers(&headers, page, "Cache-Control"),
+            [REVALIDATE],
+            "{page} should revalidate"
+        );
+    }
+    for folder in ["/assets/fonts/*", "/assets/icons/*"] {
+        assert_eq!(
+            rule_headers(&headers, folder, "Cache-Control"),
+            ["public, max-age=86400"],
+            "{folder} keeps its names across builds, so a day, not a year"
+        );
+    }
+    // The hashed wasm and JavaScript get a year from release, one rule per
+    // file, and never a rule that would also match the unhashed files.
+    assert!(rule_headers(&headers, "/assets/*", "Cache-Control").is_empty());
+    assert!(mise.contains("dist/public/assets/*-????????????????.wasm"));
+    assert!(mise.contains("Cache-Control: public, max-age=31536000, immutable"));
+}

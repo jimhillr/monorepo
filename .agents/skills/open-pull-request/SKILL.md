@@ -137,16 +137,17 @@ it ready once its checks are green, like any other PR, so his approval is
 the last step. "Landing" in `standards/docs/pull-requests.md` has the
 rules. You still never approve your own PR.
 
-## Stacked PRs: one approval for the stack
+## Stacked PRs: the gate lands them bottom first
 
-If your PR is one of a stack (its base is another PR's branch), don't hand
-Jim each step. Once every PR in the stack is complete and green, retarget
-the top PR to `main`, add a `Stack: #a, #b, #c` line to its description
-(lowest first, top last), with What changed and Why covering the whole stack, move the other
-step PRs back to draft with a comment naming the top PR, and mark only the
-top PR ready. Close the step PRs once it merges. The steps are under
-"Stacked pull requests" in `standards/docs/pull-requests.md` (decision
-0014).
+Don't stack unless you have to (Jim, 2026-12-08): branch from `main` and
+keep each change independent of other open work. If your PR truly must be
+one of a stack (its branch is built on another PR's branch), open every PR against `main`, list the stack in the top PR's description
+(`Stack: #a, #b, #c`, lowest first), and mark each ready once it is green.
+Jim can approve them in any order; the gate holds each until the ones below
+it land. After a lower PR lands, don't merge `main` into the branches above
+it: the gate merges them from the lower PR's head, so their checks and
+approvals stand. The rules are under "Stacked pull requests" in
+`standards/docs/pull-requests.md` (forge decision 0011).
 
 ## Working on a PR that already exists
 

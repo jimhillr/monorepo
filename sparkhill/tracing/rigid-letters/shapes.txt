@@ -1,0 +1,76 @@
+# How the rigid letters (this folder) are made from the traced ones
+# (../letters/): src/letters/rigid/ reads this list. Each stroke keeps its
+# start, its end and the way it runs; what is in between becomes:
+#
+#   L   a straight line
+#   A   an arc of a perfect circle, the circle that best fits the traced
+#       points it replaces
+#   O   an arc of an oval (an ellipse, upright), for the round capitals a
+#       circle would squash
+#   S   a smooth curve fitted to the traced points it replaces, for curves
+#       that aren't round (s, S)
+#   K   the traced stroke as it is (the dots of i and j)
+#
+# One line per letter: its strokes in writing order, separated by "|".
+# Each piece but a stroke's last is followed by "x,y", a point near where
+# it should end; the piece ends on the traced stroke, nearest that point,
+# the first time the stroke passes it. The last piece ends where the stroke
+# does. Units are the letter files': cap line y = 0, base line y = 100.
+#
+# After a change: UPDATE_RIGID_LETTERS=1 cargo test rigid_letters, then
+# UPDATE_LETTER_SHEET=1 cargo test letter_sheet, and add a new version to
+# lettering.json (UPDATE_LETTERING=1 cargo test lettering fills its hash).
+
+a: A 40.7,61.8 L
+b: L 0.8,100.2 L 3.8,61.1 A
+c: A
+d: A 29,81 L 32.2,2.8 L
+e: L 32.8,72.6 A
+f: A 18,17 L | L
+g: A 31.8,61.5 L 31,124 A
+h: L 1,98.1 L 0.5,72 A 32,72 L
+i: L | K
+j: L 18,118 A | K
+k: L | L 2.5,71.7 L
+l: L
+m: L 0,99.5 L 0.5,70 A 29,70 L 27.1,95.9 L 29.5,72 A 55.5,70 L
+n: L 0.4,96.4 L 1.7,63 A 27.7,61.6 L
+o: A
+p: L 0.1,137.1 L 1,65 A
+q: A 35.8,59.6 L 26,122 A
+r: L 2.2,99.1 L 0,72 A
+s: S 11,74 S
+t: L | L
+u: L 1.5,78 A 37,78 L 39,52.5 L
+v: L 24.1,99.1 L
+w: L 11.9,97.4 L 27.5,52.9 L 41.8,98 L
+x: L | L
+y: L 1,84 A 27,82 L 32,54.4 L 27.5,122 A
+z: L 34.7,50.8 L 0,95.9 L
+
+A: L | L | L
+B: L | A 14,54 L 1,54.7 A
+C: O
+D: L | A
+E: L | L | L | L
+F: L | L | L
+G: S 30,3 S 0,49 S 32,98 S 55,65 L | L
+H: L | L | L
+I: L | L | L
+J: L 26.5,78 A | L
+K: L | L 0,48.9 L
+L: L 0,101.2 L
+M: L | L 28.1,98.6 L 51.3,2.7 L
+N: L | L 27.5,100.2 L
+O: O
+P: L | A 26,50 L
+Q: O | L
+R: L | A 23,50 L 4.8,55.3 L
+S: S 15,49 S
+T: L | L
+U: L 1.5,76 A 40,76 L 52.9,0 L
+V: L 29.2,100.1 L
+W: L 18.4,98.6 L 35.7,52.3 L 50.4,99.3 L
+X: L | L
+Y: L 16.4,51.4 L | L
+Z: L 49.5,4 L 0,101.9 L

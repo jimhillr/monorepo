@@ -11,7 +11,7 @@ nothing about how a page looks.
 
 ## What's in it
 
-- `letters/`: the 52 letters as cubic Bézier curves, one SVG file per
+- `letters/` (v0, traced): the 52 letters as cubic Bézier curves, one SVG file per
   letter (`lower-a.svg` to `upper-z.svg`), one `<path>` per stroke in
   writing order, running the way the stroke is drawn, in line units (cap
   line y = 0, base line y = 100, leftmost ink x = 0) with only `M` and `C`
@@ -19,22 +19,34 @@ nothing about how a page looks.
   guide lines with each stroke's start, number and direction. To correct a
   letter, edit its file: the tests in `src/letters/tests.rs` hold the
   format, and `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` redraws the
-  contact sheets. The ideal set is made from these files, so regenerate it
+  contact sheets. The rigid set is made from these files, so regenerate it
   too, and give each set that changed a new lettering version (below). The
   web app builds its letters fonts from the same files
   (`../blue_eel/src/font.rs`): after a change, rebuild them with
   `UPDATE_LETTERS_FONT=1 cargo test letters_font` in `../blue_eel`.
-- `ideal-letters/`: the same 52 letters idealized (Jim, 2026-12-06): each
+- `rigid-letters/` (v1, rigid): the same 52 letters made rigid (Jim, 2026-12-06; called
+  `ideal` until 2026-12-08, when the domain expert found it too rigid): each
   stroke keeps its start, end and direction, straight parts become exact
   lines, round parts arcs of perfect circles (ovals for the round
   capitals O, C and Q, which a circle would squash) and other curves
   smooth ones. Generated from `letters/` and the hand list
-  [`ideal-letters/shapes.txt`](ideal-letters/shapes.txt), which says
+  [`rigid-letters/shapes.txt`](rigid-letters/shapes.txt), which says
   which part of each stroke is which, so a regenerated set never drifts:
-  `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters`. Its
-  [contact sheet](../docs/letters-ideal.svg) is beside the traced one.
-  The `letters` mode (`traced` or `ideal`, `src/letters/set.rs`) picks the
-  set the demonstration, the `curves` check and the font use.
+  `UPDATE_RIGID_LETTERS=1 cargo test rigid_letters`. Its
+  [contact sheet](../docs/letters-rigid.svg) is beside the traced one.
+- `ideal-letters/` (v2, ideal): the same 52 letters drawn like a plain computer
+  font's (Jim, 2026-12-08, from the domain expert's first feedback):
+  each stroke starts, ends and runs as the traced one does, but is drawn
+  on the guide lines from lines and squarish ovals, the same bowl wherever
+  letters share one, and strokes that go back over themselves (d's stem)
+  lie on one line. Drawn from the hand list
+  [`ideal-letters/design.txt`](ideal-letters/design.txt), not from the
+  traced ink: `UPDATE_IDEAL_LETTERS=1 cargo test ideal_letters`. Tests hold
+  each stroke's start and end within 17 units of the traced letter's
+  (aligned to the lines) and every loop turning the same way. Its
+  [contact sheet](../docs/letters-ideal.svg).
+- The `letters` mode (`v0`, `v1` or `v2`, `src/letters/set.rs`)
+  picks the set the demonstration, the `curves` check and the font use.
 - Aligned letters (`src/letters/aligned.rs`, Jim 2026-12-08, from the
   domain expert): the `aligned` mode stretches each letter of either set
   up and down onto the guide lines (small letters' tops on the mean line,
@@ -44,13 +56,17 @@ nothing about how a page looks.
   [contact sheet](../docs/letters-aligned.svg) is the traced set aligned.
   The demonstration and the `curves` check use it; the letters font
   doesn't yet.
-- Lettering versions: each set's `lettering.json` holds its version (such
-  as `traced 1.0`) and a short change log. A change to a set's letter
-  files needs a new entry there, or a test fails: add it with
-  `"files": ""` and run `UPDATE_LETTERING=1 cargo test lettering` to fill
-  in the files' hash. The app shows the version wherever an expert gives
-  feedback: Settings, the compare strip, saved tracings, the contact
-  sheets and the fonts.
+- Lettering versions (Jim, 2026-12-08: "a version so we can just keep
+  iteration forever"): each set of letters is a numbered version with a
+  name, `v0` (traced, `letters/`), `v1` (rigid, `rigid-letters/`) and `v2`
+  (ideal, `ideal-letters/`), listed in `src/letters/set.rs`. The `letters`
+  mode's picker shows them as "v0 (traced)", "v1 (rigid)" and the newest
+  as "v2 (latest)". A version experts have seen never changes: its
+  folder's `lettering.json` records the hash of its files and a test fails
+  when they differ. The app shows the version, such as `v2 (ideal)`,
+  wherever an expert gives feedback: Settings, the compare strip, saved
+  tracings, the contact sheets and the fonts.
+
 - `src/letters/`: reads the files; `layout.rs` lays out a letter or word
   for the demonstration (15 units between letters, points evenly spaced).
 - `src/patterns.json` and `src/patterns.rs`: the live app's hand-recorded
@@ -67,6 +83,31 @@ nothing about how a page looks.
   [`../docs/tracing-scorecard.md`](../docs/tracing-scorecard.md) is out of
   date. Rewrite it with
   `UPDATE_TRACING_SCORECARD=1 cargo test tracing_scorecard`.
+## Adding a lettering version
+
+To try new shapes, add the next version rather than editing one:
+
+1. Make its folder, such as `v3-letters/`, with the 52 letter files (by
+   hand, or with a generator under `src/letters/` as `rigid/` and
+   `ideal/` are), and a `lettering.json` with `"version": "v3"`, its
+   name, the date, what changed in words an expert reads, and
+   `"files": ""`.
+2. Add a variant to `LetterSet`, its name in `LetterSet::name`, a choice
+   `("v3", ...)` to `LETTER_SET`, its `lettering.json` to `LETTERINGS`
+   (`src/letters/set.rs`), its folder in `folder` (`src/letters/mod.rs`)
+   and `letter_files!("v3-letters")` in `src/letters/files.rs`. The
+   compiler points at every match that needs it.
+3. Run `UPDATE_LETTERING=1 cargo test lettering`, then add its contact
+   sheet (`src/letters/sheet.rs`) and scorecard column
+   (`src/tracing_scorecard/mod.rs`) and rewrite them
+   (`UPDATE_LETTER_SHEET=1`, `UPDATE_TRACING_SCORECARD=1`).
+4. In `../blue_eel`, give it a font family (`letters_font_family` in
+   `src/modes.rs`), a font file (`src/font.rs`) and an `@font-face`
+   rule (`index.html`), and run `UPDATE_LETTERS_FONT=1 cargo test
+   letters_font`.
+
+The new version becomes "latest" in the picker; learners stay on `v0`
+until an expert picks another for them.
 
 ## Building and testing
 

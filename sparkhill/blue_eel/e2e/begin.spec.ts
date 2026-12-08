@@ -36,7 +36,7 @@ async function finishRound(page: Page): Promise<void> {
   await expect(page.getByText('You are ready for the next level!')).toBeVisible();
 }
 
-test('a learner past the letters comes back and Begin opens the words @smoke @req:SPRK-005', async ({ page }) => {
+test('a learner past the letters comes back and Begin opens the words @smoke @req:SPRK-005 @eval:begin-opens-the-learners-level', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { student: 'Ada', sequence: 'b' });
   await page.getByRole('link', { name: 'Begin' }).click();
@@ -63,7 +63,7 @@ test('a learner past the letters comes back and Begin opens the words @smoke @re
   await expect(page).toHaveURL(/\/letter$/);
 });
 
-test('a level finished before Go is still ready for the next round after a reload @req:SPRK-005', async ({ page }) => {
+test('a level finished before Go is still ready for the next round after a reload @req:SPRK-005 @eval:begin-opens-the-learners-level', async ({ page }) => {
   await page.goto('/');
   await saveSettings(page, { sequence: 'b' });
   await page.getByRole('link', { name: 'Begin' }).click();

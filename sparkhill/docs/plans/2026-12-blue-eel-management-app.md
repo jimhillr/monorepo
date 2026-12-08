@@ -81,13 +81,20 @@ policy of their own.
 | --- | --- | --- |
 | The app | `sparkhill/blue_eel_manage` | A Dioxus web app (Blue Eel's `design_system` theme), signing in through `auth_sdk`, reading the letter sets through `sparkhill_tracing` so it draws exactly what Blue Eel draws |
 | Its Worker | `sparkhill/blue_eel_manage_worker`, Worker `jimhillr-blue-eel-manage` | Serves the app's build as Workers static assets (free, unlimited) and runs only for `/api/*`; checks the expert's Auth0 access token like Cookbook's Worker; reads and writes the experts' data |
-| The token check | a shared library crate moved out of `cookbook/manage_worker/src/token.rs` and `webcrypto.rs` | Cookbook's `Policy` already names the issuer, audience and permission so another Worker can reuse it. Moving it to a library keeps one copy for every management app (a shared-plane library, not a service) |
+| The token check | [`auth_sdk/token_check`](../../../auth_sdk/token_check/README.md) (crate `auth_sdk_token_check`), moved out of `cookbook/manage_worker` on 2026-12-08 | Cookbook's `Policy` already names the issuer, audience and permission so another Worker can reuse it. Moving it to a library keeps one copy for every management app (a shared-plane library, not a service) |
 
 Served at `jimhillr-blue-eel-manage.jim-hill-r.workers.dev` first, like
 Cookbook's, and moved to a `jimhillr.com` subdomain with Blue Eel's own
 move. Never a link to GitHub from any page in it.
 
 ### 2. Sign-in and who may use it
+
+> Replaced by [sparkhill decision 0002](../decisions/0002-blue-eel-accounts-and-roles.md)
+> (2026-12-08): Auth0 holds no Blue Eel role or permission; Jim is the admin, a
+> sealed grant, and appoints domain experts in the app; both are checked
+> against `sparkhill/authz/schema.zed`,
+> and parents, educators and learners come in later phases. The text
+> below is kept as it was approved.
 
 - The `infra` auth0 stack adds the API `blue-eel-manage`, the permission
   `manage:blue_eel`, the role `blue-eel-expert` and the multi-factor
@@ -108,6 +115,12 @@ move. Never a link to GitHub from any page in it.
   Blue Eel's comes in the same infra change.
 
 ### 3. Lettering versions are the key for everything
+
+Since 2026-12-08 a lettering version is a whole numbered set (`v0 (traced)`,
+`v1 (rigid)`, `v2 (ideal)`) that never changes once made: new shapes are a
+new version ([tracing crate](../../tracing/README.md#adding-a-lettering-version)),
+so "now `traced 1.1`" below reads "now `v3`". The rest of this section
+still holds.
 
 Each letter set has a lettering version (`traced 1.0`, `ideal 1.0`) and a
 short change log in its `lettering.json`, with a test that fails when a

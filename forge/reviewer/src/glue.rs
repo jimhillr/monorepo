@@ -152,7 +152,7 @@ async fn evaluate_targets(
         None => match client.list_open_prs().await {
             Ok(open_prs) => open_prs
                 .iter()
-                .filter(|pr| pr.get("draft").and_then(Value::as_bool) != Some(true))
+                .filter(|pr| crate::rules::worth_a_sweep(&policy, pr))
                 .filter(|pr| match &head_sha_filter {
                     Some(sha) => pr.pointer("/head/sha").and_then(Value::as_str) == Some(sha),
                     None => true,

@@ -1,0 +1,3 @@
+[project]
+name = "auth_sdk_token_check"
+description = "The Auth0 access-token check the management app Workers share."

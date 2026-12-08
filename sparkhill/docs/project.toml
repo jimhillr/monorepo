@@ -6,3 +6,8 @@ plane = "product"
 # jimhillr site (Jim, 2026-12-08: "The blue eel app can show up in the 'me'
 # site"). Its card is in docs/public.toml.
 profile = true
+# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
+# live, promoted, on-hold or retired. It moves only through its phase gate.
+# Blue Eel and Spark Hill are both used today; Jim approves this with the
+# PR that first records it (me PR 1329).
+phase = "live"

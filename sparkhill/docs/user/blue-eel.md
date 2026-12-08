@@ -143,11 +143,15 @@ still get today's check. To try the new one on your own device:
      check.
 4. Press **Save**, then **Start**, and practice as a learner would. Try
    letters drawn well, drawn badly and drawn the way children often do.
-   Under **Letters**, choose **traced** for the letters as traced by hand,
-   small wobbles and all, or **ideal** for the same strokes with the
-   straight lines straight and the round parts perfect circles. The
+   Under **Letters**, choose a lettering version: **v0 (traced)** for the
+   letters as traced by hand, small wobbles and all, **v1 (rigid)** for the
+   same strokes with the straight lines straight and the round parts
+   perfect circles, or the latest, **v2**, for the same strokes drawn
+   smoothly on the guide lines like a computer font's letters. Each time
+   we change the letters we add a new version, so the one you looked at
+   never changes. The
    demonstration draws them and the new check judges by them. The line
-   under it names the **lettering version** (for example "traced 1.0");
+   under it names the **lettering version** (for example "v2 (ideal)");
    please name it whenever you tell us about the shapes, so we know which
    ones you mean.
    Under **Aligned letters**, choose **on** to stretch each letter onto
@@ -180,8 +184,8 @@ The choice is kept for that student on that device only; nothing is sent
 anywhere. To go back, choose **points** and save. Tell Jim which letters
 the two checks disagree on and which one was right. To see every letter
 of a set at once, open its contact sheet:
-[traced](../letters.svg), [ideal](../letters-ideal.svg) or [traced and
-aligned](../letters-aligned.svg); each is
+[traced](../letters.svg), [rigid](../letters-rigid.svg),
+[ideal](../letters-ideal.svg) or [traced and aligned](../letters-aligned.svg); each is
 titled with its lettering version.
 
 ## Getting help

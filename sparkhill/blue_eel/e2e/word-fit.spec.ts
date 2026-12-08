@@ -15,7 +15,7 @@ const DEFAULT_WORDS = ['hi', 'have', 'fun'];
 test.use({ viewport: { width: 390, height: 844 } });
 
 for (const word of DEFAULT_WORDS) {
-  test(`"${word}" fits a phone's canvas and traces right @smoke @req:SPRK-004 @req:SPRK-003`, async ({ page }) => {
+  test(`"${word}" fits a phone's canvas and traces right @smoke @req:SPRK-004 @req:SPRK-003 @eval:go-through-every-level`, async ({ page }) => {
     await page.goto(`/word?practice=${word}`);
     await page.getByRole('button', { name: 'Start' }).click();
     await page.getByRole('button', { name: "I'm Ready to Try" }).click();

@@ -32,6 +32,14 @@ shows its wrong-page screen. Without a `404.html` Pages would serve
 `index.html` with 200 for every path. `tests/config.rs` checks the copies
 match the routes in `../blue_eel/src/main.rs`; add a new route to both.
 
+Caching follows WEB-305: `_headers` makes every page, `version.json` and
+the manifest revalidate, and gives the fonts and icons, whose names stay
+the same across builds, a day. `release` then adds a year-long,
+`immutable` rule for each wasm and JavaScript file dx named with its
+content hash, one rule per file, because Pages joins the values of every
+rule that matches a path, so a `/assets/*` rule would also catch the fonts.
+A new route needs its own revalidate rule too; `tests/config.rs` checks it.
+
 CI deploys on every push to `main` that touches this project or the web app
 (`# affected-by: ../blue_eel` in `mise.toml`), and Nightly CD rebuilds it every
 night, like the other `cloudflare` projects.
