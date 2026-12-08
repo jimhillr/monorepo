@@ -220,7 +220,9 @@ title, description, theme color and no-zoom viewport, and link the web app
 manifest and icons in `public/` (dx copies them into the bundle's
 `/assets/` as they are), so the
 app installs to a phone's home screen and opens full screen like the live
-one. The icons are drawn from `public/icons/icon.svg`.
+one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
+[`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
+`design_system` after changing it).
 
 ## License
 

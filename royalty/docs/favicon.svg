@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Royalty: a crown</title>
+  <!-- Generated from royalty/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#581c87"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#8a6fc4"/>
+    <path d="M7 19.5L6 9.5L11.5 13.5L16 6.5L20.5 13.5L26 9.5L25 19.5Z" fill="#fbbf24"/>
+    <rect x="7" y="19" width="18" height="3" rx="0.8" fill="#fbbf24"/>
+    <circle cx="6" cy="9.5" r="1.4" fill="#fffaf0"/>
+    <circle cx="16" cy="6.5" r="1.5" fill="#fffaf0"/>
+    <circle cx="26" cy="9.5" r="1.4" fill="#fffaf0"/>
+    <circle cx="16" cy="20.5" r="1" fill="#581c87"/>
+  </g>
+</svg>
