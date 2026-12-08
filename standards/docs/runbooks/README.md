@@ -38,7 +38,6 @@ run book in the task."
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
 | [Open the terrars upstream PRs](terrars-upstream-prs.md) | one-time, optional | `open-terrars-upstream-prs.md` |
 | [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |
-| [List the Squarespace domains](squarespace-domains.md) | one-time, then every 90 days | `list-squarespace-domains.md` |
 | [Get a free EIN and open a separate free account for project money](open-project-bank-account-and-ein.md) | one-time | `open-project-bank-account-and-ein.md` |
 | [Turn off GitHub email notifications on the three jimhillr accounts](github-email-notifications-off.md) | one-time per account, checked every 180 days | `github-email-notifications-off.md` |
 | [Assign the cookbook-manager Auth0 role to Jim and his wife](assign-cookbook-manager-role.md) | one-time, checked every 90 days | `assign-cookbook-manager-role.md` |
