@@ -20,6 +20,15 @@ them provider-agnostic over time.
   forges; once approved with green checks, the merger service (`forge/merger`)
   merges the same commit onto `main` on both forges ("One forge per pull
   request" in `standards/docs/pull-requests.md`).
+- **Stack pull requests only when you must (Jim, 2026-12-08).** "We
+  should also try hard to never stack PRs unless we have to. Try to keep
+  changes as independent as possible. Sometimes we have to stack but most
+  of the time we dont." Branch each change from `main` and keep it
+  independent of other open work; build a branch on another open PR's
+  branch only when it truly can't work without it. When you must, the gate
+  lands the stack bottom first ("Stacked pull requests" in
+  `standards/docs/pull-requests.md`, decision
+  [0011](docs/decisions/0011-stacked-pull-requests.md)).
 - **PR description sections (Jim, 2026-11-27).** "Every PR should have
   these sections: 1) What changed summary (50 words) 2) Why changed
   summary (50 words) 3) Cost changes (<25 words) 4) Risk changes (<25

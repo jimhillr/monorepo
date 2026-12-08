@@ -36,6 +36,13 @@ hit three problems:
 
 ## Decision
 
+Stacks are the exception. Jim, 2026-12-08 18:30 UTC: "We should also try
+hard to never stack PRs unless we have to. Try to keep changes as
+independent as possible. Sometimes we have to stack but most of the time
+we dont." So agents branch each change from `main` and keep it
+independent; what follows is the safe path for the stacks that can't be
+avoided.
+
 The coordinator in `forge/merger` treats stacks as stacks, with no new
 reads, labels or settings:
 

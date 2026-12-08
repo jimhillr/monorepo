@@ -313,6 +313,11 @@ is green, and turns it off before any push (see "Working on an existing PR").
 
 ## Stacked pull requests
 
+Don't stack unless you have to (Jim, 2026-12-08: "try hard to never stack
+PRs unless we have to. Try to keep changes as independent as possible").
+Branch each change from `main` and make it stand on its own; stack only
+when a change truly can't work without another open one.
+
 A stack is a chain of PRs where each one's branch is built on the branch of
 the one below. The gate lands stacks bottom first ([forge decision
 0011](../../forge/docs/decisions/0011-stacked-pull-requests.md)):

@@ -139,8 +139,9 @@ rules. You still never approve your own PR.
 
 ## Stacked PRs: the gate lands them bottom first
 
-If your PR is one of a stack (its branch is built on another PR's branch),
-open every PR against `main`, list the stack in the top PR's description
+Don't stack unless you have to (Jim, 2026-12-08): branch from `main` and
+keep each change independent of other open work. If your PR truly must be
+one of a stack (its branch is built on another PR's branch), open every PR against `main`, list the stack in the top PR's description
 (`Stack: #a, #b, #c`, lowest first), and mark each ready once it is green.
 Jim can approve them in any order; the gate holds each until the ones below
 it land. After a lower PR lands, don't merge `main` into the branches above
