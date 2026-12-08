@@ -1,8 +1,8 @@
 holder = "agent-antigravity-pane-zt"
 kind = "agent"
-label = "antigravity: fix pane POSIX sh deploy and enforce Worker Access across static assets"
+label = "antigravity: fix pane POSIX sh deploy"
 link = ""
-project = "pane/cloudflare"
+project = "standards"
 item = ""
-claimed_at = 1796704135
-expires_at = 1796711335
+claimed_at = 1796704137
+expires_at = 1796711337
