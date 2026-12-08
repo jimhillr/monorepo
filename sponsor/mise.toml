@@ -16,5 +16,5 @@ DEPLOY_URL = "https://jimhillr-sponsor.jim-hill-r.workers.dev"
 includes = ["../standards/tasks/cloudflare-worker-assets.toml"]
 
 [tasks."release:assets"]
-description = "Nothing to build: public/ holds the style sheet and robots.txt as they are"
-run = "test -f public/style.css"
+description = "Copy static/ (the style sheet and robots.txt, committed) into public/, the ignored folder wrangler serves and the deploy writes version.json into"
+run = "rm -rf public && mkdir -p public && cp static/* public/ && test -f public/style.css"
