@@ -10,7 +10,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{CryptoKey, SubtleCrypto, WorkerGlobalScope};
 
-use crate::token::{self, Jwk, Policy, Rejection};
+use crate::token::{self, Jwk, Policy, Rejection, User};
 
 /// How long a fetched JWKS is reused before it is fetched again.
 const JWKS_TTL_MS: u64 = 10 * 60 * 1000;
@@ -115,4 +115,24 @@ pub async fn verify_rs256(key: &Jwk, data: &[u8], signature: &[u8]) -> bool {
         return false;
     };
     matches!(JsFuture::from(promise).await, Ok(value) if value.as_bool() == Some(true))
+}
+
+/// Checks the `Authorization` header of a request under `policy`: a bearer
+/// RS256 token, its signature against the tenant's published key, then the
+/// claims at the Worker's clock.
+///
+/// # Errors
+///
+/// The first rule the token breaks, as a [`Rejection`] to answer with.
+pub async fn check(policy: &Policy, authorization: Option<&str>) -> Result<User, Rejection> {
+    let unverified = token::parse(token::bearer(authorization)?)?;
+    let key = key(policy, &unverified.kid).await?;
+    let ok = verify_rs256(
+        &key,
+        unverified.signing_input.as_bytes(),
+        &unverified.signature,
+    )
+    .await;
+    let now = now_ms() / 1000;
+    unverified.verified(ok)?.check(policy, now)
 }

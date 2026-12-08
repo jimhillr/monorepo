@@ -7,20 +7,16 @@
 //! `manage:cookbook` permission. This check, not the app's pages, is what
 //! keeps everyone but the curators out.
 //!
-//! The rules are in [`token`] and the routes in [`api`], both plain Rust;
-//! this file and [`webcrypto`] only connect them to the Workers runtime.
+//! The token check is the shared `auth_sdk_token_check` crate
+//! (`auth_sdk/token_check`), the routes are in [`api`], plain Rust; this
+//! file only connects them to the Workers runtime.
 
 pub mod api;
-pub mod token;
-
-#[cfg(target_arch = "wasm32")]
-mod webcrypto;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::api::{self, PERMISSION};
-    use crate::token::{self, Curator, Policy, Rejection};
-    use crate::webcrypto;
+    use crate::api::{self, Curator, PERMISSION};
+    use auth_sdk_token_check::{Policy, Rejection};
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
     #[event(fetch)]
@@ -64,15 +60,6 @@ mod worker_glue {
     async fn check(req: &Request, env: &Env) -> std::result::Result<Curator, Rejection> {
         let policy = policy(env).ok_or(Rejection::KeysUnavailable)?;
         let authorization = req.headers().get("authorization").ok().flatten();
-        let unverified = token::parse(token::bearer(authorization.as_deref())?)?;
-        let key = webcrypto::key(&policy, &unverified.kid).await?;
-        let ok = webcrypto::verify_rs256(
-            &key,
-            unverified.signing_input.as_bytes(),
-            &unverified.signature,
-        )
-        .await;
-        let now = worker::Date::now().as_millis() / 1000;
-        unverified.verified(ok)?.check(&policy, now)
+        auth_sdk_token_check::check(&policy, authorization.as_deref()).await
     }
 }

@@ -20,18 +20,19 @@ expect_used = "warn"
 unsafe_code = "forbid"
 
 [dependencies]
-base64 = "0.23"
-serde = { version = "1", features = ["derive"] }
+# The token rules and the WebCrypto signature check, shared with every
+# management app Worker.
+auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
 serde_json = "1"
 
-# The Worker glue and WebCrypto only build for wasm, so `cargo test` checks
-# the token rules natively without them.
+# The Worker glue only builds for wasm, so `cargo test` checks the routes
+# natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = "0.9"
-js-sys = "0.3"
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Crypto", "CryptoKey", "SubtleCrypto", "WorkerGlobalScope"] }
+
+# tests/e2e.rs signs its own tokens.
+[dev-dependencies]
+base64 = "0.23"
 
 [profile.release]
 opt-level = "s"

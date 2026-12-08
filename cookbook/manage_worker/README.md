@@ -24,10 +24,10 @@ A token problem answers `401` (sign in again), a missing permission `403`,
 and keys it can't fetch `503`. It logs the reason, never the token. This
 check, not the app's pages, is what keeps everyone but the curators out.
 
-The rules live in `src/token.rs` with no Workers code, so `cargo test`
-checks each one; `src/webcrypto.rs` does the signature maths, so the Worker
-needs no RSA crate. `Policy` names the issuer, audience and permission, so
-another Worker (decision 0018's flags Worker) can reuse the module.
+The check is the shared [`auth_sdk_token_check`](../../auth_sdk/token_check/README.md)
+crate, which every management app Worker uses with its own `Policy`
+(issuer, audience, permission); this Worker only words the 403 for its
+curators.
 
 ## Routes
 

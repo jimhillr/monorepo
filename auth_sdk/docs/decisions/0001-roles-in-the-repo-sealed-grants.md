@@ -28,7 +28,7 @@ Today the pieces of "who may do what" live in three places:
 | --- | --- | --- | --- |
 | The API, permission `manage:cookbook` and role `cookbook-manager` | Auth0, from the `infra` auth0 stack | Yes, by PR and Jim's credential approval | Yes, and fine to be |
 | Who holds the role | Auth0 dashboard only | No; a 90-day settings check asks Jim to look | No |
-| What the role lets you do | The `manage:cookbook` claim, checked in [`cookbook/manage_worker`](../../../cookbook/manage_worker/src/token.rs) | Yes | Yes |
+| What the role lets you do | The `manage:cookbook` claim, checked by the shared [`auth_sdk_token_check`](../../token_check/src/token.rs) crate in `cookbook/manage_worker` | Yes | Yes |
 
 So the one piece that matters most, who holds power, has no review, no
 history and no drift check, and each new permission means new Auth0

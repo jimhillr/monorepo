@@ -81,7 +81,7 @@ policy of their own.
 | --- | --- | --- |
 | The app | `sparkhill/blue_eel_manage` | A Dioxus web app (Blue Eel's `design_system` theme), signing in through `auth_sdk`, reading the letter sets through `sparkhill_tracing` so it draws exactly what Blue Eel draws |
 | Its Worker | `sparkhill/blue_eel_manage_worker`, Worker `jimhillr-blue-eel-manage` | Serves the app's build as Workers static assets (free, unlimited) and runs only for `/api/*`; checks the expert's Auth0 access token like Cookbook's Worker; reads and writes the experts' data |
-| The token check | a shared library crate moved out of `cookbook/manage_worker/src/token.rs` and `webcrypto.rs` | Cookbook's `Policy` already names the issuer, audience and permission so another Worker can reuse it. Moving it to a library keeps one copy for every management app (a shared-plane library, not a service) |
+| The token check | [`auth_sdk/token_check`](../../../auth_sdk/token_check/README.md) (crate `auth_sdk_token_check`), moved out of `cookbook/manage_worker` on 2026-12-08 | Cookbook's `Policy` already names the issuer, audience and permission so another Worker can reuse it. Moving it to a library keeps one copy for every management app (a shared-plane library, not a service) |
 
 Served at `jimhillr-blue-eel-manage.jim-hill-r.workers.dev` first, like
 Cookbook's, and moved to a `jimhillr.com` subdomain with Blue Eel's own
