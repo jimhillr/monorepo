@@ -8,3 +8,12 @@ art = '''
 <circle cx="16" cy="16" r="5.5" fill="{accent}"/>
 <path d="M8 16H5M10.3 10.3L8.2 8.2M16 8V5M21.7 10.3L23.8 8.2M24 16H27" stroke="{accent}" stroke-width="2" stroke-linecap="round"/>
 '''
+
+# Copies the public jimhillr site (jimhillr/www) serves beside its
+# favicon.svg: browsers without SVG favicons (Safari) ask for these.
+[[output]]
+path = "www/assets/favicon.ico"
+
+[[output]]
+path = "www/assets/apple-touch-icon.png"
+size = 180

@@ -57,9 +57,13 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
         fs::remove_dir_all(&paths.out)?;
     }
     fs::create_dir_all(paths.out.join("icons"))?;
+    let favicon = brand_icon(&paths.repo)?;
     let mut files: Vec<(String, String)> = Vec::new();
     for page in Page::ALL {
-        files.push((page.file().to_string(), pages::document(page, &listings)));
+        files.push((
+            page.file().to_string(),
+            pages::document(page, &listings, &favicon),
+        ));
     }
     for listing in &listings {
         files.push((
@@ -67,7 +71,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
             listing.icon_svg.clone(),
         ));
     }
-    files.push(("favicon.svg".into(), brand_icon(&paths.repo)?));
+    files.push(("favicon.svg".into(), favicon));
     for sheet in DESIGN_SYSTEM_SHEETS {
         let path = paths.repo.join("design_system/dist").join(sheet);
         let css =

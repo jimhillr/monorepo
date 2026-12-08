@@ -72,9 +72,11 @@ pub fn sponsor_home(from: &str) -> String {
     format!("{SPONSOR_URL}/?from={from}")
 }
 
-/// Render `page` as a complete HTML document.
+/// Render `page` as a complete HTML document. `favicon` is the site's
+/// icon, whose fingerprint goes in its link so browsers that keep
+/// favicons apart from the page cache fetch a changed one.
 #[must_use]
-pub fn document(page: Page, listings: &[Listing]) -> String {
+pub fn document(page: Page, listings: &[Listing], favicon: &str) -> String {
     let items = listings.to_vec();
     let (title, body) = match page {
         Page::Home => (
@@ -86,15 +88,24 @@ pub fn document(page: Page, listings: &[Listing]) -> String {
             dioxus_ssr::render_element(rsx! { NotFoundPage {} }),
         ),
     };
-    let head = head(page, &title, listings);
+    let head = head(page, &title, listings, &fingerprint(favicon));
     format!(
         "<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"{THEME}\">\n<head>\n{}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
         head.join("\n")
     )
 }
 
+/// A short, stable fingerprint of `text` (64-bit FNV-1a), for cache busting.
+#[must_use]
+pub fn fingerprint(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{:08x}", hash >> 32)
+}
+
 /// The `<head>` elements of `page`, one per line.
-fn head(page: Page, title: &str, listings: &[Listing]) -> Vec<String> {
+fn head(page: Page, title: &str, listings: &[Listing], icon_version: &str) -> Vec<String> {
     let mut head = vec![
         r#"<meta charset="utf-8">"#.to_string(),
         r#"<meta name="viewport" content="width=device-width, initial-scale=1">"#.to_string(),
@@ -104,7 +115,9 @@ fn head(page: Page, title: &str, listings: &[Listing]) -> Vec<String> {
             escape(DESCRIPTION)
         ),
         r##"<meta name="theme-color" content="#16233f">"##.to_string(),
-        r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#.to_string(),
+        format!(r#"<link rel="icon" href="/favicon.ico?v={icon_version}" sizes="32x32">"#),
+        format!(r#"<link rel="icon" href="/favicon.svg?v={icon_version}" type="image/svg+xml">"#),
+        format!(r#"<link rel="apple-touch-icon" href="/apple-touch-icon.png?v={icon_version}">"#),
         r#"<link rel="stylesheet" href="/tokens.css">"#.to_string(),
         r#"<link rel="stylesheet" href="/base.css">"#.to_string(),
         r#"<link rel="stylesheet" href="/style.css">"#.to_string(),
