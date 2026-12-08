@@ -32,20 +32,27 @@ pub const SELF_RUNNER: &str = "coordinator";
 /// How the first live build refused a branch behind main (see `observe`).
 const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
 /// Builds before line merge refused any file both sides changed, with this
-/// prefix and without [`LINES_NOTE`]; those changes get one more try.
+/// prefix and without [`BASE_NOTE`]; those changes get one more try.
 const OLD_FILE_CONFLICT: &str = "this branch and main both changed ";
 /// What a refusal says once line merge is live.
 pub const LINES_NOTE: &str = "(the same lines, or a file that can't be merged by lines)";
+/// What a file conflict says once the merge base is the newest commit both
+/// histories share. Builds before it could take an older fork point for a
+/// branch that had merged main in, and refuse changes the branch already
+/// had (PR 1299, 2026-12-08); those refusals get one more try.
+pub const BASE_NOTE: &str = "from the newest shared commit";
 
 /// Whether a refusal came from an older build that a newer one may pass.
 fn retry_after_upgrade(blocked: &str) -> bool {
     blocked.starts_with(OLD_TOO_DEEP)
-        || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(LINES_NOTE))
+        || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(BASE_NOTE))
 }
 /// How a stop from a gate job's split report starts.
 const SPLIT_STOP: &str = "gate job for lease ";
 /// How long a gate job may hold the lease.
 pub const LEASE_MS: i64 = 15 * 60 * 1000;
+/// How long after a catch-up that reached no forge the next one may run.
+pub const CATCH_UP_BACKOFF_MS: i64 = 60 * 1000;
 const DOWN_WINDOW_MS: i64 = 5 * 60 * 1000;
 const DOWN_FAILURES: usize = 3;
 /// Replaced mains kept, so a forge that is behind can be told apart from
@@ -299,6 +306,12 @@ pub struct State {
     /// it still differs. See [`State::parity`].
     #[serde(default)]
     pub differs_since: BTreeMap<String, i64>,
+    /// No catch-up lease before this time (ms): set when one reached no
+    /// forge, so a forge that declines the ledger's main isn't pushed to
+    /// every few seconds (2026-12-08: about 20 refused GitHub pushes a
+    /// minute).
+    #[serde(default)]
+    pub catch_up_after: Option<i64>,
     /// Pull requests and MRs told about the current stop (see
     /// [`State::to_alert`]); emptied when merges start again.
     #[serde(default)]
@@ -611,6 +624,13 @@ impl State {
             .cloned()
             .collect();
         if !behind.is_empty() {
+            if let Some(at) = self.catch_up_after.filter(|at| now < *at) {
+                return Next::Wait(format!(
+                    "catching up {} failed; next try in {} s",
+                    behind.join(", "),
+                    (at - now) / 1000
+                ));
+            }
             return Next::Dispatch(Box::new(self.lease_for(
                 LeaseKind::CatchUp,
                 runner,
@@ -812,6 +832,12 @@ impl State {
                 }
             }
             return Ok(vec![why]);
+        }
+        if lease.kind == LeaseKind::CatchUp {
+            self.catch_up_after = r
+                .new_sha
+                .is_none()
+                .then_some(lease.taken_at + CATCH_UP_BACKOFF_MS);
         }
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
@@ -1335,6 +1361,39 @@ mod tests {
     }
 
     #[test]
+    fn a_catch_up_that_reached_no_forge_waits_before_the_next() {
+        let mut s = State {
+            push_self: true,
+            ..State::default()
+        };
+        s.observe(snap("gitlab", "m0", vec![]), T0);
+        s.advance("m1");
+        s.observe(snap("gitlab", "m1", vec![]), T0);
+        s.observe(snap("github", "m0", vec![]), T0);
+        let l = s.hand_out(SELF_RUNNER, T0).expect("lease");
+        assert_eq!(l.kind, LeaseKind::CatchUp);
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: None,
+            forges: vec![],
+            error: Some("catch-up reached no forge".into()),
+        })
+        .unwrap();
+        assert!(matches!(s.next(T0 + 5_000), Next::Wait(w) if w.contains("next try")));
+        let l = s
+            .hand_out(SELF_RUNNER, T0 + CATCH_UP_BACKOFF_MS)
+            .expect("retried");
+        s.report(Report {
+            lease_id: l.lease_id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into()],
+            error: None,
+        })
+        .unwrap();
+        assert!(s.catch_up_after.is_none());
+    }
+
+    #[test]
     fn pushing_itself_the_coordinator_is_the_runner() {
         let mut s = State {
             push_self: true,
@@ -1397,8 +1456,18 @@ mod tests {
             T0 + 90,
         );
         assert!(s.queue[0].blocked.is_none());
-        // A line merge's own refusal stays.
-        let lines = format!("this branch and main both changed a.md since m0 {LINES_NOTE}: update");
+        // So does a line merge's refusal from before the merge-base fix.
+        let old = format!("this branch and main both changed a.md since m0 {LINES_NOTE}: update");
+        s.queue[0].blocked = Some(old);
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 95,
+        );
+        assert!(s.queue[0].blocked.is_none());
+        // Today's own refusal stays.
+        let lines = format!(
+            "this branch and main both changed a.md since m0, {BASE_NOTE} {LINES_NOTE}: update"
+        );
         s.queue[0].blocked = Some(lines.clone());
         s.observe(
             snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),

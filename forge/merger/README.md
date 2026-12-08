@@ -218,7 +218,10 @@ still fits. For a landing it:
    forge that has them, and checks the lease's main is the head or an
    ancestor. The squash's tree is then the head's own tree. If main moved
    since the branch's base, it also fetches main's commits, finds the merge
-   base, and merges the base, head and main trees path by path
+   base (the newest commit both histories share that no other shared commit
+   descends from, as `git merge-base` picks; before 2026-12-08 it took the
+   nearest by distance, which for a branch that had merged main in could be
+   the old fork point, and refused PR 1299 for a change it already had), and merges the base, head and main trees path by path
    ([`src/trees.rs`](src/trees.rs)), fetching only the trees along changed
    paths (one round per directory level, at most 8). A regular file both
    sides changed is merged by lines like `git merge-file`
@@ -231,7 +234,13 @@ still fits. For a landing it:
 2. Builds the commit from the lease with `forge_commit`, the same bytes
    `chores land` makes.
 3. Pushes a pack of the commit (and any merged trees) to main on each
-   forge in the lease, naming the old main, so a forge whose main moved refuses it. A forge missing the
+   forge in the lease, GitHub first, naming the old main, so a forge whose main moved refuses it.
+   If the first forge reads the push and declines main by its own rules (a
+   ruleset, a hook, a permission), the lease fails with that reason and no
+   other forge gets the commit: landing it on GitLab alone split main on
+   2026-12-08, when GitHub declined #1193. The push asks for
+   `side-band-64k`, so the log carries the forge's own reason, such as
+   GitHub's `GH013` rule list. A forge missing the
    head's objects gets them fetched from the other forge (want the head,
    have main) in the same push.
 4. Reports: the forges it landed on, `diverged` (a stop) if a forge's main
@@ -239,7 +248,9 @@ still fits. For a landing it:
    later run tries again.
 
 A catch-up lease fetches canonical main from a forge that has it (have the
-behind forge's main) and pushes it to the one behind.
+behind forge's main) and pushes it to the one behind. A catch-up that
+reaches no forge holds the next one for a minute (`CATCH_UP_BACKOFF_MS`),
+so a forge that declines main isn't pushed to every few seconds.
 
 Before each push it reads that forge's main from its ref advertisement: at
 the new commit already counts as landed (an earlier run got there).
