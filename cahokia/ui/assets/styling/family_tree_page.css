@@ -1,5 +1,5 @@
 /* The family tree fills the page width; FamilyTreeView handles panning and
-   zooming inside it, so the frame itself never scrolls. Colours come from
+   zooming inside it, so the frame itself never scrolls. Colors come from
    the design system's --ds- tokens. */
 .family-tree-frame {
     max-width: 100%;

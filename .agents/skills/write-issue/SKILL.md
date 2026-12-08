@@ -26,8 +26,8 @@ c new-issue --folder <project or sub-project, or . for repo-wide> \
 Your judgment:
 
 - **Where:** the project's own folder (`cookbook`, `cahokia/web`), or `.`
-  for work across projects. Never a project under `# On Hold Projects` in
-  `issues/README.md` unless Jim asked.
+  for work across projects. Never a project with `status = "hold"` in
+  `genai/priorities.toml` unless Jim asked.
 - **Priority:** `priority` only for work that should come before the
   project's other issues; most new findings are `backlog`.
 - **Text:** one task, specific enough to start without asking: the file

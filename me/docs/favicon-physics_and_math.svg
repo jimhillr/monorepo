@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Physics And Math: an atom</title>
+  <!-- Generated from me/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#155e63"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <g fill="none" stroke="#fffaf0" stroke-width="1.5">
+    <ellipse cx="16" cy="13" rx="9.5" ry="3.6"/>
+    <ellipse cx="16" cy="13" rx="9.5" ry="3.6" transform="rotate(60 16 13)"/>
+    <ellipse cx="16" cy="13" rx="9.5" ry="3.6" transform="rotate(-60 16 13)"/>
+    </g>
+    <circle cx="16" cy="13" r="2" fill="#ffd166"/>
+  </g>
+</svg>

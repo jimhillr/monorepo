@@ -32,7 +32,7 @@ people and tools can read it.
   a new cron) that its analysis doesn't list, the check fails.
 - A PR that **raises** a cost, adds a vendor, or touches cost-sensitive
   files without updating the analysis is flagged, and a real cost increase is
-  labelled `needs-human`, because only Jim sets budgets.
+  labeled `needs-human`, because only Jim sets budgets.
 - The same files feed **pane's** Money page and the **eval engine**, so the
   numbers are written once.
 
@@ -103,7 +103,7 @@ source = "None yet"
 
 A project that uses no outside service (a library, a CLI that runs
 locally) still has the file, with `summary` and no `[[service]]`, so "no
-file" always means "not analysed yet", never "free".
+file" always means "not analyzed yet", never "free".
 
 ### Free limits as data
 

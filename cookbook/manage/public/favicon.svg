@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Cookbook: a steaming pot</title>
+  <!-- Generated from cookbook/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#9c4a2f"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#5fae4e"/>
+    <path d="M12 10.5C11 9 13 8 12 6.2M16 10.5C15 9 17 8 16 6.2M20 10.5C19 9 21 8 20 6.2" fill="none" stroke="#f6d7a7" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M8 14H24V18.5A3.5 3.5 0 0 1 20.5 22H11.5A3.5 3.5 0 0 1 8 18.5Z" fill="#fffaf0"/>
+    <rect x="6.8" y="12.3" width="18.4" height="2.4" rx="1.2" fill="#fffaf0"/>
+    <path d="M5.2 16H8M24 16H26.8" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

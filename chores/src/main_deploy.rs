@@ -18,7 +18,7 @@
 //!   with `--deploy` (sites built from the whole repo are always stale).
 //!
 //! Any other push (a batch landing, a direct push, a hand-run deploy) gets
-//! *full* mode, the old behaviour. Nightly CI still checks every project.
+//! *full* mode, the old behavior. Nightly CI still checks every project.
 //!
 //! Like `deploy-ref`, the command makes no HTTP calls: the workflow passes
 //! the PR and its check runs as files, so the decision is testable offline.

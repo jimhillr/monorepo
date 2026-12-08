@@ -187,7 +187,7 @@ source = "None yet"
     fn test_rejects_unknown_fields_plans_and_every() {
         let base = "reviewed = \"2026-11-26\"\nsummary = \"x\"\n";
         for (extra, want) in [
-            ("colour = \"red\"\n", "unknown field"),
+            ("color = \"red\"\n", "unknown field"),
             (
                 "[[service]]\nblip = \"Auth0\"\nplan = \"pro\"\nwhy = \"x\"\n",
                 "unknown variant",
