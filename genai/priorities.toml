@@ -55,14 +55,20 @@ note = "Deprioritized (Jim, 2026-12-05)"
 name = "starcraft"
 status = "hold"
 
-[[project]]
-name = "profiles"
-status = "hold"
-
-# Other work (50%): 20 + 5 spikes = 25; the other 25% is shared by the
+# Other work (50%): 12 + 6 + 2 + 5 spikes = 25; the other 25% is shared by the
 # active projects with work to do, the root issues/ folder included.
 
 [[project]]
 name = "cost"
-usage = 20
-note = "Sponsorship portal, urgent: \"No reason to keep building stuff if we can't get paid\" (Jim, 2026-12-07). Its pay and sponsor projects join once their folders land"
+usage = 12
+note = "Sponsorship portal, urgent: \"No reason to keep building stuff if we can't get paid\" (Jim, 2026-12-07); most portal issues live here"
+
+[[project]]
+name = "sponsor"
+usage = 6
+note = "Sponsorship portal Worker, urgent (Jim, 2026-12-07)"
+
+[[project]]
+name = "pay"
+usage = 2
+note = "Sponsorship portal payment libraries, urgent (Jim, 2026-12-07)"

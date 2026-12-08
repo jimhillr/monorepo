@@ -183,7 +183,7 @@ What matters more than the count:
   Porkbun by default, and a name it doesn't sell goes to the cheapest
   registrar that does, added as a stack only if it has a provider.
 
-This favours Porkbun over Cloudflare Registrar further, and doesn't
+This favors Porkbun over Cloudflare Registrar further, and doesn't
 change the pick.
 
 Sources: [Cloudflare TLD support](https://developers.cloudflare.com/registrar/top-level-domains/),
@@ -254,7 +254,7 @@ choice alone. It strengthens Cloudflare as the DNS host:
   `*.jimhillr.com`, not `a.b.jimhillr.com`. Our names are one level deep
   (`cookbook.jimhillr.com`), so keep them that way; deeper names would
   need Advanced Certificate Manager (about $10 a month).
-- **Sites hosted elsewhere still work.** A DNS-only (grey cloud) record
+- **Sites hosted elsewhere still work.** A DNS-only (gray cloud) record
   pointing at another host, like the four names on Netlify today, gets
   its certificate from that host, which proves control over HTTP.
 - **Our own servers later** (Flux nodes, a self-hosted seat) get free
@@ -307,9 +307,9 @@ Sources: [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates
   Either order works now that the registrar doesn't decide the DNS host;
   doing DNS first changes one thing at a time.
 - The Netlify site is rebuilt in the repo as a Dioxus app in
-  `profiles/jimhillr`, served from Cloudflare Pages (the `jimhillr.com
-  site` epic in `profiles/issues/`; profiles is on hold, so it waits for
-  Jim). Then Jim retires Netlify
+  `me` (it replaced `profiles/jimhillr` on 2026-12-07), served from
+  Cloudflare Pages (the `jimhillr.com site` epic in `me/issues/`). Then
+  Jim retires Netlify
   ([human task](../../../issues/human/retire-netlify.md)).
 - Porkbun becomes an approved vendor (cost/AGENTS.md, the tech radar)
   when this decision is accepted.

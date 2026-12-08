@@ -1,0 +1,21 @@
+# sponsor: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-07"
+summary = "One Cloudflare Worker with static assets, Analytics Engine funnel counts and a rate limit, sending people to Stripe's hosted checkout. $0 a month fixed; Stripe keeps a fee from each sponsorship received."
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "Serves every portal page and /go: a few hundred views a day at most against 100,000 requests a day; the style sheet, robots.txt and version.json are free static assets."
+[service.usage]
+workers = 1
+workers_requests_per_day = 500
+
+[[service]]
+blip = "Stripe"
+plan = "free"
+why = "Hosted Checkout, no monthly fee or card on file: 2.9% + 30c a US card (1.5% more for a non-US card, 1% more if the currency converts), plus 0.7% Stripe Billing on monthly sponsorships, all taken from the money received."
+
+[[service]]
+blip = "GitHub (Actions, Dependabot, CodeQL)"
+plan = "free"
+why = "PR CI lints, tests and builds the wasm bundle, a few minutes a run on a standard runner."

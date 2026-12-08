@@ -162,9 +162,12 @@ flowchart LR
 | `/version.json`, `/livez`, `/readyz`, `/healthz` | As every deploy must ([deploy/AGENTS.md](../../../deploy/AGENTS.md)). |
 | `/llms.txt` | The web standard's agent file (WEB-2xx). |
 
-All pages except `/go` are static files built by the Worker's build step
-in Rust and served as Worker static assets. No JavaScript is needed: the
-amount picker is a plain HTML form.
+The Worker renders every page itself (plain string templates in Rust),
+because an app page has to carry the link's `from=` tag into its form, and
+with no JavaScript only the server can do that; it also gives the funnel
+count a place to happen. Only the style sheet, `robots.txt` and
+`version.json` are static assets. No JavaScript is needed: the amount
+picker is a plain HTML form. (Built 2026-12-07 in `sponsor/`.)
 
 ### The money story (centralized disclaimer)
 
@@ -322,10 +325,11 @@ the PR that turns its hop on.
 
 - **Card data never touches us**: hosted checkout only (PCI SAQ A scope).
 - **Keys can't move money.** The portal holds one Stripe *restricted* key
-  that can only create Checkout Sessions and read Prices; the money run
-  holds a read-only key. Neither can refund or pay out. Jim makes both in
-  Stripe's dashboard (no API mints them), and they go through
-  `infra-credentials` with the second approval (decisions 0010 and 0011).
+  that can only create Checkout Sessions; the money run holds a read-only
+  key. Neither can refund or pay out. Jim makes each in Stripe's dashboard
+  (no API mints them) and puts it once where its job reads it, the portal's
+  as its Worker secret, never in GitHub (Jim, 2026-12-07; stance rule 10;
+  [runbook](../../../standards/docs/runbooks/make-stripe-restricted-keys.md)).
   Refunds are Jim's own clicks.
 - **Threat model**: `sponsor/docs/threat.toml` covers a forged `from` tag
   (affects only reporting), a flood of `/go` (rate limit, and checkout

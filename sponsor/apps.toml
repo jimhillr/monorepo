@@ -1,0 +1,26 @@
+# The apps that take sponsorship on the portal, one table each. `id` is the
+# page's path (sponsor.jimhillr.com/<id>) and what the ledger books the
+# money to; it must be a lower-case slug (pay_core::AppId). `project` is the
+# app's folder in this repo. `url` is where the app lives, shown on its page.
+# Customer words only: no links to the repo, GitHub or internal docs.
+
+[[app]]
+id = "bear-down"
+name = "Bear Down"
+project = "bear_down"
+url = "https://jimhillr-bear-down.pages.dev"
+blurb = "Football picks and recommendations for fans of every team."
+
+[[app]]
+id = "cookbook"
+name = "Cookbook"
+project = "cookbook"
+url = "https://jimhillr-cookbook.pages.dev"
+blurb = "A curated cookbook of recipes worth making again."
+
+[[app]]
+id = "blue-eel"
+name = "Blue Eel"
+project = "sparkhill"
+url = "https://jimhillr-blue-eel.pages.dev"
+blurb = "Tracing letters and words, for young writers."

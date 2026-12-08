@@ -55,7 +55,42 @@ changed directory (including the path dependencies of a Cargo workspace the
 project sits in); and every project whose `mise.toml` has an
 `# affected-by: <dir>` line naming a changed directory or an affected project.
 The cloudflare projects use `# affected-by: ../web`, so a change to a web app
-redeploys it.
+redeploys it. An `affected-by` entry may also be a file or a glob (`*`
+matches `/` too): `jimhillr/www` lists `../../*/docs/public.toml`, so a
+product's card runs the site's CI.
+
+### Docs don't build
+
+Jim, 2026-12-08: "we should not do code builds if only docs change, with the
+exception of any .md files that are used in buildable artifacts like user
+docs or docs that become generated static web content." A docs file is one
+under a project's `docs/` or `issues/`, or a Markdown file at the top of a
+project (`README.md`, `CONTRIBUTING.md`), except `docs/requirements.md`,
+which the project's evals check. Changing one runs no project's
+`ci` or `deploy` by itself; it runs only the projects that use it:
+
+- **Derived, for files compiled in.** Code that names the file in an
+  `include_str!`, `include_bytes!` or `cargo:rerun-if-changed` line is
+  affected, in any project (`bear_down/web` compiles in
+  `bear_down/docs/team-cries.md`). A literal path that resolves to another
+  file doesn't count; one that can't be resolved (`concat!`, `env!`) does.
+- **Declared, for files read at run or test time.** A project whose tests
+  or build read a docs file names it on an `# affected-by:` line, its own
+  files included: `design_system` lists `docs/contrast.md`, which its `ci`
+  checks is current, and `blueeel` lists `README.md`, which its tests read.
+  A site that renders user docs at build time lists them the same way.
+
+An `affected-by` entry that is a whole project (`../web`) doesn't count that
+project's docs files, only its code. The nightly CI run checks every project,
+so a reader nobody declared fails within a day; declare it then. Front matter
+on each Markdown file was the other option and was not chosen: most build
+inputs aren't Markdown (`public.toml`, `favicon.svg`), and the reader, not
+the doc, knows it reads the file.
+
+The audit's per-project checks still count docs changes (`affected.sh
+--with-docs`, `AFFECTED_WITH_DOCS=1`), since they read `docs/cost.toml` and
+`docs/threat.toml`. Nightly downloads builds a game's macOS and Android apps
+on a pull request only when `affected.sh` lists the game.
 
 A change to the root `mise.toml`, `standards/scripts/` or the mise CI
 workflows doesn't check every project: pull requests, pushes to `main`
@@ -181,3 +216,4 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
 | 2026-11-26 | Record each deploying project's production URL as `DEPLOY_URL` in its `mise.toml`, deploy in a `production` GitHub environment, and roll back by redeploying one project at a ref ([decision 0001](decisions/0001-deploy-feedback-loop.md)). |
 | 2026-11-26 | Pull request CI checks only the projects a change touches; shared scripts and root config no longer run every project (`affected.sh --changed-only`). |
 | 2026-12-06 | After one gate landing, main deploys what the PR checked instead of re-running `ci` (`chores main-deploy`); batch landings and the nightly run keep the full `ci`. |
+| 2026-12-08 | A docs-only change builds nothing; docs read by a build are derived from `include_str!` or declared on `# affected-by:` lines ("Docs don't build"). |

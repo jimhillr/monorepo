@@ -1,90 +1,113 @@
-# Make the Stripe restricted keys for the portal and the money run
+# Make the Stripe restricted keys
 
-- **Kind:** one-time, then yearly (rotate)
-- **Status:** open ([issues/human/make-stripe-restricted-keys.md](../../../issues/human/make-stripe-restricted-keys.md))
-- **Time:** about 15 minutes
+- **Kind:** on demand (one key at a time, when the job that holds it
+  exists), then yearly (roll)
+- **Status:** open ([issues/human/make-stripe-restricted-keys.md](../../../issues/human/make-stripe-restricted-keys.md)):
+  the portal key now; the others later
+- **Time:** about 5 minutes a key
 - **Cost:** $0. Restricted keys are free.
 
 ## What it's for
 
-The sponsorship portal's `/go` route creates a Stripe Checkout Session
-with the app and placement in its metadata
-([plan](../../../cost/docs/plans/2026-12-sponsorship-portal.md#attribution-without-tracking)),
-and the daily money run reads settled charges, fees and disputes to book
-them in the financial ledger. Each gets its own restricted key that can do
-only that. Neither key can refund, pay out or change the account: refunds
-stay your own clicks.
+Each job that talks to Stripe gets its own restricted key that can do only
+that job, held only by that job:
+
+| Key | Can do | Held by | When |
+| --- | --- | --- | --- |
+| `STRIPE_PORTAL_KEY` | Checkout Sessions: Write | The portal Worker `jimhillr-sponsor`, as a Worker secret | **Now**, once the portal is deployed: a test key first, then the live one |
+| `STRIPE_LEDGER_READ_KEY` | Charges, Balance, Disputes and Invoices: Read | The daily money run, wherever it runs | Later, when the money run books Stripe payments (cost/issues/sponsor-portal-phase-2-attributed-revenue.md) |
+| `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` | Products and Prices: Read, and Write | The `infra` `stripe` stack | Later, when that stack exists (infra/issues/stripe-stack.md) |
+
+None can refund, pay out or change the account: refunds stay your own
+clicks. A key lives only with the one job that uses it: never in git,
+OpenTofu state, a GitHub secret, a chat or a note (stance rule 10, "fewer
+copies"; the same posture as the GitHub App keys in
+[github-apps.md](../../../forge/docs/runbooks/github-apps.md)). When the
+secrets broker's Secrets Store is live, keys move there instead.
 
 ## Why a person
 
-Stripe has no API that creates API keys, so the first and only keys must
-be made in its dashboard by the account owner. Agents never hold, make or
-approve credentials (decisions
+Stripe has no API that creates API keys, so each key must be made in its
+dashboard by the account owner and put once where its job reads it. Agents
+never hold, make or approve credentials (decisions
 [0010](../decisions/0010-credential-second-approval.md) and
-[0011](../decisions/0011-mint-secrets-by-workflow.md)).
+[0011](../decisions/0011-mint-secrets-by-workflow.md)), and never write to
+a live system by hand (risk decision 0003).
 
 ## Before you start
 
+- Keys are never kept anywhere but their target secret ("A key lives only
+  in its target secret" in [secrets/AGENTS.md](../../../secrets/AGENTS.md)).
+  If one is lost or might have leaked, roll it (below); never look for a
+  copy.
 - [Open the Stripe account](open-stripe-account.md) is done.
-- Signed in to dashboard.stripe.com as the account owner, and to GitHub
-  with admin on jimhillr/monorepo (to write `infra-credentials` secrets).
+- An agent has told you the portal Worker `jimhillr-sponsor` is deployed.
+- Signed in to dashboard.stripe.com as the account owner, and to
+  dash.cloudflare.com.
 
 ## Steps
 
-Make each key at **Developers > API keys > Create restricted key** >
-"Providing this key to your own website or app" (not a third party). Give
-it the name shown, set **every** permission to None except the ones
-listed, then create it. Copy the value straight into its GitHub secret
-(jimhillr/monorepo > Settings > Environments > `infra-credentials` > Add
-environment secret) and close the dialog. Don't save it anywhere else.
+Stripe moves its menus now and then, so each step links straight to its
+page. If a link doesn't open the right page, press `/` in the Stripe
+dashboard and type the setting's name.
 
-1. Switch the dashboard to **Test mode** (the toggle top right) and make:
-   - Name `jimhillr-portal-test`, permission **Checkout Sessions: Write**.
-     Secret: `STRIPE_PORTAL_TEST_KEY`.
-2. Switch to **live mode** and make:
-   - Name `jimhillr-portal`, permission **Checkout Sessions: Write**.
-     Secret: `STRIPE_PORTAL_KEY`.
-   - Name `jimhillr-ledger-read`, permissions **Charges: Read**,
-     **Balance: Read** (covers balance transactions, which carry the fees),
-     **Disputes: Read** and **Invoices: Read** (a monthly sponsorship's
-     app is read through its invoice). Secret: `STRIPE_LEDGER_READ_KEY`.
-   - Name `jimhillr-infra-read`, permissions **Products: Read** and
-     **Prices: Read**. Secret: `STRIPE_INFRA_READ_KEY`, but as a
-     **repository** secret (Settings > Secrets and variables > Actions),
-     since every PR plan reads with it.
-   - Name `jimhillr-infra-apply`, permissions **Products: Write** and
-     **Prices: Write**. Secret: `STRIPE_INFRA_APPLY_KEY`, in the `infra`
-     environment (applies from `main` only).
-3. Reply "done" in any thread. Never paste a key into a chat.
+### The portal key (now)
+
+Do steps 1 and 2 in one sitting, only after an agent says the Worker is
+deployed: the key goes straight from Stripe into its Worker secret and
+nowhere else, not even a password manager (Jim, 2026-12-07: "If we lose
+it, we rotate it").
+
+1. In one tab open the Worker's secrets: <https://dash.cloudflare.com> >
+   Workers & Pages > `jimhillr-sponsor` > Settings > Variables and Secrets
+   > **Add**, type **Secret**, name `STRIPE_PORTAL_KEY`.
+2. In another tab open the **test** API keys page,
+   <https://dashboard.stripe.com/test/apikeys>. Press **Create restricted
+   key**, choose "Providing this key to your own website or app", name it
+   `jimhillr-portal-test`, set every permission to None except
+   **Checkout Sessions: Write**, and create it. Copy the value into the
+   Cloudflare field, press **Deploy**, and close the Stripe dialog.
+3. Reply "test key on" in the thread. An agent lands the PR that turns the
+   Stripe seat on and tries a checkout with Stripe's test card
+   (4242 4242 4242 4242); it shows you the payment in Stripe's test
+   dashboard.
+4. Once that works: on the **live** page,
+   <https://dashboard.stripe.com/apikeys>, make the same key named
+   `jimhillr-portal`, and in Cloudflare **edit** `STRIPE_PORTAL_KEY` to
+   the live value. Then delete `jimhillr-portal-test` in Stripe. Reply
+   "live key on".
+
+### The money run's key (later)
+
+When an agent asks: on <https://dashboard.stripe.com/apikeys> make
+`jimhillr-ledger-read` with **Charges: Read**, **Balance: Read**,
+**Disputes: Read** and **Invoices: Read**. The agent's message says where
+the money run reads it.
+
+### The infra keys (later)
+
+When an agent asks: make `jimhillr-infra-read` (**Products: Read**,
+**Prices: Read**) and `jimhillr-infra-apply` (**Products: Write**,
+**Prices: Write**). The `stripe` stack's runbook says where they go.
 
 ## Where secrets go
 
-The first three are `infra-credentials` environment secrets, which only run
-after your second approval (decision 0010):
-
-| Secret | Mode | Can do | Used by |
-| --- | --- | --- | --- |
-| `STRIPE_PORTAL_TEST_KEY` | test | create Checkout Sessions | the portal's test deploy, so phase 2 is tried end to end with test cards and no money |
-| `STRIPE_PORTAL_KEY` | live | create Checkout Sessions | the portal Worker: its deploy copies the key into the Worker secret, never into git or OpenTofu state |
-| `STRIPE_LEDGER_READ_KEY` | live | read charges, balance transactions, disputes and invoices | the daily money run |
-| `STRIPE_INFRA_READ_KEY` (repository secret) | live | read products and prices | the `stripe` stack's PR plans in `infra` |
-| `STRIPE_INFRA_APPLY_KEY` (`infra` environment) | live | write products and prices | the `stripe` stack's applies from `main`: one product per app and its preset sponsorship amounts, so Stripe config changes only by PR (zero trust, risk decision 0003) |
-
+`STRIPE_PORTAL_KEY`: only the Worker secret on `jimhillr-sponsor`. The
+others: as the agent's request says, never more than one place each.
 Rotation is in [secret-rotation.md](../secret-rotation.md).
 
 ## Verify
 
-The portal project (phase 2) adds a key check that runs in the
-`infra-credentials` environment (after your approval): it calls Stripe
-with each key and expects a Checkout Session to be created with the test
-key, and a list of balance transactions (possibly empty) with the read
-key, without printing either value. Then an agent deletes
-`issues/human/make-stripe-restricted-keys.md`.
+The portal page for an app shows the sponsor form instead of "opens soon"
+once the seat is `on`, and a test checkout appears in Stripe's test
+dashboard with `app` and `placement` in its metadata. Then an agent
+deletes `issues/human/make-stripe-restricted-keys.md` when the last key
+in use is made.
 
 ## Undo or rotate
 
-Developers > API keys > the key > **Roll key**: pick "now" (or a short
-overlap for the live portal key), and paste the new value over the same
-GitHub secret; the next portal deploy picks it up. To retire a key, delete
-it in Stripe and its secret in GitHub. Roll a key at once if it might
-have leaked; Stripe's "Logs" page shows every request each key made.
+<https://dashboard.stripe.com/apikeys> > the key > **Roll key** (pick a
+short overlap for the live portal key), then edit the Worker secret in
+Cloudflare to the new value. To retire a key, delete it in Stripe and its
+secret where it is held. Roll a key at once if it might have leaked;
+Stripe's request logs show every request each key made.

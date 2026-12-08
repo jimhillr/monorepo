@@ -232,27 +232,27 @@ impl GitHubClient {
 
     /// Reads from `main` (never the PR branch) the `docs/project.toml` of
     /// every project `files` touches that `policy` hasn't read yet, so it
-    /// knows each one's plane (decision 0022). A 404 means main has no such
-    /// file and the project is in the strictest plane.
+    /// knows each one's plane (decision 0022). A file main doesn't have
+    /// puts the project in the strictest plane.
     pub async fn load_planes(&mut self, policy: &mut Policy, files: &[String]) -> Result<()> {
-        for project in policy.unread_projects(files) {
-            let file = ci_gate::policy::project_file(&project);
-            let url = format!("{}/repos/{}/contents/{file}?ref=main", self.api, self.repo);
-            let token = self.token.clone();
-            let (status, text) = self
-                .send_raw(
-                    Method::Get,
-                    &url,
-                    &token,
-                    "application/vnd.github.raw+json",
-                    None,
-                )
-                .await?;
-            let text = match status {
-                200 => Some(text),
-                404 => None,
-                _ => return Err(err(format!("GET {file}@main: HTTP {status}"))),
-            };
+        let projects = policy.unread_projects(files);
+        if projects.is_empty() {
+            return Ok(());
+        }
+        // All of them in one GraphQL request, so a wide PR costs one
+        // subrequest (ci_gate::planes).
+        let body = ci_gate::planes::github_query(&self.repo, &projects).map_err(|e| err(e.0))?;
+        let url = format!("{}/graphql", self.api);
+        let token = self.token.clone();
+        let (status, answer) = self
+            .send_json(Method::Post, &url, &token, Some(&body))
+            .await?;
+        if status != 200 {
+            return Err(err(format!("GraphQL plane read: HTTP {status}")));
+        }
+        for (project, text) in
+            ci_gate::planes::github_files(&projects, &answer).map_err(|e| err(e.0))?
+        {
             policy
                 .set_project_file(&project, text.as_deref())
                 .map_err(|e| err(e.0))?;

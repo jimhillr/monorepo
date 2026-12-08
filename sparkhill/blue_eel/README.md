@@ -12,7 +12,7 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
   (it has no capitals). Its foot shows the app's version (`Cargo.toml`'s)
   and "© 2020", as the live app's does
 - **Settings panel**: the ⋮ button at the top right opens Student (the
-  learner's name), Sequence (the letters or words to practise) and
+  learner's name), Sequence (the letters or words to practice) and
   Technique, as on the live app (`src/settings.rs`,
   `src/components/settings_panel.rs`). Save keeps them in `localStorage`
   and starts the open level again with them. The live app's Upload
@@ -34,8 +34,8 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
   tracing, so a reload carries on where they were and each learner on a
   device has their own. Nothing leaves the device. `?practice=` sessions are
   never saved
-- **Practising a few letters**: `?practice=` with letters or words, such as
-  `/letter?practice=b,c`, `/word?practice=hi` or `/capital?practice=T`, practises only those, as one
+- **Practicing a few letters**: `?practice=` with letters or words, such as
+  `/letter?practice=b,c`, `/word?practice=hi` or `/capital?practice=T`, practices only those, as one
   batch, instead of the whole level. Anything without a pattern is ignored.
   The settings panel's Sequence, such as `d, f, fun`, does the same on
   every visit: single lowercase letters on the letter level, capitals on
@@ -47,7 +47,9 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
   much the demonstration shows (`src/technique.rs`). Tracing, the default,
   animates every stroke; Pattern shows only each stroke's start and end
   dots, which stay on the canvas while the learner draws; Freeform shows
-  nothing. The choice is kept in `localStorage`, and moving on to the next
+  nothing. After "I'm Ready to Try", Tracing leaves the dots on the canvas
+  too, and a small "Hide dots" button lets the learner draw that letter
+  freeform (Jim 2026-12-08, from the domain expert). The choice is kept in `localStorage`, and moving on to the next
   technique after a level (see Levels) keeps that one
 
 ## Technical Details
@@ -216,11 +218,13 @@ mise run ci
 `../blue_eel_cloudflare` uploads that to Cloudflare Pages at
 <https://jimhillr-blue-eel.pages.dev> on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
-title, description, theme colour and no-zoom viewport, and link the web app
+title, description, theme color and no-zoom viewport, and link the web app
 manifest and icons in `public/` (dx copies them into the bundle's
 `/assets/` as they are), so the
 app installs to a phone's home screen and opens full screen like the live
-one. The icons are drawn from `public/icons/icon.svg`.
+one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
+[`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
+`design_system` after changing it).
 
 ## License
 

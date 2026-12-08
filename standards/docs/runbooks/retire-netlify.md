@@ -12,7 +12,7 @@
 `jimhillr.com`, `www`, `me` and `app` used to be served by the Netlify
 site `jimhillr` (`jimhillr.netlify.app`), with DNS on Netlify DNS. After
 the DNS move ([runbook](move-jimhillr-com-dns-to-cloudflare.md)) and the
-site's rebuild in the repo (`profiles/jimhillr`, served from Cloudflare
+site's rebuild in the repo (`me`, served from Cloudflare
 Pages), nothing uses Netlify. This deletes what's left there.
 
 ## Why a person

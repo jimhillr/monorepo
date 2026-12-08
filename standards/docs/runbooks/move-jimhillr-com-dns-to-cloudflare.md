@@ -36,7 +36,7 @@ blocked.
 
 Those four names keep pointing at the Netlify site after this move, until
 the site is rebuilt in the repo (the `jimhillr.com site` epic in
-`profiles/jimhillr/issues/`). Then Netlify is retired
+`me/issues/`). Then Netlify is retired
 ([retire Netlify](retire-netlify.md)).
 
 ## Why a person

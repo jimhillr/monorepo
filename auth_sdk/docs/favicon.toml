@@ -1,0 +1,10 @@
+# auth_sdk's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a key"
+sky = "#fde68a"
+ink = "#78350f"
+art = '''
+<circle cx="10" cy="13" r="4.5" fill="none" stroke="{ink}" stroke-width="2.6"/>
+<path d="M14.5 13H26M21 13V17.5M25 13V16.5" fill="none" stroke="{ink}" stroke-width="2.6" stroke-linecap="round"/>
+'''
