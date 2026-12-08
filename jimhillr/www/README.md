@@ -37,7 +37,9 @@ A product joins the site by adding `showcase = true` to its
 `docs/project.toml`; the build fails if that project isn't in the product
 plane, has no `phase` or has no `docs/public.toml`. Product-plane projects that aren't part
 of Jim's free app suite (sparkhill's Blue Eel and Spark Hill, Jim
-2026-12-08) leave it out and keep no `public.toml`. The card is one file
+2026-12-08) leave it out and keep no `public.toml`, unless they set
+`profile = true` to appear only on Jim's profile site (`me`, which shows
+Blue Eel), which this site ignores. The card is one file
 per product, owned by the product, so parallel PRs never touch a shared
 list.
 

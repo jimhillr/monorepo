@@ -1,0 +1,13 @@
+# How Blue Eel appears on Jim's profile site (me, the My Projects section).
+# sparkhill sets `profile = true`, not `showcase = true`, so the public
+# jimhillr site (jimhillr/www) doesn't list it. Customer words only: no
+# internal names, no links to the repo or any forge. Format:
+# jimhillr/www/README.md.
+
+[[listing]]
+name = "Blue Eel"
+tagline = "Practice writing letters and words by tracing them. Nothing a learner draws leaves the device."
+next = "A smarter tracing check that judges stroke order, direction and shape."
+url = "https://jimhillr-blue-eel.pages.dev"
+icon = "docs/favicon-blue_eel.svg"
+rank = 2
