@@ -48,6 +48,16 @@ user IDs can't go in it, and plan output in Actions logs is public too.
 | 6 | A private repo or private GitLab project for grants | $0 | A second repo the gate, CI and agents must know about | Rejected: splits IaC across repos, keeps the IDs in plain text on a forge, and adds GitHub dependence Jim wants to cut |
 | 7 | One forge or Worker secret holding the whole list | $0 | Nothing | Rejected: no review, no diff, no history; it is the dashboard again |
 
+## Scope (added 2026-12-08)
+
+Sealed grants are for roles staff appoint, a handful per product. Where a
+product lets its own users sign up and create things other users may
+reach (a parent's learners, an educator's programs), those relationships
+are product data in its tenant (decision 0021), checked by the same
+schema and `auth_sdk::authz` check; this is the "relationships on its own
+objects at runtime" trigger below. Blue Eel is the first such product:
+[sparkhill decision 0002](../../../sparkhill/docs/decisions/0002-blue-eel-accounts-and-roles.md).
+
 ## Decision
 
 Authorization becomes role-based and lives in the repo. Auth0 only says
