@@ -461,18 +461,19 @@ source holds the full rule. Terms are in alphabetical order.
 
 - **Means:** a project's SDLC phase, recorded as `phase` in its own
   `docs/project.toml`: `planned`, `building`, `preview`, `live`,
-  `promoted` or `retired`. A project enters a phase only through that
+  `promoted`, `on-hold` (not worked on and not supported, but not
+  retired) or `retired`. A project enters a phase only through that
   phase's gates (PH-1xx to PH-4xx; the promotion gates G1 to G14 for
   `promoted`). `incubating` means any phase before `promoted`: served on
   `<name>.jimhillr.com`. The public site's badges (Live, Preview,
   Building, Planned, Paused) are derived from it.
-- **Not:** `status` (`active` or `on-hold`, which sits beside the phase),
-  or a phase of a plan ("phase 1" of a rollout). Agents never approve a
-  move into `preview`, `live`, `promoted` or `retired`, or buy a DNS
+- **Not:** a `status` in `genai/priorities.toml` (how agents spend
+  credits), or a phase of a plan ("phase 1" of a rollout). Agents never approve a
+  move into `preview`, `live`, `promoted`, `on-hold` or `retired`, or buy a DNS
   domain.
 - **Source:** Jim, 2026-12-08 ("formalize our SDLC phases, gates to
   change phase, and how things get promoted out of jimhillr into their
-  own domain"); [product-lifecycle.md](product-lifecycle.md),
+  own domain"); "We need an on-hold or no longer under support phase"; [product-lifecycle.md](product-lifecycle.md),
   [decision 0039](decisions/0039-sdlc-phases.md),
   [decision 0029](decisions/0029-product-promotion-path.md).
 

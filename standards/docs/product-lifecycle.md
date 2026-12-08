@@ -43,11 +43,13 @@ file keeps a second list.
 | `preview` | Real people can use it, with rough edges and no promises | `<name>.jimhillr.com` | Preview |
 | `live` | People can rely on it | `<name>.jimhillr.com` | Live |
 | `promoted` | A product on a domain of its own | Its own domain; `<name>.jimhillr.com` redirects there with a permanent `301`, forever | Live |
+| `on-hold` | Not worked on and not supported, but not retired: no new work, and no promise to the people who used it | Nothing, or its last build with a "no longer supported" notice | Paused |
 | `retired` | Shut down, users' data returned or deleted | Nothing (a redirect is kept until the domain's next renewal) | Not listed |
 
 ```mermaid
 stateDiagram-v2
     direction LR
+    state "on-hold" as on_hold
     [*] --> planned: new project (PH-1xx)
     planned --> building: PH-2xx
     building --> preview: PH-3xx, Jim approves
@@ -56,23 +58,30 @@ stateDiagram-v2
     promoted --> live: 90 days failing a gate, new deck, Jim decides
     live --> preview: 30 days failing a PH-4xx gate, Jim approves
     preview --> building: 30 days failing a PH-3xx gate, Jim approves
+    planned --> on_hold: Jim puts it on hold
     planned --> retired: sunset, Jim approves
     building --> retired
     preview --> retired
     live --> retired
     promoted --> retired
+    building --> on_hold: Jim puts it on hold
+    preview --> on_hold
+    live --> on_hold
+    promoted --> on_hold
+    on_hold --> building: Jim resumes it, through the gates of the phase it returns to
+    on_hold --> retired
     retired --> [*]
 ```
 
 `incubating` is the word for every phase before `promoted`: the project
 lives on a `jimhillr.com` subdomain (or nowhere yet).
 
-Three things sit beside the phase, not inside it:
+Two things sit beside the phase, not inside it. (Decision 0022's
+`status = "on-hold"` is replaced by the `on-hold` phase, so `status` is no
+longer needed in `docs/project.toml`. How agents spend credits on a
+project is a separate thing, in
+[genai/priorities.toml](../../genai/priorities.toml).)
 
-- **Status** (`active` or `on-hold`,
-  [decision 0022](decisions/0022-project-metadata-and-product-docs.md)).
-  An on-hold project keeps its phase, nothing moves it forward, it is not
-  reviewed for promotion, and the site shows it as Paused.
 - **Plane** ([planes.md](planes.md)). Projects in every plane use the same
   phases, but only a `product` project can be `promoted`. Dev-plane and
   shared-plane projects stay on a `jimhillr.com` subdomain, or have no site
@@ -156,6 +165,21 @@ deleted on the published date; every resource is retired in
 `standards/resources.toml` ([resources.md](resources.md)), never deleted
 on the spot; a promoted product's domain keeps redirecting until its
 next renewal, so no link breaks.
+
+### Into and out of `on-hold`
+
+Jim puts a project on hold, from any phase but `retired`, on a
+`needs-human` PR. Entering `on-hold`:
+
+| ID | Gate | Owning standard |
+| --- | --- | --- |
+| PH-501 | No agent works its issues: it is `hold` in [genai/priorities.toml](../../genai/priorities.toml) and its open PRs are closed or finished | [genai priorities](../../genai/docs/priorities.md) |
+| PH-502 | *Service* that people used (`preview` or later): either it stops serving, or its pages say plainly that it is no longer supported; people can still export their data, and the guide says the same | [user-trust.md](user-trust.md) |
+| PH-503 | Its data stays backed up while it holds any, and its secrets keep their rotation; a Critical or High finding takes it offline rather than leaving people exposed | [security.md](security.md), [reliability decision 0003](../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md) |
+| PH-504 | Its live resources stay claimed in `standards/resources.toml`, and its money cost is known (a held project should cost nothing) | [resources.md](resources.md), [cost.md](cost.md) |
+
+Leaving `on-hold` is Jim's call too: the project returns to the
+phase whose gates it meets now (often `building`), or goes to `retired`.
 
 ### Moving back
 

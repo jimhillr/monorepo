@@ -253,14 +253,15 @@ repo, rather than in any one agent tool's settings.
   phase, and how things get promoted out of jimhillr into their own
   domain." Every project records one `phase` in its own
   `docs/project.toml` (`planned`, `building`, `preview`, `live`,
-  `promoted`, `retired`), the one source the public site's badges come
+  `promoted`, `on-hold`, `retired`), the one source the public site's badges come
   from, and enters a phase only through its phase gates (PH-1xx to
   PH-4xx), listed with evidence in the PR that changes it. It is served
   at `<name>.jimhillr.com` until then (`incubating`); only a `product`
   project moves to its own domain (`promoted`), and only once it meets the
   promotion gates in every domain of concern and Jim approves an executive
   review deck making the case, on a `needs-human` PR. Agents never approve
-  a move into `preview`, `live`, `promoted` or `retired`, and never buy a
+  a move into `preview`, `live`, `promoted`, `on-hold` or `retired`, and
+  never buy a
   domain; a gate a project misses becomes an issue file in its project.
   The phases, gates and deck are in
   [standards/docs/product-lifecycle.md](standards/docs/product-lifecycle.md)

@@ -6,7 +6,5 @@ plane = "product"
 # (jimhillr/www/README.md). Its card is docs/public.toml.
 showcase = true
 # SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
-# live, promoted or retired. It moves only through its phase gate.
-phase = "building"
-# On hold (Jim): the site shows it as paused.
-status = "on-hold"
+# live, promoted, on-hold or retired. It moves only through its phase gate.
+phase = "on-hold"

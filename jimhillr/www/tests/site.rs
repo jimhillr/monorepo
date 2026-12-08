@@ -183,10 +183,7 @@ fn showcase_is_opt_in_and_needs_a_listing() {
 
     // On hold shows as paused; a promoted product is live; retired leaves.
     for (meta, stage) in [
-        (
-            "phase = \"live\"\nstatus = \"on-hold\"\n",
-            Some(Stage::Paused),
-        ),
+        ("phase = \"on-hold\"\n", Some(Stage::Paused)),
         ("phase = \"promoted\"\n", Some(Stage::Live)),
         ("phase = \"retired\"\n", None),
     ] {

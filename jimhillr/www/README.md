@@ -21,7 +21,7 @@ repository root:
 | What | From |
 | --- | --- |
 | Which projects to show | Every top-level folder whose `docs/project.toml` says `showcase = true` (product plane only) |
-| Each card's stage badge | The project's `phase` and `status` in its `docs/project.toml` ([phases](../../standards/docs/product-lifecycle.md#phases)): `planned`, `building`, `preview` and `live` show as themselves, `promoted` as Live, `on-hold` as Paused, and a `retired` project leaves the site |
+| Each card's stage badge | The project's `phase` in its `docs/project.toml` ([phases](../../standards/docs/product-lifecycle.md#phases)): `planned`, `building`, `preview` and `live` show as themselves, `promoted` as Live, `on-hold` as Paused, and a `retired` project leaves the site |
 | Each card's words, link and rank | That product's own `docs/public.toml` (below) |
 | Each card's icon | The jimhillr favicon system, `docs/favicon.svg` ([favicons](../../design_system/docs/favicons.md)), or a plain tile with the initial until a product has one |
 | The sponsor button | The portal's [apps.toml](../../sponsor/apps.toml): an app with the same project and URL |

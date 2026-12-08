@@ -75,20 +75,22 @@ enum Phase {
     Preview,
     Live,
     Promoted,
+    /// Not worked on, not supported, not retired.
+    OnHold,
     Retired,
 }
 
 impl Phase {
-    /// The badge, or none for a retired project. On hold shows as paused,
-    /// and a promoted product is simply live (on its own domain).
-    fn stage(self, on_hold: bool) -> Option<Stage> {
+    /// The badge, or none for a retired project. On hold shows as paused, and a
+    /// promoted product is simply live (on its own domain).
+    fn stage(self) -> Option<Stage> {
         match self {
             Phase::Retired => None,
-            _ if on_hold => Some(Stage::Paused),
             Phase::Planned => Some(Stage::Planned),
             Phase::Building => Some(Stage::Building),
             Phase::Preview => Some(Stage::Preview),
             Phase::Live | Phase::Promoted => Some(Stage::Live),
+            Phase::OnHold => Some(Stage::Paused),
         }
     }
 }
@@ -121,8 +123,6 @@ fn yes() -> bool {
 struct ProjectFile {
     plane: Option<String>,
     phase: Option<Phase>,
-    /// `active` or `on-hold` (decision 0022).
-    status: Option<String>,
 }
 
 /// One app card, resolved.
@@ -170,7 +170,7 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
         let phase = meta.phase.ok_or_else(|| {
             anyhow::anyhow!("{project}: a listed product needs a phase in docs/project.toml")
         })?;
-        let Some(stage) = phase.stage(meta.status.as_deref() == Some("on-hold")) else {
+        let Some(stage) = phase.stage() else {
             continue;
         };
         apps.extend(file.listing.into_iter().map(|entry| {
@@ -247,7 +247,7 @@ mod tests {
             "phase = \"live\"",
             "phase = \"preview\"",
             "phase = \"promoted\"",
-            "phase = \"live\"\nstatus = \"on-hold\"",
+            "phase = \"on-hold\"",
             "phase = \"planned\"",
             "phase = \"live\"",
         ]

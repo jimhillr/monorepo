@@ -88,22 +88,24 @@ pub enum Phase {
     Preview,
     Live,
     Promoted,
+    /// Not worked on, not supported, not retired.
+    OnHold,
     Retired,
 }
 
 impl Phase {
     /// The badge a visitor sees, or none for a retired project, which
-    /// leaves the site. An on-hold project shows as paused whatever its
-    /// phase, and a promoted one is simply live (on its own domain).
+    /// leaves the site. An on-hold project shows as paused, and a
+    /// promoted one is simply live (on its own domain).
     #[must_use]
-    pub fn stage(self, on_hold: bool) -> Option<Stage> {
+    pub fn stage(self) -> Option<Stage> {
         match self {
             Phase::Retired => None,
-            _ if on_hold => Some(Stage::Paused),
             Phase::Planned => Some(Stage::Planned),
             Phase::Building => Some(Stage::Building),
             Phase::Preview => Some(Stage::Preview),
             Phase::Live | Phase::Promoted => Some(Stage::Live),
+            Phase::OnHold => Some(Stage::Paused),
         }
     }
 }
@@ -138,7 +140,7 @@ pub struct Listing {
     /// The project folder, such as `bear_down`.
     pub project: String,
     pub entry: Entry,
-    /// The badge, from the project's phase and status.
+    /// The badge, from the project's phase.
     pub stage: Stage,
     /// The icon's file name in the build output's `icons/` folder.
     pub icon_file: String,
@@ -167,8 +169,6 @@ struct ProjectToml {
     showcase: bool,
     /// The SDLC phase; required once a project is showcased.
     phase: Option<Phase>,
-    /// `active` or `on-hold` (decision 0022).
-    status: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -269,8 +269,7 @@ fn product_projects(root: &Path) -> anyhow::Result<Vec<(String, Stage)>> {
                     "{name}: showcase = true needs a phase in docs/project.toml (standards/docs/product-lifecycle.md)"
                 )
             })?;
-            let on_hold = project.status.as_deref() == Some("on-hold");
-            if let Some(stage) = phase.stage(on_hold) {
+            if let Some(stage) = phase.stage() {
                 out.push((name, stage));
             }
         }

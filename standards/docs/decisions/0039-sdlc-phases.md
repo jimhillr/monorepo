@@ -38,10 +38,10 @@ cuts against "user trust, privacy and safety come first".
 
 1. **One `phase` field per project.** Every project records exactly one
    phase as `phase` in its own `docs/project.toml`: `planned`,
-   `building`, `preview`, `live`, `promoted` or `retired`. It is the one
+   `building`, `preview`, `live`, `promoted`, `on-hold` or `retired`. It is the one
    source of truth: the site and the home page derive their badges from
-   it (on hold shows as Paused, promoted shows as Live, retired is not
-   listed), and `docs/public.toml` no longer has a `stage`.
+   it (`on-hold` shows as Paused, promoted shows as Live, retired is
+   not listed), and `docs/public.toml` no longer has a `stage`.
 2. **Phase gates.** Each move forward needs every gate of the phase it
    enters (PH-1xx to PH-4xx in
    [product-lifecycle.md](../product-lifecycle.md#phase-gates)), with the
@@ -49,22 +49,29 @@ cuts against "user trust, privacy and safety come first".
    standards that already own each domain; this decision adds no new
    check of its own beyond them.
 3. **Who approves.** `planned` and `building` move by ordinary review.
-   Entering `preview` (first real users), `live`, `promoted` or `retired`
-   is Jim's call (`needs-human`), as is a move back. A new product-plane
+   Entering `preview` (first real users), `live`, `promoted`, `on-hold`
+   or `retired` is Jim's call (`needs-human`), as is a move back. A new product-plane
    project needs Jim's yes.
 4. **Promotion is unchanged.** `live` to `promoted` is decision 0029's 14
    promotion gates and review deck. `candidate` is dropped as a stage: a
    product with an open promotion review is still `live`. `incubating`
    stays as the word for every phase before `promoted`.
-5. **Status, plane and kind sit beside the phase.** `status` is only
-   `active` or `on-hold`; only `product` projects can be promoted; gates
+5. **`on-hold` is a phase, not a status** (Jim, 2026-12-08: "We need an
+   on-hold or no longer under support phase. So not retired but not being
+   worked on and not live."). It can be entered from any phase but
+   `retired`; it means no agent works on it and nobody is promised
+   support, while people can still export their data and security is
+   never left open (PH-501 to PH-504). It replaces decision 0022's
+   `status = "on-hold"`, so `status` leaves `docs/project.toml`. Plane
+   and kind sit beside the phase: only `product` projects can be promoted; gates
    marked *service* apply only to `kind = "service"`.
 6. **Moving back.** A missed gate becomes a `FIX` issue; 30 days missed
    in `preview` or `live` means a PR moving the project back, which Jim
    approves. `promoted` keeps decision 0029's 90-day deck.
 7. **Starting point.** The ten showcased products get the phase their
-   site badge showed on 2026-12-08 (luggage keeps `building` and goes
-   `on-hold`). Checking each against its gates, recording a phase in the
+   site badge showed on 2026-12-08 (luggage goes `on-hold`), and
+   starcraft, already on hold, gets `on-hold`. Checking each against its
+   gates, recording a phase in the
    other projects and a `chores` check for the field are issue files.
 
 ```mermaid
@@ -73,13 +80,16 @@ flowchart LR
     building -->|PH-3xx, Jim| preview
     preview -->|PH-4xx, Jim| live
     live -->|G1 to G14 and deck, Jim| promoted
-    planned & building & preview & live & promoted -->|sunset, Jim| retired
+    planned & building & preview & live & promoted -->|Jim| onhold["on-hold"]
+    onhold -->|Jim, through the gates| building
+    planned & building & preview & live & promoted & onhold -->|sunset, Jim| retired
 ```
 
 ## Options considered
 
 | Option | Upside | Downside |
 | --- | --- | --- |
+| A `status` beside the phase for on hold (decision 0022 as written) | No new phase | Two fields to read; "live but on hold" makes no sense to the people using it, which is why Jim asked for a phase |
 | One `phase` in `project.toml`, site derives its badge (chosen) | One source of truth; gates for every step; per-project file, so parallel PRs never collide | Every project needs the field; the old `stage` words change |
 | Keep `stage` in `public.toml`, add gates to it | No data move | Only showcased products have it; a public file deciding internal phase mixes customer words with process |
 | Keep decision 0029's three stages only | No change | No gates before promotion, so "Live" stays unbacked |
@@ -101,7 +111,8 @@ that already run.
 - The first phases are grandfathered, not checked. Bear Down and Cookbook
   say Live before anyone has shown PH-4xx are met. The check issue fixes
   that, and may move them back to `preview`.
-- More approvals for Jim: entering `preview` and `live` now need him.
+- More approvals for Jim: entering `preview`, `live` and `on-hold` now
+  need him.
   This is on purpose (people start relying on it), and each is rare.
 - The `Stage` badge and `Phase` mapping is written twice, in `www` and
   `me`, until a shared reader exists (an issue file).
