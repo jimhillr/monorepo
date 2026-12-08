@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-08T18:08:58.555998890Z",
+  "generated_at": "2026-12-08T18:16:24.839300439Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
-    "percent": 12.3,
+    "percent": 12.1,
     "musts_percent": 25.6,
     "judged_percent": 12.8,
     "warn_below": 80.0,
@@ -1504,9 +1504,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 11,
+        "requirements": 12,
         "met": 6,
-        "percent": 54.5,
+        "percent": 50.0,
         "musts_met": 2,
         "musts_percent": 33.3,
         "warning": true
@@ -1591,6 +1591,15 @@
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-013",
+          "title": "Blue Eel is quick on a mid-range phone",
+          "priority": "should",
+          "verdict": "at-risk",
+          "reasons": [
+            "first-paint-in-time has no ci results yet"
           ]
         }
       ]
