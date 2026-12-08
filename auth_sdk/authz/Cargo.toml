@@ -1,0 +1,20 @@
+[package]
+name = "auth_sdk_authz"
+description = "Role-based authorization from a public SpiceDB-style schema: parse the schema and relationships, answer check(subject, permission, resource)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: each Worker that uses it builds it alone for wasm, and
+# it has no dependencies so it adds almost nothing to a Worker's size.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]

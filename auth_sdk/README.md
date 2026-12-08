@@ -104,5 +104,7 @@ This approach eliminates the need for separate API calls to fetch user informati
 
 ## Documentation
 
+- [Role check](authz/README.md) - `auth_sdk_authz`, the SpiceDB-style permission check from decision 0001
+
 - [Native sign-in plan](docs/plans/2026-11-native-sign-in.md) - desktop and mobile sign-in, in phases
 - [OAuth2 vs OpenID Connect Research](docs/oauth2_vs_openidconnect_research.md) - Comprehensive comparison and recommendation for migrating to the `openidconnect` crate
