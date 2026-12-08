@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { trace } from './trace';
 
 /**
  * SPRK-013: Blue Eel is quick on a mid-range phone. Each budget warns until
@@ -71,3 +72,44 @@ test('a first visit downloads at most 600 KB of JavaScript and wasm @perf @smoke
   expect(bytes, 'the bundle was downloaded').toBeGreaterThan(0);
   withinBudget(info, 'JavaScript and wasm on a first visit', bytes / 1024, 600, 'KB');
 });
+
+/** The time from the tap on ✓ to the answer on screen, from the app's own marks. */
+async function checkTime(page: Page): Promise<number> {
+  await expect
+    .poll(() => page.evaluate(() => performance.getEntriesByName('eel-check', 'measure').length))
+    .toBeGreaterThan(0);
+  return page.evaluate(() => {
+    const all = performance.getEntriesByName('eel-check', 'measure');
+    const last = all[all.length - 1].duration;
+    performance.clearMeasures('eel-check');
+    return last;
+  });
+}
+
+// The check is Rust in the wasm, so only the deployed (optimized) build
+// gives its real time; against the CI dev build the times are recorded but
+// not held. A word costs the most, since every letter is checked.
+for (const [what, address, slow, budget] of [
+  ['a letter', '/letter?practice=b', false, 150],
+  ['a word', '/word?practice=have', false, 150],
+  ['a letter on a slow phone', '/letter?practice=b', true, 300],
+  ['a word on a slow phone', '/word?practice=have', true, 300],
+] as const) {
+  test(`a tracing of ${what} is answered within ${budget} ms of tapping ✓ @perf @smoke @req:SPRK-013 @eval:tracing-answered-in-time`, async ({ page }, info) => {
+    await page.goto(address);
+    await page.getByRole('button', { name: 'Start' }).click();
+    if (slow) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    }
+    await trace(page);
+    await expect(page.getByText('Great job!')).toBeVisible();
+    const ms = await checkTime(page);
+    expect(ms, 'the app measured the check').toBeGreaterThan(0);
+    if (process.env.BASE_URL) {
+      withinBudget(info, `answer to ${what}`, ms, budget, 'ms');
+    } else {
+      info.annotations.push({ type: 'measured', description: `answer to ${what}: ${Math.round(ms)} ms (held only on the deployed build)` });
+    }
+  });
+}

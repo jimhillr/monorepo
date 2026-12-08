@@ -14,6 +14,17 @@ use crate::tracing_check::{self, Verdict};
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
+/// Marks the tap on ✓ (`performance.mark`), then stops the recording and
+/// returns it.
+const CHECK_STARTED_JS: &str =
+    "performance.mark('eel-check-tapped'); return window.eelCanvas.stopRecording();";
+
+/// Marks the answer once it is on screen: after the next frame is painted
+/// (a timeout queued from inside `requestAnimationFrame` runs after that
+/// paint), and measures `eel-check` from the tap. `e2e/speed.spec.ts`
+/// reads the measure (SPRK-013, PERF-301).
+const CHECK_ANSWERED_JS: &str = "requestAnimationFrame(() => setTimeout(() => { performance.mark('eel-check-answered'); performance.measure('eel-check', 'eel-check-tapped', 'eel-check-answered'); }));";
+
 const CANVAS_ID: &str = "eel-canvas";
 
 /// Core practice component, shared between letter and word pages.
@@ -228,11 +239,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let Some(expr) = state.read().expression.clone() else {
             return;
         };
-        // Check the learner's strokes against the letter's pattern.
-        let recording = eval("return window.eelCanvas.stopRecording();")
-            .join::<String>()
-            .await
-            .ok();
+        // Check the learner's strokes against the letter's pattern, timed
+        // from the tap to the answer on screen (SPRK-013, PERF-301).
+        let recording = eval(CHECK_STARTED_JS).join::<String>().await.ok();
         let recording = recording.unwrap_or_default();
         let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
         let success = judgment.passed;
@@ -259,6 +268,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             eval(&js);
         }
         drop(state_write);
+
+        // Queued for after the answer below is drawn.
+        eval(CHECK_ANSWERED_JS);
 
         if is_done {
             if let Some(key) = place_key.read().as_deref() {

@@ -559,3 +559,11 @@ stages = ["cd"]
 kind = "playwright"
 grep = "@eval:first-load-weight"
 description = "A first visit to the live site downloads at most 600 KB of JavaScript and wasm, compressed. Only the deployed build is compressed and optimized, so CI skips it. Warns until 2026-12-15, then fails (PERF-603)."
+
+[[eval]]
+id = "tracing-answered-in-time"
+requirement = "SPRK-013"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "@eval:tracing-answered-in-time"
+description = "A letter (b) and a word (have) traced right are answered within 150 ms of tapping ✓, and 300 ms with 4x CPU slowdown, timed by the app's own performance marks. Held on the deployed build only (CI's dev build is unoptimized, so CI only checks the marks); warns until 2026-12-15, then fails (PERF-603)."
