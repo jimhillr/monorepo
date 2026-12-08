@@ -6,11 +6,24 @@ use dioxus::prelude::*;
 
 use crate::apps::App;
 use crate::content::{Doc, Item, Section};
-use crate::{SITE_NAME, SITE_URL};
+use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
 
 /// `LinkedIn`, the one outside profile the site links to. Applications never
 /// link to GitHub (AGENTS.md, Jim 2026-12-05).
 pub const LINKEDIN: &str = "https://www.linkedin.com/in/jimhillr/";
+
+/// A link to the sponsorship portal: `page` is an app's portal page (such
+/// as `bear-down`) or empty for the list of apps, and `from` the placement
+/// tag the portal books the sponsorship under (`pay_core`'s `Placement`).
+#[must_use]
+pub fn sponsor_link(page: &str, from: &str) -> String {
+    format!("{SPONSOR_URL}/{page}?from={from}")
+}
+
+/// What sponsoring pays for, the same promise the public jimhillr site
+/// makes (Jim, 2026-12-08: sponsorships support the whole suite; the app a
+/// sponsor picks is for tracking, never a promise where the money goes).
+pub const SPONSOR_NOTE: &str = "Every app is free, with no ads and no selling your data. Sponsors pay for the whole suite: hosting, upkeep and new features. You pick an app when you sponsor so I can see what brings people in, but the money isn't set aside for that app.";
 
 /// The design system theme: jimhillr, the look every jimhillr app shares
 /// unless it names another (`design_system/README.md`).
@@ -240,6 +253,7 @@ fn Header(sections: Vec<String>) -> Element {
                         a { href: "/#{anchor(&title)}", "{title.trim_start_matches(\"My \")}" }
                     }
                     a { href: "/resume", "Resume" }
+                    a { href: sponsor_link("", "banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor" }
                     a { href: LINKEDIN, rel: "me", class: "ds-btn outline", "data-size": "sm", "LinkedIn" }
                 }
             }
@@ -256,6 +270,7 @@ fn Footer() -> Element {
                 nav { "aria-label": "Elsewhere",
                     a { href: LINKEDIN, rel: "me", class: "ds-btn", "data-tone": "sun", "Jim Hill on LinkedIn" }
                     a { href: "/resume", class: "ds-btn outline", "Jim Hill's resume" }
+                    a { href: sponsor_link("", "footer"), class: "ds-btn", "data-kind": "sponsor", "Sponsor my apps" }
                 }
             }
             p { class: "fine", "No cookies, no trackers and no JavaScript on this site." }
@@ -480,6 +495,13 @@ fn AppSection(section: Section, apps: Vec<App>) -> Element {
                     li { AppCard { app } }
                 }
             }
+            aside { class: "ds-card sponsor-note", "aria-labelledby": "sponsor-heading",
+                div {
+                    h3 { id: "sponsor-heading", "Like these apps? Sponsor them." }
+                    p { "{SPONSOR_NOTE}" }
+                }
+                a { href: sponsor_link("", "banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
+            }
         }
     }
 }
@@ -513,6 +535,9 @@ fn AppCard(app: App) -> Element {
                 h3 { {title} }
                 span { class: "ds-pill", "data-tone": app.stage.tone(), "data-stage": app.stage.slug(), "{app.stage.label()}" }
                 p { "{app.tagline}" }
+                if let Some(page) = app.sponsor.clone() {
+                    a { href: sponsor_link(&page, "banner"), class: "sponsor-link", "Sponsor {app.name}" }
+                }
             }
         }
     }
