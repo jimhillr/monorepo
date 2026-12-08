@@ -31,12 +31,15 @@ every app we make, and contributors whose changes the repo tooling checks.
 - **Tell what a stage means:** **Live**, people use it today; **Preview**,
   usable with rough edges; **Building**, not ready to use yet;
   **Planned**, designed but not started; **Paused**, on hold for now.
+  Each badge comes from the project's phase, and a project moves to a
+  new phase only by passing that phase's gates
+  ([phases](../../standards/docs/product-lifecycle.md#phases)).
 - **Change how a product appears on the site** (contributors): edit that
   product's `docs/public.toml`; the format is in
   [www/README.md](../www/README.md). The site rebuilds when the change
   lands and again every night.
 - **Add a product to the site** (contributors): add `showcase = true` to a
-  product-plane project's `docs/project.toml` and give it a
+  product-plane project's `docs/project.toml` with its `phase`, and give it a
   `docs/public.toml` with a `[[listing]]`, or the site's build fails. Only
   apps in Jim's free app suite are showcased.
 - **Read a workflow test failure** (contributors): the failing test names
