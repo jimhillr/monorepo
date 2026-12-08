@@ -124,7 +124,7 @@ It uses this folder and format, in `<YYYY-MM-DD>-<project>-promotion/`,
 with the deck sections listed under "The promotion review" in the product
 lifecycle. Its key slide is a `| Gate | Domain | Status | Evidence |`
 table under a heading that says Promotion scorecard, one row per gate,
-Status exactly `Met`, `Not met` or `Waiver asked`. Its PR is labelled
+Status exactly `Met`, `Not met` or `Waiver asked`. Its PR is labeled
 `needs-human` and `cost`, and Jim's approval is the promotion decision.
 It doesn't take a turn in the rotation table above.
 

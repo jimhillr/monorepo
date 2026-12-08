@@ -85,6 +85,10 @@ fn App() -> Element {
     use_context_provider(|| loaded);
     rsx! {
         document::Title { "Pane" }
+        // The jimhillr favicon system (pane/docs/favicon.toml); public/ also
+        // serves /favicon.ico for browsers without SVG icons.
+        document::Link { rel: "icon", href: "/favicon.svg", r#type: "image/svg+xml" }
+        document::Link { rel: "apple-touch-icon", href: "/apple-touch-icon.png" }
         design_system_dioxus::Stylesheets { default_theme: THEME }
         document::Link { rel: "stylesheet", href: MAIN_CSS }
         Router::<Route> {}

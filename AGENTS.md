@@ -123,7 +123,7 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   no prs with red attention flags get auto merged. Cost changes must be
   reviewed by jim", then "Lets make it needs human review". A PR with a red attention tag
   (`must-requirement-changed`) or `cost-changed`, in its diff or its
-  description, or the `cost` label, is labelled `human-review` (PR-004,
+  description, or the `cost` label, is labeled `human-review` (PR-004,
   `chores gate`) until a human collaborator approves its head commit
   (Jim: "Any human collaborator is fine"); agent accounts (`-agt`),
   `jimhillr-reviewer`, bots and non-collaborators never count. It is not a
@@ -394,6 +394,14 @@ repo, rather than in any one agent tool's settings.
   multilingual language check, recorded in `<project>/docs/names/`, and a
   conflict or offensive meaning goes to Jim:
   [standards/docs/name-check.md](standards/docs/name-check.md).
+- **American English, spell checked (Jim, 2026-12-08).** "Spell check
+  all of our apps. For some reason practice is spelled practise in blue <!-- spellchecker:disable-line -->
+  eel. We should definitely have some kind of spell check standard or
+  process." Everything we write (app text, docs, comments, identifiers)
+  is American English. `chores spelling` runs typos in the audit, so the
+  hooks and PR CI fail a misspelling or a British spelling; a word used
+  on purpose goes in the project's `docs/spelling.toml` with its reason:
+  [standards/docs/spelling.md](standards/docs/spelling.md).
 - **Websites are found, readable by agents and fast (Jim, 2026-11-28).**
   "We should add some standards around seo, agent optimization, and
   website performance." Every site we deploy follows
@@ -480,7 +488,7 @@ repo, rather than in any one agent tool's settings.
 - **The reviewer account (Jim, 2026-11-27).** "A third GitHub account to
   do approvals so we can be explicit about what is being auto-approved and
   establish a process for that approver." `jimhillr-reviewer` approves
-  only the green, unlabelled, low-impact agent PRs its written rules allow
+  only the green, unlabeled, low-impact agent PRs its written rules allow
   (the `All Auto Review` workflow, "The reviewer account" in
   `standards/docs/pull-requests.md`, decision 0014); Jim approves the
   rest, and reads every merged PR afterwards on pane's Acknowledge page.
@@ -622,6 +630,9 @@ and the PR must say which checks didn't run.
 - List the project's tasks: `mise tasks`
 - List the open issues: `mise run //:issues` (`-- --human` for human tasks)
 - Check the repo standards: `mise run //:audit`
+- Check spelling (SPL rules, also part of the audit): `cargo run --quiet
+  --manifest-path chores/Cargo.toml -- spelling` (`--all <project>` lists
+  one project's findings)
 - Check the code quality ratchet (QUAL-501) for a Rust project:
   `cargo run --quiet --manifest-path chores/Cargo.toml -- quality --check
   --project <project>` (`--update` lowers its `docs/quality.toml`)
