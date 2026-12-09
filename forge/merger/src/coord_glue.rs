@@ -293,7 +293,7 @@ pub async fn tick(env: &Env) -> Result<()> {
     let snap = if forge == "gitlab" {
         gitlab_snapshot(env, minute).await
     } else {
-        github_snapshot(env, minute).await
+        github_snapshot(env, minute, None).await
     };
     let (path, body) = match snap {
         Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
@@ -640,7 +640,7 @@ async fn wanted(env: &Env) -> Vec<String> {
         .unwrap_or_default()
 }
 
-async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
+async fn github_snapshot(env: &Env, minute: usize, must: Option<String>) -> Result<Snapshot> {
     let mut hub = Hub::sign_in(env).await?;
     let main_sha = hub.main_sha().await?;
     let pulls = hub
@@ -684,7 +684,22 @@ async fn github_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
         .filter(|p| !p.get("draft").and_then(Value::as_bool).unwrap_or(false))
         .cloned()
         .collect();
-    for p in coord::pick(&ready, first, minute / 2, READ_PER_RUN) {
+    // The pull request a webhook is about is read first, whatever the
+    // rotation says (2026-12-09: an approval read 3 seconds later was left
+    // out of a full window of recently updated pull requests).
+    let is_must = |p: &Value| {
+        must.as_deref()
+            .is_some_and(|m| p.pointer("/head/sha").and_then(Value::as_str) == Some(m))
+    };
+    let mut reads: Vec<Value> = ready.iter().filter(|p| is_must(p)).cloned().collect();
+    let others: Vec<Value> = ready.iter().filter(|p| !is_must(p)).cloned().collect();
+    reads.extend(coord::pick(
+        &others,
+        first,
+        minute / 2,
+        READ_PER_RUN.saturating_sub(reads.len()),
+    ));
+    for p in reads {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
         if hub.remaining_calls() < GITHUB_CALLS_PER_CHANGE {
             console_log!(
@@ -936,7 +951,8 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
     }
     console_log!("coordinator: webhook {event}: reading github now");
     let minute = (now_ms() / 60_000) as usize;
-    let (path, body) = match github_snapshot(env, minute).await {
+    let must = crate::hook::head_of(&event, &payload);
+    let (path, body) = match github_snapshot(env, minute, must).await {
         Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
         Err(e) => {
             console_log!("coordinator: reading github failed: {e}");

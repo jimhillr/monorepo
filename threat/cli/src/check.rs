@@ -89,7 +89,7 @@ fn load_detectors(root: &Path) -> Result<Option<Detectors>> {
 
 /// Files under `prefix` that git tracks, or every file under it (hidden
 /// directories skipped) outside a git repo.
-fn tracked(root: &Path, prefix: &str) -> Vec<String> {
+pub fn tracked(root: &Path, prefix: &str) -> Vec<String> {
     let out = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -178,6 +178,14 @@ pub fn check(root: &Path, selected: Option<&[String]>, today: Date) -> Result<Re
             findings.extend(drift(root, name, text.as_deref(), detectors, &sources));
         }
     }
+    // THR-012 and THR-013, from the public surfaces inventory.
+    let inventory = crate::surfaces::load(root, None)?;
+    findings.extend(
+        inventory
+            .findings
+            .into_iter()
+            .filter(|f| chosen.contains(f.path.split('/').next().unwrap_or_default())),
+    );
     Ok(Report {
         findings,
         checked: chosen.len(),

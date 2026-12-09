@@ -14,7 +14,7 @@ that job, held only by that job:
 
 | Key | Can do | Held by | When |
 | --- | --- | --- | --- |
-| `STRIPE_PORTAL_KEY` | Checkout Sessions: Write | The portal Worker `jimhillr-sponsor`, as a Worker secret | **Now**, once the portal is deployed: a test key first, then the live one |
+| `STRIPE_PORTAL_KEY` | Checkout Sessions: Write | The portal Worker `jimhillr-sponsor`, as a Worker secret | **Now**, once the portal is deployed: a test key first, then the live one once Jim signs off the testing and the page |
 | `STRIPE_LEDGER_READ_KEY` | Charges, Balance, Disputes and Invoices: Read | The daily money run, wherever it runs | Later, when the money run books Stripe payments (cost/issues/sponsor-portal-phase-2-attributed-revenue.md) |
 | `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` | Products and Prices: Read, and Write | The `infra` `stripe` stack | Later, when that stack exists (infra/issues/stripe-stack.md) |
 
@@ -67,11 +67,15 @@ it, we rotate it").
    `jimhillr-portal-test`, set every permission to None except
    **Checkout Sessions: Write**, and create it. Copy the value into the
    Cloudflare field, press **Deploy**, and close the Stripe dialog.
-3. Reply "test key on" in the thread. An agent lands the PR that turns the
-   Stripe seat on and tries a checkout with Stripe's test card
-   (4242 4242 4242 4242); it shows you the payment in Stripe's test
-   dashboard.
-4. Once that works: on the **live** page,
+3. Reply "test key on" in the thread. An agent checks the secret is on
+   the Worker (its name only, through the Cloudflare API) and gives you
+   the test plan: sponsor from an app's page with Stripe's test card
+   (4242 4242 4242 4242, any future date, any CVC), then check the
+   payment and its `app` and `placement` metadata in Stripe's test
+   dashboard. The Stripe seat is already on in `sponsor/seats.toml`.
+4. Only once Jim is happy with the testing and the sponsor page (Jim,
+   2026-12-08: "I am not going to make production keys until we are happy
+   with the testing and the sponsor page"): on the **live** page,
    <https://dashboard.stripe.com/apikeys>, make the same key named
    `jimhillr-portal`, and in Cloudflare **edit** `STRIPE_PORTAL_KEY` to
    the live value. Then delete `jimhillr-portal-test` in Stripe. Reply

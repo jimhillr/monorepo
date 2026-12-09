@@ -200,7 +200,7 @@ stale read; any other stop waits for a person.
 The `jimhillr-gate` App's webhook (`POST /v1/webhooks/github`) makes the
 gate read GitHub the moment something can make a change ready: an
 approving review, a green `CI result` check run, a draft marked ready, or
-a `merge-next` label (`src/hook.rs`). The read is the same as the
+a `merge-next` label (`src/hook.rs`). That pull request is read first, ahead of the rotation (`hook::head_of`): on 2026-12-09 two approvals were read seconds later but left out of a window full of other pull requests the gate wanted to read. The read is the same as the
 odd-minute cron's, in the webhook's own invocation (its own 50
 subrequests), and the coordinator's alarm then lands what is ready within
 seconds, so an approved, green pull request lands in well under a minute
@@ -215,9 +215,11 @@ events get 204. Turning it on is
 
 The reviewer bot ([`forge/reviewer`](../reviewer/README.md)) runs on
 its own webhook and has no cron. So that a missed delivery can't leave a
-pull request unreviewed, the 2-minute cron calls its `POST /v1/sweep`
-every 10 minutes over the `REVIEWER` service binding (`src/sweep.rs`),
-with the bearer `SWEEP_SECRET`. Without that secret the call is skipped.
+pull request unreviewed, the 2-minute cron calls the reviewer's `sweep` Workers RPC method every
+10 minutes over the
+`REVIEWER` service binding (`src/sweep.rs`). The sweep is not a route on
+the reviewer, so only a bound Worker can start one, with no shared secret
+(Jim, 2026-12-08: "restrict this more cleanly through infrastructure").
 The sweep only spends its calls on pull requests auto-review could
 approve (not drafts, an eligible author, no blocking label).
 
@@ -232,6 +234,14 @@ push (operate decision 0002's pager). It pages once per outage and
 re-arms once no ready change has waited that long. It runs inside the
 merger, so a merger that is down pages nothing: the watchdog check for
 that is [operate-page-gate-broken-30-min](../../operate/docs/issues/operate-page-gate-broken-30-min.md).
+
+A landing a forge refuses (`github refused main: ...`, such as a ruleset
+GitHub added) is about the forge, not the change: the change keeps its
+wait, so it counts toward the page, and the gate retries the oldest one
+every 5 minutes (`REFUSED_RETRY_MS`). When one lands, every refused change
+is retried. Before 2026-12-08 a refusal blocked the change for good and
+reset its wait, so a ruleset that refused every landing for hours paged
+nobody.
 
 ### Clearing a stop
 

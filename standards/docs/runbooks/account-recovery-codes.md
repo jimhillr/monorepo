@@ -21,16 +21,20 @@ survive losing that account.
 
 ## Before you start
 
-- Your password manager open, and paper and a pen (or a printer).
+- Bitwarden open, and paper and a pen (or a printer).
+- The list of accounts: one file each in
+  [secrets/docs/vault/](../../../secrets/docs/vault/README.md). It is the source of
+  truth; the steps below are the same list with the pages to open.
 - Your phone or security key for each account's 2FA.
 
 ## Steps
 
 For each account below, sign in, open the page, make sure two-factor
 authentication is on, and save the recovery codes (or register a second
-passkey or security key and note where it is kept). Save each in your
-password manager with the account's name, then write or print them all on
-one sheet kept somewhere safe at home, away from your computer.
+passkey or security key and note where it is kept). Save each in Bitwarden as `jimhillr recovery: <account>`, then write or
+print them all on one sheet kept somewhere safe at home, away from your
+computer. Bitwarden's own master password and recovery code go on the
+sheet only.
 
 1. **GitHub `jimhillr`**: github.com > Settings > Password and
    authentication > Recovery codes > Download. Also add a second passkey
@@ -50,19 +54,25 @@ one sheet kept somewhere safe at home, away from your computer.
    without this computer, and save its own recovery codes too.
 8. **Your email account** (where every vendor sends resets): save its
    recovery codes and check its recovery phone number.
+9. **GitLab, AWS, Porkbun, Stripe and Bitwarden**: the page to open is in
+   each account's file in `secrets/docs/vault/`. AWS has no backup codes,
+   so register a second MFA device instead.
 
 ## Where secrets go
 
-Only your password manager and the paper copy. Never in the repo, a GitHub
+Only Bitwarden and the paper copy (Bitwarden's own recovery: paper only).
+Keys and tokens never go in Bitwarden (secrets rule 15). Never in the repo, a GitHub
 or vendor secret, a chat or a note an agent can read.
 
 ## Verify
 
 Tell any thread "recovery codes saved" with the list of accounts done (no
-codes). It deletes the issue file and records the settings check.
+codes). It sets `last_rotated` in each account's file in
+`secrets/docs/vault/`, deletes the issue file and records the settings
+check.
 
 ## Undo or rotate
 
 If a code is used or the sheet is lost, make new codes on the same page
-(that voids the old ones), and update the password manager and the paper
-copy. Do this yearly when the settings check asks.
+(that voids the old ones), and update Bitwarden and the paper copy, then tell a thread so
+it updates `last_rotated`. Do this yearly when the settings check asks.

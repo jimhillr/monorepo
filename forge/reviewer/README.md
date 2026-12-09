@@ -17,12 +17,12 @@ even when `jimhillr/monorepo` on GitHub returns to private.
   constant-time compare) and evaluates `pull_request` (`opened`, `synchronize`,
   `ready_for_review`, `reopened`, `unlabeled`), `check_suite` (`completed`),
   and `check_run` (`completed`) events.
-- `POST /v1/sweep` — authenticated with `Authorization: Bearer <secret>`
-  (`SWEEP_SECRET`, or `GITHUB_WEBHOOK_SECRET` when `SWEEP_SECRET` is unset) so
-  `forge/merger`'s 2-minute cron triggers a fallback sweep every 10 minutes
-  over its `REVIEWER` service binding, without adding a Cron Trigger. A
-  sweep skips drafts, ineligible authors and blocking labels from the PR
-  list before spending calls (`rules::worth_a_sweep`).
+- No sweep route. The fallback sweep is the `sweep` Workers RPC method
+  (`src/rpc.rs`), which only a Worker with a service binding to this one can
+  call: `forge/merger`'s 2-minute cron calls it every 10 minutes, without a
+  shared secret or a Cron Trigger of its own. A sweep skips drafts,
+  ineligible authors and blocking labels from the PR list before spending
+  calls (`rules::worth_a_sweep`).
 
 ## Auto-Review Scope (Jim, 2026-12-02)
 
@@ -75,8 +75,8 @@ Everything else waits for Jim.
 
 ## Safety & Fail-Closed Behavior
 
-- If `GITHUB_APP_KEY` or `GITHUB_WEBHOOK_SECRET` is not set, webhook and sweep
-  endpoints fail closed with HTTP `503` JSON so the Worker can deploy safely
+- If `GITHUB_APP_KEY` or `GITHUB_WEBHOOK_SECRET` is not set, the webhook
+  and the sweep fail closed with HTTP `503` JSON so the Worker can deploy safely
   before secrets are added.
 - `DRY_RUN = "1"` in [`wrangler.toml`](wrangler.toml) evaluates PRs and logs
   decisions without posting GitHub approvals. It is `"0"` (live) since

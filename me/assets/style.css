@@ -14,7 +14,7 @@ img { max-width: 100%; }
 /* Header, over the hero */
 .site-header { position: absolute; inset: 0 0 auto 0; z-index: 2; }
 .site-header nav { display: flex; align-items: center; gap: var(--ds-space-4); max-width: 72rem; margin: 0 auto; padding: var(--ds-space-4) var(--ds-space-5); }
-.brand { display: inline-flex; align-items: center; gap: var(--ds-space-3); color: var(--ds-color-on-hero); font-weight: var(--ds-weight-display); font-size: var(--ds-text-lg); text-decoration: none; margin-right: auto; }
+.brand { display: inline-flex; align-items: center; gap: var(--ds-space-3); color: var(--ds-color-on-hero); font-weight: var(--ds-weight-display); font-size: var(--ds-text-lg); text-decoration: none; margin-right: auto; white-space: nowrap; }
 .brand img { border-radius: var(--ds-radius-sm); }
 .nav-links { display: flex; align-items: center; gap: var(--ds-space-4); }
 .nav-links a:not(.ds-btn) { color: var(--ds-color-on-hero); opacity: 0.9; text-decoration: none; font-weight: var(--ds-weight-strong); }
@@ -46,6 +46,14 @@ img { max-width: 100%; }
 .card h3 a:hover { color: var(--ds-color-link); }
 .card p { margin: 0; color: var(--ds-color-text-muted); }
 .app .ds-pill { display: inline-block; margin-bottom: var(--ds-space-2); }
+.sponsor-link { display: inline-block; margin-top: var(--ds-space-2); font-weight: var(--ds-weight-strong); font-size: var(--ds-text-sm); }
+
+/* The sponsor call under the apps: what sponsoring pays for */
+.sponsor-note { max-width: 72rem; margin: var(--ds-space-7) auto 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-4) var(--ds-space-6); border-left: 6px solid var(--ds-mark-sun); }
+.sponsor-note:hover { transform: none; }
+.sponsor-note div { flex: 1 1 28rem; }
+.sponsor-note h3 { margin: 0 0 var(--ds-space-2); font-size: var(--ds-text-xl); }
+.sponsor-note p { margin: 0; color: var(--ds-color-text-muted); }
 
 /* Footer */
 .site-footer { background: var(--ds-color-hero); color: var(--ds-color-on-hero); padding: var(--ds-space-7) var(--ds-space-5); text-align: center; }

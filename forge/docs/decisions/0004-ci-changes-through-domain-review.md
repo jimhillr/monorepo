@@ -1,6 +1,6 @@
 # 0004. CI and gate changes land through normal MRs, reviewed by domain
 
-- Status: Accepted (Jim, 2026-11-28 23:27 UTC: "Accept, open the MR at 00:07 UTC")
+- Status: Accepted (Jim, 2026-11-28 23:27 UTC: "Accept, open the MR at 00:07 UTC"). Point 1 (the frozen bootstrap in forge-ci) and the `jimhillr-gate` CI job are amended by [forge decision 0012](0012-gitlab-ci-in-the-repo.md): GitLab CI is the root `.gitlab-ci.yml` on a Jim-only path, and forge-ci is retired.
 - Date: 2026-11-28
 - Deciders: Jim
 - Asked for by: Jim, 2026-11-28: "I am pretty annoyed that I have to do manual tasks every time CI changes are required. That was not the case before with GitHub. Please find a solution to this." Then: "We have an approval design and require reviewers by domain. Can we leverage that design for this problem?"

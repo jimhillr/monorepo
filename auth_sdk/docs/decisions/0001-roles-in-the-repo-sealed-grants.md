@@ -204,7 +204,7 @@ SpiceDB's relationships.
 Issue files, one per phase (epic "Grants in the repo"):
 
 1. auth_sdk: schema and check (done 2026-12-08: the [`auth_sdk_authz`](../../authz/README.md) crate)
-2. [auth_sdk: sealed grants](../../issues/authz-phase-2-sealed-grants.md)
+2. auth_sdk: sealed grants (done 2026-12-08: [`seal`](../../authz/README.md#sealed-grants) and `chores authz`)
 3. [infra: mint a key per product](../../../infra/issues/authz-phase-3-mint-keys.md)
 4. [cookbook: move curators to sealed grants](../../../cookbook/issues/authz-phase-4-cookbook-grants.md)
 5. [infra: retire Auth0 roles and permissions](../../../infra/issues/authz-phase-5-retire-auth0-rbac.md)

@@ -1,8 +1,8 @@
 # Turn on the merge gate's GitHub webhook
 
 - **Kind:** one-time, then the `rotate-gate-webhook-secret` settings check every 365 days
-- **Status:** open (issues/human/turn-on-gate-webhook.md)
-- **Time:** about 8 minutes, on a desktop browser
+- **Status:** done 2026-12-08
+- **Time:** about 5 minutes, on a desktop browser
 - **Cost:** $0. Each webhook is one Workers request (free plan: 100,000 a day; a busy day is a few hundred).
 
 ## What it's for
@@ -16,7 +16,7 @@ added; the gate reads GitHub right away and lands within seconds. The
 minute cron stays as the backstop, so nothing breaks if the webhook is off
 ("Webhooks" in [forge/merger/README.md](../../../forge/merger/README.md)).
 
-The reviewer bot (`forge/reviewer`) already has its own webhook, but no cron, so a missed delivery left a pull request unreviewed. Step 4 lets the merger's cron ask it to sweep every 10 minutes.
+The reviewer bot (`forge/reviewer`) already has its own webhook, but no cron, so a missed delivery left a pull request unreviewed. The merger's cron calls its `sweep` RPC method every 10 minutes over a service binding, which needs no secret and no step here.
 
 ## Why a person
 
@@ -50,12 +50,12 @@ it anywhere else.
    events**, tick **Pull request**, **Pull request review** and **Check
    run**. **Save changes**. Accept the change on the installation if GitHub
    asks.
-4. Clear the clipboard. Then make a **second**, different long random value for the reviewer bot's fallback sweep ([forge/merger/src/sweep.rs](../../../forge/merger/src/sweep.rs)): in Cloudflare add it as a Secret named `SWEEP_SECRET` on `jimhillr-forge-merger` **and** on `jimhillr-forge-reviewer` (same value on both), and **Deploy** each. Clear the clipboard again.
+4. Clear the clipboard.
 
 ## Verify
 
 On the App's **Advanced** tab, **Recent Deliveries** shows the `ping` and
-later events answered 202 or 204. Within 10 minutes the merger log says "reviewer sweep: 200" (Cloudflare > `jimhillr-forge-merger` > Logs); 401 means the two `SWEEP_SECRET` values differ. Approve any green pull request: it lands
+later events answered 202 or 204. Within 10 minutes the merger log says "reviewer sweep: 200" (Cloudflare > `jimhillr-forge-merger` > Logs). Approve any green pull request: it lands
 within about a minute, and the merger log says "webhook pull_request_review:
 reading github now".
 
@@ -63,12 +63,23 @@ reading github now".
 
 - **Rotate:** repeat steps 1 and 2 with a new value (step 1 replaces the
   secret). Deliveries in between get 401 and the cron still lands everything.
-- **Rotate the sweep secret:** repeat step 4. Until both Workers match, sweeps get 401 and webhooks still work.
 - **Undo:** untick **Active** on the App's webhook, and delete the Worker
-  secret. The gate goes back to polling. Deleting `SWEEP_SECRET` from the merger turns the sweep off.
+  secret. The gate goes back to polling.
 
 ## Secrets and permissions
 
 `GITHUB_WEBHOOK_SECRET`, held only by the Worker secret on
-`jimhillr-forge-merger` and the App's webhook setting. `SWEEP_SECRET`, held only by the Worker secrets on `jimhillr-forge-merger` and `jimhillr-forge-reviewer`. Admin of the
+`jimhillr-forge-merger` and the App's webhook setting. Admin of the
 `jimhillr-gate` App and of the Cloudflare account, both Jim only.
+
+## Remove the old sweep secret (one time, 2026-12-08)
+
+The first version of the reviewer sweep used a shared secret,
+`SWEEP_SECRET`. The sweep is now an RPC method over a service binding, so
+once that change has deployed, the secret does nothing. Delete it:
+
+1. Cloudflare dashboard > Workers & Pages > `jimhillr-forge-merger` >
+   Settings > Variables and Secrets: delete `SWEEP_SECRET`.
+2. Do the same on `jimhillr-forge-reviewer`.
+3. Verify: within 10 minutes the merger log still says "reviewer sweep:
+   200".

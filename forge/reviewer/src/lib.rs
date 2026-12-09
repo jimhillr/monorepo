@@ -18,6 +18,8 @@ pub mod webhook;
 mod github_glue;
 #[cfg(target_arch = "wasm32")]
 mod glue;
+#[cfg(target_arch = "wasm32")]
+mod rpc;
 
 /// The body of `GET /version.json`: what is deployed (`deploy/AGENTS.md`).
 /// `var` reads the `DEPLOY_*` vars passed by `mise run deploy` to

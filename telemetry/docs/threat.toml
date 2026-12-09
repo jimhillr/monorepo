@@ -10,6 +10,13 @@ access = "public"
 data = "public"
 headers = "telemetry/src/lib.rs"
 notes = "Accepts any origin (Access-Control-Allow-Origin: *) on purpose: events carry no credentials. It returns only status codes, never stored data. SECURITY_HEADERS in src/lib.rs go on every response. The live check requests GET /version.json, the one route that answers a GET."
+[[surface.endpoint]]
+path = "/event"
+methods = ["POST", "OPTIONS"]
+notes = "Write-only: answers status codes. Drops events under DNT, GPC or the synthetic marks; rate-limited per IP, which is never stored."
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"

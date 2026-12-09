@@ -41,6 +41,9 @@ sha2 = { version = "0.11.3", default-features = false }
 worker = "0.9.0"
 # The Durable Object macro expands to wasm-bindgen code.
 wasm-bindgen = "0.2.130"
+# The reviewer's `sweep` RPC method (src/sweep_glue.rs).
+js-sys = "0.3.107"
+wasm-bindgen-futures = "0.4.80"
 
 [profile.release]
 opt-level = "s"

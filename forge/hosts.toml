@@ -4,31 +4,8 @@
 # Every value here is public: tokens are named by their environment
 # variable only, never stored (AGENTS.md secrets rule).
 
-[[host]]
-name = "gitlab-sandbox"
-kind = "gitlab"
-# The REST API base and the web base of the host.
-api = "https://gitlab.com/api/v4"
-web = "https://gitlab.com"
-# The throwaway test project. Never point the suite at a real repo: it
-# pushes branches, opens and closes merge requests, and tries pushes to main.
-project = "jim.hill.r/forge-sandbox"
-main = "main"
-# The agent's Developer-role project token, as an environment variable.
-token_env = "GITLAB_FORGE_SANDBOX_TOKEN"
-# The only accounts allowed to push or merge main (case 1). Jim, 2026-11-28.
-owners = ["jim.hill.r"]
-# The CI file the host must run (case 11). Until `chores forge render`
-# exists it is the hand-written fixture; afterwards, the rendered file.
-# Its header comments still say "source-control" (the old name) because the
-# copy in jim.hill.r/forge-ci must stay byte for byte the same; render fixes it.
-expected_ci = "conformance/gitlab-ci.yml"
-# Writes (pushes, MR create, close, branch delete) one run may make. A full
-# run makes about 33, well under the 150 an hour budget (Jim, 2026-11-28).
-max_writes = 40
-# Case 5's standing MR, approved once by Jim (gate thread, 2026-11-28). The
-# suite only starts new pipelines on it. Never push to its branch or close it.
-gate_standing_change = 28
+# The throwaway host jim.hill.r/forge-sandbox is retired: the suite passed
+# there (2026-11-28), and Jim deleted the project on 2026-12-08.
 
 # The real monorepo on GitLab (unblock level 1 in decision 0001). Run only
 # `--push-only` here: cases 1 and 2 try pushes to main, which must be
@@ -46,5 +23,6 @@ owners = ["jim.hill.r"]
 # The gate's merge service account (forge decision 0005: Maintainer on
 # GitLab, merges and pushes main, never approves). Jim invited it 2026-11-29.
 mergers = ["jimhillr-gate"]
-expected_ci = "conformance/monorepo-gitlab-ci.yml"
+# The monorepo runs its own root .gitlab-ci.yml (forge decision 0012).
+expected_ci = "../.gitlab-ci.yml"
 max_writes = 4

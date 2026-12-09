@@ -1,15 +1,15 @@
 # The checks for jim.hill.r/monorepo merge requests (forge decision 0004).
 #
-# The frozen bootstrap in jim.hill.r/forge-ci (forge/ci/gitlab/bootstrap.yml)
-# runs this file from main as a child pipeline of every MR pipeline. A change here is a normal MR that needs
+# The root .gitlab-ci.yml (forge decision 0012) runs this file from main as a
+# child pipeline of every MR pipeline. A change here is a normal MR that needs
 # the dev plane's change-reviewer (standards/reviewers.toml) and takes effect on the
 # MRs after it merges, never on itself. Lint a change before you open the MR:
 # the CI lint API after pushing your branch (forge/ci/README.md).
 #
-# The bootstrap owns the parent pipeline (which MRs get one, and the
-# jimhillr-gate job). This file can't reach either; it can only pass or fail.
+# The root .gitlab-ci.yml owns the parent pipeline (which MRs get one). This
+# file can't reach it; it can only pass or fail.
 # In this child pipeline CI_PIPELINE_SOURCE is parent_pipeline, so rules test
-# $MR_TARGET_BRANCH (passed down by the bootstrap) instead.
+# $MR_TARGET_BRANCH (passed down by the parent) instead.
 #
 # It is a hand port of .github/workflows/pull-request-ci.yml and
 # mise-projects.yml until `chores forge render` generates both (forge phase

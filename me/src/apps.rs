@@ -142,6 +142,48 @@ pub struct App {
     rank: Option<u32>,
     /// The icon's SVG, when the project has one.
     pub icon: Option<String>,
+    /// The sponsorship portal's page for this app, such as `bear-down`,
+    /// when the portal takes sponsorship for it (`sponsor/apps.toml`).
+    pub sponsor: Option<String>,
+}
+
+/// One app the sponsorship portal lists in `sponsor/apps.toml`.
+#[derive(Debug, Deserialize)]
+struct PortalApp {
+    id: String,
+    project: String,
+    url: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct PortalFile {
+    #[serde(default)]
+    app: Vec<PortalApp>,
+}
+
+/// The portal's apps, or none when the repo has no portal.
+fn portal_apps(repo: &Path) -> anyhow::Result<Vec<PortalApp>> {
+    let path = repo.join("sponsor/apps.toml");
+    if !path.is_file() {
+        return Ok(Vec::new());
+    }
+    let file: PortalFile = toml::from_str(&fs::read_to_string(&path)?)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    Ok(file.app)
+}
+
+/// The portal page id of `project`'s app at `url`, when the portal lists it.
+fn portal_page(portal: &[PortalApp], project: &str, url: Option<&str>) -> Option<String> {
+    let url = url?;
+    portal
+        .iter()
+        .find(|a| a.project == project && same_url(&a.url, url))
+        .map(|a| a.id.clone())
+}
+
+/// Whether two app URLs are the same page, ignoring a trailing slash.
+fn same_url(a: &str, b: &str) -> bool {
+    a.trim_end_matches('/') == b.trim_end_matches('/')
 }
 
 /// The [`SHOWN`] most complete apps under `repo`: by stage, then the
@@ -153,6 +195,7 @@ pub struct App {
 /// project has no `docs/public.toml` or no phase.
 pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     let mut apps = Vec::new();
+    let portal = portal_apps(repo)?;
     let mut folders: Vec<_> = fs::read_dir(repo)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
@@ -180,25 +223,15 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
         let Some(stage) = phase.stage() else {
             continue;
         };
+        let sponsor = |url: Option<&str>| portal_page(&portal, &project, url);
         apps.extend(file.listing.into_iter().map(|entry| {
-            let icon_path = entry
-                .icon
-                .clone()
-                .unwrap_or_else(|| "docs/favicon.svg".into());
-            let icon = fs::read_to_string(folder.join(&icon_path)).ok();
-            let stem = Path::new(&icon_path)
-                .file_stem()
-                .map_or_default(|s| s.to_string_lossy().into_owned());
-            App {
-                icon_file: format!("{project}-{stem}.svg"),
-                project: project.clone(),
-                name: entry.name,
-                tagline: entry.tagline,
+            card(
+                &folder,
+                &project,
                 stage,
-                url: entry.url,
-                rank: entry.rank,
-                icon,
-            }
+                sponsor(entry.url.as_deref()),
+                entry,
+            )
         }));
     }
     apps.sort_by(|a, b| {
@@ -210,6 +243,29 @@ pub fn load(repo: &Path) -> anyhow::Result<Vec<App>> {
     });
     apps.truncate(SHOWN);
     Ok(apps)
+}
+
+/// One listing entry of `project` as an app card.
+fn card(folder: &Path, project: &str, stage: Stage, sponsor: Option<String>, entry: Entry) -> App {
+    let icon_path = entry
+        .icon
+        .clone()
+        .unwrap_or_else(|| "docs/favicon.svg".into());
+    let icon = fs::read_to_string(folder.join(&icon_path)).ok();
+    let stem = Path::new(&icon_path)
+        .file_stem()
+        .map_or_default(|s| s.to_string_lossy().into_owned());
+    App {
+        icon_file: format!("{project}-{stem}.svg"),
+        project: project.to_string(),
+        name: entry.name,
+        tagline: entry.tagline,
+        stage,
+        url: entry.url,
+        rank: entry.rank,
+        icon,
+        sponsor,
+    }
 }
 
 /// The project's metadata when it opts in (`showcase` or `profile`),
@@ -304,6 +360,36 @@ mod tests {
         );
         assert_eq!(apps[0].icon.as_deref(), Some("<svg/>"));
         assert_eq!(apps[1].icon, None);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn links_the_portal_page_of_the_same_app() {
+        let root = std::env::temp_dir().join(format!("me-apps-sponsor-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let listing = |name: &str, url: &str| {
+            format!("[[listing]]\nname = \"{name}\"\ntagline = \"t\"\nurl = \"{url}\"\n")
+        };
+        project(
+            &root,
+            "p",
+            &product("phase = \"live\""),
+            &format!(
+                "{}{}",
+                listing("Listed", "https://a.example/"),
+                listing("Other", "https://b.example")
+            ),
+            false,
+        );
+        fs::create_dir_all(root.join("sponsor")).ok();
+        fs::write(
+            root.join("sponsor/apps.toml"),
+            "[[app]]\nid = \"listed\"\nproject = \"p\"\nurl = \"https://a.example\"\n",
+        )
+        .ok();
+        let apps = load(&root).unwrap_or_default();
+        let sponsors: Vec<_> = apps.iter().map(|a| a.sponsor.as_deref()).collect();
+        assert_eq!(sponsors, [Some("listed"), None]);
         let _ = fs::remove_dir_all(&root);
     }
 

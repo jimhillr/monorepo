@@ -1,0 +1,72 @@
+name: All Public Surfaces
+
+# The public surfaces inventory and audit (Jim, 2026-12-09: "inventory
+# every public domain and its API surface and audit that those surfaces are
+# within the safety of our risk and privacy standards", then "create a
+# process to have it run and be a part of our badges / dashboard").
+#
+# `threat surfaces` lists every host the IaC makes public (each
+# wrangler.toml and the infra stacks), the threat model surface and
+# endpoints that claim it, and the domains held, then compares the
+# Cloudflare account with it: Workers' workers.dev and preview URL
+# settings, Pages domains and Access applications. Red when a public host
+# isn't claimed (THR-012), a Worker leaves Cloudflare's open defaults on
+# (THR-013), or the account differs from the IaC. The inventory goes to the
+# run summary and the `public-surfaces` artifact; its badge is the "Public
+# surfaces" row in standards/repo-health.toml, so README and pane show it.
+# "Public surfaces" in standards/docs/security.md has the rules.
+#
+# Read-only, with the same read-only Cloudflare token as the live threat
+# check (all-security-scans.yml). Daily, and on a push to main that changes
+# what is exposed, so the badge follows the IaC within minutes.
+on:
+  schedule:
+    # Daily at 2:20 PM UTC (6:20 AM Pacific)
+    - cron: '20 14 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '**/wrangler.toml'
+      - '**/docs/threat.toml'
+      - 'infra/out/**'
+      - 'infra/docs/domains/**'
+      - 'threat/**'
+      - 'standards/scripts/threat-live.sh'
+      - '.github/workflows/all-public-surfaces.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-surfaces
+  cancel-in-progress: true
+
+jobs:
+  surfaces:
+    name: Public surfaces
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Inventory and audit
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          THREAT_LIVE_OUT: ${{ runner.temp }}/public-surfaces
+        run: bash standards/scripts/threat-live.sh surfaces
+
+      - name: Keep the inventory
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: public-surfaces
+          path: |
+            ${{ runner.temp }}/public-surfaces/surfaces.md
+            ${{ runner.temp }}/public-surfaces/surfaces.json
+            ${{ runner.temp }}/public-surfaces/surfaces-account.json
+          if-no-files-found: ignore
+          retention-days: 7

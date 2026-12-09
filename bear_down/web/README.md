@@ -5,8 +5,7 @@ games to root for this week. When it loads it fetches `/rooting.json`, which
 the `bear_down` CLI writes at build time ([format](../docs/rooting-json.md)),
 and ranks the week's games by their swing on the selected goal: the Bears'
 Super Bowl odds, their playoff odds, or all four NFC North teams reaching the
-divisional round. Each game also has "I disagree with your assessment and would like to
-say why", a form that sends the fan's reason to
+divisional round. Each game also has "Disagree? Tell us why", a form that sends the fan's reason to
 [telemetry](../../telemetry/README.md) only when they tap Send. Under the guide, a "Past
 weeks" picker shows an earlier week's guide from `/archive/` (no feedback
 there), once the deploy builds one

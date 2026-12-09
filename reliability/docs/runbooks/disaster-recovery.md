@@ -20,8 +20,9 @@ deletion that a person approves.
 ## Before you start
 
 - Your password manager with the recovery codes
-  ([account-recovery-codes.md](../../../standards/docs/runbooks/account-recovery-codes.md)) and the backup
-  key ([backup-encryption-key.md](../../../standards/docs/runbooks/backup-encryption-key.md)).
+  ([account-recovery-codes.md](../../../standards/docs/runbooks/account-recovery-codes.md)). There is no
+  backup key to bring: it lives only in Cloudflare Secrets Store and only
+  the `jimhillr-backups` Worker uses it ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)).
 - Write the time it started and what is lost in an issue file (or, if
   GitHub is gone, a note) so the retro has a timeline.
 
@@ -44,11 +45,12 @@ deletion that a person approves.
    with `wrangler d1 time-travel info <db> --timestamp <time>`. **Jim**
    approves `wrangler d1 time-travel restore <db> --bookmark <id>`,
    which overwrites the database.
-3. Older than 7 days, or the database is gone: the agent downloads the
-   newest good export artifact from "Backups Nightly", decrypts it with
-   `age -d -i <key>` and runs `wrangler d1 execute <db> --file <dump.sql>`
-   into a new database, then switches the binding in a PR. **Jim**
-   approves.
+3. Older than 7 days, or the database is gone: the agent picks the
+   newest good export in R2 `jimhillr-backups` (dailies for 30 days,
+   weeklies for a year). **Jim** signs in through Cloudflare Access and
+   calls `POST /restore` on the `jimhillr-backups` Worker, which decrypts
+   it into a new database (backups phase 2 writes the exact request).
+   The agent then switches the binding in a PR, and **Jim** approves.
 4. For `jimhillr-tofu-state`, try first the Worker's own 10 versions
    (tofu_state/README.md, "Rolling back a bad apply").
 
@@ -96,7 +98,11 @@ makes comes back with one run; the bootstrap credentials follow
 2. Otherwise: a new account ([cloudflare-account.md](../../../standards/docs/runbooks/cloudflare-account.md)),
    then case D for its credentials, `infra-apply` for its config, nightly
    CD for the sites, and case B step 3 for each D1 database from the
-   GitHub artifacts. Analytics and logs are not restored (tier 4).
+   second backup seat. Until that seat is on, D1 history is lost with
+   the account, because the R2 backups and their key were in it too
+   ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)); today that is only
+   `jimhillr-tofu-state`, rebuilt with `tofu import`. Analytics and logs
+   are not restored (tier 4).
 
 ### Yearly tabletop drill
 
@@ -107,8 +113,8 @@ agent fixes every step here that is wrong or missing in a PR.
 ## Where secrets go
 
 Restores make no new secret except in cases D to G, which follow their
-own runbooks. The backup key is used on your own computer or as
-`BACKUP_AGE_KEY`, never pasted into a chat.
+own runbooks. The backup key never leaves Cloudflare Secrets Store; restores
+decrypt inside the `jimhillr-backups` Worker, so no one handles it.
 
 ## Verify
 
