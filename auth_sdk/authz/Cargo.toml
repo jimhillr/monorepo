@@ -22,15 +22,30 @@ unsafe_code = "forbid"
 # decision 0001 items 3 and 4) for `chores authz` and pane's browser page.
 # All RustCrypto, pure Rust, so it builds for wasm32 too; randomness is
 # passed in, so no getrandom here.
+#
+# `levels` and `d1` are the access pattern of decision 0002 (item 4):
+# `levels` reads an app's `authz/levels.toml` and runs appointments behind
+# a storage trait (SHA-256 for the history chain); `d1` adds the store on
+# Cloudflare D1, which only exists in a Worker, so `worker` is a wasm32-only
+# dependency and `d1` builds nothing extra on the host.
 [features]
 default = []
 seal = ["dep:x-wing", "dep:aes-gcm", "dep:base64ct", "dep:zeroize"]
+levels = ["dep:toml", "dep:serde", "dep:sha2"]
+d1 = ["levels", "dep:worker"]
 
 [dependencies]
 x-wing = { version = "0.1.1", optional = true, default-features = false, features = ["zeroize"] }
 aes-gcm = { version = "0.11.1", optional = true, default-features = false, features = ["aes", "alloc", "zeroize"] }
 base64ct = { version = "1.8", optional = true, features = ["alloc"] }
 zeroize = { version = "1.8", optional = true }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"], optional = true }
+serde = { version = "1", default-features = false, features = ["derive", "std"], optional = true }
+sha2 = { version = "0.11", default-features = false, optional = true }
 
 [dev-dependencies]
 getrandom = { version = "0.4", features = ["sys_rng"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = { version = "0.9", features = ["d1"], optional = true }

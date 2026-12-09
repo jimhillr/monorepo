@@ -68,6 +68,12 @@ impl Schema {
             .collect()
     }
 
+    /// Every defined type, in name order.
+    #[cfg(feature = "levels")]
+    pub(crate) fn kinds(&self) -> impl Iterator<Item = &str> {
+        self.definitions.keys().map(String::as_str)
+    }
+
     /// The definition named `kind`, if any.
     pub(crate) fn definition(&self, kind: &str) -> Option<&Definition> {
         self.definitions.get(kind)

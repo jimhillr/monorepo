@@ -28,14 +28,24 @@
 //! # Ok::<(), auth_sdk_authz::Error>(())
 //! ```
 //!
-//! Without the `seal` feature it has no dependencies, and it never does
-//! I/O, so Workers, `chores` and pane's
+//! With the `levels` feature it also reads an app's `authz/levels.toml`
+//! ([`levels`]) and keeps the people its admin appoints ([`access`]), the
+//! access pattern of
+//! [decision 0002](../../docs/decisions/0002-one-admin-appoints-access-levels.md);
+//! `d1` adds their store on Cloudflare D1.
+//!
+//! Without features it has no dependencies, and the check never
+//! does I/O, so Workers, `chores` and pane's
 //! browser page all build the same check.
 
+#[cfg(feature = "levels")]
+pub mod access;
 mod check;
 mod error;
 pub mod examples;
 pub mod grants;
+#[cfg(feature = "levels")]
+pub mod levels;
 mod lexer;
 mod object;
 mod schema;

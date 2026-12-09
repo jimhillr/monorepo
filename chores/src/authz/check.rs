@@ -1,4 +1,4 @@
-//! `chores authz check`: AUZ-001 to AUZ-005 over every product's
+//! `chores authz check`: AUZ-001 to AUZ-008 over every product's
 //! `authz/` folder. Needs no key: it checks shapes, never contents.
 //!
 //! | Code | What fails |
@@ -8,6 +8,9 @@
 //! | AUZ-003 | A sealed file that isn't a well-formed version 1 grant, or one handle used twice |
 //! | AUZ-004 | Grants without a `recipient.pub` for that product |
 //! | AUZ-005 | `standards/reviewers.toml` doesn't put grants and recipients in the credential domain |
+//! | AUZ-006 | A product with grants or a `levels.toml` whose schema doesn't have exactly one type with `relation admin: user` and `permission appoint = admin` (`auth_sdk` decision 0002 item 3) |
+//! | AUZ-007 | A `levels.toml` level that isn't a `user` relation on that type, is `admin`, is named twice or has no name or description |
+//! | AUZ-008 | A sealed grant outside `grants/admin/`: only the admin is sealed, everyone else is appointed in the app (decision 0002 item 2) |
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -17,6 +20,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use auth_sdk_authz::Schema;
 use auth_sdk_authz::grants::{EXTENSION, GrantPath, check_handle};
+use auth_sdk_authz::levels::{ADMIN, Levels, main_type};
 use auth_sdk_authz::seal::{Recipient, check_sealed};
 use serde::Serialize;
 
@@ -110,7 +114,11 @@ pub(super) fn authz_folders(files: &[String]) -> BTreeMap<String, Vec<String>> {
         let Some((project, rest)) = found else {
             continue;
         };
-        if rest == "schema.zed" || rest == "recipient.pub" || rest.starts_with("grants/") {
+        if rest == "schema.zed"
+            || rest == "levels.toml"
+            || rest == "recipient.pub"
+            || rest.starts_with("grants/")
+        {
             folders
                 .entry(project.to_owned())
                 .or_default()
@@ -120,7 +128,8 @@ pub(super) fn authz_folders(files: &[String]) -> BTreeMap<String, Vec<String>> {
     folders
 }
 
-/// AUZ-001 to AUZ-004 for one product's `authz/` folder.
+/// AUZ-001 to AUZ-004 and AUZ-006 to AUZ-008 for one product's `authz/`
+/// folder.
 fn folder(root: &Path, project: &str, files: &[String]) -> Result<Vec<Finding>> {
     let dir = root.join(project).join("authz");
     let at = |rest: &str| format!("{project}/authz/{rest}");
@@ -138,7 +147,7 @@ fn folder(root: &Path, project: &str, files: &[String]) -> Result<Vec<Finding>> 
         findings.push(finding(
             "AUZ-001",
             &at(""),
-            "grants or a recipient without a schema.zed",
+            "grants, levels or a recipient without a schema.zed",
         ));
         None
     };
@@ -152,6 +161,13 @@ fn folder(root: &Path, project: &str, files: &[String]) -> Result<Vec<Finding>> 
         let Some(grant) = grant_path(rel, &path, &mut findings) else {
             continue;
         };
+        if grant.relation() != ADMIN {
+            findings.push(finding(
+                "AUZ-008",
+                &path,
+                "only the admin is a sealed grant (grants/admin/); appoint everyone else in the management app",
+            ));
+        }
         if let Some(schema) = &schema
             && let Err(e) = grant.resource_type(schema)
         {
@@ -174,6 +190,9 @@ fn folder(root: &Path, project: &str, files: &[String]) -> Result<Vec<Finding>> 
     }
     if !grants.is_empty() || files.iter().any(|f| f == "recipient.pub") {
         findings.extend(recipient(&dir, project, &at("recipient.pub")));
+    }
+    if let Some(schema) = &schema {
+        findings.extend(levels(&dir, schema, files, !grants.is_empty(), &at)?);
     }
     Ok(findings)
 }
@@ -219,4 +238,30 @@ fn recipient(dir: &Path, project: &str, path: &str) -> Option<Finding> {
         )),
         Ok(_) => None,
     }
+}
+
+/// AUZ-006 (the main type, when the product has grants or levels) and
+/// AUZ-007 (its `levels.toml`).
+fn levels(
+    dir: &Path,
+    schema: &Schema,
+    files: &[String],
+    has_grants: bool,
+    at: &dyn Fn(&str) -> String,
+) -> Result<Vec<Finding>> {
+    let has_levels = files.iter().any(|f| f == "levels.toml");
+    if !has_grants && !has_levels {
+        return Ok(Vec::new());
+    }
+    if let Err(e) = main_type(schema) {
+        return Ok(vec![finding("AUZ-006", &at("schema.zed"), e.to_string())]);
+    }
+    if !has_levels {
+        return Ok(Vec::new());
+    }
+    let text = fs::read_to_string(dir.join("levels.toml"))?;
+    Ok(match Levels::parse(&text, schema) {
+        Ok(_) => Vec::new(),
+        Err(e) => vec![finding("AUZ-007", &at("levels.toml"), e.to_string())],
+    })
 }

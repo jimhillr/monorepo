@@ -234,7 +234,7 @@ Auth0 claim until its new check is live.
 
 **Shared (auth_sdk)**
 
-1. [`levels` and `d1` features](../../issues/access-pattern-1-levels-and-d1.md):
+1. [`levels` and `d1` features](../../authz/README.md#appointed-access-levels) (built 2026-12-09):
    `levels.toml`, AUZ-006 to AUZ-008, the `Appointments` logic and its D1
    store with migrations, tests for fail-closed, the batch write, the
    append-only triggers and the hash chain.

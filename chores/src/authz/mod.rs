@@ -1,7 +1,7 @@
 //! `chores authz`: sealed grants in the repo
 //! ([`auth_sdk` decision 0001](../../../auth_sdk/docs/decisions/0001-roles-in-the-repo-sealed-grants.md)).
 //!
-//! - `check` (in the audit): AUZ-001 to AUZ-005, every product's
+//! - `check` (in the audit): AUZ-001 to AUZ-008, every product's
 //!   `authz/` folder, with no key.
 //! - `seal`: seal a subject read from stdin into
 //!   `<project>/authz/grants/<relation>/<handle>.sealed` with the product's
@@ -36,7 +36,7 @@ pub struct Args {
 
 #[derive(Debug, clap::Subcommand)]
 pub enum Action {
-    /// AUZ-001 to AUZ-005: every `*/authz/` folder's schema, grant paths,
+    /// AUZ-001 to AUZ-008: every `*/authz/` folder's schema, grant paths,
     /// handles, sealed files and recipient, and that grants need the
     /// credential reviewer. Exits 1 on any finding.
     Check {
