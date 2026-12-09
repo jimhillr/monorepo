@@ -1,7 +1,8 @@
 <!--
 Keep any attribution lines your agent platform requires above everything else.
 
-Six sections (Jim, 2026-11-27): Attention first, then five summaries. Keep the first four short and useful; put
+Six sections (Jim, 2026-11-27): Attention first, then five summaries, plus
+Screenshots when the PR changes what users see (Jim, 2026-12-09). Keep the first four short and useful; put
 everything else in Details or in a committed plan, decision, issue file or
 doc that Details links to. `chores pr-body` writes this shape, and the PR
 summary check (PR-001) warns when a section is missing, a tag is unknown
@@ -29,6 +30,10 @@ See "Pull request descriptions" in standards/docs/pull-requests.md.
 
 <Under 25 words: security, threat, requirement or reliability risk this changes, or "None.">
 
+## Screenshots
+
+<Only when this PR changes what users see: the before and after table from `chores screenshots publish`, or "None." and why nothing visible changes. Delete this section otherwise. See "Screenshots" in standards/docs/pull-requests.md.>
+
 ## Details
 
-<Anything else: the issue it closes, how it was tested (hooks passed, checks that didn't run), what a reviewer should look at closely, screenshots, links to the plan or decision.>
+<Anything else: the issue it closes, how it was tested (hooks passed, checks that didn't run), what a reviewer should look at closely, links to the plan or decision.>

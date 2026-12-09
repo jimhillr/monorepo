@@ -162,6 +162,10 @@ pub struct Attention {
     /// at 5x and at 100x the projects (Jim, 2026-11-28; PR-001).
     #[serde(default)]
     pub plans: Vec<String>,
+    /// Files that change what users see ([`crate::screenshots::ui`]).
+    /// Their PR has a Screenshots section (Jim, 2026-12-09; PR-001).
+    #[serde(default)]
+    pub ui: Vec<String>,
 }
 
 /// Files whose change affects a threat or risk. Keep the first group in
@@ -338,6 +342,9 @@ pub fn attention(changed: &[String], read: impl Fn(&str, bool) -> Option<String>
         }
         if is_plan_file(path) && read(path, true).is_some() {
             out.plans.push(path.clone());
+        }
+        if crate::screenshots::ui::is_ui_file(path) && read(path, true).is_some() {
+            out.ui.push(path.clone());
         }
         if is_requirements_file(path) {
             let before = read(path, false).unwrap_or_default();

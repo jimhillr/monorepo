@@ -189,11 +189,11 @@ All pull requests with UI changes MUST include visual documentation.
 - Changes to responsive behavior or mobile layouts
 - Changes to accessibility attributes that affect user experience (ARIA labels, roles)
 
-**Screenshot Requirements:**
+**Screenshot requirements:** put before and after screenshots of every
+changed page, at phone and desktop sizes, in the PR's `## Screenshots`
+section, taken and published with `chores screenshots`. How, and where
+the images live, is under
+[Screenshots](pull-requests.md#screenshots) in the PR standard; PR-001
+warns when a PR changes UI files without them.
 
-- **Screenshots**: Always include screenshots of UI changes in the PR description
-  - Take full-page screenshots showing the before and after states when possible
-  - Capture screenshots that clearly demonstrate the visual changes
-  - Use the playwright browser tools to take screenshots when the dev server is running
-
-**Exceptions:** Backend-only changes, configuration changes, or changes to non-visual code do not require screenshots.
+**Exceptions:** Backend-only changes, configuration changes, or changes to non-visual code do not require screenshots. A PR whose UI files change nothing visible says `None.` and why.

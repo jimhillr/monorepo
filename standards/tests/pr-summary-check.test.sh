@@ -133,6 +133,21 @@ check "plan PR with three estimates" "$(body "$good_what" "$good_why" "$scaled" 
 check "README and fixtures are not plans" "$(body "$good_what" "$good_why" "None." "None." "x")" \
   "PR-001 ok:" $'standards/docs/decisions/README.md\npane/snapshot/tests/fixtures/repo/app/docs/plans/x.md\ndocs/plans.md'
 
+ui_files=$'cookbook/web/assets/styling/main.css\nbear_down/web/src/app.rs\nchores/src/main.rs'
+
+check "UI PR without screenshots" "$(body "$good_what" "$good_why" "None." "None." "x")" \
+  "This PR changes what users see (\`cookbook/web/assets/styling/main.css\` and 1 more), so it needs a \"## Screenshots\" section" "$ui_files"
+
+check "UI PR with a reason" "$(body "$good_what" "$good_why" "None." "None." "x")
+
+## Screenshots
+
+None. Only a class rename." \
+  "PR-001 ok:" "$ui_files"
+
+check "tests, manifests and docs are not UI" "$(body "$good_what" "$good_why" "None." "None." "x")" \
+  "PR-001 ok:" $'bear_down/web/tests/a.rs\ncookbook/web/Cargo.toml\nbear_down/docs/user/home.png\ncookbook/web/README.md'
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures pr-summary-check test(s) failed"
   exit 1

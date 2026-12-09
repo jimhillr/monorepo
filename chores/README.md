@@ -1,3 +1,4 @@
+| `screenshots` | `open-pull-request` | Agents shipping UI PRs with no screenshots, since forge image uploads need a person in a browser |
 # chores
 
 Deterministic commands for routine agent work, so agents spend tokens only
@@ -67,13 +68,21 @@ c mr-budget
 # A PR description in the shape pull-requests.md asks for, checked against
 # PR-001 (exit 1 with the warnings when a section is missing or empty, an
 # attention tag is unknown, a summary is over its word limit, or the branch
-# adds or edits a plan or decision and --cost doesn't name Now, 5x and 100x).
+# adds or edits a plan or decision and --cost doesn't name Now, 5x and 100x,
+# or the branch changes UI files and has no --screenshots).
 c pr-body --login jimhillr-agt --requested-by Jim --thread-url <url> \
   --what "At most 50 words." --why "At most 50 words." \
   --cost "Under 25 words (default None.)" --risk "Under 25 words (default None.)" \
   --details "Hooks passed (audit, chores CI). [The plan](standards/docs/plans/x.md)." \
   --footer "<platform lines>" --out body.md
 c pr-body --check body.md                 # check an existing description
+
+# Before and after screenshots for a PR that changes what users see (forge
+# decision 0013): headless Chrome at phone and desktop sizes, then a commit
+# that adds them and one that takes them out, so they never reach main.
+c screenshots capture --page home --after http://localhost:8080/ --before https://<name>.jimhillr.com/
+c screenshots publish --out /tmp/shots.md   # prints the table; push, then:
+c pr-body ... --screenshots "$(cat /tmp/shots.md)"
 
 # The Attention section pr-body puts under the attribution lines: one tag
 # each for requirement changes (red for a must), cost file changes and

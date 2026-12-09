@@ -49,6 +49,16 @@ them provider-agnostic over time.
   `standards/docs/pull-requests.md` and in
   `.github/pull_request_template.md`; the PR summary check (PR-001) warns
   on a missing section, an unknown tag or a summary over its limit.
+- **Screenshots for UI changes (Jim, 2026-12-09).** "Is it possible to
+  include screenshots anytime we are changing user interfaces in the PR
+  descriptions?" A PR that changes what users see has a `## Screenshots`
+  section above Details: each changed page before and after, at phone
+  and desktop sizes, taken with `chores screenshots capture` and stored
+  with `chores screenshots publish` (a commit that adds them and one that
+  takes them out, so they never reach `main`;
+  [decision 0013](docs/decisions/0013-pr-screenshots.md)), or `None.`
+  and why nothing visible changes. PR-001 warns when UI files change
+  without it ("Screenshots" in `standards/docs/pull-requests.md`).
 - **Back to draft before working on a PR (Jim, 2026-11-26).** Before an agent
   starts any work on an existing PR (a fix, a review answer, a merge from
   `main`, any push), it first converts the PR to draft, and marks it ready for

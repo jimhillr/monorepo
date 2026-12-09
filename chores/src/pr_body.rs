@@ -5,7 +5,9 @@
 //! The shape (Jim, 2026-11-27), after the attribution lines: an Attention
 //! section of tags from [`crate::badges::Tag`], then What changed and Why
 //! (at most 50 words each), Cost changes and Risk changes (under 25 words
-//! each), then Details (anything else, no limit).
+//! each), then Screenshots when the PR changes what users see (Jim,
+//! 2026-12-09; [`crate::screenshots::ui`]), then Details (anything else,
+//! no limit).
 //!
 //! A planning PR, one that adds or edits a plan or decision record
 //! ([`badges::is_plan_file`]), can't say "None." for cost (Jim,
@@ -44,6 +46,9 @@ pub const SUMMARIES: [Section; 4] = [
     },
 ];
 
+/// Before and after screenshots, for a PR that changes what users see.
+pub const SCREENSHOTS: &str = "Screenshots";
+
 /// The free-form last section.
 pub const DETAILS: &str = "Details";
 
@@ -76,6 +81,9 @@ pub struct Parts {
     pub why: String,
     pub cost: String,
     pub risk: String,
+    /// The Screenshots section (`chores screenshots publish`), when the PR
+    /// changes what users see.
+    pub screenshots: Option<String>,
     pub details: String,
     /// Lines the agent platform wants at the end, such as a session link.
     pub footer: Option<String>,
@@ -106,6 +114,15 @@ pub fn render(parts: &Parts) -> String {
     let bodies = [&parts.what, &parts.why, &parts.cost, &parts.risk];
     for (section, text) in SUMMARIES.iter().zip(bodies) {
         s.push_str(&format!("## {}\n\n{}\n\n", section.name, text.trim()));
+    }
+    if let Some(shots) = parts
+        .screenshots
+        .as_deref()
+        .filter(|t| !t.trim().is_empty())
+    {
+        for piece in ["## ", SCREENSHOTS, "\n\n", shots.trim(), "\n\n"] {
+            s.push_str(piece);
+        }
     }
     s.push_str(&format!("## {DETAILS}\n\n{}\n", parts.details.trim()));
     if let Some(footer) = parts.footer.as_deref().filter(|f| !f.trim().is_empty()) {
@@ -268,8 +285,14 @@ fn check_plan_costs(body: &str, plans: &[String]) -> Option<String> {
 
 /// PR-001: the word count of each summary section and the warnings for a
 /// description; no warnings when it passes. `plans` are the plans and
-/// decision records the PR adds or edits ([`badges::Attention::plans`]).
-pub fn check(body: &str, plans: &[String]) -> (Vec<(&'static str, usize)>, Vec<String>) {
+/// decision records the PR adds or edits ([`badges::Attention::plans`]),
+/// and `ui` the files it adds or edits that change what users see
+/// ([`badges::Attention::ui`]).
+pub fn check(
+    body: &str,
+    plans: &[String],
+    ui: &[String],
+) -> (Vec<(&'static str, usize)>, Vec<String>) {
     let mut counts = Vec::new();
     let mut warnings = Vec::new();
     check_attention(body, &mut warnings);
@@ -308,6 +331,10 @@ pub fn check(body: &str, plans: &[String]) -> (Vec<(&'static str, usize)>, Vec<S
         }
     }
     warnings.extend(check_plan_costs(body, plans));
+    warnings.extend(crate::screenshots::ui::check(
+        section(body, SCREENSHOTS).as_deref(),
+        ui,
+    ));
     if section(body, DETAILS).is_none() {
         warnings.push(format!("The description has no \"## {DETAILS}\" section."));
     }
@@ -327,7 +354,7 @@ mod tests {
 
     /// PR-001 for a PR that changes no plan.
     fn check(body: &str) -> (Vec<(&'static str, usize)>, Vec<String>) {
-        super::check(body, &[])
+        super::check(body, &[], &[])
     }
 
     fn parts() -> Parts {
@@ -340,6 +367,7 @@ mod tests {
             why: "Routine work costs tokens.".into(),
             cost: "None.".into(),
             risk: "None.".into(),
+            screenshots: None,
             details: "Hooks passed.".into(),
             footer: Some("Generated with Claude Code".into()),
         }
@@ -444,18 +472,37 @@ mod tests {
     #[test]
     fn planning_prs_need_scaled_cost_estimates() {
         let plans = vec!["standards/docs/plans/x.md".to_string()];
-        let w = super::check(&render(&parts()), &plans).1;
+        let w = super::check(&render(&parts()), &plans, &[]).1;
         assert_eq!(w.len(), 1, "{w:?}");
         assert!(w[0].contains("`standards/docs/plans/x.md`"), "{w:?}");
         assert!(w[0].contains("missing now, 5x, 100x"), "{w:?}");
         let mut p = parts();
         p.cost = "Now (27 projects): $0. 5x: $0, D1 at 40%. 100X: $5/mo, Workers Paid.".into();
-        assert!(super::check(&render(&p), &plans).1.is_empty());
+        assert!(super::check(&render(&p), &plans, &[]).1.is_empty());
         p.cost = "Now $0; 5× $0; 1.5x nothing else.".into();
-        let w = super::check(&render(&p), &plans).1;
+        let w = super::check(&render(&p), &plans, &[]).1;
         assert!(w[0].contains("missing 100x"), "{w:?}");
         // Not a planning PR: None. is fine.
-        assert!(super::check(&render(&parts()), &[]).1.is_empty());
+        assert!(super::check(&render(&parts()), &[], &[]).1.is_empty());
+    }
+
+    #[test]
+    fn ui_prs_render_and_need_screenshots() {
+        let ui = vec!["cookbook/web/assets/styling/main.css".to_string()];
+        let w = super::check(&render(&parts()), &[], &ui).1;
+        assert_eq!(w.len(), 1, "{w:?}");
+        assert!(w[0].contains("needs a \"## Screenshots\" section"), "{w:?}");
+        let mut p = parts();
+        p.screenshots = Some("| Page | Before | After |".into());
+        let body = render(&p);
+        assert!(
+            body.contains("## Risk changes\n\nNone.\n\n## Screenshots\n\n| Page"),
+            "{body}"
+        );
+        assert!(super::check(&body, &[], &ui).1.is_empty());
+        // The Screenshots section is not a summary: no word limit.
+        p.screenshots = Some(words(80));
+        assert!(check(&render(&p)).1.is_empty());
     }
 
     #[test]
