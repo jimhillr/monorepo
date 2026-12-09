@@ -127,7 +127,7 @@ The layers, from fastest to slowest:
 1. **The live volume** on the active Flux node's SSD.
 2. **Flux primary/standby (`g:`) sync** to 2 standby nodes, so only one copy runs at a time. Flux's docs don't say how it syncs (reportedly Syncthing, unverified) or how much it lags. File-level copying of a live SQLite file can capture a half-written state. SQLite runs in WAL mode, and phase 0 checks a restored standby with `PRAGMA integrity_check`.
 3. **Mirrors of main** to GitHub and GitLab, written by the gate on every merge.
-4. **A nightly `forgejo dump`** (repos, database, LFS and attachments in one archive). It's age-encrypted to Jim's backup key (decision 0030) and uploaded to an R2 bucket with a bucket lock (see "Immutable backups in R2"). That keeps it off Flux, and no token can delete it during the lock period. Jim chose this over the GitLab package registry on 2026-11-28.
+4. **A nightly `forgejo dump`** (repos, database, LFS and attachments in one archive). It's age-encrypted to a post-quantum key held only in Cloudflare Secrets Store ([reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) and uploaded to an R2 bucket with a bucket lock (see "Immutable backups in R2"). That keeps it off Flux, and no token can delete it during the lock period. Jim chose this over the GitLab package registry on 2026-11-28.
 5. ~~The 90-day offline copy that Jim downloads (decision 0030).~~ Dropped by Jim on 2026-11-28 at 16:17 UTC, because mirroring covers it.
 
 **Weak spot this leaves:** every remaining copy is online and written by automation. A compromised gate token, or a bad sync, could wipe or overwrite them all at once. Mitigations that replace the offline copy:
@@ -158,7 +158,7 @@ Jim: the self-hosted forge could write static backups to an R2 bucket. S3 is out
 
 **Proposal:** replace the nightly GitLab package-registry backup with an R2 bucket that has a **bucket lock** (Cloudflare R2 bucket locks, available since March 2025). Objects can't be deleted or overwritten during the lock period, even with a valid token. That closes the "compromised token or bad sync wipes every online copy" gap left by dropping the offline copy.
 
-- **Writer:** a nightly job on the Forgejo host runs `forgejo dump`. That's the self-hosted advantage, because it can dump the database, PRs and attachments, not just git. The dump is age-encrypted to Jim's backup key and uploaded with an R2 token scoped to put only, on this one bucket.
+- **Writer:** a nightly job on the Forgejo host runs `forgejo dump`. That's the self-hosted advantage, because it can dump the database, PRs and attachments, not just git. The dump is age-encrypted to its own post-quantum key, held only in Cloudflare Secrets Store (reliability decision 0004), and uploaded with an R2 token scoped to put only, on this one bucket.
 - **Retention:** dailies are locked for 30 days and weeklies for 1 year. A lifecycle rule deletes objects after their lock expires (dailies at 35 days, weeklies at 400 days).
 - **Checks:** a weekly restore drill, and an alert if no new object appears in 26 hours.
 - **Vendor:** Cloudflare, which is already approved. Turning R2 on needs a payment method on the Cloudflare account, and decision 0030 avoided R2 for that reason. A $1 billing alert goes with it.

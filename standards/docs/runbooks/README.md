@@ -42,7 +42,7 @@ run book in the task."
 | [Turn off GitHub email notifications on the three jimhillr accounts](github-email-notifications-off.md) | one-time per account, checked every 180 days | `github-email-notifications-off.md` |
 | [Assign the cookbook-manager Auth0 role to Jim and his wife](assign-cookbook-manager-role.md) | one-time, checked every 90 days | `assign-cookbook-manager-role.md` |
 | [Save the account recovery codes offline](account-recovery-codes.md) | one-time, checked every 365 days | `save-account-recovery-codes.md` |
-| [Make the backup encryption key](backup-encryption-key.md) | one-time | `make-the-backup-key.md` |
+| [Turn on R2 for backups](turn-on-r2.md) | one-time | `turn-on-r2.md` |
 
 The Infra Mint workflow (`.github/workflows/infra-mint.yml`, decision 0011)
 makes every other infra secret from the bootstrap credentials and the GitHub App below: the state
