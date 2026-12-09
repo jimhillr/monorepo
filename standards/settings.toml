@@ -399,14 +399,6 @@ why = "It lives outside GitHub, on your machine, so only a reminder rotates it."
 every = "365d"
 
 [[setting]]
-id = "rotate-forge-gate-read-token"
-vendor = "GitLab"
-where = "gitlab.com/jim.hill.r/forge-sandbox > Settings > Access tokens, and Settings > CI/CD > Variables"
-expect = "forge-gate-read is a Reporter token with only read_api, it expires within 365 days, and GATE_READ_TOKEN is its masked value (forge/docs/issues/human/forge-ci-gate-job.md)."
-why = "The jimhillr-gate job reads approvals with it. A wider scope or role would let any CI job write to the project."
-every = "365d"
-
-[[setting]]
 id = "rotate-forge-merge-token"
 vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Access tokens > forge-gate-merge, and Cloudflare > Workers > jimhillr-forge-merger > Settings > Variables and Secrets"

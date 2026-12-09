@@ -89,9 +89,10 @@ mod tests {
     #[test]
     fn parses_the_shipped_hosts_file() {
         let hosts = Hosts::parse(include_str!("../hosts.toml")).unwrap();
-        let h = hosts.get("gitlab-sandbox").unwrap();
+        let h = hosts.get("gitlab-monorepo").unwrap();
         assert_eq!(h.kind, "gitlab");
         assert_eq!(h.owners, vec!["jim.hill.r"]);
+        assert!(hosts.get("gitlab-sandbox").is_err());
         assert!(h.max_writes <= 150);
         assert!(hosts.get("nope").is_err());
     }
