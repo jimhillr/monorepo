@@ -41,3 +41,13 @@ Findings when this was started (2026-12-09, paused for credits):
   [zone TLS settings](../infra/issues/zone-tls-settings-in-iac.md). Add the
   four hosts to the threat public surfaces inventory. Leave CAA records for
   later: Netlify's Let's Encrypt renewals must stay allowed.
+- **Jim, 2026-12-09: point the domain at the new site and retire Netlify.**
+  "It's okay if it goes down. We should have this done next week.
+  Honestly, the new site is so much better we can just point to it now."
+  So rather than import the four Netlify records, the stack points
+  `jimhillr.com` and `www` at the `jimhillr-www` Pages project (custom
+  domains; see [serve www.jimhillr.com](../jimhillr/issues/www-serve-www-jimhillr-com.md))
+  and retires Netlify ([runbook](../standards/docs/runbooks/retire-netlify.md)).
+  A Netlify outage on the way is acceptable, which also settles the
+  proxied-or-DNS-only question. `me` and `app` still need a home or a
+  redirect. Target: the week of 2026-12-14.
