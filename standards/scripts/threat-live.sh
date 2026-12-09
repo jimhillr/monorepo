@@ -6,7 +6,7 @@
 # check, so it needs no new secret.
 #
 #   threat-live.sh            the weekly probe of every surface
-#   threat-live.sh surfaces   the daily public surfaces inventory
+#   threat-live.sh surfaces   the weekly public surfaces inventory
 #
 # 1. Lists every Pages project (with its domains and newest preview URL) and
 #    every Worker on the account into account.json.
@@ -56,7 +56,7 @@ cf() {
 threat() { (cd "$root" && cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- "$@"); }
 
 # `threat-live.sh surfaces`: the public surfaces inventory against the
-# account ("Public surfaces" in standards/docs/security.md), for the daily
+# account ("Public surfaces" in standards/docs/security.md), for the weekly
 # Public Surfaces workflow. Lists each Worker's workers.dev and preview URL
 # settings, each Pages project's domains and the Access applications into
 # surfaces-account.json, then runs `threat surfaces --live --strict`: the

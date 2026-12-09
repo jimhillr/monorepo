@@ -364,8 +364,9 @@ from the threat models, and the domain names held
 THR-013 also run in `threat check`, so the audit warns on a change that
 opens something without claiming it.
 
-**The daily run.** [All Public Surfaces](../../.github/workflows/all-public-surfaces.yml)
-runs `threat-live.sh surfaces` every day and on each push to `main` that
+**The weekly run.** [All Public Surfaces](../../.github/workflows/all-public-surfaces.yml)
+runs `threat-live.sh surfaces` every Monday (Jim, 2026-12-09: "More like
+once a week") and on each push to `main` that
 changes a `wrangler.toml`, a threat model, the `infra` output or a domain
 file. With the read-only Cloudflare token it also reads each Worker's
 workers.dev and preview URL settings, each Pages project's domains and the
