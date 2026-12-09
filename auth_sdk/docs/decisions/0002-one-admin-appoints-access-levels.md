@@ -1,6 +1,6 @@
 # 0002. One access pattern for every app: a sealed admin appoints access levels in the management app
 
-- Status: Proposed (Jim's direction in the project thread, 2026-12-09; accepted when he approves its PR)
+- Status: Accepted (Jim chose "Approve as written" in the project thread, 2026-12-09)
 - Decided by: Jim
 - Date: 2026-12-09
 - Builds on: [decision 0001](0001-roles-in-the-repo-sealed-grants.md)
