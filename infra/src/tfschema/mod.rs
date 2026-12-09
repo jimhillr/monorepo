@@ -25,6 +25,9 @@ pub const CLOUDFLARE_PROVIDER_VERSION: &str = "5.29.0";
 pub const GITHUB_PROVIDER_VERSION: &str = "6.13.0";
 
 #[cfg(test)]
+mod template_tests;
+
+#[cfg(test)]
 mod tests {
     #[test]
     fn auth0_version_matches_the_generator_config() -> anyhow::Result<()> {
