@@ -39,9 +39,7 @@
         "delete_branch_on_merge": true,
         "description": "Monorepo for all projects",
         "dynamic": {
-          "pages": null,
-          "security_and_analysis": null,
-          "template": null
+          "security_and_analysis": null
         },
         "has_discussions": false,
         "has_issues": false,
@@ -60,11 +58,7 @@
         "security_and_analysis": [
           {
             "dynamic": {
-              "advanced_security": null,
-              "code_security": null,
               "secret_scanning": null,
-              "secret_scanning_ai_detection": null,
-              "secret_scanning_non_provider_patterns": null,
               "secret_scanning_push_protection": null
             },
             "secret_scanning": [
@@ -136,21 +130,7 @@
         "rules": [
           {
             "dynamic": {
-              "branch_name_pattern": null,
-              "commit_author_email_pattern": null,
-              "commit_message_pattern": null,
-              "committer_email_pattern": null,
-              "copilot_code_review": null,
-              "file_extension_restriction": null,
-              "file_path_restriction": null,
-              "max_file_path_length": null,
-              "max_file_size": null,
-              "merge_queue": null,
-              "pull_request": null,
-              "required_code_scanning": null,
-              "required_deployments": null,
-              "required_status_checks": null,
-              "tag_name_pattern": null
+              "required_status_checks": null
             },
             "required_status_checks": [
               {
@@ -209,21 +189,7 @@
         "rules": [
           {
             "dynamic": {
-              "branch_name_pattern": null,
-              "commit_author_email_pattern": null,
-              "commit_message_pattern": null,
-              "committer_email_pattern": null,
-              "copilot_code_review": null,
-              "file_extension_restriction": null,
-              "file_path_restriction": null,
-              "max_file_path_length": null,
-              "max_file_size": null,
-              "merge_queue": null,
-              "pull_request": null,
-              "required_code_scanning": null,
-              "required_deployments": null,
-              "required_status_checks": null,
-              "tag_name_pattern": null
+              "required_status_checks": null
             },
             "update": true
           }
@@ -264,21 +230,7 @@
           {
             "deletion": true,
             "dynamic": {
-              "branch_name_pattern": null,
-              "commit_author_email_pattern": null,
-              "commit_message_pattern": null,
-              "committer_email_pattern": null,
-              "copilot_code_review": null,
-              "file_extension_restriction": null,
-              "file_path_restriction": null,
-              "max_file_path_length": null,
-              "max_file_size": null,
-              "merge_queue": null,
-              "pull_request": null,
-              "required_code_scanning": null,
-              "required_deployments": null,
-              "required_status_checks": null,
-              "tag_name_pattern": null
+              "required_status_checks": null
             },
             "non_fast_forward": true
           }

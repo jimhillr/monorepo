@@ -19,8 +19,6 @@ struct TriggerActionData_ {
     action_id: terrars::PrimField<std::string::String>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     display_name: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    id: std::option::Option<terrars::PrimField<std::string::String>>,
     trigger: terrars::PrimField<std::string::String>,
 }
 
@@ -145,7 +143,7 @@ impl TriggerAction {
         self
     }
 
-    #[doc = "Set the field `display_name`.\nThe name for this action within the trigger."]
+    #[doc = "Set the field `display_name`.\nThe name for this action within the trigger. This can be useful for distinguishing between multiple instances of the same action bound to a trigger. Defaults to action name when not provided."]
     pub fn set_display_name(
         self,
         v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
@@ -154,16 +152,7 @@ impl TriggerAction {
         self
     }
 
-    #[doc = "Set the field `id`.\n"]
-    pub fn set_id(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().id = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Get a reference to the value of field `action_id` after provisioning."]
+    #[doc = "Get a reference to the value of field `action_id` after provisioning.\nThe ID of the action to bind to the trigger."]
     pub fn action_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -171,7 +160,7 @@ impl TriggerAction {
         )
     }
 
-    #[doc = "Get a reference to the value of field `display_name` after provisioning."]
+    #[doc = "Get a reference to the value of field `display_name` after provisioning.\nThe name for this action within the trigger. This can be useful for distinguishing between multiple instances of the same action bound to a trigger. Defaults to action name when not provided."]
     pub fn display_name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -179,12 +168,7 @@ impl TriggerAction {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `trigger` after provisioning."]
+    #[doc = "Get a reference to the value of field `trigger` after provisioning.\nThe ID of the trigger to bind with. Available options: `post-login`, `credentials-exchange`, `pre-user-registration`, `post-user-registration`, `post-change-password`, `send-phone-message`, `password-reset-post-challenge`, `custom-email-provider`, `custom-phone-provider`, `login-post-identifier`, `signup-post-identifier` and `post-credential-validation`"]
     pub fn trigger(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -232,7 +216,7 @@ pub struct BuildTriggerAction {
     pub tf_id: std::string::String,
     #[doc = "The ID of the action to bind to the trigger."]
     pub action_id: terrars::PrimField<std::string::String>,
-    #[doc = "The ID of the trigger to bind with."]
+    #[doc = "The ID of the trigger to bind with. Available options: `post-login`, `credentials-exchange`, `pre-user-registration`, `post-user-registration`, `post-change-password`, `send-phone-message`, `password-reset-post-challenge`, `custom-email-provider`, `custom-phone-provider`, `login-post-identifier`, `signup-post-identifier` and `post-credential-validation`"]
     pub trigger: terrars::PrimField<std::string::String>,
 }
 
@@ -249,7 +233,6 @@ impl BuildTriggerAction {
                 provisioner: core::default::Default::default(),
                 action_id: self.action_id,
                 display_name: core::default::Default::default(),
-                id: core::default::Default::default(),
                 trigger: self.trigger,
             }),
         }));
@@ -265,7 +248,10 @@ pub struct TriggerActionRef {
 
 impl terrars::Ref for TriggerActionRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -278,7 +264,7 @@ impl TriggerActionRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `action_id` after provisioning."]
+    #[doc = "Get a reference to the value of field `action_id` after provisioning.\nThe ID of the action to bind to the trigger."]
     pub fn action_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -286,12 +272,15 @@ impl TriggerActionRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
+    #[doc = "Get a reference to the value of field `display_name` after provisioning.\nThe name for this action within the trigger. This can be useful for distinguishing between multiple instances of the same action bound to a trigger. Defaults to action name when not provided."]
+    pub fn display_name(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.display_name", self.extract_ref()),
+        )
     }
 
-    #[doc = "Get a reference to the value of field `trigger` after provisioning."]
+    #[doc = "Get a reference to the value of field `trigger` after provisioning.\nThe ID of the trigger to bind with. Available options: `post-login`, `credentials-exchange`, `pre-user-registration`, `post-user-registration`, `post-change-password`, `send-phone-message`, `password-reset-post-challenge`, `custom-email-provider`, `custom-phone-provider`, `login-post-identifier`, `signup-post-identifier` and `post-credential-validation`"]
     pub fn trigger(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),

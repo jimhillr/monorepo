@@ -20,15 +20,11 @@ struct ResourceServerData_ {
     allow_offline_access: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     enforce_policies: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    id: std::option::Option<terrars::PrimField<std::string::String>>,
     identifier: terrars::PrimField<std::string::String>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     name: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     signing_alg: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    signing_secret: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     skip_consent_for_verifiable_first_party_clients: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
@@ -37,8 +33,6 @@ struct ResourceServerData_ {
     token_lifetime: std::option::Option<terrars::PrimField<f64>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     token_lifetime_for_web: std::option::Option<terrars::PrimField<f64>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    verification_location: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 struct ResourceServer_ {
@@ -171,21 +165,12 @@ impl ResourceServer {
         self
     }
 
-    #[doc = "Set the field `enforce_policies`.\nIf this setting is enabled, RBAC authorization policies will be enforced for this API."]
+    #[doc = "Set the field `enforce_policies`.\nIf this setting is enabled, RBAC authorization policies will be enforced for this API. Role and permission assignments will be evaluated during the login transaction."]
     pub fn set_enforce_policies(
         self,
         v: impl std::convert::Into<terrars::PrimField<bool>>,
     ) -> Self {
         self.0.data.borrow_mut().enforce_policies = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `id`.\n"]
-    pub fn set_id(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().id = std::option::Option::Some(v.into());
         self
     }
 
@@ -207,15 +192,6 @@ impl ResourceServer {
         self
     }
 
-    #[doc = "Set the field `signing_secret`.\nSecret used to sign tokens when using symmetric algorithms (HS256)."]
-    pub fn set_signing_secret(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().signing_secret = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Set the field `skip_consent_for_verifiable_first_party_clients`.\nIndicates whether to skip user consent for applications flagged as first party."]
     pub fn set_skip_consent_for_verifiable_first_party_clients(
         self,
@@ -228,7 +204,7 @@ impl ResourceServer {
         self
     }
 
-    #[doc = "Set the field `token_dialect`.\nDialect of access tokens that should be issued for this resource server."]
+    #[doc = "Set the field `token_dialect`.\nDialect of access tokens that should be issued for this resource server. Options include `access_token`, `rfc9068_profile`, `access_token_authz`, and `rfc9068_profile_authz`. `access_token` is a JWT containing standard Auth0 claims. `rfc9068_profile` is a JWT conforming to the IETF JWT Access Token Profile. `access_token_authz` is a JWT containing standard Auth0 claims, including RBAC permissions claims. `rfc9068_profile_authz` is a JWT conforming to the IETF JWT Access Token Profile, including RBAC permissions claims. RBAC permissions claims are available if RBAC (`enforce_policies`) is enabled for this API. For more details, refer to [Access Token Profiles](https://auth0.com/docs/secure/tokens/access-tokens/access-token-profiles)."]
     pub fn set_token_dialect(
         self,
         v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
@@ -243,7 +219,7 @@ impl ResourceServer {
         self
     }
 
-    #[doc = "Set the field `token_lifetime_for_web`.\nNumber of seconds during which access tokens issued for this resource server via implicit or hybrid flows remain valid."]
+    #[doc = "Set the field `token_lifetime_for_web`.\nNumber of seconds during which access tokens issued for this resource server via implicit or hybrid flows remain valid. Cannot be greater than the `token_lifetime` value."]
     pub fn set_token_lifetime_for_web(
         self,
         v: impl std::convert::Into<terrars::PrimField<f64>>,
@@ -252,21 +228,23 @@ impl ResourceServer {
         self
     }
 
-    #[doc = "Set the field `verification_location`.\nURL from which to retrieve JWKs for this resource server."]
-    pub fn set_verification_location(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().verification_location = std::option::Option::Some(v.into());
-        self
+    #[doc = "Get a reference to the value of field `allow_offline_access` after provisioning.\nIndicates whether refresh tokens can be issued for this resource server."]
+    pub fn allow_offline_access(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.allow_offline_access", self.extract_ref()),
+        )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
+    #[doc = "Get a reference to the value of field `enforce_policies` after provisioning.\nIf this setting is enabled, RBAC authorization policies will be enforced for this API. Role and permission assignments will be evaluated during the login transaction."]
+    pub fn enforce_policies(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.enforce_policies", self.extract_ref()),
+        )
     }
 
-    #[doc = "Get a reference to the value of field `identifier` after provisioning."]
+    #[doc = "Get a reference to the value of field `identifier` after provisioning.\nUnique identifier for the resource server. Used as the audience parameter for authorization calls. Cannot be changed once set."]
     pub fn identifier(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -274,11 +252,54 @@ impl ResourceServer {
         )
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nFriendly name for the resource server. Cannot include `<` or `>` characters."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.name", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `signing_alg` after provisioning.\nAlgorithm used to sign JWTs. Options include `HS256`, `RS256`, and `PS256`."]
+    pub fn signing_alg(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.signing_alg", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `skip_consent_for_verifiable_first_party_clients` after provisioning.\nIndicates whether to skip user consent for applications flagged as first party."]
+    pub fn skip_consent_for_verifiable_first_party_clients(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!(
+                "{}.skip_consent_for_verifiable_first_party_clients",
+                self.extract_ref()
+            ),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `token_dialect` after provisioning.\nDialect of access tokens that should be issued for this resource server. Options include `access_token`, `rfc9068_profile`, `access_token_authz`, and `rfc9068_profile_authz`. `access_token` is a JWT containing standard Auth0 claims. `rfc9068_profile` is a JWT conforming to the IETF JWT Access Token Profile. `access_token_authz` is a JWT containing standard Auth0 claims, including RBAC permissions claims. `rfc9068_profile_authz` is a JWT conforming to the IETF JWT Access Token Profile, including RBAC permissions claims. RBAC permissions claims are available if RBAC (`enforce_policies`) is enabled for this API. For more details, refer to [Access Token Profiles](https://auth0.com/docs/secure/tokens/access-tokens/access-token-profiles)."]
+    pub fn token_dialect(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.token_dialect", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `token_lifetime` after provisioning.\nNumber of seconds during which access tokens issued for this resource server from the token endpoint remain valid."]
+    pub fn token_lifetime(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.token_lifetime", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `token_lifetime_for_web` after provisioning.\nNumber of seconds during which access tokens issued for this resource server via implicit or hybrid flows remain valid. Cannot be greater than the `token_lifetime` value."]
+    pub fn token_lifetime_for_web(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.token_lifetime_for_web", self.extract_ref()),
         )
     }
 }
@@ -320,7 +341,7 @@ impl terrars::Resource_ for ResourceServer_ {
 
 pub struct BuildResourceServer {
     pub tf_id: std::string::String,
-    #[doc = "Unique identifier for the resource server. Used as the audience parameter for authorization calls."]
+    #[doc = "Unique identifier for the resource server. Used as the audience parameter for authorization calls. Cannot be changed once set."]
     pub identifier: terrars::PrimField<std::string::String>,
 }
 
@@ -337,16 +358,13 @@ impl BuildResourceServer {
                 provisioner: core::default::Default::default(),
                 allow_offline_access: core::default::Default::default(),
                 enforce_policies: core::default::Default::default(),
-                id: core::default::Default::default(),
                 identifier: self.identifier,
                 name: core::default::Default::default(),
                 signing_alg: core::default::Default::default(),
-                signing_secret: core::default::Default::default(),
                 skip_consent_for_verifiable_first_party_clients: core::default::Default::default(),
                 token_dialect: core::default::Default::default(),
                 token_lifetime: core::default::Default::default(),
                 token_lifetime_for_web: core::default::Default::default(),
-                verification_location: core::default::Default::default(),
             }),
         }));
         stack.add_resource(out.0.clone());
@@ -361,7 +379,10 @@ pub struct ResourceServerRef {
 
 impl terrars::Ref for ResourceServerRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -374,12 +395,23 @@ impl ResourceServerRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
+    #[doc = "Get a reference to the value of field `allow_offline_access` after provisioning.\nIndicates whether refresh tokens can be issued for this resource server."]
+    pub fn allow_offline_access(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.allow_offline_access", self.extract_ref()),
+        )
     }
 
-    #[doc = "Get a reference to the value of field `identifier` after provisioning."]
+    #[doc = "Get a reference to the value of field `enforce_policies` after provisioning.\nIf this setting is enabled, RBAC authorization policies will be enforced for this API. Role and permission assignments will be evaluated during the login transaction."]
+    pub fn enforce_policies(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.enforce_policies", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `identifier` after provisioning.\nUnique identifier for the resource server. Used as the audience parameter for authorization calls. Cannot be changed once set."]
     pub fn identifier(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -387,11 +419,54 @@ impl ResourceServerRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nFriendly name for the resource server. Cannot include `<` or `>` characters."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.name", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `signing_alg` after provisioning.\nAlgorithm used to sign JWTs. Options include `HS256`, `RS256`, and `PS256`."]
+    pub fn signing_alg(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.signing_alg", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `skip_consent_for_verifiable_first_party_clients` after provisioning.\nIndicates whether to skip user consent for applications flagged as first party."]
+    pub fn skip_consent_for_verifiable_first_party_clients(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!(
+                "{}.skip_consent_for_verifiable_first_party_clients",
+                self.extract_ref()
+            ),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `token_dialect` after provisioning.\nDialect of access tokens that should be issued for this resource server. Options include `access_token`, `rfc9068_profile`, `access_token_authz`, and `rfc9068_profile_authz`. `access_token` is a JWT containing standard Auth0 claims. `rfc9068_profile` is a JWT conforming to the IETF JWT Access Token Profile. `access_token_authz` is a JWT containing standard Auth0 claims, including RBAC permissions claims. `rfc9068_profile_authz` is a JWT conforming to the IETF JWT Access Token Profile, including RBAC permissions claims. RBAC permissions claims are available if RBAC (`enforce_policies`) is enabled for this API. For more details, refer to [Access Token Profiles](https://auth0.com/docs/secure/tokens/access-tokens/access-token-profiles)."]
+    pub fn token_dialect(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.token_dialect", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `token_lifetime` after provisioning.\nNumber of seconds during which access tokens issued for this resource server from the token endpoint remain valid."]
+    pub fn token_lifetime(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.token_lifetime", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `token_lifetime_for_web` after provisioning.\nNumber of seconds during which access tokens issued for this resource server via implicit or hybrid flows remain valid. Cannot be greater than the `token_lifetime` value."]
+    pub fn token_lifetime_for_web(&self) -> terrars::PrimExpr<f64> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.token_lifetime_for_web", self.extract_ref()),
         )
     }
 }

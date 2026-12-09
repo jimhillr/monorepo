@@ -31,6 +31,7 @@ run = [
   "bash tests/mint_sh.test.sh",
   "bash tests/env_gate_sh.test.sh",
   "cargo run --quiet -- synth --check",
+  "mise run bindings:check",
   "for d in out/*/; do (cd \"$d\" && tofu init -backend=false -input=false -lockfile=readonly -no-color >/dev/null && tofu validate -no-color) || exit 1; done",
 ]
 
@@ -38,12 +39,30 @@ run = [
 description = "Regenerate out/<stack>/main.tf.json from the stacks in src/"
 run = "cargo run --quiet -- synth"
 
+[tasks."bindings:tool"]
+description = "Build terrars-generate from the pinned terrars crate plus the patches in upstream/ into target/terrars-generate"
+run = '''
+set -e
+version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "terrars") | .version')
+src=$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/terrars-$version | head -n 1)
+dir=target/terrars-generate
+rm -rf "$dir" && mkdir -p target && cp -r "$src" "$dir"
+for p in upstream/*.patch; do patch -s -p1 -d "$dir" < "$p"; done
+cargo build --quiet --release --manifest-path "$dir/Cargo.toml" --bin terrars-generate
+'''
+
 [tasks.bindings]
-description = "Regenerate src/tfschema/ from terrars_*.json (needs terrars-generate and tofu on PATH)"
+description = "Regenerate src/tfschema/ from terrars_*.json (needs tofu and registry.opentofu.org)"
+depends = ["bindings:tool"]
 run = [
-  "for f in terrars_*.json; do terrars-generate \"$f\"; done",
+  "for f in terrars_*.json; do target/terrars-generate/target/release/terrars-generate \"$f\" >/dev/null; done",
   "cargo fmt --all",
 ]
+
+[tasks."bindings:check"]
+description = "Fail when src/tfschema/ isn't exactly what the generator writes from terrars_*.json"
+depends = ["bindings"]
+run = "git diff --exit-code --stat -- src/tfschema/ || { echo 'src/tfschema/ differs from a fresh generation: run `mise run bindings` and commit it, never edit it by hand'; exit 1; }"
 
 [tasks.fix]
 description = "Format, apply safe clippy fixes and regenerate out/"

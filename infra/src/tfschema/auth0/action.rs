@@ -150,7 +150,7 @@ impl Action {
         self
     }
 
-    #[doc = "Set the field `deploy`.\nDeploying an action will create a new immutable version of the action."]
+    #[doc = "Set the field `deploy`.\nDeploying an action will create a new immutable version of the action. If the action is currently bound to a trigger, then the system will begin executing the newly deployed version of the action immediately."]
     pub fn set_deploy(self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
         self.0.data.borrow_mut().deploy = std::option::Option::Some(v.into());
         self
@@ -165,7 +165,7 @@ impl Action {
         self
     }
 
-    #[doc = "Set the field `runtime`.\nThe Node runtime (`node12`, `node16`, `node18`, `node22`)."]
+    #[doc = "Set the field `runtime`.\nThe Node runtime. Possible values are: `node12`, `node16` (not recommended), `node18`, `node22`"]
     pub fn set_runtime(
         self,
         v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
@@ -174,7 +174,7 @@ impl Action {
         self
     }
 
-    #[doc = "Set the field `supported_triggers`.\nList of triggers that this action supports."]
+    #[doc = "Set the field `supported_triggers`.\n"]
     pub fn set_supported_triggers(
         self,
         v: impl std::convert::Into<terrars::BlockAssignable<Action_SupportedTriggers>>,
@@ -190,7 +190,7 @@ impl Action {
         self
     }
 
-    #[doc = "Get a reference to the value of field `code` after provisioning."]
+    #[doc = "Get a reference to the value of field `code` after provisioning.\nThe source code of the action."]
     pub fn code(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -198,7 +198,7 @@ impl Action {
         )
     }
 
-    #[doc = "Get a reference to the value of field `deploy` after provisioning."]
+    #[doc = "Get a reference to the value of field `deploy` after provisioning.\nDeploying an action will create a new immutable version of the action. If the action is currently bound to a trigger, then the system will begin executing the newly deployed version of the action immediately."]
     pub fn deploy(&self) -> terrars::PrimExpr<bool> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -206,12 +206,12 @@ impl Action {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
+    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
     pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nThe name of the action."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -219,7 +219,7 @@ impl Action {
         )
     }
 
-    #[doc = "Get a reference to the value of field `runtime` after provisioning."]
+    #[doc = "Get a reference to the value of field `runtime` after provisioning.\nThe Node runtime. Possible values are: `node12`, `node16` (not recommended), `node18`, `node22`"]
     pub fn runtime(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -227,19 +227,11 @@ impl Action {
         )
     }
 
-    #[doc = "Get a reference to the value of field `status` after provisioning."]
-    pub fn status(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
+    #[doc = "Get a reference to the value of field `supported_triggers` after provisioning.\n"]
+    pub fn supported_triggers(&self) -> terrars::ListRef<Action_SupportedTriggersRef> {
+        terrars::ListRef::new(
             self.shared().clone(),
-            format!("{}.status", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `version_id` after provisioning."]
-    pub fn version_id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.version_id", self.extract_ref()),
+            format!("{}.supported_triggers", self.extract_ref()),
         )
     }
 }
@@ -319,7 +311,10 @@ pub struct ActionRef {
 
 impl terrars::Ref for ActionRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -332,16 +327,48 @@ impl ActionRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
+    #[doc = "Get a reference to the value of field `code` after provisioning.\nThe source code of the action."]
+    pub fn code(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.code", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `deploy` after provisioning.\nDeploying an action will create a new immutable version of the action. If the action is currently bound to a trigger, then the system will begin executing the newly deployed version of the action immediately."]
+    pub fn deploy(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.deploy", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
     pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nThe name of the action."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.name", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `runtime` after provisioning.\nThe Node runtime. Possible values are: `node12`, `node16` (not recommended), `node18`, `node22`"]
+    pub fn runtime(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.runtime", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `supported_triggers` after provisioning.\n"]
+    pub fn supported_triggers(&self) -> terrars::ListRef<Action_SupportedTriggersRef> {
+        terrars::ListRef::new(
+            self.shared().clone(),
+            format!("{}.supported_triggers", self.extract_ref()),
         )
     }
 }
@@ -356,6 +383,8 @@ pub struct Action_SupportedTriggers {
     id: terrars::PrimField<std::string::String>,
     version: terrars::PrimField<std::string::String>,
 }
+
+impl Action_SupportedTriggers {}
 
 impl terrars::ToListMappable for Action_SupportedTriggers {
     type O = terrars::BlockAssignable<Action_SupportedTriggers>;
@@ -372,7 +401,7 @@ impl terrars::ToListMappable for Action_SupportedTriggers {
 pub struct BuildAction_SupportedTriggers {
     #[doc = "The trigger ID."]
     pub id: terrars::PrimField<std::string::String>,
-    #[doc = "The trigger version."]
+    #[doc = "The trigger version. This regulates which `runtime` versions are supported."]
     pub version: terrars::PrimField<std::string::String>,
 }
 
@@ -382,5 +411,37 @@ impl BuildAction_SupportedTriggers {
             id: self.id,
             version: self.version,
         }
+    }
+}
+
+#[allow(dead_code)]
+pub struct Action_SupportedTriggersRef {
+    shared: terrars::StackShared,
+    base: std::string::String,
+}
+
+impl terrars::Ref for Action_SupportedTriggersRef {
+    fn new(shared: terrars::StackShared, base: std::string::String) -> Action_SupportedTriggersRef {
+        Action_SupportedTriggersRef {
+            shared: shared,
+            base: base.to_string(),
+        }
+    }
+}
+
+impl Action_SupportedTriggersRef {
+    #[allow(dead_code)]
+    fn shared(&self) -> &terrars::StackShared {
+        &self.shared
+    }
+
+    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe trigger ID."]
+    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.base))
+    }
+
+    #[doc = "Get a reference to the value of field `version` after provisioning.\nThe trigger version. This regulates which `runtime` versions are supported."]
+    pub fn version(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(self.shared().clone(), format!("{}.version", self.base))
     }
 }

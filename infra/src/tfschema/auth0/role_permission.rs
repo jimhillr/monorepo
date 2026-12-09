@@ -16,8 +16,6 @@ struct RolePermissionData_ {
     for_each: std::option::Option<std::string::String>,
     #[serde(skip_serializing_if = "std::vec::Vec::is_empty")]
     provisioner: std::vec::Vec<terrars::Provisioner>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    id: std::option::Option<terrars::PrimField<std::string::String>>,
     permission: terrars::PrimField<std::string::String>,
     resource_server_identifier: terrars::PrimField<std::string::String>,
     role_id: terrars::PrimField<std::string::String>,
@@ -144,29 +142,7 @@ impl RolePermission {
         self
     }
 
-    #[doc = "Set the field `id`.\n"]
-    pub fn set_id(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().id = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Get a reference to the value of field `description` after provisioning."]
-    pub fn description(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.description", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `permission` after provisioning."]
+    #[doc = "Get a reference to the value of field `permission` after provisioning.\nName of the permission."]
     pub fn permission(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -174,7 +150,7 @@ impl RolePermission {
         )
     }
 
-    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning."]
+    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning.\nIdentifier of the resource server that the permission is associated with."]
     pub fn resource_server_identifier(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -182,15 +158,7 @@ impl RolePermission {
         )
     }
 
-    #[doc = "Get a reference to the value of field `resource_server_name` after provisioning."]
-    pub fn resource_server_name(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.resource_server_name", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `role_id` after provisioning."]
+    #[doc = "Get a reference to the value of field `role_id` after provisioning.\nID of the role to associate the permission to."]
     pub fn role_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -255,7 +223,6 @@ impl BuildRolePermission {
                 lifecycle: core::default::Default::default(),
                 for_each: std::option::Option::None,
                 provisioner: core::default::Default::default(),
-                id: core::default::Default::default(),
                 permission: self.permission,
                 resource_server_identifier: self.resource_server_identifier,
                 role_id: self.role_id,
@@ -273,7 +240,10 @@ pub struct RolePermissionRef {
 
 impl terrars::Ref for RolePermissionRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -286,12 +256,7 @@ impl RolePermissionRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `permission` after provisioning."]
+    #[doc = "Get a reference to the value of field `permission` after provisioning.\nName of the permission."]
     pub fn permission(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -299,7 +264,7 @@ impl RolePermissionRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning."]
+    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning.\nIdentifier of the resource server that the permission is associated with."]
     pub fn resource_server_identifier(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -307,7 +272,7 @@ impl RolePermissionRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `role_id` after provisioning."]
+    #[doc = "Get a reference to the value of field `role_id` after provisioning.\nID of the role to associate the permission to."]
     pub fn role_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),

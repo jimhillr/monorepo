@@ -10,9 +10,10 @@
 #       never a failure, until Jim makes COV-001 an error.
 #   coverage.sh projects
 #       Prints the projects to measure as a JSON list, for the workflow's
-#       matrix: each project with a Cargo.toml, except one inside another
-#       project that has one (it is a member of that Cargo workspace, so
-#       measuring both would count its lines twice).
+#       matrix: each project with a Cargo.toml, except one that is a member
+#       of another project's Cargo workspace (measuring both would count
+#       its lines twice). A project nested in another but with its own
+#       workspace, like forge/merger, is measured on its own.
 #   coverage.sh badge <label> <percent|none>
 #       Prints a flat SVG badge: green from 80%, yellow from 60%, red below.
 #   coverage.sh summarize <results.json...>
@@ -22,9 +23,10 @@
 #       Commits the results to the long-lived coverage-results data branch:
 #       projects/<project>.json (latest), history/<yyyy-mm>.jsonl (every run),
 #       summary.json, and the README badges badge.svg (total) and
-#       badges/<project>.svg. nightly-coverage.yml runs it with contents:
-#       write; like evals.sh store, its only push is to that branch (SEC-007),
-#       never to main.
+#       badges/<project>.svg. A stored project that no longer has a
+#       Cargo.toml on main (deleted or moved) is dropped from the total.
+#       nightly-coverage.yml runs it with contents: write; like evals.sh
+#       store, its only push is to that branch (SEC-007), never to main.
 set -uo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -64,6 +66,13 @@ summarize() {
 }
 
 slug() { echo "${1//\//-}"; }
+
+# member <outer> <inner>: the project <inner> is a package of <outer>'s Cargo
+# workspace, so measuring <outer> already counts its lines.
+member() {
+  cargo metadata --quiet --no-deps --format-version 1 --manifest-path "$root/$1/Cargo.toml" 2>/dev/null |
+    jq -e --arg m "$root/$2/Cargo.toml" 'any(.packages[]; .manifest_path == $m)' >/dev/null
+}
 
 case "${1:-}" in
   run)
@@ -117,7 +126,7 @@ case "${1:-}" in
       [ -n "$p" ] || continue
       nested=0
       while read -r q; do
-        if [ -n "$q" ] && [[ "$p" == "$q/"* ]]; then nested=1; fi
+        if [ -n "$q" ] && [[ "$p" == "$q/"* ]] && member "$q" "$p"; then nested=1; fi
       done <<<"$rust"
       if [ "$nested" -eq 0 ]; then echo "$p"; fi
     done <<<"$rust" | jq -R . | jq -cs .
@@ -162,6 +171,15 @@ case "${1:-}" in
         cp "$f" "$work/projects/$(slug "$project").json"
         cat "$f" >>"$work/history/$month.jsonl"
         badge "coverage" "$(jq -r '.lines.percent // "none"' "$f")" >"$work/badges/$(slug "$project").svg"
+      done
+      # A project that was deleted or moved has no Cargo.toml on main any more:
+      # drop its last result so it stops counting in the total.
+      for f in "$work"/projects/*.json; do
+        project=$(jq -r '.project' "$f")
+        if [ ! -f "$root/$project/Cargo.toml" ]; then
+          echo "coverage: dropping $project, which is gone from main"
+          rm -f "$f" "$work/badges/$(slug "$project").svg"
+        fi
       done
       # The total covers every project with a stored result, so a project
       # that failed tonight keeps its last number.

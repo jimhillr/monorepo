@@ -20,11 +20,12 @@ use crate::constructs::{AccessApp, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
     BuildProviderCloudflare, BuildWebAnalyticsSite, BuildZeroTrustAccessApplication,
-    BuildZeroTrustAccessPolicy, ZeroTrustAccessApplicationDestination,
-    ZeroTrustAccessApplicationPolicy, ZeroTrustAccessPolicyRule,
-    ZeroTrustAccessPolicyRuleCloudflareAccountMember,
+    BuildZeroTrustAccessApplication_Destinations, BuildZeroTrustAccessApplication_Policies,
+    BuildZeroTrustAccessPolicy, BuildZeroTrustAccessPolicy_Include,
+    BuildZeroTrustAccessPolicy_Include_CloudflareAccountMember,
+    BuildZeroTrustAccessPolicy_Include_Everyone,
 };
-use terrars::{BuildOutput, BuildStack, BuildVariable, PrimField, Variable};
+use terrars::{BuildOutput, BuildStack, BuildVariable, Variable};
 
 /// The stack's name, which is also its directory under `out/`.
 pub const NAME: &str = "cloudflare";
@@ -71,11 +72,13 @@ fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
     }
     .build(stack)
     .set_include(vec![
-        ZeroTrustAccessPolicyRule::default().set_cloudflare_account_member(
-            ZeroTrustAccessPolicyRuleCloudflareAccountMember {
-                account_id: Some(account_id.into()),
-            },
-        ),
+        BuildZeroTrustAccessPolicy_Include {}
+            .build()
+            .set_cloudflare_account_member(
+                BuildZeroTrustAccessPolicy_Include_CloudflareAccountMember {}
+                    .build()
+                    .set_account_id(account_id),
+            ),
     ])
     .set_prevent_destroy(true);
 
@@ -92,10 +95,12 @@ fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
     .set_http_only_cookie_attribute(true)
     .set_same_site_cookie_attribute("lax")
     .set_enable_binding_cookie(true)
-    .set_policies(vec![ZeroTrustAccessApplicationPolicy {
-        id: Some(allow_policy.id().into()),
-        precedence: Some(PrimField::from(1.0)),
-    }])
+    .set_policies(vec![
+        BuildZeroTrustAccessApplication_Policies {}
+            .build()
+            .set_id(allow_policy.id())
+            .set_precedence(1.0),
+    ])
     .set_prevent_destroy(true);
 
     BuildOutput {
@@ -123,14 +128,20 @@ fn add_bypass_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
         name: format!("{} public bypass", access.name).into(),
     }
     .build(stack)
-    .set_include(vec![ZeroTrustAccessPolicyRule::default().set_everyone()])
+    .set_include(vec![
+        BuildZeroTrustAccessPolicy_Include {}
+            .build()
+            .set_everyone(BuildZeroTrustAccessPolicy_Include_Everyone {}.build()),
+    ])
     .set_prevent_destroy(true);
 
     let destinations = bypass_uris
         .iter()
-        .map(|uri| ZeroTrustAccessApplicationDestination {
-            type_: Some("public".into()),
-            uri: Some(uri.as_str().into()),
+        .map(|uri| {
+            BuildZeroTrustAccessApplication_Destinations {}
+                .build()
+                .set_type("public")
+                .set_uri(uri.as_str())
         })
         .collect::<Vec<_>>();
 
@@ -144,10 +155,12 @@ fn add_bypass_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
     .set_domain(primary_bypass_uri.as_str())
     .set_destinations(destinations)
     .set_app_launcher_visible(false)
-    .set_policies(vec![ZeroTrustAccessApplicationPolicy {
-        id: Some(bypass_policy.id().into()),
-        precedence: Some(PrimField::from(1.0)),
-    }])
+    .set_policies(vec![
+        BuildZeroTrustAccessApplication_Policies {}
+            .build()
+            .set_id(bypass_policy.id())
+            .set_precedence(1.0),
+    ])
     .set_prevent_destroy(true);
 }
 
