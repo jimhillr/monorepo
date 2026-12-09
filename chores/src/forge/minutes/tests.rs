@@ -96,3 +96,82 @@ fn summarizes_and_checks_budgets() {
         [Level::Warn, Level::Over]
     );
 }
+
+fn args(from: Option<std::path::PathBuf>, out: Option<std::path::PathBuf>) -> super::Args {
+    super::Args {
+        repo: Vec::new(),
+        days: 3,
+        from,
+        out,
+        top: 5,
+        threads: 1,
+        check: true,
+        json: false,
+    }
+}
+
+/// The repo root, where the real `forge/ci-budgets.toml` lives.
+fn root() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf()
+}
+
+fn no_token(host: &str) -> anyhow::Result<String> {
+    anyhow::bail!("no token for {host} in a --from run")
+}
+
+#[test]
+fn a_saved_run_is_read_back_written_out_and_checked() {
+    let t = tempfile::tempdir().unwrap();
+    let (saved, out) = (t.path().join("jobs.jsonl"), t.path().join("out.jsonl"));
+    let jobs = vec![
+        job("Pull Request CI", "ci (a)", 120, 2.0),
+        job("Nightly CI", "all", 60, 1.0),
+    ];
+    super::write_jsonl(&saved, &jobs).unwrap();
+    // A blank line in a saved file is skipped.
+    std::fs::write(&saved, std::fs::read_to_string(&saved).unwrap() + "\n").unwrap();
+    let within = super::run_with(
+        &root(),
+        &args(Some(saved), Some(out.clone())),
+        &super::Curl,
+        &no_token,
+    )
+    .unwrap();
+    assert!(within, "a few short jobs stay within the real budgets");
+    assert_eq!(super::read_jsonl(&out).unwrap(), jobs);
+}
+
+#[test]
+fn a_run_needs_a_whole_day_and_readable_jobs() {
+    let t = tempfile::tempdir().unwrap();
+    let mut a = args(None, None);
+    a.days = 0;
+    let err = super::run_with(&root(), &a, &super::Curl, &no_token).unwrap_err();
+    assert!(err.to_string().contains("--days"), "{err}");
+    let bad = t.path().join("bad.jsonl");
+    std::fs::write(&bad, "not a job\n").unwrap();
+    assert!(super::run_with(&root(), &args(Some(bad), None), &super::Curl, &no_token).is_err());
+    let missing = t.path().join("missing.jsonl");
+    assert!(super::run_with(&root(), &args(Some(missing), None), &super::Curl, &no_token).is_err());
+}
+
+#[test]
+fn a_check_without_a_budgets_file_is_an_error() {
+    let t = tempfile::tempdir().unwrap();
+    let saved = t.path().join("jobs.jsonl");
+    super::write_jsonl(&saved, &[job("Nightly CI", "all", 60, 1.0)]).unwrap();
+    let err =
+        super::run_with(t.path(), &args(Some(saved), None), &super::Curl, &no_token).unwrap_err();
+    assert!(err.to_string().contains("ci-budgets.toml"), "{err}");
+}
+
+#[test]
+fn counts_convert_both_ways() {
+    assert!((super::float(90) - 90.0).abs() < f64::EPSILON);
+    assert_eq!(super::whole(2.5), 3);
+    assert_eq!(super::whole(-4.0), 0);
+    assert_eq!(super::whole(1e20), u64::from(u32::MAX));
+}

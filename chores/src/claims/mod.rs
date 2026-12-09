@@ -68,12 +68,18 @@ fn now() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
+fn env_value(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+}
+
 /// The remote the claims branch lives on: `JIMHILLR_CLAIMS_REMOTE`, else
 /// `github` (what `chores creds setup` adds), else `origin`.
 fn remote(root: &Path) -> String {
-    if let Ok(r) = std::env::var("JIMHILLR_CLAIMS_REMOTE")
-        && !r.trim().is_empty()
-    {
+    pick_remote(root, env_value("JIMHILLR_CLAIMS_REMOTE"))
+}
+
+fn pick_remote(root: &Path, from_env: Option<String>) -> String {
+    if let Some(r) = from_env {
         return r;
     }
     let has_github = std::process::Command::new("git")
@@ -93,12 +99,24 @@ fn holder_path() -> Option<PathBuf> {
 /// This session's holder id: `JIMHILLR_CLAIMS_HOLDER`, else the cached one,
 /// else a new one (cached when `create`).
 fn holder(kind: &str, create: bool) -> Result<String> {
-    if let Ok(h) = std::env::var("JIMHILLR_CLAIMS_HOLDER")
-        && !h.trim().is_empty()
-    {
+    pick_holder(
+        env_value("JIMHILLR_CLAIMS_HOLDER"),
+        holder_path().as_deref(),
+        kind,
+        create,
+    )
+}
+
+fn pick_holder(
+    from_env: Option<String>,
+    cache: Option<&Path>,
+    kind: &str,
+    create: bool,
+) -> Result<String> {
+    if let Some(h) = from_env {
         return Ok(h);
     }
-    let cached = holder_path()
+    let cached = cache
         .and_then(|p| std::fs::read_to_string(p).ok())
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
@@ -110,7 +128,7 @@ fn holder(kind: &str, create: bool) -> Result<String> {
         "this session holds no claim: run `chores claims claim` first"
     );
     let h = format!("{kind}-{}-{}", now(), std::process::id());
-    if let Some(p) = holder_path() {
+    if let Some(p) = cache {
         if let Some(dir) = p.parent() {
             std::fs::create_dir_all(dir)?;
         }
@@ -147,10 +165,10 @@ struct Ask<'a> {
     kind: &'a str,
 }
 
-fn claim(branch: &Branch, ask: &Ask, cap: usize, minutes: i64) -> Result<()> {
+fn claim(branch: &Branch, ask: &Ask, holder: String, cap: usize, minutes: i64) -> Result<()> {
     let t = now();
     let mine = Claim {
-        holder: holder(ask.kind, true)?,
+        holder,
         kind: ask.kind.to_string(),
         label: ask.label.to_string(),
         link: ask.link.to_string(),
@@ -173,27 +191,26 @@ fn claim(branch: &Branch, ask: &Ask, cap: usize, minutes: i64) -> Result<()> {
     Ok(())
 }
 
-fn renew(branch: &Branch, minutes: i64) -> Result<()> {
-    let (t, h) = (now(), holder("agent", false)?);
+fn renew(branch: &Branch, h: &str, minutes: i64) -> Result<()> {
+    let t = now();
     let stamp = Stamp {
         now: t,
         message: "renew a claim",
     };
     let decide = |current: &[Claim]| {
-        let mut c = mine(current, &h)?;
+        let mut c = mine(current, h)?;
         c.expires_at = t + minutes * 60;
         Ok(vec![Change::Put(c)])
     };
     branch.write(&stamp, decide, |_| {})
 }
 
-fn release(branch: &Branch) -> Result<()> {
-    let h = holder("agent", false)?;
+fn release(branch: &Branch, h: &str) -> Result<()> {
     let stamp = Stamp {
         now: now(),
         message: "release a claim",
     };
-    branch.write(&stamp, |_| Ok(vec![Change::Remove(h.clone())]), |_| {})?;
+    branch.write(&stamp, |_| Ok(vec![Change::Remove(h.to_string())]), |_| {})?;
     println!("released");
     Ok(())
 }
@@ -232,10 +249,13 @@ pub fn run(root: &Path, args: &Args) -> Result<()> {
                 link,
                 kind,
             };
-            claim(&branch, &ask, *max_holders, *minutes)
+            claim(&branch, &ask, holder(kind, true)?, *max_holders, *minutes)
         }
-        Action::Renew { minutes } => renew(&branch, *minutes),
-        Action::Release => release(&branch),
+        Action::Renew { minutes } => renew(&branch, &holder("agent", false)?, *minutes),
+        Action::Release => release(&branch, &holder("agent", false)?),
         Action::List { json } => list(&branch, *json),
     }
 }
+
+#[cfg(test)]
+mod tests;
