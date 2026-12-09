@@ -17,12 +17,14 @@ name: All Public Surfaces
 # "Public surfaces" in standards/docs/security.md has the rules.
 #
 # Read-only, with the same read-only Cloudflare token as the live threat
-# check (all-security-scans.yml). Daily, and on a push to main that changes
-# what is exposed, so the badge follows the IaC within minutes.
+# check (all-security-scans.yml). Weekly (Jim, 2026-12-09: "We don't need to
+# run the API surface audit everyday. More like once a week."), and on a
+# push to main that changes what is exposed, so the badge follows the IaC
+# within minutes.
 on:
   schedule:
-    # Daily at 2:20 PM UTC (6:20 AM Pacific)
-    - cron: '20 14 * * *'
+    # Mondays at 2:20 PM UTC (6:20 AM Pacific), before All Security Scans
+    - cron: '20 14 * * 1'
   push:
     branches: [main]
     paths:
