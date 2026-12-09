@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T01:03:34.830401343Z",
+  "generated_at": "2026-12-09T01:46:48.746098937Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
@@ -1350,7 +1350,7 @@
         },
         {
           "requirement": "RELY-002",
-          "title": "User data in D1 can be restored to any day in the last 90",
+          "title": "User data in D1 can be restored to any day in the last 30, and any week in the last year",
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
@@ -1673,7 +1673,7 @@
         },
         {
           "requirement": "TELE-003",
-          "title": "Opted-out and test traffic is never stored",
+          "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
           "verdict": "met"
         },
