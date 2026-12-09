@@ -1,6 +1,6 @@
 # 0004. Zitadel Cloud is the backup sign-in vendor; Auth0 stays the only one on
 
-- Status: Proposed (Jim's ask in the project thread, 2026-12-09; accepted when he approves its PR)
+- Status: Accepted (Jim chose "Approve Zitadel Cloud" in the project thread, 2026-12-09)
 - Decided by: Jim
 - Date: 2026-12-09
 - Builds on: [reliability decision 0002](../../../reliability/docs/decisions/0002-two-saas-one-self-hosted.md)
@@ -74,8 +74,8 @@ Sources: [Zitadel pricing](https://zitadel.com/pricing),
    only candidate that is a certified OIDC provider, imports Auth0's
    bcrypt hashes *and* keeps Auth0's `user_id` as `sub`, so a move needs
    no remap of grants or D1 tables. Being open source, it is also a
-   cheap exit from itself. It is a new vendor, so it is a candidate until
-   Jim signs it off, which accepting this decision does.
+   cheap exit from itself. Jim signed it off as a vendor by accepting
+   this decision (2026-12-09).
 3. **Logto Cloud is the runner-up,** if Zitadel's 100 daily actives become
    the deciding cost: cheaper at 100x, but every `sub` changes, so it
    needs the remap in the runbook.
@@ -140,8 +140,8 @@ between 6 and 7.
 
 ## Consequences
 
-- Row 7 of the vendor register names Zitadel Cloud as its second seat
-  (`named` until this is accepted, `designed` after).
+- Row 7 of the vendor register names Zitadel Cloud as its second seat,
+  `designed`.
 - No vendor account, cost or live change until a trigger fires.
 - The four issue files above are the backlog for this domain.
 
