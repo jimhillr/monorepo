@@ -33,3 +33,14 @@ Eel adopts it in its management app phases in `sparkhill/issues/`, and
 flags app managers become a level in the root `issues/`. Phase 2 needs
 phase 1; Cookbook needs phases 1 and 2 and `infra`'s authz phase 3 (a
 credential change that waits on Jim).
+
+## Auth0 exit path
+
+Auth0 stays the only sign-in vendor that is on. Zitadel Cloud is the
+backup seat, off and holding no user data, with a migration plan; how
+users are exported and what they notice after a move is in a runbook:
+[decision 0004](../docs/decisions/0004-backup-sign-in-vendor.md),
+[export runbook](../docs/runbooks/auth0-user-export.md). The issues, in
+order: our own sign-in domain before passkeys, the export workflow, our
+own user id, and the self-hosted seat's selection (Rauthy and Kanidm are
+candidates; not picked yet).
