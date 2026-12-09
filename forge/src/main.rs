@@ -10,6 +10,8 @@
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 
 mod cases;
+#[cfg(test)]
+mod fake_host;
 mod git;
 mod gitlab;
 mod host;
@@ -17,6 +19,8 @@ mod hosts;
 mod http;
 mod report;
 mod run;
+#[cfg(test)]
+mod test_http;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -61,17 +65,21 @@ enum Command {
 }
 
 fn main() -> ExitCode {
-    match run() {
+    match run(std::env::args_os()) {
         Ok(code) => code,
         Err(e) => {
+            // Help, version and usage errors print and exit the way clap does.
+            if let Some(usage) = e.downcast_ref::<clap::Error>() {
+                usage.exit();
+            }
             eprintln!("forge: {e:#}");
             ExitCode::from(2)
         }
     }
 }
 
-fn run() -> Result<ExitCode> {
-    let cli = Cli::parse();
+fn run(args: impl IntoIterator<Item = std::ffi::OsString>) -> Result<ExitCode> {
+    let cli = Cli::try_parse_from(args)?;
     let path = cli
         .hosts
         .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/hosts.toml")));
@@ -129,3 +137,6 @@ fn run() -> Result<ExitCode> {
     }
     Ok(ExitCode::SUCCESS)
 }
+
+#[cfg(test)]
+mod main_tests;

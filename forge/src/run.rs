@@ -218,6 +218,17 @@ fn observe(
     Ok(true)
 }
 
+/// A clone folder of its own: two runs that start in the same second (tests
+/// in parallel, or two hosts at once) must never share one.
+fn work_dir(run_id: &str) -> std::path::PathBuf {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    std::env::temp_dir().join(format!(
+        "forge-conformance-{run_id}-{}-{n}",
+        std::process::id()
+    ))
+}
+
 pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -> Result<Report> {
     let started = report::now_utc();
     let run_id = format!("r{}", report::unix_now());
@@ -235,7 +246,7 @@ pub fn run(host: &mut dyn Host, cfg: &HostConfig, base: &Path, opts: &Options) -
     let policy = host.merge_policy()?;
     let mut results: Vec<CaseResult> = vec![];
 
-    let work = std::env::temp_dir().join(format!("forge-conformance-{run_id}"));
+    let work = work_dir(&run_id);
     let git = Git::clone(&host.git_url(), &host.git_auth_header(), &cfg.main, &work)?;
     let main_ref = format!("HEAD:refs/heads/{}", cfg.main);
 
@@ -544,3 +555,7 @@ mod tests {
         assert_ne!(a, planted_secret(2));
     }
 }
+
+#[cfg(test)]
+#[path = "run_tests.rs"]
+mod run_tests;
