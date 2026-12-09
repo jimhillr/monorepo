@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests standards/scripts/coverage.sh without cargo-llvm-cov: badge colors
-# and text, the repo summary, and that a project without Rust is skipped.
+# and text, the repo summary, COV-001's verdict, and that a project without
+# Rust is skipped.
 #   bash standards/tests/coverage.test.sh
 set -uo pipefail
 
@@ -28,6 +29,25 @@ echo '{"project":"a/x","lines":{"count":300,"covered":270,"percent":90}}' >"$wor
 summary=$(bash "$script" summarize "$work/a.json" "$work/b.json")
 expect "total is covered lines over all lines" "$(jq -c .lines <<<"$summary")" '{"count":400,"covered":320,"percent":80}'
 expect "projects are sorted" "$(jq -c '[.projects[].project]' <<<"$summary")" '["a/x","b"]'
+
+# check: COV-001's verdict against a baseline.
+printf '[below]\n"low" = 60.5\n"done" = 70\n' >"$work/baseline.toml"
+verdict() { COVERAGE_BASELINE="$work/baseline.toml" bash "$script" check "$@" 2>&1; }
+out=$(verdict fine 80 100); status=$?
+if [ "$status" -eq 0 ] && [ -z "$out" ]; then ok "80% passes quietly"; else fail "80% gave $status: $out"; fi
+out=$(verdict new 79.9 100); status=$?
+if [ "$status" -eq 1 ]; then ok "an unlisted project under 80% fails"; else fail "an unlisted project under 80% exited $status"; fi
+expect "and says so" "$out" "::error::COV-001 new"
+out=$(verdict low 60 100); status=$?
+if [ "$status" -eq 0 ]; then ok "a listed project within 0.5 of its floor passes"; else fail "a listed project at its floor exited $status"; fi
+expect "with a warning" "$out" "::warning::COV-001 low"
+out=$(verdict low 59.9 100); status=$?
+if [ "$status" -eq 1 ]; then ok "a listed project more than 0.5 under its floor fails"; else fail "a listed project under its floor exited $status"; fi
+expect "a listed project at 80% is told to leave the baseline" "$(verdict done 85 100)" "remove its line"
+out=$(verdict empty 0 0); status=$?
+if [ "$status" -eq 0 ]; then ok "a project with no lines passes"; else fail "a project with no lines exited $status"; fi
+out=$(bash "$script" check genai 0 10 2>&1); status=$?
+if [ "$status" -eq 1 ]; then ok "the real baseline is read"; else fail "the real baseline: genai at 0% exited $status: $out"; fi
 
 mkdir -p "$work/norust"
 out=$(cd "$work/norust" && git init -q && bash "$script" run 2>&1)

@@ -116,7 +116,7 @@ summary = "How much of the code is tested and how many requirements are met in p
 area = "Code coverage"
 runs = "Daily"
 checks = "Line coverage of every Rust project with cargo-llvm-cov, total over all projects (COV-001: under 80% is a warning for now)"
-red = "a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 80% (COV-001) is a warning: add tests, in a fix PR like any other"
+red = "a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 80% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other"
 [[domain.row.badge]]
 alt = "Coverage"
 image = "https://raw.githubusercontent.com/jimhillr/monorepo/coverage-results/badge.svg"

@@ -126,7 +126,7 @@ workspace.
 
 | Rule | What it checks | Where | Status |
 | --- | --- | --- | --- |
-| COV-001 | A Rust project's line coverage is at least 80%. | `nightly-coverage.yml` | Warning (`::warning::` on the run) until Jim makes it an error |
+| COV-001 | A Rust project's line coverage is at least 80%. | `nightly-coverage.yml` | In force (Jim, 2026-12-09): a project under 80% fails the run, except one listed in the shrinking baseline [`standards/coverage.toml`](../coverage.toml), which warns and fails only more than 0.5 points under its floor |
 | COV-002 | A project's line coverage doesn't fall more than 0.5 points below its recorded best (a ratchet, [ci.md](ci.md#coverage-cov-002)). | Nightly coverage ratchet (issue) | Not yet |
 
 Results go to the `coverage-results` data branch (never merged into
@@ -189,7 +189,7 @@ npx playwright test  # Runs only Playwright tests
 
 ## Test Coverage Goals
 
-COV-001 above measures the first goal repo-wide (as a warning for now);
+COV-001 above enforces the first goal in every Rust project;
 the others are for review. Aim for:
 - At least 80% code coverage for critical business logic
 - 100% coverage for public APIs and error handling paths

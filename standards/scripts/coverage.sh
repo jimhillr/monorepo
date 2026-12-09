@@ -6,14 +6,19 @@
 #       writes one JSON line {project, commit, date, lines: {count, covered,
 #       percent}} to $COVERAGE_RESULT (default target/coverage/coverage.json).
 #       A project without a Cargo.toml has nothing to measure and is skipped.
-#       Line coverage under $COVERAGE_MIN percent (default 80) is a warning,
-#       never a failure, until Jim makes COV-001 an error.
+#       Line coverage under $COVERAGE_MIN percent (default 80) fails the run
+#       (COV-001), unless standards/coverage.toml lists the project with a
+#       floor: then it is a warning, and a failure only more than 0.5 points
+#       under that floor. A project with no lines has nothing to measure.
 #   coverage.sh projects
 #       Prints the projects to measure as a JSON list, for the workflow's
 #       matrix: each project with a Cargo.toml, except one that is a member
 #       of another project's Cargo workspace (measuring both would count
 #       its lines twice). A project nested in another but with its own
 #       workspace, like forge/merger, is measured on its own.
+#   coverage.sh check <project> <percent> <lines>
+#       COV-001's verdict for one result, as run prints it; exits 1 on a
+#       failure. $COVERAGE_BASELINE overrides the baseline file (for tests).
 #   coverage.sh badge <label> <percent|none>
 #       Prints a flat SVG badge: green from 80%, yellow from 60%, red below.
 #   coverage.sh summarize <results.json...>
@@ -31,6 +36,7 @@ set -uo pipefail
 
 root=$(git rev-parse --show-toplevel)
 min=${COVERAGE_MIN:-80}
+baseline=${COVERAGE_BASELINE:-$root/standards/coverage.toml}
 # cargo-llvm-cov comes from PATH, or else mise downloads its release (`github:taiki-e/cargo-llvm-cov`).
 # Pinned here, not in mise.toml [tools], so only coverage runs install it.
 CARGO_LLVM_COV_VERSION=0.9.2
@@ -66,6 +72,37 @@ summarize() {
 }
 
 slug() { echo "${1//\//-}"; }
+
+# floor <project>: the project's floor in standards/coverage.toml, or nothing
+# when it isn't listed there (so it must reach the minimum).
+floor() {
+  awk -v p="$1" -F' *= *' '
+    /^\[/ { below = ($0 == "[below]"); next }
+    below && NF == 2 && $1 !~ /^#/ { k = $1; gsub(/"/, "", k); if (k == p) { print $2 + 0; exit } }
+  ' "$baseline"
+}
+
+# check <project> <percent> <lines>: COV-001's verdict for one result. Exits 1
+# when the project fails the minimum (or its floor, if the baseline lists it).
+check() {
+  local project=$1 pct=$2 lines=$3 listed
+  listed=$(floor "$project")
+  if [ "$lines" -eq 0 ]; then
+    echo "coverage: $project has no lines to measure"
+  elif awk -v p="$pct" -v m="$min" 'BEGIN { exit !(p >= m) }'; then
+    if [ -n "$listed" ]; then
+      echo "::warning::COV-001 $project is at $pct%, over the $min% minimum: remove its line from standards/coverage.toml"
+    fi
+  elif [ -z "$listed" ]; then
+    echo "::error::COV-001 $project line coverage is $pct%, under the $min% minimum (standards/docs/testing.md#code-coverage)"
+    return 1
+  elif awk -v p="$pct" -v f="$listed" 'BEGIN { exit !(p < f - 0.5) }'; then
+    echo "::error::COV-001 $project line coverage is $pct%, more than 0.5 points under its $listed% floor in standards/coverage.toml"
+    return 1
+  else
+    echo "::warning::COV-001 $project line coverage is $pct%, under the $min% minimum; its floor is $listed% (standards/coverage.toml)"
+  fi
+}
 
 # member <outer> <inner>: the project <inner> is a package of <outer>'s Cargo
 # workspace, so measuring <outer> already counts its lines.
@@ -113,9 +150,7 @@ case "${1:-}" in
       { echo "| Project | Line coverage | Lines |"; echo "| --- | --- | --- |"; } >>"$GITHUB_STEP_SUMMARY"
       echo "| $project | $pct% | $(jq -r '"\(.lines.covered) of \(.lines.count)"' "$result") |" >>"$GITHUB_STEP_SUMMARY"
     fi
-    if awk -v p="$pct" -v m="$min" 'BEGIN { exit !(p < m) }'; then
-      echo "::warning::COV-001 $project line coverage is $pct%, under the $min% minimum (standards/docs/testing.md)"
-    fi
+    check "$project" "$pct" "$(jq -r '.lines.count' "$result")" || exit 1
     ;;
   projects)
     cd "$root"
@@ -133,6 +168,9 @@ case "${1:-}" in
     ;;
   badge)
     badge "${2:?label}" "${3:?percent}"
+    ;;
+  check)
+    check "${2:?project}" "${3:?percent}" "${4:?lines}"
     ;;
   summarize)
     shift
@@ -207,7 +245,7 @@ MD
     exit 1
     ;;
   *)
-    echo "usage: coverage.sh run | badge <label> <percent|none> | summarize <results...> | store <results...>" >&2
+    echo "usage: coverage.sh run | check <project> <percent> <lines> | badge <label> <percent|none> | summarize <results...> | store <results...>" >&2
     exit 2
     ;;
 esac

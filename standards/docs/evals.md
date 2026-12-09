@@ -508,7 +508,8 @@ for tests.
   percent (80, in `evals/verdicts.toml`) of its musts met, or of every
   requirement when it has no musts, is a warning, and so is the repo when
   the mean of those figures over every project is under it. It is a
-  warning, never a failure, like code coverage under 80% (COV-001).
+  warning, never a failure (unlike code coverage under 80%, COV-001,
+  which fails the nightly run).
 - **Badges.** `evals store` writes `badge.svg` (the repo) and
   `badges/<project>.svg` on the `evals-results` branch on every store run
   (each push to `main` and nightly). They are green from `coverage_warn`,
