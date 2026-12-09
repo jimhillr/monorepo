@@ -1,6 +1,6 @@
 # 0003. Cedar as the policy engine behind the access pattern: spike results
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim chose "Approve as written" in the project thread, 2026-12-09)
 - Decided by: Jim
 - Date: 2026-12-09
 - Asked by: Jim (project thread, 2026-12-09: "I'd like us to try a spike
@@ -124,7 +124,7 @@ What it costs:
 | 5 | Microsoft oxidizer ecosystem | n/a | None: it has no authorization crate |
 | 6 | Hosted SpiceDB, OpenFGA or Okta FGA | See decision 0002 option 5 | Still rejected, for decision 0002's reasons |
 
-## Decision (proposed)
+## Decision
 
 1. **Cedar becomes the engine behind `auth_sdk_authz::check`**, as a new
    `cedar` Cargo feature, so apps keep calling the same permission check
@@ -159,7 +159,7 @@ What it costs:
 3. Phase 3: Blue Eel's management app uses it from the start.
 4. Phase 4: remove the SpiceDB-style evaluator once no app uses it.
 
-Each phase is an issue file in `auth_sdk/issues/` once this is accepted.
+Each phase is an issue file in `auth_sdk/issues/` (`cedar-1-cold-start.md` to `cedar-4-remove-old-evaluator.md`).
 
 ## Cost at scale
 
