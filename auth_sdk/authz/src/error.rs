@@ -40,6 +40,9 @@ pub enum Error {
     /// A sealed grant, recipient or opening key is malformed, is for
     /// another product, or doesn't open. Never holds the subject.
     Seal { message: String },
+    /// An app's `levels.toml` or its schema breaks the access pattern
+    /// (`auth_sdk` decision 0002 item 3): `rule` is AUZ-006 or AUZ-007.
+    Levels { rule: String, message: String },
 }
 
 impl fmt::Display for Error {
@@ -70,6 +73,7 @@ impl fmt::Display for Error {
             }
             Self::Grant { path, message } => write!(f, "grant `{path}`: {message}"),
             Self::Seal { message } => write!(f, "sealed grant: {message}"),
+            Self::Levels { rule, message } => write!(f, "{rule}: {message}"),
         }
     }
 }

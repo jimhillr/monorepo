@@ -46,7 +46,7 @@ if authz.check(&user, "edit", &"cookbook:main".parse()?)? { /* ... */ }
 - **Fails closed:** with no relationships nothing is granted. Asking for
   an undefined type or permission, or for a relation (a role name), is an
   error, not a quiet `false`, so a typo shows up in tests.
-- **No dependencies (without the `seal` feature) and no I/O,** so it builds for wasm32 (Workers, pane's
+- **No dependencies (without features) and no I/O in the check,** so it builds for wasm32 (Workers, pane's
   browser page) and natively (`chores`) alike.
 
 ## Examples
@@ -105,7 +105,7 @@ sparkhill/authz/
 From [`chores`](../../chores/README.md):
 
 ```bash
-c authz check                    # AUZ-001 to AUZ-005, in the audit
+c authz check                    # AUZ-001 to AUZ-008, in the audit
 echo 'auth0|abc' | c authz seal --project sparkhill --relation admin --handle owner-1
 c authz open --project sparkhill # key from $AUTHZ_OPEN_KEY; for the deploy job only
 ```
@@ -124,6 +124,69 @@ set. Pipe it straight into the secret; never let it reach a log.
 | AUZ-003 | A sealed file that isn't a well-formed version 1 grant, or one handle used twice |
 | AUZ-004 | Grants without a `recipient.pub` for that product |
 | AUZ-005 | `standards/reviewers.toml` doesn't list `**/authz/grants/**` and `**/authz/recipient.pub` under the credential domain, so grants need Jim (decision 0001 item 8) |
+| AUZ-006 | A product with grants or a `levels.toml` whose schema doesn't have exactly one type with `relation admin: user` and `permission appoint = admin` ([decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md) item 3) |
+| AUZ-007 | A `levels.toml` level that isn't a relation on that type taking only `user`, is `admin`, is named twice, or has no name or description |
+| AUZ-008 | A sealed grant outside `grants/admin/`: only the admin is sealed; everyone else is appointed in the management app (decision 0002 item 2) |
+
+## Appointed access levels
+
+Phase 1 of [decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md),
+the access pattern every management app uses: one admin, sealed in the
+repo, appoints the app's own levels to people from the app. Behind the
+`levels` feature (`toml`, `serde`, `sha2`) and the `d1` feature (the
+Workers `worker` crate, wasm32 only).
+
+```text
+sparkhill/authz/
+  schema.zed                    has `relation admin: user` and `permission appoint = admin`
+  levels.toml                   the levels people can be given, in plain words
+  grants/admin/owner-1.sealed   the admin, the only sealed grant
+```
+
+```toml
+[[level]]
+relation = "domain_expert"
+name = "Domain expert"
+description = "Reviews the lettering and leaves feedback on each letter."
+```
+
+- **`levels::Levels::parse`** reads `levels.toml` against the schema and
+  enforces AUZ-006 and AUZ-007 when an app loads, as the audit does.
+- **`access::Access`** is the logic: `check(sub, permission)`,
+  `signed_in` (records a request on the "no access" page, refreshes an
+  appointee's email), `appoint`, `change_level`, `remove`, `decline`,
+  `prune_requests` (30 days), `requests`, `appointments`, `history` and
+  `verify_history`. Only someone with `appoint` (the admin) may change or
+  list anything, the admin can't be changed in the app, and only a level
+  in `levels.toml` can be given.
+- **Fails closed.** No row, a store error, or a row naming a relation that
+  isn't a level all mean "no". The admin comes from the sealed grant (the
+  `AUTHZ_RELATIONSHIPS` secret), so they still pass when D1 is down.
+  Removing someone takes effect on their next request.
+- **Storage is a trait,** `access::AccessStore`, so another vendor seat
+  is a new adapter. `access::D1Store` (feature `d1`) is the D1 one;
+  `access::MemoryStore` is for tests, the library's and each app's.
+- **Three tables in the app's tenant** (decision 0021):
+  `<tenant>_access_requests`, `<tenant>_appointments` and
+  `<tenant>_access_history`. `access::Sql::new(tenant).migration()` is
+  the SQL an app commits as a D1 migration; it is safe to run twice. The
+  history columns are `level_before` and `level_after` (decision 0002
+  says `before` and `after`, which are SQL keywords).
+- **Each change and its history row are one D1 batch,** one transaction.
+  The history id is the primary key and the next one is the last plus
+  one, so two changes made at once can't both land; the second fails and
+  changes nothing.
+- **The history is append-only and hash-chained.** SQLite triggers refuse
+  updates and deletes; each row's SHA-256 covers its fields and the hash
+  before it, so `access::chain::verify` finds a row edited or removed
+  past the triggers (with the database's deploy token). It holds `sub`s,
+  never emails. Deleting the newest rows leaves a shorter chain that
+  still verifies, so a checker must remember the last head it saw
+  ([issue](../issues/access-history-weekly-check.md)).
+- **Tested on real SQLite.** `src/access/tests.rs` runs the logic on the
+  memory store and on SQLite (`rusqlite`, a dev dependency) with the same
+  statements the D1 store sends, including the triggers, the batch
+  rollback and finding an edited row.
 
 ### The crates (checked 2026-12-08)
 

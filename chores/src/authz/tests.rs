@@ -12,6 +12,7 @@ const SCHEMA: &str = "definition user {}
 definition blue_eel {
   relation admin: user
   relation domain_expert: user
+  permission appoint = admin
   permission tune = domain_expert + admin
 }
 ";
@@ -250,6 +251,18 @@ fn check_finds_each_rule() {
             ("AUZ-004".to_owned(), at("cookbook/authz/recipient.pub")),
             ("AUZ-005".to_owned(), at("standards/reviewers.toml")),
             ("AUZ-005".to_owned(), at("standards/reviewers.toml")),
+            (
+                "AUZ-008".to_owned(),
+                at("cookbook/authz/grants/manager/curator-1.sealed")
+            ),
+            (
+                "AUZ-008".to_owned(),
+                at("sparkhill/authz/grants/domain_expert/owner-1.sealed")
+            ),
+            (
+                "AUZ-008".to_owned(),
+                at("sparkhill/authz/grants/editor/editor-1.sealed")
+            ),
         ]
     );
 }
@@ -259,4 +272,76 @@ fn the_repo_passes() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let findings = check(&root).unwrap();
     assert!(findings.is_empty(), "{findings:?}");
+}
+
+#[test]
+fn check_finds_the_access_pattern_rules() {
+    let root = tempfile::tempdir().unwrap();
+    let r = root.path();
+    git(r, &["init", "-q"]);
+    fs::create_dir_all(r.join("standards")).unwrap();
+    fs::write(
+        r.join("standards/reviewers.toml"),
+        "[domains.credential]\npaths = [\"**/authz/grants/**\", \"**/authz/recipient.pub\"]\n",
+    )
+    .unwrap();
+    product(r, "sparkhill");
+    seal(r, "sparkhill", "admin", "owner-1", "auth0|jim").unwrap();
+    let levels = r.join("sparkhill/authz/levels.toml");
+    fs::write(
+        &levels,
+        "[[level]]\nrelation = \"domain_expert\"\nname = \"Domain expert\"\ndescription = \"Reviews letters.\"\n",
+    )
+    .unwrap();
+    assert_eq!(codes(r), []);
+
+    // AUZ-007: admin is never a level.
+    fs::write(
+        &levels,
+        "[[level]]\nrelation = \"admin\"\nname = \"Admin\"\ndescription = \"All.\"\n",
+    )
+    .unwrap();
+    assert_eq!(
+        codes(r),
+        [(
+            "AUZ-007".to_owned(),
+            "sparkhill/authz/levels.toml".to_owned()
+        )]
+    );
+
+    // AUZ-008: a sealed grant for a level.
+    fs::remove_file(&levels).unwrap();
+    seal(r, "sparkhill", "domain_expert", "expert-1", "auth0|ann").unwrap();
+    assert_eq!(
+        codes(r),
+        [(
+            "AUZ-008".to_owned(),
+            "sparkhill/authz/grants/domain_expert/expert-1.sealed".to_owned()
+        )]
+    );
+
+    // AUZ-006: a schema with no `appoint`.
+    git(
+        r,
+        &[
+            "rm",
+            "-q",
+            "-r",
+            "--cached",
+            "sparkhill/authz/grants/domain_expert",
+        ],
+    );
+    fs::remove_dir_all(r.join("sparkhill/authz/grants/domain_expert")).unwrap();
+    fs::write(
+        r.join("sparkhill/authz/schema.zed"),
+        SCHEMA.replace("  permission appoint = admin\n", ""),
+    )
+    .unwrap();
+    assert_eq!(
+        codes(r),
+        [(
+            "AUZ-006".to_owned(),
+            "sparkhill/authz/schema.zed".to_owned()
+        )]
+    );
 }

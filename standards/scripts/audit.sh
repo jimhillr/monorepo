@@ -118,7 +118,7 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" python-files || errors=$((errors + 1))
   # PRI-001: genai/priorities.toml within its per-half caps (genai decision 0002).
   "${chores[@]}" priorities --check || errors=$((errors + 1))
-  # AUZ-001 to AUZ-005: sealed grants (auth_sdk/authz/README.md).
+  # AUZ-001 to AUZ-008: sealed grants (auth_sdk/authz/README.md).
   "${chores[@]}" authz check || errors=$((errors + 1))
   # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
   "${chores[@]}" spelling || errors=$((errors + 1))

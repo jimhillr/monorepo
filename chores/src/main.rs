@@ -179,7 +179,7 @@ enum Command {
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
     /// Sealed grants in the repo (auth_sdk decision 0001): `check` for the
-    /// audit (AUZ-001 to AUZ-005), `seal` a subject from stdin, `open` every
+    /// audit (AUZ-001 to AUZ-008), `seal` a subject from stdin, `open` every
     /// grant for a deploy.
     Authz(authz::Args),
     /// Jim's work priorities from genai/priorities.toml (genai decision

@@ -1,0 +1,517 @@
+//! The access logic on the memory store, and the D1 store's SQL on real
+//! SQLite: fail closed, batches all or nothing, append-only history and the
+//! hash chain.
+
+use std::future::Future;
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
+
+use rusqlite::{Connection, params_from_iter};
+
+use super::sql::{Statement, Value};
+use super::*;
+use crate::levels::Levels;
+use crate::{Relationship, Schema};
+
+const SCHEMA: &str = "definition user {}
+    definition blue_eel {
+      relation admin: user
+      relation domain_expert: user
+      relation reviewer: user
+      permission appoint = admin
+      permission tune = domain_expert + admin
+      permission review = reviewer + domain_expert + admin
+    }";
+
+const LEVELS: &str = r#"
+    [[level]]
+    relation = "domain_expert"
+    name = "Domain expert"
+    description = "Reviews the lettering."
+
+    [[level]]
+    relation = "reviewer"
+    name = "Reviewer"
+    description = "Reads the feedback."
+"#;
+
+const JIM: &str = "auth0|jim";
+const ANN: &str = "auth0|ann";
+const BOB: &str = "auth0|bob";
+const NOW: u64 = 1_765_000_000;
+
+/// Runs a future whose store never waits (memory or SQLite).
+fn run<F: Future>(future: F) -> F::Output {
+    let mut future = pin!(future);
+    match future
+        .as_mut()
+        .poll(&mut Context::from_waker(Waker::noop()))
+    {
+        Poll::Ready(out) => out,
+        Poll::Pending => panic!("the test stores never wait"),
+    }
+}
+
+fn access<S: AccessStore>(store: S) -> Access<S> {
+    let schema = Schema::parse(SCHEMA).unwrap();
+    let levels = Levels::parse(LEVELS, &schema).unwrap();
+    let admins = Relationship::parse_lines(&format!("blue_eel:main#admin@user:{JIM}")).unwrap();
+    Access::new(schema, levels, admins, store).unwrap()
+}
+
+/// The same story on any store.
+fn appoint_change_remove<S: AccessStore>(store: S) -> Access<S> {
+    let a = access(store);
+    run(async {
+        assert!(!a.check(ANN, "tune").await.unwrap());
+        a.signed_in(ANN, "ann@example.com", NOW).await.unwrap();
+        assert_eq!(a.requests(JIM).await.unwrap().len(), 1);
+
+        a.appoint(
+            JIM,
+            ANN,
+            "domain_expert",
+            "ann@example.com",
+            "lettering",
+            NOW + 1,
+        )
+        .await
+        .unwrap();
+        assert!(a.check(ANN, "tune").await.unwrap());
+        assert!(a.check(ANN, "review").await.unwrap());
+        assert!(!a.check(ANN, "appoint").await.unwrap());
+        assert!(
+            a.requests(JIM).await.unwrap().is_empty(),
+            "the request goes"
+        );
+
+        a.signed_in(ANN, "ann@new.example", NOW + 2).await.unwrap();
+        assert_eq!(
+            a.appointments(JIM).await.unwrap()[0].email,
+            "ann@new.example"
+        );
+
+        a.change_level(JIM, ANN, "reviewer", "reads only", NOW + 3)
+            .await
+            .unwrap();
+        assert!(!a.check(ANN, "tune").await.unwrap());
+        assert!(a.check(ANN, "review").await.unwrap());
+
+        a.remove(JIM, ANN, "done", NOW + 4).await.unwrap();
+        assert!(!a.check(ANN, "review").await.unwrap(), "at once");
+
+        let history = a.history(JIM).await.unwrap();
+        let levels: Vec<_> = history
+            .iter()
+            .map(|e| (e.level_before.as_deref(), e.level_after.as_deref()))
+            .collect();
+        assert_eq!(
+            levels,
+            [
+                (None, Some("domain_expert")),
+                (Some("domain_expert"), Some("reviewer")),
+                (Some("reviewer"), None),
+            ]
+        );
+        assert!(history.iter().all(|e| e.actor_sub == JIM && e.sub == ANN));
+        assert_eq!(a.verify_history().await.unwrap(), Ok(()));
+    });
+    a
+}
+
+#[test]
+fn the_admin_appoints_changes_and_removes() {
+    appoint_change_remove(MemoryStore::new());
+}
+
+#[test]
+fn only_the_admin_appoints() {
+    let a = access(MemoryStore::new());
+    run(async {
+        a.appoint(JIM, ANN, "domain_expert", "a@example.com", "", NOW)
+            .await
+            .unwrap();
+        assert_eq!(
+            a.appoint(ANN, BOB, "reviewer", "b@example.com", "", NOW)
+                .await,
+            Err(AccessError::Forbidden)
+        );
+        assert_eq!(
+            a.remove(BOB, ANN, "", NOW).await,
+            Err(AccessError::Forbidden)
+        );
+        assert_eq!(a.requests(ANN).await, Err(AccessError::Forbidden));
+        assert_eq!(a.history(ANN).await, Err(AccessError::Forbidden));
+        assert_eq!(a.decline(ANN, BOB).await, Err(AccessError::Forbidden));
+    });
+}
+
+#[test]
+fn the_admin_and_unknown_levels_cant_be_appointed() {
+    let a = access(MemoryStore::new());
+    run(async {
+        for relation in ["admin", "tune", "curator"] {
+            assert_eq!(
+                a.appoint(JIM, ANN, relation, "", "", NOW).await,
+                Err(AccessError::UnknownLevel(relation.to_owned()))
+            );
+        }
+        assert_eq!(
+            a.appoint(JIM, JIM, "reviewer", "", "", NOW).await,
+            Err(AccessError::IsAdmin)
+        );
+        assert_eq!(a.remove(JIM, JIM, "", NOW).await, Err(AccessError::IsAdmin));
+        assert_eq!(
+            a.remove(JIM, ANN, "", NOW).await,
+            Err(AccessError::NotAppointed)
+        );
+        a.appoint(JIM, ANN, "reviewer", "", "", NOW).await.unwrap();
+        assert_eq!(
+            a.appoint(JIM, ANN, "reviewer", "", "", NOW).await,
+            Err(AccessError::AlreadyAppointed)
+        );
+        assert!(matches!(
+            a.appoint(JIM, "has space", "reviewer", "", "", NOW).await,
+            Err(AccessError::BadSubject(_))
+        ));
+    });
+}
+
+#[test]
+fn a_store_error_fails_closed_but_the_admin_still_passes() {
+    let store = MemoryStore::new();
+    let a = access(store);
+    run(async {
+        a.appoint(JIM, ANN, "domain_expert", "", "", NOW)
+            .await
+            .unwrap();
+        a.store_for_test().fail(true);
+        assert!(!a.check(ANN, "tune").await.unwrap());
+        assert!(a.check(JIM, "tune").await.unwrap());
+        assert!(a.check(JIM, "appoint").await.unwrap());
+        assert!(matches!(
+            a.appoint(JIM, BOB, "reviewer", "", "", NOW).await,
+            Err(AccessError::Store(_))
+        ));
+        a.store_for_test().fail(false);
+        assert!(a.check(ANN, "tune").await.unwrap());
+    });
+}
+
+#[test]
+fn a_row_naming_no_level_grants_nothing() {
+    let store = MemoryStore::new();
+    let a = access(store);
+    run(async {
+        let row = |relation: &str| {
+            Change::Appoint(Appointment {
+                sub: ANN.to_owned(),
+                relation: relation.to_owned(),
+                email: String::new(),
+                appointed_by: JIM.to_owned(),
+                appointed_at: NOW,
+            })
+        };
+        // Written past the logic, as a hand edit of the database could.
+        let entry = |id| HistoryEntry {
+            id,
+            at: NOW,
+            actor_sub: JIM.to_owned(),
+            sub: ANN.to_owned(),
+            level_before: None,
+            level_after: None,
+            reason: String::new(),
+            prev_hash: String::new(),
+            hash: String::new(),
+        };
+        a.store_for_test()
+            .commit(&row("admin"), &entry(1))
+            .await
+            .unwrap();
+        assert!(!a.check(ANN, "appoint").await.unwrap());
+        assert!(!a.check(ANN, "tune").await.unwrap());
+        assert!(
+            a.check(ANN, "nonsense").await.is_err(),
+            "unknown permissions are a bug"
+        );
+        assert_eq!(a.verify_history().await.unwrap().unwrap_err().id, 1);
+    });
+}
+
+#[test]
+fn a_taken_history_id_changes_nothing() {
+    let a = access(MemoryStore::new());
+    run(async {
+        let first = a
+            .appoint(JIM, ANN, "domain_expert", "", "", NOW)
+            .await
+            .unwrap();
+        // Bob's appointment, made from the same last row as Ann's.
+        let late = Change::Appoint(Appointment {
+            sub: BOB.to_owned(),
+            relation: "reviewer".to_owned(),
+            email: String::new(),
+            appointed_by: JIM.to_owned(),
+            appointed_at: NOW,
+        });
+        assert!(a.store_for_test().commit(&late, &first).await.is_err());
+        assert!(!a.check(BOB, "review").await.unwrap());
+    });
+}
+
+#[test]
+fn stale_and_declined_requests_go() {
+    let a = access(MemoryStore::new());
+    run(async {
+        a.signed_in(ANN, "a@example.com", NOW).await.unwrap();
+        a.signed_in(BOB, "b@example.com", NOW + STALE_REQUEST_SECS)
+            .await
+            .unwrap();
+        a.signed_in(JIM, "jim@example.com", NOW).await.unwrap();
+        assert_eq!(a.requests(JIM).await.unwrap().len(), 2, "never the admin");
+        a.prune_requests(NOW + STALE_REQUEST_SECS + 1)
+            .await
+            .unwrap();
+        let left: Vec<_> = a
+            .requests(JIM)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|r| r.sub)
+            .collect();
+        assert_eq!(left, [BOB]);
+        a.decline(JIM, BOB).await.unwrap();
+        assert_eq!(a.requests(JIM).await.unwrap().len(), 0);
+    });
+}
+
+#[test]
+fn the_chain_finds_an_edited_or_missing_row() {
+    let a = appoint_change_remove(MemoryStore::new());
+    let history = run(a.history(JIM)).unwrap();
+
+    let mut edited = history[1].clone();
+    edited.level_after = Some("domain_expert".to_owned());
+    a.store_for_test().tamper_with_history(edited);
+    let broken = run(a.verify_history()).unwrap().unwrap_err();
+    assert_eq!(broken.id, 2);
+
+    let mut missing = history.clone();
+    missing.remove(1);
+    assert_eq!(chain::verify(&missing).unwrap_err().id, 2);
+    let mut rehashed = history;
+    rehashed[0].reason = "changed".to_owned();
+    rehashed[0].hash = chain::hash(&rehashed[0]);
+    assert_eq!(
+        chain::verify(&rehashed).unwrap_err().id,
+        2,
+        "the next row names the old hash"
+    );
+}
+
+#[test]
+fn admins_are_only_the_admin_relation() {
+    let schema = Schema::parse(SCHEMA).unwrap();
+    let levels = Levels::parse(LEVELS, &schema).unwrap();
+    let wrong = Relationship::parse_lines("blue_eel:main#domain_expert@user:auth0|jim").unwrap();
+    assert!(Access::new(schema.clone(), levels.clone(), wrong, MemoryStore::new()).is_err());
+    let other = Relationship::parse_lines("blue_eel:other#admin@user:auth0|jim").unwrap();
+    assert!(Access::new(schema, levels, other, MemoryStore::new()).is_err());
+}
+
+#[test]
+fn a_tenant_is_a_plain_identifier() {
+    for bad in ["", "Blue", "1x", "a-b", "a; DROP TABLE x", "a b"] {
+        assert!(Sql::new(bad).is_err(), "{bad}");
+    }
+    assert!(Sql::new("blue_eel").is_ok());
+}
+
+/// The D1 store's statements on SQLite, which D1 runs.
+struct SqliteStore {
+    db: Connection,
+    sql: Sql,
+}
+
+impl SqliteStore {
+    fn new() -> Self {
+        let db = Connection::open_in_memory().unwrap();
+        let sql = Sql::new("blue_eel").unwrap();
+        db.execute_batch(&sql.migration()).unwrap();
+        db.execute_batch(&sql.migration()).unwrap(); // Twice is fine.
+        Self { db, sql }
+    }
+
+    fn rows<T>(
+        &self,
+        (query, values): Statement,
+        row: impl Fn(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
+    ) -> Result<Vec<T>, StoreError> {
+        let mut statement = self.db.prepare(&query).map_err(err)?;
+        let rows = statement
+            .query_map(params_from_iter(values.iter().map(sqlite)), row)
+            .map_err(err)?;
+        rows.collect::<Result<_, _>>().map_err(err)
+    }
+
+    fn run(&self, (query, values): Statement) -> Result<(), StoreError> {
+        self.db
+            .execute(&query, params_from_iter(values.iter().map(sqlite)))
+            .map_err(err)?;
+        Ok(())
+    }
+}
+
+fn sqlite(value: &Value) -> rusqlite::types::Value {
+    match value {
+        Value::Text(t) => rusqlite::types::Value::Text(t.clone()),
+        Value::Int(n) => rusqlite::types::Value::Integer(i64::try_from(*n).unwrap()),
+        Value::Null => rusqlite::types::Value::Null,
+    }
+}
+
+#[allow(clippy::needless_pass_by_value)]
+fn err(e: rusqlite::Error) -> StoreError {
+    StoreError(e.to_string())
+}
+
+fn int(row: &rusqlite::Row<'_>, i: usize) -> rusqlite::Result<u64> {
+    let n: i64 = row.get(i)?;
+    u64::try_from(n).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(i, n))
+}
+
+fn appointment(row: &rusqlite::Row<'_>) -> rusqlite::Result<Appointment> {
+    Ok(Appointment {
+        sub: row.get(0)?,
+        relation: row.get(1)?,
+        email: row.get(2)?,
+        appointed_by: row.get(3)?,
+        appointed_at: int(row, 4)?,
+    })
+}
+
+fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
+    Ok(HistoryEntry {
+        id: int(row, 0)?,
+        at: int(row, 1)?,
+        actor_sub: row.get(2)?,
+        sub: row.get(3)?,
+        level_before: row.get(4)?,
+        level_after: row.get(5)?,
+        reason: row.get(6)?,
+        prev_hash: row.get(7)?,
+        hash: row.get(8)?,
+    })
+}
+
+#[allow(clippy::unused_async_trait_impl)] // rusqlite never waits; the trait is async for D1.
+impl AccessStore for SqliteStore {
+    async fn appointment(&self, sub: &str) -> Result<Option<Appointment>, StoreError> {
+        Ok(self
+            .rows((self.sql.appointment(), vec![sub.into()]), appointment)?
+            .pop())
+    }
+
+    async fn appointments(&self) -> Result<Vec<Appointment>, StoreError> {
+        self.rows((self.sql.appointments(), vec![]), appointment)
+    }
+
+    async fn requests(&self) -> Result<Vec<AccessRequest>, StoreError> {
+        self.rows((self.sql.requests(), vec![]), |row| {
+            Ok(AccessRequest {
+                sub: row.get(0)?,
+                email: row.get(1)?,
+                requested_at: int(row, 2)?,
+            })
+        })
+    }
+
+    async fn put_request(&self, request: &AccessRequest) -> Result<(), StoreError> {
+        self.run((
+            self.sql.put_request(),
+            vec![
+                request.sub.as_str().into(),
+                request.email.as_str().into(),
+                Value::Int(request.requested_at),
+            ],
+        ))
+    }
+
+    async fn delete_request(&self, sub: &str) -> Result<(), StoreError> {
+        self.run((self.sql.delete_request(), vec![sub.into()]))
+    }
+
+    async fn delete_requests_before(&self, cutoff: u64) -> Result<(), StoreError> {
+        self.run((self.sql.delete_requests_before(), vec![Value::Int(cutoff)]))
+    }
+
+    async fn refresh_email(&self, sub: &str, email: &str) -> Result<(), StoreError> {
+        self.run((self.sql.refresh_email(), vec![sub.into(), email.into()]))
+    }
+
+    async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError> {
+        Ok(self.rows((self.sql.last_entry(), vec![]), entry)?.pop())
+    }
+
+    async fn history(&self) -> Result<Vec<HistoryEntry>, StoreError> {
+        self.rows((self.sql.history(), vec![]), entry)
+    }
+
+    async fn commit(&self, change: &Change, entry: &HistoryEntry) -> Result<(), StoreError> {
+        // As D1 runs a batch: one transaction, all or nothing.
+        self.db.execute_batch("BEGIN").map_err(err)?;
+        for statement in self.sql.commit(change, entry) {
+            if let Err(e) = self.run(statement) {
+                self.db.execute_batch("ROLLBACK").map_err(err)?;
+                return Err(e);
+            }
+        }
+        self.db.execute_batch("COMMIT").map_err(err)
+    }
+}
+
+#[test]
+fn the_d1_statements_work_on_sqlite() {
+    appoint_change_remove(SqliteStore::new());
+}
+
+#[test]
+fn on_sqlite_a_taken_history_id_undoes_the_batch() {
+    let a = access(SqliteStore::new());
+    run(async {
+        let first = a
+            .appoint(JIM, ANN, "domain_expert", "", "", NOW)
+            .await
+            .unwrap();
+        let late = Change::Appoint(Appointment {
+            sub: BOB.to_owned(),
+            relation: "reviewer".to_owned(),
+            email: String::new(),
+            appointed_by: JIM.to_owned(),
+            appointed_at: NOW,
+        });
+        assert!(a.store_for_test().commit(&late, &first).await.is_err());
+        assert!(a.store_for_test().appointment(BOB).await.unwrap().is_none());
+    });
+}
+
+#[test]
+fn on_sqlite_the_history_cant_be_edited_or_deleted() {
+    let a = appoint_change_remove(SqliteStore::new());
+    let db = &a.store_for_test().db;
+    for statement in [
+        "UPDATE blue_eel_access_history SET reason = 'x' WHERE id = 1",
+        "DELETE FROM blue_eel_access_history WHERE id = 3",
+        "DELETE FROM blue_eel_access_history",
+    ] {
+        let e = db.execute(statement, []).unwrap_err();
+        assert!(e.to_string().contains("append-only"), "{statement}: {e}");
+    }
+    // Past the triggers, as someone with the database's deploy token could:
+    db.execute_batch(
+        "DROP TRIGGER blue_eel_access_history_no_update;
+         UPDATE blue_eel_access_history SET level_after = 'domain_expert' WHERE id = 3;",
+    )
+    .unwrap();
+    assert_eq!(run(a.verify_history()).unwrap().unwrap_err().id, 3);
+}
