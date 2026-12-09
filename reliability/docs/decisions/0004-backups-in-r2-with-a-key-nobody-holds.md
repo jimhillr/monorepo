@@ -123,6 +123,42 @@ must be on:
   [backups-second-seat.md](../issues/backups-second-seat.md), with that
   trigger.
 
+### Amendment, 2026-12-09: any S3-compatible store
+
+Jim, 2026-12-09: "I know sqlite is just one big file, can D1 just be
+exported and stored in an object store which then allows us to be
+somewhat vendor agnostic because we can store the DB in multiple s3
+compliant object stores. The nuance here is we should be encrypting
+everything in transit and at rest." Yes, and this decision already works
+that way. To keep it true:
+
+- **The export is one SQL file.** D1's export (`wrangler d1 export`, or
+  its API) writes SQL text that rebuilds the database, not the raw
+  `.sqlite` file. A restore loads it into a new D1 database, or into plain
+  SQLite (`sqlite3 new.db < export.sql`) on any host, which is the
+  vendor-neutral way out.
+- **The port is the plain S3 API.** The upload step uses only S3
+  `PutObject` (no R2-only calls), so each store is a row of config: an
+  endpoint, a bucket, a put-only token and its age recipient. Retention
+  locks (R2 bucket lock, S3 Object Lock on B2 or a self-hosted store) and
+  lifecycle rules are set on each store in `infra`, never by the job.
+- **Encrypt once, upload to every store.** The runner encrypts each export
+  once, to the age post-quantum recipient of every store that is `on`,
+  then uploads the same ciphertext to each. Each identity lives only in
+  that seat's own secret store. A store, and the vendor running it, only
+  ever holds ciphertext.
+- **Three layers.** Our key (age, before upload), TLS on the way to the
+  store, and the store's own encryption at rest. Losing the third layer
+  (a vendor that doesn't encrypt at rest, or a self-hosted disk) exposes
+  nothing, because the first is ours.
+- **When the second store turns on is unchanged:** before any product
+  writes user data to D1
+  ([backups-second-seat.md](../issues/backups-second-seat.md)). A store
+  that isn't Cloudflare is a new vendor, so Jim signs it off with its
+  cost. The wider question of what is encrypted today, and with whose
+  keys, is answered in the
+  [encryption audit](../../../risk/docs/audits/2026-12-09-encryption-at-rest-and-in-transit.md).
+
 ## Options weighed
 
 | Option | Jim holds | Survives losing GitHub | Survives losing Cloudflare | Money now |
