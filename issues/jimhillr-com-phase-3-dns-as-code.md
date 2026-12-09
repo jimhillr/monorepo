@@ -49,7 +49,7 @@ Findings when this was started (2026-12-09, paused for credits):
   stack makes `www` a custom domain of the `jimhillr-www` Pages project
   and the apex a proxied record with a 301 Single Redirect rule to
   `https://www.jimhillr.com` (path and query kept; the root-to-www
-  template); see see [serve www.jimhillr.com](../jimhillr/issues/www-serve-www-jimhillr-com.md))
+  template; see [serve www.jimhillr.com](../jimhillr/issues/www-serve-www-jimhillr-com.md))
   and retires Netlify ([runbook](../standards/docs/runbooks/retire-netlify.md)).
   A Netlify outage on the way is acceptable, which also settles the
   proxied-or-DNS-only question. `me` and `app` still need a home or a
