@@ -102,6 +102,12 @@ pub enum Kind {
         /// How old a `fresh_key` time may be, in hours.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_age_hours: Option<u64>,
+        /// The sub-project, relative to the project, whose deploy a `path`
+        /// eval checks, such as `blue_eel_cloudflare`. A project with several
+        /// deploying sub-projects has a cd job, and a `DEPLOY_URL`, for each;
+        /// only the named one runs this eval. Unset, every one runs it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        deploy: Option<String>,
     },
     /// A threshold on observability data over a window.
     Metric {
@@ -164,6 +170,7 @@ impl Kind {
                 "max_ms",
                 "fresh_key",
                 "max_age_hours",
+                "deploy",
             ],
             "metric" => &["source", "metric", "min", "max", "window"],
             "fault" => &["fault", "grep"],
@@ -373,6 +380,7 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
             max_ms,
             fresh_key,
             max_age_hours,
+            deploy,
             ..
         } => {
             match (url, path) {
@@ -416,6 +424,13 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
                 (Some(_), None) => problems.push("fresh_key needs max_age_hours".into()),
                 (None, Some(_)) => problems.push("max_age_hours needs fresh_key".into()),
                 (_, Some(0)) => problems.push("max_age_hours must be more than 0".into()),
+                _ => {}
+            }
+            match (deploy.as_deref(), path) {
+                (Some(""), _) => problems.push("deploy must not be empty".into()),
+                (Some(_), None) => {
+                    problems.push("deploy needs path; a url is the same in every job".into())
+                }
                 _ => {}
             }
         }
@@ -763,6 +778,8 @@ body_contains = "Cookbook"
                 "path = \"/\"\nfresh_key = \"t\"\nmax_age_hours = 0",
                 "max_age_hours must be more than 0",
             ),
+            ("path = \"/\"\ndeploy = \"\"", "deploy must not be empty"),
+            ("url = \"https://a\"\ndeploy = \"web\"", "deploy needs path"),
         ];
         for (fields, expected) in cases {
             let found = errors(&one_eval(&format!(
