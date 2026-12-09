@@ -316,9 +316,10 @@ Anywhere else still pushes: right after a push, GitHub's ref
 advertisement can lag by seconds (2026-12-01, lease 111), so the forge's
 own compare-and-swap on the old main decides whether it diverged.
 
-GitHub main's Default ruleset requires pull requests and signed commits,
-and only Jim edits its bypass list (IAC-005); the jimhillr-gate App is on
-it. The GitLab push mirror to GitHub is gone (Jim deleted it 2026-12-05):
+GitHub main is deny by default ([infra decision 0002](../../infra/docs/decisions/0002-deny-by-default-main.md)):
+its `Main` and `CI` rulesets let only the doors in code (`DOORS`, today the
+jimhillr-gate App) push, and `Main history` lets nobody force-push or delete
+it. The gate only fast-forwards, so it never needs a way past `Main history`. The GitLab push mirror to GitHub is gone (Jim deleted it 2026-12-05):
 nothing but the gate may write either main. It had been left on after the
 cutover, and at 06:26 UTC that day it force-pushed GitLab's older main over
 GitHub's, which stopped the gate until both forges read the same main

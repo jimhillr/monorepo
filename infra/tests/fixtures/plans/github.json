@@ -97,7 +97,13 @@
           "repository": "monorepo",
           "enforcement": "active",
           "target": "branch",
-          "bypass_actors": [],
+          "bypass_actors": [
+            {
+              "actor_id": 5981137,
+              "actor_type": "Integration",
+              "bypass_mode": "always"
+            }
+          ],
           "rules": [
             {
               "required_status_checks": [
@@ -111,6 +117,76 @@
                   "strict_required_status_checks_policy": false
                 }
               ]
+            }
+          ]
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "github_repository_ruleset.main",
+      "mode": "managed",
+      "type": "github_repository_ruleset",
+      "name": "main",
+      "provider_name": "registry.opentofu.org/integrations/github",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "Main",
+          "repository": "monorepo",
+          "enforcement": "active",
+          "target": "branch",
+          "bypass_actors": [
+            {
+              "actor_id": 5981137,
+              "actor_type": "Integration",
+              "bypass_mode": "always"
+            }
+          ],
+          "rules": [
+            {
+              "update": true,
+              "deletion": false,
+              "non_fast_forward": false,
+              "required_signatures": false,
+              "pull_request": [],
+              "required_status_checks": []
+            }
+          ]
+        },
+        "after_unknown": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "github_repository_ruleset.main_history",
+      "mode": "managed",
+      "type": "github_repository_ruleset",
+      "name": "main_history",
+      "provider_name": "registry.opentofu.org/integrations/github",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "Main history",
+          "repository": "monorepo",
+          "enforcement": "active",
+          "target": "branch",
+          "bypass_actors": [],
+          "rules": [
+            {
+              "update": false,
+              "deletion": true,
+              "non_fast_forward": true,
+              "required_signatures": false,
+              "pull_request": [],
+              "required_status_checks": []
             }
           ]
         },

@@ -40,4 +40,4 @@ The `infra` GitHub stack still declares the `CI` ruleset from before the gate wr
 
 - Jim: add the `jimhillr-gate` App to the `CI` ruleset's bypass list (or delete the ruleset). Asked in the thread.
 - [x] Gate: a forge refusing main keeps the change waiting, pages after 30 minutes, and retries the oldest every 5 minutes; a landing retries them all (this PR).
-- [ ] [infra-ci-ruleset-vs-gate](../../../infra/issues/infra-ci-ruleset-vs-gate.md): stop the GitHub stack declaring a ruleset the gate can't pass.
+- [x] Stop the GitHub stack declaring a ruleset the gate can't pass: the `CI` ruleset carries the gate App ([#1363](https://github.com/jimhillr/monorepo/pull/1363)), and every ruleset on main now takes its doors from one list in code, with guard IAC-006 failing any plan that would lock the gate out ([infra decision 0002](../../../infra/docs/decisions/0002-deny-by-default-main.md)).

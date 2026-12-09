@@ -3,7 +3,7 @@
 #
 # 1. plan: in the `infra` environment (state write password), with the
 #    read-only vendor credentials, saving the encrypted plan, its SHA-256 and
-#    the guard report (IAC-001 to IAC-005) as an artifact.
+#    the guard report (IAC-001 to IAC-006) as an artifact.
 # 2. route: stacks without changes stop here; a stack with a credential
 #    change goes to apply-credentials, every other changed stack to apply.
 # 3. apply: in `infra`, with the apply credentials, exactly the saved plan.
