@@ -44,9 +44,12 @@ Findings when this was started (2026-12-09, paused for credits):
 - **Jim, 2026-12-09: point the domain at the new site and retire Netlify.**
   "It's okay if it goes down. We should have this done next week.
   Honestly, the new site is so much better we can just point to it now."
-  So rather than import the four Netlify records, the stack points
-  `jimhillr.com` and `www` at the `jimhillr-www` Pages project (custom
-  domains; see [serve www.jimhillr.com](../jimhillr/issues/www-serve-www-jimhillr-com.md))
+  Then (03:58 UTC): "jimhillr.com should permanently redirect to
+  www.jimhillr.com". So rather than import the four Netlify records, the
+  stack makes `www` a custom domain of the `jimhillr-www` Pages project
+  and the apex a proxied record with a 301 Single Redirect rule to
+  `https://www.jimhillr.com` (path and query kept; the root-to-www
+  template); see see [serve www.jimhillr.com](../jimhillr/issues/www-serve-www-jimhillr-com.md))
   and retires Netlify ([runbook](../standards/docs/runbooks/retire-netlify.md)).
   A Netlify outage on the way is acceptable, which also settles the
   proxied-or-DNS-only question. `me` and `app` still need a home or a
