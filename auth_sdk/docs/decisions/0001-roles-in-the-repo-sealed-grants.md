@@ -59,7 +59,7 @@ objects at runtime" trigger below. Blue Eel is the first such product:
 [sparkhill decision 0002](../../../sparkhill/docs/decisions/0002-blue-eel-accounts-and-roles.md).
 
 Narrowed 2026-12-09 by [decision 0002](0002-one-admin-appoints-access-levels.md)
-(proposed): every app with management access uses one pattern, where
+(accepted): every app with management access uses one pattern, where
 the only sealed grant is the app's admin, and the admin appoints the
 app's other levels from its management app.
 

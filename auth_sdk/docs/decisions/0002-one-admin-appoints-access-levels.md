@@ -182,16 +182,20 @@ app, but are stored and checked as authorization.
    no app needs Auth0 roles at all, and decision 0018 item 6 is fully
    replaced.
 
-9. **Appointments are mirrored into the repo, sealed.** Jim's first
-   concern in decision 0001 was that "who may do what" wasn't IaC. A
-   daily dev-plane job (an Actions workflow with a read-only D1 token,
-   minted per run) reads each app's appointments and writes them as
-   sealed files, `<project>/authz/appointed/<relation>/<handle>.sealed`,
-   with the app's public recipient, opening one generated PR when they
-   changed. The repo then holds a reviewed, post-quantum-sealed record of
-   every appointment, an agent can see how many people hold each level,
-   and D1 can be rebuilt from it after a loss. The live check never reads
-   the mirror. This is the last phase and can wait.
+9. **Appointments are backed up with the rest of D1, not copied into
+   the repo** (Jim, 2026-12-09: "I don't see a reason to keep a
+   backup..we have a database backup and disaster recovery plan
+   already"). The access tables are in `jimhillr-products`, so they are
+   covered by the reliability domain's plan:
+   [reliability decision 0003](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md)
+   and [decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)
+   (D1 Time Travel for 7 days, then nightly post-quantum encrypted exports
+   in a locked R2 bucket for a year, with restore drills). That plan is
+   proposed and not yet on, so each app's phase that creates its access
+   tables adds `jimhillr-products` to the nightly export list if it isn't
+   there yet. Until the exports are on, Time Travel is the only cover;
+   losing every appointment would still leave the admin able to sign in
+   (from the Worker secret) and appoint people again.
 
 10. **Vendor seats** ([vendor register](../../../reliability/docs/vendors.md)
     row 19, Authorization). The port is the SpiceDB schema and
@@ -211,7 +215,7 @@ app, but are stored and checked as authorization.
     service). Any of the three is a new vendor and needs Jim's sign-off.
 
 11. **Post-quantum where feasible.**
-    - The admin grant and the repo mirror are sealed with X-Wing (X25519
+    - The admin grant is sealed with X-Wing (X25519
       with ML-KEM-768) and AES-256-GCM, as decision 0001 item 4.
     - Browsers reach the management Workers over Cloudflare's TLS, which
       negotiates hybrid X25519MLKEM768 by default.
@@ -271,8 +275,7 @@ built; sparkhill decision 0002 already has this shape):
    and the role runbook.
 
 **Then:** [flags managers become a level](../../../issues/flags-managers-are-appointed-levels.md)
-(item 8) when the flags Worker is built, and the
-[repo mirror](../../issues/access-pattern-3-repo-mirror.md) (item 9).
+(item 8) when the flags Worker is built.
 Decision 0001's pane grant page (its phase 6)
 is no longer needed: with one sealed grant per app, `chores authz seal`
 or the one-off workflow covers it, so its issue file is deleted.
@@ -281,7 +284,7 @@ or the one-off workflow covers it, so its issue file is deleted.
 
 | Scale | Apps with management access | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
-| Now | 2 (Cookbook, Blue Eel); about 37 projects | $0 | None near: D1 free is 5 million reads and 100,000 writes a day and 5 GB; a few tens of appointment rows and one read per management call (hundreds a day). Workers free is 100,000 requests a day per account, shared by everything | About 4 sessions: library features (1), the shared page (1), Cookbook's move (1), Blue Eel's adoption inside its planned phases (under 1); the mirror later (under 1) |
+| Now | 2 (Cookbook, Blue Eel); about 37 projects | $0 | None near: D1 free is 5 million reads and 100,000 writes a day and 5 GB; a few tens of appointment rows and one read per management call (hundreds a day). Workers free is 100,000 requests a day per account, shared by everything | About 4 sessions: library features (1), the shared page (1), Cookbook's move (1), Blue Eel's adoption inside its planned phases (under 1) |
 | 5x | About 10 apps | $0 | Still D1 reads; about 10 management Workers' traffic against the 100,000 daily Worker requests, well under | About half a session per new app: a schema, a levels file and mounting the page |
 | 100x | About 200 apps | $0 for authorization itself | The account's Worker requests and Worker count come first (every app's own Workers), not authorization; promoted products move to their own accounts (decision 0029) and take their tenant with them. If a hosted seat is turned on: AuthZed Cloud is free under 1 million requests or relationships a month, then about $2 an hour (unverified) | Same per app; one yearly key rotation per app by Infra Mint (decision 0001) |
 
@@ -292,8 +295,7 @@ or the one-off workflow covers it, so its issue file is deleted.
   in seconds and be made from a product's management app, and a
   product-plane Worker may not write to the forge (planes rule 4); the
   IDs can't sit in the public repo in plain text. It is the tenant Blue
-  Eel already chose, and the sealed mirror (item 9) puts the record back
-  in the repo.
+  Eel already chose, backed up by the reliability plan (item 9).
 - **Two homes for one answer.** The admin is in the repo and everyone
   else in D1. The People and access page shows both, with the admin
   marked "set in the repo".
@@ -312,8 +314,7 @@ or the one-off workflow covers it, so its issue file is deleted.
 - Every management app gets the same "no access" page, the same People
   and access page and the same history, and a new app needs only its
   schema and levels file.
-- Decision 0001 is narrowed: sealed grants hold only each app's admin
-  (and the mirror). Its phases 4 and 6 are replaced as above.
+- Decision 0001 is narrowed: sealed grants hold only each app's admin. Its phases 4 and 6 are replaced as above.
 - Decision 0018 item 6 is fully replaced, and item 7 stands: modes still
   never grant permissions.
 - No app keeps roles or permissions in Auth0; Auth0 says only who someone

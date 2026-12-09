@@ -28,7 +28,7 @@ Every app with management access works like Blue Eel: the app's admin
 levels (curator, domain expert, ...) from its management app, stored in
 the app's D1 tenant and checked by `auth_sdk_authz`:
 [decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md).
-Phases 1 to 3 are here; Cookbook's move is in `cookbook/issues/`, Blue
+Phases 1 and 2 are here; Cookbook's move is in `cookbook/issues/`, Blue
 Eel adopts it in its management app phases in `sparkhill/issues/`, and
 flags app managers become a level in the root `issues/`. Phase 2 needs
 phase 1; Cookbook needs phases 1 and 2 and `infra`'s authz phase 3 (a
