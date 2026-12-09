@@ -1,0 +1,8 @@
+# Budget for Porkbun (cost decision 0002).
+vendor = "Porkbun"
+mode = "billed"
+usd = 40
+period = "year"
+api = ""
+status = "proposed"
+note = "Domain renewals only (infra decision 0001), about $11.81 a year per .com. No billing API, so this budget is unverified until an automated check exists (cost/issues/vendor-budgets-without-billing-api.md); the porkbun-billing settings check covers it until then."

@@ -1,0 +1,10 @@
+# Budget for the Cloudflare account (cost decision 0002). One file per
+# vendor; standards/scripts/billing-check.sh reads it line by line, so keep
+# every field on its own line as `name = value`.
+vendor = "Cloudflare"
+mode = "billed"
+usd = 5
+period = "month"
+api = "cloudflare"
+status = "proposed"
+note = "Card added for R2 backups (issues/human/turn-on-r2.md). Expected spend is $0: R2 stays inside its free allowance and the account is on Workers Free. $5 leaves room for Workers Paid if ever approved and goes red on anything bigger."

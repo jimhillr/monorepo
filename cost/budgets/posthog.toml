@@ -1,0 +1,8 @@
+# Budget for PostHog (cost decision 0002).
+vendor = "PostHog"
+mode = "free"
+usd = 0
+period = "month"
+api = "posthog"
+status = "proposed"
+note = "Free plan, no card: adding one starts pay-as-you-go."

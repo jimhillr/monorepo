@@ -22,6 +22,7 @@ for a in "\$@"; do case "\$a" in http*) url=\$a ;; esac; done
 echo "args: \$*" >>"$work/curl.log"
 echo "config: \$(cat)" >>"$work/curl.log"
 case "\$url" in
+  */billing/history*) key=cf-history ;;
   */payment-methods) key=cf-pm ;;
   */subscriptions) key=cf-subs ;;
   */settings/billing/usage*) key=gh-usage ;;
@@ -37,14 +38,41 @@ clean() {
   rm -f "$work/resp/"*
   echo '{"success":true,"errors":[],"result":[]}' >"$work/resp/cf-pm"
   echo '{"success":true,"errors":[],"result":[{"rate_plan":{"id":"teams_free"},"price":0}]}' >"$work/resp/cf-subs"
+  echo '{"success":true,"errors":[],"result":[]}' >"$work/resp/cf-history"
   echo '{"usageItems":[{"product":"actions","sku":"linux","grossAmount":3.2,"discountAmount":3.2,"netAmount":0}]}' >"$work/resp/gh-usage"
   echo '{"has_active_subscription":false,"current_total_amount_usd":"0.00","subscription_level":"free","stripe_portal_url":"https://portal.example.invalid/secret-session"}' >"$work/resp/ph-billing"
 }
 creds=(CLOUDFLARE_BILLING_READ_TOKEN=cf-secret CLOUDFLARE_ACCOUNT_ID=acct
   GITHUB_BILLING_READ_TOKEN=gh-secret GITHUB_BILLING_USER=jimhillr POSTHOG_BILLING_READ_KEY=ph-secret)
+# Budgets: the existing cases run with every vendor `free` (no file is free
+# too); the billed cases below swap in a billed Cloudflare file.
+mkdir -p "$work/budgets"
+BUDGETS=$work/budgets
+free_budgets() {
+  rm -f "$work/budgets/"*
+  printf 'vendor = "Cloudflare"
+mode = "free"
+usd = 0
+period = "month"
+api = "cloudflare"
+status = "accepted"
+' >"$work/budgets/cloudflare.toml"
+}
+billed_budgets() {
+  rm -f "$work/budgets/"*
+  printf 'vendor = "Cloudflare"
+mode = "billed"
+usd = %s
+period = "%s"
+api = "cloudflare"
+status = "proposed"
+' "$1" "${2:-month}" >"$work/budgets/cloudflare.toml"
+}
+free_budgets
+
 run() {
   : >"$work/curl.log"; : >"$work/summary"
-  env -i PATH="$work/bin:$PATH" HOME="$HOME" GITHUB_STEP_SUMMARY="$work/summary" "$@" bash "$script" all >"$work/out" 2>&1
+  env -i PATH="$work/bin:$PATH" HOME="$HOME" GITHUB_STEP_SUMMARY="$work/summary" BUDGETS="$BUDGETS" "$@" bash "$script" all >"$work/out" 2>&1
 }
 
 clean
@@ -87,6 +115,39 @@ expect_problem "a PostHog subscription" "active paid subscription"
 echo '{"has_active_subscription":false,"current_total_amount_usd":"12.50"}' >"$work/resp/ph-billing"
 expect_problem "a PostHog charge" '12.5'
 
+# A billed vendor (cost decision 0002): a card and paid plans are allowed,
+# and what was billed this period, or what the subscriptions commit to, is
+# held to the budget.
+month=$(date -u +%Y-%m)
+billed_budgets 5
+echo '{"success":true,"result":[{"type":"card","last_four":"4242"}]}' >"$work/resp/cf-pm"
+echo '{"success":true,"result":[{"amount":1.25,"occurred_at":"'"$month"'-02T00:00:00Z"},{"amount":99,"occurred_at":"2001-01-02T00:00:00Z"}]}' >"$work/resp/cf-history"
+run "${creds[@]}" && grep -q 'allowed: billed vendor' "$work/summary" && grep -q "billed $month: \\\$1.25 of its \\\$5" "$work/summary" &&
+  ok "a billed Cloudflare card within budget passes, counting only this month" || fail "billed within budget: $(cat "$work/out")"
+! grep -q 4242 "$work/out" "$work/summary" && ok "billed card details are never printed" || fail "billed card leaked"
+grep -q 'billing/history' "$work/curl.log" && ok "billed mode reads the billing history" || fail "no history read"
+clean; billed_budgets 5
+echo '{"success":true,"result":[{"amount":4.5,"occurred_at":"'"$month"'-02T00:00:00Z"}]}' >"$work/resp/cf-history"
+run "${creds[@]}" && grep -q 'Yellow' "$work/summary" && grep -q '::warning::.*80%' "$work/out" &&
+  ok "80% of a budget is yellow" || fail "yellow: $(cat "$work/out")"
+clean; billed_budgets 5
+echo '{"success":true,"result":[{"amount":6,"occurred_at":"'"$month"'-02T00:00:00Z"}]}' >"$work/resp/cf-history"
+expect_problem "billed over budget" "over its \$5 a month budget"
+billed_budgets 5
+echo '{"success":true,"result":[{"rate_plan":{"id":"workers_paid"},"price":5,"frequency":"monthly"}]}' >"$work/resp/cf-subs"
+run "${creds[@]}" && ok "Workers Paid at its budget passes when billed" || fail "billed workers paid: $(cat "$work/out")"
+clean; billed_budgets 5
+echo '{"success":true,"result":[{"rate_plan":{"id":"workers_paid"},"price":5,"frequency":"monthly"},{"rate_plan":{"id":"x_pro"},"price":24,"frequency":"yearly"}]}' >"$work/resp/cf-subs"
+expect_problem "subscriptions committing over budget" "subscriptions commit a month: \$7"
+billed_budgets 60 year
+echo '{"success":true,"result":[{"amount":40,"occurred_at":"'"$(date -u +%Y)"'-01-02T00:00:00Z"},{"amount":15,"occurred_at":"'"$month"'-01T00:00:00Z"}]}' >"$work/resp/cf-history"
+run "${creds[@]}" && grep -q "billed $(date -u +%Y): \\\$55 of its \\\$60 a year" "$work/summary" &&
+  ok "a yearly budget counts the whole year" || fail "yearly: $(cat "$work/summary")"
+clean
+free_budgets
+echo '{"success":true,"result":[{"type":"card"}]}' >"$work/resp/cf-pm"
+expect_problem "a card on a free vendor" "says free"
+
 # Every vendor in the tech radar is in the summary (Jim, 2026-11-27).
 clean
 run "${creds[@]}"
@@ -97,6 +158,23 @@ done
 grep -q '| Neon | Assess | - | no account |' "$work/summary" && grep -q '`auth0-billing`' "$work/summary" &&
   ok "summary lists every radar vendor and how it is checked" || fail "radar table: $(tail -20 "$work/summary")"
 [ "$(bash "$script" vendors)" = "cloudflare github posthog" ] && ok "vendors lists the API checks" || fail "vendors"
+
+# The repo's own budget files parse, and the summary lists each one, with a
+# billed vendor that no API reads shown as unverified.
+clean
+BUDGETS=$root/cost/budgets run "${creds[@]}"
+for f in "$root"/cost/budgets/*.toml; do
+  for k in vendor mode usd period api status note; do
+    grep -q "^$k = " "$f" || fail "$(basename "$f") has no $k"
+  done
+  grep -qE '^mode = "(free|billed)"$' "$f" && grep -qE '^period = "(month|year)"$' "$f" &&
+    grep -qE '^usd = [0-9.]+$' "$f" || fail "$(basename "$f") has a bad mode, period or usd"
+  if grep -q '^mode = "free"' "$f"; then grep -q '^usd = 0$' "$f" || fail "$(basename "$f") is free with a budget"; fi
+done
+grep -q '| Claude Code | billed | \$25 a month | \*\*unverified\*\*' "$work/summary" &&
+  grep -q '| PostHog | free | \$0 a month | posthog |' "$work/summary" &&
+  ok "the summary lists every vendor budget" || fail "budget table: $(tail -15 "$work/summary")"
+grep -q '::warning::.*Porkbun is billed but no API' "$work/out" && ok "a billed vendor with no API warns" || fail "no unverified warning"
 
 # RAD-007: radar.sh fails a vendor with no billing entry, an unknown api,
 # an unknown setting, or an approved vendor that nothing checks.

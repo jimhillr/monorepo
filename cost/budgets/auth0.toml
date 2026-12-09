@@ -1,0 +1,8 @@
+# Budget for Auth0 (cost decision 0002).
+vendor = "Auth0"
+mode = "free"
+usd = 0
+period = "month"
+api = ""
+status = "proposed"
+note = "Free plan, no card. No billing API, so it can't move to billed until one exists."

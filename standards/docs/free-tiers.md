@@ -1,10 +1,12 @@
 # Free tiers
 
-Everything the repo runs on is used on a free plan, and automation must never
-push us past one or onto a paid plan (Jim, 2026-11-26). This page lists the
-free limits of each service, the budget we hold ourselves to, and the guards
-that enforce it. Vendor choice itself is covered by the vendor rule in
-[AGENTS.md](../../AGENTS.md).
+Everything the repo runs on is used on a free plan unless Jim has given its
+vendor a money budget, and automation must never push us past a free
+allowance or onto a paid plan (Jim, 2026-11-26; 2026-12-09 for budgets,
+[cost decision 0002](../../cost/docs/decisions/0002-vendor-budgets.md)).
+This page lists the free limits of each service, the budget we hold
+ourselves to, and the guards that enforce it. Vendor choice itself is
+covered by the vendor rule in [AGENTS.md](../../AGENTS.md).
 
 Limits were checked on 2026-11-26 from each vendor's own pricing and limits
 pages (linked below). They change; check the source before relying on a
@@ -12,13 +14,17 @@ number, and update this page in the same PR when one moves.
 
 ## Rules
 
-1. **Never turn on a paid plan, add a payment method or raise a spending
-   limit.** The one paid service is Claude Code, with a budget Jim set of
-   $25 a month; every technology's budget is in the
-   [tech radar](tech-radar.md), and every other budget is $0. No agent, workflow or script may upgrade a plan, enter a card,
+1. **Each vendor is free with no card, or billed within a checked budget**
+   ([cost decision 0002](../../cost/docs/decisions/0002-vendor-budgets.md),
+   Jim, 2026-12-09). Every vendor has a file in
+   [cost/budgets/](../../cost/budgets/README.md): `free` means its free plan
+   with no payment method on file; `billed` means a card is allowed and the
+   Billing check reads what it actually billed and goes red over its
+   budget. No agent, workflow or script may upgrade a plan, enter a card,
    buy an add-on, or raise a GitHub budget or cache limit. Only Jim does
-   that, and only after a decision record in [decisions/](decisions/README.md).
-   A PR that needs one is labelled `needs-human`.
+   that, and only for a vendor whose budget file he has made `billed`, in a
+   `needs-human` PR. Every technology's usage budget is still in the
+   [tech radar](tech-radar.md) and below.
 2. **Stop, don't pay.** When a limit is near, automation fails loudly and
    does nothing more. It never works around a limit by creating a second
    account, project or key.
@@ -30,10 +36,11 @@ number, and update this page in the same PR when one moves.
    resource that is renamed or removed is retired in
    `standards/resources.toml` in the same PR, so the old one doesn't keep
    using budget; see [Resources](resources.md).
-5. **Prefer services that hard-stop.** On a free plan with no payment method,
-   every service below stops or throttles rather than billing. Keep it that
-   way: a new service whose free plan bills overage automatically (for
-   example RentCast) is not used.
+5. **Prefer services that hard-stop.** A `free` vendor with no payment
+   method stops or throttles rather than billing. Keep it that way where
+   possible: a new service whose free plan bills overage automatically (for
+   example RentCast) is not used, and a vendor moves to `billed` only with a
+   billing read API the check can use.
 
 ## Limits and budgets
 
@@ -136,12 +143,17 @@ private would change that; it needs a decision record first.
 The Workers Free plan has no billing at all: past a limit, requests fail
 (error 1027) or data stops being ingested until the daily reset at 00:00 UTC.
 The danger is an outage, not a bill, unless someone moves the account to
-Workers Paid, which rule 1 forbids. Static asset requests are unlimited, and
+Workers Paid, which only Jim may do. Static asset requests are unlimited, and
 Web Analytics is free.
 
 Settings that need Workers Paid (`usage_model`, `[limits]` above the free
-CPU time, `logpush = true`) are rejected by the repo check. R2 bills past its
-free allowance once it is enabled, so it stays on hold.
+CPU time, `logpush = true`) are rejected by the repo check. The account has
+a card on file so R2 can hold encrypted backups
+([HUM-67BQ](../../issues/human/turn-on-r2.md)), which makes Cloudflare a
+`billed` vendor with a $5 a month budget
+([cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml)). R2
+bills past its free allowance, so the Billing check holds what Cloudflare
+actually bills to that budget, and R2 storage stays well inside 10 GB.
 
 ### PostHog (session replay, decision 0001)
 
@@ -182,7 +194,7 @@ changes anything in it.
 
 ### Claude Code (Anthropic)
 
-Our AI coding platform and the one paid service: budget $25 a month (Jim,
+Our AI coding platform, a `billed` vendor with a budget of $25 a month (Jim,
 2026-11-26). Jim's own subscription; no agent, workflow or script changes
 its plan or adds usage-based billing.
 
@@ -226,7 +238,7 @@ and are tested in `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 | `free-tiers.sh check` | Every CI run, as part of `mise run //:audit` | FT-001 only standard runners; FT-002 no workflow uses the RapidAPI key; FT-003 Pages projects and Workers in the repo within budget; FT-004 Cron Triggers within budget; FT-005 no paid-only wrangler settings; FT-006 Pages projects named `jimhillr-<project>` |
 | `free-tiers.sh pages-project` | Before every Cloudflare Pages deploy (`mise run deploy` in a `cloudflare` project) | Creates the Pages project named in `wrangler.toml` only if it is missing, the account is under the Pages budget and the name has the `jimhillr-` prefix; otherwise stops the deploy |
 | `free-tiers.sh worker` | Before every Cloudflare Worker deploy (`mise run deploy` in a project using `standards/tasks/cloudflare-worker.toml`, such as `telemetry`) | Passes if the Worker named in `wrangler.toml` exists or one more stays within the Workers budget; otherwise stops the deploy before `wrangler deploy` can create it |
-| `billing-check.sh all` | Daily, from the **Billing check** job of [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), in the `infra` environment | With read-only billing credentials, fails on a payment method or paid subscription on Cloudflare, any GitHub charge this month, or an active PostHog subscription or charge. See [Billing checks](#billing-checks) |
+| `billing-check.sh all` | Daily, from the **Billing check** job of [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), in the `infra` environment | With read-only billing credentials, holds each vendor to its budget file in [cost/budgets/](../../cost/budgets/README.md): fails on a payment method, paid plan or charge for a `free` vendor, and on billing over budget for a `billed` one (Cloudflare today). See [Billing checks](#billing-checks) |
 | `free-tiers.sh usage` | Daily at 07:00 UTC, from [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), and (planned) first in the nightly run before it deploys | Reads live usage (see [Usage check](#usage-check)), rates each item green, yellow or red, writes a table to the run summary (and, with `FREE_TIERS_JSON` set, the same rows as JSON, kept as the run's `free-tier-usage` artifact for pane), warns on yellow and fails on red |
 
 `free-tiers.sh` reads its free limits and budgets (`pages_projects`,
@@ -265,9 +277,20 @@ script prints only counts, plan names and amounts, never card, address or
 billing-portal details. A credential that isn't made yet is a warning, and
 the run summary shows that vendor as "not checked".
 
+What each check holds a vendor to comes from its budget file in
+[cost/budgets/](../../cost/budgets/README.md)
+([cost decision 0002](../../cost/docs/decisions/0002-vendor-budgets.md)).
+A `free` vendor (or one with no file) fails on any payment method, paid
+plan or charge. A `billed` vendor may have a card and paid plans, and fails
+when what it actually billed this period, or what its subscriptions
+commit to, is over its budget; 80% of the budget is yellow. The run
+summary lists every budget file, and a `billed` vendor whose billing no
+API reads is shown **unverified** with a warning until
+[it gets automation](../../cost/issues/vendor-budgets-without-billing-api.md).
+
 | Vendor | What the check proves | Credential | Made by |
 | --- | --- | --- | --- |
-| Cloudflare | No payment method (`GET /accounts/{id}/payment-methods`), and no subscription with a price or on a paid rate plan such as Workers Paid or R2 paid (`GET /accounts/{id}/subscriptions`) | `CLOUDFLARE_BILLING_READ_TOKEN`, `jimhillr-billing-read`, Billing Read only | Infra Mint |
+| Cloudflare | Free: no payment method (`GET /accounts/{id}/payment-methods`), and no subscription with a price or on a paid rate plan such as Workers Paid or R2 paid (`GET /accounts/{id}/subscriptions`). Billed (today): this period's charges (`GET /accounts/{id}/billing/history`) and the subscriptions' committed price, each within the budget | `CLOUDFLARE_BILLING_READ_TOKEN`, `jimhillr-billing-read`, Billing Read only | Infra Mint |
 | GitHub | This month's billing usage nets to $0 (`GET /users/{user}/settings/billing/usage`) | `GITHUB_BILLING_READ_TOKEN`, a fine-grained token with only the Plan account permission (read) | Jim, yearly ([runbook](runbooks/billing-read-credentials.md)) |
 | PostHog | No active subscription and $0 this period (`GET /api/billing/`). Adding a card is what starts a PostHog subscription | `POSTHOG_BILLING_READ_KEY`, a personal API key with only `billing:read` | Jim, at sign-up ([runbook](runbooks/posthog-sign-up.md)) |
 
@@ -294,7 +317,9 @@ files in the root [issues/human/](../../issues/human/):
 - No payment method on the Auth0 or RapidAPI accounts, only the known
   domain renewals billed on Squarespace, no card on GitHub,
   and GitHub's Actions budget is $0 with "stop usage" on. Cloudflare and
-  PostHog only until the Billing check shows them checked.
+  PostHog only until the Billing check shows them checked. Claude Code,
+  Porkbun and Squarespace spend within their budget files until they have
+  an automated check.
 - The `CLOUDFLARE_API_TOKEN` secret has no Billing permission. For the
   usage check it needs Pages read (it already has Pages edit), Workers
   Scripts read, D1 read (it has D1 edit), Account Analytics read (it has

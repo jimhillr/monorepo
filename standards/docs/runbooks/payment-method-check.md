@@ -12,9 +12,11 @@
 
 ## What it's for
 
-Every service is used on its free plan
-([free-tiers.md](../free-tiers.md)). With no card on file a vendor can't
-bill; a card turns on pay-as-you-go.
+Every vendor is either `free` with no card on file, or `billed` within the
+budget in its file in [cost/budgets/](../../../cost/budgets/README.md)
+([cost decision 0002](../../../cost/docs/decisions/0002-vendor-budgets.md)).
+With no card on file a vendor can't bill; a card turns on pay-as-you-go,
+so it is allowed only for a `billed` vendor.
 
 ## Why a person
 
@@ -38,8 +40,9 @@ plan, RapidAPI billing, Squarespace billing and claude.ai billing
 
 1. GitHub: github.com/settings/billing > Payment information shows no card;
    Budgets and alerts shows an Actions budget of $0 with "Stop usage" on.
-2. Cloudflare, only if not checked: dash.cloudflare.com > Manage Account > Billing shows the
-   Free plan, no payment method, and no Workers Paid, R2 paid or Images.
+2. Cloudflare, only if not checked: dash.cloudflare.com > Manage Account > Billing shows
+   this month's charges within the budget in `cost/budgets/cloudflare.toml`
+   ($5 a month; the card for R2 is expected).
 3. Auth0: manage.auth0.com > Settings > Subscription shows Free and no
    card.
 4. PostHog, only if not checked and the account exists: Settings >
@@ -49,7 +52,11 @@ plan, RapidAPI billing, Squarespace billing and claude.ai billing
 6. Claude: claude.ai > Settings > Billing: Claude Code spend this month is
    within $25 and no extra usage is on.
 7. Squarespace: account.squarespace.com > Billing shows only your existing
-   domain renewals, and no new domain, paid plan or add-on since last time.
+   domain renewals, and no new domain, paid plan or add-on since last time,
+   within the budget in `cost/budgets/squarespace.toml` (reply with the
+   real yearly total if it differs).
+8. Porkbun: porkbun.com > Billing shows only domain renewals, within the
+   budget in `cost/budgets/porkbun.toml`.
 
 ## Where secrets go
 
