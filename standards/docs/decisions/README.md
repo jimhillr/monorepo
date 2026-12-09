@@ -53,6 +53,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0029](0029-product-promotion-path.md) | Every project starts on a jimhillr.com subdomain; a product earns its own domain through promotion gates in every domain of concern and a review deck Jim approves | Accepted |
 | [0039](0039-sdlc-phases.md) | One set of SDLC phases for every project, recorded in its own `project.toml` and entered through phase gates; replaces decision 0029's stages | Proposed |
 | [0040](0040-ci-speed-and-full-suite.md) | CI under 10 minutes and never over 30, unit tests never trimmed, the full suite on every landing on main and before every deploy | Proposed |
+| [0041](0041-fuzz-testing.md) | Fuzz parsers and evaluators weekly with cargo-fuzz, and turn every finding into a named unit test | Proposed |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Proposed |
 | 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
 | 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |
