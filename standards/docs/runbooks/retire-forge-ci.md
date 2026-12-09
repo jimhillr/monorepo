@@ -1,7 +1,7 @@
 # Delete the forge-ci GitLab project
 
 - **Kind:** one-time
-- **Status:** open (issues/human/retire-forge-ci.md)
+- **Status:** done 2026-12-09
 - **Time:** about 5 minutes
 - **Cost:** $0 (GitLab Free; GitLab CI is off today, so it uses no CI minutes)
 

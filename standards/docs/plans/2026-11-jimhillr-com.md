@@ -6,12 +6,12 @@ Started 2026-11-28 from Jim's request:
 > need to land. Make a plan for this. I think it lives in square space but
 > might be in aws.
 
-Status: **proposed**. The decision is
+Status: **accepted** (Jim, 2026-12-09). The decision is
 [0031](../decisions/0031-jimhillr-com.md); the work items are issue files
 in the root [issues/](../../../issues/) with `epic: jimhillr.com`, one
 group per phase, and the one step only Jim can take is in
-[issues/human/](../../../issues/human/). Agents leave the epic alone
-(`agent-ignore`) until Jim accepts 0031.
+[issues/human/](../../../issues/human/). Jim moved the zone to Cloudflare and
+accepted 0031 on 2026-12-09, so agents work the epic from phase 3.
 
 Jim then added (2026-11-28): "All projects will start out as a subdomain
 of jimhillr.com with a promotion path to a fully fledged product of its own
