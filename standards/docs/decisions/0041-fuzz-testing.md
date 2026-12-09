@@ -56,7 +56,10 @@ We tried the tools on 2026-12-09:
    dated nightly pinned in `fuzz/rust-toolchain.toml`, so nightly and fuzz
    dependencies never touch the project's stable build, PR CI or Workers
    (FUZZ-003). proptest stays allowed for property tests in the ordinary
-   suite. Revisit Bolero when its `indexmap` pin is gone.
+   suite. Bolero is the planned end state (Jim, 2026-12-09: "Let's plan
+   to switch to bolero at some point. check back in 90 days"): one
+   harness that stable `cargo test` replays on every PR. Phase 4 re-checks
+   its `indexmap` pin on 2027-03-09 and switches once it is gone.
 2. **Allow NCSA, for fuzz crates only.** libFuzzer is linked into the fuzz
    binary, which we never ship. NCSA is a permissive BSD-style license that
    asks for the notice. Adding a license is Jim's call (licenses.md); this
