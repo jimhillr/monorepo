@@ -1,6 +1,6 @@
 # infra 0002. Main is deny by default, and its doors are code
 
-- Status: Proposed (waiting on Jim; it changes who may write main)
+- Status: Accepted (Jim approved PR 1364 and its apply, 2026-12-09)
 - Date: 2026-12-09
 - Asked by: Jim
 - Builds on: [standards 0007](../../../standards/docs/decisions/0007-infrastructure-as-code.md)

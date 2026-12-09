@@ -1,7 +1,7 @@
 # Make main deny by default on GitHub
 
 - **Kind:** one-time, then the `github-gate-bypass` settings check every 90 days
-- **Status:** open ([task](../issues/human/github-gate-ruleset.md))
+- **Status:** done 2026-12-09 (Main and Main history applied at 03:45 UTC, Default deleted at 04:18 UTC)
 - **Time:** about 10 minutes, desktop browser
 - **Cost:** $0
 - **Design:** [infra decision 0002](../../../infra/docs/decisions/0002-deny-by-default-main.md), [forge decision 0007](../decisions/0007-gate-pushes-to-both-forges.md) (the gate is main's only writer)

@@ -52,7 +52,7 @@ every = "30d"
 id = "github-main-ruleset"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Rules > Rulesets"
-expect = "Main (restrict updates), Main history (no force pushes, no deletion) and CI (CI result required) are active on main, as infra/src/stacks/github.rs declares, and Default is gone once the gate has landed through Main (forge/docs/runbooks/github-gate-ruleset.md)."
+expect = "Main (restrict updates), Main history (no force pushes, no deletion) and CI (CI result required) are active on main, as infra/src/stacks/github.rs declares,; no Default ruleset (deleted 2026-12-09; forge/docs/runbooks/github-gate-ruleset.md)."
 why = "Without them anyone, agents included, can push or merge straight to main (infra decision 0002)."
 every = "90d"
 
