@@ -302,3 +302,25 @@ pub fn AutoApprovedStat() -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn approval_text_names_the_machines_and_the_rule() {
+        let by = vec!["jimhillr-reviewer".to_owned(), "dependabot".to_owned()];
+        assert_eq!(
+            approval_text(&by, Some(&"low-risk-docs".to_owned())),
+            "Auto-approved by jimhillr-reviewer, dependabot, rule low-risk-docs"
+        );
+    }
+
+    #[test]
+    fn approval_text_without_a_rule_names_only_the_machines() {
+        assert_eq!(
+            approval_text(&["jimhillr-reviewer".to_owned()], None),
+            "Auto-approved by jimhillr-reviewer"
+        );
+    }
+}

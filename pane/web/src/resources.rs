@@ -290,4 +290,35 @@ mod tests {
         );
         assert_eq!(kind_label("durable-object"), "durable-object");
     }
+
+    #[test]
+    fn rows_without_a_sweep_are_grey() {
+        let inv = inventory();
+        assert!(inv.rows.iter().all(|r| live_class(r) == "health-grey"));
+    }
+
+    #[test]
+    fn live_notes_explain_each_state() {
+        assert_eq!(
+            live_note(&Live::Found {
+                status: "claimed".into(),
+                note: "owned by pane".into()
+            }),
+            "owned by pane"
+        );
+        assert_eq!(
+            live_note(&Live::Unlisted {
+                why: "token can't list zones".into()
+            }),
+            "token can't list zones"
+        );
+        assert_eq!(
+            live_note(&Live::Missing),
+            "Declared, but the sweep didn't find it live."
+        );
+        assert_eq!(
+            live_note(&Live::Unchecked),
+            "The sweep doesn't list this kind yet."
+        );
+    }
 }

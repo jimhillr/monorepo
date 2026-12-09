@@ -2,65 +2,16 @@
 //! names, and checks the snapshot built from it.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
-use pane_model::{DeliverableKind, ProjectStatus, Snapshot, WorkKind};
+use pane_model::{DeliverableKind, ProjectStatus, WorkKind};
 use pane_snapshot::repo;
 
+mod common;
+use common::FixtureRepo;
+
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-/// A temporary copy of `tests/fixtures/repo` with `.fixture` stripped from
-/// every file name, plus issue files the walk must skip.
-struct FixtureRepo(PathBuf);
-
-impl FixtureRepo {
-    fn new(name: &str) -> Result<Self, Box<dyn std::error::Error>> {
-        let dir = std::env::temp_dir().join(format!("pane_snapshot_{name}_{}", std::process::id()));
-        if dir.exists() {
-            fs::remove_dir_all(&dir)?;
-        }
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/repo");
-        copy_fixtures(&src, &dir)?;
-        for skipped in [
-            "app/target/debug",
-            "app/web/node_modules/x",
-            ".git",
-            "app/dist",
-        ] {
-            fs::create_dir_all(dir.join(skipped).join("issues"))?;
-            fs::write(
-                dir.join(skipped).join("issues/skip.md"),
-                "---\nkind: todo\npriority: priority\n---\n\nMust be skipped.\n",
-            )?;
-            fs::write(
-                dir.join(skipped).join("gen.rs"),
-                "// TODO: Must be skipped.\n",
-            )?;
-        }
-        Ok(Self(dir))
-    }
-}
-
-impl Drop for FixtureRepo {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy_fixtures(src: &Path, dst: &Path) -> std::io::Result<()> {
-    fs::create_dir_all(dst)?;
-    for entry in fs::read_dir(src)? {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if entry.file_type()?.is_dir() {
-            copy_fixtures(&entry.path(), &dst.join(&name))?;
-        } else if let Some(real) = name.strip_suffix(".fixture") {
-            fs::copy(entry.path(), dst.join(real))?;
-        }
-    }
-    Ok(())
-}
 
 #[test]
 fn builds_projects_from_config_roots() -> TestResult {
@@ -376,34 +327,6 @@ fn fails_without_config_roots() -> TestResult {
     assert!(repo::build(&repo_dir.0, "a", "t").is_err());
     fs::remove_file(repo_dir.0.join("mise.toml"))?;
     assert!(repo::build(&repo_dir.0, "a", "t").is_err());
-    Ok(())
-}
-
-#[test]
-fn binary_writes_a_readable_snapshot() -> TestResult {
-    let repo_dir = FixtureRepo::new("binary")?;
-    let out = repo_dir.0.join("out/data/snapshot.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_pane_snapshot"))
-        .arg("--repo")
-        .arg(&repo_dir.0)
-        .arg("--out")
-        .arg(&out)
-        .args(["--commit", "deadbeef"])
-        .status()?;
-    assert!(status.success());
-    let s = Snapshot::from_json(&fs::read_to_string(&out)?)?;
-    assert_eq!(s.commit, "deadbeef");
-    assert_eq!(s.projects.len(), 3);
-    assert_eq!(s.taken_at.len(), 20, "defaults to now as RFC 3339");
-    Ok(())
-}
-
-#[test]
-fn binary_rejects_unknown_arguments() -> TestResult {
-    let status = Command::new(env!("CARGO_BIN_EXE_pane_snapshot"))
-        .arg("--nope")
-        .status()?;
-    assert!(!status.success());
     Ok(())
 }
 
