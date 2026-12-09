@@ -43,6 +43,7 @@ table differs from the file, so edit the TOML, never the tables.
 | Code coverage | Daily | a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 80% (COV-001) is a warning: add tests, in a fix PR like any other |
 | Eval coverage | Each push to `main` and nightly | not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other |
 | Eval triage | Daily | triage couldn't file the issues for requirements that aren't green |
+| Licenses | Weekly, and on a pull request or push to `main` that changes dependencies | a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that can't be read. The run summary has the table and the findings |
 
 ### Threats
 

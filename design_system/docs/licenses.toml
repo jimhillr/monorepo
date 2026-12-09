@@ -1,0 +1,24 @@
+# Vendored assets no lockfile names, for the license audit (LIC-003,
+# standards/docs/licenses.md). Dependencies' licenses come from the
+# lockfiles; exceptions for packages with missing metadata go here too.
+
+[[asset]]
+name = "Atkinson Hyperlegible"
+files = ["dioxus/assets/design-system-fonts/atkinson-hyperlegible-*.woff2"]
+license = "OFL-1.1"
+source = "https://fontsource.org/fonts/atkinson-hyperlegible"
+license_file = "dioxus/assets/design-system-fonts/OFL-atkinson-hyperlegible.txt"
+
+[[asset]]
+name = "Barlow Condensed"
+files = ["dioxus/assets/design-system-fonts/barlow-condensed-*.woff2"]
+license = "OFL-1.1"
+source = "https://fontsource.org/fonts/barlow-condensed"
+license_file = "dioxus/assets/design-system-fonts/OFL-barlow-condensed.txt"
+
+[[asset]]
+name = "Press Start 2P"
+files = ["dioxus/assets/design-system-fonts/press-start-2p-*.woff2"]
+license = "OFL-1.1"
+source = "https://fontsource.org/fonts/press-start-2p"
+license_file = "dioxus/assets/design-system-fonts/OFL-press-start-2p.txt"

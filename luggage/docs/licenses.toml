@@ -1,0 +1,158 @@
+# Exceptions for the license audit (standards/docs/licenses.md): packages
+# whose metadata names a license file instead of an SPDX id.
+
+[[exception]]
+package = "tokio-tungstenite-wasm"
+version = "0.9.0"
+license = "MIT"
+reason = "Cargo.toml sets license-file = \"LICENSE\"; that file is the MIT License (Copyright (c) 2022 Tanner Rogalsky)."
+
+[[exception]]
+package = "surrealdb"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-catalog"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-cnf"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-collections"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-common"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-core"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-datastore"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-engine-api"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-engine-local"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-expr"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-iam"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-idx"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-keyspace-macro"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-kvs"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-kvs-any"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-kvs-mem"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-observe"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-parse-common"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-parser-next"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-rpc"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-runtime"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-stored-derive"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-strand"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-types"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"
+
+[[exception]]
+package = "surrealdb-types-derive"
+license = "BUSL-1.1"
+reason = "LICENSE is the Business Source License 1.1, which the policy doesn't allow. Luggage is on hold and decision 0001 removes the SurrealDB closet."
+pending = "issues/architecture-phase-1-sealed-closet.md"

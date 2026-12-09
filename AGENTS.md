@@ -353,6 +353,12 @@ repo, rather than in any one agent tool's settings.
   multilingual language check, recorded in `<project>/docs/names/`, and a
   conflict or offensive meaning goes to Jim:
   [standards/docs/name-check.md](standards/docs/name-check.md).
+- **Licenses are audited (Jim, 2026-12-09).** "We should always verify
+  licenses and an attributions we need to do." Every crate, npm package
+  and vendored asset carries a license `standards/licenses.toml` allows
+  (deny by default; adding a license is Jim's call), and `chores licenses`
+  checks it in the audit, on dependency PRs and weekly:
+  [standards/docs/licenses.md](standards/docs/licenses.md).
 - **`en-US`, spell checked (Jim, 2026-12-08).** "Spell check
   all of our apps. For some reason practice is spelled practise in blue <!-- spellchecker:disable-line -->
   eel. We should definitely have some kind of spell check standard or

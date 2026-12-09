@@ -164,6 +164,17 @@ c conflict-markers
 c pqc-deps
 c pqc-deps --strict cookbook/Cargo.lock
 
+# LIC-001 to LIC-006: every crate and npm package in a tracked lockfile, and
+# every vendored font, against standards/licenses.toml; says what we owe
+# for what we ship. Crates need crates.io (cargo metadata), so the audit runs
+# --offline and the All Licenses workflow runs the rest.
+# Rules: standards/docs/licenses.md.
+c licenses
+c licenses --offline              # npm, assets and config only (the audit)
+c licenses --base origin/main     # only the projects a branch changed
+c licenses --summary              # Markdown table for a run summary
+c licenses --notices cookbook     # third-party notices for one project
+
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts
@@ -268,6 +279,7 @@ project with no baseline yet, saying how to write one.
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
+| `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR, push and weekly) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `human-ids` | `human-issues-digest`, `write-issue` | Numbering human tasks by hand, where two PRs at once pick the same number |

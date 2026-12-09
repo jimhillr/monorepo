@@ -1,0 +1,16 @@
+# Vendored assets no lockfile names, for the license audit (LIC-003,
+# standards/docs/licenses.md). Dependencies' licenses come from the
+# lockfiles; exceptions for packages with missing metadata go here too.
+
+[[asset]]
+name = "Blue Eel letter fonts"
+# Our own: built from the letter files by blue_eel/src/font.rs.
+files = ["blue_eel/public/fonts/blue-eel-letters*.ttf"]
+license = "LicenseRef-jimhillr"
+
+[[asset]]
+name = "Niramit"
+files = ["website/static/fonts/Niramit-Regular.ttf"]
+license = "OFL-1.1"
+source = "https://github.com/cadsondemak/Niramit"
+license_file = "website/static/fonts/Niramit-OFL.txt"
