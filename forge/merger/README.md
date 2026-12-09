@@ -215,9 +215,11 @@ events get 204. Turning it on is
 
 The reviewer bot ([`forge/reviewer`](../reviewer/README.md)) runs on
 its own webhook and has no cron. So that a missed delivery can't leave a
-pull request unreviewed, the 2-minute cron calls its `POST /v1/sweep`
-every 10 minutes over the `REVIEWER` service binding (`src/sweep.rs`),
-with the bearer `SWEEP_SECRET`. Without that secret the call is skipped.
+pull request unreviewed, the 2-minute cron calls the reviewer's `sweep` Workers RPC method every
+10 minutes over the
+`REVIEWER` service binding (`src/sweep.rs`). The sweep is not a route on
+the reviewer, so only a bound Worker can start one, with no shared secret
+(Jim, 2026-12-08: "restrict this more cleanly through infrastructure").
 The sweep only spends its calls on pull requests auto-review could
 approve (not drafts, an eligible author, no blocking label).
 
