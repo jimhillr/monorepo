@@ -1,7 +1,7 @@
 # Move jimhillr.com's DNS from Netlify to a free Cloudflare zone
 
 - **Kind:** one-time
-- **Status:** open (issues/human/move-jimhillr-com-dns-to-cloudflare.md)
+- **Status:** done 2026-12-09 (zone active 03:41 UTC on the Free plan. The four `CNAME` records were created **proxied** (orange cloud), not DNS only as step 2 says; they work, with SSL mode Full, and phase 3 decides which way the code keeps them)
 - **Time:** about 20 minutes, plus up to a day for the nameservers to take
 - **Cost:** $0. One zone on Cloudflare's Free plan. The registration stays
   at AWS for now; moving it is the next runbook
