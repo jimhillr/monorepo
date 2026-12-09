@@ -125,3 +125,67 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Result<Args, String> {
+        parse_args(list.iter().map(|s| (*s).to_owned()))
+    }
+
+    #[test]
+    fn defaults_when_no_flags() -> Result<(), String> {
+        let a = args(&[])?;
+        assert_eq!(a.out, PathBuf::from("snapshot.json"));
+        assert!(a.repo.is_none() && a.commit.is_none() && a.taken_at.is_none());
+        assert!(a.audit.is_none() && a.evals.is_none() && a.resources.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn reads_every_flag() -> Result<(), String> {
+        let a = args(&[
+            "--repo",
+            "r",
+            "--out",
+            "o.json",
+            "--commit",
+            "abc",
+            "--taken-at",
+            "2026-12-09T00:00:00Z",
+            "--audit",
+            "a.txt",
+            "--evals",
+            "e",
+            "--resources",
+            "s.json",
+        ])?;
+        assert_eq!(a.repo, Some(PathBuf::from("r")));
+        assert_eq!(a.out, PathBuf::from("o.json"));
+        assert_eq!(a.commit.as_deref(), Some("abc"));
+        assert_eq!(a.taken_at.as_deref(), Some("2026-12-09T00:00:00Z"));
+        assert_eq!(a.audit, Some(PathBuf::from("a.txt")));
+        assert_eq!(a.evals, Some(PathBuf::from("e")));
+        assert_eq!(a.resources, Some(PathBuf::from("s.json")));
+        Ok(())
+    }
+
+    #[test]
+    fn a_flag_without_a_value_is_an_error() {
+        assert_eq!(
+            args(&["--evals"]).err().as_deref(),
+            Some("--evals needs a value")
+        );
+    }
+
+    #[test]
+    fn unknown_flags_and_help_are_errors_with_usage() {
+        assert_eq!(
+            args(&["--nope"]).err().as_deref(),
+            Some("unknown argument: --nope")
+        );
+        assert!(args(&["--help"]).is_err_and(|e| e.starts_with("usage: pane_snapshot")));
+        assert!(args(&["-h"]).is_err_and(|e| e.starts_with("usage: pane_snapshot")));
+    }
+}

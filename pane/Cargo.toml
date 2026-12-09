@@ -3,7 +3,9 @@ resolver = "2"
 members = ["model", "snapshot", "web"]
 # cloudflare is the Worker, its own workspace (see its Cargo.toml).
 exclude = ["cloudflare"]
-default-members = ["web"]
+# All members, so `cargo test` here (the ci task and nightly coverage, COV-001)
+# runs and counts every crate's tests, not only web's. dx always passes --package.
+default-members = ["model", "snapshot", "web"]
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

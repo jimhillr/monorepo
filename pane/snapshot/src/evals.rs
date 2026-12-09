@@ -197,4 +197,81 @@ mod tests {
         assert!(bad.is_err_and(|e| e.starts_with("results/pane/2026-11.jsonl:1:")));
         assert!(parse("[]", &[]).is_err_and(|e| e.starts_with("verdicts.json:")));
     }
+
+    /// A temporary `evals-results` checkout, removed when dropped.
+    struct Checkout(std::path::PathBuf);
+
+    impl Checkout {
+        fn new(name: &str) -> std::io::Result<Self> {
+            let dir = std::env::temp_dir()
+                .join(format!("pane_snapshot_evals_{name}_{}", std::process::id()));
+            if dir.exists() {
+                fs::remove_dir_all(&dir)?;
+            }
+            fs::create_dir_all(&dir)?;
+            Ok(Self(dir))
+        }
+    }
+
+    impl Drop for Checkout {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    #[test]
+    fn a_checkout_without_verdicts_is_none() -> TestResult {
+        let c = Checkout::new("none")?;
+        fs::create_dir_all(c.0.join(RESULTS).join("pane"))?;
+        assert!(read(&c.0)?.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn reads_nested_results_files_and_skips_other_files() -> TestResult {
+        let c = Checkout::new("nested")?;
+        fs::write(c.0.join(VERDICTS), VERDICTS_JSON)?;
+        let pane = c.0.join(RESULTS).join("pane");
+        fs::create_dir_all(&pane)?;
+        fs::write(
+            pane.join("2026-11.jsonl"),
+            line("PANE-001", "today", "ci", "pass", "2026-11-27T01:00:00Z"),
+        )?;
+        // Not a results file: a bad line here must not fail the read.
+        fs::write(pane.join("notes.md"), "{oops")?;
+        let r = read(&c.0)?.ok_or("no requirements")?;
+        let runs = &r.projects[0].requirements[0].evals[0].runs;
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].at, "2026-11-27T01:00:00Z");
+        Ok(())
+    }
+
+    #[test]
+    fn a_bad_results_file_names_its_path_under_results() -> TestResult {
+        let c = Checkout::new("bad")?;
+        fs::write(c.0.join(VERDICTS), VERDICTS_JSON)?;
+        let pane = c.0.join(RESULTS).join("pane");
+        fs::create_dir_all(&pane)?;
+        fs::write(pane.join("2026-11.jsonl"), "{oops")?;
+        let err = read(&c.0).err().ok_or("a bad file read cleanly")?;
+        assert!(err.starts_with("results/pane/2026-11.jsonl:1:"), "{err}");
+        Ok(())
+    }
+
+    #[test]
+    fn verdicts_without_a_results_folder_have_no_runs() -> TestResult {
+        let c = Checkout::new("bare")?;
+        fs::write(c.0.join(VERDICTS), VERDICTS_JSON)?;
+        let r = read(&c.0)?.ok_or("no requirements")?;
+        assert_eq!(r.projects[0].requirements.len(), 2);
+        assert!(
+            r.projects[0]
+                .requirements
+                .iter()
+                .all(|q| q.evals.is_empty())
+        );
+        Ok(())
+    }
 }
