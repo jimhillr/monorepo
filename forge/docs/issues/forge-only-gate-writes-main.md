@@ -13,7 +13,7 @@ On 2026-12-05 GitHub's own auto-merge wrote main (#1130, 05:27 UTC), and at 06:2
 
 Make the forges enforce it:
 
-- GitHub: a ruleset on main that restricts updates and blocks force pushes and deletions, with the jimhillr-gate App as the only bypass actor (mode Always). Infra already has a dormant `Gate` ruleset in infra/src/stacks/github.rs behind `GATE_APP_ID = None`; set it, per decision 0007 in infra, and fix forge/docs/runbooks/github-gate-ruleset.md where it is out of date. With the ruleset on, the merge button and auto-merge fail for everyone but the gate.
+- GitHub: [infra decision 0002](../../../infra/docs/decisions/0002-deny-by-default-main.md) adds a `Main` ruleset that restricts updates, with the jimhillr-gate App as its only door, and a `Main history` ruleset that blocks force pushes and deletions for everyone. That half is done once Jim applies it and deletes the `Default` ruleset ([human task](human/github-gate-ruleset.md)). With it on, the merge button and auto-merge fail for everyone but the gate.
 - GitLab: protect main so only the gate's account may push or merge, and no one may force-push.
 - Deploy keys get no bypass: the old push mirror wrote main with one (forge-push-mirror-stays-off).
 - Break-glass stays possible: Jim, as admin, can still bypass, and the DR plan (operate-break-glass-dr-plan) says when and how, with a record.

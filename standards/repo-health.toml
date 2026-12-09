@@ -205,7 +205,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/all-security-scan
 
 [[domain.row]]
 area = "Threats: public surfaces"
-runs = "Daily, and on a push to `main` that changes what is exposed"
+runs = "Weekly, and on a push to `main` that changes what is exposed"
 checks = "The public surfaces inventory (`threat surfaces`): every host the IaC makes public, the threat model surface and endpoints that claim it, and the Cloudflare account against it (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces))"
 red = "a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define. The run summary has the inventory"
 pane = "/resources"
@@ -236,8 +236,8 @@ summary = "Whether the OpenTofu stacks apply, match what's live, and rotate thei
 [[domain.row]]
 area = "Infra apply"
 runs = "Push to `main`"
-checks = "OpenTofu plan with the plan guards (IAC-001 to IAC-005), then apply (decision 0007)"
-red = "a plan guard (IAC-001 to IAC-005) failed, or the plan or apply failed"
+checks = "OpenTofu plan with the plan guards (IAC-001 to IAC-006), then apply (decision 0007)"
+red = "a plan guard (IAC-001 to IAC-006) failed, or the plan or apply failed"
 [[domain.row.badge]]
 alt = "Infra apply"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/infra-apply.yml/badge.svg"

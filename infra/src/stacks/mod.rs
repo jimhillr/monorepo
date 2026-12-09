@@ -43,10 +43,6 @@ pub fn web_apps() -> Vec<WebApp> {
         // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
         WebApp::new("blue_eel"),
-        // The jimhillr marketing site (jimhillr/www): listed so the stack knows
-        // every Pages project; no sign-in and no Web Analytics, so it adds no
-        // resources until it needs one.
-        WebApp::new("www"),
     ]
 }
 

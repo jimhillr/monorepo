@@ -4,7 +4,7 @@
 //! `infra synth --check` fails when the committed files differ from a fresh
 //! synth. OpenTofu plans and applies those files; this program never calls a
 //! vendor API. `infra guard <plan.json>` checks a saved plan's JSON against
-//! the plan guards (IAC-001 to IAC-005) before it may be applied, and
+//! the plan guards (IAC-001 to IAC-006) before it may be applied, and
 //! reports whether it changes a credential (decision 0010).
 
 mod constructs;

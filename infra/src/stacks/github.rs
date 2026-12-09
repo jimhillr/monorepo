@@ -1,14 +1,28 @@
 //! The `github` stack: this repository's own settings (decision 0007, phase
-//! 2).
+//! 2) and the rulesets that guard `main` (infra decision 0002).
 //!
 //! The repository already exists, so it is brought in with an `import` block
 //! and every setting the provider would otherwise default is written out with
 //! today's value. Code security (secret scanning with push protection,
-//! Dependabot alerts and security updates) and a `CI` ruleset that requires
-//! the `CI result` check on `main` are what it adds. Once the `jimhillr-gate`
-//! GitHub App exists ([`GATE_APP_ID`]), a `Gate` ruleset also requires the
-//! `jimhillr/gate` status from that App, with no approval count of its own:
-//! the gate counts approvals by review domain (forge decisions 0001 and 0005).
+//! Dependabot alerts and security updates) is what it adds.
+//!
+//! `main` is deny by default (infra decision 0002). Rulesets add up, and a
+//! bypass only lets an actor past the ruleset that lists it, so each ruleset
+//! carries its own doors, all from the one [`DOORS`] list:
+//!
+//! - `Main` restricts updates: nobody may push to, merge into or auto-merge
+//!   into `main` except through a door. The only door is the `jimhillr-gate`
+//!   App, which lands every change (forge decision 0007).
+//! - `Main history` blocks deleting `main` and force pushes, with no doors at
+//!   all: the gate only fast-forwards, so it never needs one.
+//! - `CI` requires the `CI result` check from GitHub Actions. The gate pushes
+//!   a commit that has no checks yet, so it goes through the same doors.
+//!
+//! The doors are written in code and applied exactly: a bypass someone adds by
+//! hand is removed by the next apply, and a ruleset recreated by an apply
+//! comes back with its doors (the 2026-12-08 `CI` ruleset stop). Guards
+//! IAC-005 (no door outside [`DOORS`]) and IAC-006 (no ruleset that would
+//! lock the gate out) check every plan.
 //!
 //! Every change here is a credential change (decision 0010), so it applies
 //! only in `infra-credentials`, after Jim approves the run. Plans read with a
@@ -17,13 +31,13 @@
 //! minted per run by `actions/create-github-app-token` and reach the provider
 //! as `GITHUB_TOKEN`, never through this code.
 //!
-//! What it never manages (IAC-005): the `infra-credentials` environment and
-//! any ruleset's bypass list, except one: the `CI` ruleset lets the
-//! `jimhillr-gate` App bypass it (Jim, 2026-12-09). The `Default` ruleset stays a setting Jim makes
-//! by hand: provider 6.13.0 can't express its
-//! `require_extra_approval_for_unattributed_changes` rule, so an update would
-//! silently turn it off. Rulesets add up, so the `CI` ruleset sits beside it.
+//! What it never manages (IAC-005): the `infra-credentials` environment. The
+//! hand-made `Default` ruleset isn't managed either (provider 6.13.0 can't
+//! express its `require_extra_approval_for_unattributed_changes` rule, so an
+//! update would silently turn it off); once `Main` is live Jim retires it by
+//! hand (`forge/docs/issues/human/github-gate-ruleset.md`).
 
+use crate::guard::{DOORS, Door};
 use crate::synth::Synth;
 use crate::tfschema::github::{
     BuildProviderGithub, BuildRepository, BuildRepository_SecurityAndAnalysis,
@@ -32,9 +46,9 @@ use crate::tfschema::github::{
     BuildRepositoryDependabotSecurityUpdates, BuildRepositoryRuleset,
     BuildRepositoryRuleset_BypassActors, BuildRepositoryRuleset_Conditions,
     BuildRepositoryRuleset_Conditions_RefName, BuildRepositoryRuleset_Rules,
-    BuildRepositoryRuleset_Rules_PullRequest, BuildRepositoryRuleset_Rules_RequiredStatusChecks,
+    BuildRepositoryRuleset_Rules_RequiredStatusChecks,
     BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck,
-    BuildRepositoryVulnerabilityAlerts,
+    BuildRepositoryVulnerabilityAlerts, RepositoryRuleset_BypassActors, RepositoryRuleset_Rules,
 };
 use terrars::{BuildStack, PrimField, Referable};
 
@@ -65,26 +79,12 @@ pub const REQUIRED_CHECKS: [&str; 1] = ["CI result"];
 /// The GitHub Actions app's ID, so only a check from Actions counts.
 pub const GITHUB_ACTIONS_APP_ID: f64 = 15368.0;
 
-/// The merge gate's status (forge decision 0001, point 2).
-pub const GATE_CHECK: &str = "jimhillr/gate";
-
-/// The `jimhillr-gate` GitHub App's ID (forge decision 0005), so only the
-/// gate's own status counts and nobody else can post a green one. It isn't
-/// a secret. `None` until Jim makes the App
-/// (`forge/docs/issues/human/github-apps.md`): the `Gate` ruleset is
-/// synthesized only once it is set, so no ruleset ever trusts a guessed ID.
-pub const GATE_APP_ID: Option<f64> = None;
-
 fn enabled<T>(build: impl FnOnce(PrimField<String>) -> T) -> Vec<T> {
     vec![build("enabled".into())]
 }
 
 /// Synthesize the stack.
 pub fn synth() -> anyhow::Result<Synth> {
-    synth_with(GATE_APP_ID)
-}
-
-fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
     let mut stack = BuildStack {}.build();
     stack.set_command("tofu");
     BuildProviderGithub {}.build(&mut stack).set_owner(OWNER);
@@ -161,18 +161,94 @@ fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
         updates.extract_ref(),
     );
 
-    ci_ruleset(&mut stack);
-
-    if let Some(app_id) = gate_app_id {
-        gate_ruleset(&mut stack, app_id);
-    }
+    main_rulesets(&mut stack);
 
     synth.finish(&stack)
 }
 
-/// The `CI` ruleset: main requires `CI result` from GitHub Actions, and the
-/// gate App, which pushes each landing as a new commit, bypasses it.
-fn ci_ruleset(stack: &mut terrars::Stack) {
+/// The bypass list every ruleset that can stop a push to `main` carries:
+/// exactly [`DOORS`], nobody else (infra decision 0002).
+fn doors() -> Vec<RepositoryRuleset_BypassActors> {
+    DOORS
+        .iter()
+        .map(
+            |Door {
+                 actor_type,
+                 actor_id,
+                 bypass_mode,
+                 ..
+             }| {
+                BuildRepositoryRuleset_BypassActors {
+                    actor_type: (*actor_type).into(),
+                    bypass_mode: (*bypass_mode).into(),
+                }
+                .build()
+                .set_actor_id(*actor_id)
+            },
+        )
+        .collect()
+}
+
+/// One active ruleset on the default branch with `rules` and exactly
+/// `bypass` as its bypass list. Nothing is ignored: a bypass added by hand
+/// is taken off by the next apply. IaC never destroys it.
+fn main_ruleset(
+    stack: &mut terrars::Stack,
+    tf_id: &str,
+    name: &str,
+    rules: RepositoryRuleset_Rules,
+    bypass: Vec<RepositoryRuleset_BypassActors>,
+) {
+    let ref_name = BuildRepositoryRuleset_Conditions_RefName {
+        exclude: Vec::<PrimField<String>>::new().into(),
+        include: vec![PrimField::from("~DEFAULT_BRANCH")].into(),
+    }
+    .build();
+    BuildRepositoryRuleset {
+        tf_id: tf_id.into(),
+        enforcement: "active".into(),
+        name: name.into(),
+        repository: REPOSITORY.into(),
+        target: "branch".into(),
+    }
+    .build(stack)
+    .set_conditions(vec![
+        BuildRepositoryRuleset_Conditions {}
+            .build()
+            .set_ref_name(vec![ref_name]),
+    ])
+    .set_rules(vec![rules])
+    .set_bypass_actors(bypass)
+    .set_prevent_destroy(true);
+}
+
+/// The three rulesets on `main` (infra decision 0002).
+fn main_rulesets(stack: &mut terrars::Stack) {
+    // Deny by default: only a door may update main, so the merge button,
+    // auto-merge and every other push fail for everyone but the gate.
+    main_ruleset(
+        stack,
+        "main",
+        "Main",
+        BuildRepositoryRuleset_Rules {}.build().set_update(true),
+        doors(),
+    );
+    // No doors: the gate only fast-forwards and never deletes main, so
+    // nobody, the gate included, may rewrite or delete it.
+    main_ruleset(
+        stack,
+        "main_history",
+        "Main history",
+        BuildRepositoryRuleset_Rules {}
+            .build()
+            .set_deletion(true)
+            .set_non_fast_forward(true),
+        Vec::new(),
+    );
+    // The gate pushes each landing as a new commit with no checks yet, so it
+    // goes through the doors; it won't land a pull request without a green
+    // `CI result` on its head (2026-12-08: this ruleset came back with no
+    // bypass and GitHub refused every landing).
     let checks: Vec<_> = REQUIRED_CHECKS
         .iter()
         .map(|context| {
@@ -188,98 +264,15 @@ fn ci_ruleset(stack: &mut terrars::Stack) {
         // A PR need not be up to date with `main`, only green.
         .set_strict_required_status_checks_policy(false)
         .set_required_check(checks);
-    let ref_name = BuildRepositoryRuleset_Conditions_RefName {
-        exclude: Vec::<PrimField<String>>::new().into(),
-        include: vec![PrimField::from("~DEFAULT_BRANCH")].into(),
-    }
-    .build();
-    BuildRepositoryRuleset {
-        tf_id: "ci".into(),
-        enforcement: "active".into(),
-        name: "CI".into(),
-        repository: REPOSITORY.into(),
-        target: "branch".into(),
-    }
-    .build(stack)
-    .set_conditions(vec![
-        BuildRepositoryRuleset_Conditions {}
-            .build()
-            .set_ref_name(vec![ref_name]),
-    ])
-    .set_rules(vec![
+    main_ruleset(
+        stack,
+        "ci",
+        "CI",
         BuildRepositoryRuleset_Rules {}
             .build()
             .set_required_status_checks(vec![status_checks]),
-    ])
-    // The gate lands each change as a new commit it pushes itself, which has
-    // no checks yet, so it must bypass the required check: on 2026-12-08 this
-    // ruleset came back with nobody on the list and GitHub refused every
-    // landing. The gate App is the one bypass IaC may set (IAC-005, Jim,
-    // 2026-12-09); the gate itself won't land a pull request without a green
-    // `CI result`.
-    .set_bypass_actors(vec![
-        BuildRepositoryRuleset_BypassActors {
-            actor_type: "Integration".into(),
-            bypass_mode: "always".into(),
-        }
-        .build()
-        .set_actor_id(crate::guard::GATE_APP),
-    ])
-    .set_prevent_destroy(true);
-}
-
-/// Main requires the gate's `jimhillr/gate` status, posted by the
-/// `jimhillr-gate` App, and a pull request with no approval count of its
-/// own: approvals are the gate's job, by review domain (`reviewers.toml`).
-/// Force pushes and deleting main are blocked. The gate lands each change
-/// as one squashed commit it pushes itself, which needs the gate App on the
-/// bypass lists; those stay Jim's to set by hand (IAC-005).
-fn gate_ruleset(stack: &mut terrars::Stack, app_id: f64) {
-    let gate = BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck {
-        context: GATE_CHECK.into(),
-    }
-    .build()
-    .set_integration_id(app_id);
-    let status_checks = BuildRepositoryRuleset_Rules_RequiredStatusChecks {}
-        .build()
-        .set_strict_required_status_checks_policy(false)
-        .set_required_check(vec![gate]);
-    let pull_request = BuildRepositoryRuleset_Rules_PullRequest {}
-        .build()
-        .set_required_approving_review_count(0.0)
-        .set_dismiss_stale_reviews_on_push(true)
-        .set_require_code_owner_review(false)
-        .set_require_last_push_approval(false)
-        .set_required_review_thread_resolution(false)
-        .set_allowed_merge_methods(vec![PrimField::from("squash".to_string())]);
-    let ref_name = BuildRepositoryRuleset_Conditions_RefName {
-        exclude: Vec::<PrimField<String>>::new().into(),
-        include: vec![PrimField::from("~DEFAULT_BRANCH")].into(),
-    }
-    .build();
-    BuildRepositoryRuleset {
-        tf_id: "gate".into(),
-        enforcement: "active".into(),
-        name: "Gate".into(),
-        repository: REPOSITORY.into(),
-        target: "branch".into(),
-    }
-    .build(stack)
-    .set_conditions(vec![
-        BuildRepositoryRuleset_Conditions {}
-            .build()
-            .set_ref_name(vec![ref_name]),
-    ])
-    .set_rules(vec![
-        BuildRepositoryRuleset_Rules {}
-            .build()
-            .set_required_status_checks(vec![status_checks])
-            .set_pull_request(vec![pull_request])
-            .set_non_fast_forward(true)
-            .set_deletion(true),
-    ])
-    .ignore_changes_to_attr("bypass_actors")
-    .set_prevent_destroy(true);
+        doors(),
+    );
 }
 
 #[cfg(test)]
@@ -382,21 +375,94 @@ mod tests {
     }
 
     #[test]
-    fn only_the_gate_app_bypasses_the_ci_ruleset() -> anyhow::Result<()> {
+    fn main_has_exactly_three_rulesets_and_default_is_not_managed() -> anyhow::Result<()> {
         let synth = synth()?;
-        let ruleset = &synth.json["resource"]["github_repository_ruleset"]["ci"];
+        let rulesets = synth.json["resource"]["github_repository_ruleset"]
+            .as_object()
+            .map(|m| m.keys().cloned().collect::<Vec<_>>());
+        assert_eq!(
+            rulesets,
+            Some(vec!["ci".into(), "main".into(), "main_history".into()])
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn main_is_deny_by_default_with_only_the_gate_as_a_door() -> anyhow::Result<()> {
+        let synth = synth()?;
+        let ruleset = &synth.json["resource"]["github_repository_ruleset"]["main"];
+        assert_eq!(ruleset["name"], "Main");
+        assert_eq!(ruleset["enforcement"], "active");
+        assert_eq!(
+            ruleset["conditions"][0]["ref_name"][0]["include"],
+            json!(["~DEFAULT_BRANCH"])
+        );
+        assert_eq!(ruleset["rules"][0]["update"], true);
         assert_eq!(
             ruleset["bypass_actors"],
             json!([{ "actor_id": 5_981_137.0, "actor_type": "Integration", "bypass_mode": "always" }])
         );
-        assert!(ruleset["lifecycle"]["ignore_changes"].is_null());
-        // The Default ruleset (and its bypass list) is not in IaC at all.
+        Ok(())
+    }
+
+    #[test]
+    fn nobody_may_rewrite_or_delete_main() -> anyhow::Result<()> {
+        let synth = synth()?;
+        let ruleset = &synth.json["resource"]["github_repository_ruleset"]["main_history"];
+        assert_eq!(ruleset["name"], "Main history");
+        assert_eq!(ruleset["rules"][0]["deletion"], true);
+        assert_eq!(ruleset["rules"][0]["non_fast_forward"], true);
+        assert_eq!(ruleset["bypass_actors"], json!([]));
+        Ok(())
+    }
+
+    #[test]
+    fn every_ruleset_carries_its_doors_and_nothing_is_ignored() -> anyhow::Result<()> {
+        let synth = synth()?;
+        let rulesets = synth.json["resource"]["github_repository_ruleset"]
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        for (name, ruleset) in &rulesets {
+            assert!(
+                ruleset["lifecycle"]["ignore_changes"].is_null(),
+                "{name} must not ignore its bypass list"
+            );
+            assert_eq!(ruleset["lifecycle"]["prevent_destroy"], true, "{name}");
+        }
         assert_eq!(
-            synth.json["resource"]["github_repository_ruleset"]
-                .as_object()
-                .map(|m| m.len()),
-            Some(1)
+            rulesets["ci"]["bypass_actors"],
+            rulesets["main"]["bypass_actors"]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn the_synthesized_rulesets_pass_the_ruleset_guards() -> anyhow::Result<()> {
+        // Each ruleset as a plan would create it, through IAC-005 and IAC-006.
+        let synth = synth()?;
+        let rulesets = synth.json["resource"]["github_repository_ruleset"]
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        let changes: Vec<_> = rulesets
+            .iter()
+            // terrars writes an empty `dynamic` block, which no plan has.
+            .map(|(name, after)| {
+                let mut after = after.clone();
+                if let Some(rules) = after["rules"][0].as_object_mut() {
+                    rules.remove("dynamic");
+                }
+                json!({
+                    "address": format!("github_repository_ruleset.{name}"),
+                    "mode": "managed",
+                    "type": "github_repository_ruleset",
+                    "change": { "actions": ["create"], "before": null, "after": after },
+                })
+            })
+            .collect();
+        let findings = crate::guard::ruleset_findings(&json!({ "resource_changes": changes }));
+        assert!(findings.is_empty(), "{findings:?}");
         Ok(())
     }
 
@@ -425,50 +491,6 @@ mod tests {
             synth.json["provider"]["github"],
             json!([{ "owner": "jimhillr" }])
         );
-        Ok(())
-    }
-
-    #[test]
-    fn no_gate_ruleset_until_the_gate_app_exists() -> anyhow::Result<()> {
-        assert_eq!(
-            GATE_APP_ID, None,
-            "set with the App's real ID, in its own MR"
-        );
-        let synth = synth()?;
-        assert!(synth.json["resource"]["github_repository_ruleset"]["gate"].is_null());
-        Ok(())
-    }
-
-    #[test]
-    fn the_gate_ruleset_trusts_only_the_gate_app_and_counts_no_approvals() -> anyhow::Result<()> {
-        let synth = synth_with(Some(424_242.0))?;
-        let ruleset = &synth.json["resource"]["github_repository_ruleset"]["gate"];
-        assert_eq!(ruleset["name"], "Gate");
-        assert_eq!(ruleset["enforcement"], "active");
-        assert_eq!(
-            ruleset["conditions"][0]["ref_name"][0]["include"],
-            json!(["~DEFAULT_BRANCH"])
-        );
-        let rules = &ruleset["rules"][0];
-        assert_eq!(
-            rules["required_status_checks"][0]["required_check"],
-            json!([{ "context": "jimhillr/gate", "integration_id": 424_242.0 }])
-        );
-        let pr = &rules["pull_request"][0];
-        assert_eq!(pr["required_approving_review_count"], 0.0);
-        assert_eq!(pr["dismiss_stale_reviews_on_push"], true);
-        assert_eq!(pr["allowed_merge_methods"], json!(["squash"]));
-        assert_eq!(rules["non_fast_forward"], true);
-        assert_eq!(rules["deletion"], true);
-        assert!(
-            ruleset["bypass_actors"].is_null(),
-            "bypass stays Jim's (IAC-005)"
-        );
-        assert_eq!(
-            ruleset["lifecycle"]["ignore_changes"],
-            json!(["bypass_actors"])
-        );
-        assert_eq!(ruleset["lifecycle"]["prevent_destroy"], true);
         Ok(())
     }
 }
