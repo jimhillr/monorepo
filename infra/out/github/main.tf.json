@@ -98,6 +98,13 @@
     },
     "github_repository_ruleset": {
       "ci": {
+        "bypass_actors": [
+          {
+            "actor_id": 5981137.0,
+            "actor_type": "Integration",
+            "bypass_mode": "always"
+          }
+        ],
         "conditions": [
           {
             "dynamic": {
@@ -121,9 +128,6 @@
         "enforcement": "active",
         "lifecycle": {
           "create_before_destroy": false,
-          "ignore_changes": [
-            "bypass_actors"
-          ],
           "prevent_destroy": true,
           "replace_triggered_by": []
         },

@@ -18,7 +18,8 @@
 //! as `GITHUB_TOKEN`, never through this code.
 //!
 //! What it never manages (IAC-005): the `infra-credentials` environment and
-//! any ruleset's bypass list. The `Default` ruleset stays a setting Jim makes
+//! any ruleset's bypass list, except one: the `CI` ruleset lets the
+//! `jimhillr-gate` App bypass it (Jim, 2026-12-09). The `Default` ruleset stays a setting Jim makes
 //! by hand: provider 6.13.0 can't express its
 //! `require_extra_approval_for_unattributed_changes` rule, so an update would
 //! silently turn it off. Rulesets add up, so the `CI` ruleset sits beside it.
@@ -29,9 +30,9 @@ use crate::tfschema::github::{
     BuildRepository_SecurityAndAnalysis_SecretScanning,
     BuildRepository_SecurityAndAnalysis_SecretScanningPushProtection,
     BuildRepositoryDependabotSecurityUpdates, BuildRepositoryRuleset,
-    BuildRepositoryRuleset_Conditions, BuildRepositoryRuleset_Conditions_RefName,
-    BuildRepositoryRuleset_Rules, BuildRepositoryRuleset_Rules_PullRequest,
-    BuildRepositoryRuleset_Rules_RequiredStatusChecks,
+    BuildRepositoryRuleset_BypassActors, BuildRepositoryRuleset_Conditions,
+    BuildRepositoryRuleset_Conditions_RefName, BuildRepositoryRuleset_Rules,
+    BuildRepositoryRuleset_Rules_PullRequest, BuildRepositoryRuleset_Rules_RequiredStatusChecks,
     BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck,
     BuildRepositoryVulnerabilityAlerts,
 };
@@ -160,6 +161,18 @@ fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
         updates.extract_ref(),
     );
 
+    ci_ruleset(&mut stack);
+
+    if let Some(app_id) = gate_app_id {
+        gate_ruleset(&mut stack, app_id);
+    }
+
+    synth.finish(&stack)
+}
+
+/// The `CI` ruleset: main requires `CI result` from GitHub Actions, and the
+/// gate App, which pushes each landing as a new commit, bypasses it.
+fn ci_ruleset(stack: &mut terrars::Stack) {
     let checks: Vec<_> = REQUIRED_CHECKS
         .iter()
         .map(|context| {
@@ -187,7 +200,7 @@ fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
         repository: REPOSITORY.into(),
         target: "branch".into(),
     }
-    .build(&mut stack)
+    .build(stack)
     .set_conditions(vec![
         BuildRepositoryRuleset_Conditions {}
             .build()
@@ -198,16 +211,21 @@ fn synth_with(gate_app_id: Option<f64>) -> anyhow::Result<Synth> {
             .build()
             .set_required_status_checks(vec![status_checks]),
     ])
-    // Who may bypass a ruleset is Jim's alone (IAC-005): the ruleset is
-    // created with nobody, and a bypass Jim adds by hand is left alone.
-    .ignore_changes_to_attr("bypass_actors")
+    // The gate lands each change as a new commit it pushes itself, which has
+    // no checks yet, so it must bypass the required check: on 2026-12-08 this
+    // ruleset came back with nobody on the list and GitHub refused every
+    // landing. The gate App is the one bypass IaC may set (IAC-005, Jim,
+    // 2026-12-09); the gate itself won't land a pull request without a green
+    // `CI result`.
+    .set_bypass_actors(vec![
+        BuildRepositoryRuleset_BypassActors {
+            actor_type: "Integration".into(),
+            bypass_mode: "always".into(),
+        }
+        .build()
+        .set_actor_id(crate::guard::GATE_APP),
+    ])
     .set_prevent_destroy(true);
-
-    if let Some(app_id) = gate_app_id {
-        gate_ruleset(&mut stack, app_id);
-    }
-
-    synth.finish(&stack)
 }
 
 /// Main requires the gate's `jimhillr/gate` status, posted by the
@@ -364,17 +382,14 @@ mod tests {
     }
 
     #[test]
-    fn bypass_lists_are_never_managed() -> anyhow::Result<()> {
+    fn only_the_gate_app_bypasses_the_ci_ruleset() -> anyhow::Result<()> {
         let synth = synth()?;
         let ruleset = &synth.json["resource"]["github_repository_ruleset"]["ci"];
-        assert!(
-            ruleset["bypass_actors"].is_null(),
-            "no bypass actors in code"
-        );
         assert_eq!(
-            ruleset["lifecycle"]["ignore_changes"],
-            json!(["bypass_actors"])
+            ruleset["bypass_actors"],
+            json!([{ "actor_id": 5_981_137.0, "actor_type": "Integration", "bypass_mode": "always" }])
         );
+        assert!(ruleset["lifecycle"]["ignore_changes"].is_null());
         // The Default ruleset (and its bypass list) is not in IaC at all.
         assert_eq!(
             synth.json["resource"]["github_repository_ruleset"]
