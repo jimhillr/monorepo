@@ -337,13 +337,17 @@ jobs:
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
           PROJECT: ${{ matrix.project }}
         run: |
-          echo "artifact=evals-results-cd-${PROJECT//\//-}" >> "$GITHUB_OUTPUT"
+          slug="${PROJECT//\//-}"
+          echo "artifact=evals-results-cd-$slug" >> "$GITHUB_OUTPUT"
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/cd"
           # mise exec loads SMOKE_DIR from the [env] of the project's mise.toml.
           # A failing smoke test only warns here: the evals below turn it
           # into a failed requirement, which fails the job when it's a must.
-          mise exec -- bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" smoke \
-            || echo "::warning::smoke tests failed; see the log and the smoke-${PROJECT//\/-} artifact"
+          if ! mise exec -- bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" smoke; then
+            echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::smoke tests failed; see the log and the smoke-$slug artifact"
+          fi
           status=0
           bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" run || status=$?
           bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" publish || true
@@ -363,9 +367,13 @@ jobs:
           if-no-files-found: ignore
 
       # The smoke run's JSON report, and each test's video, screenshot and
-      # trace (open a trace at https://trace.playwright.dev).
+      # trace (open a trace at https://trace.playwright.dev), kept only when a
+      # smoke test failed. About 50 MB a deploy: keeping every passing run
+      # for a week filled artifact storage to 8.6 GB against its 400 MB
+      # budget (github_artifact_bytes, standards/docs/free-tiers.md). A pass
+      # is still recorded in the cd eval results above.
       - name: Upload smoke report
-        if: ${{ !cancelled() && steps.cd-evals.outputs.artifact }}
+        if: ${{ !cancelled() && steps.cd-evals.outputs.smoke_failed == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: smoke-${{ steps.cd-evals.outputs.slug }}
