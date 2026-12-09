@@ -385,7 +385,7 @@ main {
 }
 .why li { margin: var(--ds-space-1) 0; }
 
-/* "I disagree with your assessment" button and form. */
+/* "Disagree? Tell us why" button and form. */
 .disagree {
   align-items: center;
   border-top: var(--ds-border-width) solid var(--ds-color-border);

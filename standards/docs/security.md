@@ -108,7 +108,7 @@ GitHub Actions on every PR, and Rust weekly, in
 `.github/workflows/all-codeql.yml` ([decision 0008](decisions/0008-codeql-rust-weekly.md)).
 
 PR CI also writes a [security summary](#pr-security-summary) and labels the
-PR. SEC-003 to SEC-005 and THR-001 to THR-008 become errors in phase 4; see
+PR. SEC-003 to SEC-005 and THR-001 to THR-008 and THR-010 to THR-013 become errors in phase 4; see
 the plan.
 
 All of these read only repo files, except that gitleaks, cargo-deny and
@@ -223,6 +223,15 @@ previews = "public"               # pages only, and required there: what preview
 headers = "cookbook/web/public/_headers"      # repo-relative; required when public and web
 notes = "optional"
 
+# Every route a worker or api surface answers (THR-010). access and data
+# default to the surface's.
+[[surface.endpoint]]
+path = "/api/me"                  # starts with /; * matches one or more segments
+methods = ["GET", "HEAD"]         # empty means any
+access = "auth0"                  # optional
+data = "personal"                 # optional
+notes = "optional"
+
 # Names, never values.
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
@@ -264,6 +273,10 @@ and reports:
 | THR-007 | A `public` `pages`, `worker` or `api` surface has no `headers`, the file doesn't exist, or it doesn't set every header in rule 3. |
 | THR-008 | A surface whose `access` isn't `none` has no `[[threat]]` covering it, a threat has no `mitigation`, or names a surface the file doesn't list. |
 | THR-009 | `reviewed` is more than 180 days old. Always a warning. |
+| THR-010 | A reachable `worker` or `api` surface lists no `[[surface.endpoint]]`, or an endpoint path doesn't start with `/` (THR-002). |
+| THR-011 | An endpoint answers with `access = "public"` but serves data that isn't `public` (rule 1, one route at a time). |
+| THR-012 | A host the IaC makes public (a Worker's workers.dev, a route or custom domain, a Pages project, a DNS record in an `infra` stack) is on no surface's `url` (see [Public surfaces](#public-surfaces)). |
+| THR-013 | A Worker's `wrangler.toml` doesn't set `workers_dev` explicitly, or doesn't set `preview_urls = false`: Cloudflare's defaults are open, and each uploaded version stays callable on its own public URL with today's secrets. |
 
 Run it with `cargo run --quiet --manifest-path chores/Cargo.toml --
 threat-check` (every project, or `--projects a,b`); the audit passes it the affected projects in the hooks
@@ -318,6 +331,56 @@ what the threat models say, through `threat live`:
 Requests send the `jimhillr-threat-live` user agent and
 `x-jimhillr-synthetic: 1`, so analytics can leave them out. A token that
 can't list Workers is a warning; the Pages checks still run.
+
+## Public surfaces
+
+Jim, 2026-12-09: "With our architecture moving to deny by default ... we
+should inventory every public domain and its API surface and audit that
+those surfaces are within the safety of our risk and privacy standards",
+and "create a process to have it run and be a part of our badges /
+dashboard."
+
+**Deny by default.** Nothing is public unless the IaC makes it public and a
+threat model claims it. Every host a `wrangler.toml` or an `infra` stack
+exposes is on some surface's `url` (THR-012), every route a Worker or API
+answers is a `[[surface.endpoint]]` with its access and data (THR-010,
+THR-011), and a Worker sets `workers_dev` and `preview_urls = false`
+itself rather than taking Cloudflare's open defaults (THR-013). An internal
+route that only another Worker calls uses a service binding, not a public
+URL.
+
+**The inventory** is generated, never committed:
+
+```bash
+cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- surfaces
+# JSON, for pane or a script; --strict exits 1 on any finding.
+cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- surfaces --json
+```
+
+It lists every public host (each `wrangler.toml`, the `infra` stacks'
+`main.tf.json`) with the project and surface that claim it, every endpoint
+from the threat models, and the domain names held
+([infra/docs/domains/](../../infra/docs/domains/README.md)). THR-010 to
+THR-013 also run in `threat check`, so the audit warns on a change that
+opens something without claiming it.
+
+**The weekly run.** [All Public Surfaces](../../.github/workflows/all-public-surfaces.yml)
+runs `threat-live.sh surfaces` every Monday (Jim, 2026-12-09: "More like
+once a week") and on each push to `main` that
+changes a `wrangler.toml`, a threat model, the `infra` output or a domain
+file. With the read-only Cloudflare token it also reads each Worker's
+workers.dev and preview URL settings, each Pages project's domains and the
+Access applications, and fails on a live Worker or Pages project no
+`wrangler.toml` defines (a warning when `standards/resources.toml` keeps or
+retires it), a Worker with workers.dev or preview URLs on that its
+`wrangler.toml` turns off or leaves to the default, a custom domain no IaC
+defines, and an Access application no `infra` stack defines (rule 8). The
+inventory goes to the run summary and the `public-surfaces` artifact; its
+badge is the "Threats: public surfaces" row of the repo health table, so it
+shows in the README and on pane's Health page. A red run is fixed in the
+owning project like any audit finding, and an audit of what the surfaces
+expose is recorded in `risk/docs/audits/`
+([first audit](../../risk/docs/audits/2026-12-09-public-surfaces.md)).
 
 ## GitHub security settings
 

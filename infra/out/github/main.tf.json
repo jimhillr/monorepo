@@ -98,6 +98,13 @@
     },
     "github_repository_ruleset": {
       "ci": {
+        "bypass_actors": [
+          {
+            "actor_id": 5981137.0,
+            "actor_type": "Integration",
+            "bypass_mode": "always"
+          }
+        ],
         "conditions": [
           {
             "dynamic": {
@@ -121,9 +128,6 @@
         "enforcement": "active",
         "lifecycle": {
           "create_before_destroy": false,
-          "ignore_changes": [
-            "bypass_actors"
-          ],
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
@@ -162,6 +166,121 @@
                 "strict_required_status_checks_policy": false
               }
             ]
+          }
+        ],
+        "target": "branch"
+      },
+      "main": {
+        "bypass_actors": [
+          {
+            "actor_id": 5981137.0,
+            "actor_type": "Integration",
+            "bypass_mode": "always"
+          }
+        ],
+        "conditions": [
+          {
+            "dynamic": {
+              "ref_name": null
+            },
+            "ref_name": [
+              {
+                "exclude": [],
+                "include": [
+                  "~DEFAULT_BRANCH"
+                ]
+              }
+            ]
+          }
+        ],
+        "dynamic": {
+          "bypass_actors": null,
+          "conditions": null,
+          "rules": null
+        },
+        "enforcement": "active",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Main",
+        "repository": "monorepo",
+        "rules": [
+          {
+            "dynamic": {
+              "branch_name_pattern": null,
+              "commit_author_email_pattern": null,
+              "commit_message_pattern": null,
+              "committer_email_pattern": null,
+              "copilot_code_review": null,
+              "file_extension_restriction": null,
+              "file_path_restriction": null,
+              "max_file_path_length": null,
+              "max_file_size": null,
+              "merge_queue": null,
+              "pull_request": null,
+              "required_code_scanning": null,
+              "required_deployments": null,
+              "required_status_checks": null,
+              "tag_name_pattern": null
+            },
+            "update": true
+          }
+        ],
+        "target": "branch"
+      },
+      "main_history": {
+        "bypass_actors": [],
+        "conditions": [
+          {
+            "dynamic": {
+              "ref_name": null
+            },
+            "ref_name": [
+              {
+                "exclude": [],
+                "include": [
+                  "~DEFAULT_BRANCH"
+                ]
+              }
+            ]
+          }
+        ],
+        "dynamic": {
+          "bypass_actors": null,
+          "conditions": null,
+          "rules": null
+        },
+        "enforcement": "active",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Main history",
+        "repository": "monorepo",
+        "rules": [
+          {
+            "deletion": true,
+            "dynamic": {
+              "branch_name_pattern": null,
+              "commit_author_email_pattern": null,
+              "commit_message_pattern": null,
+              "committer_email_pattern": null,
+              "copilot_code_review": null,
+              "file_extension_restriction": null,
+              "file_path_restriction": null,
+              "max_file_path_length": null,
+              "max_file_size": null,
+              "merge_queue": null,
+              "pull_request": null,
+              "required_code_scanning": null,
+              "required_deployments": null,
+              "required_status_checks": null,
+              "tag_name_pattern": null
+            },
+            "non_fast_forward": true
           }
         ],
         "target": "branch"

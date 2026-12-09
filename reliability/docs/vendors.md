@@ -25,12 +25,13 @@ How to read it:
 | 10 | Paging | operate | B | A "page Jim" call with a message | See operate (its decision isn't in this repo yet) | none | A self-hosted push server: `named` | All serve |
 | 11 | Secret storage and the broker | secrets | B | Names and scopes in `secrets.toml`, values minted by Infra Mint | GitHub secrets and Cloudflare secrets: `on` | GitLab CI variables: `on` | A secrets server on our own hardware only: `named` | All serve (each host holds its own copy) |
 | 12 | OpenTofu state | infra | B | OpenTofu's HTTP backend | `tofu_state` on Cloudflare Workers and D1: `on` | GitLab-managed OpenTofu state: `named` | `tofu_state` as a container: `named` | One decides, all carry |
-| 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock: `designed` (decided 2026-11-28, not yet on) | A second object store: `named` | An S3-compatible store on FluxCloud: `named` | All serve |
+| 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock, key only in Secrets Store: `designed` (decided 2026-11-28, [decision 0004](decisions/0004-backups-in-r2-with-a-key-nobody-holds.md), not yet on) | A second object store with object lock and its own key: `named`, must be on before any product writes user data to D1 ([issue](issues/backups-second-seat.md)) | An S3-compatible store on FluxCloud: `named` | All serve |
 | 14 | AI coding agents | standards | B | `AGENTS.md`, Agent Skills and `chores` | Claude Code: `on` | A second coding agent: `named` | Open-weight models: `named` | Accept any |
 | 15 | Housing data for homer | homer | C | Homer's own fetch trait | RapidAPI (Zillow data), free plan: `on` | Exception: every alternative costs money | Exception: the data is the vendor's | Exception |
 | 16 | Payments | cost | A once live | The `pay_core` `Seat` port (hosted checkout with attribution, settled receipts) and HTTP 402 | Stripe: `designed` (cost decision 0001, accepted 2026-12-06; `on` once the portal takes its first payment) | Polar: `named` | BTCPay Server on FluxCloud: `named` | Accept any |
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
 | 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and the broker's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
+| 19 | Authorization (who may do what in an app) | `auth_sdk` | A | A SpiceDB schema and relationships, and `check(subject, permission, resource)` in `auth_sdk_authz` | AuthZed Cloud (managed SpiceDB): `named` | Permit.io: `named` | Our `auth_sdk_authz` engine in each product's Worker: `designed` (auth_sdk decisions 0001 and 0002); SpiceDB on FluxCloud: `named` | One decides, all carry |
 
 ## Notes on each
 
@@ -134,6 +135,15 @@ Every live system is reached only through just-in-time, zero trust access ([risk
 - **SaaS A:** Cloudflare Access on the Zero Trust Free plan, 50 users. $0 now, at 5x and at 100x while operators stay under 50 people (seats count people, not projects).
 - **SaaS B:** Tailscale or Pomerium Zero, free personal tiers as last known (unverified). A new vendor either way: Jim's sign-off first.
 - **Self-hosted:** Pomerium Core (open source) in a container on FluxCloud, about $1 to $2 a month when turned on. It guards secrets-holding services, so it can't share nodes with untrusted work (REL-110).
+
+### 19. Authorization
+
+Auth0 (row 7) says who someone is; this row says what they may do. [auth_sdk decision 0002](../../auth_sdk/docs/decisions/0002-one-admin-appoints-access-levels.md) gives every app one pattern: the admin is a sealed grant in the repo, and the admin appoints the app's other levels, stored in the app's own D1 tenant. The engine is a library, not a service, so the self-hosted seat is the one that runs first, on whatever compute and data seats rows 3 and 4 give it.
+
+- **SaaS A:** AuthZed Cloud, managed SpiceDB. Free under 1 million requests or 1 million relationships, then usage-based from about $2 an hour (unverified). Our schema and relationships load unchanged. $0 now and at 5x; at 100x $0 while under the free limits.
+- **SaaS B:** Permit.io. Free to 1,000 monthly active users and 2,000 role assignments, then from about $150 a month (unverified). Needs a small adapter from our schema to its resource roles. $0 now and at 5x; likely paid at 100x.
+- **Self-hosted:** our `auth_sdk_authz` in each Worker ($0), with SpiceDB in a container on FluxCloud (about $2 to $5 a month with its datastore) as the fallback when a schema needs arrows or caveats.
+- **Triggers** to turn a hosted seat on are in auth_sdk decision 0001: schema features the subset lacks, more relationships than a Worker reads quickly, or a promoted product that wants a hosted service. Any of them is a new vendor and needs Jim's sign-off.
 
 ## What turning seats on would cost
 

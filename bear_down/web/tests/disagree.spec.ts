@@ -15,7 +15,7 @@ async function stubTelemetry(page: Page): Promise<unknown[]> {
   return events;
 }
 
-const DISAGREE = 'I disagree with your assessment and would like to say why';
+const DISAGREE = 'Disagree? Tell us why';
 
 test.describe('Disagree and say why', { tag: '@req:BEAR-010' }, () => {
   test('every game offers to disagree, and nothing is sent by looking', { tag: '@smoke' }, async ({ page }) => {

@@ -1,33 +1,35 @@
-//! Calls the reviewer's `POST /v1/sweep` over the `REVIEWER` service
-//! binding (`crate::sweep`). Off, and silent, until both the binding and
-//! the `SWEEP_SECRET` secret are set (runbook
-//! standards/docs/runbooks/gate-webhook.md). Never logs the secret.
+//! Calls the reviewer bot's `sweep` Workers RPC method over the `REVIEWER`
+//! service binding (`crate::sweep`, `forge/reviewer/src/rpc.rs`). The sweep
+//! is not a route on the reviewer, so only a Worker bound to it can start one
+//! and no shared secret is needed. Without the binding the call is skipped.
 
-use worker::{Env, Headers, Method, RequestInit, console_log};
+use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::JsFuture;
+use worker::{Env, console_log};
 
-/// Asks the reviewer to sweep the open PRs; logs the outcome, never fails
+#[wasm_bindgen]
+extern "C" {
+    /// The reviewer Worker's default entrypoint, seen over RPC.
+    #[wasm_bindgen(extends = js_sys::Object)]
+    type Reviewer;
+
+    #[wasm_bindgen(method, catch)]
+    fn sweep(this: &Reviewer) -> Result<js_sys::Promise, JsValue>;
+}
+
+/// Asks the reviewer to sweep the open PRs; logs the answer, never fails
 /// the cron run.
 pub async fn run(env: &Env) {
-    let Ok(secret) = env.secret("SWEEP_SECRET") else {
+    let Ok(binding) = env.service("REVIEWER") else {
         return;
     };
-    let Ok(reviewer) = env.service("REVIEWER") else {
-        return;
+    let reviewer: Reviewer = binding.into_rpc();
+    let answer = match reviewer.sweep() {
+        Ok(promise) => JsFuture::from(promise).await,
+        Err(e) => Err(e),
     };
-    let headers = Headers::new();
-    if headers
-        .set("Authorization", &format!("Bearer {secret}"))
-        .is_err()
-    {
-        return;
-    }
-    let mut init = RequestInit::new();
-    init.with_method(Method::Post).with_headers(headers);
-    match reviewer
-        .fetch("https://reviewer/v1/sweep", Some(init))
-        .await
-    {
-        Ok(r) => console_log!("reviewer sweep: {}", r.status_code()),
-        Err(e) => console_log!("reviewer sweep failed: {e}"),
+    match answer {
+        Ok(text) => console_log!("reviewer sweep: {}", text.as_string().unwrap_or_default()),
+        Err(e) => console_log!("reviewer sweep failed: {e:?}"),
     }
 }

@@ -2,6 +2,12 @@
 //! anything. Customer words only (AGENTS.md: money pages are
 //! customer-facing; apps never link to GitHub). Every value from a file or
 //! a request goes through [`escape`].
+//!
+//! The look is the design system's: `tokens.css` and `base.css` with the
+//! jimhillr theme, the marketing site's sunrise, cards and tiles. An app's
+//! own pages wear that app's theme and icon (its `theme` in `apps.toml`),
+//! so someone who follows "Sponsor" out of an app lands somewhere that
+//! looks like the app.
 
 use std::fmt::Write as _;
 
@@ -20,77 +26,179 @@ pub struct Open {
     pub max_cents: i64,
 }
 
-fn page(origin: &str, path: &str, title: &str, description: &str, main: &str) -> String {
+/// Whose look a page wears: the jimhillr marketing theme, or one app's.
+#[derive(Debug, Clone, Copy)]
+enum Look<'a> {
+    Jimhillr,
+    App(&'a App),
+}
+
+impl Look<'_> {
+    fn theme(self) -> String {
+        match self {
+            Self::Jimhillr => "jimhillr".to_owned(),
+            Self::App(app) => escape(&app.theme),
+        }
+    }
+
+    fn icon(self) -> String {
+        match self {
+            Self::Jimhillr => "/favicon.svg".to_owned(),
+            Self::App(app) => escape(&app.icon()),
+        }
+    }
+
+    /// The header's brand: the icon and name, linking home.
+    fn brand(self) -> String {
+        let (href, name) = match self {
+            Self::Jimhillr => ("/".to_owned(), "jimhillr".to_owned()),
+            Self::App(app) => (escape(&app.url), escape(&app.name)),
+        };
+        format!(
+            r#"<a class="brand" href="{href}"><img src="{icon}" alt="" width="32" height="32"><span>{name}</span></a>"#,
+            icon = self.icon()
+        )
+    }
+
+    fn sheets(self) -> String {
+        let mut out = String::from(
+            "<link rel=\"stylesheet\" href=\"/tokens.css\">\n<link rel=\"stylesheet\" href=\"/base.css\">\n",
+        );
+        if let Self::App(app) = self
+            && let Some(sheet) = app.theme_sheet()
+        {
+            let _ = writeln!(out, "<link rel=\"stylesheet\" href=\"{}\">", escape(&sheet));
+        }
+        out.push_str("<link rel=\"stylesheet\" href=\"/style.css\">");
+        out
+    }
+}
+
+fn page(
+    origin: &str,
+    path: &str,
+    title: &str,
+    description: &str,
+    look: Look,
+    main: &str,
+) -> String {
     let origin = escape(origin.trim_end_matches('/'));
     let path = escape(path);
     let title = escape(title);
     let description = escape(description);
+    let theme = look.theme();
+    let icon = look.icon();
+    let sheets = look.sheets();
+    let brand = look.brand();
     format!(
         r#"<!doctype html>
-<html lang="en">
+<html lang="en-US" data-theme="{theme}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{origin}{path}">
-<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="{icon}" type="image/svg+xml">
+{sheets}
 </head>
 <body>
+<header class="site-header"><nav aria-label="Site">{brand}<a class="all-apps" href="/">All apps</a></nav></header>
 <main>
 {main}
 </main>
-<footer><p><a href="/">All apps</a> · We use no cookies and no trackers.</p></footer>
+<footer class="site-footer">
+<p class="thanks-line">Every one of our apps is free. Sponsors are why.</p>
+<p class="fine">No cookies, no trackers and no JavaScript on this page. <a href="/">Every app you can sponsor</a></p>
+</footer>
 </body>
 </html>
 "#
     )
 }
 
-/// The promise every page makes, in the same words.
+/// The promise every app page makes, in the same words.
 fn promise(name: &str) -> String {
     let name = escape(name);
     format!(
-        "<p class=\"promise\">{name} is free, and it stays free. Sponsoring it unlocks nothing, and skipping it locks nothing.</p>"
+        "{name} is free, and it stays free. Sponsoring it unlocks nothing, and skipping it locks nothing."
     )
 }
 
-/// The plain facts under every form.
-const FACTS: &str = r#"<ul class="facts">
-<li>You pay on Stripe's secure page. We never see your card.</li>
-<li>Until the apps pay for themselves, their maker covers their costs and is paid back from sponsorships.</li>
-<li>1% of what comes in goes to 1% for the Planet, and 1% to the maker as salary.</li>
-<li>Sponsorships aren't tax-deductible: we're a person, not a charity.</li>
-<li>We count visits and sponsorships by app and by which link brought you, with no cookies and nothing that identifies you.</li>
-</ul>"#;
+/// The plain facts on every page with a form, as the marketing site's
+/// numbered tiles.
+const FACTS: &str = r#"<section class="page facts" aria-labelledby="facts"><div class="wrap">
+<div class="section-head"><h2 id="facts">The plain facts</h2><p>Where your money goes, and what we do and don't know about you.</p></div>
+<ol class="tiles">
+<li class="ds-tile"><span class="ds-tile-number" aria-hidden="true">1</span><h3>Safe checkout</h3><p>You pay on Stripe's secure page. We never see your card.</p></li>
+<li class="ds-tile"><span class="ds-tile-number" aria-hidden="true">2</span><h3>Hosting and upkeep</h3><p>Until the apps pay for themselves, their maker covers their costs and is paid back from sponsorships.</p></li>
+<li class="ds-tile"><span class="ds-tile-number" aria-hidden="true">3</span><h3>1% for the Planet</h3><p>1% of what comes in goes to 1% for the Planet, and 1% to the maker as salary.</p></li>
+<li class="ds-tile"><span class="ds-tile-number" aria-hidden="true">4</span><h3>A person, not a charity</h3><p>Sponsorships aren't tax-deductible: we're a person, not a charity.</p></li>
+<li class="ds-tile"><span class="ds-tile-number" aria-hidden="true">5</span><h3>No tracking</h3><p>We count visits and sponsorships by app and by which link brought you, with no cookies and nothing that identifies you.</p></li>
+</ol>
+</div></section>"#;
 
-/// `/`: every app that takes sponsorship.
+/// The top of an app's page: its icon and theme colors behind a headline.
+fn app_hero(app: &App, eyebrow: &str, headline: &str, lede: &str) -> String {
+    format!(
+        r#"<section class="ds-band app-hero">
+<div class="hero-inner">
+<img class="ds-app-icon" src="{icon}" alt="" width="64" height="64">
+<div>
+<p class="ds-eyebrow eyebrow">{eyebrow}</p>
+<h1 class="ds-display">{headline}</h1>
+<p class="lede">{lede}</p>
+</div>
+</div>
+</section>"#,
+        icon = escape(&app.icon()),
+    )
+}
+
+/// `/`: every app that takes sponsorship. Its links keep the `from=` tag
+/// that brought the person here.
 #[must_use]
-pub fn index(origin: &str, catalog: &Catalog) -> String {
+pub fn index(origin: &str, catalog: &Catalog, placement: Placement) -> String {
+    let from = escape(placement.tag());
     let mut list = String::new();
     for app in &catalog.apps {
         let _ = writeln!(
             list,
-            "<li><h2><a href=\"/{id}\">{name}</a></h2><p>{blurb}</p></li>",
+            r#"<li class="ds-card"><div class="card-top"><img class="ds-app-icon" src="{icon}" alt="" width="64" height="64" loading="lazy"><h3><a href="/{id}?from={from}">{name}</a></h3></div><p>{blurb}</p><div class="card-actions"><a class="ds-btn" data-kind="sponsor" data-size="sm" href="/{id}?from={from}">Sponsor {name}</a></div></li>"#,
+            icon = escape(&app.icon()),
             id = escape(app.id.as_str()),
             name = escape(&app.name),
             blurb = escape(&app.blurb),
         );
     }
     let main = format!(
-        "<h1>Sponsor our apps</h1>\n<p class=\"promise\">Our apps are free, and they stay free. A sponsorship supports the whole suite of apps.</p>\n<ul class=\"apps\">\n{list}</ul>\n{FACTS}"
+        r##"<section class="ds-sunrise">
+<div class="wrap">
+<p class="ds-eyebrow eyebrow">Free apps, kept free by sponsors</p>
+<h1 class="ds-display">Sponsor our apps</h1>
+<p class="lede">Our apps are free, and they stay free. A sponsorship supports the whole suite of apps: their hosting, their upkeep and new features.</p>
+<div class="actions"><a href="#apps" class="ds-btn" data-tone="sun">Choose an app</a></div>
+</div>
+</section>
+<section id="apps" class="page"><div class="wrap">
+<div class="section-head"><h2>Which app brought you here?</h2><p>Pick it so we can see what brings people to us. Your sponsorship still supports every app.</p></div>
+<ul class="ds-grid">
+{list}</ul>
+</div></section>
+{FACTS}"##
     );
     page(
         origin,
         "/",
         "Sponsor our apps",
         "Our apps are free. A sponsorship supports the whole suite of apps.",
+        Look::Jimhillr,
         &main,
     )
 }
 
-/// `/<app>`: the app's sponsor page, with the form when it is open and an
-/// error from a sent form when there is one.
+/// `/<app>`: the app's sponsor page, in the app's own look, with the form
+/// when it is open and an error from a sent form when there is one.
 #[must_use]
 pub fn app(
     origin: &str,
@@ -101,14 +209,15 @@ pub fn app(
 ) -> String {
     let name = escape(&app.name);
     let id = escape(app.id.as_str());
-    let mut main = format!(
-        "<h1>Sponsor {name}</h1>\n<p>{}</p>\n{}\n",
-        escape(&app.blurb),
-        promise(&app.name)
+    let mut main = app_hero(
+        app,
+        &format!("Sponsor {name}"),
+        &format!("Love {name}? Help keep it free."),
+        &format!("{} {}", escape(&app.blurb), promise(&app.name)),
     );
-    let _ = writeln!(
+    let _ = write!(
         main,
-        "<p>Your sponsorship supports all of our free apps, {name} included: their hosting and their development.</p>"
+        "\n<section class=\"page\">\n<div class=\"ds-card sponsor-card\">\n<h2>Choose your sponsorship</h2>\n<p>Your sponsorship supports all of our free apps, {name} included: their hosting and their development.</p>\n"
     );
     if open.taking_payments {
         if let Some(error) = error {
@@ -122,13 +231,14 @@ pub fn app(
     } else {
         let _ = writeln!(
             main,
-            "<p class=\"soon\">Sponsorship for {name} opens soon. Thank you for wanting to help.</p>"
+            "<p class=\"soon\"><span class=\"ds-pill\" data-tone=\"neutral\">Coming soon</span> Sponsorship for {name} opens soon. Thank you for wanting to help.</p>"
         );
     }
+    main.push_str("</div>\n</section>\n");
     main.push_str(FACTS);
     let _ = write!(
         main,
-        "\n<p><a href=\"{url}\">Open {name}</a></p>",
+        "\n<section class=\"page back\"><div class=\"wrap\"><a class=\"ds-btn\" data-tone=\"ghost\" href=\"{url}\">Back to {name}</a></div></section>",
         url = escape(&app.url)
     );
     page(
@@ -139,6 +249,7 @@ pub fn app(
             "{} is free. A sponsorship supports it and the rest of our free apps.",
             app.name
         ),
+        Look::App(app),
         &main,
     )
 }
@@ -154,7 +265,7 @@ fn form(app: &App, placement: Placement, open: Open) -> String {
         let label = Money::usd(cents).display().replace(".00", "");
         let _ = writeln!(
             amounts,
-            "<label><input type=\"radio\" name=\"amount\" value=\"{cents}\"{checked}> {label}</label>"
+            "<label class=\"choice\"><input type=\"radio\" name=\"amount\" value=\"{cents}\"{checked}> {label}</label>"
         );
     }
     let min = Money::usd(open.min_cents).display().replace(".00", "");
@@ -163,14 +274,19 @@ fn form(app: &App, placement: Placement, open: Open) -> String {
 <input type="hidden" name="app" value="{id}">
 <input type="hidden" name="from" value="{from}">
 <fieldset><legend>Amount</legend>
-{amounts}<label><input type="radio" name="amount" value="other"> Other: $<input type="text" name="other" inputmode="decimal" size="6" aria-label="Other amount in dollars"></label>
+<div class="choices">
+{amounts}<label class="choice other"><input type="radio" name="amount" value="other"> Other: $<input type="text" name="other" inputmode="decimal" size="6" aria-label="Other amount in dollars"></label>
+</div>
 <p class="hint">From {min}.</p>
 </fieldset>
 <fieldset><legend>How often</legend>
-<label><input type="radio" name="cadence" value="once" checked> One time</label>
-<label><input type="radio" name="cadence" value="monthly"> Every month (cancel any time from your receipt)</label>
+<div class="choices">
+<label class="choice"><input type="radio" name="cadence" value="once" checked> One time</label>
+<label class="choice"><input type="radio" name="cadence" value="monthly"> Every month</label>
+</div>
+<p class="hint">Cancel a monthly sponsorship any time from your receipt.</p>
 </fieldset>
-<button type="submit">Sponsor {name} on Stripe</button>
+<button type="submit" class="ds-btn" data-kind="sponsor" data-size="lg">Sponsor {name} on Stripe</button>
 </form>
 "#,
         id = escape(app.id.as_str()),
@@ -183,8 +299,15 @@ fn form(app: &App, placement: Placement, open: Open) -> String {
 #[must_use]
 pub fn thanks(origin: &str, app: &App) -> String {
     let name = escape(&app.name);
-    let main = format!(
-        "<h1>Thank you</h1>\n<p>Your sponsorship supports {name} and the rest of our free apps. Stripe emails your receipt; a monthly sponsorship can be changed or cancelled from the link in that email.</p>\n<p><a href=\"{url}\">Back to {name}</a></p>",
+    let mut main = app_hero(
+        app,
+        "Sponsorship received",
+        "Thank you!",
+        &format!("Your sponsorship supports {name} and the rest of our free apps."),
+    );
+    let _ = write!(
+        main,
+        "\n<section class=\"page\">\n<div class=\"ds-card sponsor-card\">\n<p>Stripe emails your receipt. A monthly sponsorship can be changed or cancelled from the link in that email.</p>\n<p><a class=\"ds-btn\" href=\"{url}\">Back to {name}</a></p>\n</div>\n</section>",
         url = escape(&app.url)
     );
     page(
@@ -192,6 +315,7 @@ pub fn thanks(origin: &str, app: &App) -> String {
         &format!("/{}/thanks", app.id),
         &format!("Thank you for sponsoring {}", app.name),
         "Thank you for your sponsorship.",
+        Look::App(app),
         &main,
     )
 }
@@ -204,7 +328,8 @@ pub fn not_found(origin: &str) -> String {
         "/",
         "Not found",
         "This page doesn't exist.",
-        "<h1>Not found</h1>\n<p>There's no page here. <a href=\"/\">See every app you can sponsor.</a></p>",
+        Look::Jimhillr,
+        "<section class=\"ds-sunrise\"><div class=\"wrap\">\n<h1 class=\"ds-display\">Not found</h1>\n<p class=\"lede\">There's no page here.</p>\n<div class=\"actions\"><a class=\"ds-btn\" data-tone=\"sun\" href=\"/\">See every app you can sponsor</a></div>\n</div></section>",
     )
 }
 
@@ -212,8 +337,15 @@ pub fn not_found(origin: &str) -> String {
 #[must_use]
 pub fn unavailable(origin: &str, app: &App) -> String {
     let name = escape(&app.name);
-    let main = format!(
-        "<h1>Please try again soon</h1>\n<p>We couldn't open the payment page just now, and nothing was charged. <a href=\"/{id}\">Back to sponsoring {name}</a>.</p>",
+    let mut main = app_hero(
+        app,
+        &format!("Sponsor {name}"),
+        "Please try again soon",
+        "We couldn't open the payment page just now, and nothing was charged.",
+    );
+    let _ = write!(
+        main,
+        "\n<section class=\"page back\"><div class=\"wrap\"><a class=\"ds-btn\" href=\"/{id}\">Back to sponsoring {name}</a></div></section>",
         id = escape(app.id.as_str())
     );
     page(
@@ -221,6 +353,7 @@ pub fn unavailable(origin: &str, app: &App) -> String {
         &format!("/{}", app.id),
         "Please try again soon",
         "Nothing was charged.",
+        Look::App(app),
         &main,
     )
 }
@@ -274,7 +407,7 @@ mod tests {
     fn no_page_links_to_a_forge_or_runs_script() -> Result<(), String> {
         let catalog = Catalog::committed()?;
         let mut pages = vec![
-            index(ORIGIN, &catalog),
+            index(ORIGIN, &catalog, Placement::Banner),
             not_found(ORIGIN),
             llms_txt(ORIGIN, &catalog),
         ];
@@ -296,6 +429,28 @@ mod tests {
             ] {
                 assert!(!html.to_lowercase().contains(banned), "{banned} in {html}");
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn app_pages_wear_the_app_look_and_the_index_wears_jimhillr() -> Result<(), String> {
+        let catalog = Catalog::committed()?;
+        let home = index(ORIGIN, &catalog, Placement::Banner);
+        assert!(home.contains(r#"data-theme="jimhillr""#));
+        assert!(home.contains("ds-sunrise"));
+        assert!(home.contains(r#"href="/bear-down?from=banner""#));
+        assert!(!home.contains("/themes/"));
+        let bears = app(ORIGIN, &bear_down()?, Placement::Footer, OPEN, None);
+        assert!(bears.contains(r#"data-theme="bears""#));
+        assert!(bears.contains(r#"<link rel="stylesheet" href="/themes/bear-down.css">"#));
+        assert!(bears.contains(r#"src="/icons/bear-down.svg""#));
+        let cookbook = catalog.find("cookbook").ok_or("no cookbook")?;
+        let page = app(ORIGIN, cookbook, Placement::Footer, OPEN, None);
+        assert!(page.contains(r#"data-theme="earthy""#));
+        assert!(!page.contains("/themes/"), "earthy is in tokens.css");
+        for sheet in ["/tokens.css", "/base.css", "/style.css"] {
+            assert!(page.contains(&format!(r#"href="{sheet}""#)));
         }
         Ok(())
     }

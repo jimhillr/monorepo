@@ -80,7 +80,24 @@ fn request(port: u16, method: &str, path: &str, headers: &[&str]) -> Result<(u16
     Ok((status, body.to_owned()))
 }
 
-fn start(port: u16, tag: &str, vars: &[(&str, &str)]) -> Result<Server> {
+/// Starts `wrangler dev` on a free port and returns it with the port. A port
+/// that was free can be taken before wrangler listens on it (workerd and the
+/// inspector bind ephemeral ports too), so a port in use gets a new one, up
+/// to three tries.
+fn start(tag: &str, vars: &[(&str, &str)]) -> Result<(Server, u16)> {
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        let port = free_port()?;
+        match start_on(port, tag, vars) {
+            Ok(server) => return Ok((server, port)),
+            Err(e) if tries < 3 && e.to_string().contains("Address already in use") => {}
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+fn start_on(port: u16, tag: &str, vars: &[(&str, &str)]) -> Result<Server> {
     let assets = std::env::temp_dir().join(format!("pane-e2e-{}-{tag}", std::process::id()));
     std::fs::create_dir_all(assets.join("data"))?;
     std::fs::write(
@@ -111,12 +128,16 @@ fn start(port: u16, tag: &str, vars: &[(&str, &str)]) -> Result<Server> {
         .stdout(out.try_clone()?)
         .stderr(out)
         .spawn()?;
-    let server = Server { child, assets, log };
+    let mut server = Server { child, assets, log };
 
     let deadline = Instant::now() + Duration::from_secs(90);
     while Instant::now() < deadline {
         if matches!(request(port, "GET", "/", &[]), Ok((200, _))) {
             return Ok(server);
+        }
+        // wrangler exits at once when it can't listen; don't wait out the 90s.
+        if matches!(server.child.try_wait(), Ok(Some(_))) {
+            return Err(format!("wrangler dev exited; its log:\n{}", server.log()).into());
         }
         std::thread::sleep(Duration::from_millis(500));
     }
@@ -145,9 +166,8 @@ fn check_cases(port: u16, cases: &[(&str, &str, &[&str], u16, &str)]) -> Result<
 #[ignore = "needs worker-build and wrangler; mise run ci runs it"]
 fn worker_serves_assets_and_api_fails_closed_without_access() -> Result<()> {
     // 1. Without ACCESS_TEAM / ACCESS_AUD, every /api/* route fails closed 503.
-    let port = free_port()?;
     {
-        let _server = start(port, "unconfigured", &[])?;
+        let (_server, port) = start("unconfigured", &[])?;
         check_cases(
             port,
             &[
@@ -187,10 +207,8 @@ fn worker_serves_assets_and_api_fails_closed_without_access() -> Result<()> {
     }
 
     // 2. With ACCESS_TEAM / ACCESS_AUD set, missing or invalid assertions fail closed 401.
-    let port2 = free_port()?;
     {
-        let _server = start(
-            port2,
+        let (_server, port2) = start(
             "configured",
             &[("ACCESS_TEAM", "example"), ("ACCESS_AUD", "test-aud")],
         )?;

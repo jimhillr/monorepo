@@ -151,6 +151,7 @@ impl Expect {
             max_ms,
             fresh_key,
             max_age_hours,
+            ..
         } = kind
         else {
             return Err(format!("not an http eval: {}", kind.name()));

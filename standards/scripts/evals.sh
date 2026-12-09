@@ -92,6 +92,9 @@ case "${1:-}" in
     if [ "$stage" = cd ]; then
       reports_dir="$reports_dir/cd"
       args+=(--fail-on-must)
+      # A sub-project (sparkhill/blue_eel_cloudflare) runs only the `http`
+      # evals that name it, or no deploy, against its own DEPLOY_URL.
+      if [ "$rel" != "$top" ]; then args+=(--deployer "${rel#"$top"/}"); fi
     fi
     [ -f "$reports_dir/cargo-test.log" ] && args+=(--cargo-output "$reports_dir/cargo-test.log")
     [ -f "$reports_dir/playwright.json" ] && args+=(--playwright-report "$reports_dir/playwright.json")

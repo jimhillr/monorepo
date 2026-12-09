@@ -1,7 +1,7 @@
 # Assign the cookbook-manager Auth0 role to Jim and his wife
 
 - **Kind:** one-time (and on demand if curators change; confirmed every 90 days by `auth0-cookbook-managers` in `standards/settings.toml`)
-- **Status:** open ([issues/human/assign-cookbook-manager-role.md](../../../issues/human/assign-cookbook-manager-role.md))
+- **Status:** open, steps 5 and 6 only; steps 1 to 4 done 2026-12-06 ([issues/human/assign-cookbook-manager-role.md](../../../issues/human/assign-cookbook-manager-role.md))
 - **Time:** about 10 minutes
 - **Cost:** $0 on the Auth0 Free plan (RBAC roles, permissions, Actions, and One-time Password / WebAuthn MFA are included in the Free plan; each curator counts as 1 of the free 25,000 monthly active users). Never turn on SMS MFA or any paid add-on.
 

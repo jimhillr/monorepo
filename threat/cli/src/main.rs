@@ -3,6 +3,7 @@
 mod check;
 mod live;
 mod summary;
+mod surfaces;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -24,7 +25,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check every project's docs/threat.toml (THR-001 to THR-009; THR-004
+    /// Check every project's docs/threat.toml (THR-001 to THR-013; THR-004
     /// runs the shared detectors in standards/radar/detectors.toml).
     Check {
         /// Repo root. Defaults to the nearest directory above the current
@@ -80,6 +81,26 @@ enum Command {
         /// The date for new issue files, YYYY-MM-DD. Defaults to today (UTC).
         #[arg(long)]
         today: Option<Date>,
+    },
+    /// The public surfaces inventory: every host the IaC makes public (each
+    /// wrangler.toml, the infra stacks), the threat model surface and
+    /// endpoints that claim it, and the domains held, as Markdown (or JSON).
+    /// With --live, compares an export of the account too. THR-012 and
+    /// THR-013 are listed; --strict exits 1 on any finding.
+    Surfaces {
+        /// Repo root, as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// JSON: `{"subdomain", "workers": [{"name", "workers_dev", "previews"}],
+        /// "pages": [{"name", "domains"}], "access": [{"name", "domain"}] or null}`.
+        #[arg(long)]
+        live: Option<PathBuf>,
+        /// Print JSON instead of Markdown.
+        #[arg(long)]
+        json: bool,
+        /// Exit with status 1 on any finding.
+        #[arg(long)]
+        strict: bool,
     },
 }
 
@@ -148,6 +169,27 @@ fn run(cli: Cli) -> Result<ExitCode> {
             )?;
             print!("{}", outcome.output);
             Ok(if outcome.findings > 0 {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::SUCCESS
+            })
+        }
+        Command::Surfaces {
+            root,
+            live,
+            json,
+            strict,
+        } => {
+            let root = find_root(root)?;
+            let live = live.as_deref().map(surfaces::read_live).transpose()?;
+            let inventory = surfaces::load(&root, live.as_ref())?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&inventory)?);
+            } else {
+                print!("{}", surfaces::render(&inventory));
+            }
+            let failed = surfaces::failures(&inventory) > 0;
+            Ok(if strict && failed {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS

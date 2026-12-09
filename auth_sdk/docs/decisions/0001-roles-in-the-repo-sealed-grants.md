@@ -58,6 +58,11 @@ schema and `auth_sdk::authz` check; this is the "relationships on its own
 objects at runtime" trigger below. Blue Eel is the first such product:
 [sparkhill decision 0002](../../../sparkhill/docs/decisions/0002-blue-eel-accounts-and-roles.md).
 
+Narrowed 2026-12-09 by [decision 0002](0002-one-admin-appoints-access-levels.md)
+(accepted): every app with management access uses one pattern, where
+the only sealed grant is the app's admin, and the admin appoints the
+app's other levels from its management app.
+
 ## Decision
 
 Authorization becomes role-based and lives in the repo. Auth0 only says
@@ -204,8 +209,8 @@ SpiceDB's relationships.
 Issue files, one per phase (epic "Grants in the repo"):
 
 1. auth_sdk: schema and check (done 2026-12-08: the [`auth_sdk_authz`](../../authz/README.md) crate)
-2. [auth_sdk: sealed grants](../../issues/authz-phase-2-sealed-grants.md)
+2. auth_sdk: sealed grants (done 2026-12-08: [`seal`](../../authz/README.md#sealed-grants) and `chores authz`)
 3. [infra: mint a key per product](../../../infra/issues/authz-phase-3-mint-keys.md)
-4. [cookbook: move curators to sealed grants](../../../cookbook/issues/authz-phase-4-cookbook-grants.md)
+4. [cookbook: move to the shared access pattern](../../../cookbook/issues/authz-phase-4-cookbook-grants.md) (replaced by [decision 0002](0002-one-admin-appoints-access-levels.md): Jim is the admin grant, curators are appointed in the app)
 5. [infra: retire Auth0 roles and permissions](../../../infra/issues/authz-phase-5-retire-auth0-rbac.md)
-6. [pane: grant and revoke page](../../../pane/issues/authz-phase-6-pane-grants.md)
+6. pane: grant and revoke page (dropped by [decision 0002](0002-one-admin-appoints-access-levels.md): with one sealed grant per app, `chores authz seal` covers it)

@@ -53,6 +53,7 @@ table differs from the file, so edit the TOML, never the tables.
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Free tiers | Daily | a free allowance went red on the ladder (at our budget, or 80% of a free limit with no budget), an overrun switch is on (the repo went private, an R2 bucket), or the billing check found a payment method, paid plan or charge. Yellow items are warnings in the run summary |
 | Secrets and live threats | Weekly | gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
+| Threats: public surfaces | Weekly, and on a push to `main` that changes what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define. The run summary has the inventory |
 
 ### Review
 
@@ -64,7 +65,7 @@ table differs from the file, so edit the TOML, never the tables.
 
 | Area | Runs | Red means |
 | --- | --- | --- |
-| Infra apply | Push to `main` | a plan guard (IAC-001 to IAC-005) failed, or the plan or apply failed |
+| Infra apply | Push to `main` | a plan guard (IAC-001 to IAC-006) failed, or the plan or apply failed |
 | Infra drift | Weekly | a live setting differs from OpenTofu state, usually a change made by hand |
 | Infra mint | Quarterly, after Jim approves | a rotation run failed, so a minted password or token may be past its rotation date |
 | Temporary resources | Weekly | the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits |

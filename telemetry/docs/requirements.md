@@ -34,14 +34,17 @@ point; they check the live routes, not the stored data.
   isn't JSON or UTF-8 answers 400 saying why; a body over 4 KB answers 413;
   any method but `POST` or `OPTIONS` on `/event` answers 405.
 
-## TELE-003: Opted-out and test traffic is never stored
+## TELE-003: Opted-out page traffic and test traffic are never stored
 
 - Priority: must
 - Why: Fans who ask not to be tracked must not be, and test runs must
   never count as fans in the A/B results.
-- Accept: a request with `DNT: 1`, `Sec-GPC: 1`,
-  `x-jimhillr-synthetic: 1` or a user agent containing `jimhillr-evals`
-  answers 202 and stores nothing; other visitors are stored as usual.
+- Accept: a request with `x-jimhillr-synthetic: 1` or a user agent
+  containing `jimhillr-evals` answers 202 and stores nothing; one with
+  `DNT: 1` or `Sec-GPC: 1` answers 202 and stores nothing unless it is
+  `feedback`, which a person writes and sends on purpose from a form that
+  says what is sent (Jim, 2026-12-08, after his own reason was dropped
+  under Do Not Track; Bear Down BEAR-010); other visitors are stored as usual.
 
 ## TELE-004: No personal details are stored
 

@@ -28,15 +28,19 @@
 //! # Ok::<(), auth_sdk_authz::Error>(())
 //! ```
 //!
-//! It has no dependencies and no I/O, so Workers, `chores` and pane's
+//! Without the `seal` feature it has no dependencies, and it never does
+//! I/O, so Workers, `chores` and pane's
 //! browser page all build the same check.
 
 mod check;
 mod error;
 pub mod examples;
+pub mod grants;
 mod lexer;
 mod object;
 mod schema;
+#[cfg(feature = "seal")]
+pub mod seal;
 
 pub use check::Authorizer;
 pub use error::Error;

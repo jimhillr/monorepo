@@ -112,7 +112,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     match routes::route(&method, &req.path()) {
         Route::Index => {
             count(&env, "all", "view", from_tag(&req));
-            html(pages::index(&origin, &catalog), 200)
+            html(pages::index(&origin, &catalog, from_tag(&req)), 200)
         }
         Route::App(id) => match catalog.find(&id) {
             Some(app) => {

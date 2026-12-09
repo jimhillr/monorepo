@@ -47,6 +47,18 @@ fn retry_after_upgrade(blocked: &str) -> bool {
     blocked.starts_with(OLD_TOO_DEEP)
         || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(BASE_NOTE))
 }
+/// How a landing a forge refused starts its reason after the forge name
+/// (`land_glue`): "github refused main: ...". Such a change keeps its
+/// place, counts toward the 30-minute page, and is retried.
+pub const REFUSED_MAIN: &str = " refused main: ";
+/// How long after a refused landing the gate retries one refused change.
+pub const REFUSED_RETRY_MS: i64 = 5 * 60 * 1000;
+
+/// Whether a block is a forge refusing main rather than the change itself.
+#[must_use]
+pub fn forge_refused(blocked: &str) -> bool {
+    blocked.contains(REFUSED_MAIN)
+}
 /// How a stop from a gate job's split report starts.
 const SPLIT_STOP: &str = "gate job for lease ";
 /// How many of the newest landings a lease carries for stack merge bases
@@ -201,6 +213,15 @@ impl Change {
             && self.seen.values().any(|s| s.checks_ok)
     }
 
+    /// Ready, or ready but held only because a forge refused to take it on
+    /// main ([`forge_refused`]): it is still waiting to land.
+    #[must_use]
+    pub fn waiting(&self) -> bool {
+        self.blocked.as_deref().is_none_or(forge_refused)
+            && self.seen.values().any(|s| s.verdict.is_ok())
+            && self.seen.values().any(|s| s.checks_ok)
+    }
+
     /// The earliest reviewer's `merge-next` mark on any forge.
     #[must_use]
     pub fn front(&self) -> Option<&Front> {
@@ -340,6 +361,11 @@ pub struct State {
     /// minute).
     #[serde(default)]
     pub catch_up_after: Option<i64>,
+    /// When the gate may next retry one change a forge refused to take on
+    /// main (GH013 and the like, see [`REFUSED_MAIN`]): a refusal is about
+    /// the forge, not the change, so it is retried, one change at a time.
+    #[serde(default)]
+    pub refused_retry_after: Option<i64>,
     /// Pull requests and MRs told about the current stop (see
     /// [`State::to_alert`]); emptied when merges start again.
     #[serde(default)]
@@ -456,20 +482,7 @@ impl State {
                 self.closing.push(item);
             }
         }
-        // Retry changes refused by older builds (2026-12-01): the first live
-        // build refused every branch behind main as "more than 100 commits
-        // from main" instead of merging trees, and builds before line merge
-        // refused any file both sides changed. Remove once no state carries
-        // them.
-        for c in &mut self.queue {
-            if c.blocked.as_deref().is_some_and(retry_after_upgrade) {
-                c.blocked = None;
-                notes.push(format!(
-                    "{} unblocked: retrying with the newer merge",
-                    c.head_sha
-                ));
-            }
-        }
+        self.unblock_retryable(now, &mut notes);
         let f = snap.forge.clone();
         self.open.insert(
             f.clone(),
@@ -520,7 +533,7 @@ impl State {
         self.queue
             .retain(|c| !c.seen.is_empty() || leased.as_deref() == Some(&c.head_sha));
         for c in &mut self.queue {
-            match (c.ready(), c.ready_since) {
+            match (c.waiting(), c.ready_since) {
                 (true, None) => {
                     c.ready_since = Some(now);
                     notes.push(format!("{} is ready to land", c.head_sha));
@@ -968,7 +981,7 @@ impl State {
     fn waiting_too_long(&self, now: i64) -> Option<&Change> {
         self.queue
             .iter()
-            .filter(|c| c.ready())
+            .filter(|c| c.waiting())
             .filter(|c| self.holding(c).is_empty())
             .filter(|c| c.ready_since.is_some_and(|t| now - t >= PAGE_AFTER_MS))
             .min_by_key(|c| c.ready_since)
@@ -1028,6 +1041,65 @@ impl State {
         Ok(lease)
     }
 
+    /// Unblocks what may be retried: changes refused by older builds
+    /// (2026-12-01: the first live build refused every branch behind main as
+    /// "more than 100 commits from main" instead of merging trees, and builds
+    /// before line merge refused any file both sides changed; remove once no
+    /// state carries them), and, once the backoff is over, the oldest change
+    /// a forge refused to take on main.
+    fn unblock_retryable(&mut self, now: i64, notes: &mut Vec<String>) {
+        for c in &mut self.queue {
+            if c.blocked.as_deref().is_some_and(retry_after_upgrade) {
+                c.blocked = None;
+                notes.push(format!(
+                    "{} unblocked: retrying with the newer merge",
+                    c.head_sha
+                ));
+            }
+        }
+        if self.refused_retry_after.is_none_or(|t| now >= t)
+            && let Some(c) = self
+                .queue
+                .iter_mut()
+                .filter(|c| c.blocked.as_deref().is_some_and(forge_refused))
+                .min_by_key(|c| c.ready_since)
+        {
+            c.blocked = None;
+            self.refused_retry_after = Some(now + REFUSED_RETRY_MS);
+            notes.push(format!(
+                "{} unblocked: retrying a landing a forge refused",
+                c.head_sha
+            ));
+        }
+    }
+
+    /// Blocks the change a failed landing lease was for. A forge refusing
+    /// main is about the forge, not the change: it keeps its wait, so the
+    /// 30-minute page counts it, and is retried after a backoff (2026-12-08:
+    /// a new ruleset refused every landing for hours and nobody was paged).
+    fn block(&mut self, lease: &Lease, why: &str) {
+        let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == lease.head_sha) else {
+            return;
+        };
+        c.blocked = Some(why.to_string());
+        if forge_refused(why) {
+            self.refused_retry_after = Some(lease.taken_at + REFUSED_RETRY_MS);
+        } else {
+            c.ready_since = None;
+        }
+    }
+
+    /// A landing went through, so the forges take main again: retry every
+    /// change they refused.
+    fn forges_take_main_again(&mut self) {
+        for c in &mut self.queue {
+            if c.blocked.as_deref().is_some_and(forge_refused) {
+                c.blocked = None;
+            }
+        }
+        self.refused_retry_after = None;
+    }
+
     /// The gate job's report. Only the current lease's report counts.
     pub fn report(&mut self, r: Report) -> Result<Vec<String>, String> {
         let Some(lease) = self.lease.clone() else {
@@ -1080,17 +1152,15 @@ impl State {
         }
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
-            if lease.kind == LeaseKind::Land
-                && let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == lease.head_sha)
-            {
-                c.blocked = Some(why.clone());
-                c.ready_since = None;
+            if lease.kind == LeaseKind::Land {
+                self.block(&lease, &why);
             }
             return Ok(vec![format!("lease {} failed: {why}", lease.lease_id)]);
         };
         if lease.kind == LeaseKind::Land {
             self.advance(&sha);
             self.record_landed(&lease.head_sha, &sha);
+            self.forges_take_main_again();
             for lower in &r.carried {
                 self.record_carried(lower, &sha);
             }
@@ -2025,6 +2095,89 @@ mod tests {
                 .unwrap_err()
                 .contains("nothing is ready")
         );
+    }
+
+    /// Leases the next change, `head`, and reports that GitHub refused main.
+    fn refuse(s: &mut State, now: i64, head: &str) {
+        let Next::Dispatch(l) = s.next(now) else {
+            panic!("dispatch at {now}")
+        };
+        assert_eq!(l.head_sha, head);
+        let id = s.take(*l).expect("taken").lease_id;
+        s.report(Report {
+            lease_id: id,
+            new_sha: None,
+            forges: vec![],
+            error: Some("github refused main: GH013 \"CI result\" is expected".into()),
+            ..Default::default()
+        })
+        .expect("reported");
+    }
+
+    /// GitHub shows two ready changes, h1 and h2.
+    fn two_ready(s: &mut State, now: i64) -> Vec<String> {
+        s.observe(
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    seen("github", "h2", true, true),
+                ],
+            ),
+            now,
+        )
+    }
+
+    #[test]
+    fn a_landing_github_refused_keeps_its_wait_and_pages() {
+        let mut s = State::default();
+        two_ready(&mut s, T0);
+        refuse(&mut s, T0, "h1");
+        refuse(&mut s, T0 + 1, "h2");
+        // Both wait on the forge, not on themselves: nothing to lease yet.
+        assert!(matches!(s.next(T0 + 2), Next::Wait(_)));
+        assert!(s.queue.iter().all(|c| c.ready_since == Some(T0)));
+        let (_, _, why) = s.to_page(T0 + PAGE_AFTER_MS).expect("paged");
+        assert!(why.contains("30 minutes"), "{why}");
+    }
+
+    #[test]
+    fn refused_landings_retry_one_at_a_time_until_one_lands() {
+        let mut s = State::default();
+        two_ready(&mut s, T0);
+        refuse(&mut s, T0, "h1");
+        refuse(&mut s, T0 + 1, "h2");
+        assert!(
+            two_ready(&mut s, T0 + 2)
+                .iter()
+                .all(|n| !n.contains("unblocked"))
+        );
+        let later = T0 + 1 + REFUSED_RETRY_MS;
+        let notes = two_ready(&mut s, later);
+        assert_eq!(
+            notes.iter().filter(|n| n.contains("unblocked")).count(),
+            1,
+            "{notes:?}"
+        );
+        refuse(&mut s, later, "h1");
+        // Once one lands, every refused change is retried.
+        let last = later + REFUSED_RETRY_MS;
+        two_ready(&mut s, last);
+        let Next::Dispatch(l) = s.next(last) else {
+            panic!("dispatch")
+        };
+        let id = s.take(*l).expect("taken").lease_id;
+        s.report(Report {
+            lease_id: id,
+            new_sha: Some("m1".into()),
+            forges: vec!["github".into(), "gitlab".into()],
+            error: None,
+            ..Default::default()
+        })
+        .expect("landed");
+        assert!(s.queue.iter().all(|c| c.blocked.is_none()));
+        assert!(s.refused_retry_after.is_none());
     }
 
     #[test]
