@@ -9,6 +9,8 @@
 #   ## Why            at most 50 words
 #   ## Cost changes   under 25 words ("None." when nothing changes)
 #   ## Risk changes   under 25 words ("None." when nothing changes)
+#   ## Screenshots    only when the PR changes what users see: before and
+#                     after screenshots, or "None." and why (Jim, 2026-12-09)
 #   ## Details        anything else: testing, review notes, links
 #
 # A planning PR, one that adds or edits a plan or decision record (Markdown
@@ -50,13 +52,26 @@ plans=$(printf '%s\n' "${PR_FILES-}" | perl -ne '
   next if grep { $_ eq "fixtures" } @d;
   print "$_\n";')
 
+# Files that change what users see, so the PR needs a Screenshots section.
+# Keep in step with `is_ui_file` in chores/src/screenshots/ui.rs.
+ui=$(printf '%s\n' "${PR_FILES-}" | perl -ne '
+  chomp; next unless length;
+  my @d = split m{/}; my $name = lc pop @d;
+  next if $name =~ /\.(md|markdown|mdx)$/;
+  next if grep { $_ eq "docs" } @d and $name =~ /\.(png|jpe?g|gif|svg|webp)$/;
+  next if grep { /^(tests|fixtures|evals|e2e|\.github)$/ } @d;
+  my ($ext) = $name =~ /\.([^.]+)$/; $ext //= "";
+  my $ui_dir = grep { /^(web|webapp|website|www|ui|manage|desktop|mobile|static|public|assets|components|design_system|blue_eel)$/ } @d;
+  print "$_\n" if $ext =~ /^(css|scss|sass|html|htm|tsx|jsx|svelte|vue|ftl)$/
+    or ($ui_dir and $ext =~ /^(rs|ts|js|mjs|svg|png|jpg|jpeg|webp|gif|ico|woff2)$/);')
+
 # One line per section: name, max words, found (0/1), words, placeholder (0/1).
 report=$(PR_BODY=$body perl -e '
   my $b = $ENV{PR_BODY};
   $b =~ s/\r//g;
   $b =~ s/<!--.*?-->//gs;
   my @sections = (["Attention", 0], ["What changed", 50], ["Why", 50], ["Cost changes", 24],
-                  ["Risk changes", 24], ["Details", 0]);
+                  ["Risk changes", 24], ["Screenshots", -1], ["Details", 0]);
   my (%found, %text, $cur);
   for my $line (split /\n/, $b) {
     if ($line =~ /^#+\s+(.*?)\s*$/) {
@@ -126,6 +141,16 @@ fi
 report=$(grep -v $'^\(tag\|scales\)\t' <<<"$report")
 
 while IFS=$'\t' read -r name max found words placeholder; do
+  if [ "$name" = Screenshots ]; then
+    if [ -n "$ui" ] && { [ "$found" -eq 0 ] || [ "$words" -eq 0 ] || [ "$placeholder" -eq 1 ]; }; then
+      first=$(head -n1 <<<"$ui")
+      n=$(wc -l <<<"$ui")
+      more=""
+      [ "$n" -gt 1 ] && more=" and $((n - 1)) more"
+      warnings+=("This PR changes what users see (\`$first\`$more), so it needs a \"## Screenshots\" section with before and after screenshots (\`chores screenshots\`), or \"None.\" and why nothing visible changes. See \"Screenshots\" in standards/docs/pull-requests.md.")
+    fi
+    continue
+  fi
   if [ "$found" -eq 0 ]; then
     if [ "$name" = Attention ]; then
       warnings+=("The description has no \"## Attention\" section; run \`chores badges\` and put its output first.")

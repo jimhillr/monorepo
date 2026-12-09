@@ -48,7 +48,15 @@ says (Jim, 2026-11-27), following `.github/pull_request_template.md`:
 4. `## Why`: at most 50 words, with any engineering tradeoffs.
 5. `## Cost changes`: under 25 words, or `None.`
 6. `## Risk changes`: under 25 words, or `None.`
-7. `## Details`: everything else: the issue it addresses (the issue file
+7. `## Screenshots`, only when the PR changes what users see (Jim,
+   2026-12-09): each changed page before and after, at phone and desktop
+   sizes, or `None.` and why nothing visible changes. Serve the branch,
+   run `chores screenshots capture --page <name> --after <local url>
+   --before <live url>` per page, then `chores screenshots publish --out
+   /tmp/shots.md` before you push, and pass `--screenshots "$(cat
+   /tmp/shots.md)"` to `pr-body` ("Screenshots" in
+   `standards/docs/pull-requests.md`).
+8. `## Details`: everything else: the issue it addresses (the issue file
    it deletes, or the `TODO`/`FIX` comment), how it was tested (the hooks
    passed, or which commands you ran by hand and their result, and any
    check you couldn't run), anything a reviewer should look at closely,

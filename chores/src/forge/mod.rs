@@ -193,7 +193,7 @@ fn run_mr(env: &Env, command: MrCommand) -> Result<bool> {
             json,
         } => {
             let body = read(&body_file)?;
-            let (_, warnings) = crate::pr_body::check(&body, &[]);
+            let (_, warnings) = crate::pr_body::check(&body, &[], &[]);
             for w in &warnings {
                 eprintln!("warning[PR-001] {w}");
             }

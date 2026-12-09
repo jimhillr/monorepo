@@ -62,8 +62,11 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 - **Dashboard settings go into `infra` (decision 0007).** A vendor
   dashboard setting goes into the `infra` project when an OpenTofu
   provider covers it: [infra/AGENTS.md](infra/AGENTS.md).
-- **Pull requests (Jim, 2026-11-26 to 2026-12-05).** Every PR opens as a
-  draft, has the description sections that `chores pr-body` writes, goes
+- **Pull requests (Jim, 2026-11-26 to 2026-12-09).** Every PR opens as a
+  draft, has the description sections that `chores pr-body` writes
+  (with before and after screenshots when it changes what users see,
+  from `chores screenshots`; Jim, 2026-12-09: "include screenshots
+  anytime we are changing user interfaces in the PR descriptions"), goes
   back to draft while an agent works on it, opens on one forge only, and
   is labeled, reviewed and landed under the rules in
   [forge/AGENTS.md](forge/AGENTS.md). Read that file before opening,
@@ -549,6 +552,11 @@ and the PR must say which checks didn't run.
 - Check the code quality ratchet (QUAL-501) for a Rust project:
   `cargo run --quiet --manifest-path chores/Cargo.toml -- quality --check
   --project <project>` (`--update` lowers its `docs/quality.toml`)
+- Screenshot a UI change for its PR description: `cargo run --quiet
+  --manifest-path chores/Cargo.toml -- screenshots capture --page <name>
+  --after <local url> --before <live url>`, then `screenshots publish`
+  ("Screenshots" in
+  [standards/docs/pull-requests.md](standards/docs/pull-requests.md#screenshots))
 - Routine agent work (pick the next issue, write a PR description, write
   an issue file): `cargo run --quiet --manifest-path chores/Cargo.toml --
   <command>`; the commands are in [chores/README.md](chores/README.md).

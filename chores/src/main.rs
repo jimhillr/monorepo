@@ -31,6 +31,7 @@ mod repo_health;
 mod retire;
 mod retire_approved;
 mod schedules;
+mod screenshots;
 mod shell_scripts;
 mod spelling;
 mod sweep;
@@ -107,14 +108,15 @@ enum Command {
         action: CredsAction,
     },
     /// Write a PR description (attribution lines, Attention, What changed,
-    /// Why, Cost changes, Risk changes, Details, footer) and check it
-    /// against PR-001. Exits 1, printing the warnings, when a section is
-    /// missing or empty, an attention tag is unknown, or a summary is over
-    /// its word limit, or a planning PR's Cost changes lacks its Now, 5x and
-    /// 100x estimates. With --check, checks an existing description instead.
+    /// Why, Cost changes, Risk changes, Screenshots, Details, footer) and
+    /// check it against PR-001. Exits 1, printing the warnings, when a
+    /// section is missing or empty, an attention tag is unknown, a summary is
+    /// over its word limit, a planning PR's Cost changes lacks its Now, 5x
+    /// and 100x estimates, or a PR that changes UI files has no screenshots. With --check, checks an existing
+    /// description instead.
     PrBody {
         /// Check this description file (`-` for stdin) instead of writing one.
-        #[arg(long, conflicts_with_all = ["what", "why", "cost", "risk", "details"])]
+        #[arg(long, conflicts_with_all = ["what", "why", "cost", "risk", "screenshots", "details"])]
         check: Option<PathBuf>,
         /// What changed, at most 50 words.
         #[arg(long, required_unless_present = "check")]
@@ -130,6 +132,11 @@ enum Command {
         /// Risk changes, under 25 words ("None." when nothing changes).
         #[arg(long, default_value = "None.")]
         risk: String,
+        /// The Screenshots section for a PR that changes what users see
+        /// (`chores screenshots publish`), or "None." and why nothing
+        /// visible changes.
+        #[arg(long)]
+        screenshots: Option<String>,
         /// Anything else: the issue it closes, testing, review notes, links.
         #[arg(long, required_unless_present = "check")]
         details: Option<String>,
@@ -178,6 +185,9 @@ enum Command {
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
+    /// Before and after screenshots for a PR that changes what users see:
+    /// capture them with headless Chrome, publish them with the PR.
+    Screenshots(screenshots::Args),
     /// Sealed grants in the repo (auth_sdk decision 0001): `check` for the
     /// audit (AUZ-001 to AUZ-005), `seal` a subject from stdin, `open` every
     /// grant for a deploy.
@@ -810,6 +820,7 @@ fn run() -> Result<ExitCode> {
             why,
             cost,
             risk,
+            screenshots,
             details,
             login,
             requested_by,
@@ -843,12 +854,13 @@ fn run() -> Result<ExitCode> {
                     why: why.unwrap_or_default(),
                     cost,
                     risk,
+                    screenshots,
                     details: details.unwrap_or_default(),
                     footer,
                 }),
             };
-            let plans = diff.map(|d| d.plans).unwrap_or_default();
-            let (counts, warnings) = pr_body::check(&body, &plans);
+            let diff = diff.unwrap_or_default();
+            let (counts, warnings) = pr_body::check(&body, &diff.plans, &diff.ui);
             if let Some(out) = out {
                 std::fs::write(&out, &body)?;
             }
@@ -895,6 +907,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::Claims(args) => claims::run(&root, &args)?,
+        Command::Screenshots(args) => screenshots::run(&root, &args)?,
         Command::Authz(args) => {
             if !authz::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);

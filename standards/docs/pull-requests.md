@@ -68,10 +68,12 @@ Every PR description, from any agent, has, in this order:
    ["Cost at scale"](cost.md#cost-at-scale-plans-and-decisions)).
 6. `## Risk changes`: under **25 words** on security, threat, requirement
    or reliability risk the PR moves, or `None.`
-7. `## Details`: anything else, with no limit: the issue it closes, how it
+7. `## Screenshots`, only in a PR that changes what users see: before and
+   after screenshots, or `None.` and why nothing visible changes. No word
+   limit. See [Screenshots](#screenshots).
+8. `## Details`: anything else, with no limit: the issue it closes, how it
    was tested (hooks passed, checks that didn't run), what a reviewer
-   should look at closely, screenshots of UI changes
-   ([documentation.md](documentation.md)), and links to the committed plan,
+   should look at closely, and links to the committed plan,
    decision record, issue file, runbook or doc. Write long explanations
    there, in the same PR, and link them; don't paste them in.
 
@@ -85,13 +87,49 @@ shape, and `chores pr-body` writes it. The **PR summary** check (PR-001,
 with the same rules) warns when a section is missing, empty or still the
 template's placeholder, a summary is over its limit, or the Attention
 section has an unknown tag or not exactly one tag per group, or a
-planning PR's Cost changes leaves out `Now`, `5x` or `100x` (the
+planning PR's Cost changes leaves out `Now`, `5x` or `100x`, or a PR
+that changes UI files has no Screenshots section (the
 workflow passes the PR's added and edited files as `PR_FILES`; `chores
 pr-body` reads them from git). It is a
 warning only, so it never blocks a merge; fix the description and the
 check reruns on the edit.
 
 Dependabot PRs are exempt: their bodies are generated.
+
+### Screenshots
+
+Jim, 2026-12-09: "Is it possible to include screenshots anytime we are
+changing user interfaces in the PR descriptions?" So every PR that
+changes what users see (layout, styles, components, text, images,
+animations, responsive behavior, accessibility attributes) has a
+`## Screenshots` section, just above Details: each changed page before
+and after, at phone and desktop sizes. A PR whose UI files change nothing
+visible (a rename, a refactor) says `None.` and why.
+
+PR-001 warns when the PR adds or edits a UI file and the section is
+missing, empty or the template's placeholder. A UI file is a style,
+markup or front-end component file anywhere, or code, an image or a font
+in an app folder (`web/`, `www/`, `ui/`, `static/`, `assets/` and the
+others in `is_ui_file`, [`chores/src/screenshots/ui.rs`](../../chores/src/screenshots/ui.rs));
+tests and docs never count. It is a heuristic and only warns.
+
+Take and publish them with `chores screenshots` (commands in
+[Dev commands](../../AGENTS.md#dev-commands)):
+
+1. Serve the branch (`mise run dev`, or open a prerendered page), then
+   `chores screenshots capture --page home --after <local url> --before
+   <live url>` for each changed page. Headless Chrome takes them at phone
+   (390x844) and desktop (1280x800) sizes, 2x pixels.
+2. `chores screenshots publish` adds a commit with the PNG files and one that
+   takes them back out, so they never reach `main`, and prints the
+   before and after table. Push the branch, and pass the table to
+   `chores pr-body --screenshots`.
+
+The images live only in the PR's own history, which the forge keeps
+after the branch is deleted: no bucket, vendor or extra branch
+([forge decision 0013](../../forge/docs/decisions/0013-pr-screenshots.md)).
+They are review evidence, so no app ever links to them (AGENTS.md:
+"Applications never link to GitHub"). Publish again after a rebase.
 
 ### Attention tags
 
