@@ -54,3 +54,10 @@ Findings when this was started (2026-12-09, paused for credits):
   A Netlify outage on the way is acceptable, which also settles the
   proxied-or-DNS-only question. `me` and `app` still need a home or a
   redirect. Target: the week of 2026-12-14.
+- **Jim, 2026-12-09 03:59 UTC: all of it as IaC.** "We should do this all
+  as IaC. I don't want to do manual steps." No dashboard steps: first the
+  token-scope PR above (the apply token also needs "Single Redirect Write"
+  or the zone rulesets group, and the Pages custom domain needs "Pages
+  Write"), then the `cloudflare` stack owns the records, the apex 301
+  rule (`cloudflare_ruleset`, phase `http_request_dynamic_redirect`), the
+  `www` custom domain (`cloudflare_pages_domain`) and the zone TLS settings.
