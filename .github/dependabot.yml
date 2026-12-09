@@ -55,6 +55,21 @@ updates:
       - "dependencies"
       - "rust"
 
+  # Throwaway Cedar spike (auth_sdk decision 0003): monthly, one PR at a
+  # time, and removed with the spike folder.
+  - package-ecosystem: "cargo"
+    directory: "/auth_sdk/spikes/cedar_worker"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 1
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
   - package-ecosystem: "cargo"
     directory: "/auth_sdk/token_check"
     schedule:

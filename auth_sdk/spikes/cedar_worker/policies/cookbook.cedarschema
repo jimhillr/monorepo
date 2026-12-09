@@ -1,0 +1,29 @@
+// Spike schema (auth_sdk decision 0003). The same shapes as decision 0002:
+// one sealed admin per app, appointed levels, and one ReBAC example.
+
+// A person, from their Auth0 `sub`. Their parents are the levels they hold
+// and the teams they belong to, loaded per check from D1 (and the sealed
+// admin from the AUTHZ_RELATIONSHIPS secret).
+entity User in [Level, Team];
+
+// An appointed level in one app, like Level::"cookbook/curator". The admin
+// is Level::"cookbook/admin" and only the sealed grant may put anyone in it.
+entity Level;
+
+// A group of users that can own things.
+entity Team;
+
+// The app itself, the resource for app-wide actions.
+entity App;
+
+// A cookbook, owned by a team, living in an app.
+entity Cookbook in [App] = { owner: Team };
+
+// A recipe lives in a cookbook: its parent (so app-wide rules reach it) and
+// an attribute (so a policy can follow it to the owner).
+entity Recipe in [Cookbook] = { cookbook: Cookbook };
+
+action appoint appliesTo { principal: User, resource: App };
+action manage appliesTo { principal: User, resource: [App, Cookbook, Recipe] };
+action view appliesTo { principal: User, resource: [App, Cookbook, Recipe] };
+action edit appliesTo { principal: User, resource: [Cookbook, Recipe] };

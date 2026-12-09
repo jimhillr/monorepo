@@ -1,0 +1,10 @@
+# Spike only: never deployed (auth_sdk decision 0003). `wrangler deploy
+# --dry-run` reports the bundle size the free plan would see.
+name = "jimhillr-cedar-spike"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "worker-build --release"
