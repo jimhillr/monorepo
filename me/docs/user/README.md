@@ -32,6 +32,15 @@ keep a copy.
 Use the **Jim Hill on LinkedIn** link on the resume or at the bottom of
 any page.
 
+### Sponsor the apps
+
+Every app in the projects row is free. Use **Sponsor** at the top of any
+page, **Choose an app to sponsor** under the projects, or the **Sponsor**
+link on an app's card to open the sponsorship page. Sponsorships pay for
+the whole suite of apps: hosting, upkeep and new features. You pick an app
+when you sponsor so we can see what brings people in, but the money isn't
+set aside for that app.
+
 ### Read the site as plain text
 
 Every page has a Markdown copy at the same address plus `.md`:

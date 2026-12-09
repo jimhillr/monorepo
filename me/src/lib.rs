@@ -18,3 +18,8 @@ pub const SITE_URL: &str = "https://jimhillr-me.pages.dev";
 
 /// The site's name, used in titles and `llms.txt`.
 pub const SITE_NAME: &str = "Jim Hill";
+
+/// The sponsorship portal (the `sponsor` Worker). It moves to
+/// `https://sponsor.jimhillr.com` once that is routed
+/// (`sponsor/issues/custom-domain.md`).
+pub const SPONSOR_URL: &str = "https://jimhillr-sponsor.jim-hill-r.workers.dev";
