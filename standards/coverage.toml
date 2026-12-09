@@ -1,0 +1,20 @@
+# Coverage baseline: the Rust projects still under the 80% line coverage
+# minimum (COV-001), each with its floor, the line coverage of its last
+# nightly run before it was listed. Read by standards/scripts/coverage.sh in
+# nightly-coverage.yml. Rules in "Code coverage" in
+# standards/docs/testing.md.
+#
+# A project not listed here fails the nightly run under 80%. A listed one
+# gets a warning, and fails only more than 0.5 points under its floor.
+# The list only shrinks: remove a project's line once it reaches 80% (the
+# run warns while a passing project is still listed), raise a floor when
+# coverage goes up, and never add a project. Each one's work is an issue
+# file, raise-coverage-to-80.md, in its project's issues/ folder.
+
+[below]
+"design_system" = 60.57
+"genai" = 68.51
+"sparkhill/blue_eel" = 73.82
+"sparkhill/blue_eel_cloudflare" = 70.08
+"blueeel" = 0
+"starcraft" = 0
