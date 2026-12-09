@@ -19,6 +19,13 @@ Cloudflare Worker, `jimhillr-sponsor`, at
 when its state is `on` and the Worker has the `STRIPE_PORTAL_KEY` secret.
 Both files are compiled in, so a change is a PR and a deploy.
 
+The look is the design system's, the same as the jimhillr site: `/` wears
+the `jimhillr` theme and its sunrise, and each app's pages wear that app's
+`theme` and icon from [apps.toml](apps.toml), so someone who follows
+"Sponsor" out of an app lands on a page that looks like the app.
+`release:assets` in [mise.toml](mise.toml) copies the style sheets and
+icons into `public/`; [static/style.css](static/style.css) is layout only.
+
 No JavaScript, no cookies, no personal data: the Worker counts views and
 checkouts by app, event and placement in Analytics Engine, nothing more.
 The money run (phase 2 of the plan) books settled payments from Stripe;

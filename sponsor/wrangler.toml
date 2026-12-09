@@ -10,13 +10,13 @@ preview_urls = false
 [build]
 command = "worker-build --release"
 
-# Only the style sheet, robots.txt and version.json are static. Every page
+# Style sheets, icons, robots.txt and version.json are static. Every page
 # runs the Worker, because the page must carry the link's `from=` tag into
 # its form without any JavaScript.
 [assets]
 directory = "public"
 binding = "ASSETS"
-run_worker_first = ["/*", "!/style.css", "!/robots.txt", "!/version.json"]
+run_worker_first = ["/*", "!/style.css", "!/tokens.css", "!/base.css", "!/themes/*", "!/icons/*", "!/favicon.svg", "!/robots.txt", "!/version.json"]
 
 # Public values, not secrets. PORTAL_ORIGIN is where Stripe sends people
 # back; it moves to https://sponsor.jimhillr.com once its route exists
