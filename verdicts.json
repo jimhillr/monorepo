@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-09T00:55:14.415404684Z",
+  "generated_at": "2026-12-09T00:55:55.741798565Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 15,
-    "percent": 11.9,
-    "musts_percent": 24.4,
-    "judged_percent": 12.2,
+    "percent": 12.5,
+    "musts_percent": 25.6,
+    "judged_percent": 12.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1652,10 +1652,10 @@
       "musts_in_production": 3,
       "coverage": {
         "requirements": 5,
-        "met": 3,
-        "percent": 60.0,
-        "musts_met": 2,
-        "musts_percent": 50.0,
+        "met": 4,
+        "percent": 80.0,
+        "musts_met": 3,
+        "musts_percent": 75.0,
         "warning": true
       },
       "requirements": [
@@ -1675,12 +1675,7 @@
           "requirement": "TELE-003",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "feedback-kept-under-opt-out has no ci results yet",
-            "opt-out-dropped has no ci results yet",
-            "synthetic-dropped has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-004",
