@@ -225,8 +225,8 @@ summary = "Whether the OpenTofu stacks apply, match what's live, and rotate thei
 [[domain.row]]
 area = "Infra apply"
 runs = "Push to `main`"
-checks = "OpenTofu plan with the plan guards (IAC-001 to IAC-005), then apply (decision 0007)"
-red = "a plan guard (IAC-001 to IAC-005) failed, or the plan or apply failed"
+checks = "OpenTofu plan with the plan guards (IAC-001 to IAC-006), then apply (decision 0007)"
+red = "a plan guard (IAC-001 to IAC-006) failed, or the plan or apply failed"
 [[domain.row.badge]]
 alt = "Infra apply"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/infra-apply.yml/badge.svg"

@@ -139,6 +139,10 @@ Option B. Each item is a default, so Jim can answer "yes to all".
    reviewers, its secrets, or the `main` ruleset's bypass list. Those stay
    settings Jim makes by hand, recorded in `standards/settings.toml` and
    checked by the weekly digest:
+   *Amended by [infra 0002](../../../infra/docs/decisions/0002-deny-by-default-main.md)
+   (2026-12-09, once Jim accepts it): ruleset bypass lists move into code as
+   one `DOORS` list that IAC-005 and IAC-006 check, so a recreated ruleset
+   keeps its doors. The `infra-credentials` environment stays by hand.*
    - `infra-credentials` has `jimhillr` as its only reviewer, admin bypass
      off, and `main` as its only deployment branch;
    - `jimhillr-agt` has Write, not Maintain or Admin, and isn't on any

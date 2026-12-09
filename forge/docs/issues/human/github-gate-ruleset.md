@@ -1,25 +1,25 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 added: 2026-11-29
 runbook: forge/docs/runbooks/github-gate-ruleset.md
 ---
 
-# Let only the jimhillr-gate App land changes on GitHub main
+# Make GitHub main deny by default, then delete the Default ruleset
 
 - Owner: Jim
-- Needs first: the `jimhillr-gate` App (the `github-apps` task, MR !56), the gate Worker deployed with its key (forge phase 2), and the MR that sets `GATE_APP_ID` in `infra/src/stacks/github.rs` applied in `infra-credentials`
-- Unblocks: merges on GitHub through the one gate (forge decisions 0001 and 0005)
+- Needs first: the PR that adds the `Main` and `Main history` rulesets to `infra/src/stacks/github.rs` ([infra decision 0002](../../../../infra/docs/decisions/0002-deny-by-default-main.md)) has landed
+- Unblocks: only the gate can write GitHub main; the merge button and auto-merge fail for everyone else (forge decision 0007)
 
 ## Requirement
 
-- Approve the `infra-apply` run that creates the `Gate` ruleset (main requires `jimhillr/gate` from the gate App, no approval count of its own). It's a credential change (decision 0010).
-- In the `Default` ruleset, set required approvals to 0. The gate counts approvals by review domain, and the Default ruleset can't be managed in IaC.
-- Put the `jimhillr-gate` App, and only it, on the bypass list of the `Default`, `CI` and `Gate` rulesets, so it can push the squash commit it makes.
+- Check the `jimhillr-gate` App's ID is 5981137, the one door in `DOORS`.
+- Approve the `Infra apply` run that creates `Main` (restrict updates, the gate App as its only door) and `Main history` (no force pushes or deletion, no doors). It's a credential change (decision 0010).
+- After the gate lands one change through `Main`, delete the hand-made `Default` ruleset.
 
 ## Why it can't be automated
 
-Bypass lists are Jim's alone (IAC-005), and the Default ruleset has a rule the GitHub provider can't express, so OpenTofu must not touch it.
+The apply waits for Jim's second approval in `infra-credentials`, which agents never give. `Default` can't be in IaC (provider 6.13.0 can't express its `require_extra_approval_for_unattributed_changes` rule), and IaC never deletes, so only Jim can remove it.
 
 ## Runbook
 

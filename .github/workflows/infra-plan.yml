@@ -1,7 +1,7 @@
 ---
 # PR plans for infra (decisions 0007, 0009 and 0010). For each stack in
 # infra/out/, plan with the read-only vendor credentials and the state read
-# password, without locking, run the plan guards (IAC-001 to IAC-005), and
+# password, without locking, run the plan guards (IAC-001 to IAC-006), and
 # write the plan, its hash and any credential change to the job summary. A
 # credential change gets the `credential-change` label, so Jim knows its
 # apply will wait for his second approval.

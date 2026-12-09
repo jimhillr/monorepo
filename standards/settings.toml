@@ -51,17 +51,17 @@ every = "30d"
 [[setting]]
 id = "github-main-ruleset"
 vendor = "GitHub"
-where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default"
-expect = "The Default ruleset is active on main: pull requests required, force pushes and deletion blocked. Its bypass list has the jimhillr-gate App and no Deploy keys entry (the GitLab push mirror is gone, 2026-12-05)."
-why = "Without it anyone, agents included, can push straight to main."
+where = "jimhillr/monorepo > Settings > Rules > Rulesets"
+expect = "Main (restrict updates), Main history (no force pushes, no deletion) and CI (CI result required) are active on main, as infra/src/stacks/github.rs declares, and Default is gone once the gate has landed through Main (forge/docs/runbooks/github-gate-ruleset.md)."
+why = "Without them anyone, agents included, can push or merge straight to main (infra decision 0002)."
 every = "90d"
 
 [[setting]]
 id = "github-gate-bypass"
 vendor = "GitHub"
-where = "jimhillr/monorepo > Settings > Rules > Rulesets > Default, CI and Gate > Bypass list"
-expect = "The jimhillr-gate App is the only bypass actor on each of the three rulesets, and the Default ruleset asks for 0 approvals (forge/docs/runbooks/github-gate-ruleset.md)."
-why = "Any other bypass actor could push to main without the gate's approval check (forge decision 0005)."
+where = "jimhillr/monorepo > Settings > Rules > Rulesets > Main, Main history and CI > Bypass list"
+expect = "Main and CI list only the jimhillr-gate App (mode Always), Main history lists nobody, matching DOORS in infra/src/guard.rs. A difference means someone edited a ruleset by hand; the next infra apply reverts it."
+why = "Any other bypass actor could push to main without the gate (infra decision 0002)."
 every = "90d"
 
 [[setting]]
