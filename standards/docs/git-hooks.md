@@ -159,9 +159,10 @@ mise's version service. Follow these steps there; each one is safe to repeat.
    - OpenTofu providers: put the provider zip from its GitHub release in a
      packed `filesystem_mirror` (`~/.tofurc`), at
      `<mirror>/registry.opentofu.org/<ns>/<type>/terraform-provider-<type>_<ver>_linux_amd64.zip`
-     with no version folder. Regenerating terrars bindings needs
-     `terrars-generate` built from the pinned crate source with
-     `infra/upstream/terrars-generate-opentofu-schema-key.patch` applied.
+     with no version folder (`TF_CLI_CONFIG_FILE` pointing at a file with
+     the `provider_installation` block works too). `mise run bindings`
+     in `infra` then builds `terrars-generate` from the pinned crate with
+     the `infra/upstream/` patches and regenerates offline.
    - dx's own downloads (esbuild, wasm-bindgen, wasm-opt) fail with
      `invalid peer certificate: UnknownIssuer`, because its HTTP client
      doesn't trust the proxy's CA. Build with `NO_DOWNLOADS=1`, esbuild

@@ -50,25 +50,6 @@
           "https://*.jimhillr-cahokia.pages.dev/",
           "http://localhost:8080/"
         ],
-        "dynamic": {
-          "addons": null,
-          "anonymous_sessions": null,
-          "b2b_integration_configuration": null,
-          "default_organization": null,
-          "express_configuration": null,
-          "fedcm_login": null,
-          "identity_assertion_authorization_grant": null,
-          "jwt_configuration": null,
-          "mobile": null,
-          "my_organization_configuration": null,
-          "native_social_login": null,
-          "oidc_logout": null,
-          "oidc_support": null,
-          "refresh_token": null,
-          "session_transfer": null,
-          "token_exchange": null,
-          "token_quota": null
-        },
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,
@@ -93,25 +74,6 @@
           "https://*.jimhillr-cookbook.pages.dev/",
           "http://localhost:8080/"
         ],
-        "dynamic": {
-          "addons": null,
-          "anonymous_sessions": null,
-          "b2b_integration_configuration": null,
-          "default_organization": null,
-          "express_configuration": null,
-          "fedcm_login": null,
-          "identity_assertion_authorization_grant": null,
-          "jwt_configuration": null,
-          "mobile": null,
-          "my_organization_configuration": null,
-          "native_social_login": null,
-          "oidc_logout": null,
-          "oidc_support": null,
-          "refresh_token": null,
-          "session_transfer": null,
-          "token_exchange": null,
-          "token_quota": null
-        },
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,

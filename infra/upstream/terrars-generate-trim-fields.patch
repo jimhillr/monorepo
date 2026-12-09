@@ -1,0 +1,258 @@
+From 5a33ca40ebfaca0cffd1b6a8b4ea68befb9796a4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 04:34:47 +0000
+Subject: [PATCH] generate: per-resource field lists
+
+A config can now list, per resource or data source, the attributes and
+blocks to generate (`"fields": {"client": ["name", "callbacks"]}`).
+Required attributes and blocks are always kept, a dotted name
+(`policies.id`) trims inside a nested attribute or block, and a name the
+schema doesn't have is an error. Projects that use a few settings of a
+large resource no longer carry thousands of lines of setters they never
+call.
+---
+ src/bin/generatelib/sourceschema.rs | 32 +++++++-------
+ src/bin/terrars-generate.rs         | 68 +++++++++++++++++++++++++++++
+ 2 files changed, 84 insertions(+), 16 deletions(-)
+
+diff --git a/src/bin/generatelib/sourceschema.rs b/src/bin/generatelib/sourceschema.rs
+index cfb6085..95de94f 100644
+--- a/src/bin/generatelib/sourceschema.rs
++++ b/src/bin/generatelib/sourceschema.rs
+@@ -1,13 +1,13 @@
+ use std::collections::BTreeMap;
+ use serde::Deserialize;
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct ProviderSchemas {
+     #[serde(default)]
+     pub provider_schemas: BTreeMap<String, ProviderSchema>,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct ProviderSchema {
+     pub provider: Provider,
+     #[serde(default)]
+@@ -16,17 +16,17 @@ pub struct ProviderSchema {
+     pub resource_schemas: BTreeMap<String, SchemaItem>,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct Provider {
+     pub block: Block,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct SchemaItem {
+     pub block: Block,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct Block {
+     #[serde(default)]
+     pub attributes: BTreeMap<String, Value>,
+@@ -34,7 +34,7 @@ pub struct Block {
+     pub block_types: BTreeMap<String, NestedBlock>,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ #[serde(rename_all = "snake_case")]
+ pub enum ScalarTypeKey {
+     Number,
+@@ -44,7 +44,7 @@ pub enum ScalarTypeKey {
+     Dynamic,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ #[serde(rename_all = "snake_case")]
+ pub enum AggCollTypeKey {
+     Set,
+@@ -53,19 +53,19 @@ pub enum AggCollTypeKey {
+     Rec,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct AggCollType(pub AggCollTypeKey, pub ValueSchema);
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ #[serde(rename_all = "snake_case")]
+ pub enum AggObjTypeKey {
+     Object,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct AggObjType(pub AggObjTypeKey, pub BTreeMap<String, ValueSchema>);
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ #[serde(untagged)]
+ pub enum ValueSchema {
+     Simple(ScalarTypeKey),
+@@ -73,7 +73,7 @@ pub enum ValueSchema {
+     AggObj(Box<AggObjType>),
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ #[serde(rename_all = "snake_case")]
+ pub enum DescriptionKind {
+     Plain,
+@@ -88,7 +88,7 @@ pub enum ValueBehaviorHelper {
+     UserOptionalComputed,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct Value {
+     pub r#type: Option<ValueSchema>,
+     // this is a terraform schema v1 only variation, mutually exclusive with type
+@@ -117,14 +117,14 @@ impl Value {
+     }
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct ValueSchemaNested {
+     pub nesting_mode: NestingMode,
+     #[serde(default)]
+     pub attributes: BTreeMap<String, Value>,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ pub struct NestedBlock {
+     pub block: Block,
+     pub nesting_mode: NestingMode,
+@@ -132,7 +132,7 @@ pub struct NestedBlock {
+     pub max_items: Option<u64>,
+ }
+ 
+-#[derive(Deserialize)]
++#[derive(Deserialize, Clone)]
+ #[serde(rename_all = "snake_case")]
+ pub enum NestingMode {
+     List,
+diff --git a/src/bin/terrars-generate.rs b/src/bin/terrars-generate.rs
+index 11183e2..3f02a55 100644
+--- a/src/bin/terrars-generate.rs
++++ b/src/bin/terrars-generate.rs
+@@ -81,6 +81,9 @@ fn main() {
+             version: String,
+             include: Option<Vec<String>>,
+             exclude: Option<Vec<String>>,
++            /// Per resource or data source, the attributes and blocks to generate. Required
++            /// attributes and blocks are always kept. A name not listed here keeps everything.
++            fields: Option<std::collections::BTreeMap<String, Vec<String>>>,
+             dest: PathBuf,
+             feature_gate: Option<PathBuf>,
+             binary: Option<String>,
+@@ -106,6 +109,7 @@ fn main() {
+             let mut include: HashSet<&String> = config.include.iter().flatten().collect();
+             let mut exclude: HashSet<&String> = config.exclude.iter().flatten().collect();
+             let whitelist = !include.is_empty();
++            let mut generated_names: HashSet<String> = HashSet::new();
+ 
+             // Feature output
+             let mut features = vec![];
+@@ -343,6 +347,7 @@ fn main() {
+                     continue;
+                 }
+                 println!("Generating {}", nice_resource_name);
++                let resource = &trim_block(&resource, config.fields.as_ref(), &nice_resource_name, &mut generated_names)?;
+                 let camel_name = to_camel(&use_name_parts);
+                 let mut types = NestedTypes::default();
+                 let mut raw_fields = TopLevelFields::default();
+@@ -573,6 +578,7 @@ fn main() {
+                     continue;
+                 }
+                 println!("Generating datasource {}", datasource_name);
++                let datasource = &trim_block(&datasource, config.fields.as_ref(), &nice_datasource_name, &mut generated_names)?;
+                 let camel_name = to_camel(&use_name_parts);
+                 let mut types = NestedTypes::default();
+                 let mut raw_fields = TopLevelFields::default();
+@@ -729,6 +735,12 @@ fn main() {
+                 });
+             }
+             write_file(&provider_dir.join("mod.rs"), mod_out)?;
++            if let Some(fields) = &config.fields {
++                let missing: Vec<&String> = fields.keys().filter(|k| !generated_names.contains(*k)).collect();
++                if !missing.is_empty() {
++                    return Err(loga::err_with("Field lists name resources that were not generated", ea!(names = missing.dbg_str())));
++                }
++            }
+             if whitelist && !include.is_empty() {
+                 return Err(
+                     loga::err_with("Included resources/datasources were not found", ea!(included = include.dbg_str())),
+@@ -763,3 +775,59 @@ fn main() {
+         },
+     }
+ }
++
++/// Keep only the listed attributes and blocks of a resource or data source, plus every
++/// required one, so the bindings hold no code for settings a project never uses. A name with
++/// dots (`policies.id`) trims inside a nested attribute or block the same way; a name with no
++/// dotted entries under it keeps everything inside. Fails on a listed name the schema doesn't
++/// have, so a typo can't silently drop a field.
++fn trim_block(
++    item: &generatelib::sourceschema::SchemaItem,
++    fields: Option<&std::collections::BTreeMap<String, Vec<String>>>,
++    name: &str,
++    generated_names: &mut HashSet<String>,
++) -> Result<generatelib::sourceschema::SchemaItem, loga::Error> {
++    let Some(keep) = fields.and_then(|f| f.get(name)) else {
++        return Ok(item.clone());
++    };
++    generated_names.insert(name.to_string());
++    let mut item = item.clone();
++    let keep: Vec<&str> = keep.iter().map(String::as_str).collect();
++    trim_fields(&mut item.block.attributes, &mut item.block.block_types, &keep, name)?;
++    Ok(item)
++}
++
++fn trim_fields(
++    attributes: &mut std::collections::BTreeMap<String, generatelib::sourceschema::Value>,
++    block_types: &mut std::collections::BTreeMap<String, generatelib::sourceschema::NestedBlock>,
++    keep: &[&str],
++    path: &str,
++) -> Result<(), loga::Error> {
++    let mut top: HashSet<&str> = HashSet::new();
++    for k in keep {
++        top.insert(k.split('.').next().unwrap_or(k));
++    }
++    let unknown: Vec<&&str> =
++        top.iter().filter(|k| !attributes.contains_key(**k) && !block_types.contains_key(**k)).collect();
++    if !unknown.is_empty() {
++        return Err(loga::err_with("Field list names fields the schema doesn't have", ea!(path = path, fields = unknown.dbg_str())));
++    }
++    attributes.retain(|k, v| v.required || top.contains(k.as_str()));
++    block_types.retain(|k, b| b.min_items.unwrap_or(0) > 0 || top.contains(k.as_str()));
++    let inner = |k: &str| -> Vec<&str> {
++        keep.iter().filter_map(|e| e.strip_prefix(k).and_then(|r| r.strip_prefix('.'))).collect()
++    };
++    for (k, v) in attributes.iter_mut() {
++        let sub = inner(k);
++        if let (false, Some(nested)) = (sub.is_empty(), v.nested_type.as_mut()) {
++            trim_fields(&mut nested.attributes, &mut Default::default(), &sub, &format!("{}.{}", path, k))?;
++        }
++    }
++    for (k, b) in block_types.iter_mut() {
++        let sub = inner(k);
++        if !sub.is_empty() {
++            trim_fields(&mut b.block.attributes, &mut b.block.block_types, &sub, &format!("{}.{}", path, k))?;
++        }
++    }
++    Ok(())
++}
+-- 
+2.43.0
+

@@ -18,8 +18,6 @@ struct ResourceServerScopeData_ {
     provisioner: std::vec::Vec<terrars::Provisioner>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     description: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    id: std::option::Option<terrars::PrimField<std::string::String>>,
     resource_server_identifier: terrars::PrimField<std::string::String>,
     scope: terrars::PrimField<std::string::String>,
 }
@@ -154,16 +152,7 @@ impl ResourceServerScope {
         self
     }
 
-    #[doc = "Set the field `id`.\n"]
-    pub fn set_id(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().id = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Get a reference to the value of field `description` after provisioning."]
+    #[doc = "Get a reference to the value of field `description` after provisioning.\nDescription of the scope (permission)."]
     pub fn description(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -171,12 +160,7 @@ impl ResourceServerScope {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning."]
+    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning.\nIdentifier of the resource server that the scope (permission) is associated with."]
     pub fn resource_server_identifier(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -184,7 +168,7 @@ impl ResourceServerScope {
         )
     }
 
-    #[doc = "Get a reference to the value of field `scope` after provisioning."]
+    #[doc = "Get a reference to the value of field `scope` after provisioning.\nName of the scope (permission)."]
     pub fn scope(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -248,7 +232,6 @@ impl BuildResourceServerScope {
                 for_each: std::option::Option::None,
                 provisioner: core::default::Default::default(),
                 description: core::default::Default::default(),
-                id: core::default::Default::default(),
                 resource_server_identifier: self.resource_server_identifier,
                 scope: self.scope,
             }),
@@ -265,7 +248,10 @@ pub struct ResourceServerScopeRef {
 
 impl terrars::Ref for ResourceServerScopeRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -278,7 +264,7 @@ impl ResourceServerScopeRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `description` after provisioning."]
+    #[doc = "Get a reference to the value of field `description` after provisioning.\nDescription of the scope (permission)."]
     pub fn description(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -286,12 +272,7 @@ impl ResourceServerScopeRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning."]
+    #[doc = "Get a reference to the value of field `resource_server_identifier` after provisioning.\nIdentifier of the resource server that the scope (permission) is associated with."]
     pub fn resource_server_identifier(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -299,7 +280,7 @@ impl ResourceServerScopeRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `scope` after provisioning."]
+    #[doc = "Get a reference to the value of field `scope` after provisioning.\nName of the scope (permission)."]
     pub fn scope(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),

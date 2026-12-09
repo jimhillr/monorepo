@@ -11,5 +11,39 @@
     "trigger_action"
   ],
   "dest": "src/tfschema/auth0",
-  "binary": "tofu"
+  "binary": "tofu",
+  "fields": {
+    "action": [
+      "deploy",
+      "id",
+      "runtime"
+    ],
+    "client": [
+      "allowed_logout_urls",
+      "app_type",
+      "callbacks",
+      "web_origins"
+    ],
+    "resource_server": [
+      "allow_offline_access",
+      "enforce_policies",
+      "name",
+      "signing_alg",
+      "skip_consent_for_verifiable_first_party_clients",
+      "token_dialect",
+      "token_lifetime",
+      "token_lifetime_for_web"
+    ],
+    "resource_server_scope": [
+      "description"
+    ],
+    "role": [
+      "description",
+      "id"
+    ],
+    "role_permission": [],
+    "trigger_action": [
+      "display_name"
+    ]
+  }
 }

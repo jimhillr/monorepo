@@ -21,10 +21,6 @@ struct RoleData_ {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     id: std::option::Option<terrars::PrimField<std::string::String>>,
     name: terrars::PrimField<std::string::String>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    owner_id: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(rename = "type", skip_serializing_if = "std::option::Option::is_none")]
-    type_: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 struct Role_ {
@@ -166,25 +162,7 @@ impl Role {
         self
     }
 
-    #[doc = "Set the field `owner_id`.\nThe ID of the organization owning the role."]
-    pub fn set_owner_id(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().owner_id = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `type`.\nThe type of the role (`tenant` or `organization`)."]
-    pub fn set_type(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().type_ = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Get a reference to the value of field `description` after provisioning."]
+    #[doc = "Get a reference to the value of field `description` after provisioning.\nThe description of the role."]
     pub fn description(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -192,12 +170,12 @@ impl Role {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
+    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
     pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nThe name of the role."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -261,8 +239,6 @@ impl BuildRole {
                 description: core::default::Default::default(),
                 id: core::default::Default::default(),
                 name: self.name,
-                owner_id: core::default::Default::default(),
-                type_: core::default::Default::default(),
             }),
         }));
         stack.add_resource(out.0.clone());
@@ -277,7 +253,10 @@ pub struct RoleRef {
 
 impl terrars::Ref for RoleRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -290,7 +269,7 @@ impl RoleRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `description` after provisioning."]
+    #[doc = "Get a reference to the value of field `description` after provisioning.\nThe description of the role."]
     pub fn description(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -298,12 +277,12 @@ impl RoleRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
+    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
     pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nThe name of the role."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),

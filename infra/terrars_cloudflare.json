@@ -7,5 +7,32 @@
     "zero_trust_access_policy"
   ],
   "dest": "src/tfschema/cloudflare",
-  "binary": "tofu"
+  "binary": "tofu",
+  "fields": {
+    "web_analytics_site": [
+      "auto_install",
+      "host"
+    ],
+    "zero_trust_access_application": [
+      "account_id",
+      "app_launcher_visible",
+      "aud",
+      "domain",
+      "enable_binding_cookie",
+      "http_only_cookie_attribute",
+      "name",
+      "same_site_cookie_attribute",
+      "session_duration",
+      "type",
+      "destinations.type",
+      "destinations.uri",
+      "policies.id",
+      "policies.precedence"
+    ],
+    "zero_trust_access_policy": [
+      "id",
+      "include.cloudflare_account_member",
+      "include.everyone"
+    ]
+  }
 }

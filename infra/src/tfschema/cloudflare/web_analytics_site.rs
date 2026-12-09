@@ -20,13 +20,7 @@ struct WebAnalyticsSiteData_ {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     auto_install: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    enabled: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     host: std::option::Option<terrars::PrimField<std::string::String>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    lite: std::option::Option<terrars::PrimField<bool>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    zone_tag: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 struct WebAnalyticsSite_ {
@@ -156,33 +150,12 @@ impl WebAnalyticsSite {
         self
     }
 
-    #[doc = "Set the field `enabled`.\nEnables or disables RUM. This option can be used only when auto_install is set to true."]
-    pub fn set_enabled(self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.0.data.borrow_mut().enabled = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Set the field `host`.\nThe hostname to use for gray-clouded sites."]
     pub fn set_host(
         self,
         v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
     ) -> Self {
         self.0.data.borrow_mut().host = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `lite`.\nIf enabled, the JavaScript snippet will not be injected for visitors from the EU."]
-    pub fn set_lite(self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
-        self.0.data.borrow_mut().lite = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `zone_tag`.\nThe zone identifier."]
-    pub fn set_zone_tag(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().zone_tag = std::option::Option::Some(v.into());
         self
     }
 
@@ -202,88 +175,11 @@ impl WebAnalyticsSite {
         )
     }
 
-    #[doc = "Get a reference to the value of field `created` after provisioning.\n"]
-    pub fn created(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.created", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables or disables RUM. This option can be used only when auto_install is set to true."]
-    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.enabled", self.extract_ref()),
-        )
-    }
-
     #[doc = "Get a reference to the value of field `host` after provisioning.\nThe hostname to use for gray-clouded sites."]
     pub fn host(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.host", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe Web Analytics site identifier."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `lite` after provisioning.\nIf enabled, the JavaScript snippet will not be injected for visitors from the EU."]
-    pub fn lite(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.lite", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `rules` after provisioning.\nA list of rules."]
-    pub fn rules(&self) -> terrars::ListRef<WebAnalyticsSite_RulesRef> {
-        terrars::ListRef::new(
-            self.shared().clone(),
-            format!("{}.rules", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `ruleset` after provisioning.\n"]
-    pub fn ruleset(&self) -> WebAnalyticsSite_RulesetRef {
-        WebAnalyticsSite_RulesetRef::new(
-            self.shared().clone(),
-            format!("{}.ruleset", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `site_tag` after provisioning.\nThe Web Analytics site identifier."]
-    pub fn site_tag(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.site_tag", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `site_token` after provisioning.\nThe Web Analytics site token."]
-    pub fn site_token(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.site_token", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `snippet` after provisioning.\nEncoded JavaScript snippet."]
-    pub fn snippet(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.snippet", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `zone_tag` after provisioning.\nThe zone identifier."]
-    pub fn zone_tag(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.zone_tag", self.extract_ref()),
         )
     }
 }
@@ -342,10 +238,7 @@ impl BuildWebAnalyticsSite {
                 provisioner: core::default::Default::default(),
                 account_id: self.account_id,
                 auto_install: core::default::Default::default(),
-                enabled: core::default::Default::default(),
                 host: core::default::Default::default(),
-                lite: core::default::Default::default(),
-                zone_tag: core::default::Default::default(),
             }),
         }));
         stack.add_resource(out.0.clone());
@@ -392,237 +285,11 @@ impl WebAnalyticsSiteRef {
         )
     }
 
-    #[doc = "Get a reference to the value of field `created` after provisioning.\n"]
-    pub fn created(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.created", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables or disables RUM. This option can be used only when auto_install is set to true."]
-    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.enabled", self.extract_ref()),
-        )
-    }
-
     #[doc = "Get a reference to the value of field `host` after provisioning.\nThe hostname to use for gray-clouded sites."]
     pub fn host(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.host", self.extract_ref()),
         )
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe Web Analytics site identifier."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
-    }
-
-    #[doc = "Get a reference to the value of field `lite` after provisioning.\nIf enabled, the JavaScript snippet will not be injected for visitors from the EU."]
-    pub fn lite(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.lite", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `rules` after provisioning.\nA list of rules."]
-    pub fn rules(&self) -> terrars::ListRef<WebAnalyticsSite_RulesRef> {
-        terrars::ListRef::new(
-            self.shared().clone(),
-            format!("{}.rules", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `ruleset` after provisioning.\n"]
-    pub fn ruleset(&self) -> WebAnalyticsSite_RulesetRef {
-        WebAnalyticsSite_RulesetRef::new(
-            self.shared().clone(),
-            format!("{}.ruleset", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `site_tag` after provisioning.\nThe Web Analytics site identifier."]
-    pub fn site_tag(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.site_tag", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `site_token` after provisioning.\nThe Web Analytics site token."]
-    pub fn site_token(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.site_token", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `snippet` after provisioning.\nEncoded JavaScript snippet."]
-    pub fn snippet(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.snippet", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `zone_tag` after provisioning.\nThe zone identifier."]
-    pub fn zone_tag(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.zone_tag", self.extract_ref()),
-        )
-    }
-}
-
-#[derive(Serialize)]
-pub struct WebAnalyticsSite_Rules {}
-
-impl WebAnalyticsSite_Rules {}
-
-impl terrars::ToListMappable for WebAnalyticsSite_Rules {
-    type O = terrars::BlockAssignable<WebAnalyticsSite_Rules>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildWebAnalyticsSite_Rules {}
-
-impl BuildWebAnalyticsSite_Rules {
-    pub fn build(self) -> WebAnalyticsSite_Rules {
-        WebAnalyticsSite_Rules {}
-    }
-}
-
-#[allow(dead_code)]
-pub struct WebAnalyticsSite_RulesRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for WebAnalyticsSite_RulesRef {
-    fn new(shared: terrars::StackShared, base: std::string::String) -> WebAnalyticsSite_RulesRef {
-        WebAnalyticsSite_RulesRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl WebAnalyticsSite_RulesRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `created` after provisioning.\n"]
-    pub fn created(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.created", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `host` after provisioning.\nThe hostname the rule will be applied to."]
-    pub fn host(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.host", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe Web Analytics rule identifier."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `inclusive` after provisioning.\nWhether the rule includes or excludes traffic from being measured."]
-    pub fn inclusive(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.inclusive", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `is_paused` after provisioning.\nWhether the rule is paused or not."]
-    pub fn is_paused(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.is_paused", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `paths` after provisioning.\nThe paths the rule will be applied to."]
-    pub fn paths(&self) -> terrars::ListRef<terrars::PrimExpr<std::string::String>> {
-        terrars::ListRef::new(self.shared().clone(), format!("{}.paths", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `priority` after provisioning.\n"]
-    pub fn priority(&self) -> terrars::PrimExpr<f64> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.priority", self.base))
-    }
-}
-
-#[derive(Serialize)]
-pub struct WebAnalyticsSite_Ruleset {}
-
-impl WebAnalyticsSite_Ruleset {}
-
-impl terrars::ToListMappable for WebAnalyticsSite_Ruleset {
-    type O = terrars::BlockAssignable<WebAnalyticsSite_Ruleset>;
-
-    fn do_map(self, base: std::string::String) -> Self::O {
-        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
-            for_each: format!("${{{}}}", base),
-            iterator: "each".into(),
-            content: self,
-        })
-    }
-}
-
-pub struct BuildWebAnalyticsSite_Ruleset {}
-
-impl BuildWebAnalyticsSite_Ruleset {
-    pub fn build(self) -> WebAnalyticsSite_Ruleset {
-        WebAnalyticsSite_Ruleset {}
-    }
-}
-
-#[allow(dead_code)]
-pub struct WebAnalyticsSite_RulesetRef {
-    shared: terrars::StackShared,
-    base: std::string::String,
-}
-
-impl terrars::Ref for WebAnalyticsSite_RulesetRef {
-    fn new(shared: terrars::StackShared, base: std::string::String) -> WebAnalyticsSite_RulesetRef {
-        WebAnalyticsSite_RulesetRef {
-            shared: shared,
-            base: base.to_string(),
-        }
-    }
-}
-
-impl WebAnalyticsSite_RulesetRef {
-    #[allow(dead_code)]
-    fn shared(&self) -> &terrars::StackShared {
-        &self.shared
-    }
-
-    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nWhether the ruleset is enabled."]
-    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.enabled", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe Web Analytics ruleset identifier."]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `zone_name` after provisioning.\n"]
-    pub fn zone_name(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.zone_name", self.base))
-    }
-
-    #[doc = "Get a reference to the value of field `zone_tag` after provisioning.\nThe zone identifier."]
-    pub fn zone_tag(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.zone_tag", self.base))
     }
 }

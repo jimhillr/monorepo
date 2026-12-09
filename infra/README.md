@@ -153,13 +153,38 @@ Edit the construct or stack, run `mise run synth`, and commit the change to
 `src/` and `out/` together. `mise run ci` checks that they match and that
 `tofu validate` accepts the output.
 
-## Adding a resource type
+## Adding a resource type or setting
 
-Add it to the `include` list in `terrars_<provider>.json`, run
-`mise run bindings` (needs `terrars-generate` from `cargo install terrars`,
-and `tofu`), and commit `src/tfschema/`. Generate only what is used: the
-whole Cloudflare provider is 450,000 lines and adds a minute or two to CI
-([spike note](../standards/docs/decisions/0007-terrars-spike.md)).
+Add the resource to the `include` list in `terrars_<provider>.json` and the
+settings a stack sets or reads to its list under `fields` (a dotted name,
+`policies.id`, keeps one field inside a nested block), run `mise run
+bindings` (needs `tofu`; it builds `terrars-generate` from the pinned crate
+plus the patches in `upstream/`), and commit `src/tfschema/`. Generate only
+what is used: the whole Cloudflare provider is 450,000 lines and adds a
+minute or two to CI
+([spike note](../standards/docs/decisions/0007-terrars-spike.md)), and
+with field lists every line of the bindings is code a stack calls, so it
+counts in coverage honestly. A setter the bindings lack is a compile error
+naming it: add it to `fields` and regenerate.
+
+## How the generated code is tested
+
+Generated code is tested by what it produces, not by unit tests of the
+generator (Jim, 2026-12-09):
+
+1. `mise run bindings:check` (part of `mise run ci`) regenerates
+   `src/tfschema/` from `terrars_*.json` against the real provider schema
+   and fails if the committed files differ, so they are never edited by
+   hand.
+2. The stacks compile against the bindings, and `cargo test` checks what
+   they synthesize.
+3. `synth --check` and `tofu validate` (also in `mise run ci`) check that
+   the synthesized `out/<stack>/main.tf.json` is what OpenTofu accepts for
+   the pinned provider; PR plans and the guards then run it against the
+   live state.
+
+Because the bindings hold only the fields the stacks use, the generated
+lines stay in the coverage numbers.
 
 To move to a new provider version, change `version` in
 `terrars_<provider>.json` and `AUTH0_PROVIDER_VERSION` (or its sibling) in

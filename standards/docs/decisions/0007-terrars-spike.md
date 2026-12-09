@@ -51,6 +51,17 @@ repository, so opening them is a human task
    it is released, `infra/src/synth.rs` adds the blocks to the JSON after
    `Stack::serialize`, in one small function marked for removal.
 
+3. **No way to generate only some fields.** `include` picks resources, but
+   each one came with a setter for every attribute and nested block, so
+   `auth0_client` alone was 8,900 lines, almost none of it called, and the
+   bindings were 19,400 lines, most of the uncovered lines in the repo.
+   Some files had been trimmed by hand instead, so they no longer matched
+   the generator. Fix: `terrars-generate-trim-fields.patch`, a per-resource
+   `fields` list (required fields are always kept). `mise run bindings`
+   builds the generator from the pinned crate plus these patches, so
+   `infra` uses it now, and `mise run bindings:check` fails when the
+   committed bindings differ from a fresh generation (2026-12-09).
+
 Not a bug, but noisy: generated resources serialize every dynamic block as
 `null` and the full `lifecycle` block. OpenTofu ignores them, so it is left
 alone for now.

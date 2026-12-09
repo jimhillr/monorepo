@@ -17,8 +17,6 @@ struct RepositoryDependabotSecurityUpdatesData_ {
     #[serde(skip_serializing_if = "std::vec::Vec::is_empty")]
     provisioner: std::vec::Vec<terrars::Provisioner>,
     enabled: terrars::PrimField<bool>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    id: std::option::Option<terrars::PrimField<std::string::String>>,
     repository: terrars::PrimField<std::string::String>,
 }
 
@@ -143,26 +141,12 @@ impl RepositoryDependabotSecurityUpdates {
         self
     }
 
-    #[doc = "Set the field `id`.\n"]
-    pub fn set_id(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().id = std::option::Option::Some(v.into());
-        self
-    }
-
     #[doc = "Get a reference to the value of field `enabled` after provisioning.\nThe state of the automated security fixes."]
     pub fn enabled(&self) -> terrars::PrimExpr<bool> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.enabled", self.extract_ref()),
         )
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
     #[doc = "Get a reference to the value of field `repository` after provisioning.\nThe GitHub repository."]
@@ -230,7 +214,6 @@ impl BuildRepositoryDependabotSecurityUpdates {
                     for_each: std::option::Option::None,
                     provisioner: core::default::Default::default(),
                     enabled: self.enabled,
-                    id: core::default::Default::default(),
                     repository: self.repository,
                 }),
             },
@@ -269,11 +252,6 @@ impl RepositoryDependabotSecurityUpdatesRef {
             self.shared().clone(),
             format!("{}.enabled", self.extract_ref()),
         )
-    }
-
-    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
-    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
     #[doc = "Get a reference to the value of field `repository` after provisioning.\nThe GitHub repository."]

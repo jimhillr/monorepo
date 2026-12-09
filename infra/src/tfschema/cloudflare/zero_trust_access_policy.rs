@@ -19,14 +19,8 @@ struct ZeroTrustAccessPolicyData_ {
     account_id: terrars::PrimField<std::string::String>,
     decision: terrars::PrimField<std::string::String>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    exclude: std::option::Option<std::vec::Vec<ZeroTrustAccessPolicyRule>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    include: std::option::Option<std::vec::Vec<ZeroTrustAccessPolicyRule>>,
+    include: std::option::Option<std::vec::Vec<ZeroTrustAccessPolicy_Include>>,
     name: terrars::PrimField<std::string::String>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    require: std::option::Option<std::vec::Vec<ZeroTrustAccessPolicyRule>>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    session_duration: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 struct ZeroTrustAccessPolicy_ {
@@ -150,43 +144,16 @@ impl ZeroTrustAccessPolicy {
         self
     }
 
-    #[doc = "Set the field `exclude`.\nRules evaluated with a NOT logical operator."]
-    pub fn set_exclude(
-        self,
-        v: impl std::convert::Into<std::vec::Vec<ZeroTrustAccessPolicyRule>>,
-    ) -> Self {
-        self.0.data.borrow_mut().exclude = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `include`.\nRules evaluated with an OR logical operator."]
+    #[doc = "Set the field `include`.\nRules evaluated with an OR logical operator. A user needs to meet only one of the Include rules."]
     pub fn set_include(
         self,
-        v: impl std::convert::Into<std::vec::Vec<ZeroTrustAccessPolicyRule>>,
+        v: impl std::convert::Into<std::vec::Vec<ZeroTrustAccessPolicy_Include>>,
     ) -> Self {
         self.0.data.borrow_mut().include = std::option::Option::Some(v.into());
         self
     }
 
-    #[doc = "Set the field `require`.\nRules evaluated with an AND logical operator."]
-    pub fn set_require(
-        self,
-        v: impl std::convert::Into<std::vec::Vec<ZeroTrustAccessPolicyRule>>,
-    ) -> Self {
-        self.0.data.borrow_mut().require = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Set the field `session_duration`.\nThe amount of time that tokens issued for the application will be valid."]
-    pub fn set_session_duration(
-        self,
-        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
-    ) -> Self {
-        self.0.data.borrow_mut().session_duration = std::option::Option::Some(v.into());
-        self
-    }
-
-    #[doc = "Get a reference to the value of field `account_id` after provisioning."]
+    #[doc = "Get a reference to the value of field `account_id` after provisioning.\nIdentifier."]
     pub fn account_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -194,7 +161,7 @@ impl ZeroTrustAccessPolicy {
         )
     }
 
-    #[doc = "Get a reference to the value of field `decision` after provisioning."]
+    #[doc = "Get a reference to the value of field `decision` after provisioning.\nThe action Access will take if a user matches this policy. Infrastructure application policies can only use the Allow action.\nAvailable values: \"allow\", \"deny\", \"non_identity\", \"bypass\"."]
     pub fn decision(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
@@ -202,32 +169,24 @@ impl ZeroTrustAccessPolicy {
         )
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe UUID of the policy."]
+    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe UUID of the policy"]
     pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
-    #[doc = "Get a reference to the value of field `name` after provisioning."]
+    #[doc = "Get a reference to the value of field `include` after provisioning.\nRules evaluated with an OR logical operator. A user needs to meet only one of the Include rules."]
+    pub fn include(&self) -> terrars::SetRef<ZeroTrustAccessPolicy_IncludeRef> {
+        terrars::SetRef::new(
+            self.shared().clone(),
+            format!("{}.include", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nThe name of the Access policy."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.name", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `reusable` after provisioning."]
-    pub fn reusable(&self) -> terrars::PrimExpr<bool> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.reusable", self.extract_ref()),
-        )
-    }
-
-    #[doc = "Get a reference to the value of field `session_duration` after provisioning."]
-    pub fn session_duration(&self) -> terrars::PrimExpr<std::string::String> {
-        terrars::PrimExpr::new(
-            self.shared().clone(),
-            format!("{}.session_duration", self.extract_ref()),
         )
     }
 }
@@ -271,7 +230,7 @@ pub struct BuildZeroTrustAccessPolicy {
     pub tf_id: std::string::String,
     #[doc = "Identifier."]
     pub account_id: terrars::PrimField<std::string::String>,
-    #[doc = "The action Access will take if a user matches this policy (`allow`, `deny`, `non_identity`, `bypass`)."]
+    #[doc = "The action Access will take if a user matches this policy. Infrastructure application policies can only use the Allow action.\nAvailable values: \"allow\", \"deny\", \"non_identity\", \"bypass\"."]
     pub decision: terrars::PrimField<std::string::String>,
     #[doc = "The name of the Access policy."]
     pub name: terrars::PrimField<std::string::String>,
@@ -290,11 +249,8 @@ impl BuildZeroTrustAccessPolicy {
                 provisioner: core::default::Default::default(),
                 account_id: self.account_id,
                 decision: self.decision,
-                exclude: core::default::Default::default(),
                 include: core::default::Default::default(),
                 name: self.name,
-                require: core::default::Default::default(),
-                session_duration: core::default::Default::default(),
             }),
         }));
         stack.add_resource(out.0.clone());
@@ -309,7 +265,10 @@ pub struct ZeroTrustAccessPolicyRef {
 
 impl terrars::Ref for ZeroTrustAccessPolicyRef {
     fn new(shared: terrars::StackShared, base: std::string::String) -> Self {
-        Self { shared, base }
+        Self {
+            shared: shared,
+            base: base,
+        }
     }
 }
 
@@ -322,112 +281,254 @@ impl ZeroTrustAccessPolicyRef {
         &self.shared
     }
 
-    #[doc = "Get a reference to the value of field `id` after provisioning."]
+    #[doc = "Get a reference to the value of field `account_id` after provisioning.\nIdentifier."]
+    pub fn account_id(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.account_id", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `decision` after provisioning.\nThe action Access will take if a user matches this policy. Infrastructure application policies can only use the Allow action.\nAvailable values: \"allow\", \"deny\", \"non_identity\", \"bypass\"."]
+    pub fn decision(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.decision", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `id` after provisioning.\nThe UUID of the policy"]
     pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
+
+    #[doc = "Get a reference to the value of field `include` after provisioning.\nRules evaluated with an OR logical operator. A user needs to meet only one of the Include rules."]
+    pub fn include(&self) -> terrars::SetRef<ZeroTrustAccessPolicy_IncludeRef> {
+        terrars::SetRef::new(
+            self.shared().clone(),
+            format!("{}.include", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `name` after provisioning.\nThe name of the Access policy."]
+    pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.name", self.extract_ref()),
+        )
+    }
 }
 
-#[derive(Serialize, Default)]
-pub struct ZeroTrustAccessPolicyRule {
+#[derive(Serialize)]
+pub struct ZeroTrustAccessPolicy_Include_CloudflareAccountMember {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    any_valid_service_token: std::option::Option<ZeroTrustAccessPolicyRuleAnyValidServiceToken>,
+    account_id: std::option::Option<terrars::PrimField<std::string::String>>,
+}
+
+impl ZeroTrustAccessPolicy_Include_CloudflareAccountMember {
+    #[doc = "Set the field `account_id`.\nIdentifier."]
+    pub fn set_account_id(
+        mut self,
+        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
+    ) -> Self {
+        self.account_id = std::option::Option::Some(v.into());
+        self
+    }
+}
+
+impl terrars::ToListMappable for ZeroTrustAccessPolicy_Include_CloudflareAccountMember {
+    type O = terrars::BlockAssignable<ZeroTrustAccessPolicy_Include_CloudflareAccountMember>;
+
+    fn do_map(self, base: std::string::String) -> Self::O {
+        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
+            for_each: format!("${{{}}}", base),
+            iterator: "each".into(),
+            content: self,
+        })
+    }
+}
+
+pub struct BuildZeroTrustAccessPolicy_Include_CloudflareAccountMember {}
+
+impl BuildZeroTrustAccessPolicy_Include_CloudflareAccountMember {
+    pub fn build(self) -> ZeroTrustAccessPolicy_Include_CloudflareAccountMember {
+        ZeroTrustAccessPolicy_Include_CloudflareAccountMember {
+            account_id: core::default::Default::default(),
+        }
+    }
+}
+
+#[allow(dead_code)]
+pub struct ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef {
+    shared: terrars::StackShared,
+    base: std::string::String,
+}
+
+impl terrars::Ref for ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef {
+    fn new(
+        shared: terrars::StackShared,
+        base: std::string::String,
+    ) -> ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef {
+        ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef {
+            shared: shared,
+            base: base.to_string(),
+        }
+    }
+}
+
+impl ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef {
+    #[allow(dead_code)]
+    fn shared(&self) -> &terrars::StackShared {
+        &self.shared
+    }
+
+    #[doc = "Get a reference to the value of field `account_id` after provisioning.\nIdentifier."]
+    pub fn account_id(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(self.shared().clone(), format!("{}.account_id", self.base))
+    }
+}
+
+#[derive(Serialize)]
+pub struct ZeroTrustAccessPolicy_Include_Everyone {}
+
+impl ZeroTrustAccessPolicy_Include_Everyone {}
+
+impl terrars::ToListMappable for ZeroTrustAccessPolicy_Include_Everyone {
+    type O = terrars::BlockAssignable<ZeroTrustAccessPolicy_Include_Everyone>;
+
+    fn do_map(self, base: std::string::String) -> Self::O {
+        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
+            for_each: format!("${{{}}}", base),
+            iterator: "each".into(),
+            content: self,
+        })
+    }
+}
+
+pub struct BuildZeroTrustAccessPolicy_Include_Everyone {}
+
+impl BuildZeroTrustAccessPolicy_Include_Everyone {
+    pub fn build(self) -> ZeroTrustAccessPolicy_Include_Everyone {
+        ZeroTrustAccessPolicy_Include_Everyone {}
+    }
+}
+
+#[allow(dead_code)]
+pub struct ZeroTrustAccessPolicy_Include_EveryoneRef {
+    shared: terrars::StackShared,
+    base: std::string::String,
+}
+
+impl terrars::Ref for ZeroTrustAccessPolicy_Include_EveryoneRef {
+    fn new(
+        shared: terrars::StackShared,
+        base: std::string::String,
+    ) -> ZeroTrustAccessPolicy_Include_EveryoneRef {
+        ZeroTrustAccessPolicy_Include_EveryoneRef {
+            shared: shared,
+            base: base.to_string(),
+        }
+    }
+}
+
+impl ZeroTrustAccessPolicy_Include_EveryoneRef {
+    #[allow(dead_code)]
+    fn shared(&self) -> &terrars::StackShared {
+        &self.shared
+    }
+}
+
+#[derive(Serialize)]
+pub struct ZeroTrustAccessPolicy_Include {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     cloudflare_account_member:
-        std::option::Option<ZeroTrustAccessPolicyRuleCloudflareAccountMember>,
+        std::option::Option<ZeroTrustAccessPolicy_Include_CloudflareAccountMember>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    email: std::option::Option<ZeroTrustAccessPolicyRuleEmail>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    email_domain: std::option::Option<ZeroTrustAccessPolicyRuleEmailDomain>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    everyone: std::option::Option<ZeroTrustAccessPolicyRuleEveryone>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    group: std::option::Option<ZeroTrustAccessPolicyRuleGroup>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    login_method: std::option::Option<ZeroTrustAccessPolicyRuleLoginMethod>,
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    service_token: std::option::Option<ZeroTrustAccessPolicyRuleServiceToken>,
+    everyone: std::option::Option<ZeroTrustAccessPolicy_Include_Everyone>,
 }
 
-impl ZeroTrustAccessPolicyRule {
-    pub fn set_any_valid_service_token(mut self) -> Self {
-        self.any_valid_service_token =
-            std::option::Option::Some(ZeroTrustAccessPolicyRuleAnyValidServiceToken {});
-        self
-    }
-
+impl ZeroTrustAccessPolicy_Include {
+    #[doc = "Set the field `cloudflare_account_member`.\n"]
     pub fn set_cloudflare_account_member(
         mut self,
-        v: ZeroTrustAccessPolicyRuleCloudflareAccountMember,
+        v: impl std::convert::Into<ZeroTrustAccessPolicy_Include_CloudflareAccountMember>,
     ) -> Self {
-        self.cloudflare_account_member = std::option::Option::Some(v);
+        self.cloudflare_account_member = std::option::Option::Some(v.into());
         self
     }
 
-    pub fn set_email(mut self, v: ZeroTrustAccessPolicyRuleEmail) -> Self {
-        self.email = std::option::Option::Some(v);
-        self
-    }
-
-    pub fn set_email_domain(mut self, v: ZeroTrustAccessPolicyRuleEmailDomain) -> Self {
-        self.email_domain = std::option::Option::Some(v);
-        self
-    }
-
-    pub fn set_everyone(mut self) -> Self {
-        self.everyone = std::option::Option::Some(ZeroTrustAccessPolicyRuleEveryone {});
-        self
-    }
-
-    pub fn set_group(mut self, v: ZeroTrustAccessPolicyRuleGroup) -> Self {
-        self.group = std::option::Option::Some(v);
-        self
-    }
-
-    pub fn set_login_method(mut self, v: ZeroTrustAccessPolicyRuleLoginMethod) -> Self {
-        self.login_method = std::option::Option::Some(v);
-        self
-    }
-
-    pub fn set_service_token(mut self, v: ZeroTrustAccessPolicyRuleServiceToken) -> Self {
-        self.service_token = std::option::Option::Some(v);
+    #[doc = "Set the field `everyone`.\nAn empty object which matches on all users."]
+    pub fn set_everyone(
+        mut self,
+        v: impl std::convert::Into<ZeroTrustAccessPolicy_Include_Everyone>,
+    ) -> Self {
+        self.everyone = std::option::Option::Some(v.into());
         self
     }
 }
 
-#[derive(Serialize, Default)]
-pub struct ZeroTrustAccessPolicyRuleAnyValidServiceToken {}
+impl terrars::ToListMappable for ZeroTrustAccessPolicy_Include {
+    type O = terrars::BlockAssignable<ZeroTrustAccessPolicy_Include>;
 
-#[derive(Serialize, Default)]
-pub struct ZeroTrustAccessPolicyRuleEveryone {}
-
-#[derive(Serialize)]
-pub struct ZeroTrustAccessPolicyRuleCloudflareAccountMember {
-    #[serde(skip_serializing_if = "std::option::Option::is_none")]
-    pub account_id: std::option::Option<terrars::PrimField<std::string::String>>,
+    fn do_map(self, base: std::string::String) -> Self::O {
+        terrars::BlockAssignable::Dynamic(terrars::DynamicBlock {
+            for_each: format!("${{{}}}", base),
+            iterator: "each".into(),
+            content: self,
+        })
+    }
 }
 
-#[derive(Serialize)]
-pub struct ZeroTrustAccessPolicyRuleEmail {
-    pub email: terrars::PrimField<std::string::String>,
+pub struct BuildZeroTrustAccessPolicy_Include {}
+
+impl BuildZeroTrustAccessPolicy_Include {
+    pub fn build(self) -> ZeroTrustAccessPolicy_Include {
+        ZeroTrustAccessPolicy_Include {
+            cloudflare_account_member: core::default::Default::default(),
+            everyone: core::default::Default::default(),
+        }
+    }
 }
 
-#[derive(Serialize)]
-pub struct ZeroTrustAccessPolicyRuleEmailDomain {
-    pub domain: terrars::PrimField<std::string::String>,
+#[allow(dead_code)]
+pub struct ZeroTrustAccessPolicy_IncludeRef {
+    shared: terrars::StackShared,
+    base: std::string::String,
 }
 
-#[derive(Serialize)]
-pub struct ZeroTrustAccessPolicyRuleGroup {
-    pub id: terrars::PrimField<std::string::String>,
+impl terrars::Ref for ZeroTrustAccessPolicy_IncludeRef {
+    fn new(
+        shared: terrars::StackShared,
+        base: std::string::String,
+    ) -> ZeroTrustAccessPolicy_IncludeRef {
+        ZeroTrustAccessPolicy_IncludeRef {
+            shared: shared,
+            base: base.to_string(),
+        }
+    }
 }
 
-#[derive(Serialize)]
-pub struct ZeroTrustAccessPolicyRuleLoginMethod {
-    pub id: terrars::PrimField<std::string::String>,
-}
+impl ZeroTrustAccessPolicy_IncludeRef {
+    #[allow(dead_code)]
+    fn shared(&self) -> &terrars::StackShared {
+        &self.shared
+    }
 
-#[derive(Serialize)]
-pub struct ZeroTrustAccessPolicyRuleServiceToken {
-    pub token_id: terrars::PrimField<std::string::String>,
+    #[doc = "Get a reference to the value of field `cloudflare_account_member` after provisioning.\n"]
+    pub fn cloudflare_account_member(
+        &self,
+    ) -> ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef {
+        ZeroTrustAccessPolicy_Include_CloudflareAccountMemberRef::new(
+            self.shared().clone(),
+            format!("{}.cloudflare_account_member", self.base),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `everyone` after provisioning.\nAn empty object which matches on all users."]
+    pub fn everyone(&self) -> ZeroTrustAccessPolicy_Include_EveryoneRef {
+        ZeroTrustAccessPolicy_Include_EveryoneRef::new(
+            self.shared().clone(),
+            format!("{}.everyone", self.base),
+        )
+    }
 }

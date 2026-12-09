@@ -39,15 +39,25 @@ expect "and says it was skipped" "$out" "nothing to measure"
 git init -q --bare "$work/origin.git"
 git init -q "$work/repo"
 git -C "$work/repo" remote add origin "$work/origin.git"
-git -C "$work/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
-(cd "$work/repo" && bash "$script" store "$work/a.json" "$work/b.json" >/dev/null 2>&1)
+mkdir -p "$work/repo/a/x" "$work/repo/b" "$work/repo/gone"
+touch "$work/repo/a/x/Cargo.toml" "$work/repo/b/Cargo.toml" "$work/repo/gone/Cargo.toml"
+echo '{"project":"gone","lines":{"count":1000,"covered":0,"percent":0}}' >"$work/gone.json"
+git -C "$work/repo" add -A
+git -C "$work/repo" -c user.name=t -c user.email=t@t commit -q -m init
+(cd "$work/repo" && bash "$script" store "$work/a.json" "$work/b.json" "$work/gone.json" >/dev/null 2>&1)
+# The project "gone" is deleted from main: the next store drops its result.
+rm -r "$work/repo/gone"
 (cd "$work/repo" && bash "$script" store "$work/b.json" >/dev/null 2>&1)
 tree=$(git -C "$work/origin.git" ls-tree -r --name-only coverage-results 2>&1)
 expect "store writes the total badge" "$tree" "badge.svg"
 expect "store writes a badge per project" "$tree" "badges/a-x.svg"
 expect "store keeps the latest result per project" "$tree" "projects/b.json"
+case "$tree" in
+  *projects/gone.json* | *badges/gone.svg*) fail "store kept a project that is gone from main" ;;
+  *) ok "store drops a project that is gone from main" ;;
+esac
 expect "store writes the summary" "$(git -C "$work/origin.git" show coverage-results:summary.json 2>&1 | jq -c .lines)" '"percent":80'
-expect "store appends history" "$(git -C "$work/origin.git" show "coverage-results:history/$(date -u +%Y-%m).jsonl" 2>&1 | wc -l | tr -d ' ')" "3"
+expect "store appends history" "$(git -C "$work/origin.git" show "coverage-results:history/$(date -u +%Y-%m).jsonl" 2>&1 | wc -l | tr -d ' ')" "4"
 expect "store never writes main" "$(git -C "$work/origin.git" branch --list)" "coverage-results"
 if git -C "$work/origin.git" rev-parse -q --verify refs/heads/main >/dev/null || git -C "$work/origin.git" rev-parse -q --verify refs/heads/master >/dev/null; then
   fail "store pushed a branch other than coverage-results"
