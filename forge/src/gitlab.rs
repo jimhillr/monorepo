@@ -1,5 +1,7 @@
 //! The GitLab adapter (REST API v4), for GitLab.com or a self-managed GitLab.
 
+use std::fmt::Write as _;
+
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
@@ -23,7 +25,7 @@ pub fn enc(s: &str) -> String {
         if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
             out.push(b as char);
         } else {
-            out.push_str(&format!("%{b:02X}"));
+            let _ = write!(out, "%{b:02X}");
         }
     }
     out
@@ -615,3 +617,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "gitlab_tests.rs"]
+mod api_tests;
