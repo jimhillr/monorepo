@@ -16,7 +16,7 @@ use dioxus::prelude::*;
 
 /// Marks the tap on ✓ (`performance.mark`), then stops the recording and
 /// returns it.
-const CHECK_STARTED_JS: &str =
+pub(crate) const CHECK_STARTED_JS: &str =
     "performance.mark('eel-check-tapped'); return window.eelCanvas.stopRecording();";
 
 /// Marks the answer once it is on screen: after the next frame is painted
@@ -431,7 +431,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
 /// the letters shown; and the expert's "Save this tracing" with a label
 /// (`labelled.rs`), which downloads it to the device with that version.
 #[component]
-fn ComparePanel(
+pub(crate) fn ComparePanel(
     compared: Vec<(&'static str, Verdict)>,
     last: Option<(String, Technique, String)>,
     lettering: String,
