@@ -1,6 +1,6 @@
 # 0041: Fuzz on a weekly schedule, and turn every finding into a unit test
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim, 2026-12-09 07:21 UTC, including NCSA for fuzz crates only)
 - Date: 2026-12-09
 - Deciders: Jim
 - Asked by: Jim, 2026-12-09 07:02 UTC: "We should also add a fuzz testing
