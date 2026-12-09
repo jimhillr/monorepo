@@ -425,7 +425,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Line coverage of every Rust project each night (COV-001, a warning under 80% for now), stored on the coverage-results branch with the README badge (Jim, 2026-11-27). Pinned in standards/scripts/coverage.sh.",
+    "description": "Line coverage of every Rust project each night (COV-001, a failure under 80% outside the `standards/coverage.toml` baseline), stored on the coverage-results branch with the README badge (Jim, 2026-11-27). Pinned in standards/scripts/coverage.sh.",
     "exemplars": [
       "standards"
     ],
