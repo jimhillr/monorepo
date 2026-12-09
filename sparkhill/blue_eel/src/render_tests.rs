@@ -1,0 +1,234 @@
+//! Renders the app's pages and panels to HTML, with no browser, to check
+//! what a learner or teacher sees on each one. Nothing is saved on the
+//! device in a test, so each screen is as a new learner first sees it.
+//! What the buttons then do runs in a browser, in `e2e/`.
+
+use crate::SettingsSaved;
+use crate::components::practice::{ComparePanel, ComparePanelProps};
+use crate::components::settings_panel::SettingsPanel;
+use crate::technique::Technique;
+use crate::test_device::{Screen, app_at, assert_has};
+use crate::tracing_check::{Measure, Reason, Verdict};
+use dioxus::prelude::*;
+
+/// The whole app (header, menu and the page) at `path`, for a new learner.
+fn page(path: &str) -> String {
+    app_at(path, &[]).html()
+}
+
+/// The settings panel, as the header's ⋮ button opens it.
+fn settings_panel() -> String {
+    #[component]
+    fn Open() -> Element {
+        use_context_provider(|| SettingsSaved(Signal::new(0)));
+        rsx! { SettingsPanel { on_close: move |()| {} } }
+    }
+    Screen::new(Open, (), &[]).html()
+}
+
+/// The experts' compare panel under the canvas.
+fn compare_panel(props: ComparePanelProps) -> String {
+    Screen::new(ComparePanel, props, &[]).html()
+}
+
+#[test]
+fn every_page_has_the_header_with_both_drawers_closed() {
+    for path in [
+        "/",
+        "/letter",
+        "/word",
+        "/capital",
+        "/congratulations",
+        "/nope",
+    ] {
+        let html = page(path);
+        assert_has(
+            &html,
+            &[
+                "aria-label=\"Menu\" aria-expanded=\"false\"",
+                "aria-label=\"Settings\" aria-expanded=\"false\"",
+                "<a href=\"/\" class=\"brand\"",
+                // A new learner reads the device's own font.
+                "font-family: system-ui, -apple-system, sans-serif",
+            ],
+        );
+        assert!(!html.contains("role=\"dialog\""), "{path} opened a drawer");
+    }
+}
+
+#[test]
+fn home_greets_a_new_learner_and_begins_with_letters() {
+    let html = page("/");
+    assert_has(
+        &html,
+        &[
+            ">Blue Eel</h1>",
+            ">Writing made simple!</h2>",
+            "<a href=\"/letter\" class=\"btn-begin\"",
+            ">Begin</a>",
+        ],
+    );
+    // The brand marks the page it is on.
+    assert!(html.contains("class=\"brand\" aria-current=\"page\""));
+    assert!(!page("/letter").contains("aria-current"));
+}
+
+#[test]
+fn each_practice_page_waits_for_start_beside_an_empty_writing_area() {
+    for path in ["/letter", "/word", "/capital"] {
+        let html = page(path);
+        assert_has(
+            &html,
+            &[
+                "<span>Welcome!</span>",
+                "<span>Click start when you are ready to begin.</span>",
+                ">Start</button>",
+                "<canvas id=\"eel-canvas\" class=\"practice-canvas\" aria-label=\"Writing area\"",
+            ],
+        );
+        // Nothing to judge yet: no ✓, no Go and no experts' verdicts.
+        for absent in ["aria-label=\"Done\"", ">Go</button>", "practice-compare"] {
+            assert!(!html.contains(absent), "{path} shows {absent}");
+        }
+    }
+}
+
+#[test]
+fn the_last_page_congratulates_and_starts_over_from_home() {
+    assert_has(
+        &page("/congratulations"),
+        &[
+            "<strong>Congratulations.</strong> You have graduated!",
+            "<a href=\"/\" class=\"btn-primary\"",
+            ">Start Over</a>",
+        ],
+    );
+}
+
+#[test]
+fn a_wrong_address_says_so_and_goes_back_home() {
+    for path in ["/nope", "/letter/b"] {
+        assert_has(
+            &page(path),
+            &[
+                "role=\"img\" aria-label=\"Sad face\"",
+                "turned to the wrong page... <strong>(404)</strong>",
+                "<a href=\"/\" class=\"btn-primary\"",
+                ">Go back</a>",
+            ],
+        );
+    }
+}
+
+#[test]
+fn the_settings_panel_starts_empty_on_tracing_with_todays_checks() {
+    let html = settings_panel();
+    assert_has(
+        &html,
+        &[
+            "role=\"dialog\" aria-modal=\"true\" aria-label=\"Settings\" data-trap=\"settings\"",
+            "name=\"student\"",
+            "maxlength=40 placeholder=\"Your name\" value=\"\"",
+            "name=\"sequence\"",
+            "maxlength=200 placeholder=\"b, d, hi\" value=\"\"",
+            ">Save</button>",
+        ],
+    );
+    // Each technique, with Tracing chosen.
+    assert_has(
+        &html,
+        &[
+            "<option value=\"Tracing\" selected=true>Tracing</option>",
+            "<option value=\"Pattern\">Pattern</option>",
+            "<option value=\"Freeform\">Freeform</option>",
+        ],
+    );
+}
+
+#[test]
+fn the_experts_settings_show_each_mode_on_todays_choice() {
+    let html = settings_panel();
+    assert_has(
+        &html,
+        &[
+            ">For domain experts</legend>",
+            // Check, While drawing, Letters, Aligned letters, Font, Look.
+            "<select name=\"tracing-check\"",
+            "<option value=\"points\" selected=true>points</option>",
+            "<option value=\"compare\">compare</option>",
+            "<select name=\"live-feedback\"",
+            "<select name=\"letters\"",
+            "<option value=\"v0\" selected=true>v0 (traced)</option>",
+            "<option value=\"v2\">v2 (latest)</option>",
+            "<select name=\"aligned\"",
+            "<select name=\"font\"",
+            "<option value=\"system\" selected=true>system</option>",
+            "<select name=\"look\"",
+            "<option value=\"classic\" selected=true>classic</option>",
+            // The version to quote in feedback about the shapes.
+            "Lettering version v0 (traced). Please name it",
+        ],
+    );
+    assert_eq!(html.matches("as today.").count(), 5, "{html}");
+}
+
+#[test]
+fn the_compare_panel_asks_for_a_tracing_until_there_is_one() {
+    let html = compare_panel(ComparePanelProps {
+        compared: Vec::new(),
+        last: None,
+        lettering: "v2 (latest)".to_string(),
+    });
+    assert_has(
+        &html,
+        &[
+            "aria-label=\"Both checks\"",
+            "Lettering version v2 (latest)",
+            "Press ✓ to see both checks&#x27; verdicts.",
+        ],
+    );
+    assert!(!html.contains("Save this tracing"), "{html}");
+}
+
+#[test]
+fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
+    let html = compare_panel(ComparePanelProps {
+        compared: vec![
+            (
+                "points",
+                Verdict {
+                    reasons: Vec::new(),
+                    measures: vec![Measure::new("ink", 0.9)],
+                },
+            ),
+            (
+                "curves",
+                Verdict {
+                    reasons: vec![Reason::Size],
+                    measures: vec![Measure::new("scale", 0.4)],
+                },
+            ),
+        ],
+        last: Some((
+            "b".to_string(),
+            Technique::Tracing,
+            "[[[0,0],[1,1]]]".to_string(),
+        )),
+        lettering: "v0 (traced)".to_string(),
+    });
+    assert_has(
+        &html,
+        &[
+            "<b>points: </b><span>passed</span>",
+            "<small style=\"color: #555;\">ink 0.90</small>",
+            "<b>curves: </b><span>missed: too small or too large</span>",
+            "scale 0.40",
+            "<select name=\"label\"",
+            "<option value=\"right\" selected=true>Right</option>",
+            "<option value=\"wrong-size\">Wrong: too big or too small</option>",
+            ">Save this tracing</button>",
+        ],
+    );
+    // Nothing is saved until the expert presses Save.
+    assert!(!html.contains("role=\"status\""), "{html}");
+}

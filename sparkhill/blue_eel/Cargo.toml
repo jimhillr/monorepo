@@ -17,6 +17,10 @@ serde_json = "1"
 sparkhill_tracing = { path = "../tracing" }
 
 [dev-dependencies]
+# Renders the app's pages and panels to HTML in tests (src/render_tests.rs).
+dioxus-ssr = "0.6"
+# Its serialized events, which src/test_device.rs presses buttons with.
+dioxus-html = { version = "0.6", features = ["serialize"] }
 # Only for the test that builds the letters font (src/font.rs).
 kurbo = "0.13"
 write-fonts = "0.56"

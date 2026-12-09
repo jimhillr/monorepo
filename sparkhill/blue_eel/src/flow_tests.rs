@@ -1,0 +1,358 @@
+//! Learners and teachers using the app on a pretend device
+//! (`test_device.rs`): what they see after each press, and what the app
+//! keeps on the device.
+
+use crate::components::practice::{CHECK_STARTED_JS, Practice};
+use crate::components::settings_panel::SettingsPanel;
+use crate::look::LOOK;
+use crate::modes::{self, ALIGNED, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, TRACING_CHECK};
+use crate::place::{self, Place};
+use crate::settings;
+use crate::state::AppState;
+use crate::technique::Technique;
+use crate::test_device::{Screen, app_at, assert_has};
+use crate::{SettingsSaved, look};
+use dioxus::prelude::*;
+
+/// Ada's saved settings: her name, and `technique`.
+fn ada(technique: &str) -> (String, String) {
+    (
+        settings::load_js(),
+        format!(r#"{{"student":"Ada","sequence":"","technique":"{technique}"}}"#),
+    )
+}
+
+/// Ada's saved choice for one of the experts' modes.
+fn ada_chose(mode: &modes::ModeDeclaration, choice: &str) -> (String, String) {
+    (modes::load_choice_js(mode, "Ada"), choice.to_string())
+}
+
+/// Where Ada is in the course.
+fn ada_is_at(place: &Place) -> (String, String) {
+    (
+        crate::progress::load_js(&place::key("Ada")),
+        serde_json::to_string(place).unwrap_or_default(),
+    )
+}
+
+/// The letter level's practice, as its page shows it.
+#[component]
+fn LetterPractice() -> Element {
+    use_context_provider(|| SettingsSaved(Signal::new(0)));
+    let state = use_signal(|| AppState::new("letter"));
+    rsx! { Practice { state, level: "letter".to_string() } }
+}
+
+fn practice(answers: &[(String, String)]) -> Screen {
+    Screen::new(LetterPractice, (), answers)
+}
+
+#[test]
+fn a_new_learner_watches_then_traces_the_first_letter() {
+    let mut screen = practice(&[]);
+    screen.click("Start");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "<span>Try </span><b>b</b>",
+            "<span>Have fun!</span>",
+            ">I&#x27;m Ready to Try</button>",
+        ],
+    );
+    // The demonstration plays, and the learner's place is kept.
+    assert!(screen.ran_containing("window.eelCanvas.init('eel-canvas'"));
+    assert!(
+        screen.ran(
+            &Place::round("letter", Technique::Tracing)
+                .save_js(&place::key(crate::progress::DEFAULT_LEARNER))
+        )
+    );
+
+    screen.click("Ready to Try");
+    assert_has(
+        &screen.html(),
+        &[
+            "<span>Begin!</span>",
+            "aria-pressed=\"false\">Hide dots</button>",
+            "aria-label=\"Done\">✓</button>",
+        ],
+    );
+    assert!(screen.ran_containing("window.eelCanvas.startRecording();"));
+
+    screen.click("Hide dots");
+    assert_has(
+        &screen.html(),
+        &["aria-pressed=\"true\">Show dots</button>"],
+    );
+}
+
+#[test]
+fn a_tracing_that_misses_asks_for_another_try_and_is_saved() {
+    let mut screen = practice(&[]);
+    screen.click("Start");
+    screen.click("Ready to Try");
+    screen.click("Done"); // with nothing drawn
+    let html = screen.html();
+    // Still on b, asked to try again.
+    assert_has(&html, &["<b>b</b>", "aria-label=\"Done\""]);
+    assert!(!html.contains("<span>Begin!</span>"), "{html}");
+    assert!(screen.ran_containing("performance.mark('eel-check-tapped')"));
+    assert!(screen.ran_containing("performance.measure('eel-check'"));
+    assert!(screen.ran_containing("blueeel.progress"));
+}
+
+#[test]
+fn practicing_a_link_s_letters_saves_nothing() {
+    let mut screen = practice(&[(
+        "return window.location.search;".to_string(),
+        "?practice=hi".to_string(),
+    )]);
+    screen.click("Start");
+    assert_has(&screen.html(), &["<b>hi</b>"]);
+    assert!(!screen.ran_containing("blueeel.place"));
+    assert!(!screen.ran_containing("blueeel.progress"));
+}
+
+#[test]
+fn a_learner_who_finished_the_level_is_offered_the_next() {
+    let mut screen = practice(&[
+        ada("Tracing"),
+        ada_is_at(&Place::finished("letter", Technique::Tracing)),
+    ]);
+    screen.click("Start");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "You are ready for the next level!",
+            "Amazing! ",
+            ">Go</button>",
+        ],
+    );
+}
+
+#[test]
+fn a_learner_carries_on_with_their_own_round() {
+    let mut screen = practice(&[
+        ada("Tracing"),
+        ada_is_at(&Place::round("letter", Technique::Freeform)),
+    ]);
+    screen.click("Start");
+    screen.click("Ready to Try");
+    // Freeform has no dots to hide.
+    let html = screen.html();
+    assert!(!html.contains("Hide dots"), "{html}");
+    assert!(screen.ran(&Place::round("letter", Technique::Freeform).save_js(&place::key("Ada"))));
+}
+
+#[test]
+fn an_expert_comparing_checks_sees_both_and_saves_the_tracing() {
+    // A short scribble, far from any b.
+    let scribble = r#"{"boundary":{"top":0,"capLine":10,"meanLine":60,"baseLine":110,"beardLine":160,"bottom":170},"path":[{"x":1,"y":2,"type":"start"},{"x":3,"y":4},{"x":5,"y":6,"type":"end"}]}"#;
+    let mut screen = practice(&[
+        ada("Tracing"),
+        ada_chose(&TRACING_CHECK, "compare"),
+        ada_chose(&LIVE_FEEDBACK, "on"),
+        (CHECK_STARTED_JS.to_string(), scribble.to_string()),
+    ]);
+    screen.click("Start");
+    assert!(screen.ran_containing("window.eelCanvas.setLive(true,"));
+    assert_has(&screen.html(), &["Press ✓ to see both checks"]);
+    screen.click("Ready to Try");
+    screen.click("Done");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "<b>points: </b><span>missed: ",
+            "<b>curves: </b><span>missed: ",
+            ">Save this tracing</button>",
+        ],
+    );
+    // Press the panel's Save.
+    screen.click("Save this tracing");
+    assert_has(
+        &screen.html(),
+        &["role=\"status\">Saved b as Right.</span>"],
+    );
+    assert!(screen.ran_containing("download"));
+}
+
+/// The settings panel, open until it closes, and how often it saved.
+#[component]
+fn OpenSettings() -> Element {
+    let saves = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
+    let mut open = use_signal(|| true);
+    rsx! {
+        if open() {
+            SettingsPanel { on_close: move |()| open.set(false) }
+        }
+        p { id: "saves", "saved {saves} times" }
+    }
+}
+
+#[test]
+fn the_settings_panel_shows_what_was_saved_for_the_learner() {
+    let screen = Screen::new(
+        OpenSettings,
+        (),
+        &[
+            ada("Pattern"),
+            ada_chose(&TRACING_CHECK, "curves"),
+            ada_chose(&LIVE_FEEDBACK, "on"),
+            ada_chose(&LETTERS_FONT, "letters"),
+            ada_chose(&LETTER_SET, "v2"),
+            ada_chose(&ALIGNED, "on"),
+            ada_chose(&LOOK, "design-system"),
+        ],
+    );
+    assert_has(
+        &screen.html(),
+        &[
+            "name=\"student\" autocomplete=\"off\" maxlength=40 placeholder=\"Your name\" value=\"Ada\"",
+            "<option value=\"Pattern\" selected=true>",
+            "<option value=\"curves\" selected=true>",
+            "<option value=\"letters\" selected=true>",
+            "<option value=\"v2\" selected=true>",
+            "<option value=\"design-system\" selected=true>",
+            "Lettering version v2",
+        ],
+    );
+}
+
+#[test]
+fn saving_a_new_technique_keeps_every_choice_and_starts_the_round_again() {
+    let mut screen = Screen::new(
+        OpenSettings,
+        (),
+        &[ada("Pattern"), ada_chose(&TRACING_CHECK, "curves")],
+    );
+    screen.submit("Student");
+    // Saved as loaded: the settings, and each mode for Ada.
+    let kept = settings::Settings::parse(&ada("Pattern").1);
+    assert!(screen.ran(&kept.save_js()));
+    assert!(screen.ran(&modes::save_choice_js(&TRACING_CHECK, "Ada", "curves")));
+    assert!(screen.ran(&modes::save_choice_js(&LIVE_FEEDBACK, "Ada", "off")));
+    // The technique didn't change, so Ada's round stays.
+    assert!(!screen.ran(&place::reset_round_js(&place::key("Ada"))));
+    // It saved once, and closed.
+    let html = screen.html();
+    assert_has(&html, &["saved 1 times"]);
+    assert!(!html.contains("role=\"dialog\""), "{html}");
+}
+
+#[test]
+fn a_teacher_changing_the_technique_starts_the_learners_round_again() {
+    let mut screen = Screen::new(OpenSettings, (), &[ada("Tracing")]);
+    screen.pick("technique", "Freeform");
+    screen.submit("Student");
+    let chosen = settings::Settings::parse(&ada("Freeform").1);
+    assert!(screen.ran(&chosen.save_js()));
+    assert!(screen.ran(&place::reset_round_js(&place::key("Ada"))));
+}
+
+#[test]
+fn the_menu_opens_each_level_and_says_which_version_this_is() {
+    let mut screen = app_at("/", &[]);
+    screen.click("Menu");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "aria-label=\"Menu\" aria-expanded=\"true\"",
+            "role=\"dialog\" aria-modal=\"true\" aria-label=\"Menu\" data-trap=\"menu\"",
+            "<a href=\"/letter\" class=\"menu-item\"",
+            ">Letter Practice</span>",
+            "<a href=\"/word\" class=\"menu-item\"",
+            "<a href=\"/capital\" class=\"menu-item\"",
+            ">Practice writing capital letters</span>",
+            &format!("<span>v{}</span>", crate::VERSION),
+        ],
+    );
+    // A level from the menu opens it, and the menu closes.
+    screen.click("Word Practice");
+    let html = screen.html();
+    assert!(!html.contains("role=\"dialog\""), "{html}");
+    assert_has(
+        &html,
+        &[
+            "aria-label=\"Menu\" aria-expanded=\"false\"",
+            "<span>Welcome!</span>",
+        ],
+    );
+}
+
+#[test]
+fn saving_settings_starts_the_open_level_again() {
+    let mut screen = app_at("/letter", &[]);
+    screen.click("Start");
+    assert_has(&screen.html(), &["<b>b</b>"]);
+    screen.click("Settings");
+    assert_has(
+        &screen.html(),
+        &[
+            "aria-label=\"Settings\" aria-expanded=\"true\"",
+            "role=\"dialog\"",
+        ],
+    );
+    screen.submit("Student");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "<span>Welcome!</span>",
+            "aria-label=\"Settings\" aria-expanded=\"false\"",
+        ],
+    );
+    assert!(screen.ran("window.eelCanvas && window.eelCanvas.clear();"));
+}
+
+#[test]
+fn the_letters_font_shows_the_apps_words_in_the_chosen_letters() {
+    let screen = app_at(
+        "/",
+        &[
+            ada("Tracing"),
+            ada_chose(&LETTERS_FONT, "letters"),
+            ada_chose(&LETTER_SET, "v1"),
+        ],
+    );
+    assert_has(
+        &screen.html(),
+        &[
+            "class=\"shell letters-font\"",
+            "font-family: 'Blue Eel Letters Rigid', system-ui",
+        ],
+    );
+}
+
+#[test]
+fn the_design_system_look_is_applied_for_a_learner_who_chose_it() {
+    let screen = app_at("/", &[ada("Tracing"), ada_chose(&LOOK, "design-system")]);
+    assert!(screen.ran(&look::apply_js(true)));
+}
+
+#[test]
+fn begin_opens_the_level_a_learner_reached() {
+    let screen = app_at(
+        "/",
+        &[
+            ada("Tracing"),
+            ada_is_at(&Place::round("word", Technique::Pattern)),
+        ],
+    );
+    assert_has(&screen.html(), &["<a href=\"/word\" class=\"btn-begin\""]);
+}
+
+#[test]
+fn picking_a_look_applies_and_keeps_it_at_once() {
+    let mut screen = Screen::new(OpenSettings, (), &[ada("Tracing")]);
+    screen.pick("look", "design-system");
+    assert!(screen.ran(&modes::save_choice_js(&LOOK, "Ada", "design-system")));
+    assert!(screen.ran(&look::apply_js(true)));
+    assert_has(
+        &screen.html(),
+        &["<option value=\"design-system\" selected=true>"],
+    );
+}

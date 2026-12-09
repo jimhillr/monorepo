@@ -1,6 +1,8 @@
 mod canvas_js;
 mod components;
 #[cfg(test)]
+mod flow_tests;
+#[cfg(test)]
 mod font;
 mod look;
 mod modes;
@@ -8,9 +10,15 @@ mod pages;
 mod patterns;
 mod place;
 mod progress;
+#[cfg(test)]
+mod render_tests;
 mod settings;
 mod state;
 mod technique;
+#[cfg(test)]
+mod test_device;
+#[cfg(test)]
+mod test_targets;
 
 // Blue Eel's letters and checks live in their own crate (../tracing), with
 // no Dioxus in them; these names keep `crate::letters` and the rest working.
