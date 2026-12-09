@@ -1,7 +1,7 @@
 # Get a free EIN and open a separate free account for project money
 
 - **Kind:** one-time
-- **Status:** open (issues/human/open-project-bank-account-and-ein.md)
+- **Status:** blocked, waiting on Jim talking to a lawyer first (Jim, 2026-12-08); open (issues/human/open-project-bank-account-and-ein.md)
 - **Time:** about 60 minutes (10 for the EIN, the rest for the account)
 - **Cost:** $0 (the EIN is free from the IRS; pick an account with no
   monthly fee and no minimum balance). Never pay a third-party site for an
@@ -13,9 +13,10 @@
 project money in its own account, so every transaction in it belongs to the
 public financial ledger and the monthly statement can be checked against
 its balance without showing your personal spending. The EIN goes on the
-GitHub Sponsors W-9 and the account application in place of your SSN.
-Until it exists, Sponsors payouts (decision 0012 phase 2) land in your
-personal account (Jim, 2026-12-05); the ledger books them as held by you
+sponsorship portal's Stripe tax details
+([cost decision 0001](../../../cost/docs/decisions/0001-sponsorship-portal-and-payments.md))
+and the account application in place of your SSN. Until it exists,
+portal payouts land in your personal account (Jim, 2026-12-05); the ledger books them as held by you
 ([Money Jim holds](../../../cost/docs/money.md#money-jim-holds)), and
 this account is where they move once it opens.
 
@@ -64,8 +65,8 @@ a chat or a note in the repo. The ledger refers to the account only as
 - An agent adds the `project-bank-account` settings check to
   `standards/settings.toml` (payout destination still this account, no
   overdraft or card added) and deletes the issue file.
-- Switch the GitHub Sponsors payout account and W-9 to this account and
-  the EIN, and tell the thread so an agent books the `[[offset]]` and
+- Switch the sponsorship portal's Stripe payout account and tax details
+  to this account and the EIN, and tell the thread so an agent books the `[[offset]]` and
   `[[deposit]]` that settle what you held.
 
 ## Undo or rotate

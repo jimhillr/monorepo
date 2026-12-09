@@ -1,4 +1,5 @@
 ---
+id: HUM-HZP3
 added: 2026-12-05
 unblocks: trust that fans can tell us a verdict is wrong on any team's guide (BEAR-010)
 runbook: standards/docs/runbooks/test-bear-down-voting.md

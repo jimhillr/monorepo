@@ -1,7 +1,7 @@
 # Delete the forge-sandbox GitLab project
 
 - **Kind:** one-time
-- **Status:** open (issues/human/delete-forge-sandbox.md)
+- **Status:** done 2026-12-08 (HUM-Z61T): Jim deleted the project
 - **Time:** about 2 minutes
 - **Cost:** $0 (GitLab free tier; deleting frees storage and uses no CI minutes)
 

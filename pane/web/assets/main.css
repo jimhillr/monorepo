@@ -631,3 +631,13 @@ h1 {
 .check-text p {
   margin: 0.25rem 0;
 }
+
+/* A human issue opens to show its details: ID and title stay on top. */
+.human-issue summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.human-issue[open] summary {
+  margin-bottom: var(--ds-space-2);
+}

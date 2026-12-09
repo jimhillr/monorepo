@@ -1,7 +1,7 @@
 # Playtest the controlled_chaos builds
 
 - **Kind:** on demand (after a change players will notice, such as new controls or a new platform)
-- **Status:** open (issues/human/playtest-controlled-chaos-builds.md)
+- **Status:** done 2026-12-08 (HUM-4Y1H): the macOS app played; the Android APK didn't install or run on a Pixel 8 ([controlled_chaos/issues/android-apk-fails-on-pixel-8.md](../../../controlled_chaos/issues/android-apk-fails-on-pixel-8.md)); the browser build wasn't reported. Phone testing is deferred.
 - **Time:** about 20 minutes
 - **Cost:** $0 (Cloudflare Pages and GitHub Releases free tiers; the builds already exist)
 

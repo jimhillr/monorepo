@@ -19,7 +19,9 @@ dashboard itself, and never deletes a resource.
 
 1. On the latest `main`, read every task in the root `issues/human/` (one
    file each, not `README.md`): `mise run //:issues -- --human` lists them
-   oldest first with what each unblocks.
+   by ID (`HUM-XXXX`), oldest first, then low priority (`priority:
+   backlog`), then blocked (`blocked: <what it waits on>`), with what each
+   unblocks.
 2. Find the tasks added in the last 7 days: those whose `added` date is
    within the week, or
    `git log --since="7 days ago" --diff-filter=A --name-only -- issues/human/`.
@@ -117,7 +119,11 @@ remove it. Never remove a task without Jim's go-ahead.
 Post one message. If nothing is open, say so in one line. Otherwise:
 
 - First line: how many tasks are waiting, and how many are new this week.
-- **New this week**, then **Still open**, oldest first. One line each: the
+- **New this week**, then **Still open**, oldest first, then **Low
+  priority** (tasks with `priority: backlog`, one short line each). Then
+  **Blocked** (tasks with `blocked`), one short line each saying what it
+  waits on; don't ask Jim to do them. One line
+  each, starting with the task's ID (`HUM-4JJG`) so Jim can name it: the
   task in plain words, where to do it, what it unblocks, and a link to its
   runbook (the file's `runbook` field, as a GitHub link on `main`). PRs as
   `#<n> <title>: <reason>`.
@@ -133,15 +139,17 @@ Post one message. If nothing is open, say so in one line. Otherwise:
   Jim, then any kind the sweep couldn't read, or a line saying the sweep
   report was missing.
 - **Looks done** and **Misfiled**, only when there are any.
-- End with one line: tell any thread when a task is done and it will remove
-  it.
+- End with one line: tell any thread when a task is done, by its ID, and it
+  will remove it.
 
 Keep it short and in full sentences, with no repo jargon Jim would have to
 look up.
 
 ## 6. When Jim says a task is done, or answers a check
 
-Delete its file from `issues/human/` and open a PR with the
+Jim names tasks by ID (`HUM-4JJG`); find the file with
+`cargo run -q --manifest-path chores/Cargo.toml -- human-ids`. Delete its
+file from `issues/human/` and open a PR with the
 `open-pull-request` skill. If the task unblocks an agent issue, mention it in
 the PR description.
 

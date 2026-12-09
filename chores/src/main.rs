@@ -14,6 +14,7 @@ mod deploy_ref;
 mod favicons;
 mod forge;
 mod gate;
+mod human_id;
 mod isolation;
 mod issues;
 mod land;
@@ -529,6 +530,13 @@ enum Command {
         /// The `added` date, YYYY-MM-DD. Defaults to today (UTC).
         #[arg(long)]
         date: Option<String>,
+    },
+    /// List every human task with its ID (`HUM-7K3Q issues/human/x.md`), to
+    /// find the task Jim names. --write gives each task without an ID one.
+    HumanIds {
+        /// Add the missing IDs to the task files.
+        #[arg(long)]
+        write: bool,
     },
 }
 
@@ -1160,7 +1168,11 @@ fn run() -> Result<ExitCode> {
                     date,
                 },
             )?;
-            println!("wrote {task}");
+            let id = std::fs::read_to_string(root.join(&task))
+                .ok()
+                .and_then(|t| human_id::read_id(&t))
+                .unwrap_or_default();
+            println!("wrote {task} as {id}");
             if new {
                 println!(
                     "wrote {runbook} from TEMPLATE.md: fill in every section (Kind, Time, Cost, \
@@ -1170,6 +1182,7 @@ fn run() -> Result<ExitCode> {
                 println!("linked the existing runbook {runbook}");
             }
         }
+        Command::HumanIds { write } => print!("{}", human_id::list(&root, write)?),
     }
     Ok(ExitCode::SUCCESS)
 }

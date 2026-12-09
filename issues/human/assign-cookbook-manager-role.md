@@ -1,4 +1,5 @@
 ---
+id: HUM-624Z
 added: 2026-12-03
 unblocks: Cookbook management app sign-in and curation (cookbook/docs/roadmap.md, Management app Phase 2+)
 runbook: standards/docs/runbooks/assign-cookbook-manager-role.md

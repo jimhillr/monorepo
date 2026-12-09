@@ -556,6 +556,8 @@ pub fn owning_project<'a>(path: &str, roots: &'a [String]) -> Option<&'a str> {
 }
 
 /// One human task file (`issues/human/<slug>.md`): the front matter's
+/// `id` (its `HUM-XXXX` ID), `priority` (`backlog` is low priority),
+/// `blocked` (what it waits on),
 /// `added` (a `YYYY-MM-DD` date), `unblocks` and `runbook` give its age,
 /// what it unblocks and its runbook. The text is the body's
 /// `## Requirement` section, and `why` its `## Why it can't be automated`
@@ -563,8 +565,12 @@ pub fn owning_project<'a>(path: &str, roots: &'a [String]) -> Option<&'a str> {
 /// is all text. `None` without front matter.
 pub fn human_issue_file(file: &str, contents: &str) -> Option<HumanIssue> {
     let FrontMatter { fields, body, line } = front_matter(contents)?;
-    let (text, why) = human_sections(&body);
+    let (text, why, title) = human_sections(&body);
     Some(HumanIssue {
+        title,
+        id: field(&fields, "id").map(str::to_owned),
+        low_priority: field(&fields, "priority") == Some("backlog"),
+        blocked: field(&fields, "blocked").map(str::to_owned),
         text,
         file: file.to_owned(),
         line,
@@ -578,21 +584,26 @@ pub fn human_issue_file(file: &str, contents: &str) -> Option<HumanIssue> {
 }
 
 /// Splits a human task's body (words joined by spaces) into its
-/// requirement and why sections; the `## Runbook` section is dropped, since
-/// the `runbook` field gives the link.
-fn human_sections(body: &str) -> (String, Option<String>) {
+/// requirement and why sections, and takes its title from the link text in
+/// the `## Runbook` section (the `runbook` field gives the link itself).
+fn human_sections(body: &str) -> (String, Option<String>, Option<String>) {
     const REQUIREMENT: &str = "## Requirement";
     const WHY: &str = "## Why it can't be automated";
     const RUNBOOK: &str = "## Runbook";
     let Some(rest) = body.strip_prefix(REQUIREMENT) else {
-        return (body.to_owned(), None);
+        return (body.to_owned(), None, None);
     };
-    let (rest, _) = rest.split_once(RUNBOOK).unwrap_or((rest, ""));
+    let (rest, runbook) = rest.split_once(RUNBOOK).unwrap_or((rest, ""));
+    let title = runbook
+        .split_once('[')
+        .and_then(|(_, r)| r.split_once("]("))
+        .map(|(t, _)| t.trim().to_owned())
+        .filter(|t| !t.is_empty());
     let (text, why) = match rest.split_once(WHY) {
         Some((text, why)) => (text, Some(why.trim().to_owned())),
         None => (rest, None),
     };
-    (text.trim().to_owned(), why.filter(|w| !w.is_empty()))
+    (text.trim().to_owned(), why.filter(|w| !w.is_empty()), title)
 }
 
 /// A `YYYY-MM-DD` date at the start of `s`.
@@ -978,10 +989,14 @@ mod tests {
 
     #[test]
     fn reads_a_human_issue_with_its_runbook() -> Result<(), String> {
-        let contents = "---\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
+        let contents = "---\nid: HUM-7K3Q\npriority: backlog\nblocked: a lawyer\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
         let issue = human_issue_file("issues/human/x.md", contents).ok_or("no issue")?;
+        assert_eq!(issue.id.as_deref(), Some("HUM-7K3Q"));
+        assert!(issue.low_priority);
+        assert_eq!(issue.blocked.as_deref(), Some("a lawyer"));
         assert_eq!(issue.text, "Make the token.");
         assert_eq!(issue.why.as_deref(), Some("No API."));
+        assert_eq!(issue.title.as_deref(), Some("Make the token"));
         assert_eq!(
             issue.runbook.as_deref(),
             Some("standards/docs/runbooks/x.md")

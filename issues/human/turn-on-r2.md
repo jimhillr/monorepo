@@ -1,4 +1,5 @@
 ---
+id: HUM-67BQ
 added: 2026-12-08
 unblocks: encrypted nightly D1 backups (backups phase 0)
 runbook: standards/docs/runbooks/turn-on-r2.md

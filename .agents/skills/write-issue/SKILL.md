@@ -51,12 +51,14 @@ c new-human-task --slug <short-kebab-slug> --title "<the task in plain words>" \
   [--unblocks "<what it unblocks>"] [--runbook <existing runbook name>]
 ```
 
-It writes `issues/human/<slug>.md` with the three sections the audit needs
-(ISS-004). Unless `--runbook` names an existing runbook, it also starts
+It writes `issues/human/<slug>.md` with its `HUM-XXXX` ID (ISS-005) and the
+three sections the audit needs (ISS-004), and prints the ID. Add
+`priority: backlog` to its front matter by hand only when Jim says it is
+low priority. Unless `--runbook` names an existing runbook, it also starts
 `standards/docs/runbooks/<slug>.md` from `TEMPLATE.md`; fill in every
 section (kind, time, cost, steps, where secrets go, verify, undo) before you
-commit. Also ask Jim in your thread, so he hears about it before the
-weekly digest.
+commit. Also ask Jim in your thread, naming the task by its ID, so he hears
+about it before the weekly digest.
 
 ## Then
 

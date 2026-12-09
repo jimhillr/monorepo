@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Tests ISS-004 in standards/scripts/issues.sh in a throwaway repo: a human
-# task needs the Requirement, Why and Runbook sections and a `runbook`
-# field naming a runbook that exists.
+# Tests ISS-004 and ISS-005 in standards/scripts/issues.sh in a throwaway
+# repo: a human task needs the Requirement, Why and Runbook sections, a
+# `runbook` field naming a runbook that exists, and an `id` no other task
+# uses; and --human lists blocked and low-priority tasks last.
 #   bash standards/tests/issues.test.sh
 set -uo pipefail
 
@@ -16,11 +17,15 @@ cp "$root/standards/scripts/issues.sh" "$repo/standards/scripts/"
 echo '# Do it' >"$repo/standards/docs/runbooks/do-it.md"
 git -C "$repo" init -q
 
-task() { # task FILE RUNBOOK [SECTIONS...]: write a human task.
-  local f=$1 rb=$2
+task() { # task FILE RUNBOOK [SECTIONS...]: write a human task. ID (default
+  # HUM-0001, empty for none) and FM (extra front matter lines) adjust it.
+  local f=$1 rb=$2 id=${ID-HUM-0001}
   shift 2
   {
-    printf -- '---\nadded: 2026-11-27\n'
+    printf -- '---\n'
+    [ -n "$id" ] && echo "id: $id"
+    [ -n "${FM:-}" ] && printf '%s\n' "$FM"
+    printf -- 'added: 2026-11-27\n'
     [ -n "$rb" ] && echo "runbook: $rb"
     printf -- '---\n\n'
     for s in "$@"; do printf '## %s\n\nText.\n\n' "$s"; done
@@ -57,6 +62,36 @@ expect "missing runbook file fails" 1 "runbook standards/docs/runbooks/nope.md d
 
 task elsewhere.md docs/do-it.md "${all[@]}"
 expect "runbook outside the folder fails" 1 "must be a file in standards/docs/runbooks/"
+
+ID= task no-id.md standards/docs/runbooks/do-it.md "${all[@]}"
+expect "missing id fails" 1 "needs 'id: HUM-XXXX'"
+
+ID=HUM-00I1 task bad-id.md standards/docs/runbooks/do-it.md "${all[@]}"
+expect "an id with I fails" 1 "needs 'id: HUM-XXXX'"
+
+task a.md standards/docs/runbooks/do-it.md "${all[@]}"
+task b.md standards/docs/runbooks/do-it.md "${all[@]}"
+expect "a shared id fails" 1 "id HUM-0001 is already used by issues/human/a.md"
+
+FM="priority: low" task low.md standards/docs/runbooks/do-it.md "${all[@]}"
+expect "an unknown priority fails" 1 "'priority' must be priority or backlog"
+
+FM="blocked:" task empty.md standards/docs/runbooks/do-it.md "${all[@]}"
+expect "an empty blocked fails" 1 "'blocked' must say what it waits on"
+
+# --human: open tasks oldest first, then low priority, then blocked.
+ID=HUM-000A FM="blocked: waiting on a lawyer" task a-blocked.md standards/docs/runbooks/do-it.md "${all[@]}"
+ID=HUM-000B FM="priority: backlog" task b-low.md standards/docs/runbooks/do-it.md "${all[@]}"
+ID=HUM-000C task c-open.md standards/docs/runbooks/do-it.md "${all[@]}"
+out=$(cd "$repo" && bash standards/scripts/issues.sh --human | cut -c1-11)
+want=$'- HUM-000C \n- HUM-000B \n- HUM-000A '
+if [ "$out" = "$want" ]; then
+  echo "ok   --human sorts blocked and low priority last"
+else
+  echo "FAIL --human order: $out"
+  failures=$((failures + 1))
+fi
+rm -f "$repo"/issues/human/*.md
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"

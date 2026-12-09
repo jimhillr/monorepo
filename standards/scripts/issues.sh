@@ -5,7 +5,9 @@
 #
 #   issues.sh            Agent issues: priority first, then backlog, by
 #                        project, epic and order.
-#   issues.sh --human    Human issues (issues/human/), oldest first.
+#   issues.sh --human    Human issues (issues/human/) with their IDs, oldest
+#                        first, then low priority (`priority: backlog`),
+#                        then blocked (`blocked: <what it waits on>`).
 #   issues.sh --check    Validate every issue file; used by the audit.
 #
 #   ISS-001  ISSUES.md and HUMAN_ISSUES.md are retired: no such file exists.
@@ -16,6 +18,12 @@
 #            automated` and `## Runbook` sections, and a `runbook` front
 #            matter field naming a file in standards/docs/runbooks/ that
 #            exists.
+#   ISS-005  Every human task has an `id: HUM-XXXX` front matter field (four
+#            Crockford base32 characters) that no other human task uses, so
+#            Jim can name it; `priority`, if set, is priority or backlog, and
+#            `blocked`, if set, says what the task waits on.
+#            `chores new-human-task` assigns one, `chores human-ids --write`
+#            adds missing ones.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -58,7 +66,8 @@ records() {
       END {
         if (bad || fm) { printf "%s\037BAD\n", file; exit }
         gsub(/\t/, " ", body)
-        printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", file, f["kind"], f["priority"], f["tags"], f["epic"], f["order"], f["added"], f["unblocks"], body, f["runbook"], sections
+        has_blocked = ("blocked" in f) ? "y" : ""
+        printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", file, f["kind"], f["priority"], f["tags"], f["epic"], f["order"], f["added"], f["unblocks"], body, f["runbook"], sections, f["id"], f["blocked"], has_blocked
       }' "$f"
   done
 }
@@ -69,7 +78,8 @@ check() {
   while IFS= read -r f; do
     err ISS-001 "$f: ISSUES.md files are retired; make one file per issue in an issues/ folder"
   done < <(git ls-files -- 'ISSUES.md' '*/ISSUES.md' 'HUMAN_ISSUES.md')
-  while IFS=$'\037' read -r path kind priority tags _epic order added _unblocks body runbook sections; do
+  local -A ids=()
+  while IFS=$'\037' read -r path kind priority tags _epic order added _unblocks body runbook sections id blocked has_blocked; do
     if [ "$kind" = BAD ]; then
       err ISS-002 "$path: must start with front matter between two '---' lines"
       continue
@@ -87,6 +97,15 @@ check() {
       elif [ ! -f "$runbook" ]; then
         err ISS-004 "$path: runbook $runbook doesn't exist"
       fi
+      if [[ ! "$id" =~ ^HUM-[0-9A-HJKMNP-TV-Z]{4}$ ]]; then
+        err ISS-005 "$path: needs 'id: HUM-XXXX' in its front matter (run 'cargo run -q --manifest-path chores/Cargo.toml -- human-ids --write')"
+      elif [ -n "${ids[$id]:-}" ]; then
+        err ISS-005 "$path: id $id is already used by ${ids[$id]}; give one of them another (delete its id and run 'cargo run -q --manifest-path chores/Cargo.toml -- human-ids --write')"
+      else
+        ids[$id]=$path
+      fi
+      [[ -z "$priority" || "$priority" =~ ^(priority|backlog)$ ]] || err ISS-005 "$path: 'priority' must be priority or backlog (low), or left out"
+      [[ -z "$has_blocked" || -n "$blocked" ]] || err ISS-005 "$path: 'blocked' must say what it waits on, or be left out"
       continue
     fi
     [[ "$kind" =~ ^(todo|fix)$ ]] || err ISS-002 "$path: 'kind' must be todo or fix"
@@ -110,9 +129,12 @@ check() {
 case "$mode" in
   --check) check ;;
   --human)
-    records | awk -F'\037' '$1 ~ /^issues\/human\// { print $7 "\037" $0 }' | sort |
-      while IFS=$'\037' read -r _ path _ _ _ _ _ added unblocks body runbook _; do
-        echo "- $added $path: $body${unblocks:+ (Unblocks $unblocks.)}${runbook:+ Runbook: $runbook}"
+    records | awk -F'\037' '$1 ~ /^issues\/human\// { print ($13 != "" ? 2 : ($3 == "backlog" ? 1 : 0)) "\037" $7 "\037" $0 }' | sort |
+      while IFS=$'\037' read -r _ _ path _ priority _ _ _ added unblocks body runbook _ id blocked _; do
+        low=""
+        [ "$priority" = backlog ] && low=" (low priority)"
+        [ -n "$blocked" ] && low=" (blocked: $blocked)"
+        echo "- ${id:-HUM-????} $added$low $path: $body${unblocks:+ (Unblocks $unblocks.)}${runbook:+ Runbook: $runbook}"
       done
     ;;
   list | --list)

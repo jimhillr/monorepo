@@ -201,7 +201,8 @@ pub fn write_human_task(root: &Path, task: &HumanTask) -> Result<(String, String
         write_new(&runbook_path, &body)?;
     }
 
-    let mut text = format!("---\nadded: {date}\n");
+    let id = crate::human_id::free_id(&task.slug, &crate::human_id::existing_ids(root)?);
+    let mut text = format!("---\nid: {id}\nadded: {date}\n");
     if let Some(u) = task.unblocks.as_deref().filter(|u| !u.trim().is_empty()) {
         text.push_str(&format!("unblocks: {}\n", quote(u.trim())));
     }
@@ -347,7 +348,10 @@ mod tests {
         assert_eq!(task_rel, "issues/human/make-state-passwords.md");
         assert_eq!(
             fs::read_to_string(root.join(&task_rel))?,
-            "---\nadded: 2026-11-27\nunblocks: IaC applies on main (decision 0007)\nrunbook: standards/docs/runbooks/make-state-passwords.md\n---\n\n## Requirement\n\nMake two passwords.\n\n## Why it can't be automated\n\nNo workflow can make the first secret.\n\n## Runbook\n\n[Make the OpenTofu state passwords](../../standards/docs/runbooks/make-state-passwords.md)\n"
+            format!(
+                "---\nid: {}\nadded: 2026-11-27\nunblocks: IaC applies on main (decision 0007)\nrunbook: standards/docs/runbooks/make-state-passwords.md\n---\n\n## Requirement\n\nMake two passwords.\n\n## Why it can't be automated\n\nNo workflow can make the first secret.\n\n## Runbook\n\n[Make the OpenTofu state passwords](../../standards/docs/runbooks/make-state-passwords.md)\n",
+                crate::human_id::candidate("make-state-passwords", 0)
+            )
         );
         assert_eq!(
             fs::read_to_string(root.join(&runbook_rel))?,

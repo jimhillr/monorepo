@@ -128,8 +128,13 @@ test('the human issues page lists open issues with GitHub links @smoke @req:PANE
 
   const issues = page.getByTestId('human-issues').locator('li');
   await expect(issues.first()).toBeVisible();
+  // Each task is one line (ID and title) that opens to show its details.
+  const first = issues.first();
+  await expect(first.locator('summary .task-id')).toHaveText(/^HUM-[0-9A-Z]{4}$/);
+  await expect(first.getByRole('link', { name: 'Open on GitHub' })).toBeHidden();
+  await first.locator('summary').click();
   await expect(
-    issues.first().getByRole('link', { name: 'Open on GitHub' }),
+    first.getByRole('link', { name: 'Open on GitHub' }),
   ).toHaveAttribute('href', /issues\/human\/[^/]+\.md#L\d+$/);
 });
 

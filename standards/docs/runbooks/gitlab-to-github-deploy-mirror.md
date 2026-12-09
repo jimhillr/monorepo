@@ -1,10 +1,10 @@
 # Mirror GitLab main to GitHub so merges deploy
 
 - **Kind:** one-time, now retired
-- **Status:** retired 2026-12-05. Jim deleted the mirror. Removing the
-  deploy key and its ruleset bypass is
-  [issues/human/remove-gitlab-mirror-deploy-key.md](../../../issues/human/remove-gitlab-mirror-deploy-key.md),
-  under "Undo or rotate" below.
+- **Status:** retired 2026-12-05, when Jim deleted the mirror. On
+  2026-12-08 he also deleted the `gitlab-mirror` deploy key and removed
+  Deploy keys from the Default ruleset's bypass list (HUM-R5TN), following
+  "Undo or rotate" below.
 - **Time:** about 5 minutes
 - **Cost:** $0. GitLab push mirrors are on the Free plan. GitHub Actions runners are free for this public repository. The deploys themselves stay on Cloudflare Free, as today.
 

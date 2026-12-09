@@ -412,8 +412,10 @@ fn TodayBody(snapshot: Snapshot) -> Element {
     }
 }
 
-/// One human issue: its text, age, date, GitHub and runbook links, what it
-/// unblocks, and why only a person can do it.
+/// One human issue as a row that opens: its ID, title and badges, then the
+/// requirement, age, date, GitHub and runbook links, what it unblocks, and
+/// why only a person can do it (Jim, 2026-12-08: "an ID, a title, and maybe
+/// an accordion ... with the details").
 #[component]
 fn HumanIssueRow(issue: HumanIssue, commit: String, now: i64) -> Element {
     let age = issue
@@ -426,26 +428,48 @@ fn HumanIssueRow(issue: HumanIssue, commit: String, now: i64) -> Element {
         .runbook
         .as_deref()
         .map(|r| view::github_file_url(&commit, r));
+    let title = view::human_issue_title(&issue);
     rsx! {
         li {
-            p { class: "row-text", "{issue.text}" }
-            div { class: "meta",
-                if let Some(age) = age {
-                    span { class: "badge", "{age}" }
+            details { class: "human-issue",
+                summary {
+                    if let Some(id) = &issue.id {
+                        span { class: "badge task-id", title: "Quote this ID when you report back", "{id}" }
+                    }
+                    " "
+                    span { class: "row-title", "{title}" }
+                    if issue.low_priority {
+                        " "
+                        span { class: "badge", "Low priority" }
+                    }
+                    if issue.blocked.is_some() {
+                        " "
+                        span { class: "badge status-on-hold", "Blocked" }
+                    }
+                    if let Some(age) = &age {
+                        " "
+                        span { class: "badge", "{age}" }
+                    }
                 }
-                if let Some(added) = &issue.added {
-                    span { "Added {added}" }
+                if let Some(blocked) = &issue.blocked {
+                    p { class: "muted blocked", "Blocked: {blocked}" }
                 }
-                a { href: "{url}", "Open on GitHub" }
-                if let Some(runbook) = &runbook {
-                    a { href: "{runbook}", "Runbook" }
+                p { class: "row-text", "{issue.text}" }
+                div { class: "meta",
+                    if let Some(added) = &issue.added {
+                        span { "Added {added}" }
+                    }
+                    a { href: "{url}", "Open on GitHub" }
+                    if let Some(runbook) = &runbook {
+                        a { href: "{runbook}", "Runbook" }
+                    }
                 }
-            }
-            if let Some(unblocks) = &issue.unblocks {
-                p { class: "muted unblocks", "Unblocks {unblocks}" }
-            }
-            if let Some(why) = &issue.why {
-                p { class: "muted why", "Why a person: {why}" }
+                if let Some(unblocks) = &issue.unblocks {
+                    p { class: "muted unblocks", "Unblocks {unblocks}" }
+                }
+                if let Some(why) = &issue.why {
+                    p { class: "muted why", "Why a person: {why}" }
+                }
             }
         }
     }
