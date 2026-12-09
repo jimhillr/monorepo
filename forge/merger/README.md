@@ -200,7 +200,7 @@ stale read; any other stop waits for a person.
 The `jimhillr-gate` App's webhook (`POST /v1/webhooks/github`) makes the
 gate read GitHub the moment something can make a change ready: an
 approving review, a green `CI result` check run, a draft marked ready, or
-a `merge-next` label (`src/hook.rs`). The read is the same as the
+a `merge-next` label (`src/hook.rs`). That pull request is read first, ahead of the rotation (`hook::head_of`): on 2026-12-09 two approvals were read seconds later but left out of a window full of other pull requests the gate wanted to read. The read is the same as the
 odd-minute cron's, in the webhook's own invocation (its own 50
 subrequests), and the coordinator's alarm then lands what is ready within
 seconds, so an approved, green pull request lands in well under a minute
