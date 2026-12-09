@@ -182,3 +182,124 @@ fn print_text(profiles: &[AgentProfile], errors: &[String]) {
         println!("agents: ok ({} profile(s))", profiles.len());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_git::write;
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    const CLAUDE: &str = include_str!("../../agents/claude.toml");
+
+    /// A root with a valid `good` profile (whose docs are missing), a broken
+    /// `bad` profile, a non-TOML file and a reviewers budget of `threads`.
+    fn fixture_root(threads: usize) -> Result<tempfile::TempDir, std::io::Error> {
+        let dir = tempfile::tempdir()?;
+        let good = CLAUDE.replace("id = \"claude\"", "id = \"good\"");
+        write(dir.path(), "genai/agents/good.toml", &good);
+        write(dir.path(), "genai/agents/bad.toml", "id = \"bad\"\n");
+        write(dir.path(), "genai/agents/README.md", "# not a profile\n");
+        write(
+            dir.path(),
+            "standards/reviewers.toml",
+            &format!("[budgets]\nthreads = {threads}\n"),
+        );
+        Ok(dir)
+    }
+
+    fn args(check: bool, agent: Option<&str>, json: bool) -> Args {
+        Args {
+            check,
+            agent: agent.map(str::to_string),
+            json,
+        }
+    }
+
+    #[test]
+    fn loads_every_profile_and_reports_broken_ones() -> TestResult {
+        let root = fixture_root(5)?;
+        let (profiles, errors) = load_profiles(root.path(), None)?;
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(profiles[0].id, "good");
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].contains("bad.toml"), "{errors:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn agent_filter_keeps_one_profile_or_fails_for_unknown_ids() -> TestResult {
+        let root = fixture_root(5)?;
+        let (profiles, errors) = load_profiles(root.path(), Some("good"))?;
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(errors, Vec::<String>::new());
+        let err = load_profiles(root.path(), Some("nope"))
+            .err()
+            .ok_or("unknown agent should fail")?;
+        assert!(err.to_string().contains("\"nope\""), "{err}");
+        Ok(())
+    }
+
+    #[test]
+    fn single_profile_loads_by_id_and_fails_when_missing() -> TestResult {
+        let root = fixture_root(5)?;
+        assert_eq!(load_single_profile(root.path(), "good")?.id, "good");
+        assert!(load_single_profile(root.path(), "missing").is_err());
+        let err = load_single_profile(root.path(), "bad")
+            .err()
+            .ok_or("bad profile should fail")?;
+        assert!(err.to_string().contains("bad.toml"), "{err}");
+        Ok(())
+    }
+
+    #[test]
+    fn check_flags_missing_docs_and_a_cap_over_the_budget() -> TestResult {
+        let root = fixture_root(3)?;
+        let profile = load_single_profile(root.path(), "good")?;
+        let mut errors = Vec::new();
+        check_profile_paths(
+            root.path(),
+            &profile,
+            reviewers_thread_budget(root.path())?,
+            &mut errors,
+        );
+        assert_eq!(errors.len(), 3, "{errors:?}");
+        assert!(errors[0].contains("adapter_doc"));
+        assert!(errors[1].contains("startup_skill"));
+        assert!(errors[2].contains("forge_writer_cap (5) exceeds"));
+        Ok(())
+    }
+
+    #[test]
+    fn check_passes_when_docs_exist_and_cap_fits() -> TestResult {
+        let root = fixture_root(5)?;
+        let profile = load_single_profile(root.path(), "good")?;
+        write(root.path(), &profile.adapter_doc, "doc\n");
+        write(root.path(), &profile.startup_skill, "skill\n");
+        let code = run(root.path(), &args(true, Some("good"), false))?;
+        assert_eq!(code, ExitCode::SUCCESS);
+        Ok(())
+    }
+
+    #[test]
+    fn run_fails_when_any_profile_is_broken() -> TestResult {
+        let root = fixture_root(5)?;
+        assert_eq!(
+            run(root.path(), &args(false, None, true))?,
+            ExitCode::FAILURE
+        );
+        assert_eq!(
+            run(root.path(), &args(true, None, false))?,
+            ExitCode::FAILURE
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn check_needs_a_readable_reviewers_budget() -> TestResult {
+        let root = fixture_root(5)?;
+        write(root.path(), "standards/reviewers.toml", "[budgets]\n");
+        assert!(run(root.path(), &args(true, Some("good"), false)).is_err());
+        Ok(())
+    }
+}

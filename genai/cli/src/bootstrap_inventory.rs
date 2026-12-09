@@ -309,4 +309,107 @@ mod tests {
         human.user.login = "jimhillr".to_string();
         assert!(!is_active_agent_draft(&human, now));
     }
+
+    fn pull(number: u64, login: &str, branch: &str, updated_at: &str) -> GitHubPull {
+        use crate::repo::{GitHubHead, GitHubUser};
+        GitHubPull {
+            number,
+            title: format!("PR {number}"),
+            html_url: format!("https://github.com/jimhillr/monorepo/pull/{number}"),
+            draft: true,
+            updated_at: updated_at.to_string(),
+            user: GitHubUser {
+                login: login.to_string(),
+            },
+            head: GitHubHead {
+                ref_name: branch.to_string(),
+            },
+        }
+    }
+
+    /// A repo whose `origin/main` has two issue files, and whose
+    /// `origin/<branch>` closes one, edits AGENTS.md and touches genai.
+    fn repo_with_branch(dir: &Path, branch: &str) {
+        use crate::test_git::{commit_all, git, init_repo, write};
+        init_repo(dir, "jimhillr-agt", "agt@jimhillr.com");
+        write(dir, "AGENTS.md", "rules\n");
+        write(dir, "issues/a.md", "a\n");
+        write(dir, "cookbook/issues/b.md", "b\n");
+        commit_all(dir, "main");
+        git(dir, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        git(dir, &["checkout", "--quiet", "-b", branch]);
+        git(dir, &["rm", "--quiet", "issues/a.md"]);
+        write(dir, "AGENTS.md", "rules, changed\n");
+        write(dir, "genai/cli/src/new.rs", "// new\n");
+        commit_all(dir, "work");
+        let remote = format!("refs/remotes/origin/{branch}");
+        git(dir, &["update-ref", &remote, "HEAD"]);
+        git(dir, &["checkout", "--quiet", "main"]);
+    }
+
+    #[test]
+    fn open_pulls_mark_their_issues_projects_and_hot_files()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        repo_with_branch(dir.path(), "agent/work");
+        let updated = "2026-12-09T06:00:00Z";
+        let now = parse_rfc3339_utc_secs(updated)? + 600;
+        let pulls = vec![
+            pull(7, "jimhillr-agt-app[bot]", "agent/work", updated),
+            // A person's PR on the same branch still claims its issues,
+            // but is not an agent writer.
+            pull(8, "jimhillr", "agent/work", updated),
+            // An agent draft whose branch was never fetched counts as a
+            // writer with nothing known about its files.
+            pull(9, "jimhillr-agt", "agent/unfetched", updated),
+        ];
+        let inv = analyze_open_pulls(dir.path(), &pulls, now, Some("budget ok".to_string()));
+        assert_eq!(inv.forge_budget.as_deref(), Some("budget ok"));
+        assert!(inv.status_override.is_none());
+        assert_eq!(inv.open_pr_issues, vec!["issues/a.md".to_string()]);
+        assert_eq!(inv.active_forge_writers, 2);
+        assert_eq!(
+            inv.conflicting_projects,
+            vec!["genai".to_string(), "repo".to_string()]
+        );
+        assert_eq!(
+            inv.hot_files_in_flight,
+            vec!["AGENTS.md (#7 agent/work)".to_string()]
+        );
+        let first = &inv.active_draft_prs[0];
+        assert_eq!(first.number, 7);
+        assert_eq!(first.url, "https://github.com/jimhillr/monorepo/pull/7");
+        assert_eq!(first.hot_files, vec!["AGENTS.md".to_string()]);
+        let unfetched = &inv.active_draft_prs[1];
+        assert_eq!(unfetched.number, 9);
+        assert!(unfetched.projects.is_empty() && unfetched.hot_files.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn github_remote_branch_is_preferred_over_origin() -> Result<(), Box<dyn std::error::Error>> {
+        use crate::test_git::git;
+        let dir = tempfile::tempdir()?;
+        repo_with_branch(dir.path(), "x");
+        assert_eq!(
+            resolve_branch_ref(dir.path(), "x").as_deref(),
+            Some("origin/x")
+        );
+        git(dir.path(), &["update-ref", "refs/remotes/github/x", "main"]);
+        assert_eq!(
+            resolve_branch_ref(dir.path(), "x").as_deref(),
+            Some("github/x")
+        );
+        assert_eq!(resolve_branch_ref(dir.path(), "nope"), None);
+        Ok(())
+    }
+
+    #[test]
+    fn issue_paths_exclude_readmes_and_non_markdown() {
+        assert!(is_issue_file_path("issues/x.md"));
+        assert!(is_issue_file_path("genai/issues/human/y.MD"));
+        assert!(!is_issue_file_path("issues/README.md"));
+        assert!(!is_issue_file_path("issues/data.toml"));
+        assert!(!is_issue_file_path("genai/docs/x.md"));
+    }
 }
