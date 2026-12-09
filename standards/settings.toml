@@ -142,8 +142,8 @@ every = "90d"
 id = "cloudflare-billing"
 vendor = "Cloudflare"
 where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's summary (dash.cloudflare.com > Manage Account > Billing if it says not checked)"
-expect = "The Billing check shows Cloudflare with no payment method and only free subscriptions; if it says not checked, the billing page shows the Free plan, no payment method and no paid add-on (Workers Paid, R2 paid, Images)."
-why = "Every service stays on its free plan (standards/docs/free-tiers.md). The weekly Billing check proves it once CLOUDFLARE_BILLING_READ_TOKEN is minted, so this is a yearly backstop."
+expect = "The Billing check shows Cloudflare's charges this month and its subscriptions within the budget in cost/budgets/cloudflare.toml; if it says not checked, the billing page shows this month's charges within that budget and no paid add-on beyond it."
+why = "Cloudflare is a billed vendor (its card is for R2 backups) held to a budget (cost decision 0002). The daily Billing check proves it with CLOUDFLARE_BILLING_READ_TOKEN, so this is a yearly backstop."
 every = "365d"
 
 [[setting]]

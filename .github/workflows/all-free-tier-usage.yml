@@ -11,9 +11,11 @@ name: All Free Tier Usage
 # only reads; it never creates, deletes or upgrades anything. The nightly
 # run is to call it first and stop if it fails.
 #
-# A `billing` job checks, with read-only billing credentials, that
-# Cloudflare, GitHub and PostHog still have no payment method, paid plan or
-# charge (standards/scripts/billing-check.sh), so a switched-on bill is
+# A `billing` job checks, with read-only billing credentials, that each
+# vendor whose API allows it follows its budget in cost/budgets/ (cost
+# decision 0002): a `free` one has no payment method, paid plan or charge,
+# and a `billed` one (Cloudflare) is within its budget
+# (standards/scripts/billing-check.sh), so a switched-on bill is
 # found within a day too.
 #
 # The weekly full-history secret scan, the GitHub security settings and the
@@ -86,7 +88,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: No payment method, paid plan or charge
+      - name: Each vendor free with no card, or within its budget
         env:
           CLOUDFLARE_BILLING_READ_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_READ_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

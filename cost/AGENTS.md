@@ -53,10 +53,17 @@ Rules the `cost` project owns: vendors, free tiers, the financial ledger and mon
     radar"): a read-only API check in `standards/scripts/billing-check.sh`
     where the vendor allows it, otherwise a settings check for Jim; the
     radar check fails an approved vendor with neither (RAD-007).
-- **Free tiers only (Jim, 2026-11-26).** Every service is used on its free
-  plan, except Claude Code (budget $25 a month). Each technology's monthly
-  budget is in the tech radar; only Jim sets or raises one. Never turn on a paid plan, add a payment method or raise a spending
-  or cache limit, and when a limit is near, stop rather than pay. Anything
+- **Free with no card, or billed within a checked budget (Jim, 2026-11-26
+  and 2026-12-09).** "For each vendor we are either in free tier without a
+  credit card attached or we have billing automation that tracks what we
+  pay and go red if we are over budget for that vendor." Every vendor has
+  a budget file in [budgets/](budgets/README.md), `free` or `billed`, and
+  the Billing check holds it there
+  ([cost decision 0002](docs/decisions/0002-vendor-budgets.md)). Only Jim
+  makes a vendor `billed`, sets or raises a budget (money in `budgets/`,
+  usage in the tech radar and `limits.toml`), adds a card or turns on a
+  paid plan. Agents never do, and when a limit is near, stop rather than
+  pay. Anything
   automation creates on demand goes through `standards/scripts/free-tiers.sh`.
   Limits, budgets and guards are in
   [standards/docs/free-tiers.md](../standards/docs/free-tiers.md), with the

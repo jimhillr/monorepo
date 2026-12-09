@@ -1,0 +1,8 @@
+# Budget for Stripe (cost decision 0002).
+vendor = "Stripe"
+mode = "free"
+usd = 0
+period = "month"
+api = ""
+status = "proposed"
+note = "No card and no fixed fee: fees come only out of payments received, and the money run books them from balance transactions."

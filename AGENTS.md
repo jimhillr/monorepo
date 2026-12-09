@@ -146,8 +146,9 @@ repo, rather than in any one agent tool's settings.
     it only together with them (see `infra/README.md`).
 - **Vendors and free tiers (Jim, 2026-11-26).** Few vendors, but cost
   first; any vendor not on the approved list needs Jim's sign-off, every
-  decision question gives each option's cost, and every service stays on
-  its free plan (Claude Code is the one paid service). Read
+  decision question gives each option's cost, and every vendor is either
+  free with no card or billed within a budget that the Billing check
+  holds it to (Jim, 2026-12-09, cost decision 0002). Read
   [cost/AGENTS.md](cost/AGENTS.md) before adding a vendor, a service, a
   deploy or a cost.
 - **Agent commits are clearly an agent's (Jim, 2026-11-29).** On every

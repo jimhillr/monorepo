@@ -1,0 +1,8 @@
+# Budget for RapidAPI (Zillow data) (cost decision 0002).
+vendor = "RapidAPI (Zillow data)"
+mode = "free"
+usd = 0
+period = "month"
+api = ""
+status = "proposed"
+note = "Free plan only (cost/AGENTS.md). No billing API."

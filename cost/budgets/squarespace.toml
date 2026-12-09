@@ -1,0 +1,8 @@
+# Budget for Squarespace (cost decision 0002).
+vendor = "Squarespace"
+mode = "billed"
+usd = 60
+period = "year"
+api = ""
+status = "proposed"
+note = "Jim's existing domain renewals only. No billing API, so this budget is unverified until an automated check exists (cost/issues/vendor-budgets-without-billing-api.md); Jim's squarespace-billing settings check covers it until then."

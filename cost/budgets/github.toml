@@ -1,0 +1,8 @@
+# Budget for GitHub (cost decision 0002).
+vendor = "GitHub"
+mode = "free"
+usd = 0
+period = "month"
+api = "github"
+status = "proposed"
+note = "Public repo on standard runners: no card, Actions budget $0 with stop usage on. A card or a private repo needs a new budget first."
