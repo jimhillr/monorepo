@@ -182,9 +182,17 @@ generator (Jim, 2026-12-09):
    the synthesized `out/<stack>/main.tf.json` is what OpenTofu accepts for
    the pinned provider; PR plans and the guards then run it against the
    live state.
+4. `src/tfschema/template_tests.rs` runs one table-driven test over every
+   generated resource: it calls the template every binding carries
+   (`depends_on`, `provider`, `for_each`, provisioners, the `lifecycle`
+   setters, the reference getters on the resource and its `*Ref`) and
+   every provider setting, and checks the JSON the stack synthesizes. A
+   newly generated resource adds a row there.
 
 Because the bindings hold only the fields the stacks use, the generated
-lines stay in the coverage numbers.
+lines stay in the coverage numbers. With the template test, infra's line
+coverage is about 90% (was 50%); what is left is the getters of nested
+blocks.
 
 To move to a new provider version, change `version` in
 `terrars_<provider>.json` and `AUTH0_PROVIDER_VERSION` (or its sibling) in

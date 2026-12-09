@@ -1,0 +1,311 @@
+//! One table-driven test of the per-resource template `terrars-generate` emits
+//! for every generated resource, whatever its `fields` list keeps: the
+//! meta-arguments (`depends_on`, `provider`, `for_each`, `provisioner`), the
+//! `lifecycle` setters, the reference getters on the resource and on its
+//! `*Ref` struct, and the provider settings. Each case synthesizes a stack
+//! and checks the JSON it writes, so the generated code is tested by what it
+//! produces (README "How the generated code is tested"). A newly generated
+//! resource gets a row in `resource_template!` below.
+
+use std::path::Path;
+
+use serde_json::{Value, json};
+use terrars::{BuildProvisionerLocalExec, BuildStack, ListRef, PrimExpr, Stack};
+
+/// Serialize a stack the way `synth` does, without the backend it adds.
+fn synthesize(stack: &Stack) -> anyhow::Result<Value> {
+    let bytes = stack
+        .serialize(Path::new("unused.tfstate"))
+        .map_err(|e| anyhow::anyhow!("serializing the stack: {e}"))?;
+    Ok(serde_json::from_slice(&bytes)?)
+}
+
+/// The attribute name a getter reads: `type_` reads `type`.
+fn attr(getter: &str) -> &str {
+    getter.trim_end_matches('_')
+}
+
+/// For each row: the test name, its Terraform type, its provider's builder,
+/// a closure that builds one with its required fields, the getters that return a `PrimExpr` (checked by the
+/// expression they write) and the other getters (lists, sets, blocks).
+macro_rules! resource_template {
+    ($(
+        $test:ident: $tf_type:literal, $provider:ident,
+        $build:expr,
+        prim: [$($prim:ident),* $(,)?],
+        other: [$($other:ident),* $(,)?];
+    )*) => {$(
+        #[test]
+        fn $test() -> anyhow::Result<()> {
+            let build = $build;
+            let mut stack = BuildStack {}.build();
+            let provider = $provider {}.build(&mut stack).set_alias("alt");
+
+            let first = build(&mut stack, "first");
+            let _second = build(&mut stack, "second")
+                .depends_on(&first)
+                .set_provider(&provider)
+                .set_create_before_destroy(true)
+                .set_prevent_destroy(true)
+                .ignore_changes_to_attr("a")
+                .ignore_changes_to_attr("b")
+                .replace_triggered_by_resource(&first)
+                .replace_triggered_by_attr("first.id")
+                .add_provisioner(BuildProvisionerLocalExec { command: "true".into() }.build())
+                .add_lifecycle_precondition(true, "before")
+                .add_lifecycle_postcondition(true, "after");
+            let _everything = build(&mut stack, "everything").ignore_changes_to_all();
+            let _narrowed = build(&mut stack, "narrowed")
+                .ignore_changes_to_all()
+                .ignore_changes_to_attr("c");
+
+            let names: ListRef<PrimExpr<String>> =
+                terrars::Ref::new(stack.shared.clone(), "var.names".into());
+            let each = names.map(|_| build(&mut stack, "each"));
+            let item = each.get(0);
+
+            $(
+                assert_eq!(
+                    first.$prim().raw(),
+                    format!("{}.first.{}", $tf_type, attr(stringify!($prim))),
+                );
+                assert_eq!(
+                    item.$prim().raw(),
+                    format!("{}.each[0].{}", $tf_type, attr(stringify!($prim))),
+                );
+            )*
+            $(
+                let _ = first.$other();
+                let _ = item.$other();
+            )*
+
+            let json = synthesize(&stack)?;
+            let of = &json["resource"][$tf_type];
+            assert!(of["first"].get("lifecycle").is_none());
+            assert!(of["first"].get("depends_on").is_none());
+            let second = &of["second"];
+            assert_eq!(second["depends_on"], json!([format!("{}.first", $tf_type)]));
+            assert_eq!(second["provider"], provider.provider_ref());
+            assert_eq!(
+                second["lifecycle"],
+                json!({
+                    "create_before_destroy": true,
+                    "prevent_destroy": true,
+                    "ignore_changes": ["a", "b"],
+                    "replace_triggered_by": [format!("{}.first", $tf_type), "first.id"],
+                    "precondition": [{ "condition": true, "error_message": "before" }],
+                    "postcondition": [{ "condition": true, "error_message": "after" }],
+                }),
+            );
+            assert_eq!(second["provisioner"], json!([{ "local-exec": { "command": "true" } }]));
+            assert_eq!(of["everything"]["lifecycle"]["ignore_changes"], "all");
+            assert_eq!(of["narrowed"]["lifecycle"]["ignore_changes"], json!(["c"]));
+            assert_eq!(of["each"]["for_each"], "${var.names}");
+            Ok(())
+        }
+    )*};
+}
+
+mod auth0 {
+    use super::*;
+    use crate::tfschema::auth0::*;
+
+    resource_template! {
+        action: "auth0_action", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildAction { tf_id: id.into(), code: "c".into(), name: "n".into() }.build(s),
+        prim: [code, deploy, id, name, runtime],
+        other: [supported_triggers];
+
+        client: "auth0_client", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildClient { tf_id: id.into(), name: "n".into() }.build(s),
+        prim: [app_type, name],
+        other: [allowed_logout_urls, callbacks, web_origins];
+
+        resource_server: "auth0_resource_server", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildResourceServer { tf_id: id.into(), identifier: "i".into() }.build(s),
+        prim: [
+            allow_offline_access, enforce_policies, identifier, name, signing_alg,
+            skip_consent_for_verifiable_first_party_clients, token_dialect, token_lifetime,
+            token_lifetime_for_web,
+        ],
+        other: [];
+
+        resource_server_scope: "auth0_resource_server_scope", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildResourceServerScope {
+            tf_id: id.into(),
+            resource_server_identifier: "i".into(),
+            scope: "s".into(),
+        }
+        .build(s),
+        prim: [description, resource_server_identifier, scope],
+        other: [];
+
+        role: "auth0_role", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildRole { tf_id: id.into(), name: "n".into() }.build(s),
+        prim: [description, id, name],
+        other: [];
+
+        role_permission: "auth0_role_permission", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildRolePermission {
+            tf_id: id.into(),
+            permission: "p".into(),
+            resource_server_identifier: "i".into(),
+            role_id: "r".into(),
+        }
+        .build(s),
+        prim: [permission, resource_server_identifier, role_id],
+        other: [];
+
+        trigger_action: "auth0_trigger_action", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildTriggerAction {
+            tf_id: id.into(),
+            action_id: "a".into(),
+            trigger: "t".into(),
+        }
+        .build(s),
+        prim: [action_id, display_name, trigger],
+        other: [];
+    }
+}
+
+mod cloudflare {
+    use super::*;
+    use crate::tfschema::cloudflare::*;
+
+    resource_template! {
+        web_analytics_site: "cloudflare_web_analytics_site", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildWebAnalyticsSite { tf_id: id.into(), account_id: "a".into() }.build(s),
+        prim: [account_id, auto_install, host],
+        other: [];
+
+        zero_trust_access_application: "cloudflare_zero_trust_access_application", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildZeroTrustAccessApplication { tf_id: id.into() }.build(s),
+        prim: [
+            account_id, app_launcher_visible, aud, domain, enable_binding_cookie,
+            http_only_cookie_attribute, name, same_site_cookie_attribute, session_duration, type_,
+        ],
+        other: [destinations, policies];
+
+        zero_trust_access_policy: "cloudflare_zero_trust_access_policy", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildZeroTrustAccessPolicy {
+            tf_id: id.into(),
+            account_id: "a".into(),
+            decision: "allow".into(),
+            name: "n".into(),
+        }
+        .build(s),
+        prim: [account_id, decision, id, name],
+        other: [include];
+    }
+}
+
+mod github {
+    use super::*;
+    use crate::tfschema::github::*;
+
+    resource_template! {
+        repository: "github_repository", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepository { tf_id: id.into(), name: "n".into() }.build(s),
+        prim: [
+            allow_auto_merge, allow_merge_commit, allow_rebase_merge, allow_squash_merge,
+            allow_update_branch, archive_on_destroy, archived, delete_branch_on_merge,
+            description, has_discussions, has_issues, has_projects, has_wiki, homepage_url,
+            is_template, merge_commit_message, merge_commit_title, name,
+            squash_merge_commit_message, squash_merge_commit_title, visibility,
+            web_commit_signoff_required,
+        ],
+        other: [security_and_analysis];
+
+        repository_dependabot_security_updates: "github_repository_dependabot_security_updates", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryDependabotSecurityUpdates {
+            tf_id: id.into(),
+            enabled: true.into(),
+            repository: "r".into(),
+        }
+        .build(s),
+        prim: [enabled, repository],
+        other: [];
+
+        repository_ruleset: "github_repository_ruleset", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryRuleset {
+            tf_id: id.into(),
+            enforcement: "active".into(),
+            name: "n".into(),
+            repository: "r".into(),
+            target: "branch".into(),
+        }
+        .build(s),
+        prim: [enforcement, name, repository, target],
+        other: [bypass_actors, conditions, rules];
+
+        repository_vulnerability_alerts: "github_repository_vulnerability_alerts", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryVulnerabilityAlerts { tf_id: id.into(), repository: "r".into() }.build(s),
+        prim: [enabled, repository],
+        other: [];
+    }
+}
+
+/// Every provider setting the bindings carry lands in the `provider` block
+/// under its alias. The values are placeholders: the stacks keep credentials
+/// out of the synthesized files.
+#[test]
+fn provider_settings_are_written_under_the_alias() -> anyhow::Result<()> {
+    let mut stack = BuildStack {}.build();
+    crate::tfschema::auth0::BuildProviderAuth0 {}
+        .build(&mut stack)
+        .set_alias("a")
+        .set_api_token("placeholder")
+        .set_audience("audience")
+        .set_cli_login(false)
+        .set_client_assertion_private_key("placeholder")
+        .set_client_assertion_signing_alg("RS256")
+        .set_client_id("id")
+        .set_client_secret("placeholder")
+        .set_custom_domain_header("header")
+        .set_debug(true)
+        .set_domain("example.auth0.com")
+        .set_dynamic_credentials(false);
+    crate::tfschema::cloudflare::BuildProviderCloudflare {}
+        .build(&mut stack)
+        .set_alias("c")
+        .set_api_key("placeholder")
+        .set_api_token("placeholder")
+        .set_api_user_service_key("placeholder")
+        .set_base_url("https://api.example.com")
+        .set_email("agent@example.com")
+        .set_user_agent_operator_suffix("jimhillr");
+    crate::tfschema::github::BuildProviderGithub {}
+        .build(&mut stack)
+        .set_alias("g")
+        .set_base_url("https://api.example.com")
+        .set_cache_path("/tmp/cache")
+        .set_insecure(false)
+        .set_legacy_client(false)
+        .set_max_per_page(100.0)
+        .set_max_retries(3.0)
+        .set_organization("org")
+        .set_owner("owner")
+        .set_parallel_requests(false)
+        .set_read_delay_ms(0.0)
+        .set_retry_delay_ms(1000.0)
+        .set_retryable_errors(vec![terrars::PrimField::from(502.0)])
+        .set_token("placeholder")
+        .set_write_delay_ms(1000.0);
+
+    let json = synthesize(&stack)?;
+    let auth0 = &json["provider"]["auth0"][0];
+    assert_eq!(auth0["alias"], "a");
+    assert_eq!(auth0["domain"], "example.auth0.com");
+    assert_eq!(auth0["debug"], true);
+    assert_eq!(auth0.as_object().map(serde_json::Map::len), Some(12));
+    let cloudflare = &json["provider"]["cloudflare"][0];
+    assert_eq!(cloudflare["alias"], "c");
+    assert_eq!(cloudflare["email"], "agent@example.com");
+    assert_eq!(cloudflare.as_object().map(serde_json::Map::len), Some(7));
+    let github = &json["provider"]["github"][0];
+    assert_eq!(github["alias"], "g");
+    assert_eq!(github["retryable_errors"], json!([502.0]));
+    assert_eq!(github["max_per_page"], 100.0);
+    assert_eq!(github.as_object().map(serde_json::Map::len), Some(15));
+    Ok(())
+}
