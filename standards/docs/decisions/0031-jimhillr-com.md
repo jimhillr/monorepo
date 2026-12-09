@@ -1,6 +1,6 @@
 # 0031. Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim, 2026-12-09, after moving the zone to Cloudflare)
 - Date: 2026-11-28
 - Asked by: Jim
 - Plan: [2026-11-jimhillr-com.md](../plans/2026-11-jimhillr-com.md)
