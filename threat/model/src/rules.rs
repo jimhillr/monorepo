@@ -88,6 +88,9 @@ pub fn check_project(name: &str, text: Option<&str>, cx: &Context) -> Vec<Findin
     };
     check_names(&file, &mut out);
     check_surfaces(&file, &mut out);
+    for (code, message) in crate::endpoints::check_endpoints(&file) {
+        out.add(code, message);
+    }
     check_secrets(name, &file, cx, &mut out);
     check_auth(&file, cx, &mut out);
     check_headers(&file, cx, &mut out);
@@ -585,7 +588,7 @@ mod tests {
 
     #[test]
     fn test_thr003_token_access_is_closed() {
-        let api = "[[surface]]\nname = \"state\"\nkind = \"api\"\naccess = \"token\"\ndata = \"private\"\n";
+        let api = "[[surface]]\nname = \"state\"\nkind = \"api\"\naccess = \"token\"\ndata = \"private\"\n[[surface.endpoint]]\npath = \"/states/*\"\n";
         assert_eq!(codes(&format!("{api}{THREAT}")), Vec::<&str>::new());
     }
 
@@ -671,7 +674,7 @@ mod tests {
                 "{bad}"
             );
         }
-        let server = "[[surface]]\nname = \"api\"\nkind = \"worker\"\nurl = \"https://api.example.com\"\naccess = \"auth0\"\ndata = \"personal\"\n";
+        let server = "[[surface]]\nname = \"api\"\nkind = \"worker\"\nurl = \"https://api.example.com\"\naccess = \"auth0\"\ndata = \"personal\"\n[[surface.endpoint]]\npath = \"/api/me\"\n";
         let m2m = format!(
             "{server}{THREAT}[auth]\nprovider = \"auth0\"\nflow = \"client-credentials\"\n"
         );

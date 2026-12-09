@@ -5,9 +5,24 @@ summary = "The sponsorship portal: a public Cloudflare Worker with one page per 
 [[surface]]
 name = "pages"
 kind = "worker"
+url = "https://jimhillr-sponsor.jim-hill-r.workers.dev/"
 access = "public"
 data = "public"
 notes = "GET /, /<app>, /<app>/thanks, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
+[[surface.endpoint]]
+path = "/"
+methods = ["GET", "HEAD"]
+[[surface.endpoint]]
+path = "/*"
+methods = ["GET", "HEAD"]
+notes = "/<app> and /<app>/thanks, for a lowercase app slug."
+[[surface.endpoint]]
+path = "/llms.txt"
+methods = ["GET", "HEAD"]
+[[surface.endpoint]]
+path = "/livez"
+methods = ["GET", "HEAD"]
+notes = "Also /readyz, /healthz and /startupz."
 
 [[surface]]
 name = "go"
@@ -15,6 +30,10 @@ kind = "api"
 access = "public"
 data = "public"
 notes = "POST /go: a form with app, from, amount and cadence. Rate-limited per IP; the body is capped at 2 KB; every field is checked before Stripe is called."
+[[surface.endpoint]]
+path = "/go"
+methods = ["POST"]
+notes = "Redirects to a Stripe Checkout session; nothing is stored here."
 
 [[threat]]
 id = "SPON-T1"

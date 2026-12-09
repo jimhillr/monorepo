@@ -45,6 +45,45 @@ pub struct Surface {
     pub headers: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    /// What the surface answers, one entry per route (the public surfaces
+    /// inventory, `threat surfaces`). Required on a reachable `worker` or
+    /// `api` surface (THR-010).
+    #[serde(default)]
+    pub endpoint: Vec<Endpoint>,
+}
+
+/// One route a surface answers. `access` and `data` default to the
+/// surface's, so only an endpoint that differs (a public `/version.json` on
+/// a site behind Access, a token-only write) needs to set them.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Endpoint {
+    /// The path, such as `/v1/webhooks/github`; `*` matches one or more
+    /// segments (`/states/*`, `/*` for static files).
+    pub path: String,
+    /// HTTP methods it answers. Empty means any.
+    #[serde(default)]
+    pub methods: Vec<String>,
+    #[serde(default)]
+    pub access: Option<Access>,
+    #[serde(default)]
+    pub data: Option<Data>,
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+impl Endpoint {
+    /// Its access, or the surface's.
+    #[must_use]
+    pub fn access_in(&self, surface: &Surface) -> Access {
+        self.access.unwrap_or(surface.access)
+    }
+
+    /// Its data, or the surface's.
+    #[must_use]
+    pub fn data_in(&self, surface: &Surface) -> Data {
+        self.data.unwrap_or(surface.data)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
