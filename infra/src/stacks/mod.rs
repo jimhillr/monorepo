@@ -32,6 +32,10 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("design_system").web_analytics(),
         // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
         WebApp::new("me"),
+        // The public jimhillr site (jimhillr/www): no sign-in, no Web
+        // Analytics, so it adds no resources; listed so every Pages project in
+        // the repo is accounted for.
+        WebApp::new("www"),
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.

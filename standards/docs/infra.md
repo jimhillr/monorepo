@@ -83,7 +83,7 @@ applied, and fails it when:
 | IAC-002 | any sensitive attribute would hold a value in state |
 | IAC-003 | it creates anything that can bill, or goes past a free-tier budget in `standards/radar/limits.toml` |
 | IAC-004 | it uses a provider or resource type that isn't allowlisted |
-| IAC-005 | it changes the `infra-credentials` environment or a ruleset's bypass list |
+| IAC-005 | it changes the `infra-credentials` environment or a ruleset's bypass list, except setting the `CI` ruleset's to exactly the `jimhillr-gate` App (Jim, 2026-12-09) |
 
 Never weaken a guard to get a plan through. If a guard is wrong, fix it in
 its own PR with a test on a fixture plan in `infra/tests/fixtures/plans/`.

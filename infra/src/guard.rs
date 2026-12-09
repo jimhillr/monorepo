@@ -477,6 +477,47 @@ pub fn credential_changes(plan: &Value) -> Vec<CredentialChange> {
     out
 }
 
+/// The `jimhillr-gate` GitHub App (forge decision 0005), the merge gate's
+/// only writer of main. Its ID isn't a secret.
+pub const GATE_APP: f64 = 5_981_137.0;
+
+/// The one bypass list our infrastructure code may set (Jim, 2026-12-09, after a recreated `CI`
+/// ruleset refused every landing: "update it so that when it comes back it
+/// includes the right bypasses"): the `CI` ruleset lets the gate App push,
+/// always, and nobody else. Any other bypass change still fails IAC-005.
+pub const GATE_BYPASS_RULESET: &str = "github_repository_ruleset.ci";
+
+/// Whether `change` sets exactly the gate's bypass on the `CI` ruleset.
+fn only_the_gate_bypass(change: &Value) -> bool {
+    let gate = serde_json::json!([{
+        "actor_id": GATE_APP,
+        "actor_type": "Integration",
+        "bypass_mode": "always",
+    }]);
+    str_field(change, "address") == GATE_BYPASS_RULESET
+        && change
+            .pointer("/change/after/bypass_actors")
+            .is_some_and(|after| same_actors(after, &gate))
+}
+
+/// Bypass lists compared by their actors, with IDs compared as numbers.
+fn same_actors(a: &Value, b: &Value) -> bool {
+    let key = |v: &Value| -> Vec<(Option<f64>, String, String)> {
+        v.as_array()
+            .into_iter()
+            .flatten()
+            .map(|x| {
+                (
+                    x.get("actor_id").and_then(Value::as_f64),
+                    str_field(x, "actor_type").to_string(),
+                    str_field(x, "bypass_mode").to_string(),
+                )
+            })
+            .collect()
+    };
+    key(a) == key(b)
+}
+
 /// Whether a ruleset change touches its bypass list. A missing, `null` or
 /// empty list all mean "nobody may bypass", so creating a ruleset with no
 /// bypass actors leaves who can bypass rules as it was; creating one with
@@ -520,7 +561,10 @@ fn gate_untouched(plan: &Value) -> Vec<Finding> {
                 ),
             ));
         }
-        if kind == "github_repository_ruleset" && bypass_list_changes(change) {
+        if kind == "github_repository_ruleset"
+            && bypass_list_changes(change)
+            && !only_the_gate_bypass(change)
+        {
             findings.push(finding(
                 "IAC-005",
                 format!(
@@ -803,6 +847,34 @@ mod tests {
         let findings = gate_untouched(&plan("ruleset-bypass.json")?);
         assert_eq!(ids(&findings), ["IAC-005"]);
         assert!(findings[0].message.contains("bypass list"));
+        Ok(())
+    }
+
+    #[test]
+    fn only_the_gate_app_may_be_set_on_the_ci_ruleset() -> anyhow::Result<()> {
+        let with = |address: &str, actors: Value| -> anyhow::Result<Vec<Finding>> {
+            let mut p = plan("ruleset-bypass.json")?;
+            p["resource_changes"][0]["address"] = Value::from(address);
+            p["resource_changes"][0]["change"]["after"]["bypass_actors"] = actors;
+            Ok(gate_untouched(&p))
+        };
+        let gate = serde_json::json!({
+            "actor_id": 5_981_137, "actor_type": "Integration", "bypass_mode": "always"
+        });
+        let jim = serde_json::json!({
+            "actor_id": 361_315_700, "actor_type": "User", "bypass_mode": "always"
+        });
+        assert_eq!(
+            ids(&with(
+                GATE_BYPASS_RULESET,
+                serde_json::json!([gate.clone()])
+            )?),
+            Vec::<&str>::new()
+        );
+        let more = with(GATE_BYPASS_RULESET, serde_json::json!([gate.clone(), jim]))?;
+        assert_eq!(ids(&more), ["IAC-005"]);
+        let elsewhere = with("github_repository_ruleset.gate", serde_json::json!([gate]))?;
+        assert_eq!(ids(&elsewhere), ["IAC-005"]);
         Ok(())
     }
 
