@@ -226,6 +226,7 @@ fn one_result(
         at,
         partial: false,
         deploy_url: Some(drill.deploy_url.to_string()),
+        deployer: None,
     };
     let (mut results, _) = run::collect(&file, &Reports::default(), &ctx, runner);
     results

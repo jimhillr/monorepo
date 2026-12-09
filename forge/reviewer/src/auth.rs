@@ -1,5 +1,5 @@
-//! Constant-time webhook signature (`X-Hub-Signature-256`) and sweep bearer
-//! authentication helpers. Pure Rust, tested natively with `cargo test`.
+//! Constant-time webhook signature (`X-Hub-Signature-256`) authentication
+//! helpers. Pure Rust, tested natively with `cargo test`.
 
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
@@ -56,24 +56,6 @@ pub fn verify_github_signature(secret: &str, body: &[u8], header: Option<&str>) 
     mac.update(body);
     let expected = mac.finalize().into_bytes();
     constant_time_eq(&expected, &given)
-}
-
-/// Verifies an `Authorization: Bearer <token>` header against `expected` using
-/// constant-time comparison. Empty expected secrets always fail closed.
-pub fn verify_bearer(expected: &str, auth_header: Option<&str>) -> bool {
-    if expected.is_empty() {
-        return false;
-    }
-    let Some(raw) = auth_header.map(str::trim) else {
-        return false;
-    };
-    let Some((scheme, token)) = raw.split_once(' ') else {
-        return false;
-    };
-    if !scheme.eq_ignore_ascii_case("bearer") {
-        return false;
-    }
-    constant_time_eq(token.trim().as_bytes(), expected.as_bytes())
 }
 
 fn decode_hex_32(hex: &str) -> Option<[u8; 32]> {
@@ -149,16 +131,5 @@ mod tests {
         ));
         assert!(!verify_github_signature(secret, b"tampered", Some(&valid)));
         assert!(!verify_github_signature("other-secret", body, Some(&valid)));
-    }
-
-    #[test]
-    fn verifies_bearer_tokens_and_fails_closed_on_empty() {
-        assert!(verify_bearer("s3cr3t", Some("Bearer s3cr3t")));
-        assert!(verify_bearer("s3cr3t", Some("bearer s3cr3t")));
-        assert!(!verify_bearer("s3cr3t", Some("Basic s3cr3t")));
-        assert!(!verify_bearer("s3cr3t", Some("Bearer wrong")));
-        assert!(!verify_bearer("s3cr3t", None));
-        assert!(!verify_bearer("", Some("Bearer ")));
-        assert!(!verify_bearer("", None));
     }
 }

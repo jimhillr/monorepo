@@ -68,10 +68,42 @@ pub fn worth_a_read(event: &str, payload: &Value) -> bool {
     }
 }
 
+/// The head SHA of the pull request a webhook is about, so the read it
+/// starts looks at that pull request first (2026-12-09: with many recently
+/// updated pull requests the rotation left an approved one out, and it
+/// waited for a later run).
+#[must_use]
+pub fn head_of(event: &str, payload: &Value) -> Option<String> {
+    let pointer = match event {
+        "pull_request_review" | "pull_request" => "/pull_request/head/sha",
+        "check_run" => "/check_run/head_sha",
+        _ => return None,
+    };
+    payload
+        .pointer(pointer)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_webhook_names_its_pull_requests_head() {
+        let review = json!({"pull_request": {"head": {"sha": "h1"}}});
+        assert_eq!(
+            head_of("pull_request_review", &review).as_deref(),
+            Some("h1")
+        );
+        assert_eq!(head_of("pull_request", &review).as_deref(), Some("h1"));
+        let check = json!({"check_run": {"head_sha": "h2"}});
+        assert_eq!(head_of("check_run", &check).as_deref(), Some("h2"));
+        assert_eq!(head_of("push", &review), None);
+        assert_eq!(head_of("check_run", &json!({})), None);
+    }
 
     fn sign(secret: &str, body: &[u8]) -> String {
         let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).unwrap();

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use crate::apps;
 use crate::content;
 use crate::pages::{self, Content, Page};
-use crate::{SITE_NAME, SITE_URL};
+use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
 
 /// The deploy facts `/infoz` reports (deploy decision 0002).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -180,7 +180,7 @@ pub fn sitemap(deployed_at: &str) -> String {
 #[must_use]
 pub fn llms(content: &Content) -> String {
     format!(
-        "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): passions, projects and hobbies\n- [Resume]({SITE_URL}/resume.md): experience, education and skills\n",
+        "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): passions, projects and hobbies\n- [Resume]({SITE_URL}/resume.md): experience, education and skills\n- [Sponsor my apps]({SPONSOR_URL}/?from=other): every app is free; sponsors pay for the whole suite\n",
         content.home.description()
     )
 }

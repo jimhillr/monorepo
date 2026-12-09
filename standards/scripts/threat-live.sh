@@ -5,7 +5,8 @@
 # runs it every Monday with the same read-only Cloudflare token as the usage
 # check, so it needs no new secret.
 #
-#   threat-live.sh
+#   threat-live.sh            the weekly probe of every surface
+#   threat-live.sh surfaces   the weekly public surfaces inventory
 #
 # 1. Lists every Pages project (with its domains and newest preview URL) and
 #    every Worker on the account into account.json.
@@ -30,6 +31,14 @@ summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 mkdir -p "$out"
 
 if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  if [ "${1:-}" = surfaces ]; then
+    # Without the token, the inventory from the repo alone.
+    echo "::warning::public surfaces: no Cloudflare token, so the account isn't compared"
+    status=0
+    (cd "$root" && cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- surfaces --strict) >"$out/surfaces.md" || status=$?
+    cat "$out/surfaces.md" | tee -a "$summary"
+    exit "$status"
+  fi
   echo "::warning::live threat check skipped: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID isn't set"
   echo "Live threat check skipped: no Cloudflare token." >>"$summary"
   exit 0
@@ -45,6 +54,42 @@ cf() {
 }
 
 threat() { (cd "$root" && cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- "$@"); }
+
+# `threat-live.sh surfaces`: the public surfaces inventory against the
+# account ("Public surfaces" in standards/docs/security.md), for the weekly
+# Public Surfaces workflow. Lists each Worker's workers.dev and preview URL
+# settings, each Pages project's domains and the Access applications into
+# surfaces-account.json, then runs `threat surfaces --live --strict`: the
+# inventory goes to surfaces.md, surfaces.json and the job summary. Exit 1
+# when a public host isn't claimed, a Worker leaves Cloudflare's open
+# defaults on, or the account differs from the IaC. Read-only.
+if [ "${1:-}" = surfaces ]; then
+  subdomain=$(cf "workers/subdomain" | jq -r '.result.subdomain // empty') || die "could not read the workers.dev subdomain"
+  workers='[]'
+  for name in $(cf "workers/scripts" | jq -r '.result[].id') ; do
+    sub=$(cf "workers/scripts/$name/subdomain") || die "could not read $name's workers.dev settings"
+    workers=$(jq -c --arg n "$name" --argjson acc "$workers" \
+      '$acc + [{name: $n, workers_dev: (.result.enabled // false), previews: (.result.previews_enabled // false)}]' <<<"$sub")
+  done
+  pages=$(cf "pages/projects?per_page=10" | jq -c '[.result[] | {name, domains: (.domains // [])}]') || die "could not list Pages projects"
+  # Reading Access needs Access: Apps and Policies Read; without it the
+  # comparison is skipped with a warning.
+  access=$(cf "access/apps" 2>/dev/null | jq -c '[.result[] | {name, domain}]' 2>/dev/null) || access=null
+  [ -n "$access" ] || access=null
+  jq -n --arg s "$subdomain" --argjson w "$workers" --argjson p "$pages" --argjson a "$access" \
+    '{subdomain: $s, workers: $w, pages: $p, access: $a}' >"$out/surfaces-account.json"
+  threat surfaces --live "$out/surfaces-account.json" --json >"$out/surfaces.json" || true
+  status=0
+  threat surfaces --live "$out/surfaces-account.json" --strict >"$out/surfaces.md" || status=$?
+  cat "$out/surfaces.md"
+  cat "$out/surfaces.md" >>"$summary"
+  case $status in
+    0) ;;
+    1) echo "::error::public surfaces: a host or setting breaks deny by default; see the run summary" ;;
+    *) die "threat surfaces failed (exit $status)" ;;
+  esac
+  exit "$status"
+fi
 
 # 1. The account.
 pages='[]'

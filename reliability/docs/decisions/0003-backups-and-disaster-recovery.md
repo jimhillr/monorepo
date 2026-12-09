@@ -10,6 +10,15 @@
   kept), [0021](../../../standards/docs/decisions/0021-tenant-scoped-product-data.md) (product data in one
   D1, exportable per tenant), operate decision 0001 (incidents)
 
+## Second amendment (Jim, 2026-12-08): no personal backup key
+
+Jim chose to keep backups in private R2 with the key only in Cloudflare
+Secrets Store, so he holds no key, password-manager entry or paper copy.
+[Decision 0004](0004-backups-in-r2-with-a-key-nobody-holds.md) replaces
+part 3, the backup key in part 4 and the D1 drill in part 5. Where this
+record mentions Actions artifacts, `BACKUP_AGE_KEY` or a key kept by Jim,
+decision 0004 wins.
+
 ## Amendment (Jim, 2026-11-28 16:17 UTC, and the reliability domain)
 
 Jim, after the forges were mirrored: "I think if we have all this

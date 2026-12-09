@@ -1,7 +1,7 @@
 # Record what you actually paid each month
 
-- **Kind:** recurring (every month, early in the month for the one before)
-- **Status:** open (issues/human/record-actual-spend.md)
+- **Kind:** recurring (monthly, on the 8th, for everything paid since the last report; Jim, 2026-12-08: "Ask again in a month starting from Dec 8ths")
+- **Status:** done through 2026-12-08 (spend to date booked in `standards/money/actuals.toml`); a one-time reminder in the Claude project ("Ask Jim for monthly project spend", 2027-01-08 9 AM Pacific) asks Jim again and schedules the next month's, so it repeats on the 8th of each month
 - **Time:** about 5 minutes
 - **Cost:** $0 (reading receipts; no service or free tier is used)
 

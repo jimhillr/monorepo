@@ -201,7 +201,7 @@ requirement = "BEAR-010"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Disagree and say why"
-description = "Every game offers 'I disagree with your assessment and would like to say why', whose form says what is sent and sends only on Send, also under Do Not Track."
+description = "Every game offers 'Disagree? Tell us why', whose form says what is sent and sends only on Send, also under Do Not Track."
 
 [[eval]]
 id = "live-telemetry-takes-votes"

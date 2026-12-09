@@ -1,5 +1,5 @@
 //! The threat model: the `docs/threat.toml` each project keeps and the rules
-//! (THR-001 to THR-009) that hold it to `standards/docs/security.md`.
+//! (THR-001 to THR-013) that hold it to `standards/docs/security.md`.
 //! THR-004 (drift) reads the matches of the cost check's shared detectors
 //! in `standards/radar/detectors.toml`, through `cost_model`. The design is in
 //! `threat/docs/plans/2026-11-threat-check.md`.
@@ -9,10 +9,12 @@
 
 mod date;
 mod drift;
+mod endpoints;
 mod finding;
 mod live;
 mod rules;
 mod summary;
+mod surfaces;
 mod threat_file;
 
 pub use date::Date;
@@ -29,7 +31,11 @@ pub use rules::{
 pub use summary::{
     Change, FilePair, NEEDS_HUMAN_LABEL, SECURITY_LABEL, Summary, is_security_file, summarize,
 };
+pub use surfaces::{
+    Deployable, Domain, EndpointRow, Host, IacHost, Inventory, LiveAccessApp, LiveAccount,
+    LivePages, LiveWorker, Sources, inventory, parse_wrangler, url_host,
+};
 pub use threat_file::{
-    Access, Auth, Data, Flow, Kind, Secret, Stride, Surface, Threat, ThreatFile, Where,
+    Access, Auth, Data, Endpoint, Flow, Kind, Secret, Stride, Surface, Threat, ThreatFile, Where,
     parse_threat_file,
 };

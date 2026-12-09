@@ -21,9 +21,7 @@ Until phase 3, GitHub (`jimhillr/monorepo`) is the primary, and GitLab (`jimhill
 
 ### Approving a merge
 
-On GitLab, tap **Approve** on the MR (Jim, 2026-11-28). The required `jimhillr-gate` job passes only when a reviewer from `forge/reviewers.toml` who holds every role (today only you) has approved after the MR's latest commit. A new push needs a new approval. Approvals from the agent or any bot never count. After you approve, a running gate retries the job for you. Otherwise, tap Retry on the `jimhillr-gate` job and merge once the pipeline is green.
-
-The job reads the MR through `GATE_READ_TOKEN`, a masked Reporter token with only `read_api`. If it's missing or the API is down, the job fails closed. Setup steps are in [forge-ci-gate-job.md](../issues/human/forge-ci-gate-job.md).
+On GitLab, tap **Approve** on the MR (Jim, 2026-11-28). The gate lands it once a reviewer from `standards/reviewers.toml` who holds the role for every cell it touches (today only you) has approved after the MR's latest commit and its `checks` pipeline is green. A new push needs a new approval. Approvals from the agent or any bot never count. There is no CI job to retry: since forge decision 0012 the gate applies the rules itself, and GitLab CI is the repo's own `.gitlab-ci.yml`, which only you can approve changes to.
 
 ### If a host goes down
 
@@ -39,12 +37,11 @@ Main is mirrored on every merge. The nightly encrypted backup of the full forge,
 
 ```bash
 cd forge
-cargo run --quiet -- conformance --host gitlab-sandbox --report   # writes conformance-gitlab-sandbox.json
 cargo run --quiet -- conformance --host gitlab-monorepo --push-only   # cases 1, 2 and 12 only, no MRs: for a real repo
 cargo run --quiet -- hosts                                         # the hosts in hosts.toml
 ```
 
-It needs the host's agent token in the environment variable `hosts.toml` names (`GITLAB_FORGE_SANDBOX_TOKEN` for the sandbox). The token never goes in a URL, an argument or a file. A run makes about 33 writes, under the 150 an hour budget, and stops all writes on a rate-limit answer. It closes its test MRs and deletes their branches at the end (`--keep` leaves them open). Exit 0 means every required case passed, 1 means one didn't, 2 is an error.
+It needs the host's agent token in the environment variable `hosts.toml` names (`GITLAB_MONOREPO_TOKEN` for the monorepo). A full run needs a throwaway host; the sandbox it ran on is retired, so only `--push-only` runs today. The token never goes in a URL, an argument or a file. A run makes about 33 writes, under the 150 an hour budget, and stops all writes on a rate-limit answer. It closes its test MRs and deletes their branches at the end (`--keep` leaves them open). Exit 0 means every required case passed, 1 means one didn't, 2 is an error.
 
 | Case | How it's tested |
 | --- | --- |

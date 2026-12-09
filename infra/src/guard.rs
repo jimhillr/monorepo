@@ -9,8 +9,12 @@
 //!   (the budgets in `standards/radar/limits.toml`, the same ones
 //!   `free-tiers.sh` reads), or any resource of a type that can bill.
 //! - IAC-004: it uses a provider or resource type that isn't allowlisted.
-//! - IAC-005: it touches the `infra-credentials` environment or a ruleset's
-//!   bypass list, which IaC never manages (decision 0010, item 7).
+//! - IAC-005: it touches the `infra-credentials` environment, which IaC never
+//!   manages (decision 0010, item 7), or lets anyone not in [`DOORS`] bypass a
+//!   ruleset (infra decision 0002).
+//! - IAC-006: an active ruleset turns on a rule a gate push would trip without
+//!   every door, which would lock the merge gate out of main (infra decision
+//!   0002).
 //!
 //! [`credential_changes`] also reports, without failing, whether a plan
 //! changes a credential, so the workflows send it to the `infra-credentials`
@@ -477,25 +481,151 @@ pub fn credential_changes(plan: &Value) -> Vec<CredentialChange> {
     out
 }
 
-/// Whether a ruleset change touches its bypass list. A missing, `null` or
-/// empty list all mean "nobody may bypass", so creating a ruleset with no
-/// bypass actors leaves who can bypass rules as it was; creating one with
-/// any, or changing an existing list, does not.
-fn bypass_list_changes(change: &Value) -> bool {
-    let list = |pointer: &str| {
-        change
-            .pointer(pointer)
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default()
-    };
-    list("/change/before/bypass_actors") != list("/change/after/bypass_actors")
+/// The `jimhillr-gate` GitHub App (forge decision 0005), the merge gate's
+/// only writer of main. Its ID isn't a secret.
+pub const GATE_APP: f64 = 5_981_137.0;
+
+/// One actor that may bypass the rulesets on `main`: a door in a
+/// deny-by-default wall (infra decision 0002).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Door {
+    /// Who it is, for people reading plans and findings.
+    pub who: &'static str,
+    /// GitHub's actor type, such as `Integration` for a GitHub App.
+    pub actor_type: &'static str,
+    /// The App ID for an `Integration`, the user ID for a `User`.
+    pub actor_id: f64,
+    /// `always`, `pull_request` or `exempt`.
+    pub bypass_mode: &'static str,
+}
+
+/// Every door into `main` (infra decision 0002). Each ruleset on `main` that
+/// a gate push could break lists exactly these (IAC-006), and no ruleset may
+/// list anyone else (IAC-005). Adding a door is a change to Jim's rules: it
+/// needs his approval of the PR, which says so in its Attention section, and
+/// his second approval of the apply (decision 0010).
+pub const DOORS: &[Door] = &[Door {
+    who: "jimhillr-gate App",
+    actor_type: "Integration",
+    actor_id: GATE_APP,
+    bypass_mode: "always",
+}];
+
+/// Ruleset rules the gate never trips: it only fast-forwards main and never
+/// deletes it, so a ruleset with only these may have no doors at all.
+pub const RULES_THE_GATE_NEVER_TRIPS: &[&str] = &["deletion", "non_fast_forward"];
+
+/// A bypass list's actors as `(type, id, mode)`, with IDs as numbers.
+fn actors(list: Option<&Value>) -> Vec<(String, Option<f64>, String)> {
+    list.and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|x| {
+            (
+                str_field(x, "actor_type").to_string(),
+                x.get("actor_id").and_then(Value::as_f64),
+                str_field(x, "bypass_mode").to_string(),
+            )
+        })
+        .collect()
+}
+
+fn door_key(door: &Door) -> (String, Option<f64>, String) {
+    (
+        door.actor_type.to_string(),
+        Some(door.actor_id),
+        door.bypass_mode.to_string(),
+    )
+}
+
+/// Whether a set rule (`true`, or a non-empty block) is in `rules`.
+fn is_on(value: &Value) -> bool {
+    match value {
+        Value::Bool(b) => *b,
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+        _ => false,
+    }
+}
+
+/// The rules a ruleset turns on, by name, from its plan's `after`.
+fn rules_on(after: &Value) -> Vec<String> {
+    let mut on: Vec<String> = after
+        .get("rules")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object)
+        .flat_map(|rules| rules.iter())
+        .filter(|(_, v)| is_on(v))
+        .map(|(k, _)| k.clone())
+        .collect();
+    on.sort();
+    on.dedup();
+    on
+}
+
+/// IAC-005 and IAC-006 over every ruleset a plan creates or updates
+/// (infra decision 0002):
+///
+/// - IAC-005: its bypass list names someone who isn't in [`DOORS`].
+/// - IAC-006: it is active and turns on a rule a gate push would trip,
+///   but doesn't list every door, so it would lock the gate out of main
+///   (the 2026-12-08 `CI` ruleset stop).
+pub fn ruleset_findings(plan: &Value) -> Vec<Finding> {
+    let doors: Vec<_> = DOORS.iter().map(door_key).collect();
+    let mut findings = Vec::new();
+    for change in resource_changes(plan) {
+        let acts = actions(change);
+        if str_field(change, "type") != "github_repository_ruleset"
+            || !acts.iter().any(|a| *a == "create" || *a == "update")
+        {
+            continue;
+        }
+        let address = str_field(change, "address");
+        let Some(after) = change.pointer("/change/after") else {
+            continue;
+        };
+        let listed = actors(after.get("bypass_actors"));
+        for actor in listed.iter().filter(|a| !doors.contains(a)) {
+            findings.push(finding(
+                "IAC-005",
+                format!(
+                    "{address} lets {} {} bypass it ({}), which isn't a door in `DOORS`; only Jim opens a door into main (infra decision 0002)",
+                    actor.0,
+                    actor.1.map_or_else(|| "?".to_string(), |id| id.to_string()),
+                    actor.2,
+                ),
+            ));
+        }
+        let tripping: Vec<String> = rules_on(after)
+            .into_iter()
+            .filter(|r| !RULES_THE_GATE_NEVER_TRIPS.contains(&r.as_str()))
+            .collect();
+        let active = str_field(after, "enforcement") == "active";
+        let missing: Vec<&str> = DOORS
+            .iter()
+            .filter(|d| !listed.contains(&door_key(d)))
+            .map(|d| d.who)
+            .collect();
+        if active && !tripping.is_empty() && !missing.is_empty() {
+            findings.push(finding(
+                "IAC-006",
+                format!(
+                    "{address} turns on {} without the door(s) {}, so the gate couldn't land on main; give it every door in `DOORS` (infra decision 0002)",
+                    tripping.join(", "),
+                    missing.join(", "),
+                ),
+            ));
+        }
+    }
+    findings
 }
 
 /// IAC-005: IaC never manages its own gate (decision 0010, item 7): no
 /// change to the `infra-credentials` environment, its secrets, variables
-/// or deployment policies, and no change to a ruleset's bypass list. Those
-/// stay settings Jim makes by hand.
+/// or deployment policies. Ruleset bypass lists are checked by
+/// [`ruleset_findings`].
 fn gate_untouched(plan: &Value) -> Vec<Finding> {
     let mut findings = Vec::new();
     for change in resource_changes(plan) {
@@ -504,8 +634,7 @@ fn gate_untouched(plan: &Value) -> Vec<Finding> {
         {
             continue;
         }
-        let kind = str_field(change, "type");
-        if !kind.starts_with("github_") {
+        if !str_field(change, "type").starts_with("github_") {
             continue;
         }
         let address = str_field(change, "address");
@@ -520,15 +649,8 @@ fn gate_untouched(plan: &Value) -> Vec<Finding> {
                 ),
             ));
         }
-        if kind == "github_repository_ruleset" && bypass_list_changes(change) {
-            findings.push(finding(
-                "IAC-005",
-                format!(
-                    "{address} changes a ruleset's bypass list; only Jim changes who can bypass rules (decision 0010)"
-                ),
-            ));
-        }
     }
+    findings.extend(ruleset_findings(plan));
     findings
 }
 
@@ -793,30 +915,98 @@ mod tests {
                 "github_repository_vulnerability_alerts.jimhillr",
                 "github_repository_dependabot_security_updates.jimhillr",
                 "github_repository_ruleset.ci",
+                "github_repository_ruleset.main",
+                "github_repository_ruleset.main_history",
             ]
         );
         Ok(())
     }
 
+    fn ruleset_change(actors: Value, rules: Value) -> Value {
+        serde_json::json!({ "resource_changes": [{
+            "address": "github_repository_ruleset.main",
+            "mode": "managed",
+            "type": "github_repository_ruleset",
+            "change": {
+                "actions": ["create"],
+                "before": null,
+                "after": { "name": "Main", "enforcement": "active", "bypass_actors": actors, "rules": [rules] },
+            },
+        }]})
+    }
+
+    fn gate_door() -> Value {
+        serde_json::json!({ "actor_id": 5_981_137, "actor_type": "Integration", "bypass_mode": "always" })
+    }
+
     #[test]
-    fn a_new_ruleset_with_bypass_actors_fails() -> anyhow::Result<()> {
+    fn a_door_outside_doors_fails() -> anyhow::Result<()> {
         let findings = gate_untouched(&plan("ruleset-bypass.json")?);
-        assert_eq!(ids(&findings), ["IAC-005"]);
-        assert!(findings[0].message.contains("bypass list"));
+        assert!(ids(&findings).contains(&"IAC-005"), "{findings:?}");
+        assert!(findings[0].message.contains("User 361315700"));
+        let jim = serde_json::json!({ "actor_id": 361_315_700, "actor_type": "User", "bypass_mode": "always" });
+        let both = ruleset_findings(&ruleset_change(
+            serde_json::json!([gate_door(), jim]),
+            serde_json::json!({ "update": true }),
+        ));
+        assert_eq!(ids(&both), ["IAC-005"]);
         Ok(())
     }
 
     #[test]
-    fn a_missing_null_or_empty_bypass_list_is_the_same() {
-        let change = |before: Value, after: Value| serde_json::json!({ "change": { "before": before, "after": after } });
-        let empty = serde_json::json!({ "bypass_actors": [] });
-        let null = serde_json::json!({ "bypass_actors": null });
-        let some = serde_json::json!({ "bypass_actors": [{ "actor_type": "User" }] });
-        assert!(!bypass_list_changes(&change(Value::Null, empty.clone())));
-        assert!(!bypass_list_changes(&change(null.clone(), empty.clone())));
-        assert!(bypass_list_changes(&change(Value::Null, some.clone())));
-        assert!(bypass_list_changes(&change(empty, some.clone())));
-        assert!(bypass_list_changes(&change(some, null)));
+    fn the_gate_door_with_another_mode_is_not_the_gate_door() {
+        let pr_only = serde_json::json!({ "actor_id": 5_981_137, "actor_type": "Integration", "bypass_mode": "pull_request" });
+        let findings = ruleset_findings(&ruleset_change(
+            serde_json::json!([pr_only]),
+            serde_json::json!({ "update": true }),
+        ));
+        assert_eq!(ids(&findings), ["IAC-005", "IAC-006"]);
+    }
+
+    #[test]
+    fn a_ruleset_that_locks_the_gate_out_fails() -> anyhow::Result<()> {
+        // The 2026-12-08 stop: `CI` came back requiring a check, no bypass.
+        let findings = gate_untouched(&plan("ci-ruleset-no-gate.json")?);
+        assert_eq!(ids(&findings), ["IAC-006"]);
+        assert!(findings[0].message.contains("required_status_checks"));
+        assert!(findings[0].message.contains("jimhillr-gate App"));
+        let update_only = ruleset_findings(&ruleset_change(
+            serde_json::json!([]),
+            serde_json::json!({ "update": true, "deletion": false, "pull_request": [] }),
+        ));
+        assert_eq!(ids(&update_only), ["IAC-006"]);
+        Ok(())
+    }
+
+    #[test]
+    fn history_rules_need_no_doors_and_the_doors_pass() {
+        let history = ruleset_findings(&ruleset_change(
+            serde_json::json!([]),
+            serde_json::json!({ "deletion": true, "non_fast_forward": true, "update": false }),
+        ));
+        assert!(history.is_empty(), "{history:?}");
+        let main = ruleset_findings(&ruleset_change(
+            serde_json::json!([gate_door()]),
+            serde_json::json!({ "update": true }),
+        ));
+        assert!(main.is_empty(), "{main:?}");
+    }
+
+    #[test]
+    fn an_inactive_ruleset_without_doors_passes() {
+        let mut plan = ruleset_change(serde_json::json!([]), serde_json::json!({ "update": true }));
+        plan["resource_changes"][0]["change"]["after"]["enforcement"] = Value::from("evaluate");
+        assert!(ruleset_findings(&plan).is_empty());
+    }
+
+    #[test]
+    fn there_is_one_door_the_gate() {
+        // A new door is Jim's call (infra decision 0002): change this test in
+        // the same PR, and say so in its Attention section.
+        assert_eq!(DOORS.len(), 1);
+        assert_eq!(DOORS[0].actor_type, "Integration");
+        assert_eq!(DOORS[0].actor_id, GATE_APP);
+        assert_eq!(DOORS[0].bypass_mode, "always");
     }
 
     #[test]
@@ -828,7 +1018,7 @@ mod tests {
                 .message
                 .contains("github_repository_environment.credentials")
         );
-        assert!(findings[1].message.contains("bypass list"));
+        assert!(findings[1].message.contains("isn't a door"));
         Ok(())
     }
 

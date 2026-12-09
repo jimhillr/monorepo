@@ -4,7 +4,9 @@
 //! - `GET /health`
 //! - `GET /version.json`
 //! - `POST /v1/webhooks/github`
-//! - `POST /v1/sweep`
+//!
+//! The fallback sweep is not a route: it is the `sweep` RPC method
+//! (`crate::rpc`), reachable only over a service binding.
 
 use ci_gate::policy::Policy;
 use serde_json::{Value, json};
@@ -26,7 +28,7 @@ fn json_response(status: u16, value: &Value) -> Result<Response> {
     Ok(resp)
 }
 
-fn secret_non_empty(env: &Env, name: &str) -> Option<String> {
+pub(crate) fn secret_non_empty(env: &Env, name: &str) -> Option<String> {
     env.secret(name)
         .ok()
         .map(|s| s.to_string())
@@ -52,7 +54,6 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Ok(Response::ok(body)?.with_headers(headers))
         }
         (Method::Post, "/v1/webhooks/github") => handle_webhook(req, &env).await,
-        (Method::Post, "/v1/sweep") => handle_sweep(req, &env).await,
         _ => json_response(404, &json!({"error": "not found"})),
     }
 }
@@ -97,31 +98,7 @@ async fn handle_webhook(mut req: Request, env: &Env) -> Result<Response> {
     }
 }
 
-async fn handle_sweep(req: Request, env: &Env) -> Result<Response> {
-    let Some(app_key) = secret_non_empty(env, "GITHUB_APP_KEY") else {
-        return json_response(
-            503,
-            &json!({"error": "reviewer not configured: GITHUB_APP_KEY secret is missing"}),
-        );
-    };
-    let expected = secret_non_empty(env, "SWEEP_SECRET")
-        .or_else(|| secret_non_empty(env, "GITHUB_WEBHOOK_SECRET"));
-    let Some(expected) = expected else {
-        return json_response(
-            503,
-            &json!({"error": "sweep not configured: SWEEP_SECRET or GITHUB_WEBHOOK_SECRET is missing"}),
-        );
-    };
-
-    let auth_header = req.headers().get("Authorization")?;
-    if !auth::verify_bearer(&expected, auth_header.as_deref()) {
-        return json_response(401, &json!({"error": "missing or invalid bearer token"}));
-    }
-
-    evaluate_targets(env, &app_key, None, None).await
-}
-
-async fn evaluate_targets(
+pub(crate) async fn evaluate_targets(
     env: &Env,
     app_key: &str,
     direct_numbers: Option<Vec<u64>>,

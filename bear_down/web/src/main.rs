@@ -664,7 +664,7 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
             footer {
                 if week_now.is_some() {
                     p { class: "privacy",
-                        "Feedback is sent only when you tap Send under \u{201c}I disagree with your assessment and would like to say why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in."
+                        "Feedback is sent only when you tap Send under \u{201c}Disagree? Tell us why\u{201d}: the game, the verdict shown, the team whose guide you are reading, the ranking and what you write go to our telemetry service, jimhillr-telemetry.jim-hill-r.workers.dev. Unless your browser sends Do Not Track or Global Privacy Control, opening a ranking also tells it which ranking and page version you saw, with no id. It uses your IP address only to limit how fast events arrive and never stores it. What you write stays private and is kept about 90 days; only counts are published. Cloudflare Web Analytics counts page views without cookies. No cookies, no sign-in."
                     }
                 }
                 p {
@@ -895,8 +895,20 @@ enum Disagreeing {
     Sent,
 }
 
-/// "I disagree with your assessment and would like to say why" (BEAR-010,
-/// Jim 2026-12-05). The button opens a short form that names the game and
+/// The disagree form's words, kept together so the i18n pilot can move them
+/// into `en-US` Fluent messages as they are
+/// (`bear_down/issues/i18n-pilot-strings-in-fluent.md`). The button was "I
+/// disagree with your assessment and would like to say why" until Jim
+/// asked for a shorter one (2026-12-08); the form's prompt keeps the ask.
+mod disagree_text {
+    pub const BUTTON: &str = "Disagree? Tell us why";
+    pub const PROMPT: &str = "Why? What did we get wrong?";
+    pub const SEND: &str = "Send";
+    pub const CANCEL: &str = "Cancel";
+    pub const THANKS: &str = "Thanks for telling us why. It was sent.";
+}
+
+/// "Disagree? Tell us why" (BEAR-010, Jim 2026-12-05). The button opens a short form that names the game and
 /// the verdict shown and says exactly what Send sends and where; nothing is
 /// sent until the fan writes a reason and taps Send. Because the fan sends
 /// it on purpose, it is offered under Do Not Track and Global Privacy
@@ -917,7 +929,7 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
                     class: "disagree-button",
                     aria_expanded: "false",
                     onclick: move |_| state.set(Disagreeing::Writing),
-                    "I disagree with your assessment and would like to say why"
+                    "{disagree_text::BUTTON}"
                 }
             }
         },
@@ -940,7 +952,7 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
                     "You disagree with \u{201c}{shown}\u{201d} for {matchup}."
                 }
                 label { class: "disagree-why",
-                    "Why? What did we get wrong?"
+                    "{disagree_text::PROMPT}"
                     textarea {
                         maxlength: "{MAX_NOTE}",
                         rows: "3",
@@ -954,20 +966,20 @@ fn DisagreeBox(assessment: Assessment, matchup: String, shown: String) -> Elemen
                         r#type: "submit",
                         class: "disagree-button",
                         disabled: why().trim().is_empty(),
-                        "Send"
+                        "{disagree_text::SEND}"
                     }
                     button {
                         r#type: "button",
                         class: "disagree-button quiet",
                         onclick: move |_| state.set(Disagreeing::Closed),
-                        "Cancel"
+                        "{disagree_text::CANCEL}"
                     }
                 }
             }
         },
         Disagreeing::Sent => rsx! {
             div { class: "disagree", role: "status",
-                span { class: "disagree-thanks", "Thanks for telling us why. It was sent." }
+                span { class: "disagree-thanks", "{disagree_text::THANKS}" }
             }
         },
     }

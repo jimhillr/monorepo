@@ -178,6 +178,16 @@ source holds the full rule. Terms are in alphabetical order.
   [decision 0019](decisions/0019-review-roles.md),
   [product-lifecycle.md](product-lifecycle.md).
 
+## Door
+
+- **Means:** an actor allowed past the deny-by-default rulesets on GitHub
+  main, listed in `DOORS` in `infra/src/guard.rs`. Today the only door is
+  the `jimhillr-gate` App. Opening a door is Jim's decision.
+- **Not:** any bypass someone adds by hand in GitHub's settings; the next
+  infra apply takes that off.
+- **Source:** Jim, 2026-12-09 ("only open up doors with our controlled
+  one"), [infra decision 0002](../../infra/docs/decisions/0002-deny-by-default-main.md).
+
 ## Downsides
 
 - **Means:** the section in plans and decisions for what could go wrong

@@ -88,16 +88,10 @@ mod worker_glue {
         match (req.method(), path.as_str()) {
             (Method::Options, "/event") => cors(Response::empty()?.with_status(204)),
             (Method::Post, "/event") => {
-                // Do Not Track, Global Privacy Control and synthetic traffic
-                // (eval engine phase 3) are accepted and dropped.
-                let skip = event::is_dropped(|name| header(&req, name));
-                if skip {
+                // Synthetic traffic (eval engine phase 3) is accepted and
+                // dropped before anything else.
+                if event::is_synthetic(|name| header(&req, name)) {
                     return cors(Response::empty()?.with_status(202));
-                }
-                let ip = header(&req, "cf-connecting-ip").unwrap_or_default();
-                let limiter = env.rate_limiter("LIMITER")?;
-                if !limiter.limit(ip).await?.success {
-                    return cors(Response::error("too many events", 429)?);
                 }
                 let body = req.bytes().await?;
                 if body.len() > MAX_BODY {
@@ -110,6 +104,17 @@ mod worker_glue {
                     Ok(point) => point,
                     Err(error) => return cors(Response::error(error, 400)?),
                 };
+                // Do Not Track and Global Privacy Control drop what the page
+                // sends by itself, before the rate limiter sees the address;
+                // feedback a fan sends on purpose is kept (TELE-003).
+                if event::is_dropped(|name| header(&req, name), &point) {
+                    return cors(Response::empty()?.with_status(202));
+                }
+                let ip = header(&req, "cf-connecting-ip").unwrap_or_default();
+                let limiter = env.rate_limiter("LIMITER")?;
+                if !limiter.limit(ip).await?.success {
+                    return cors(Response::error("too many events", 429)?);
+                }
                 let mut builder =
                     AnalyticsEngineDataPointBuilder::new().indexes([point.index.as_str()]);
                 for blob in point.blobs {

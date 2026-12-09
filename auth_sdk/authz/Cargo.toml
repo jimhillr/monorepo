@@ -17,4 +17,20 @@ pedantic = { level = "warn", priority = -1 }
 [lints.rust]
 unsafe_code = "forbid"
 
+# The default build has no dependencies, so a Worker that only checks
+# permissions stays small. `seal` adds the sealing of grant files (auth_sdk
+# decision 0001 items 3 and 4) for `chores authz` and pane's browser page.
+# All RustCrypto, pure Rust, so it builds for wasm32 too; randomness is
+# passed in, so no getrandom here.
+[features]
+default = []
+seal = ["dep:x-wing", "dep:aes-gcm", "dep:base64ct", "dep:zeroize"]
+
 [dependencies]
+x-wing = { version = "0.1.1", optional = true, default-features = false, features = ["zeroize"] }
+aes-gcm = { version = "0.11.1", optional = true, default-features = false, features = ["aes", "alloc", "zeroize"] }
+base64ct = { version = "1.8", optional = true, features = ["alloc"] }
+zeroize = { version = "1.8", optional = true }
+
+[dev-dependencies]
+getrandom = { version = "0.4", features = ["sys_rng"] }

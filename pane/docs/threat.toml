@@ -10,6 +10,20 @@ access = "cloudflare-access"
 data = "private"
 headers = "pane/web/public/_headers"
 notes = "Protected by Cloudflare Access (managed in infra IaC, allowing only Jim, with /version.json bypassed per deploy decision 0002). The Worker sets preview_urls = false and keep_vars = true; every /api/* route verifies Cf-Access-Jwt-Assertion against the team's JWKS and fails closed."
+[[surface.endpoint]]
+path = "/*"
+methods = ["GET", "HEAD"]
+notes = "The app's static files, /data/snapshot.json included, behind Access."
+[[surface.endpoint]]
+path = "/api/health"
+methods = ["GET", "HEAD"]
+notes = "Verifies the Access JWT itself too."
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+access = "public"
+data = "public"
+notes = "The Access bypass application (deploy decision 0002)."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]

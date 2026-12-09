@@ -180,11 +180,11 @@ pub struct Assessment {
 }
 
 impl Assessment {
-    /// The one event a fan sends by tapping **Send** after "I disagree with
-    /// your assessment and would like to say why": the game, the verdict
-    /// shown and what they wrote, cut to [`MAX_NOTE`] characters. Its `vote`
-    /// is `no`, so the weekly export counts each disagreement where it
-    /// counted "No" votes. Nothing to send without a reason.
+    /// The one event a fan sends by tapping **Send** in the "Disagree? Tell us
+    /// why" form: the game, the verdict shown and what they wrote, cut to
+    /// [`MAX_NOTE`] characters. Its `vote` is `no`, so the weekly export
+    /// counts each disagreement where it counted "No" votes. Nothing to send
+    /// without a reason.
     pub fn disagree(&self, why: &str) -> Option<String> {
         let why = why.trim();
         if why.is_empty() {

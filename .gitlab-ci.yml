@@ -1,0 +1,42 @@
+# GitLab CI for jim.hill.r/monorepo (forge decision 0012, which retires the
+# frozen bootstrap that lived in jim.hill.r/forge-ci under decision 0004).
+#
+# This file is on a Jim-only path: it is in the `minting` domain of
+# standards/reviewers.toml, so the gate lands a change to it only with the
+# minting-reviewer's approval. An MR that edits it runs its own copy in its
+# own pipeline, but that can't land anything: the gate (forge/merger, the only
+# writer of main, forge decision 0007) applies the approval rules itself from
+# main's reviewers.toml, and only counts the `checks` bridge below as green.
+#
+# Everything that changes often lives in forge/ci/gitlab/checks.yml and runs
+# FROM MAIN as a child pipeline, so an MR can't change the checks that run on
+# it unless it edits this file, which needs Jim. A child pipeline, not a plain
+# `include`: GitLab deep-merges an include into the including file.
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    # Drafts get no pipeline (minutes: GitLab Free's 400 a month), and main
+    # pushes run nothing (deploys are the deploy domain's).
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT == "true"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+stages: [test]
+
+# Every check, from main. strategy depend: this job passes only when the whole
+# child pipeline passes. A newer push cancels it along with the child. The
+# gate reads this bridge's status (its name starts with `checks`).
+checks:
+  stage: test
+  needs: []
+  interruptible: true
+  variables:
+    MR_TARGET_BRANCH: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+  trigger:
+    include:
+      - project: jim.hill.r/monorepo
+        ref: main
+        file: forge/ci/gitlab/checks.yml
+    strategy: depend

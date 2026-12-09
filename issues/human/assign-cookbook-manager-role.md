@@ -7,13 +7,13 @@ runbook: standards/docs/runbooks/assign-cookbook-manager-role.md
 
 ## Requirement
 
-Run Infra Mint (`what` = `state`, `rotate` = `TOFU_STATE_WRITE_PASSWORD`) so `TOFU_STATE_WRITE_PASSWORD` is written to both `infra` and `infra-credentials` and credential applies can write state (Jim's Dec 4 approval failed without it). Update the bootstrap infra-credentials Auth0 app scopes so Infra Apply can create the cookbook-manage API, manage:cookbook permission, cookbook-manager role and require-mfa-for-managers Post-Login Action, approve the infra-credentials apply run, confirm an MFA factor is enabled on the Free plan, and assign the cookbook-manager role to Jim and his wife in the Auth0 dashboard (never in git).
+Confirm a free MFA factor (One-time Password or WebAuthn) is enabled on the Auth0 Free plan, and assign the cookbook-manager role to Jim and his wife in the Auth0 dashboard (never in git). These are steps 5 and 6 of the runbook.
 
-Jim, 2026-12-05: "Add it to human tasks and leave for later." The waiting run is [Infra Apply 47490408399](https://github.com/jimhillr/monorepo/actions/runs/47490408399) (6 Auth0 resources to add, nothing changed or destroyed); if it has expired, re-run Infra Apply on `main`.
+Steps 1 to 4 are done (checked 2026-12-08): Infra Mint wrote `TOFU_STATE_WRITE_PASSWORD` to both `infra` and `infra-credentials` ([run 47698320329](https://github.com/jimhillr/monorepo/actions/runs/47698320329)), Infra Mint refreshed `infra-read` ([run 47851995766](https://github.com/jimhillr/monorepo/actions/runs/47851995766)), and [Infra Apply 47712012028](https://github.com/jimhillr/monorepo/actions/runs/47712012028) created the 6 Auth0 resources (cookbook-manage API, manage:cookbook permission, cookbook-manager role and require-mfa-for-managers Post-Login Action) on 2026-12-06. The latest Auth0 plan shows no changes.
 
 ## Why it can't be automated
 
-Who holds a manager role names people, so it must never be committed to this public repo (decision 0018, item 6). Updating the bootstrap infra-credentials Auth0 app scopes and approving the infra-credentials environment run also require Jim's signed-in admin accounts (decision 0010).
+Who holds a manager role names people, so it must never be committed to this public repo (decision 0018, item 6). The tenant MFA factors are set in the dashboard by Jim's signed-in admin account.
 
 ## Runbook
 

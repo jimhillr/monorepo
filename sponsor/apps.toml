@@ -3,6 +3,13 @@
 # money to; it must be a lower-case slug (pay_core::AppId). `project` is the
 # app's folder in this repo. `url` is where the app lives, shown on its page.
 # Customer words only: no links to the repo, GitHub or internal docs.
+#
+# `theme` is the app's design_system theme, so its sponsor page looks like
+# the app. A theme of the app's own (not one design_system/dist/tokens.css
+# already has) also names its generated `theme_css`, from the repo root.
+# release:assets in mise.toml copies it to /themes/<id>.css and the app's
+# `<project>/docs/favicon.svg` to /icons/<id>.svg; a test checks that both
+# copies are there.
 
 [[app]]
 id = "bear-down"
@@ -10,6 +17,8 @@ name = "Bear Down"
 project = "bear_down"
 url = "https://jimhillr-bear-down.pages.dev"
 blurb = "Football picks and recommendations for fans of every team."
+theme = "bears"
+theme_css = "bear_down/web/design/theme.css"
 
 [[app]]
 id = "cookbook"
@@ -17,6 +26,7 @@ name = "Cookbook"
 project = "cookbook"
 url = "https://jimhillr-cookbook.pages.dev"
 blurb = "A curated cookbook of recipes worth making again."
+theme = "earthy"
 
 [[app]]
 id = "blue-eel"
@@ -24,3 +34,5 @@ name = "Blue Eel"
 project = "sparkhill"
 url = "https://jimhillr-blue-eel.pages.dev"
 blurb = "Tracing letters and words, for young writers."
+theme = "blueeel"
+theme_css = "sparkhill/blue_eel/design/theme.css"

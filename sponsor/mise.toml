@@ -1,6 +1,11 @@
 # sponsor: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # affected-by: ../pay
+# The look comes from the design system and each app's theme and icon:
+# affected-by: ../design_system/dist
+# affected-by: ../bear_down/web/design
+# affected-by: ../sparkhill/blue_eel/design
+# affected-by: ../*/docs/favicon.svg
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
@@ -16,5 +21,17 @@ DEPLOY_URL = "https://jimhillr-sponsor.jim-hill-r.workers.dev"
 includes = ["../standards/tasks/cloudflare-worker-assets.toml"]
 
 [tasks."release:assets"]
-description = "Copy static/ (the style sheet and robots.txt, committed) into public/, the ignored folder wrangler serves and the deploy writes version.json into"
-run = "rm -rf public && mkdir -p public && cp static/* public/ && test -f public/style.css"
+description = "Build public/, the ignored folder wrangler serves and the deploy writes version.json into: static/ (committed), the design system's jimhillr look, and each app's theme and icon so its sponsor page looks like the app (apps.toml)"
+run = '''
+set -e
+rm -rf public && mkdir -p public/themes public/icons
+cp static/* public/
+cp ../design_system/dist/tokens.css ../design_system/dist/base.css public/
+cp ../jimhillr/docs/favicon.svg public/favicon.svg
+cp ../bear_down/web/design/theme.css public/themes/bear-down.css
+cp ../sparkhill/blue_eel/design/theme.css public/themes/blue-eel.css
+cp ../bear_down/docs/favicon.svg public/icons/bear-down.svg
+cp ../cookbook/docs/favicon.svg public/icons/cookbook.svg
+cp ../sparkhill/docs/favicon.svg public/icons/blue-eel.svg
+test -f public/style.css
+'''

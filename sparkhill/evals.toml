@@ -4,7 +4,9 @@
 # The cargo and playwright evals read the reports of the blue_eel and
 # blue_eel_cloudflare jobs (each reports its share, --partial). The cd evals run
 # against https://jimhillr-blue-eel.pages.dev after blue_eel_cloudflare
-# deploys: the http evals, and the playwright evals with stage cd, which read
+# deploys: the http evals (each says `deploy = "blue_eel_cloudflare"`, so
+# the website job, whose DEPLOY_URL is another site, skips them), and the
+# playwright evals with stage cd, which read
 # the report of the @smoke tests that `evals.sh smoke` runs against
 # the live site (SMOKE_DIR in blue_eel_cloudflare/mise.toml). Pages answers
 # every path of a single-page app with index.html, so each http eval also
@@ -27,6 +29,7 @@ id = "home-page-live"
 requirement = "SPRK-001"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/"
 body_contains = "apple-mobile-web-app-title\" content=\"Blue Eel\""
 max_ms = 1000
@@ -77,6 +80,7 @@ id = "app-loads-live"
 requirement = "SPRK-002"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/letter"
 asset_contains = "{\"x\":201.8,\"y\":188.5,\"type\":\"start\"}"
 description = "The live bundle carries the letter patterns the demonstrations draw (the start of a's first stroke, from tracing/src/patterns.json, lettering v0, which never changes)."
@@ -188,6 +192,7 @@ id = "tracing-page-live"
 requirement = "SPRK-003"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/letter?practice=b"
 asset_contains = "Try again!"
 description = "The live bundle carries the tracing check's answer to a miss; the tracing-in-the-browser smoke tests trace letters on this page."
@@ -275,6 +280,7 @@ id = "capital-level-live"
 requirement = "SPRK-004"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/capital"
 asset_contains = "You have graduated!"
 description = "The live bundle carries the page the last level opens."
@@ -329,6 +335,7 @@ id = "home-page-live-for-progress"
 requirement = "SPRK-005"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/"
 asset_contains = "blueeel.progress."
 description = "The live bundle carries the key prefix it saves progress under; the reload-carries-on smoke tests reload a session on it."
@@ -373,6 +380,7 @@ id = "connects-only-to-itself-live"
 requirement = "SPRK-006"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/"
 header = "content-security-policy: connect-src 'self';"
 
@@ -460,6 +468,7 @@ id = "manifest-live"
 requirement = "SPRK-007"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/assets/manifest.webmanifest"
 body_contains = "\"display\": \"standalone\""
 
@@ -468,6 +477,7 @@ id = "home-screen-icon-live"
 requirement = "SPRK-007"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/assets/icons/icon-192.png"
 header = "content-type: image/png"
 
@@ -476,6 +486,7 @@ id = "no-zoom-live"
 requirement = "SPRK-007"
 stages = ["cd"]
 kind = "http"
+deploy = "blue_eel_cloudflare"
 path = "/"
 body_contains = "user-scalable=no"
 

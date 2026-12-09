@@ -80,6 +80,11 @@ enum Command {
         /// Defaults to $DEPLOY_URL.
         #[arg(long)]
         deploy_url: Option<String>,
+        /// The sub-project, relative to the project, whose cd job this is
+        /// (such as `blue_eel_cloudflare`): `http` evals whose `deploy`
+        /// names another one get no result.
+        #[arg(long)]
+        deployer: Option<String>,
         /// Exit with status 1 when an eval of a `must` requirement failed.
         /// The `cd` step after a deploy uses it.
         #[arg(long)]
@@ -292,6 +297,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             out,
             partial,
             deploy_url,
+            deployer,
             fail_on_must,
             http_attempts,
         } => {
@@ -351,6 +357,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 at: chrono::Utc::now(),
                 partial,
                 deploy_url: deploy_url.or_else(|| env("DEPLOY_URL")),
+                deployer,
             };
             let client = http::Client::new();
             let runner = run::HttpRunner {

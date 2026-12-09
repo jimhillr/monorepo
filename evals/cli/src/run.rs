@@ -43,6 +43,10 @@ pub struct RunContext {
     /// The deployed site that `http` evals with a `path` are joined to
     /// (`DEPLOY_URL`).
     pub deploy_url: Option<String>,
+    /// The sub-project, relative to the project, whose cd job this is,
+    /// such as `blue_eel_cloudflare`. An `http` eval whose `deploy` names
+    /// another sub-project gets no result here: that one's job runs it.
+    pub deployer: Option<String>,
 }
 
 /// How `http` evals make their requests.
@@ -65,7 +69,12 @@ pub fn collect(
         let (cases, kind) = match &eval.kind {
             // Not a report, so the job that has the deploy URL runs it even
             // when its reports are partial.
-            Kind::Http { .. } => {
+            Kind::Http { deploy, .. } => {
+                if let (Some(want), Some(here)) = (deploy, &ctx.deployer)
+                    && want != here
+                {
+                    continue;
+                }
                 let outcome = http::run(
                     &eval.kind,
                     ctx.deploy_url.as_deref(),
@@ -323,6 +332,7 @@ kind = "cost"
             at: DateTime::<Utc>::default(),
             partial: false,
             deploy_url: None,
+            deployer: None,
         }
     }
 
@@ -437,6 +447,36 @@ kind = "cost"
                 "GET https://jimhillr-cookbook.pages.dev/: body (9 bytes) doesn't contain `Cookbook`"
             )
         );
+    }
+
+    #[test]
+    fn an_http_eval_runs_only_in_the_job_of_the_deploy_it_names() {
+        let mut file = file();
+        if let Some(Kind::Http { deploy, .. }) = file
+            .evals
+            .iter_mut()
+            .find(|e| e.id == "home")
+            .map(|e| &mut e.kind)
+        {
+            *deploy = Some("cloudflare".into());
+        }
+        let mut ctx = ctx();
+        ctx.stage = Stage::Cd;
+        ctx.partial = true;
+        ctx.deploy_url = Some("https://a".into());
+        let ids = |ctx: &RunContext| -> Vec<String> {
+            collect(&file, &Reports::default(), ctx)
+                .0
+                .into_iter()
+                .map(|r| r.eval)
+                .collect()
+        };
+        ctx.deployer = Some("manage_worker".into());
+        assert!(ids(&ctx).is_empty(), "another deploy's job skips it");
+        ctx.deployer = Some("cloudflare".into());
+        assert_eq!(ids(&ctx), vec!["home"]);
+        ctx.deployer = None;
+        assert_eq!(ids(&ctx), vec!["home"], "a top-level job runs it");
     }
 
     #[test]

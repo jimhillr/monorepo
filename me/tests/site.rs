@@ -250,3 +250,35 @@ fn a_card_naming_a_missing_icon_fails_the_build() {
     let err = site::build(&paths, &Deploy::default());
     assert!(err.is_err_and(|e| e.to_string().contains("missing icon nope")));
 }
+
+#[test]
+fn every_page_asks_for_sponsors_with_a_placement_tag() {
+    let out = build("sponsor");
+    let portal = me::SPONSOR_URL;
+    for page in PAGES {
+        let html = read(&out, page);
+        assert!(
+            html.contains(&format!(r#"href="{portal}/?from=banner""#)),
+            "{page}: header link"
+        );
+        assert!(
+            html.contains(&format!(r#"href="{portal}/?from=footer""#)),
+            "{page}: footer link"
+        );
+    }
+    let home = read(&out, "index.html");
+    // Bear Down takes sponsorship on the portal, so its card links its page.
+    assert!(home.contains(&format!(
+        r#"href="{portal}/bear-down?from=banner" class="sponsor-link">Sponsor Bear Down</a>"#
+    )));
+    // The whole suite, never a promise the money goes to the picked app,
+    // and never the words tip or donation (Jim, 2026-12-08).
+    assert!(home.contains("Sponsors pay for the whole suite"));
+    assert!(
+        home.contains("isn&#39;t set aside for that app")
+            || home.contains("isn't set aside for that app")
+    );
+    let lower = home.to_lowercase();
+    assert!(!lower.contains("donat") && !lower.contains(" tip"));
+    assert!(read(&out, "llms.txt").contains(&format!("({portal}/?from=other)")));
+}

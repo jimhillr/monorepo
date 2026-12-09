@@ -51,6 +51,23 @@ impl Schema {
         Ok(schema)
     }
 
+    /// The types with a relation named `relation` that takes `subject_type`
+    /// directly, in name order. A grant file names only its relation, so
+    /// this finds the resource type it is on.
+    #[must_use]
+    pub fn types_with_relation(&self, relation: &str, subject_type: &str) -> Vec<&str> {
+        self.definitions
+            .iter()
+            .filter(|(_, definition)| {
+                matches!(
+                    definition.members.get(relation),
+                    Some(Member::Relation(types)) if types.iter().any(|t| t == subject_type)
+                )
+            })
+            .map(|(kind, _)| kind.as_str())
+            .collect()
+    }
+
     /// The definition named `kind`, if any.
     pub(crate) fn definition(&self, kind: &str) -> Option<&Definition> {
         self.definitions.get(kind)

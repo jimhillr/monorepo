@@ -26,6 +26,16 @@ pub enum Code {
     Thr008,
     /// `reviewed` is old. Always a warning, even with `--strict`.
     Thr009,
+    /// A reachable `worker` or `api` surface lists no endpoints.
+    Thr010,
+    /// An endpoint serves non-public data with `access = "public"`.
+    Thr011,
+    /// A host the IaC makes public (a `wrangler.toml` or an `infra` stack)
+    /// that no surface claims.
+    Thr012,
+    /// A Worker `wrangler.toml` that leaves `workers_dev` or `preview_urls`
+    /// to Cloudflare's open defaults.
+    Thr013,
 }
 
 impl Code {
@@ -40,6 +50,10 @@ impl Code {
             Code::Thr007 => "THR-007",
             Code::Thr008 => "THR-008",
             Code::Thr009 => "THR-009",
+            Code::Thr010 => "THR-010",
+            Code::Thr011 => "THR-011",
+            Code::Thr012 => "THR-012",
+            Code::Thr013 => "THR-013",
         }
     }
 

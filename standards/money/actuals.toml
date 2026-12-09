@@ -20,3 +20,50 @@
 # payee = "jim-expenses"     # jim-expenses, jim-loans, jim-salary or planet
 # cents = 0
 # source = "bank transfer ..."
+
+# November 2026 and early December, as Jim reported them in the Claude
+# project on 2026-12-08. Jim gave no receipt or invoice numbers, so each
+# source says so; a later PR can add them. Every one is shared across the
+# projects (no `project`), so it is split by merged PRs.
+
+[[spend]]
+month = "2026-11"
+vendor = "Claude Code"
+cents = 2000
+paid_by = "jim"
+source = "Claude subscription, charged 2026-11-25; Jim's report 2026-12-08; receipt number not provided"
+
+[[spend]]
+month = "2026-11"
+vendor = "Claude Code"
+cents = 12500
+paid_by = "jim"
+source = "Claude Max, charged 2026-11-26; Jim's report 2026-12-08; receipt number not provided"
+
+[[spend]]
+month = "2026-11"
+vendor = "Claude Code"
+cents = 2000
+paid_by = "jim"
+source = "Claude credits, charged 2026-11-26; Jim's report 2026-12-08; receipt number not provided"
+
+[[spend]]
+month = "2026-11"
+vendor = "GitLab"
+cents = 1000
+paid_by = "jim"
+source = "GitLab compute minutes, first of two purchases charged 2026-11-29; Jim's report 2026-12-08; receipt number not provided"
+
+[[spend]]
+month = "2026-11"
+vendor = "GitLab"
+cents = 1000
+paid_by = "jim"
+source = "GitLab compute minutes, second of two purchases charged 2026-11-29; Jim's report 2026-12-08; receipt number not provided"
+
+[[spend]]
+month = "2026-12"
+vendor = "Google AI Pro"
+cents = 2000
+paid_by = "jim"
+source = "Google AI Pro, charged 2026-12-01; Jim's report 2026-12-08; receipt number not provided"
