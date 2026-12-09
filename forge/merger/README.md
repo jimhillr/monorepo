@@ -233,6 +233,14 @@ re-arms once no ready change has waited that long. It runs inside the
 merger, so a merger that is down pages nothing: the watchdog check for
 that is [operate-page-gate-broken-30-min](../../operate/docs/issues/operate-page-gate-broken-30-min.md).
 
+A landing a forge refuses (`github refused main: ...`, such as a ruleset
+GitHub added) is about the forge, not the change: the change keeps its
+wait, so it counts toward the page, and the gate retries the oldest one
+every 5 minutes (`REFUSED_RETRY_MS`). When one lands, every refused change
+is retried. Before 2026-12-08 a refusal blocked the change for good and
+reset its wait, so a ruleset that refused every landing for hours paged
+nobody.
+
 ### Clearing a stop
 
 A stop for a main the ledger never landed (someone merged on a forge
