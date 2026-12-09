@@ -69,7 +69,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.locator('.privacy')).toBeVisible();
     await expect.poll(() => events.length).toBe(2);
     expect(events[1]).toMatchObject({ kind: 'exposure', tab: 'super_bowl', team: 'KC' });
-    await feedback(page).first().getByRole('button', { name: /^I disagree/ }).click();
+    await feedback(page).first().getByRole('button', { name: /^Disagree\?/ }).click();
     await page.getByLabel('Why? What did we get wrong?').fill('Too low');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect.poll(() => events.length).toBe(3);

@@ -17,19 +17,32 @@ pub const MAX_MESSAGE: usize = 500;
 /// phase 3, `evals/docs/plans/2026-11-eval-engine.md`).
 pub const SYNTHETIC_AGENT: &str = "jimhillr-evals";
 
-/// Whether a request is accepted but not stored: Do Not Track, Global
-/// Privacy Control, or synthetic traffic, marked by the
+/// Whether a request is synthetic traffic, accepted but never stored: the
 /// `x-jimhillr-synthetic: 1` header or the `jimhillr-evals` user agent. A
 /// browser in a test can't add the header to a `navigator.sendBeacon` call,
 /// so the user agent is what marks its events. `header` looks up a request
 /// header by its lowercase name.
-pub fn is_dropped(header: impl Fn(&str) -> Option<String>) -> bool {
-    let set = |name: &str| header(name).is_some_and(|value| value.trim() == "1");
-    set("dnt")
-        || set("sec-gpc")
-        || set("x-jimhillr-synthetic")
+pub fn is_synthetic(header: impl Fn(&str) -> Option<String>) -> bool {
+    header("x-jimhillr-synthetic").is_some_and(|value| value.trim() == "1")
         || header("user-agent")
             .is_some_and(|agent| agent.to_ascii_lowercase().contains(SYNTHETIC_AGENT))
+}
+
+/// Whether the browser asks not to be tracked: Do Not Track or Global
+/// Privacy Control.
+pub fn opted_out(header: impl Fn(&str) -> Option<String>) -> bool {
+    let set = |name: &str| header(name).is_some_and(|value| value.trim() == "1");
+    set("dnt") || set("sec-gpc")
+}
+
+/// Whether a valid event is accepted but not stored (TELE-003): synthetic
+/// traffic always, and anything the page sends by itself when the browser
+/// opted out. Feedback a fan writes and sends on purpose is kept under Do
+/// Not Track and Global Privacy Control, because the form says what Send
+/// sends and the fan chose to send it (BEAR-010; Jim's live check of
+/// 2026-12-06 found his reason dropped behind a "sent" thanks).
+pub fn is_dropped(header: impl Fn(&str) -> Option<String>, point: &Point) -> bool {
+    is_synthetic(&header) || (opted_out(&header) && !point.sent_on_purpose())
 }
 
 /// One event, as the client posts it.
@@ -112,6 +125,15 @@ pub struct Point {
     pub index: String,
     pub blobs: Vec<String>,
     pub doubles: Vec<f64>,
+}
+
+impl Point {
+    /// Whether a person sent this event on purpose, by tapping Send in a
+    /// form that says what is sent, rather than the page sending it by
+    /// itself. Only `feedback` is.
+    pub fn sent_on_purpose(&self) -> bool {
+        self.blobs.first().is_some_and(|kind| kind == "feedback")
+    }
 }
 
 /// Parses and checks a request body. The error says what is wrong, for the
@@ -498,37 +520,78 @@ mod tests {
         assert_eq!(clean(&"é".repeat(300), MAX_NOTE).chars().count(), MAX_NOTE);
     }
 
-    fn dropped_with(headers: &[(&str, &str)]) -> bool {
-        is_dropped(|name| {
+    const EXPOSURE: &str = r#"{"kind":"exposure","project":"bear_down","arm":"a","season":2026,"week":14,"tab":"super_bowl"}"#;
+    const FEEDBACK: &str = r#"{"kind":"feedback","project":"bear_down","arm":"a","season":2026,"week":14,
+        "tab":"super_bowl","game":"2026_14_CHI_GB","verdict":"CHI","vote":"no","note":"Wrong pick"}"#;
+
+    fn dropped_with(headers: &[(&str, &str)], body: &str) -> bool {
+        let lookup = |name: &str| {
             headers
                 .iter()
                 .find(|(key, _)| *key == name)
                 .map(|(_, value)| (*value).to_string())
-        })
+        };
+        is_dropped(lookup, &point(body))
     }
 
     #[test]
-    fn privacy_signals_and_synthetic_traffic_are_dropped() {
-        assert!(dropped_with(&[("dnt", "1")]));
-        assert!(dropped_with(&[("sec-gpc", "1")]));
-        assert!(dropped_with(&[("x-jimhillr-synthetic", "1")]));
-        // A browser run by an eval or smoke test can't add the header to a
-        // `sendBeacon` call, but it carries the user agent.
-        assert!(dropped_with(&[(
-            "user-agent",
-            "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/131.0 jimhillr-evals"
-        )]));
-        assert!(dropped_with(&[("user-agent", "Jimhillr-Evals/1.0")]));
+    fn synthetic_traffic_is_dropped_whatever_it_sends() {
+        for body in [EXPOSURE, FEEDBACK] {
+            assert!(dropped_with(&[("x-jimhillr-synthetic", "1")], body));
+            // A browser run by an eval or smoke test can't add the header to
+            // a `sendBeacon` call, but it carries the user agent.
+            assert!(dropped_with(
+                &[(
+                    "user-agent",
+                    "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/131.0 jimhillr-evals"
+                )],
+                body
+            ));
+            assert!(dropped_with(&[("user-agent", "Jimhillr-Evals/1.0")], body));
+            // Opting out doesn't let a test's feedback through.
+            assert!(dropped_with(
+                &[("dnt", "1"), ("x-jimhillr-synthetic", "1")],
+                body
+            ));
+        }
+    }
+
+    #[test]
+    fn opted_out_browsers_send_nothing_by_themselves() {
+        assert!(dropped_with(&[("dnt", "1")], EXPOSURE));
+        assert!(dropped_with(&[("sec-gpc", "1")], EXPOSURE));
+        assert!(dropped_with(
+            &[("dnt", "1")],
+            r#"{"kind":"error","project":"bear_down","page":"/","message":"boom"}"#
+        ));
+        assert!(dropped_with(
+            &[("sec-gpc", "1")],
+            r#"{"kind":"game","project":"controlled_chaos","name":"level"}"#
+        ));
+    }
+
+    #[test]
+    fn feedback_a_fan_sends_on_purpose_is_kept_under_do_not_track() {
+        // Jim's live check, 2026-12-06: his reason got "It was sent." and a
+        // 202 from an Android Chrome with Do Not Track on, and was dropped.
+        assert!(!dropped_with(&[("dnt", "1")], FEEDBACK));
+        assert!(!dropped_with(&[("sec-gpc", "1")], FEEDBACK));
+        assert!(!dropped_with(&[("dnt", "1"), ("sec-gpc", "1")], FEEDBACK));
     }
 
     #[test]
     fn real_visitors_are_kept() {
-        assert!(!dropped_with(&[]));
-        assert!(!dropped_with(&[("dnt", "0"), ("sec-gpc", "0")]));
-        assert!(!dropped_with(&[("x-jimhillr-synthetic", "0")]));
-        assert!(!dropped_with(&[(
-            "user-agent",
-            "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1"
-        )]));
+        for body in [EXPOSURE, FEEDBACK] {
+            assert!(!dropped_with(&[], body));
+            assert!(!dropped_with(&[("dnt", "0"), ("sec-gpc", "0")], body));
+            assert!(!dropped_with(&[("x-jimhillr-synthetic", "0")], body));
+            assert!(!dropped_with(
+                &[(
+                    "user-agent",
+                    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1"
+                )],
+                body
+            ));
+        }
     }
 }

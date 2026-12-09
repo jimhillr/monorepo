@@ -259,8 +259,7 @@ page with every dollar in and out is coming soon.
   the page is showing, such as between the end of the regular season and
   the next update. Check back after the next update.
 - **Where did the Yes / No / Confusing buttons go?** We replaced them with
-  **I disagree with your assessment and would like to say why**, so you
-  can tell us what is wrong, and only when you choose to.
+  **Disagree? Tell us why**, so you can tell us what is wrong, and only when you choose to.
 - **The page shows a different team than I expected.** It opens on the
   team in the link, or else the team you starred, or else the Bears.
   Choose yours under **Your team** and tap the star to keep it.
@@ -268,7 +267,7 @@ page with every dollar in and out is coming soon.
   testing two "doesn't matter" lines, so some browsers call a few more
   tiny edges than others. The big games are the same for everyone.
 
-To report a problem or a verdict you disagree with, tap **I disagree with
-your assessment and would like to say why** on that game and say why. For
+To report a problem or a verdict you disagree with, tap **Disagree? Tell us
+why** on that game and say why. For
 anything else, tell the person who shared bear_down with you, with what you
 saw and on which device.

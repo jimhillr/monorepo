@@ -62,14 +62,28 @@ path = "/event"
 status = 405
 body_contains = "use POST"
 
-# TELE-003: Opted-out and test traffic is never stored
+# TELE-003: Opted-out page traffic and test traffic are never stored
 
 [[eval]]
-id = "opt-out-and-synthetic-dropped"
+id = "synthetic-dropped"
 requirement = "TELE-003"
 stages = ["ci"]
 kind = "cargo"
-filter = "privacy_signals_and_synthetic_traffic_are_dropped"
+filter = "synthetic_traffic_is_dropped_whatever_it_sends"
+
+[[eval]]
+id = "opt-out-dropped"
+requirement = "TELE-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "opted_out_browsers_send_nothing_by_themselves"
+
+[[eval]]
+id = "feedback-kept-under-opt-out"
+requirement = "TELE-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "feedback_a_fan_sends_on_purpose_is_kept_under_do_not_track"
 
 [[eval]]
 id = "real-visitors-kept"

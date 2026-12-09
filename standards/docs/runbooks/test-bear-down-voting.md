@@ -9,15 +9,18 @@
 
 ## What it's for
 
-Under every game, Bear Down offers **I disagree with your assessment and
-would like to say why** (BEAR-010). It replaced the Yes / No / Confusing
+Under every game, Bear Down offers **Disagree? Tell us why** (BEAR-010;
+the label was "I disagree with your assessment and would like to say why"
+until 2026-12-08). It replaced the Yes / No / Confusing
 votes on 2026-12-05. The automated tests stub the telemetry Worker, so
 nothing proves a real fan's feedback leaves a real browser and is counted.
 This walk does, in the browsers Jim actually uses.
 
 The button shows on every team's guide for this week, also when the
 browser sends **Do Not Track** or **Global Privacy Control**, since the fan
-sends feedback on purpose. It is hidden, by design, only on a **past
+sends feedback on purpose, and the telemetry Worker keeps a `feedback`
+event under them too (until 2026-12-08 it dropped it, which Jim's first
+check found). It is hidden, by design, only on a **past
 week** (the Past weeks picker).
 
 ## Why a person
@@ -42,8 +45,8 @@ an agent or a test sends (`jimhillr-evals` user agent, or the
 
 1. Open <https://jimhillr-bear-down.pages.dev/>. If the team picker
    doesn't say Chicago Bears, pick it.
-2. Under the first game, find **I disagree with your assessment and would
-   like to say why**. There is no note saying feedback is off.
+2. Under the first game, find **Disagree? Tell us why**. There is no
+   note saying feedback is off.
 3. Optional, to see it leave: open the browser's developer tools, Network
    tab, before you tap. Tapping the button and reading the form send
    nothing.
@@ -69,6 +72,11 @@ None. This task makes no secret.
 - The page said **Thanks for telling us why. It was sent.** after each
   Send, and the network answer was `202` (step 5). A `400` means the
   Worker refused the event: tell a thread, with the response text.
+- An agent can confirm the event was stored without waiting for the
+  export, by reading the `telemetry` Analytics Engine dataset (read only):
+  `SELECT timestamp, blob10 AS team, length(blob9) AS note_length FROM
+  telemetry WHERE blob1 = 'feedback' AND blob2 = 'bear_down' ORDER BY
+  timestamp DESC LIMIT 10`. An empty `team` means the Bears.
 - The counts reach the repo on the next weekly export (Tuesdays 14:00 UTC),
   or sooner if you run
   [Telemetry feedback export](https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml)
