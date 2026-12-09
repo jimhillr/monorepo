@@ -1,0 +1,8 @@
+# Exceptions for the license audit (standards/docs/licenses.md): packages
+# whose metadata names a license file instead of an SPDX id.
+
+[[exception]]
+package = "dlopen2_derive"
+version = "0.4.1"
+license = "MIT"
+reason = "Cargo.toml sets license-file = \"LICENSE\"; that file is the MIT License (Copyright (c) 2017 Szymon Wieloch)."

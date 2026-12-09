@@ -18,6 +18,7 @@ mod human_id;
 mod isolation;
 mod issues;
 mod land;
+mod licenses;
 mod main_deploy;
 mod memory;
 mod mr_budget;
@@ -410,6 +411,12 @@ enum Command {
     /// native-tls) over every tracked Cargo.lock. Warnings only; see
     /// risk/docs/rust-post-quantum.md. Run by `mise run //:audit`.
     PqcDeps(pqc_deps::Args),
+    /// LIC-001 to LIC-006: the license audit (standards/docs/licenses.md).
+    /// Every crate and npm package in a tracked lockfile, and every vendored
+    /// asset, carries a license standards/licenses.toml allows; prints what
+    /// we owe for what we ship. `--offline` (the audit) skips Cargo
+    /// lockfiles; the All Licenses workflow runs it all.
+    Licenses(licenses::Args),
     /// SPL-001 to SPL-004: spell check the repo in American English with
     /// typos and each project's docs/spelling.toml (standards/docs/spelling.md).
     /// Run by `mise run //:audit`.
@@ -1073,6 +1080,11 @@ fn run() -> Result<ExitCode> {
         }
         Command::PqcDeps(args) => {
             if !pqc_deps::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Licenses(args) => {
+            if !licenses::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

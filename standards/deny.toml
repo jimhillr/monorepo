@@ -19,10 +19,9 @@ unmaintained = "workspace"
 ignore = []
 
 [licenses]
-# Not checked yet: deps-check.sh runs advisories and sources only, because our
-# own crates have no `license` or `publish = false` and so fail as unlicensed.
-# issues/threat-check-cargo-deny-licenses.md turns this on.
-# Permissive licences and weak copyleft that doesn't spread to our code.
+# Not checked here: deps-check.sh runs advisories and sources only. The
+# license audit is `chores licenses` against standards/licenses.toml (the
+# policy, standards/docs/licenses.md); keep this list in step with it.
 allow = [
   "0BSD",
   "Apache-2.0",
@@ -45,7 +44,7 @@ allow = [
 confidence-threshold = 0.8
 
 [licenses.private]
-# Our own crates have no licence field and are never published.
+# Our own crates have no license field and are never published.
 ignore = true
 
 [sources]

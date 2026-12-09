@@ -1,0 +1,120 @@
+name: All Licenses
+
+# The license audit (Jim, 2026-12-09: "we should likely do a license audit
+# at some regular interval. So based on the work we did for SBOM and tech
+# radar, we should always verify licenses and an attributions we need to
+# do.").
+#
+# `chores licenses` reads every crate (through `cargo metadata`) and npm
+# package in the tracked lockfiles and every vendored font, and checks each
+# license against standards/licenses.toml (LIC-001 to LIC-006). Red when a
+# dependency or asset carries a license the policy doesn't allow, names no
+# license, or a lockfile can't be read. The run summary has the table of
+# what each project owes (notices, NOTICE files, source); the
+# `license-audit` artifact has the JSON. Its badge is the "Licenses" row in
+# standards/repo-health.toml, so README and pane show it. Rules in
+# standards/docs/licenses.md.
+#
+# On a pull request that changes dependencies it checks only the changed
+# projects' Cargo lockfiles (all of them when the policy changes); weekly
+# and on main it checks everything, so a quiet project's drift shows within
+# a week. Read-only, no secrets.
+'on':
+  pull_request:
+    paths:
+      - '**/Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/package-lock.json'
+      - '**/docs/licenses.toml'
+      - '**/*.woff'
+      - '**/*.woff2'
+      - '**/*.ttf'
+      - '**/*.otf'
+      - 'standards/licenses.toml'
+      - 'chores/src/licenses/**'
+      - '.github/workflows/all-licenses.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/package-lock.json'
+      - '**/docs/licenses.toml'
+      - '**/*.woff'
+      - '**/*.woff2'
+      - '**/*.ttf'
+      - '**/*.otf'
+      - 'standards/licenses.toml'
+      - 'chores/src/licenses/**'
+      - '.github/workflows/all-licenses.yml'
+  schedule:
+    # Mondays at 2:40 PM UTC (6:40 AM Pacific), after All Public Surfaces
+    - cron: '40 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: licenses-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  licenses:
+    name: License audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The admin CLIs' build that main saves (the audit cache in
+      # mise-projects.yml), used when no prebuilt chores matches.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: chores
+          shared-key: audit
+          save-if: false
+
+      - name: Get chores, prebuilt or built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="chores-$(git rev-parse HEAD:chores)"
+          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores" 2>/dev/null; then
+            (cd "$RUNNER_TEMP/chores" && sha256sum -c chores-x86_64-linux.sha256)
+            mv "$RUNNER_TEMP/chores/chores-x86_64-linux" "$RUNNER_TEMP/chores/chores"
+          else
+            cargo build --release --locked --manifest-path chores/Cargo.toml
+            mkdir -p "$RUNNER_TEMP/chores"
+            cp chores/target/release/chores "$RUNNER_TEMP/chores/chores"
+          fi
+          chmod +x "$RUNNER_TEMP/chores/chores"
+
+      - name: Check licenses
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          OUT: ${{ runner.temp }}/licenses
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          scope=()
+          [ -n "$BASE_SHA" ] && scope=(--base "$BASE_SHA")
+          status=0
+          "$RUNNER_TEMP/chores/chores" licenses "${scope[@]}" --summary > "$OUT/summary.md" || status=$?
+          "$RUNNER_TEMP/chores/chores" licenses "${scope[@]}" --json > "$OUT/licenses.json" || true
+          cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" -eq 0 ] || echo "::error::license audit: a dependency or asset breaks standards/licenses.toml; see the run summary"
+          exit "$status"
+
+      - name: Keep the audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: license-audit
+          path: ${{ runner.temp }}/licenses/
+          if-no-files-found: ignore
+          retention-days: 7

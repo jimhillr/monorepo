@@ -148,6 +148,16 @@ alt = "Evals triage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml"
 
+[[domain.row]]
+area = "Licenses"
+runs = "Weekly, and on a pull request or push to `main` that changes dependencies"
+checks = "The license audit (`chores licenses`): every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-006, [licenses.md](standards/docs/licenses.md))"
+red = "a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that can't be read. The run summary has the table and the findings"
+[[domain.row.badge]]
+alt = "Licenses"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml"
+
 [[domain]]
 name = "Threats"
 summary = "Code scanning, dependency advisories, leaked secrets, live threats and free-tier limits."

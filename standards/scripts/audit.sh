@@ -36,6 +36,8 @@
 #            standards/python-files.toml (`chores python-files`).
 #   PRI-001  Jim's work priorities, genai/priorities.toml, within their caps
 #            (`chores priorities --check`, genai/docs/priorities.md).
+#   LIC-*    Licenses of npm packages and vendored assets (`chores licenses
+#            --offline`, standards/docs/licenses.md); crates in All Licenses.
 #   SPL-*    Spelling in American English, with typos and each project's
 #            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
 #   SCH-001  Agent scheduled task docs have valid front matter
@@ -120,6 +122,10 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" priorities --check || errors=$((errors + 1))
   # AUZ-001 to AUZ-008: sealed grants (auth_sdk/authz/README.md).
   "${chores[@]}" authz check || errors=$((errors + 1))
+  # LIC-001 to LIC-006: licenses of npm packages and vendored assets against
+  # standards/licenses.toml (standards/docs/licenses.md). Crates need crates.io,
+  # so the All Licenses workflow checks the Cargo lockfiles.
+  "${chores[@]}" licenses --offline || errors=$((errors + 1))
   # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
   "${chores[@]}" spelling || errors=$((errors + 1))
   # SCH-001: every agent scheduled task doc has valid front matter.

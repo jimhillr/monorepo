@@ -1,0 +1,65 @@
+# The license policy: which licenses we may depend on and ship, and what
+# each one asks of us when we ship it. Read by `chores licenses` (LIC-001 to
+# LIC-006); the rules and the process are in standards/docs/licenses.md.
+#
+# Deny by default: a license not listed here fails LIC-001. Adding one is a
+# policy change for Jim (`needs-human`), with the reason in a comment. So
+# is an `[[exception]]` with `approved` in a project's docs/licenses.toml.
+# Strong and network copyleft (GPL, AGPL, LGPL for our statically linked
+# Rust and WebAssembly), source-available licenses (BUSL, SSPL, Elastic,
+# Commons Clause) and non-commercial ones (CC-BY-NC) stay off the list: they
+# would put terms on our own code or stop us charging for a product.
+#
+# Each value says what we owe for code or assets we ship:
+#   nothing      keep nothing (public domain, zero-clause, our own work)
+#   notice       ship the copyright and license text
+#   notice-file  as notice, and also the package's own NOTICE file
+#                (Apache-2.0 section 4d)
+#   source       as notice, and offer the source of the licensed files,
+#                changes included (file-level copyleft)
+# standards/deny.toml keeps cargo-deny's copy of this list for SEC-003; this
+# file is the policy.
+
+# Vendored files the lockfiles don't name, which a project must claim with
+# an [[asset]] in its docs/licenses.toml (LIC-003).
+asset_extensions = ["woff", "woff2", "ttf", "otf"]
+# Folders never shipped: others' work kept for reading (athenaeum) and
+# test data.
+skip_dirs = ["athenaeum", "fixtures", "node_modules", "target"]
+
+[allowed]
+# Our own work (assets we made, such as Blue Eel's letter fonts).
+"LicenseRef-jimhillr" = "nothing"
+
+# Public domain and zero-clause: no notice needed.
+"0BSD" = "nothing"
+"CC0-1.0" = "nothing"
+"MIT-0" = "nothing"
+"Unlicense" = "nothing"
+# Boost and zlib ask for the notice in source copies only; we ship binaries
+# and bundles.
+"BSL-1.0" = "nothing"
+"Zlib" = "nothing"
+
+# Permissive: keep the copyright and license text.
+"MIT" = "notice"
+"ISC" = "notice"
+"BSD-2-Clause" = "notice"
+"BSD-3-Clause" = "notice"
+"BlueOak-1.0.0" = "notice"
+"Unicode-3.0" = "notice"
+"Unicode-DFS-2016" = "notice"
+"CDLA-Permissive-2.0" = "notice"
+"OpenSSL" = "notice"
+# Fonts. Bundling with our app is allowed; selling the font alone isn't,
+# and we never do.
+"OFL-1.1" = "notice"
+# Images and icons with credit.
+"CC-BY-4.0" = "notice"
+
+# Apache: the license text plus the package's NOTICE file, if it has one.
+"Apache-2.0" = "notice-file"
+"Apache-2.0 WITH LLVM-exception" = "notice-file"
+
+# File-level copyleft: changes to those files stay MPL; our code doesn't.
+"MPL-2.0" = "source"
