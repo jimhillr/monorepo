@@ -81,8 +81,12 @@ paths = ["**/quality.toml"]
 [domains.performance]
 paths = ["performance/**", "standards/perf.toml"]
 
+# Sealed grants and each product's recipient key decide who holds power
+# in a product, so they are reviewed like credentials (auth_sdk decision
+# 0001 item 8; `chores authz check`, AUZ-005, keeps them here).
 [domains.credential]
-paths = ["infra/**", "tofu_state/**", "**/secrets.toml"]
+paths = ["infra/**", "tofu_state/**", "**/secrets.toml",
+  "**/authz/grants/**", "**/authz/recipient.pub"]
 
 # A project.toml names its plane, which decides who approves its changes,
 # so like reviewers.toml it is minting (decision 0022: "Adding a
