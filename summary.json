@@ -1,7 +1,7 @@
 {
   "lines": {
     "count": 100316,
-    "covered": 90303,
+    "covered": 90302,
     "percent": 90.02
   },
   "projects": [
@@ -47,7 +47,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 94.54
+      "percent": 94.53
     },
     {
       "project": "cookbook/manage_worker",
