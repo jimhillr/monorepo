@@ -249,6 +249,11 @@ fn finish_needs_login(
     repo_check: RepoCheck,
     json: bool,
 ) -> Result<ExitCode> {
+    emit_report(&needs_login_report(profile, repo_check), json)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+fn needs_login_report(profile: AgentProfile, repo_check: RepoCheck) -> BootstrapReport {
     let login_cmd = format!("chores creds login --label {}", profile.id);
     let capacity = CapacityPlan {
         mode: PacingMode::Conservative,
@@ -259,7 +264,7 @@ fn finish_needs_login(
         actor_workers: 0,
         pacing: None,
     };
-    let report = BootstrapReport {
+    BootstrapReport {
         status: "needs_login".to_string(),
         auth: AuthCheck {
             method: profile.capabilities.auth_method.as_str().to_string(),
@@ -280,9 +285,7 @@ fn finish_needs_login(
         capacity,
         next_tasks: Vec::new(),
         next_task_todos: Vec::new(),
-    };
-    emit_report(&report, json)?;
-    Ok(ExitCode::SUCCESS)
+    }
 }
 
 fn resolve_vendor(requested: &str) -> Result<String> {
@@ -476,12 +479,26 @@ fn pick_tasks(
     skips: &[String],
     excludes: &[String],
 ) -> Result<(Vec<RecommendedTask>, Vec<ChoreTodo>)> {
-    let count_str = count.to_string();
+    let cmd_args = next_task_args(count, skips, excludes);
+    let arg_refs: Vec<&str> = cmd_args.iter().map(String::as_str).collect();
+    let out = repo::run_chores(root, &arg_refs)?;
+    if !out.status.success() {
+        bail!(
+            "chores next-task failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+    }
+    recommend_tasks(&out.stdout, profile)
+}
+
+/// Arguments for `chores next-task`, skipping issues already in open PRs and
+/// excluding projects other threads are working on.
+fn next_task_args(count: usize, skips: &[String], excludes: &[String]) -> Vec<String> {
     let mut cmd_args: Vec<String> = vec![
         "next-task".to_string(),
         "--json".to_string(),
         "--count".to_string(),
-        count_str,
+        count.to_string(),
     ];
     for skip in skips {
         cmd_args.push("--skip".to_string());
@@ -495,17 +512,16 @@ fn pick_tasks(
         cmd_args.push("--working".to_string());
         cmd_args.push(excludes.join(","));
     }
+    cmd_args
+}
 
-    let arg_refs: Vec<&str> = cmd_args.iter().map(String::as_str).collect();
-    let out = repo::run_chores(root, &arg_refs)?;
-    if !out.status.success() {
-        bail!(
-            "chores next-task failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
-    }
+/// Turn `chores next-task --json` output into tasks, each with a worker model.
+fn recommend_tasks(
+    stdout: &[u8],
+    profile: &AgentProfile,
+) -> Result<(Vec<RecommendedTask>, Vec<ChoreTodo>)> {
     let parsed: NextTaskOutput =
-        serde_json::from_slice(&out.stdout).context("parsing chores next-task JSON")?;
+        serde_json::from_slice(stdout).context("parsing chores next-task JSON")?;
     let tasks = parsed
         .picks
         .into_iter()
@@ -544,35 +560,43 @@ fn issue_project(path: &str) -> Option<String> {
 fn emit_report(report: &BootstrapReport, json: bool) -> Result<()> {
     if json {
         println!("{}", serde_json::to_string_pretty(report)?);
-        return Ok(());
+    } else {
+        print!("{}", render_text(report));
     }
-    println!(
-        "status: {} | agent: {} ({})",
-        report.status, report.agent.id, report.agent.display_name
-    );
-    println!(
-        "repo: branch={} on_main={} clean={} identity={} <{}> (ok={})",
-        report.repo.branch,
-        report.repo.on_main,
-        report.repo.clean,
-        report.repo.user_name,
-        report.repo.user_email,
-        report.repo.identity_ok
-    );
+    Ok(())
+}
+
+/// The human-readable bootstrap summary, one line per check.
+fn render_text(report: &BootstrapReport) -> String {
+    let mut lines = vec![
+        format!(
+            "status: {} | agent: {} ({})",
+            report.status, report.agent.id, report.agent.display_name
+        ),
+        format!(
+            "repo: branch={} on_main={} clean={} identity={} <{}> (ok={})",
+            report.repo.branch,
+            report.repo.on_main,
+            report.repo.clean,
+            report.repo.user_name,
+            report.repo.user_email,
+            report.repo.identity_ok
+        ),
+    ];
     for w in &report.repo.warnings {
-        println!("  warning: {w}");
+        lines.push(format!("  warning: {w}"));
     }
-    println!(
+    lines.push(format!(
         "auth: authenticated={} | {}",
         report.auth.authenticated, report.auth.note
-    );
+    ));
     if !report.auth.authenticated && report.status == "needs_login" {
-        println!("next: run `{}`", report.auth.login_command);
+        lines.push(format!("next: run `{}`", report.auth.login_command));
     }
     if let Some(budget) = &report.forge_budget {
-        println!("forge_budget: {budget}");
+        lines.push(format!("forge_budget: {budget}"));
     }
-    println!(
+    lines.push(format!(
         "capacity: mode={:?} active_forge_writers={}/{} working={} -> pr_workers={}, actor_workers={}",
         report.capacity.mode,
         report.capacity.active_forge_writers,
@@ -580,32 +604,34 @@ fn emit_report(report: &BootstrapReport, json: bool) -> Result<()> {
         report.capacity.working,
         report.capacity.pr_workers,
         report.capacity.actor_workers
-    );
-    emit_inventory_and_tasks(report);
-    Ok(())
+    ));
+    inventory_and_task_lines(report, &mut lines);
+    let mut text = lines.join("\n");
+    text.push('\n');
+    text
 }
 
-fn emit_inventory_and_tasks(report: &BootstrapReport) {
+fn inventory_and_task_lines(report: &BootstrapReport, lines: &mut Vec<String>) {
     if !report.conflicting_projects.is_empty() {
-        println!(
+        lines.push(format!(
             "excluding projects: {}",
             report.conflicting_projects.join(", ")
-        );
+        ));
     }
     if !report.hot_files_in_flight.is_empty() {
-        println!(
+        lines.push(format!(
             "hot files in flight: {}",
             report.hot_files_in_flight.join(", ")
-        );
+        ));
     }
     if !report.open_pr_issues.is_empty() {
-        println!(
+        lines.push(format!(
             "skipping open-PR issues: {}",
             report.open_pr_issues.join(", ")
-        );
+        ));
     }
     for (idx, t) in report.next_tasks.iter().enumerate() {
-        println!(
+        lines.push(format!(
             "task {}: {} [{} {} | {}] -> model={} ({})",
             idx + 1,
             t.issue.path,
@@ -614,6 +640,10 @@ fn emit_inventory_and_tasks(report: &BootstrapReport) {
             t.side,
             t.model.model,
             t.model.reason
-        );
+        ));
     }
 }
+
+#[cfg(test)]
+#[path = "bootstrap_cmd_tests.rs"]
+mod tests;

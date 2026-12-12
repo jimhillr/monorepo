@@ -243,4 +243,60 @@ mod tests {
         assert_eq!(split_http_status("[]\n200"), ("[]".into(), 200));
         assert_eq!(split_http_status("403"), (String::new(), 403));
     }
+
+    #[test]
+    fn error_message_comes_from_the_json_body() {
+        assert_eq!(
+            parse_error_message(r#"{"message":"API rate limit exceeded"}"#),
+            "API rate limit exceeded"
+        );
+        assert_eq!(parse_error_message("<html>"), "no message");
+        assert_eq!(parse_error_message(r#"{"other":1}"#), "no message");
+    }
+
+    #[test]
+    fn explicit_root_wins_over_the_working_directory() -> Result<()> {
+        let root = PathBuf::from("/somewhere/else");
+        assert_eq!(find_root(Some(root.clone()))?, root);
+        Ok(())
+    }
+
+    #[test]
+    fn run_chores_prefers_the_built_binary_in_the_repo() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir()?;
+        let bin = dir.path().join("chores/target/debug/chores");
+        crate::test_git::write(
+            dir.path(),
+            "chores/target/debug/chores",
+            "#!/bin/sh\necho \"$@\"\n",
+        );
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))?;
+        let out = run_chores(dir.path(), &["next-task", "--json"])?;
+        assert!(out.status.success());
+        let echoed = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(
+            echoed.trim(),
+            format!("--root {} next-task --json", dir.path().display())
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn github_token_is_none_when_chores_fails_or_prints_nothing() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir()?;
+        let bin = dir.path().join("chores/target/debug/chores");
+        for (script, want) in [
+            ("#!/bin/sh\nexit 1\n", None),
+            ("#!/bin/sh\necho\n", None),
+            ("#!/bin/sh\necho ghs_fixture\n", Some("ghs_fixture")),
+        ] {
+            crate::test_git::write(dir.path(), "chores/target/debug/chores", script);
+            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))?;
+            let token = github_token(dir.path())?;
+            assert_eq!(token.as_ref().map(SecretToken::as_str), want);
+        }
+        Ok(())
+    }
 }

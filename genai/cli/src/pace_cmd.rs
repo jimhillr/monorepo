@@ -6,7 +6,8 @@ use anyhow::Result;
 use clap::Args as ClapArgs;
 
 use genai_model::pacing::{
-    ACTOR_OVERFLOW_CAP, DEFAULT_T7, FORGE_WRITER_CAP, PacingInput, WindowStatus, evaluate_pacing,
+    ACTOR_OVERFLOW_CAP, DEFAULT_T7, FORGE_WRITER_CAP, PacingDecision, PacingInput, WindowStatus,
+    evaluate_pacing,
 };
 
 /// CLI options for `genai pace`.
@@ -47,7 +48,14 @@ pub struct Args {
 ///
 /// Returns an error if pacing inputs fail validation or JSON serialization fails.
 pub fn run(args: &Args, json: bool) -> Result<ExitCode> {
-    let input = PacingInput {
+    let decision = evaluate_pacing(&pacing_input(args))?;
+    print_decision(&decision, json)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The pacing rule's input from the command-line flags.
+fn pacing_input(args: &Args) -> PacingInput {
+    PacingInput {
         u7: args.u7,
         days_to_reset: args.days_to_reset,
         u5: args.u5,
@@ -67,11 +75,12 @@ pub fn run(args: &Args, json: bool) -> Result<ExitCode> {
         active_forge_writers: args.active_forge_writers,
         forge_writer_cap: FORGE_WRITER_CAP,
         actor_overflow_cap: ACTOR_OVERFLOW_CAP,
-    };
+    }
+}
 
-    let decision = evaluate_pacing(&input)?;
+fn print_decision(decision: &PacingDecision, json: bool) -> Result<()> {
     if json {
-        println!("{}", serde_json::to_string_pretty(&decision)?);
+        println!("{}", serde_json::to_string_pretty(decision)?);
     } else {
         println!(
             "status={:?} | L={:.4} | g={:+.4} | W*={} | start={} (pr_workers={}, actor_workers={})",
@@ -85,5 +94,58 @@ pub fn run(args: &Args, json: bool) -> Result<ExitCode> {
         );
         println!("reason: {}", decision.reason);
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use genai_model::pacing::PacingStatus;
+
+    type SetFlag = fn(&mut Args);
+
+    fn args(u7: f64) -> Args {
+        Args {
+            u7,
+            days_to_reset: 5.0,
+            u5: None,
+            five_hour_rejected: false,
+            seven_day_rejected: false,
+            overage: false,
+            working: 0,
+            t7: DEFAULT_T7,
+            active_forge_writers: 0,
+        }
+    }
+
+    #[test]
+    fn text_and_json_output_both_succeed() -> Result<(), anyhow::Error> {
+        assert_eq!(run(&args(0.2), false)?, ExitCode::SUCCESS);
+        assert_eq!(run(&args(0.2), true)?, ExitCode::SUCCESS);
+        Ok(())
+    }
+    #[test]
+    fn each_stop_flag_maps_to_its_pacing_status() -> Result<(), anyhow::Error> {
+        let cases: [(SetFlag, PacingStatus); 3] = [
+            (|a| a.five_hour_rejected = true, PacingStatus::Hold5h),
+            (|a| a.seven_day_rejected = true, PacingStatus::Stop),
+            (|a| a.overage = true, PacingStatus::Stop),
+        ];
+        for (set, want) in cases {
+            let mut a = args(0.2);
+            set(&mut a);
+            let decision = evaluate_pacing(&pacing_input(&a))?;
+            assert_eq!(decision.status, want);
+            assert_eq!(decision.total_to_start, 0);
+            assert_eq!(run(&a, false)?, ExitCode::SUCCESS);
+        }
+        let open = evaluate_pacing(&pacing_input(&args(0.2)))?;
+        assert_eq!(open.status, PacingStatus::Behind);
+        Ok(())
+    }
+
+    #[test]
+    fn utilization_over_one_is_rejected() {
+        assert!(run(&args(1.5), true).is_err());
+    }
 }

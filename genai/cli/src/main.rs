@@ -6,6 +6,8 @@ mod bootstrap_cmd;
 mod bootstrap_inventory;
 mod pace_cmd;
 mod repo;
+#[cfg(test)]
+mod test_git;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
