@@ -103,11 +103,11 @@ ready() {
 # `apply credentials (cloudflare)` can manage Access and sync Worker vars
 # without any manual edits to the bootstrap token; deleted in the EXIT trap.
 cf_mint_ephemeral_token() {
-  local groups acct ids="[]" name id expires body out val
+  local groups acct ids="[]" zids="[]" name id expires body out val
   groups=$(curl -sS --fail -K - "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/permission_groups?per_page=1000" \
     <<<"header = \"Authorization: Bearer $CLOUDFLARE_INFRA_CREDENTIALS_TOKEN\"") ||
     die "cloudflare: failed to list token permission groups"
-  for name in "Account Settings Write" "Access: Apps and Policies Write" "Workers Scripts Write"; do
+  for name in "Account Settings Write" "Access: Apps and Policies Write" "Workers Scripts Write" "Pages Write"; do
     # Filter to account scope: Cloudflare returns duplicate names for zone and
     # account scopes (e.g. "Access: Apps and Policies Write"), and attaching a
     # zone-scoped group to an account policy causes 403 auth.forbidden (1010).
@@ -117,10 +117,21 @@ cf_mint_ephemeral_token() {
     [ -n "$id" ] || die "cloudflare: missing permission group '$name'"
     ids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$ids")
   done
+  # The same zone groups as jimhillr-infra-apply (mint.sh), on every zone in
+  # the account, so a credentials-tier apply of the cloudflare stack can
+  # also change its DNS records, zone settings and redirect rules.
+  for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write"; do
+    id=$(jq -r --arg n "$name" \
+      '[.result[] | select(.name == $n and ((.scopes // []) | index("com.cloudflare.api.account.zone") != null))][0].id // empty' \
+      <<<"$groups")
+    [ -n "$id" ] || die "cloudflare: missing zone permission group '$name'"
+    zids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$zids")
+  done
   acct="com.cloudflare.api.account.$CLOUDFLARE_ACCOUNT_ID"
   expires=$(date -u -d "+15 minutes" +%Y-%m-%dT%H:%M:%SZ)
-  body=$(jq -cn --arg n "jimhillr-infra-apply-ephemeral" --arg acct "$acct" --argjson ids "$ids" --arg e "$expires" \
-    '{name: $n, policies: [{effect: "allow", resources: {($acct): "*"}, permission_groups: $ids}], expires_on: $e}')
+  body=$(jq -cn --arg n "jimhillr-infra-apply-ephemeral" --arg acct "$acct" --argjson ids "$ids" --argjson zids "$zids" --arg e "$expires" \
+    '{name: $n, policies: [{effect: "allow", resources: {($acct): "*"}, permission_groups: $ids},
+      {effect: "allow", resources: {($acct): {"com.cloudflare.api.account.zone.*": "*"}}, permission_groups: $zids}], expires_on: $e}')
   out=$(curl -sS --fail -X POST -H "Content-Type: application/json" -K - --data-binary "$body" \
     "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens" \
     <<<"header = \"Authorization: Bearer $CLOUDFLARE_INFRA_CREDENTIALS_TOKEN\"") ||

@@ -71,7 +71,7 @@ case "\$method \$url" in
     if [ -n "\${STUB_CF_GROUPS:-}" ]; then
       printf '%s\n' "\$STUB_CF_GROUPS"
     else
-      echo '{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"acct-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account"]},{"id":"w1","name":"Workers Scripts Write"}]}'
+      echo '{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"acct-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account"]},{"id":"w1","name":"Workers Scripts Write"},{"id":"pw1","name":"Pages Write","scopes":["com.cloudflare.api.account"]},{"id":"z1","name":"Zone Read","scopes":["com.cloudflare.api.account.zone"]},{"id":"dw1","name":"DNS Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"zsw1","name":"Zone Settings Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"rw1","name":"Dynamic URL Redirects Write","scopes":["com.cloudflare.api.account.zone"]}]}'
     fi ;;
   "POST https://cf/accounts/acct/tokens")
     echo '{"success":true,"result":{"id":"eph-1","value":"eph-token-val"}}' ;;
@@ -223,9 +223,11 @@ base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIA
   bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || fail "cloudflare credentials apply"
 grep -q "CLOUDFLARE_API_TOKEN=eph-token-val" "$work/tofu.log" &&
   ok "cloudflare credentials apply uses the short-lived ephemeral token" || fail "ephemeral token: $(cat "$work/tofu.log")"
-grep -q 'POST.*"permission_groups":\[{"id":"e1"},{"id":"acct-access-write"},{"id":"w1"}\].*tokens' "$work/curl.log" &&
+grep -q 'POST.*"permission_groups":\[{"id":"e1"},{"id":"acct-access-write"},{"id":"w1"},{"id":"pw1"}\].*tokens' "$work/curl.log" &&
   ! grep -q "zone-access-write" "$work/curl.log" &&
   ok "ephemeral Cloudflare token picks account-scoped Access permission group, never zone-scoped" || fail "ephemeral permission scope: $(cat "$work/curl.log")"
+grep -q 'POST.*"resources":{"com.cloudflare.api.account.acct":{"com.cloudflare.api.account.zone.\*":"\*"}},"permission_groups":\[{"id":"z1"},{"id":"dw1"},{"id":"zsw1"},{"id":"rw1"}\]' "$work/curl.log" &&
+  ok "ephemeral Cloudflare token can change DNS, zone settings and redirect rules on the account's zones" || fail "ephemeral zone policy: $(cat "$work/curl.log")"
 grep -q "PATCH.*workers/scripts/jimhillr-pane/settings" "$work/curl.log" &&
   grep -q '"name":"ACCESS_TEAM","text":"jimhillr"' "$work/curl.log" &&
   grep -q '"name":"ACCESS_AUD","text":"aud-123"' "$work/curl.log" &&
@@ -238,7 +240,7 @@ grep -q "DELETE.*tokens/eph-1" "$work/curl.log" &&
   ok "Cloudflare tokens reach curl on stdin, never in argv" || fail "token in curl argv"
 code=0
 base_env CF_API=https://cf CLOUDFLARE_ACCOUNT_ID=acct CLOUDFLARE_INFRA_CREDENTIALS_TOKEN=boot-cf \
-  STUB_CF_GROUPS='{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"w1","name":"Workers Scripts Write"}]}' \
+  STUB_CF_GROUPS='{"success":true,"result":[{"id":"e1","name":"Account Settings Write","scopes":["com.cloudflare.api.account"]},{"id":"zone-access-write","name":"Access: Apps and Policies Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"w1","name":"Workers Scripts Write"},{"id":"pw1","name":"Pages Write","scopes":["com.cloudflare.api.account"]},{"id":"z1","name":"Zone Read","scopes":["com.cloudflare.api.account.zone"]},{"id":"dw1","name":"DNS Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"zsw1","name":"Zone Settings Write","scopes":["com.cloudflare.api.account.zone"]},{"id":"rw1","name":"Dynamic URL Redirects Write","scopes":["com.cloudflare.api.account.zone"]}]}' \
   bash "$script" apply cloudflare credentials "$work/cf" >/dev/null 2>&1 || code=$?
 [ "$code" != 0 ] && ok "ephemeral Cloudflare token fails if only zone-scoped Access group exists" || fail "zone-only group accepted"
 

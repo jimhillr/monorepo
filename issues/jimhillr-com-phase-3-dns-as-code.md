@@ -22,7 +22,10 @@ Findings when this was started (2026-12-09, paused for credits):
   get its certificate renewed and isn't supported. With DNS only the zone
   TLS settings apply only to future proxied hosts; Netlify serves TLS for
   these four.
-- **Prerequisite: token zone access, in its own PR first.** The infra read
+- **Prerequisite: token zone access, in its own PR first** (opened
+  2026-12-12; the read and apply tokens and the credentials-tier ephemeral
+  token get zone groups on every zone in the account, plus Pages Read or
+  Write for the `www` custom domain). The infra read
   and apply tokens in `infra/scripts/mint.sh` are account-scoped only, so
   importing records or zone settings 403s in the PR plan. Add a second
   policy, resources

@@ -97,14 +97,14 @@ setting = "rotate-auth0-infra-credentials"
 name = "CLOUDFLARE_INFRA_READ_TOKEN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "jimhillr-infra-read: Account Settings Read and Access: Apps and Policies Read only"
+scope = "jimhillr-infra-read: Account Settings Read, Access: Apps and Policies Read and Pages Read; on the account's zones Zone Read, DNS Read, Zone Settings Read and Dynamic URL Redirects Read; nothing else"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]
 name = "CLOUDFLARE_INFRA_APPLY_TOKEN"
 where = "github"
 used_by = ["infra-apply.yml"]
-scope = "jimhillr-infra-apply: Account Settings Write and Access: Apps and Policies Write; infra environment only"
+scope = "jimhillr-infra-apply: Account Settings Write, Access: Apps and Policies Write and Pages Write; on the account's zones Zone Read, DNS Write, Zone Settings Write and Dynamic URL Redirects Write; infra environment only"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]
@@ -146,7 +146,7 @@ setting = "github-app-infra-read"
 id = "INFRA-T1"
 stride = "elevation-of-privilege"
 what = "A pull request uses the plan's credentials to change settings."
-mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, Account Settings Read, Access: Apps and Policies Read, the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
+mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
 
 [[threat]]
 id = "INFRA-T2"
