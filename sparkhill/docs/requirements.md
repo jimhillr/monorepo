@@ -196,3 +196,30 @@ load it since 2026-11-27; the gaps that turned up are in
   deployed site answers that address with a 404 status (WEB-106); the foot
   of the practice menu shows the app's version (`v` and three numbers) and
   "© 2020", as on the live app.
+
+## SPRK-015: Only Blue Eel's admin and its domain experts can use the management app
+
+- Priority: must
+- Why: The management app is where Blue Eel's lettering is judged and,
+  later, its defaults set; anyone with a jimhillr account can sign in, so
+  signing in must not be enough (sparkhill decision 0002: Auth0 says who
+  someone is, Blue Eel's own schema says what they may do).
+- Accept: the management app shows the letters only to someone its own
+  server has checked holds `tune` on `blue_eel:main` in
+  `authz/schema.zed` (the admin, or a domain expert the admin
+  appointed); anyone else signed in sees "You can't use this app yet"
+  with their account ID, anyone signed out sees a sign-in page, and any
+  answer from the server but an expert's lets nobody in.
+
+## SPRK-016: Experts see every letter at its lettering version
+
+- Priority: must
+- Why: Jim, 2026-12-06: "Every change to curves or lettering should have
+  a lettering version on it so we can use that version to provide
+  feedback", with visibility for the domain experts.
+- Accept: the management app shows all 52 letters of each lettering
+  version (aligned to the guide lines or not), drawn from the same letter
+  files Blue Eel draws, each stroke in writing order and direction with
+  its number, start dot and end arrow, beside the same letter in the other
+  versions; it names the version on every page, lists every version with
+  its date and what changed, and shows each version's contact sheet.

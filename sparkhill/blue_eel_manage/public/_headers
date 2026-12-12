@@ -1,0 +1,12 @@
+# Response headers for the management app's static assets
+# (https://developers.cloudflare.com/workers/static-assets/headers/).
+# dx bundle copies public/ into dist/public, which ../blue_eel_manage_worker
+# serves. The CSP is the <meta> CSP in src/main.rs plus frame-ancestors,
+# which a <meta> CSP can't set; a test in src/main.rs keeps the two in step.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://dev-jdadpn4pckxevrv5.us.auth0.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex, nofollow
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

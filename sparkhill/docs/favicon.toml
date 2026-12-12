@@ -40,3 +40,14 @@ size = 192
 [[extra.output]]
 path = "blue_eel/public/icons/icon-512.png"
 size = 512
+
+# The management app (blue_eel_manage) shares Blue Eel's icon.
+[[extra.output]]
+path = "blue_eel_manage/public/favicon.svg"
+
+[[extra.output]]
+path = "blue_eel_manage/public/favicon.ico"
+
+[[extra.output]]
+path = "blue_eel_manage/public/apple-touch-icon.png"
+size = 180

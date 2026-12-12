@@ -1,0 +1,55 @@
+[package]
+name = "blue_eel_manage"
+description = "Blue Eel's management app, where the domain experts review the lettering"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, like the other sparkhill crates.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+dioxus = { version = "0.7.2", features = ["web"] }
+design_system_dioxus = { path = "../../design_system/dioxus" }
+# The letters exactly as Blue Eel draws them, at each lettering version.
+sparkhill_tracing = { path = "../tracing" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+auth_sdk = { path = "../../auth_sdk" }
+# The /api/me call. reqwest already comes in through auth_sdk's openidconnect.
+reqwest = { version = "0.13", default-features = false }
+tracing = "0.1.41"
+
+[dev-dependencies]
+dioxus-ssr = "0.7"
+
+[features]
+default = ["web"]
+web = []
+
+[profile]
+
+# Small wasm for `dx bundle --release` (the deployed app). Not
+# `strip = true`: it removes the wasm's `target_features` section and
+# wasm-bindgen then fails (cookbook/README.md, "Release size").
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.wasm-dev]
+inherits = "dev"
+opt-level = 1
+
+[profile.server-dev]
+inherits = "dev"

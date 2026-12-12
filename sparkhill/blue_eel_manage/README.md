@@ -1,0 +1,52 @@
+# sparkhill/blue_eel_manage
+
+Blue Eel's management app: where the domain experts review Blue Eel's
+letters at each lettering version, and later leave feedback, upload
+labeled tracings and set up learners' devices
+([plan](../docs/plans/2026-12-blue-eel-management-app.md),
+[sparkhill decision 0002](../docs/decisions/0002-blue-eel-accounts-and-roles.md)).
+A Dioxus 0.7 web app in the design system with Blue Eel's own theme,
+served with its Worker, [`../blue_eel_manage_worker`](../blue_eel_manage_worker/README.md),
+at <https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev>. The
+experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
+
+## Pages
+
+| Page | What it shows |
+| --- | --- |
+| Letters | The chosen version's 52 letters; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions; every version's date and what changed |
+| Contact sheets | A whole version on one sheet, the same SVG the repo keeps in `../docs/letters*.svg`, to review or print |
+
+Every version can be shown as it is or aligned to the guide lines. The
+letters come from [`sparkhill_tracing`](../tracing/README.md), bundled
+when the app is built, so the app draws exactly what Blue Eel draws.
+
+## Sign-in and who may use it
+
+1. The page signs the adult in with Auth0 (`auth_sdk`, the app's own
+   single-page application `blue-eel-manage`, `CLIENT_ID` in
+   `src/main.rs`) for the `blue-eel-manage` API, with a second factor.
+2. It asks the Worker `GET /api/me`. The Worker checks the token, then
+   Blue Eel's schema ([`../authz/schema.zed`](../authz/schema.zed)): only
+   someone with `tune` (the admin and the domain experts) sees the
+   pages; `appoint` marks the admin.
+3. Anyone else signed in sees "You can't use this app yet" and their
+   account ID to send Jim.
+
+The page shows only what the server answered; the Worker is what keeps
+everyone else out. Until the admin's sealed grant is deployed
+([phase 3b](../issues/blue-eel-manage-3b-owner-grant.md)) the Worker lets
+nobody in, and the Experts page where the admin appoints experts is
+[phase 3c](../issues/blue-eel-manage-3c-experts-page.md).
+
+## Development
+
+```bash
+mise run ci        # fmt, clippy, build, cargo test
+mise run dev       # dx serve on http://localhost:8080
+mise run release   # dx bundle into dist/, which the Worker serves
+```
+
+`design/theme.css` is a copy of Blue Eel's generated theme
+(`../blue_eel/design/theme.css`), because Dioxus's `asset!` only reads
+files inside this crate; a test fails when they differ.

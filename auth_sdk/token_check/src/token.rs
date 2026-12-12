@@ -5,7 +5,7 @@
 //! the claim checks ([`Unverified::verified`]).
 //!
 //! Nothing here belongs to one app: a [`Policy`] names the issuer, audience
-//! and permission, and a Worker may word [`Rejection::NoPermission`] for its
+//! and permission (if any), and a Worker may word [`Rejection::NoPermission`] for its
 //! own users.
 
 use base64::Engine;
@@ -22,8 +22,11 @@ pub struct Policy {
     pub issuer: String,
     /// The API identifier the token must be for.
     pub audience: String,
-    /// The permission the user must hold on that API.
-    pub permission: String,
+    /// The Auth0 permission the user must hold on that API, or `None` when
+    /// Auth0 only says who they are and the app decides what they may do
+    /// from its own schema (auth_sdk decision 0002, as Blue Eel's
+    /// management app does).
+    pub permission: Option<String>,
 }
 
 impl Policy {
@@ -234,7 +237,9 @@ impl Verified {
         {
             return Err(Rejection::NotYetValid);
         }
-        if !claims.permissions.iter().any(|p| p == &policy.permission) {
+        if let Some(permission) = &policy.permission
+            && !claims.permissions.iter().any(|p| p == permission)
+        {
             return Err(Rejection::NoPermission);
         }
         Ok(User { sub: claims.sub })
@@ -283,7 +288,7 @@ mod tests {
         Policy {
             issuer: "https://tenant.example/".into(),
             audience: "https://manage.example/api".into(),
-            permission: "manage:cookbook".into(),
+            permission: Some("manage:cookbook".into()),
         }
     }
 
@@ -382,6 +387,34 @@ mod tests {
             map.remove("permissions");
         }
         assert_eq!(check(no_permissions), Err(Rejection::NoPermission));
+    }
+
+    #[test]
+    fn without_a_permission_only_who_they_are_is_checked() {
+        let identity_only = Policy {
+            permission: None,
+            ..policy()
+        };
+        let check = |claims: serde_json::Value| {
+            parse(&token(rs256(), claims))?
+                .verified(true)?
+                .check(&identity_only, NOW)
+        };
+        assert!(check(with("permissions", json!([]))).is_ok());
+        let mut no_permissions = good_claims();
+        if let Some(map) = no_permissions.as_object_mut() {
+            map.remove("permissions");
+        }
+        assert!(check(no_permissions).is_ok());
+        // Every other rule still holds.
+        assert_eq!(
+            check(with("aud", json!("https://other.example/api"))),
+            Err(Rejection::WrongAudience)
+        );
+        assert_eq!(
+            check(with("exp", json!(NOW - LEEWAY_SECONDS))),
+            Err(Rejection::Expired)
+        );
     }
 
     #[test]

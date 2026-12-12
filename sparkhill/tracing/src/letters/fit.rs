@@ -258,11 +258,7 @@ fn unit(a: Xy) -> Xy {
     }
 }
 
-/// The file name for `c`: `lower-a` or `upper-a`.
-pub fn file_stem(c: char) -> String {
-    let case = if c.is_uppercase() { "upper" } else { "lower" };
-    format!("{case}-{}", c.to_ascii_lowercase())
-}
+pub use super::file_stem;
 
 /// What a person opening the file reads as its title.
 pub fn title(c: char) -> String {

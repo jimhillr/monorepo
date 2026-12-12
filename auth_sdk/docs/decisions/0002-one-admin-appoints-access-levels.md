@@ -251,7 +251,7 @@ built; sparkhill decision 0002 already has this shape):
 - [blue-eel-manage-2](../../../sparkhill/issues/blue-eel-manage-2-infra-and-auth0.md)
   adds `sparkhill/authz/levels.toml` with `domain_expert` beside the
   schema and Jim's admin grant.
-- [blue-eel-manage-3](../../../sparkhill/issues/blue-eel-manage-3-app-shell-and-letters.md)
+- [blue-eel-manage-3](../../../sparkhill/blue_eel_manage/README.md) (built 2026-12-12)
   mounts the shared People and access page as its Experts page instead
   of building one, and uses the `levels` and `d1` features.
 - Parents, educators and schools stay Blue Eel's own product data, on the

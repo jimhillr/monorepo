@@ -5,13 +5,15 @@
 //! the set's lettering version. Each stroke shows a green dot where it
 //! starts, its number in writing order, and an arrow where it ends.
 //!
-//! Generated, never edited by hand: a test fails when one is out of date.
+//! The sheets in `docs/` are generated, never edited by hand: a test
+//! fails when one is out of date.
 //! Rewrite them with `UPDATE_LETTER_SHEET=1 cargo test letter_sheet` in
 //! `tracing`.
 
-use super::fit::file_stem;
+#[cfg(test)]
+use super::LetterSet;
 use super::svg::number;
-use super::{Letter, LetterSet, Letters, letter};
+use super::{Letter, Letters, file_stem, letter};
 use std::fmt::Write as _;
 
 const COLUMNS: u8 = 13;
@@ -22,7 +24,9 @@ const ORIGIN: (f64, f64) = (12.0, 20.0);
 /// Height of the band at the top that names the lettering version.
 const HEADER: f64 = 28.0;
 
-/// The contact sheet of `set` as SVG text.
+/// The contact sheet of `set` as SVG text: what the docs hold, and what
+/// the management app (`../blue_eel_manage`) shows the experts.
+#[must_use]
 pub fn render(set: impl Into<Letters>) -> String {
     let set: Letters = set.into();
     let all: Vec<char> = ('a'..='z').chain('A'..='Z').collect();
@@ -133,6 +137,7 @@ fn draw(out: &mut String, letter: &Letter) {
     }
 }
 
+#[cfg(test)]
 #[test]
 fn letter_sheets_are_current() {
     for (set, name) in [

@@ -1,0 +1,33 @@
+# sparkhill/blue_eel_manage_worker: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# affected-by: ../blue_eel_manage ../tracing ../authz ../../auth_sdk/token_check ../../auth_sdk/authz
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
+
+[env]
+# Production URL. CI shows it on the deployment and in the job summary.
+DEPLOY_URL = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]
+
+[tasks."release:assets"]
+description = "Build the management app whose bundle the Worker serves"
+dir = "{{config_root}}/../blue_eel_manage"
+run = "mise run release"
+
+[tasks."ci:check-tools"]
+description = "Fail, naming what is missing, when ci can't run here"
+run = '''
+missing=""
+command -v wrangler >/dev/null || missing="$missing wrangler"
+command -v worker-build >/dev/null || missing="$missing worker-build"
+command -v openssl >/dev/null || missing="$missing openssl"
+[ -z "$missing" ] && exit 0
+echo "missing$missing, which tests/e2e.rs needs"
+exit 1
+'''

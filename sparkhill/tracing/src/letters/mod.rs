@@ -25,8 +25,7 @@ mod layout;
 #[cfg(test)]
 mod rigid;
 mod set;
-#[cfg(test)]
-mod sheet;
+pub mod sheet;
 mod svg;
 #[cfg(test)]
 mod tests;
@@ -77,6 +76,13 @@ fn aligned_all(letters: &[(char, Letter)]) -> Vec<(char, Letter)> {
         .iter()
         .map(|(c, l)| (*c, aligned::aligned(*c, l)))
         .collect()
+}
+
+/// The file name for `c`: `lower-a` or `upper-a`.
+#[must_use]
+pub fn file_stem(c: char) -> String {
+    let case = if c.is_uppercase() { "upper" } else { "lower" };
+    format!("{case}-{}", c.to_ascii_lowercase())
 }
 
 /// The letter `c` in `letters` (a set, aligned or not), when there is a

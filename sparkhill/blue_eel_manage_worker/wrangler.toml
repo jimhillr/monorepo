@@ -1,0 +1,38 @@
+# Blue Eel's management app Worker (README.md). Free plan only: no
+# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+# Wrangler creates the Worker on its first deploy; the cloudflare stack in
+# infra manages no Worker scripts.
+
+name = "jimhillr-blue-eel-manage"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "worker-build --release"
+
+# The Dioxus build, made by `mise run release` in ../blue_eel_manage. Static
+# asset requests are free and unlimited; only /api/* runs the Worker and
+# counts against the free plan's 100,000 requests a day.
+[assets]
+directory = "../blue_eel_manage/dist/public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Public values, not secrets: the Auth0 tenant (as it writes `iss`, with
+# the trailing slash) and the API the experts' tokens must be for. They
+# match AUTH0_DOMAIN and AUDIENCE in ../blue_eel_manage/src/main.rs.
+#
+# The admin's relationship comes from the AUTHZ_RELATIONSHIPS secret, which
+# the deploy opens from ../authz/grants/ (sparkhill/issues/
+# blue-eel-manage-3b-owner-grant.md). Until it is set nobody gets in.
+[vars]
+AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
+AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
+
+# Workers Logs, inside the free plan's daily log allowance. The Worker logs
+# why it refused a call, never the token or who made it.
+[observability]
+enabled = true

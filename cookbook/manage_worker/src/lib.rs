@@ -53,7 +53,7 @@ mod worker_glue {
         Some(Policy {
             issuer: env.var("AUTH0_ISSUER").ok()?.to_string(),
             audience: env.var("AUTH0_AUDIENCE").ok()?.to_string(),
-            permission: PERMISSION.to_string(),
+            permission: Some(PERMISSION.to_string()),
         })
     }
 
