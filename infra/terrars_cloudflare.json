@@ -6,6 +6,7 @@
     "pages_domain",
     "ruleset",
     "web_analytics_site",
+    "workers_custom_domain",
     "zero_trust_access_application",
     "zero_trust_access_policy",
     "zone_setting"
@@ -70,6 +71,12 @@
     "zone_setting": [
       "setting_id",
       "value",
+      "zone_id"
+    ],
+    "workers_custom_domain": [
+      "account_id",
+      "hostname",
+      "service",
       "zone_id"
     ]
   }

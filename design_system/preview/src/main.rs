@@ -8,6 +8,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+mod icons;
+
 const PAGE_CSS: &str = include_str!("preview.css");
 
 fn esc(s: &str) -> String {
@@ -54,7 +56,9 @@ fn panel(label: &str, r: &Resolved) -> String {
             "<span class=\"badge\" style=\"background: var(--ds-color-{st}); color: var(--ds-color-on-{st})\">{st}</span> <span style=\"color: var(--ds-color-{st})\">{st} text</span> "
         ));
     }
-    s.push_str("</p>\n<div class=\"cards\"><div class=\"card\">surface</div><div class=\"card raised\">surface-raised</div></div>\n");
+    s.push_str("</p>\n");
+    s.push_str(&icons::row());
+    s.push_str("<div class=\"cards\"><div class=\"card\">surface</div><div class=\"card raised\">surface-raised</div></div>\n");
     s.push_str("<div class=\"data\" role=\"img\" aria-label=\"The eight data colours\">");
     for i in 1..=8 {
         s.push_str(&format!(
@@ -100,7 +104,7 @@ fn page(ds: &DesignSystem, themes: &[(String, String, Vec<Resolved>)], app_css: 
         .map(|(n, l, _)| format!("<a href=\"#{}\">{}</a>", esc(n), esc(l)))
         .collect();
     format!(
-        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <a href=\"https://github.com/jimhillr/monorepo/blob/main/design_system/docs/contrast.md\">contrast.md</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <a href=\"https://github.com/jimhillr/monorepo/blob/main/design_system/docs/contrast.md\">contrast.md</a>. Every icon, named: <a href=\"icons.html\">icons</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
         names.join(" "),
         nav.join(" · ")
     )
@@ -163,6 +167,10 @@ fn build(dir: &Path, out: &Path) -> Result<usize, String> {
     };
     fs::create_dir_all(out.join("fonts")).map_err(|e| format!("{}: {e}", out.display()))?;
     write("index.html", &html)?;
+    let head = format!(
+        "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n"
+    );
+    write("icons.html", &icons::sheet(&head))?;
     write("fonts.css", &fonts_css(&fonts)?)?;
     for (from, to) in [
         ("dist/tokens.css", "tokens.css"),

@@ -40,7 +40,7 @@ Everything else is minted from these three credentials, so they come first. Crea
 
 4. **Create the Auth0 bootstrap app.** In manage.auth0.com > Applications > Create Application:
    - Choose Machine to Machine and name it `infra-credentials`.
-   - Authorize it for the Auth0 Management API with exactly these scopes: `read:clients`, `update:clients`, `create:clients`, `update:client_keys`, `read:client_grants`, `create:client_grants`, `update:client_grants`, `read:resource_servers`, `create:resource_servers`, `update:resource_servers`, `read:roles`, `create:roles`, `update:roles`, `read:actions`, `create:actions`, `update:actions`, `read:branding`, `create:branding`, `update:branding`, `read:custom_domains`, `create:custom_domains`, `update:custom_domains`, `read:tenant_settings` and `update:tenant_settings` (a credential apply adds any missing one itself, `infra/scripts/tofu.sh`).
+   - Authorize it for the Auth0 Management API with exactly these scopes: `read:clients`, `update:clients`, `create:clients`, `update:client_keys`, `read:client_grants`, `create:client_grants`, `update:client_grants`, `read:resource_servers`, `create:resource_servers`, `update:resource_servers`, `read:roles`, `create:roles`, `update:roles`, `read:actions`, `create:actions`, `update:actions`, `read:branding`, `update:branding`, `read:custom_domains`, `create:custom_domains`, `update:custom_domains`, `read:tenant_settings` and `update:tenant_settings` (a credential apply adds any missing one itself, `infra/scripts/tofu.sh`).
    - Store its domain, client ID and secret as shown under "Where secrets go".
 
 5. **Create the Cloudflare bootstrap token.** In dash.cloudflare.com > Manage Account > Account API Tokens > Create Token > Custom token:

@@ -217,6 +217,17 @@ mod cloudflare {
         prim: [account_id, auto_install, host],
         other: [];
 
+        workers_custom_domain: "cloudflare_workers_custom_domain", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildWorkersCustomDomain {
+            tf_id: id.into(),
+            account_id: "a".into(),
+            hostname: "h".into(),
+            service: "s".into(),
+        }
+        .build(s),
+        prim: [account_id, hostname, service, zone_id],
+        other: [];
+
         zero_trust_access_application: "cloudflare_zero_trust_access_application", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildZeroTrustAccessApplication { tf_id: id.into() }.build(s),
         prim: [

@@ -22,10 +22,10 @@ test.describe('Plan theme and kitchen staples', { tag: '@req:COOK-008' }, () => 
     await expect(staplesSection.locator('.staple-item')).toHaveText([
       '1 teaspoon black pepper',
       '20 cloves garlic',
+      '8 teaspoons kosher salt',
       '14 tablespoons olive oil',
       '1 teaspoon toasted sesame oil',
       '2 tablespoons vegetable oil',
-      'Kosher salt',
     ]);
     // The shopping list doesn't repeat them.
     await expect(shoppingList.getByRole('heading', { name: 'Staples' })).toHaveCount(0);

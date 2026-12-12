@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::catalog::{self, Listing};
 use crate::pages::{self, Page};
-use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
+use crate::{Features, SITE_NAME, SITE_URL, SPONSOR_URL};
 
 /// The deploy facts `/infoz` reports (deploy decision 0002).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -14,6 +14,8 @@ pub struct Deploy {
     pub commit: String,
     pub deployed_at: String,
     pub run: String,
+    /// What this build shows; off on the public build.
+    pub features: Features,
 }
 
 /// Where the build reads from and writes to.
@@ -62,7 +64,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
     for page in Page::ALL {
         files.push((
             page.file().to_string(),
-            pages::document(page, &listings, &favicon),
+            pages::document(page, &listings, &favicon, deploy.features),
         ));
     }
     for listing in &listings {
@@ -78,11 +80,11 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
             fs::read_to_string(&path).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
         files.push((sheet.to_string(), css));
     }
-    files.push(("index.md".into(), markdown(&listings)));
+    files.push(("index.md".into(), markdown(&listings, deploy.features)));
     files.push(("robots.txt".into(), robots()));
     files.push(("sitemap.xml".into(), sitemap(&deploy.deployed_at)));
-    files.push(("llms.txt".into(), llms(&listings)));
-    files.push(("_headers".into(), headers()));
+    files.push(("llms.txt".into(), llms(&listings, deploy.features)));
+    files.push(("_headers".into(), headers(deploy.features)));
     for probe in PROBES {
         files.push((probe.into(), "ok\n".into()));
     }
@@ -117,7 +119,7 @@ fn brand_icon(repo: &Path) -> anyhow::Result<String> {
 
 /// `index.md`, the page as Markdown for agents (WEB-203).
 #[must_use]
-pub fn markdown(listings: &[Listing]) -> String {
+pub fn markdown(listings: &[Listing], features: Features) -> String {
     let mut out = format!(
         "# {}\n\n{}\n\n## The apps\n\n",
         pages::TITLE,
@@ -134,7 +136,7 @@ pub fn markdown(listings: &[Listing]) -> String {
             "- **{name}** ({}): {} Next: {}",
             l.stage, e.tagline, e.next
         );
-        if let Some(link) = l.sponsor_link(SPONSOR_URL) {
+        if let Some(link) = l.sponsor_link(SPONSOR_URL).filter(|_| features.sponsor) {
             let _ = writeln!(out, "  [Sponsor {}]({link})", e.name);
         }
     }
@@ -142,11 +144,14 @@ pub fn markdown(listings: &[Listing]) -> String {
     for (heading, body) in pages::PROMISES {
         let _ = writeln!(out, "- **{heading}.** {body}");
     }
-    let _ = write!(
-        out,
-        "\n## Where the money goes\n\nEvery app is free. Sponsorships pay for the whole suite of apps; the app you pick tells us what brings people here, not where the money goes. Open books are coming soon.\n\n[Sponsor an app]({})\n",
-        pages::sponsor_home("money-page")
-    );
+    out.push_str("\n## Where the money goes\n\nEvery app is free. Sponsorships pay for the whole suite of apps; the app you pick tells us what brings people here, not where the money goes. Open books are coming soon.\n");
+    if features.sponsor {
+        let _ = write!(
+            out,
+            "\n[Sponsor an app]({})\n",
+            pages::sponsor_home("money-page")
+        );
+    }
     out
 }
 
@@ -182,7 +187,7 @@ pub fn sitemap(deployed_at: &str) -> String {
 
 /// `llms.txt` (WEB-202).
 #[must_use]
-pub fn llms(listings: &[Listing]) -> String {
+pub fn llms(listings: &[Listing], features: Features) -> String {
     let mut out = format!(
         "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): every app, its stage and what's next\n\n## Apps\n\n",
         pages::DESCRIPTION
@@ -196,7 +201,9 @@ pub fn llms(listings: &[Listing]) -> String {
             l.entry.tagline
         );
     }
-    let _ = write!(out, "\n## Sponsor\n\n- [Sponsor an app]({SPONSOR_URL}/)\n");
+    if features.sponsor {
+        let _ = write!(out, "\n## Sponsor\n\n- [Sponsor an app]({SPONSOR_URL}/)\n");
+    }
     out
 }
 
@@ -232,7 +239,7 @@ pub fn infoz(deploy: &Deploy) -> String {
 /// `_headers`: security headers, caching (WEB-305) and the status files'
 /// content types (deploy decision 0002).
 #[must_use]
-pub fn headers() -> String {
+pub fn headers(features: Features) -> String {
     let mut out = String::from(
         "# Written by `www` (src/site.rs). Cloudflare Pages headers:\n\
          # https://developers.cloudflare.com/pages/configuration/headers/\n\
@@ -262,5 +269,9 @@ pub fn headers() -> String {
         "/infoz\n  Content-Type: application/json\n  Cache-Control: public, max-age=300\n\n",
     );
     out.push_str("/version.json\n  Cache-Control: no-store\n");
+    if features != Features::PUBLIC {
+        // The private preview build: never in a search index.
+        out.push_str("\n/*\n  X-Robots-Tag: noindex\n");
+    }
     out
 }

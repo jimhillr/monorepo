@@ -75,6 +75,7 @@ pub fn access_apps() -> Vec<AccessApp> {
             "jimhillr-pane.jim-hill-r.workers.dev",
             "jimhillr",
         )
+        .also_at("pane.jimhillr.com")
         .bypass_path("/version.json"),
         // The secrets broker's approval and session pages (secrets/broker,
         // `/admin/*`). Made by hand on 2026-12-01 and adopted here (security
@@ -87,6 +88,7 @@ pub fn access_apps() -> Vec<AccessApp> {
             "jimhillr-secrets.jim-hill-r.workers.dev",
             "jimhillr",
         )
+        .also_at("secrets.jimhillr.com")
         .protect_path("/admin")
         .import("755c94fb-a4aa-4c63-8f01-5b3249ff2271"),
         // The merger's gate state (forge/merger): repo state, commit
@@ -99,6 +101,7 @@ pub fn access_apps() -> Vec<AccessApp> {
             "jimhillr-forge-merger.jim-hill-r.workers.dev",
             "jimhillr",
         )
+        .also_at("forge-merger.jimhillr.com")
         .protect_path("/v1/coordinator")
         .protect_path("/v1/parity"),
     ]
@@ -119,14 +122,13 @@ pub fn all() -> anyhow::Result<Vec<Synth>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
-    /// `(pages project, DEPLOY_URL host)` for every `wrangler.toml` in the
-    /// repo that deploys a Pages project.
-    fn pages_projects_in_repo() -> anyhow::Result<Vec<(String, String)>> {
+    /// Every `wrangler.toml` in the repo, with its path.
+    fn wranglers_in_repo() -> anyhow::Result<Vec<(PathBuf, toml::Table)>> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut found = Vec::new();
-        let mut dirs = vec![root.clone()];
+        let mut dirs = vec![root];
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(&dir)? {
                 let path = entry?.path();
@@ -140,31 +142,108 @@ mod tests {
                     }
                     continue;
                 }
-                if name != "wrangler.toml" {
-                    continue;
+                if name == "wrangler.toml" {
+                    let wrangler: toml::Table = std::fs::read_to_string(&path)?.parse()?;
+                    found.push((path, wrangler));
                 }
-                let wrangler: toml::Table = std::fs::read_to_string(&path)?.parse()?;
-                if wrangler.get("pages_build_output_dir").is_none() {
-                    continue;
-                }
-                let project = wrangler
-                    .get("name")
-                    .and_then(|n| n.as_str())
-                    .unwrap_or_default()
-                    .to_string();
-                let mise = path.with_file_name("mise.toml");
-                let mise = std::fs::read_to_string(&mise).unwrap_or_default();
-                let host = mise
-                    .lines()
-                    .find_map(|l| l.trim().strip_prefix("DEPLOY_URL = \"https://"))
-                    .and_then(|l| l.strip_suffix(".pages.dev\""))
-                    .unwrap_or_default()
-                    .to_string();
-                found.push((project, host));
             }
+        }
+        Ok(found)
+    }
+
+    fn wrangler_name(wrangler: &toml::Table) -> String {
+        wrangler
+            .get("name")
+            .and_then(|n| n.as_str())
+            .unwrap_or_default()
+            .to_string()
+    }
+
+    /// `(pages project, DEPLOY_URL host)` for every `wrangler.toml` in the
+    /// repo that deploys a Pages project.
+    fn pages_projects_in_repo() -> anyhow::Result<Vec<(String, String)>> {
+        let mut found = Vec::new();
+        for (path, wrangler) in wranglers_in_repo()? {
+            if wrangler.get("pages_build_output_dir").is_none() {
+                continue;
+            }
+            let project = wrangler_name(&wrangler);
+            let mise = path.with_file_name("mise.toml");
+            let mise = std::fs::read_to_string(&mise).unwrap_or_default();
+            let host = mise
+                .lines()
+                .find_map(|l| l.trim().strip_prefix("DEPLOY_URL = \"https://"))
+                .and_then(|l| l.strip_suffix(".pages.dev\""))
+                .unwrap_or_default()
+                .to_string();
+            found.push((project, host));
         }
         found.sort();
         Ok(found)
+    }
+
+    /// Every Worker host serves a Worker the repo deploys: a custom domain
+    /// for a Worker that doesn't exist fails the apply.
+    #[test]
+    fn worker_hosts_serve_workers_in_the_repo() -> anyhow::Result<()> {
+        let workers: Vec<String> = wranglers_in_repo()?
+            .iter()
+            .filter(|(_, w)| w.get("pages_build_output_dir").is_none())
+            .map(|(_, w)| wrangler_name(w))
+            .collect();
+        for zone in zones::zones() {
+            for host in &zone.hosts {
+                if let zones::Target::Worker(name) = host.target {
+                    let service = format!("jimhillr-{name}");
+                    assert!(
+                        workers.contains(&service),
+                        "no wrangler.toml deploys {service}"
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A Worker that Access guards on `workers.dev` is guarded on its
+    /// `jimhillr.com` host too, and its custom domain waits for Access, so
+    /// the new host never serves what Access hides on the old one.
+    #[test]
+    fn access_guards_every_host_of_its_worker() -> anyhow::Result<()> {
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
+        let domains = &cloudflare.json["resource"]["cloudflare_workers_custom_domain"];
+        for access in access_apps() {
+            let service = access.domain.split('.').next().unwrap_or_default();
+            for zone in zones::zones() {
+                for host in &zone.hosts {
+                    if format!("jimhillr-{}", host.label) != service
+                        || !matches!(host.target, zones::Target::Worker(_))
+                    {
+                        continue;
+                    }
+                    let fqdn = zone.fqdn(host.label);
+                    assert!(
+                        access.also_at.contains(&fqdn),
+                        "{} must also guard {fqdn}",
+                        access.name
+                    );
+                    let id = format!("{}_{}", zone.tf_name(), host.label.replace('-', "_"));
+                    let waits_for = domains[&id]["depends_on"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    assert!(
+                        waits_for.contains(&serde_json::json!(format!(
+                            "cloudflare_zero_trust_access_application.{}",
+                            access.project
+                        ))),
+                        "{fqdn} must wait for {}: {waits_for:?}",
+                        access.name
+                    );
+                }
+            }
+        }
+        Ok(())
     }
 
     #[test]

@@ -96,6 +96,34 @@ if [ -n "${ACCESS_TEAM:-}" ] && [ -n "${ACCESS_AUD:-}" ]; then
   vars+=(--var "ACCESS_TEAM:$ACCESS_TEAM" --var "ACCESS_AUD:$ACCESS_AUD")
 fi
 wrangler deploy "${vars[@]}"
+mise run deploy:secret-types
+'''
+
+["deploy:secret-types"]
+description = "After a deploy, fail if a binding named like a secret (_SECRET, _TOKEN, _PASSWORD, _PASSPHRASE, _KEY) is not a Secret, naming only the binding and its type"
+# A key pasted as Text stays readable in that Worker version's settings and
+# is replaced by the next deploy (sponsor, 2026-12-08), so treat it as
+# leaked: roll it and add it again as type Secret. Reads names and types
+# only; jq drops every value before anything prints (secrets decision 0003,
+# sponsor/docs/secrets-audit.md).
+shell = "bash -c"
+run = '''
+set -euo pipefail
+name=$(sed -n 's/^name *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
+[ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] \
+  || { echo "deploy:secret-types: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are needed to read $name's bindings"; exit 1; }
+bad=$(curl -sfS --max-time 15 -K - "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$name/settings" \
+  <<<"header = \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\"" \
+  | jq -r '[.result.bindings[]?
+      | select(.name | test("_(SECRET|TOKEN|PASSWORD|PASSPHRASE|KEY)$"))
+      | select(.name | test("_(PUBLIC|PUBLISHABLE)_KEY$") | not)
+      | select(.type != "secret_text" and .type != "secrets_store_secret")
+      | "\(.name) (\(.type))"] | join(", ")')
+if [ -n "$bad" ]; then
+  echo "deploy:secret-types: $name binds $bad as plain values. Treat each as leaked: roll it at its vendor, delete the binding and add it again as type Secret (standards/docs/runbooks/rotate-a-secret.md)."
+  exit 1
+fi
+echo "deploy:secret-types: every secret-named binding on $name is a Secret"
 '''
 
 [evals]

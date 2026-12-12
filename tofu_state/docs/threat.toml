@@ -19,6 +19,21 @@ methods = ["GET"]
 access = "public"
 data = "public"
 
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "tofu-state.jimhillr.com"
+kind = "worker"
+url = "https://tofu-state.jimhillr.com/states/cloudflare"
+access = "token"
+data = "private"
+notes = "The Worker of the `state API` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `state API` surface, with the same access and data."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"
@@ -67,3 +82,10 @@ stride = "information-disclosure"
 what = "A leaked read password exposes infrastructure details."
 mitigation = "State is encrypted with TOFU_STATE_PASSPHRASE before it reaches the Worker, and IAC-002 keeps secret values out of it entirely."
 surface = "state API"
+
+[[threat]]
+id = "TOFU-T4"
+stride = "information-disclosure"
+what = "tofu-state.jimhillr.com is a second door to the state API, so a leaked password works there too."
+mitigation = "Same Worker, same Basic auth passwords and encrypted state on both hosts; rotating the passwords (Infra Mint) closes both at once, and the host is made only by infra (SUB-003)."
+surface = "tofu-state.jimhillr.com"

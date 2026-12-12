@@ -207,6 +207,9 @@ pub struct AccessApp {
     pub name: String,
     /// Hostname protected by Access, such as `jimhillr-pane.jim-hill-r.workers.dev`.
     pub domain: String,
+    /// More hosts the same Worker answers on, protected by the same
+    /// application with the same paths (infra/docs/plans/2026-12-workers-dev-off.md).
+    pub also_at: Vec<String>,
     /// Cloudflare Zero Trust team subdomain (the `<team>` in
     /// `<team>.cloudflareaccess.com`).
     pub team: String,
@@ -232,6 +235,7 @@ impl AccessApp {
             project: project.to_string(),
             name: name.to_string(),
             domain: domain.to_string(),
+            also_at: Vec::new(),
             team: team.to_string(),
             session_duration: "24h".to_string(),
             bypass_paths: Vec::new(),
@@ -254,15 +258,33 @@ impl AccessApp {
         self
     }
 
-    /// Full `domain + path` URIs Access protects: just `domain` when the
-    /// whole host is protected.
+    /// Protect this other host of the same Worker too, such as its
+    /// `<name>.jimhillr.com` host, with the same paths.
+    pub fn also_at(mut self, host: &str) -> Self {
+        self.also_at.push(host.to_string());
+        self
+    }
+
+    /// Every host the application covers: `domain` first, then `also_at`.
+    pub fn hosts(&self) -> Vec<&str> {
+        std::iter::once(self.domain.as_str())
+            .chain(self.also_at.iter().map(String::as_str))
+            .collect()
+    }
+
+    /// Full `host + path` URIs Access protects on every host: just the
+    /// host when the whole host is protected.
     pub fn protected_uris(&self) -> Vec<String> {
         if self.protected_paths.is_empty() {
-            return vec![self.domain.clone()];
+            return self.hosts().into_iter().map(str::to_string).collect();
         }
-        self.protected_paths
-            .iter()
-            .map(|p| format!("{}{}", self.domain, p))
+        self.hosts()
+            .into_iter()
+            .flat_map(|host| {
+                self.protected_paths
+                    .iter()
+                    .map(move |p| format!("{host}{p}"))
+            })
             .collect()
     }
 
@@ -273,11 +295,11 @@ impl AccessApp {
         self
     }
 
-    /// Full `domain + path` URIs for every bypassed path.
+    /// Full `host + path` URIs for every bypassed path on every host.
     pub fn bypass_uris(&self) -> Vec<String> {
-        self.bypass_paths
-            .iter()
-            .map(|p| format!("{}{}", self.domain, p))
+        self.hosts()
+            .into_iter()
+            .flat_map(|host| self.bypass_paths.iter().map(move |p| format!("{host}{p}")))
             .collect()
     }
 }
@@ -383,6 +405,35 @@ mod tests {
         assert_eq!(
             app.bypass_uris(),
             vec!["jimhillr-pane.jim-hill-r.workers.dev/version.json"]
+        );
+    }
+
+    #[test]
+    fn access_app_covers_every_host_it_is_also_at() {
+        let app = AccessApp::new("m", "jimhillr-m", "m.example.dev", "jimhillr")
+            .also_at("m.example.com")
+            .protect_path("/a")
+            .protect_path("/b")
+            .bypass_path("/version.json");
+        assert_eq!(app.hosts(), vec!["m.example.dev", "m.example.com"]);
+        assert_eq!(
+            app.protected_uris(),
+            vec![
+                "m.example.dev/a",
+                "m.example.dev/b",
+                "m.example.com/a",
+                "m.example.com/b"
+            ]
+        );
+        assert_eq!(
+            app.bypass_uris(),
+            vec!["m.example.dev/version.json", "m.example.com/version.json"]
+        );
+        let whole =
+            AccessApp::new("p", "jimhillr-p", "p.example.dev", "jimhillr").also_at("p.example.com");
+        assert_eq!(
+            whole.protected_uris(),
+            vec!["p.example.dev", "p.example.com"]
         );
     }
 }

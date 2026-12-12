@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 ///
 /// This baseline may only decrease. Lower it whenever replacing placeholder recipes
 /// removes duplicate titles, until it reaches 0.
-const DUPLICATE_TITLE_BASELINE: usize = 76;
+const DUPLICATE_TITLE_BASELINE: usize = 75;
 
 struct DuplicateTitleReport {
     /// Extra recipe entries beyond one per distinct normalized title (`total - distinct`).
