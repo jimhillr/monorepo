@@ -12,7 +12,7 @@ See "Pull request descriptions" in standards/docs/pull-requests.md.
 
 ## Attention
 
-<Run `chores badges` and paste its bullets: one requirements, one cost, one threat/risk and one docs tag. See "Attention tags" in standards/docs/pull-requests.md.>
+<Run `chores badges` and paste its bullets: one requirements, one cost, one risk and one docs tag. See "Attention tags" in standards/docs/pull-requests.md.>
 
 ## What changed
 
@@ -28,7 +28,7 @@ See "Pull request descriptions" in standards/docs/pull-requests.md.
 
 ## Risk changes
 
-<Under 25 words: security, threat, requirement or reliability risk this changes, or "None.">
+<Under 25 words: risk to end users (privacy, data, security) this changes, or "None.">
 
 ## Screenshots
 

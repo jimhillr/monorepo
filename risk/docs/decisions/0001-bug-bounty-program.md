@@ -16,10 +16,10 @@
 - Builds on: forge decision 0003 (vulnerability reporting through
   `security@jimhillr.com` and `security.txt`, accepted),
   [0016](../../../standards/docs/decisions/0016-holding-and-handling-money.md) (the financial ledger),
-  [0019](../../../standards/docs/decisions/0019-review-roles.md) (`risk-reviewer` (today still named `threat-reviewer`) is Jim),
+  [0019](../../../standards/docs/decisions/0019-review-roles.md) (`risk-reviewer` is Jim),
   [0029](../../../standards/docs/decisions/0029-product-promotion-path.md) (promotion gates)
 - Domain: risk (end-user privacy, data and security). Owner:
-  `threat-reviewer`.
+  `risk-reviewer`.
 - Where: the risk domain's own folder, `risk/`. The `threat/` project (the
   threat check) is one part of this domain. First drafted as
   repo-wide 0035 in `standards/`; moved here so the domain owns it (Jim,

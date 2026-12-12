@@ -3,7 +3,7 @@
 # (2026-11-27), after the attribution lines:
 #
 #   ## Attention      one bullet per tag: exactly one requirements tag, one
-#                     cost tag, one threat/risk tag and one docs tag, from
+#                     cost tag, one risk tag and one docs tag, from
 #                     the closed set below (`chores badges` writes it)
 #   ## What changed   at most 50 words
 #   ## Why            at most 50 words
@@ -37,7 +37,8 @@ set -uo pipefail
 # The attention tags, by group. Keep in step with `Tag` in chores/src/badges.rs.
 requirement_tags="must-requirement-changed requirement-changed requirements-unchanged"
 cost_tags="cost-changed cost-unchanged"
-risk_tags="threat-risk-changed threat-risk-unchanged"
+# `threat-risk-*` are the names before 2026-12-12; PRs opened earlier still carry them.
+risk_tags="risk-changed risk-unchanged threat-risk-changed threat-risk-unchanged"
 docs_tags="docs-only docs-changed docs-unchanged"
 
 body=${PR_BODY-$(cat)}
@@ -125,7 +126,7 @@ while IFS=$'\t' read -r kind tag; do
   fi
 done <<<"$report"
 if grep -q $'^Attention\t0\t1' <<<"$report"; then
-  for pair in "requirements:$req" "cost:$cost" "threat/risk:$risk" "docs:$docs"; do
+  for pair in "requirements:$req" "cost:$cost" "risk:$risk" "docs:$docs"; do
     n=${pair##*:}
     [ "$n" -eq 1 ] || warnings+=("The \"## Attention\" section has $n ${pair%:*} tags; it needs exactly one.")
   done

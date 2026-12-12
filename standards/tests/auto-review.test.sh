@@ -11,7 +11,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
-quiet=$'## Attention\n\n- 🟢 requirements-unchanged\n- 🟢 cost-unchanged\n- 🟢 threat-risk-unchanged\n\n## What changed\n\nA fix.\n'
+quiet=$'## Attention\n\n- 🟢 requirements-unchanged\n- 🟢 cost-unchanged\n- 🟢 risk-unchanged\n\n## What changed\n\nA fix.\n'
 pr() { # draft, author, labels JSON, additions, base, body
   jq -n --argjson draft "$1" --arg author "$2" --argjson labels "$3" --argjson adds "$4" --arg base "${5:-main}" \
     --arg body "${6-$quiet}" \
@@ -71,15 +71,15 @@ check "a newer failing run does count" "pane/web/src/main.rs" \
   '[]' "skip: check CI result is failure"
 check "wrangler.jsonc" "pane/cloudflare/wrangler.jsonc" "$green" '[]' "skip: touches pane/cloudflare/wrangler.jsonc"
 
-pr false jimhillr-agt '[]' 40 main $'## Attention\n\n- 🔴 must-requirement-changed: `COOK-001`\n- 🟢 cost-unchanged\n- 🟢 threat-risk-unchanged\n'
+pr false jimhillr-agt '[]' 40 main $'## Attention\n\n- 🔴 must-requirement-changed: `COOK-001`\n- 🟢 cost-unchanged\n- 🟢 risk-unchanged\n'
 check "red attention tag" "pane/web/src/main.rs" "$green" '[]' "skip: attention tag must-requirement-changed needs a human"
 pr false jimhillr-agt '[]' 40 main $'## Attention\r\n\r\n- 🟢 requirements-unchanged\r\n- 🟠 cost-changed: `pane/docs/cost.toml`\r\n'
 check "cost attention tag" "pane/web/src/main.rs" "$green" '[]' "skip: attention tag cost-changed needs a human"
-pr false jimhillr-agt '[]' 40 main $'## Attention\n\n- 🟢 requirements-unchanged\n- 🟢 cost-unchanged\n- 🟠 threat-risk-changed: x\n'
-check "risk attention tag" "pane/web/src/main.rs" "$green" '[]' "skip: attention tag threat-risk-changed needs a human"
+pr false jimhillr-agt '[]' 40 main $'## Attention\n\n- 🟢 requirements-unchanged\n- 🟢 cost-unchanged\n- 🟠 risk-changed: x\n'
+check "risk attention tag" "pane/web/src/main.rs" "$green" '[]' "skip: attention tag risk-changed needs a human"
 pr false jimhillr-agt '[]' 40 main $'## What changed\n\nNo tags.\n\n## Details\n\n- cost-changed\n'
 check "no Attention section" "pane/web/src/main.rs" "$green" '[]' "skip: no Attention section"
-pr false jimhillr-agt '[]' 40 main $'## Attention\n\n- 🟡 requirement-changed: x\n- 🟢 cost-unchanged\n- 🟢 threat-risk-unchanged\n\n## Details\n\n- 🔴 must-requirement-changed is only mentioned here\n'
+pr false jimhillr-agt '[]' 40 main $'## Attention\n\n- 🟡 requirement-changed: x\n- 🟢 cost-unchanged\n- 🟢 risk-unchanged\n\n## Details\n\n- 🔴 must-requirement-changed is only mentioned here\n'
 check "tags outside Attention don't count" "pane/web/src/main.rs" "$green" '[]' "approve:"
 
 pr false jimhillr-agt '[{"name":"cost"}]' 40

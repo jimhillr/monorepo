@@ -59,7 +59,7 @@ fn green_attention() -> String {
 
 - 🟢 requirements-unchanged
 - 🟢 cost-unchanged
-- 🟢 threat-risk-unchanged
+- 🟢 risk-unchanged
 - 🟢 docs-unchanged
 
 ## What changed

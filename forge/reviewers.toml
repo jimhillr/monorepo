@@ -32,7 +32,7 @@ roles = [
   "credential-reviewer",
   "change-reviewer",
   "cost-reviewer",
-  "threat-reviewer",
+  "risk-reviewer",
   "technical-platform-reviewer",
   "observability-reviewer",
   "product-reviewer",
@@ -77,8 +77,8 @@ role = "cost-reviewer"
 paths = ["**/cost.toml", "**/royalty.toml", "money/**", "cost/**"]
 
 [[rule]]
-role = "threat-reviewer"
-paths = ["threat/**", "**/threat.toml"]
+role = "risk-reviewer"
+paths = ["risk/**", "threat/**", "**/threat.toml"]
 
 [[rule]]
 role = "technical-platform-reviewer"

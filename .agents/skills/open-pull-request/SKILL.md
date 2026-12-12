@@ -42,7 +42,7 @@ says (Jim, 2026-11-27), following `.github/pull_request_template.md`:
 
 1. The attribution lines your platform requires, if any, first.
 2. `## Attention`: the attention tags, one requirements, one cost, one
-   threat/risk and one docs tag, from `chores badges` (never written by
+   risk and one docs tag, from `chores badges` (never written by
    hand).
 3. `## What changed`: at most 50 words.
 4. `## Why`: at most 50 words, with any engineering tradeoffs.
@@ -96,8 +96,8 @@ branch.
 The **Attention** section comes from `chores badges --base origin/main`
 (commit first so the diff is complete): 🔴 `must-requirement-changed`,
 🟡 `requirement-changed` or 🟢 `requirements-unchanged`; 🟠
-`cost-changed` or 🟢 `cost-unchanged`; 🟠 `threat-risk-changed` or 🟢
-`threat-risk-unchanged`; 🔵 `docs-only` (every changed file is docs,
+`cost-changed` or 🟢 `cost-unchanged`; 🟠 `risk-changed` or 🟢
+`risk-unchanged`; 🔵 `docs-only` (every changed file is docs,
 plans included), 🟢 `docs-changed` or 🟢 `docs-unchanged` ("Attention tags" in
 `standards/docs/pull-requests.md`). Never edit the tags by hand. When a
 later push changes which files the PR touches, run `chores badges` and

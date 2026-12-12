@@ -124,7 +124,7 @@ is too generic and not meaningful").
 | `change` | `change-reviewer`, named per tier: `software-development-platform-reviewer`, `technical-platform-reviewer`, `product-reviewer` | It changes any file in a project |
 | `requirements` | `requirements-reviewer` | Any `docs/requirements.md` changes (the `requirement-changed` and `must-requirement-changed` tags) |
 | `cost` | `cost-reviewer` | The `cost-changed` tag or the `cost` label |
-| `threat` | `threat-reviewer` | The `threat-risk-changed` tag or the `security` label |
+| `risk` | `risk-reviewer` | The `risk-changed` tag or the `security` label (named `threat`, `threat-reviewer` and `threat-risk-changed` until 2026-12-12) |
 | `quality` | `quality-reviewer` | A quality baseline goes up or a lint or complexity limit is loosened (decision 0015). Jim: "fine for now"; other threads are working out what quality means, and this trigger follows them |
 | `credential` | `credential-reviewer` | IaC adds or changes something that creates a credential: the `credential-change` label from the plan guard (IAC-005) |
 | `minting` | `minting-reviewer` | It changes something that can mint other credentials: `infra/scripts/mint.sh`, `infra-mint.yml`, the bootstrap credentials or the environment that holds them |
@@ -233,7 +233,7 @@ members = ["jimhillr"]
 scope = "repo"
 
 [[grants]]
-role = "threat-reviewer"
+role = "risk-reviewer"
 members = ["jimhillr"]
 scope = "repo"
 
@@ -288,7 +288,7 @@ One decision function, several readers. Nothing else keeps its own list.
 | `main` ruleset | Requires `CI result` and `Human review` | Requires `CI result` and `Review roles` |
 | `infra-credentials` and `infra-mint` environments | One environment, Jim, set by hand | Two environments, still set by hand (agents must not hold that power): credential applies wait for a `credential-reviewer`, Infra Mint for a `minting-reviewer`. The settings check and infra drift compare each environment's reviewers with its role and report a mismatch |
 | PR triage prompt | Prose rules naming Jim | "Never approve what `Review roles` holds; merge when it is green" |
-| Pane's Approve page | Labels and tags | Shows "needs cost-reviewer, threat-reviewer" and who can give it |
+| Pane's Approve page | Labels and tags | Shows "needs cost-reviewer, risk-reviewer" and who can give it |
 | Labels (`needs-human`, `cost`, `security`, `credential-change`) | Each set by its own job | Kept as inputs and as what people filter by. `needs-human` is set whenever a cell needs a human and has no approval yet |
 
 GitHub's own approval count stays at one. The `Review roles` check is what

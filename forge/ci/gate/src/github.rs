@@ -34,9 +34,12 @@ const BLOCKING_LABELS: [&str; 5] = [
 ];
 
 /// Red/orange attention tags in `## Attention` that always require a human.
-const BLOCKING_ATTENTION_TAGS: [&str; 3] = [
+/// `threat-risk-changed` is the name `risk-changed` had before 2026-12-12;
+/// PRs opened earlier still carry it.
+const BLOCKING_ATTENTION_TAGS: [&str; 4] = [
     "must-requirement-changed",
     "cost-changed",
+    "risk-changed",
     "threat-risk-changed",
 ];
 
@@ -758,6 +761,7 @@ mod tests {
         for tag in [
             "must-requirement-changed",
             "cost-changed",
+            "risk-changed",
             "threat-risk-changed",
         ] {
             let body = format!("## Attention\n\n- 🟠 {tag}: details\n");

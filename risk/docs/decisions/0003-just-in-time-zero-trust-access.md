@@ -15,7 +15,7 @@
   (credentials), the [secrets stance](../../../secrets/docs/stance.md) and
   the [break-glass DR plan](../../../reliability/docs/plans/2026-12-break-glass-dr.md)
 - Domain: risk (end users' privacy, data and security). Owner:
-  `risk-reviewer` (today still named `threat-reviewer`, Jim). The
+  `risk-reviewer` (Jim). The
   secrets domain builds the access path; infra and deploy own the change
   path.
 
