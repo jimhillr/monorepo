@@ -13,6 +13,7 @@ mod approve;
 mod backlog;
 mod markdown;
 mod money;
+mod priorities;
 mod repo_health;
 mod requirements;
 mod resources;
@@ -23,6 +24,7 @@ use acknowledge::{Acknowledge, AutoApprovedStat};
 use approve::Approve;
 use backlog::{Backlog, BacklogStat};
 use money::Money;
+use priorities::PrioritiesView;
 use resources::{Resources, ResourcesStat};
 use view::{Bucket, WorkFilter};
 use visits::Visits;
@@ -109,6 +111,8 @@ mod route {
         Today {},
         #[route("/backlog")]
         Backlog {},
+        #[route("/priorities")]
+        PrioritiesView {},
         #[route("/approve")]
         Approve {},
         #[route("/acknowledge")]
@@ -145,10 +149,11 @@ mod route {
 use route::Route;
 
 /// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 13] {
+fn nav() -> [(Route, &'static str); 14] {
     [
         (Route::Today {}, "Today"),
         (Route::Backlog {}, "Backlog"),
+        (Route::PrioritiesView {}, "Priorities"),
         (Route::Approve {}, "Approve"),
         (Route::Acknowledge {}, "Acknowledge"),
         (Route::Health {}, "Health"),

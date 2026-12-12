@@ -473,3 +473,11 @@ where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-gat
 expect = "The jimhillr-gate App's webhook is active, points at https://jimhillr-forge-merger.jim-hill-r.workers.dev/v1/webhooks/github, sends Pull request, Pull request review and Check run events, and its secret was made within the last 365 days and is held only by the Worker secret GITHUB_WEBHOOK_SECRET (standards/docs/runbooks/gate-webhook.md)."
 why = "The webhook lets an approved, green pull request land within seconds instead of on the next poll; a stale or leaked secret only lets someone make the gate read GitHub early, but it should still rotate."
 every = "365d"
+
+[[setting]]
+id = "pane-github-app"
+vendor = "GitHub"
+where = "github.com/settings/installations > jimhillr-pane-app, and Cloudflare > Workers & Pages > jimhillr-pane > Settings > Variables and Secrets"
+expect = "jimhillr-pane-app is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
+why = "Pane's Priorities page opens priority-change PRs with it (standards/docs/runbooks/make-pane-github-app.md)."
+every = "365d"

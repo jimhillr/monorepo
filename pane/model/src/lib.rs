@@ -9,6 +9,7 @@ use std::fmt;
 
 pub mod backlog;
 pub mod health;
+pub mod priorities;
 pub mod resources;
 pub mod signals;
 
@@ -72,6 +73,10 @@ pub struct Snapshot {
     /// the checkout has no such file.
     #[serde(default)]
     pub repo_health: repo_health::RepoHealth,
+    /// `genai/priorities.toml` and every project pane can set in it, for
+    /// the Priorities page.
+    #[serde(default)]
+    pub priorities: priorities::PrioritiesPage,
 }
 
 impl Snapshot {
@@ -95,6 +100,7 @@ impl Snapshot {
             backlog: backlog::Backlog::default(),
             resources: resources::Resources::default(),
             repo_health: repo_health::RepoHealth::default(),
+            priorities: priorities::PrioritiesPage::default(),
         }
     }
 

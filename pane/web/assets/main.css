@@ -641,3 +641,13 @@ h1 {
 .human-issue[open] summary {
   margin-bottom: var(--ds-space-2);
 }
+
+/* The Priorities page's usage slider and its percentage on one line. */
+td.usage {
+  white-space: nowrap;
+}
+
+td.usage input[type="range"] {
+  width: 8rem;
+  vertical-align: middle;
+}
