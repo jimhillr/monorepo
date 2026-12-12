@@ -105,14 +105,19 @@ impl Auth0App {
     }
 }
 
-/// A project's management app Auth0 API, permission and manager role
-/// (decision 0018, item 6).
+/// A project's management app Auth0 API, and for apps that still use Auth0
+/// roles, its permission and manager role (decision 0018, item 6).
 ///
-/// Each project gets its own Auth0 API (`https://jimhillr-{project}-manage.pages.dev/api`),
-/// permission `manage:{project}` and role `{project}-manager`. The `auth0` stack
-/// also attaches a shared Post-Login Action requiring multi-factor sign-in for
-/// anyone holding any manager role. Who holds a role names a person, so role
-/// assignments stay in the Auth0 dashboard and never enter git.
+/// Each project gets its own Auth0 API (`https://jimhillr-{project}-manage.pages.dev/api`).
+/// [`ManagementApi::new`] adds the permission `manage:{project}` and role
+/// `{project}-manager` (Cookbook, until it moves to the shared access
+/// pattern). [`ManagementApi::audience_only`] makes the API a token audience
+/// and nothing else, because the app checks who may do what against its own
+/// `authz/schema.zed` (auth_sdk decisions 0001 and 0002). The `auth0` stack
+/// attaches a shared Post-Login Action requiring multi-factor sign-in for any
+/// sign-in that asks for a management API's audience, and for anyone holding
+/// a manager role. Who holds a role names a person, so role assignments stay
+/// in the Auth0 dashboard and never enter git.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManagementApi {
     /// The monorepo project, such as `cookbook`. Used for Terraform resource IDs.
@@ -121,6 +126,21 @@ pub struct ManagementApi {
     pub api_name: String,
     /// The Auth0 API identifier (the JWT `aud` claim).
     pub identifier: String,
+    /// The API's Auth0 permission and manager role, if the app still uses
+    /// Auth0 roles. `None` for an audience-only API.
+    pub role: Option<ManagerRole>,
+    /// The origin the management app is served from, such as
+    /// `https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev`. When set,
+    /// the `auth0` stack makes the app's own single-page application,
+    /// signing in only there: no preview wildcard and no localhost.
+    pub app_origin: Option<String>,
+}
+
+/// An Auth0 permission on a management API and the role that holds it
+/// (decision 0018, item 6), retired as each app moves to the shared access
+/// pattern (auth_sdk decision 0001, phase 5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManagerRole {
     /// The permission name, `manage:{project}`.
     pub permission: String,
     /// Human description of the permission.
@@ -132,18 +152,45 @@ pub struct ManagementApi {
 }
 
 impl ManagementApi {
-    /// A management API following the naming rules of decision 0018.
+    /// A management API with an Auth0 permission and manager role, following
+    /// the naming rules of decision 0018.
     pub fn new(project: &str, permission_description: &str, role_description: &str) -> Self {
+        let slug = project.replace('_', "-");
+        Self {
+            role: Some(ManagerRole {
+                permission: format!("manage:{slug}"),
+                permission_description: permission_description.to_string(),
+                role_name: format!("{slug}-manager"),
+                role_description: role_description.to_string(),
+            }),
+            ..Self::audience_only(project)
+        }
+    }
+
+    /// A management API that is only a token audience: no Auth0 permission
+    /// and no role, as auth_sdk decision 0001 item 1 asks. The app decides
+    /// who may do what from its `authz/schema.zed`.
+    pub fn audience_only(project: &str) -> Self {
         let slug = project.replace('_', "-");
         Self {
             project: project.to_string(),
             api_name: format!("{slug}-manage"),
             identifier: format!("https://jimhillr-{slug}-manage.pages.dev/api"),
-            permission: format!("manage:{slug}"),
-            permission_description: permission_description.to_string(),
-            role_name: format!("{slug}-manager"),
-            role_description: role_description.to_string(),
+            role: None,
+            app_origin: None,
         }
+    }
+
+    /// Serve the management app from `origin` (no trailing slash), which
+    /// gives it its own Auth0 application.
+    pub fn served_at(mut self, origin: &str) -> Self {
+        self.app_origin = Some(origin.trim_end_matches('/').to_string());
+        self
+    }
+
+    /// The Auth0 application's name, `{project}-manage`, like the API.
+    pub fn client_name(&self) -> String {
+        self.api_name.clone()
     }
 }
 
@@ -247,8 +294,11 @@ mod tests {
             api.identifier,
             "https://jimhillr-cookbook-manage.pages.dev/api"
         );
-        assert_eq!(api.permission, "manage:cookbook");
-        assert_eq!(api.role_name, "cookbook-manager");
+        let role = api
+            .role
+            .as_ref()
+            .map(|r| (r.permission.as_str(), r.role_name.as_str()));
+        assert_eq!(role, Some(("manage:cookbook", "cookbook-manager")));
 
         let underscored = ManagementApi::new("bear_down", "Manage bear down", "Manager");
         assert_eq!(underscored.api_name, "bear-down-manage");
@@ -256,8 +306,30 @@ mod tests {
             underscored.identifier,
             "https://jimhillr-bear-down-manage.pages.dev/api"
         );
-        assert_eq!(underscored.permission, "manage:bear-down");
-        assert_eq!(underscored.role_name, "bear-down-manager");
+        let role = underscored
+            .role
+            .as_ref()
+            .map(|r| (r.permission.as_str(), r.role_name.as_str()));
+        assert_eq!(role, Some(("manage:bear-down", "bear-down-manager")));
+    }
+
+    #[test]
+    fn audience_only_api_has_no_permission_or_role() {
+        let api = ManagementApi::audience_only("blue_eel");
+        assert_eq!(api.api_name, "blue-eel-manage");
+        assert_eq!(
+            api.identifier,
+            "https://jimhillr-blue-eel-manage.pages.dev/api"
+        );
+        assert_eq!(api.role, None);
+        assert_eq!(api.app_origin, None);
+    }
+
+    #[test]
+    fn served_at_drops_a_trailing_slash() {
+        let api = ManagementApi::audience_only("blue_eel").served_at("https://example.dev/");
+        assert_eq!(api.app_origin.as_deref(), Some("https://example.dev"));
+        assert_eq!(api.client_name(), "blue-eel-manage");
     }
 
     #[test]

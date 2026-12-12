@@ -46,14 +46,22 @@ pub fn web_apps() -> Vec<WebApp> {
     ]
 }
 
-/// Every project's management app Auth0 API, permission and manager role
-/// (decision 0018, item 6).
+/// Every project's management app Auth0 API: a permission and manager role
+/// for apps still on decision 0018 item 6, a token audience only for apps
+/// on the shared access pattern (auth_sdk decisions 0001 and 0002).
 pub fn management_apis() -> Vec<ManagementApi> {
-    vec![ManagementApi::new(
-        "cookbook",
-        "Curate recipes, plans and cooking logs in the cookbook management app",
-        "App manager (curator) for the cookbook management app (decision 0018)",
-    )]
+    vec![
+        ManagementApi::new(
+            "cookbook",
+            "Curate recipes, plans and cooking logs in the cookbook management app",
+            "App manager (curator) for the cookbook management app (decision 0018)",
+        ),
+        // sparkhill/blue_eel_manage, served by the Worker in
+        // sparkhill/blue_eel_manage_worker. Who may do what is in
+        // sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
+        ManagementApi::audience_only("blue_eel")
+            .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"),
+    ]
 }
 
 /// Internal tools protected by Cloudflare Zero Trust Access.

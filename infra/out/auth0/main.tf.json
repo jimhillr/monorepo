@@ -17,7 +17,7 @@
   "resource": {
     "auth0_action": {
       "require_mfa_for_managers": {
-        "code": "// Require multi-factor sign-in for anyone holding an app manager role (decision 0018).\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n\nexports.onExecutePostLogin = async (event, api) => {\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
+        "code": "// Require multi-factor sign-in for any sign-in that asks for a management app's API\n// (auth_sdk decision 0001, item 1), and for anyone holding an app manager role (decision 0018).\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n\nexports.onExecutePostLogin = async (event, api) => {\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (MANAGEMENT_AUDIENCES.includes(audience) || roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
         "deploy": true,
         "dynamic": {
           "supported_triggers": null
@@ -38,6 +38,28 @@
       }
     },
     "auth0_client": {
+      "blue_eel_manage": {
+        "allowed_logout_urls": [
+          "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
+        ],
+        "app_type": "spa",
+        "callbacks": [
+          "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/"
+        ],
+        "grant_types": [
+          "authorization_code"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "blue-eel-manage",
+        "oidc_conformant": true,
+        "web_origins": [
+          "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
+        ]
+      },
       "cahokia": {
         "allowed_logout_urls": [
           "https://jimhillr-cahokia.pages.dev",
@@ -88,6 +110,22 @@
       }
     },
     "auth0_resource_server": {
+      "blue_eel_manage": {
+        "allow_offline_access": false,
+        "enforce_policies": true,
+        "identifier": "https://jimhillr-blue-eel-manage.pages.dev/api",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "blue-eel-manage",
+        "signing_alg": "RS256",
+        "skip_consent_for_verifiable_first_party_clients": true,
+        "token_dialect": "access_token_authz",
+        "token_lifetime": 3600.0,
+        "token_lifetime_for_web": 3600.0
+      },
       "cookbook_manage": {
         "allow_offline_access": false,
         "enforce_policies": true,

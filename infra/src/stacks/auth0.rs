@@ -1,7 +1,10 @@
 //! The `auth0` stack: the Auth0 applications our web apps sign in with, plus
-//! each management app's API, permission, manager role and the Post-Login Action
-//! that requires multi-factor sign-in for anyone holding a manager role
-//! (decision 0018, item 6).
+//! each management app's API (only a token audience for apps on the shared
+//! access pattern, auth_sdk decisions 0001 and 0002; with a permission and
+//! manager role for apps still on decision 0018 item 6), its own
+//! single-page application when it says where it is served, and the
+//! Post-Login Action that requires multi-factor sign-in for any sign-in to a
+//! management API and for anyone holding a manager role.
 //!
 //! Existing applications are brought in with `import` blocks. Provider
 //! credentials come from the environment (`AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`,
@@ -31,17 +34,24 @@ fn strings(values: Vec<String>) -> Vec<PrimField<String>> {
 }
 
 /// Build the Post-Login Action source code that requires multi-factor sign-in
-/// for anyone holding one of `manager_roles`.
-fn mfa_action_code(manager_roles: &[&str]) -> anyhow::Result<String> {
+/// for any sign-in asking for one of `audiences` (auth_sdk decision 0001,
+/// item 1) and for anyone holding one of `manager_roles` (decision 0018).
+fn mfa_action_code(audiences: &[&str], manager_roles: &[&str]) -> anyhow::Result<String> {
+    let audiences_json = serde_json::to_string(audiences)?;
     let roles_json = serde_json::to_string(manager_roles)?;
     let lines = [
-        "// Require multi-factor sign-in for anyone holding an app manager role (decision 0018)."
+        "// Require multi-factor sign-in for any sign-in that asks for a management app's API"
             .to_string(),
+        "// (auth_sdk decision 0001, item 1), and for anyone holding an app manager role (decision 0018)."
+            .to_string(),
+        format!("const MANAGEMENT_AUDIENCES = {audiences_json};"),
         format!("const MANAGER_ROLES = {roles_json};"),
         String::new(),
         "exports.onExecutePostLogin = async (event, api) => {".to_string(),
+        "  const audience = (event.resource_server && event.resource_server.identifier) || \"\";"
+            .to_string(),
         "  const roles = (event.authorization && event.authorization.roles) || [];".to_string(),
-        "  if (roles.some((role) => MANAGER_ROLES.includes(role))) {".to_string(),
+        "  if (MANAGEMENT_AUDIENCES.includes(audience) || roles.some((role) => MANAGER_ROLES.includes(role))) {".to_string(),
         "    api.multifactor.enable(\"any\", { allowRememberBrowser: false });".to_string(),
         "  }".to_string(),
         "};".to_string(),
@@ -76,36 +86,50 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
     }
 
     for api in management_apis {
-        let resource_server = BuildResourceServer {
-            tf_id: format!("{}_manage", api.project),
-            identifier: api.identifier.as_str().into(),
-        }
-        .build(&mut stack)
-        .set_name(api.api_name.as_str())
-        .set_signing_alg("RS256")
-        .set_enforce_policies(true)
-        .set_token_dialect("access_token_authz")
-        .set_allow_offline_access(false)
-        .set_token_lifetime(MANAGEMENT_TOKEN_LIFETIME_SECS)
-        .set_token_lifetime_for_web(MANAGEMENT_TOKEN_LIFETIME_SECS)
-        .set_skip_consent_for_verifiable_first_party_clients(true)
-        .set_prevent_destroy(true);
+        add_management_api(&mut stack, api);
+    }
 
+    if !management_apis.is_empty() {
+        add_mfa_action(&mut stack, management_apis)?;
+    }
+
+    synth.finish(&stack)
+}
+
+/// One management app's API, its permission and role if it has them, and
+/// its own single-page application if it says where it is served.
+fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
+    let resource_server = BuildResourceServer {
+        tf_id: format!("{}_manage", api.project),
+        identifier: api.identifier.as_str().into(),
+    }
+    .build(stack)
+    .set_name(api.api_name.as_str())
+    .set_signing_alg("RS256")
+    .set_enforce_policies(true)
+    .set_token_dialect("access_token_authz")
+    .set_allow_offline_access(false)
+    .set_token_lifetime(MANAGEMENT_TOKEN_LIFETIME_SECS)
+    .set_token_lifetime_for_web(MANAGEMENT_TOKEN_LIFETIME_SECS)
+    .set_skip_consent_for_verifiable_first_party_clients(true)
+    .set_prevent_destroy(true);
+
+    if let Some(manager) = &api.role {
         let scope = BuildResourceServerScope {
             tf_id: format!("{}_manage", api.project),
             resource_server_identifier: resource_server.identifier().into(),
-            scope: api.permission.as_str().into(),
+            scope: manager.permission.as_str().into(),
         }
-        .build(&mut stack)
-        .set_description(api.permission_description.as_str())
+        .build(stack)
+        .set_description(manager.permission_description.as_str())
         .set_prevent_destroy(true);
 
         let role = BuildRole {
             tf_id: format!("{}_manager", api.project),
-            name: api.role_name.as_str().into(),
+            name: manager.role_name.as_str().into(),
         }
-        .build(&mut stack)
-        .set_description(api.role_description.as_str())
+        .build(stack)
+        .set_description(manager.role_description.as_str())
         .set_prevent_destroy(true);
 
         BuildRolePermission {
@@ -114,44 +138,71 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
             resource_server_identifier: resource_server.identifier().into(),
             permission: scope.scope().into(),
         }
-        .build(&mut stack)
+        .build(stack)
         .set_prevent_destroy(true);
     }
 
-    if !management_apis.is_empty() {
-        let manager_roles: Vec<&str> = management_apis
-            .iter()
-            .map(|a| a.role_name.as_str())
-            .collect();
-        let code = mfa_action_code(&manager_roles)?;
-        let action = BuildAction {
-            tf_id: "require_mfa_for_managers".into(),
-            name: MFA_ACTION_NAME.into(),
-            code: code.into(),
+    if let Some(origin) = &api.app_origin {
+        // The management app's own sign-in: production only, so no preview
+        // or local program can receive a manager's tokens. Created, not
+        // imported, so applying it is a credential change (decision 0010).
+        let only_here = vec![origin.clone()];
+        BuildClient {
+            tf_id: format!("{}_manage", api.project),
+            name: api.client_name().as_str().into(),
         }
-        .build(&mut stack)
-        .set_runtime("node22")
-        .set_deploy(true)
-        .set_supported_triggers(vec![
-            BuildAction_SupportedTriggers {
-                id: "post-login".into(),
-                version: "v3".into(),
-            }
-            .build(),
-        ])
-        .set_prevent_destroy(true);
-
-        BuildTriggerAction {
-            tf_id: "post_login_require_mfa_for_managers".into(),
-            trigger: "post-login".into(),
-            action_id: action.id().into(),
-        }
-        .build(&mut stack)
-        .set_display_name(MFA_ACTION_NAME)
+        .build(stack)
+        .set_app_type("spa")
+        .set_oidc_conformant(true)
+        .set_grant_types(strings(vec!["authorization_code".to_string()]))
+        .set_callbacks(strings(vec![format!("{origin}/")]))
+        .set_web_origins(strings(only_here.clone()))
+        .set_allowed_logout_urls(strings(only_here))
         .set_prevent_destroy(true);
     }
+}
 
-    synth.finish(&stack)
+/// The shared Post-Login Action requiring multi-factor sign-in for every
+/// management API's audience and every manager role.
+fn add_mfa_action(
+    stack: &mut terrars::Stack,
+    management_apis: &[ManagementApi],
+) -> anyhow::Result<()> {
+    let audiences: Vec<&str> = management_apis
+        .iter()
+        .map(|a| a.identifier.as_str())
+        .collect();
+    let manager_roles: Vec<&str> = management_apis
+        .iter()
+        .filter_map(|a| a.role.as_ref().map(|r| r.role_name.as_str()))
+        .collect();
+    let code = mfa_action_code(&audiences, &manager_roles)?;
+    let action = BuildAction {
+        tf_id: "require_mfa_for_managers".into(),
+        name: MFA_ACTION_NAME.into(),
+        code: code.into(),
+    }
+    .build(stack)
+    .set_runtime("node22")
+    .set_deploy(true)
+    .set_supported_triggers(vec![
+        BuildAction_SupportedTriggers {
+            id: "post-login".into(),
+            version: "v3".into(),
+        }
+        .build(),
+    ])
+    .set_prevent_destroy(true);
+
+    BuildTriggerAction {
+        tf_id: "post_login_require_mfa_for_managers".into(),
+        trigger: "post-login".into(),
+        action_id: action.id().into(),
+    }
+    .build(stack)
+    .set_display_name(MFA_ACTION_NAME)
+    .set_prevent_destroy(true);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -289,6 +340,70 @@ mod tests {
         );
         assert_eq!(trigger["display_name"], "require-mfa-for-managers");
         assert_eq!(trigger["lifecycle"]["prevent_destroy"], true);
+        Ok(())
+    }
+
+    fn blue_eel_manage() -> ManagementApi {
+        ManagementApi::audience_only("blue_eel")
+            .served_at("https://jimhillr-blue-eel-manage.example.dev/")
+    }
+
+    #[test]
+    fn an_audience_only_api_has_no_permission_or_role() -> anyhow::Result<()> {
+        let synth = synth(&[], &[blue_eel_manage()])?;
+        let resources = &synth.json["resource"];
+        let rs = &resources["auth0_resource_server"]["blue_eel_manage"];
+        assert_eq!(rs["name"], "blue-eel-manage");
+        assert_eq!(
+            rs["identifier"],
+            "https://jimhillr-blue-eel-manage.pages.dev/api"
+        );
+        assert_eq!(rs["token_lifetime"], 3600.0);
+        assert_eq!(rs["allow_offline_access"], false);
+        assert!(resources.get("auth0_resource_server_scope").is_none());
+        assert!(resources.get("auth0_role").is_none());
+        assert!(resources.get("auth0_role_permission").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn a_served_management_app_gets_its_own_production_only_client() -> anyhow::Result<()> {
+        let synth = synth(&[], &[blue_eel_manage()])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_manage"];
+        assert_eq!(client["name"], "blue-eel-manage");
+        assert_eq!(client["app_type"], "spa");
+        assert_eq!(client["oidc_conformant"], true);
+        assert_eq!(client["grant_types"], json!(["authorization_code"]));
+        assert_eq!(
+            client["callbacks"],
+            json!(["https://jimhillr-blue-eel-manage.example.dev/"])
+        );
+        let origin = json!(["https://jimhillr-blue-eel-manage.example.dev"]);
+        assert_eq!(client["web_origins"], origin);
+        assert_eq!(client["allowed_logout_urls"], origin);
+        assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        // Created, not imported, so applying it is a credential change.
+        assert!(synth.json.get("import").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn an_unserved_management_app_has_no_client() -> anyhow::Result<()> {
+        let synth = synth(&[], &[cookbook_manage()])?;
+        assert!(synth.json["resource"].get("auth0_client").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn mfa_action_covers_every_audience_and_every_role() -> anyhow::Result<()> {
+        let synth = synth(&[], &[cookbook_manage(), blue_eel_manage()])?;
+        let action = &synth.json["resource"]["auth0_action"]["require_mfa_for_managers"];
+        let code = action["code"].as_str().unwrap_or_default();
+        assert!(code.contains(
+            "const MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];"
+        ));
+        assert!(code.contains("const MANAGER_ROLES = [\"cookbook-manager\"];"));
+        assert!(code.contains("event.resource_server.identifier"));
         Ok(())
     }
 }

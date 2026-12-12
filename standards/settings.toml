@@ -228,6 +228,14 @@ expect = "Only Jim and his wife hold the cookbook-manager role, an MFA factor on
 why = "Who holds a manager role names people and never enters git (decision 0018, item 6), so only this periodic check confirms nobody else has manage:cookbook or lost MFA."
 every = "90d"
 
+[[setting]]
+id = "auth0-blue-eel-manage"
+vendor = "Auth0"
+where = "manage.auth0.com > User Management > Roles, and > Applications > APIs > blue-eel-manage"
+expect = "No Auth0 role or permission names Blue Eel (the blue-eel-manage API has no permissions), a free MFA factor (One-time Password or WebAuthn) is still enabled on the tenant, and signing in to the Blue Eel management app asks for a second factor."
+why = "Blue Eel's access lives in sparkhill/authz, never in Auth0 (sparkhill decision 0002), and only the tenant's MFA factors, set by hand until infra/issues/auth0-mfa-factors-in-iac.md lands, make the require-mfa-for-managers Action able to ask for one."
+every = "90d"
+
 # RapidAPI.
 
 [[setting]]
