@@ -13,7 +13,7 @@ Done when, each with evidence in the PR that closes it. Progress, gate by gate, 
 
 - Every phase gate up to `live` (PH-1xx to PH-4xx) and the promotion gates in [product-lifecycle.md](../../standards/docs/product-lifecycle.md) are met or N/A, with no `needs-human` gate left open: the rows of [live-readiness.md](../docs/live-readiness.md).
 - No open Critical or High risk in [threat.md](../docs/threat.md) (R3, R4 and R7 were High on 2026-12-12).
-- The Stripe key audit is done ([secrets-audit.md](../docs/secrets-audit.md), 2026-12-12). It leaves the deploy token main-only ([deploy-production-env-main-only.md](../../deploy/issues/deploy-production-env-main-only.md)) (Jim confirmed Stripe two-step sign-in and a team of one).
+- The Stripe key audit is done ([secrets-audit.md](../docs/secrets-audit.md), 2026-12-12). It leaves the deploy token main-only ([HUM-432E](../../issues/human/move-deploy-token-to-production.md)) (Jim confirmed Stripe two-step sign-in and a team of one).
 - Monitoring that catches and alerts on malicious use: [watch-for-abuse.md](watch-for-abuse.md).
 - A tax professional confirms no sales tax or VAT on perk-free sponsorships: [HUM-RN07](../../issues/human/confirm-sponsorship-sales-tax.md).
 - Sponsors can cancel and get help on their own: [HUM-557F](../../issues/human/set-up-stripe-sponsor-self-service.md).

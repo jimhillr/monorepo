@@ -28,7 +28,12 @@ test.describe('Auth0 sign-in config @req:CAHO-003 @network', { tag: '@smoke' }, 
 
     await expect(page.locator('.ds-account-error')).toHaveCount(0);
     await expect(page.getByRole('button', { name: SIGN_IN })).toBeEnabled();
-    await expect(page.locator('#navbar')).toContainText('One jimhillr account works in every jimhillr app.');
+    // The hint is the avatar's tooltip; on screen only a small "Sign in" shows.
+    await expect(page.locator('#navbar .ds-account-sign-in')).toHaveAttribute(
+      'title',
+      'One jimhillr account works in every jimhillr app.',
+    );
+    await expect(page.locator('#navbar .ds-account-cue')).toHaveText('Sign in');
   });
 
   // AUTH-002: the redirect URI is the site root from every page, so it

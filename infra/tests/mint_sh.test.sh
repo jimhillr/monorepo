@@ -24,6 +24,7 @@ for ((i = 1; i <= \$#; i++)); do [ "\${!i}" = --env ] && { j=\$((i + 1)); env=\$
 case "\$1 \$2" in
   "secret list") mkdir -p "\$store/\$env"; ls "\$store/\$env" ;;
   "secret set") mkdir -p "\$store/\$env"; cat >"\$store/\$env/\$3" ;;
+  "secret delete") rm "\$store/\$env/\$3" ;;
   "variable list") mkdir -p "\$store/vars"; ls "\$store/vars" ;;
   "variable set")
     mkdir -p "\$store/vars"
@@ -118,8 +119,10 @@ grep -q '"name":"jimhillr-infra-read","policies":\[.*{"effect":"allow","resource
   ok "the deploy and billing tokens get no zone permissions" || fail "zone permissions leaked: $(grep -E 'jimhillr-(deploy|billing-read)' "$work/curl.log")"
 ! grep -qE "zone-access-read|zone-access-write" "$work/curl.log" &&
   ok "minted Cloudflare tokens never select zone-scoped Access permission groups" || fail "zone-scoped permission used: $(grep zone-access "$work/curl.log")"
-[ "$(secret repo CLOUDFLARE_API_TOKEN)" = cf-rolled-deploy ] && grep -q "PUT https://cf/accounts/acct/tokens/tok-deploy " "$work/curl.log" &&
-  ok "an existing Cloudflare token is updated and rolled, not duplicated" || fail "deploy token roll: $(secret repo CLOUDFLARE_API_TOKEN)"
+[ "$(secret production CLOUDFLARE_API_TOKEN)" = cf-rolled-deploy ] && grep -q "PUT https://cf/accounts/acct/tokens/tok-deploy " "$work/curl.log" &&
+  ok "an existing Cloudflare token is updated and rolled, not duplicated" || fail "deploy token roll: $(secret production CLOUDFLARE_API_TOKEN)"
+[ "$(secret infra CLOUDFLARE_API_TOKEN)" = cf-rolled-deploy ] && [ ! -e "$work/gh/repo/CLOUDFLARE_API_TOKEN" ] &&
+  ok "the deploy token is only in production and infra, never a repository secret" || fail "deploy token placement"
 [ "$(secret infra CLOUDFLARE_BILLING_READ_TOKEN)" = cf-value-jimhillr-billing-read ] && [ ! -e "$work/gh/repo/CLOUDFLARE_BILLING_READ_TOKEN" ] &&
   grep -q '"name":"jimhillr-billing-read","policies":\[{[^]]*"permission_groups":\[{"id":"b1"}\]' "$work/curl.log" &&
   ok "the billing read token has only Billing Read, only in infra" || fail "billing read token: $(grep billing-read "$work/curl.log")"
@@ -193,6 +196,23 @@ mint MINT_ROTATE=auto bash "$script" run all >/dev/null 2>&1 || fail "auto rotat
 [ "$(secret repo TOFU_STATE_PASSPHRASE)" = "$pass_before" ] && [ "$(secret repo ANDROID_KEYSTORE_BASE64)" = "$key_before" ] &&
   ok "auto rotation keeps the passphrase and the Android key" || fail "auto rotation touched what must stay"
 grep -qE '"expires_on":"[0-9]{4}-[0-9]{2}-[0-9]{2}T' "$work/curl.log" && ok "minted Cloudflare tokens expire" || fail "no expires_on"
+
+# Moving the deploy token: a repository copy left from before is deleted once
+# production and infra have it, and kept while one of them doesn't.
+reset
+mkdir -p "$work/gh/repo" "$work/gh/production"
+printf old >"$work/gh/repo/CLOUDFLARE_API_TOKEN"
+printf old >"$work/gh/production/CLOUDFLARE_API_TOKEN"
+mint bash "$script" run state >"$work/run.log" 2>&1 || fail "keep run: $(tail -5 "$work/run.log")"
+[ "$(secret repo CLOUDFLARE_API_TOKEN)" = old ] && grep -q "kept the repository copy of CLOUDFLARE_API_TOKEN until it is in: infra" "$work/run.log" &&
+  ok "the repository copy stays until every environment has the token" || fail "repo copy deleted too early"
+: >"$work/calls.log"
+mint bash "$script" run cloudflare >"$work/run.log" 2>&1 || fail "move run: $(tail -5 "$work/run.log")"
+[ ! -e "$work/gh/repo/CLOUDFLARE_API_TOKEN" ] && [ "$(secret production CLOUDFLARE_API_TOKEN)" = cf-rolled-deploy ] &&
+  [ "$(secret infra CLOUDFLARE_API_TOKEN)" = cf-rolled-deploy ] &&
+  grep -q "gh secret delete CLOUDFLARE_API_TOKEN --repo jimhillr/monorepo" "$work/calls.log" &&
+  grep -q '| `CLOUDFLARE_API_TOKEN` | deleted the repository copy |' "$work/summary" &&
+  ok "moving the deploy token deletes its repository copy" || fail "move: $(ls "$work/gh/repo")"
 
 # A missing Cloudflare permission group fails with the close matches.
 reset

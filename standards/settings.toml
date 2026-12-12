@@ -91,9 +91,9 @@ every = "90d"
 [[setting]]
 id = "github-secret-cloudflare-api-token"
 vendor = "GitHub"
-where = "jimhillr/monorepo > Settings > Secrets and variables > Actions"
-expect = "The CLOUDFLARE_API_TOKEN repo secret exists."
-why = "Every Cloudflare Pages deploy in push-main.yml and nightly-cd.yml uses it."
+where = "jimhillr/monorepo > Settings > Secrets and variables > Actions, and Environments > production and infra"
+expect = "CLOUDFLARE_API_TOKEN is a secret of the production and infra environments, written by the Infra Mint workflow, and not a repository secret; production's deployment branches are main only (set by infra's github stack)."
+why = "Every deploy reads it; as a repository secret any branch's copy of a workflow could deploy with it (standards/docs/runbooks/move-deploy-token-to-production.md)."
 every = "90d"
 
 [[setting]]
@@ -134,7 +134,7 @@ every = "30d"
 id = "cloudflare-api-token-scopes"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > Manage Account > Account API Tokens > jimhillr-deploy"
-expect = "The token in CLOUDFLARE_API_TOKEN is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write, Account Analytics Read and Access: Apps and Policies Read for this account only, and no other token with those permissions is left over from before."
+expect = "The token in CLOUDFLARE_API_TOKEN (production and infra environments) is the account-owned jimhillr-deploy, minted by the Infra Mint workflow, with Pages Write, Workers Scripts Write, D1 Write, Account Analytics Read and Access: Apps and Policies Read for this account only, and no other token with those permissions is left over from before."
 why = "A token missing a scope, or expired, fails every deploy."
 every = "90d"
 

@@ -26,7 +26,9 @@
 #   CLOUDFLARE_INFRA_CREDENTIALS_TOKEN (Account API Tokens: Write)
 #   CLOUDFLARE_ACCOUNT_ID
 # and optionally CLOUDFLARE_API_TOKEN, the current deploy token, to find the
-# state Worker's origin when this run doesn't mint a new one.
+# state Worker's origin when this run doesn't mint a new one (it lives in
+# `production` and `infra` now, so in `infra-credentials` it is empty and
+# `origin` needs `cloudflare` in the same run or a rotate of the token).
 #
 # Writes deploy=true to GITHUB_OUTPUT when the state passwords or the deploy
 # token changed, so the workflow redeploys the state Worker.
@@ -43,12 +45,16 @@ AUTH0_SCHEME=${AUTH0_SCHEME:-https}
 # space-separated environment names. Read credentials are repository secrets
 # because PR plans use them; anything that can change a vendor is only in
 # `infra` (`TOFU_STATE_WRITE_PASSWORD` also goes to `infra-credentials` so
-# credential applies can lock and write state).
+# credential applies can lock and write state). The deploy token is only in
+# `production`, which deploys from main only, and `infra`, for the state
+# Worker's deploy: a run from any other branch can't read it
+# (standards/docs/runbooks/move-deploy-token-to-production.md). A repository copy left
+# from before is deleted once every place it belongs has one (prune_repo).
 declare -A WHERE=(
   [TOFU_STATE_READ_PASSWORD]=repo
   [TOFU_STATE_PASSPHRASE]=repo
   [TOFU_STATE_WRITE_PASSWORD]="infra infra-credentials"
-  [CLOUDFLARE_API_TOKEN]=repo
+  [CLOUDFLARE_API_TOKEN]="production infra"
   [CLOUDFLARE_INFRA_READ_TOKEN]=repo
   [CLOUDFLARE_INFRA_APPLY_TOKEN]=infra
   [CLOUDFLARE_BILLING_READ_TOKEN]=infra
@@ -119,7 +125,7 @@ ready() {
 declare -A HAVE=()
 load_existing() {
   local env name names
-  for env in repo infra infra-credentials; do
+  for env in repo production infra infra-credentials; do
     if [ "$env" = repo ]; then
       names=$(gh secret list --repo "$GITHUB_REPOSITORY" --json name -q '.[].name')
     else
@@ -156,6 +162,30 @@ put() {
     HAVE["$env/$name"]=1
     log "set $name ($([ "$env" = repo ] && echo repository secret || echo "secret of $env"))"
     echo "| \`$name\` | $([ "$env" = repo ] && echo repository || echo "$env") |" >>"$summary_rows"
+  done
+}
+
+# prune_repo: delete the repository copy of every secret that belongs only in
+# environments, once each of those environments has it. A repository secret
+# reaches every branch's workflows, so a copy left behind would undo the
+# move.
+prune_repo() {
+  local name env missing
+  for name in "${!WHERE[@]}"; do
+    [[ " ${WHERE[$name]} " == *" repo "* ]] && continue
+    [ -n "${HAVE["repo/$name"]:-}" ] || continue
+    missing=""
+    for env in ${WHERE[$name]}; do
+      [ -n "${HAVE["$env/$name"]:-}" ] || missing="$missing $env"
+    done
+    if [ -n "$missing" ]; then
+      log "kept the repository copy of $name until it is in:$missing"
+      continue
+    fi
+    gh secret delete "$name" --repo "$GITHUB_REPOSITORY"
+    unset 'HAVE[repo/$name]'
+    log "deleted the repository copy of $name (it is only in ${WHERE[$name]} now)"
+    echo "| \`$name\` | deleted the repository copy |" >>"$summary_rows"
   done
 }
 
@@ -362,6 +392,7 @@ run() {
   case "$what" in all | origin) mint_origin ;; esac
   case "$what" in all | auth0) mint_auth0 ;; esac
   case "$what" in all | android) mint_android ;; esac
+  prune_repo
   {
     echo "### Minted ($what)"
     echo
