@@ -133,10 +133,21 @@ case "${1:-}" in
     # default members), and bevy games need a display.
     cmd+=(--summary-only --json --output-path "$raw")
     if command -v xvfb-run >/dev/null; then cmd=(xvfb-run -a "${cmd[@]}"); fi
-    if ! "${cmd[@]}"; then
-      echo "coverage: tests failed under cargo llvm-cov in $project" >&2
-      exit 1
+    log=$(mktemp)
+    # Streamed and kept, to tell "no coverage data" from failed tests
+    # (xvfb-run sends stderr to stdout); pipefail keeps cargo's status.
+    if ! "${cmd[@]}" 2>&1 | tee "$log"; then
+      # A crate with no functions (a deploy-only project like
+      # bear_down/cloudflare) leaves llvm-cov no coverage data at all once its
+      # tests pass: that is a project with no lines, not a failure.
+      if grep -q 'no coverage data found' "$log"; then
+        echo '{"data":[{"totals":{"lines":{"count":0,"covered":0,"percent":0}}}]}' >"$raw"
+      else
+        echo "coverage: tests failed under cargo llvm-cov in $project" >&2
+        exit 1
+      fi
     fi
+    rm -f "$log"
     jq -c --arg project "$project" --arg commit "${GITHUB_SHA:-$(git rev-parse HEAD)}" \
       --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
       .data[0].totals.lines as $l
