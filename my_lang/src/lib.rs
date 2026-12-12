@@ -12,6 +12,7 @@
 //! - **JIT Runner**: Runs compiled functions in-process
 //! - **AOT Compiler**: Emits native object files and executables
 //! - **Command line**: `my_lang build` and `my_lang run` (see [`cli`])
+//! - **Runtime errors**: dividing by zero is reported, not a crash (see [`runtime`])
 //!
 //! ## LLVM Support
 //!
@@ -40,3 +41,4 @@ pub mod codegen;
 pub mod jit;
 pub mod lexer;
 pub mod parser;
+pub mod runtime;

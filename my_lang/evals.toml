@@ -127,6 +127,22 @@ filter = "test_jit_too_"
 description = "Too many (over 8) and too few arguments are errors."
 
 [[eval]]
+id = "jit-divide-errors"
+requirement = "LANG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_jit_divide_"
+description = "Dividing by zero and i64::MIN / -1 are runtime errors from the JIT, not crashes, and the first error is kept."
+
+[[eval]]
+id = "cli-divide-errors"
+requirement = "LANG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "division_"
+description = "`my_lang run` and an executable `my_lang build` wrote print the division error and exit 1 (tests/cli_tests.rs)."
+
+[[eval]]
 id = "function-without-value"
 requirement = "LANG-002"
 stages = ["ci"]
@@ -170,7 +186,7 @@ requirement = "LANG-002"
 stages = ["ci", "cd"]
 kind = "trycmd"
 glob = "tests/cmd/LANG-002-*.toml"
-description = "A parse error, an undefined function, a call with too few or too many arguments and a missing file each print one error line and exit 1, with no panic."
+description = "A parse error, an undefined function, a call with too few or too many arguments, dividing by zero and a missing file each print one error line and exit 1, with no panic or crash."
 
 # LANG-003: Side effects stay where they are declared
 

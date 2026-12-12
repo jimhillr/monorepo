@@ -109,9 +109,8 @@ nothing new.
 
 ## Already tracked
 
-- Divide by zero crashes:
-  [divide-by-zero-crashes.md](../../issues/divide-by-zero-crashes.md)
-  (confirmed: exit 136).
+- Divide by zero crashes: `divide-by-zero-crashes.md` (confirmed: exit
+  136; fixed 2026-12-12, now a "division by zero" error).
 - Parse errors show Rust debug output and no position:
   [readable-parse-errors.md](../../issues/readable-parse-errors.md)
   (confirmed for `@`, an unterminated string and a 20-digit number).

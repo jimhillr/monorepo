@@ -31,9 +31,11 @@ requirement is also checked through that binary by the transcripts in
 - Accept: an unknown character, an unterminated string, an integer too
   large for 64 bits, a missing bracket or an unexpected token, an undefined
   variable or function, calling a function that doesn't exist, and calling
-  with too many or too few arguments, and a `function` that gives no value
-  (empty, or ending in an assignment, with no `return`) each return an
-  error that names the problem, and none of them panics.
+  with too many or too few arguments, a `function` that gives no value
+  (empty, or ending in an assignment, with no `return`), and dividing by
+  zero or `i64::MIN` by -1 while the program runs (from `run` and from an
+  executable `build` writes) each return an error that names the problem,
+  and none of them panics or crashes.
 
 ## LANG-003: Side effects stay where they are declared
 

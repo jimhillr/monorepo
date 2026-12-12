@@ -1,0 +1,6 @@
+# Dividing by zero is an error naming the problem, not a crash
+# ("Floating point exception").
+bin.name = "my_lang"
+args = ["run", "div.my", "1", "0"]
+env.remove = ["RUST_BACKTRACE", "RUST_LIB_BACKTRACE"]
+status.code = 1

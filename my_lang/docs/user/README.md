@@ -72,6 +72,10 @@ so its `main` must have no parameters.
 - The operators are `+`, `-`, `*` and `/` (integer division), plus `==`,
   `!=`, `<`, `>`, `<=` and `>=`, which give `1` for true and `0` for false.
   Use brackets to group, as in `(1 + 2) * 3`.
+- Dividing by zero stops the program with "division by zero", from both
+  `my_lang run` and a program `my_lang build` made, and it exits with
+  status 1. So does dividing the smallest number, -9223372036854775808,
+  by -1, whose answer is too big to hold ("division overflow").
 - Define a function before the functions that call it. A call to one
   defined further down fails with "undefined function".
 - There are no negative literals: write `0 - 5` for -5.
@@ -133,8 +137,6 @@ Common problems:
 - **`my_lang build` fails while linking**: there's no C compiler. Install
   one (`build-essential` on Debian or Ubuntu, Xcode's command line tools on
   macOS), or point `CC` at the one you have.
-- **The program crashes with "Floating point exception"**: it divided by
-  zero. my_lang doesn't catch that yet, so check what you divide by.
 - **A `main` that ends in a string prints a huge number**: strings aren't
   supported yet. They parse, but what comes out is meaningless.
 - **An `input` gives 0 when you expected another number**: that's how

@@ -24,6 +24,7 @@ use inkwell::execution_engine::ExecutionEngine;
 use crate::codegen::{CodeGenerator, CodegenError};
 use crate::lexer::Lexer;
 use crate::parser::Parser;
+use crate::runtime::{self, RuntimeError, TAKE_ERROR_FUNCTION};
 
 // ---------------------------------------------------------------------------
 // Error type
@@ -53,6 +54,8 @@ pub enum JitError {
         /// The number of arguments passed to [`JitRunner::call`].
         given: usize,
     },
+    /// The program hit an error while it ran, such as dividing by zero.
+    Runtime(RuntimeError),
 }
 
 impl std::fmt::Display for JitError {
@@ -67,6 +70,7 @@ impl std::fmt::Display for JitError {
             JitError::ArgumentCountMismatch { expected, given } => {
                 write!(f, "expected {expected} arguments, got {given}")
             }
+            JitError::Runtime(e) => write!(f, "{e}"),
         }
     }
 }
@@ -92,6 +96,9 @@ impl From<CodegenError> for JitError {
 /// parameters and return values are represented as [`i64`].
 pub struct JitRunner<'ctx> {
     engine: ExecutionEngine<'ctx>,
+    /// Whether the program can record a runtime error, so [`Self::call`]
+    /// checks for one (see [`crate::runtime`]).
+    tracks_errors: bool,
 }
 
 impl<'ctx> JitRunner<'ctx> {
@@ -115,6 +122,8 @@ impl<'ctx> JitRunner<'ctx> {
         codegen.compile_program(&program)?;
 
         let module = codegen.take_module();
+        let tracks_errors = runtime::add_take_error_function(context, &module)
+            .map_err(|e| JitError::CodegenError(CodegenError::from(e)))?;
         // Never JIT invalid IR: running it is undefined behavior. `aot.rs`
         // verifies the same way before it writes an object file.
         module
@@ -124,7 +133,10 @@ impl<'ctx> JitRunner<'ctx> {
             .create_jit_execution_engine(OptimizationLevel::None)
             .map_err(|e| JitError::JitCreationFailed(e.to_string()))?;
 
-        Ok(Self { engine })
+        Ok(Self {
+            engine,
+            tracks_errors,
+        })
     }
 
     /// Call a compiled function by name with `i64` arguments and return its
@@ -141,9 +153,34 @@ impl<'ctx> JitRunner<'ctx> {
     ///
     /// Returns [`JitError::FunctionNotFound`] if no function with `name`
     /// exists, [`JitError::TooManyArguments`] if more than 8 arguments are
-    /// provided, or [`JitError::ArgumentCountMismatch`] if the number of
-    /// arguments differs from the function's parameter count.
+    /// provided, [`JitError::ArgumentCountMismatch`] if the number of
+    /// arguments differs from the function's parameter count, or
+    /// [`JitError::Runtime`] if the program hits an error while it runs,
+    /// such as dividing by zero.
     pub fn call(&self, name: &str, args: &[i64]) -> Result<i64, JitError> {
+        // Clear anything a call that failed before its error was read left.
+        self.take_runtime_error()?;
+        let result = self.invoke(name, args)?;
+        match self.take_runtime_error()? {
+            Some(error) => Err(JitError::Runtime(error)),
+            None => Ok(result),
+        }
+    }
+
+    /// The runtime error the program recorded since this was last called,
+    /// if any, clearing it.
+    fn take_runtime_error(&self) -> Result<Option<RuntimeError>, JitError> {
+        if !self.tracks_errors {
+            return Ok(None);
+        }
+        Ok(RuntimeError::from_code(
+            self.invoke(TAKE_ERROR_FUNCTION, &[])?,
+        ))
+    }
+
+    /// Call `name` with `args`, after checking it exists and takes that many
+    /// arguments, and return what it returns.
+    fn invoke(&self, name: &str, args: &[i64]) -> Result<i64, JitError> {
         let addr = self
             .engine
             .get_function_address(name)
@@ -180,8 +217,9 @@ impl<'ctx> JitRunner<'ctx> {
         // convention, `args.len()` parameters of type i64 (checked above) and
         // an i64 return. `self.engine` owns the machine code and lives as long
         // as `self`, so the pointer stays valid for the call. Every my_lang
-        // function only does integer arithmetic and calls other functions in
-        // the same module, so the call itself can't violate memory safety.
+        // function only does integer arithmetic, calls other functions in
+        // the same module and reads and writes the module's own error global
+        // (`runtime::ERROR_GLOBAL`), so the call can't violate memory safety.
         #[allow(unsafe_code)]
         let result = unsafe {
             type F0 = unsafe extern "C" fn() -> i64;
@@ -325,6 +363,64 @@ mod tests {
         assert_eq!(result, 42);
     }
 
+    #[test]
+    fn test_jit_divide_by_zero_is_an_error() {
+        let runner = make_runner("function div(a, b) { return a / b }");
+        let err = runner
+            .call("div", &[1, 0])
+            .expect_err("dividing by zero should fail");
+        assert!(matches!(
+            err,
+            JitError::Runtime(RuntimeError::DivisionByZero)
+        ));
+        assert_eq!(err.to_string(), "division by zero");
+    }
+
+    #[test]
+    fn test_jit_divide_overflow_is_an_error() {
+        let runner = make_runner("function div(a, b) { return a / b }");
+        let err = runner
+            .call("div", &[i64::MIN, -1])
+            .expect_err("i64::MIN / -1 should fail");
+        assert!(matches!(
+            err,
+            JitError::Runtime(RuntimeError::DivisionOverflow)
+        ));
+    }
+
+    #[test]
+    fn test_jit_divide_error_in_a_called_function_reaches_the_caller() {
+        let runner = make_runner("function half(n) { n / 0 } function main() { half(8) + 1 }");
+        assert!(matches!(
+            runner.call("main", &[]),
+            Err(JitError::Runtime(RuntimeError::DivisionByZero))
+        ));
+    }
+
+    #[test]
+    fn test_jit_divide_error_keeps_the_first_error() {
+        let runner = make_runner("function main(a, b) { x = a / (b - 1) y = a / b return x + y }");
+        assert!(matches!(
+            runner.call("main", &[i64::MIN, 0]),
+            Err(JitError::Runtime(RuntimeError::DivisionOverflow))
+        ));
+    }
+
+    #[test]
+    fn test_jit_divide_works_again_after_an_error() {
+        let runner = make_runner("function div(a, b) { return a / b }");
+        assert!(runner.call("div", &[1, 0]).is_err());
+        assert_eq!(
+            runner.call("div", &[-9, 2]).expect("call should succeed"),
+            -4
+        );
+        assert_eq!(
+            runner
+                .call("div", &[i64::MIN, 1])
+                .expect("call should succeed"),
+            i64::MIN
+        );
+    }
     #[test]
     fn test_jit_add_two_numbers() {
         let runner = make_runner("function add(a, b) { return a + b }");
