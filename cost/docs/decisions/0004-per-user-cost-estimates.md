@@ -42,8 +42,8 @@ portal, telemetry, Auth0) see everyone; dev-plane tools (pane, the gate,
      Now is "a modest launch", not today's count.
    - **5x:** 5,000 MAU per product.
    - **100x:** 100,000 MAU per product.
-   The baseline is one number in the pricing folder, so Jim can change it
-   in one line. Dev-plane plans, whose cost follows projects and PRs
+   Jim chose the 1,000 baseline on 2026-12-12 (over 100 and 10,000). It
+   is one number in the pricing folder, so he can change it in one line. Dev-plane plans, whose cost follows projects and PRs
    rather than users (CI minutes, the gate, audits), keep the project
    multiples and say so.
 2. **Each deployed service declares a traffic profile** in its project's
@@ -113,8 +113,8 @@ there is traffic to measure.
 - **Overlap is ignored.** Someone who uses three products counts three
   times toward Auth0's monthly active users. That overstates shared-plane
   cost, which is the safe direction.
-- **A 1,000-user baseline is a choice, not a fact.** It is meant to be
-  changed; see "Questions for Jim" in the plan.
+- **A 1,000-user baseline is a choice, not a fact.** Jim chose it; it is
+  meant to be changed as real users arrive.
 
 ## Cost at scale
 

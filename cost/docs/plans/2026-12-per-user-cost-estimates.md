@@ -209,8 +209,8 @@ does.
 
 ## Questions for Jim
 
-1. Is 1,000 monthly active users per product the right baseline for
-   "Now"? (Alternatives: 100, closer to today; or 10,000, a successful
-   launch.) It is one line in `scales.toml`.
+1. ~~Is 1,000 monthly active users per product the right baseline for
+   "Now"?~~ Answered: Jim chose 1,000 per product (2026-12-12), over 100
+   and 10,000. It is one line in `scales.toml`.
 2. Should dev-plane plans keep project multiples, as proposed, or also
    move to users (agents and Jim as the users)?
