@@ -1,6 +1,8 @@
 # cookbook/manage_worker: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# affected-by: ../manage ../core ../data_md
+# affected-by: ../manage
+# affected-by: ../core
+# affected-by: ../data_md
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
