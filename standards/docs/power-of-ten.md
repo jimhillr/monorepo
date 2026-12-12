@@ -10,7 +10,7 @@ The rules were written for C, so each one below says what it asks for, what
 it means in Rust, how we check it, and where we knowingly depart from it.
 They sit beside the QUAL rules in [code-quality.md](code-quality.md) and
 reuse them where they already say the same thing. The decision, including
-how we extend clippy with our own lints, is
+how far we extend clippy, is
 [decision 0042](decisions/0042-power-of-ten.md); the source note is in
 [athenaeum](../../athenaeum/resources/code_quality/power-of-ten.md).
 
@@ -22,19 +22,19 @@ a reason given here once, so no per-site record is needed).
 
 | ID | Holzmann's rule | Here | Enforcer (phase) |
 | --- | --- | --- | --- |
-| P10-1 | Simple control flow: no `goto`, `setjmp`, recursion | Held: no recursion without a stated bound | Review now; our `recursion` lint (3) |
-| P10-2 | Every loop has a fixed upper bound | Held | Clippy `infinite_iter`, `maybe_infinite_iter` now; `infinite_loop` (2); our `unbounded_loop` lint (3) |
+| P10-1 | Simple control flow: no `goto`, `setjmp`, recursion | Held: no recursion without a stated bound | Review, with a `// P10-1` comment as the record |
+| P10-2 | Every loop has a fixed upper bound | Held | Clippy `infinite_iter`, `maybe_infinite_iter` now; `infinite_loop` (2); review for the rest |
 | P10-3 | No heap allocation after initialization | Standing deviation, adapted: growth from outside input is capped | Clippy `disallowed-methods`, `large_stack_arrays`, `rc_buffer` (2); review |
 | P10-4 | Functions fit on a page, about 60 lines | Held | Ratchet `too_many_lines` (QUAL-202) now |
 | P10-5 | At least two side-effect-free assertions per function | Adapted: invariants in types first, checked assertions where types can't | Clippy `debug_assert_with_mut_call`, `missing_assert_message` (2); review |
 | P10-6 | Data at the smallest possible scope | Held | Compiler; clippy `items_after_statements` now; `shadow_unrelated` (2) |
 | P10-7 | Check every return value and every parameter | Held | rustc `unused_must_use` now; clippy `let_underscore_must_use`, `unused_result_ok` (2); QUAL-104 |
-| P10-8 | Limit the preprocessor | Adapted to macros and `cfg` | Review now; `chores quality` macro count (4) |
+| P10-8 | Limit the preprocessor | Adapted to macros and `cfg` | Review now; `chores quality` macro count (3) |
 | P10-9 | One level of pointer dereference, no function pointers | Held for raw pointers; standing deviation for closures and trait objects | `unsafe_code = "forbid"` (LIN-002) now; clippy `ref_option_ref`, `type_complexity` |
 | P10-10 | All warnings on, warnings are errors, static analysis daily | Held | `-D warnings`, the strict profile (QUAL-401, QUAL-402), CodeQL, cargo-deny, fuzzing |
 
 Phases are those of decision 0042: (2) adds clippy lints to the strict
-profile, (3) adds our own lints, (4) lists every exception. "Now" means
+profile, (3) lists every exception. "Now" means
 today's CI, hooks or ratchet already enforce it.
 
 ## The rules
@@ -47,8 +47,8 @@ today's CI, hooks or ratchet already enforce it.
   from outside (JSON, TOML, schema and policy files) is where an attacker
   can overflow the stack, so a parser either uses an explicit stack (a
   `Vec` work list) or caps nesting. rustc's `unconditional_recursion`
-  catches only the infinite case; our `recursion` lint catches direct and
-  mutual recursion inside a crate (phase 3).
+  catches only the infinite case; clippy has no recursion lint, and we
+  chose not to write our own (decision 0042), so review catches the rest.
 - **P10-2: every loop has a bound.** A `for` over a collection or a
   bounded range is bounded. A `loop` or `while` needs one you can point
   to: a retry count, a deadline, a page limit, a queue that only shrinks.
@@ -111,7 +111,7 @@ today's CI, hooks or ratchet already enforce it.
   doc comment says why. A new procedural macro crate needs a decision
   record. Keep `#[cfg(feature = ...)]` flags few, and test each
   combination CI builds. `chores quality` counts macros and feature flags
-  per project in phase 4, so growth is visible.
+  per project in phase 3, so growth is visible.
 - **P10-9: pointers (held for raw pointers, standing deviation for the
   rest).** Raw pointers need `unsafe`, which LIN-002 forbids, so the rule
   holds where it matters. References are checked by the borrow checker,
@@ -133,40 +133,31 @@ Jim asked that we "document somehow when we are breaking them". Every
 departure is written down where the code is, so it can't drift from the
 code, and lists of them are generated, never hand-kept.
 
-1. **A rule with a lint** (clippy now, ours from phase 3): waive it on the
-   one item with QUAL-504's `#[expect]`, and start the reason with the
-   rule ID:
+1. **A rule with a clippy lint**: waive it on the one item with
+   QUAL-504's `#[expect]`, and start the reason with the rule ID:
 
    ```rust
    #[expect(clippy::infinite_loop, reason = "P10-2: the daemon's main loop; it exits on SIGTERM")]
    fn serve() { /* ... */ }
    ```
 
-   Our own lints are only known to rustc when dylint runs them, so their
-   waivers go behind `cfg_attr`:
-
-   ```rust
-   #[cfg_attr(dylint_lib = "jimhillr_lints", expect(recursion, reason = "P10-1: depth capped at 64 by parse_nested"))]
-   fn walk(node: &Node, depth: u8) -> Result<(), Error> { /* ... */ }
-   ```
-
-2. **A rule with no lint yet** (P10-1 until phase 3, P10-3, P10-5, P10-8):
-   a comment on the line above the item, starting with the rule ID, that
-   says why it is safe here:
+2. **A rule clippy can't check** (P10-1, the rest of P10-2, P10-3,
+   P10-5, P10-8): a comment on the line above the item, starting with
+   the rule ID, that says why it is safe here:
 
    ```rust
    // P10-1: recursion depth is the schema nesting, capped at 32 by Schema::parse.
    fn resolve(&self, path: &GrantPath) -> Option<&Rule> { /* ... */ }
    ```
 
-   Phase 3 turns these comments into lint waivers as each lint lands.
 3. **A standing deviation** (P10-3's heap, P10-9's closures) needs no
    per-site record: this page is the record. A project that departs
-   further (say, a crate that must recurse over trees everywhere) waives
-   at the crate level with `#![expect(..., reason = "P10-n: ...")]`, and
+   further (say, a crate that must recurse over trees everywhere) records
+   it once at the top of the crate, as `#![expect(..., reason = "P10-n:
+   ...")]` for a clippy lint or a `//! P10-n:` doc comment otherwise, and
    the PR says why (QUAL-504).
 
 A waiver without a rule ID in its reason, for a lint this page names,
-counts as a finding in phase 4. `chores quality --exceptions` (phase 4)
+counts as a finding in phase 3. `chores quality --exceptions` (phase 3)
 prints every P10 waiver and comment per project, from the code, for
 reviews and the weekly quality triage.

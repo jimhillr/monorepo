@@ -2,8 +2,8 @@
 kind: todo
 priority: backlog
 tags: [agent-generated]
-epic: "Power of 10 / Phase 4: exception inventory"
-order: 40
+epic: "Power of 10 / Phase 3: exception inventory"
+order: 30
 added: 2026-12-12
 ---
 
