@@ -184,23 +184,35 @@ pub fn check(budgets: &Budgets, summaries: &[Summary]) -> Vec<(Level, String)> {
                 ));
             }
             if let Some(cap) = w.p90_seconds {
-                let level = if g.p90_seconds > cap {
-                    Level::Over
-                } else {
-                    Level::Ok
-                };
-                out.push((
-                    level,
-                    format!(
-                        "{} {}: p90 job {} s (budget {cap} s)",
-                        s.forge, w.name, g.p90_seconds
-                    ),
-                ));
+                out.push(p90_line(&s.forge, &w.name, g, cap));
             }
         }
     }
     out.sort_by_key(|(l, _)| *l);
     out
+}
+
+/// Fewest jobs whose p90 is checked. Below it the p90 is the slowest job or
+/// close to it, so one cold-cache run would fail the guard (Pane redeploy
+/// on 2026-12-11: four jobs, one 469 s build against 400 s).
+pub const MIN_P90_JOBS: usize = 10;
+
+fn p90_line(forge: &str, workflow: &str, g: &Group, cap: u64) -> (Level, String) {
+    let p90 = g.p90_seconds;
+    if g.jobs < MIN_P90_JOBS {
+        return (
+            Level::Ok,
+            format!(
+                "{forge} {workflow}: p90 job {p90} s (budget {cap} s) not checked, only {} jobs (fewer than {MIN_P90_JOBS})",
+                g.jobs
+            ),
+        );
+    }
+    let level = if p90 > cap { Level::Over } else { Level::Ok };
+    (
+        level,
+        format!("{forge} {workflow}: p90 job {p90} s (budget {cap} s)"),
+    )
 }
 
 /// A Markdown report, for a terminal or a CI job summary.

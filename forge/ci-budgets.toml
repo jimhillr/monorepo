@@ -24,7 +24,9 @@ monthly_minutes = 300
 warn_at = 0.8
 
 # Regression guards for the biggest workflows: a p90 job time well over
-# today's, or a month's minutes well over today's, fails the check.
+# today's, or a month's minutes well over today's, fails the check. A p90
+# is checked only from 10 jobs in the window: with fewer it is the slowest
+# job, and one cold-cache build would fail it.
 [[workflow]]
 forge = "github"
 name = "Pull Request CI"

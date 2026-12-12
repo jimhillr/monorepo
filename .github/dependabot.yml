@@ -141,6 +141,20 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/bear_down/live"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/bogan"
     schedule:
       interval: "weekly"

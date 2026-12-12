@@ -26,6 +26,22 @@ data = "public"
 notes = "The Access bypass application (deploy decision 0002)."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "pane.jimhillr.com"
+kind = "worker"
+url = "https://pane.jimhillr.com"
+access = "cloudflare-access"
+data = "private"
+headers = "pane/web/public/_headers"
+notes = "The Worker of the `site` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. The pane Access application (and its /version.json bypass) covers this host too, and infra makes the host only after it does. The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `site` surface, with the same access and data."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"
@@ -39,7 +55,6 @@ where = "github"
 used_by = ["mise-projects.yml deploy step"]
 scope = "An identifier, not a credential; kept as a secret so logs never show it"
 setting = "github-secret-cloudflare-account-id"
-
 
 [[threat]]
 id = "PANE-T1"
@@ -69,3 +84,10 @@ stride = "spoofing"
 what = "The Approve and Acknowledge pages show text from GitHub that anyone can write: a fork's PR title and body, made to look like a safe agent PR."
 mitigation = "It reads GitHub's public API with no token, so they can't approve anything, and a flag only opens GitHub's editor for Jim to commit; titles and summaries are shown as escaped text, links go only to the PR's html_url; a PR from an author outside jimhillr, jimhillr-agt and Dependabot gets an orange 'outside author' badge (decision 0014)."
 surface = "site"
+
+[[threat]]
+id = "PANE-T5"
+stride = "information-disclosure"
+what = "pane.jimhillr.com serves pane's static files, which Access hides on workers.dev, to anyone before Access covers the new host."
+mitigation = "The pane Access application lists pane.jimhillr.com beside the workers.dev host, and infra's Worker custom domain depends_on it, so the host is made only after Access guards it; infra's access_guards_every_host_of_its_worker test fails a Worker host its Access application misses. /api/* still verifies the Access JWT itself and fails closed."
+surface = "pane.jimhillr.com"

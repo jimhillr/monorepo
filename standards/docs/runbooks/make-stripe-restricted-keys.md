@@ -60,12 +60,19 @@ it, we rotate it").
 
 1. In one tab open the Worker's secrets: <https://dash.cloudflare.com> >
    Workers & Pages > `jimhillr-sponsor` > Settings > Variables and Secrets
-   > **Add**, type **Secret**, name `STRIPE_PORTAL_KEY`.
+   > **Add**, name `STRIPE_PORTAL_KEY`. **Set the type to Secret, never
+   Text.** A Text value stays readable in that Worker version's settings
+   for as long as the version exists, and the next deploy replaces it, so
+   a key added as Text has leaked and must be rolled (it happened on
+   2026-12-08). Every deploy now fails if a binding named like a secret
+   isn't a Secret (`deploy:secret-types` in the shared Worker tasks).
 2. In another tab open the **test** API keys page,
    <https://dashboard.stripe.com/test/apikeys>. Press **Create restricted
    key**, choose "Providing this key to your own website or app", name it
    `jimhillr-portal-test`, set every permission to None except
-   **Checkout Sessions: Write**, and create it. Copy the value into the
+   **Checkout Sessions: Write**, and create it. The value starts `rk_test_`
+   (live: `rk_live_`); the portal refuses any other kind of key, a
+   standard `sk_` key included, and stays at "opens soon". Copy the value into the
    Cloudflare field, press **Deploy**, and close the Stripe dialog.
 3. Reply "test key on" in the thread. An agent checks the secret is on
    the Worker (its name only, through the Cloudflare API) and gives you
@@ -77,7 +84,9 @@ it, we rotate it").
    2026-12-08: "I am not going to make production keys until we are happy
    with the testing and the sponsor page"): on the **live** page,
    <https://dashboard.stripe.com/apikeys>, make the same key named
-   `jimhillr-portal`, and in Cloudflare **edit** `STRIPE_PORTAL_KEY` to
+   `jimhillr-portal` (check the key's permission list shows Checkout
+   Sessions: Write and nothing else, and leave its IP restriction off:
+   Workers send from Cloudflare's changing addresses), and in Cloudflare **edit** `STRIPE_PORTAL_KEY` to
    the live value. Then delete `jimhillr-portal-test` in Stripe. Reply
    "live key on".
 

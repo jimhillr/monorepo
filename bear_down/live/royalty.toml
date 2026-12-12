@@ -1,0 +1,3 @@
+[project]
+name = "bear_down_live"
+description = "Bear Down's live scoreboard Worker: one Durable Object polls a score source in game windows and serves /live/scoreboard.json."

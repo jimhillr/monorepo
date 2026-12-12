@@ -216,7 +216,7 @@ every = "90d"
 id = "auth0-infra-apps"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > Machine to Machine, and APIs > Auth0 Management API > Machine to Machine Applications"
-expect = "infra-read has only read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions, update:actions, read:branding, create:branding, update:branding, read:custom_domains, create:custom_domains and update:custom_domains."
+expect = "infra-read has only read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions, update:actions, read:branding, update:branding, read:custom_domains, create:custom_domains and update:custom_domains."
 why = "A wider grant would let a PR plan or a non-credential apply change sign-in settings or mint secrets past Jim's approval (decision 0010)."
 every = "90d"
 
@@ -459,10 +459,18 @@ every = "365d"
 [[setting]]
 id = "stripe-account-settings"
 vendor = "Stripe"
-where = "dashboard.stripe.com > Settings > Business, Billing and Payouts"
-expect = "Once the account exists (standards/docs/runbooks/open-stripe-account.md): activated as a sole proprietor selling free software apps with optional sponsorships (not donations), used only by the sponsorship portal (no Payment Links, invoices or manual charges, so every payment carries its attribution), statement descriptor JIMHILLR APPS, no paid products or subscriptions under Billing, no card on file, Radar on its default rules, payouts going to the account named in the runbook, and two-step sign-in on."
+where = "dashboard.stripe.com > Settings > Business, Billing, Payouts and Team; your name > Personal details > Two-step authentication"
+expect = "Once the account exists (standards/docs/runbooks/open-stripe-account.md): activated as a sole proprietor selling free software apps with optional sponsorships (not donations), used only by the sponsorship portal (no Payment Links, invoices or manual charges, so every payment carries its attribution), statement descriptor JIMHILLR APPS, no paid products or subscriptions under Billing, no card on file, Radar on its default rules, payouts going to the account named in the runbook, two-step sign-in on (a passkey or authenticator app, not SMS only), and Jim the only team member, with no pending invites (sponsor/docs/secrets-audit.md)."
 why = "Made by hand when the account opened; a paid add-on, a changed payout account or a wrong business description (Stripe takes donations only for a charitable purpose; ours are sponsorships of a free app) would cost money or get the account closed."
 every = "90d"
+
+[[setting]]
+id = "stripe-sponsor-self-service"
+vendor = "Stripe"
+where = "dashboard.stripe.com > Settings > Customer emails, Billing (Subscriptions and emails, Customer portal) and Public details, in test and live mode"
+expect = "Once done (standards/docs/runbooks/set-up-stripe-sponsor-self-service.md): receipts emailed for successful payments, refunds and every subscription renewal, each with the Stripe-hosted manage-subscription link; the customer portal active and cancelling subscriptions immediately, with pausing, plan switching and coupons off; the public support email an inbox Jim reads."
+why = "Every sponsor page promises a receipt, cancelling from its link and a refund through the support email (sponsor/docs/threat.md R3); with any of these off, a monthly sponsor may have no way to stop paying."
+every = "365d"
 
 [[setting]]
 id = "rotate-stripe-keys"
@@ -505,3 +513,13 @@ where = "github.com/settings/installations > jimhillr-pane-app, and Cloudflare >
 expect = "jimhillr-pane-app is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
 why = "Pane's Priorities page opens priority-change PRs with it (standards/docs/runbooks/make-pane-github-app.md)."
 every = "365d"
+
+# BALLDONTLIE: Bear Down's live NFL scores (bear_down decision 0015).
+
+[[setting]]
+id = "balldontlie-free-plan"
+vendor = "BALLDONTLIE"
+where = "app.balldontlie.io > Account (plan and billing), and Cloudflare > Workers > jimhillr-bear-down-live > Settings > Variables and Secrets"
+expect = "Once the account exists (bear_down/issues/live-scores-service.md, step 2): on the Free plan with no card on file and no trial running, one API key, held only by the Worker secret BALLDONTLIE_API_KEY."
+why = "A trial needs a card and turns into a paid plan, and the free plan's 5 requests a minute is what the poller is paced for."
+every = "90d"

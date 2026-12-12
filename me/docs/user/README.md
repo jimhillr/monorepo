@@ -34,12 +34,13 @@ any page.
 
 ### Sponsor the apps
 
-Every app in the projects row is free. Use **Sponsor** at the top of any
-page, **Choose an app to sponsor** under the projects, or the **Sponsor**
-link on an app's card to open the sponsorship page. Sponsorships pay for
-the whole suite of apps: hosting, upkeep and new features. You pick an app
-when you sponsor so we can see what brings people in, but the money isn't
-set aside for that app.
+Every app in the projects row is free. Sponsorship isn't open yet, so the
+site shows no sponsor buttons for now. When it opens, **Sponsor** at the
+top of any page, **Choose an app to sponsor** under the projects, and the
+**Sponsor** link on an app's card will open the sponsorship page.
+Sponsorships will pay for the whole suite of apps: hosting, upkeep and new
+features. You'll pick an app when you sponsor so we can see what brings
+people in, but the money isn't set aside for that app.
 
 ### Read the site as plain text
 

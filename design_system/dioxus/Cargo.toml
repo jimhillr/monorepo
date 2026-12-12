@@ -1,6 +1,6 @@
 [package]
 name = "design_system_dioxus"
-description = "The design system for Dioxus 0.7 apps: stylesheets, fonts, a theme picker and the jimhillr account button."
+description = "The design system for Dioxus 0.7 apps: stylesheets, fonts, a theme picker, the jimhillr icon set and the jimhillr account button."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ workspace = true
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+design_system_icons = { workspace = true }
 
 # In the browser the theme is applied with web-sys rather than an inline
 # script or eval, so it works under a strict Content Security Policy.

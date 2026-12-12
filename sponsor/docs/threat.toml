@@ -1,6 +1,7 @@
 # sponsor: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-07"
-summary = "The sponsorship portal: a public Cloudflare Worker with one page per app and POST /go, which creates a Stripe Checkout Session with a restricted key and redirects to Stripe's hosted page. Card data never reaches us (hosted checkout, PCI SAQ A). We keep no personal data: funnel counts hold app, event and placement only."
+reviewed = "2026-12-12"
+summary = "The sponsorship portal: a public Cloudflare Worker with one page per app and POST /go, which creates a Stripe Checkout Session with a restricted key and redirects to Stripe's hosted page. Card data never reaches us (hosted checkout, PCI SAQ A). We keep no personal data: funnel counts hold app, event and placement only, and Workers Logs keep only what the code logs (invocation logs are off, so no IP address or header is kept)."
+notes = "The long form, with the risk assessment for sponsors and every gate before the live Stripe key, is docs/threat.md and docs/live-readiness.md (2026-12-12)."
 
 [[surface]]
 name = "pages"
@@ -8,6 +9,7 @@ kind = "worker"
 url = "https://jimhillr-sponsor.jim-hill-r.workers.dev/"
 access = "public"
 data = "public"
+headers = "sponsor/src/routes.rs"
 notes = "GET /, /<app>, /<app>/thanks, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
 [[surface.endpoint]]
 path = "/"
@@ -29,11 +31,35 @@ name = "go"
 kind = "api"
 access = "public"
 data = "public"
+headers = "sponsor/src/routes.rs"
 notes = "POST /go: a form with app, from, amount and cadence. Rate-limited per IP; the body is capped at 2 KB; every field is checked before Stripe is called."
 [[surface.endpoint]]
 path = "/go"
 methods = ["POST"]
 notes = "Redirects to a Stripe Checkout session; nothing is stored here."
+
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "sponsor.jimhillr.com"
+kind = "worker"
+url = "https://sponsor.jimhillr.com/"
+access = "public"
+data = "public"
+headers = "sponsor/src/routes.rs"
+notes = "The Worker of the `pages` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Stripe still returns people to workers.dev until PORTAL_ORIGIN moves (sponsor/issues/workers-dev-off-sponsor-host.md). The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `pages` surface, with the same access and data."
+
+[[secret]]
+name = "STRIPE_PORTAL_KEY"
+where = "worker"
+used_by = ["src/worker_glue.rs, POST /go only"]
+scope = "A Stripe restricted key with Checkout Sessions: Write and nothing else: it can't read, refund or pay out. Bound as type Secret on jimhillr-sponsor and kept nowhere else (secrets/AGENTS.md)."
+setting = "rotate-stripe-keys"
 
 [[threat]]
 id = "SPON-T1"
@@ -51,7 +77,7 @@ mitigation = "go::parse accepts only apps in the committed apps.toml, preset amo
 id = "SPON-T3"
 stride = "denial-of-service"
 what = "A flood of POST /go creates many Checkout Sessions or uses up the Workers free plan; or someone tests stolen cards through our checkout."
-mitigation = "GO_LIMITER allows 10 checkouts a minute per IP per location; creating a session costs nothing; the free plan's daily request cap is itself a hard cap (no paid plan). Card testing meets Stripe's Radar screening and the $5 minimum, and the money run's dispute breaker turns card seats off at 2 disputes in 30 days."
+mitigation = "GO_LIMITER allows 10 checkouts a minute per IP per location; creating a session costs nothing; the free plan's daily request cap is itself a hard cap (no paid plan). Card testing meets Stripe Checkout's own CAPTCHA and Radar screening and the $5 minimum. Open until the live key (docs/threat.md R4): nothing watches /go or Stripe yet, and the money run's dispute breaker (2 disputes in 30 days turns card seats off) is designed but not built; issues/watch-for-abuse.md."
 
 [[threat]]
 id = "SPON-T4"
@@ -63,10 +89,35 @@ mitigation = "We never take card details ourselves: every page says payment happ
 id = "SPON-T5"
 stride = "information-disclosure"
 what = "Funnel counts or logs identify a sponsor."
-mitigation = "Analytics Engine gets only app, event (view or checkout) and placement: no IP, user agent, cookie or amount tied to a person. The IP is read only for the rate limiter and never stored. Names and emails stay with Stripe."
+mitigation = "Analytics Engine gets only app, event (view or checkout) and placement: no IP, user agent, cookie or amount tied to a person. The IP is read only for the rate limiter and never stored: wrangler.toml turns Workers Logs' invocation logs off (they kept every request's headers, cf-connecting-ip included, until 2026-12-12), so the logs hold only the Worker's own lines. Names and emails stay with Stripe."
 
 [[threat]]
 id = "SPON-T6"
 stride = "tampering"
 what = "Script injection through a reflected value (the from tag, a form error) on a page."
 mitigation = "Every value from a request or a file goes through html::escape, an unknown from tag becomes `other` before it is printed, and the CSP has no script-src, so injected script can't run. Tested in src/pages.rs and src/html.rs."
+
+[[threat]]
+id = "SPON-T7"
+stride = "tampering"
+what = "Whoever can change the deployed Worker (a stolen Cloudflare deploy token, a Cloudflare account takeover or a bad change landing on main) sends sponsors to a checkout that pays someone else."
+mitigation = "Only the gate writes main and only Push Main CI/CD deploys, with a token scoped to Workers on this account; the Cloudflare account has two-step sign-in (standards/settings.toml). The Worker redirects only to the url Stripe's API returns. Open (Medium, docs/threat.md R6): the Worker doesn't yet refuse a redirect off https://checkout.stripe.com/; issues/redirect-only-to-stripe.md."
+surface = "go"
+
+[[threat]]
+id = "SPON-T8"
+stride = "repudiation"
+what = "A monthly sponsor can't find how to stop paying, or a sponsor's refund request reaches nobody, although every page promises both."
+mitigation = "The pages and user guide send people to the link and support email on their Stripe receipt. Open (High, docs/threat.md R3) until Jim confirms in Stripe that receipts are emailed, the customer portal cancels at once, receipts carry the manage-subscription link and the public support email is an inbox he reads: issues/human/set-up-stripe-sponsor-self-service.md."
+
+[[threat]]
+id = "SPON-T9"
+stride = "information-disclosure"
+what = "An old Worker version, or a variable of the wrong type, keeps a Stripe key readable after it was replaced."
+mitigation = "preview_urls = false, so old versions answer no URL; the key is a Secret, which the dashboard never shows again. On 2026-12-08 the first test key went on as a plain Text variable and was rotated. Since 2026-12-12 every Worker deploy fails when a secret-named binding is not a Secret (deploy:secret-types) and the Worker refuses any key but a restricted rk_ key (src/key.rs); audit in docs/secrets-audit.md. Open (High for the live key only, docs/threat.md R7) until the deploy token is main-only (deploy/issues/deploy-production-env-main-only.md); Stripe two-step sign-in and a team of one confirmed by Jim 2026-12-12."
+
+[[threat]]
+id = "SPON-T10"
+stride = "spoofing"
+what = "People learn to trust a workers.dev address, which anyone can register a look-alike of (jimhillr-sponsor.someone.workers.dev)."
+mitigation = "Apps link only to this portal, and Stripe's page shows the account's verified name and the JIMHILLR APPS descriptor. Open (Medium, docs/threat.md R5): the portal moves to sponsor.jimhillr.com before the live key; issues/custom-domain.md."

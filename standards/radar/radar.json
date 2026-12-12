@@ -931,12 +931,33 @@
     }
   },
   {
+    "name": "BALLDONTLIE",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Live NFL scores for Bear Down on the free plan (5 requests a minute, no card), signed off by Jim on 2026-12-12 after its terms were read: display allowed with no credit, never resold as a sports-data API. One Durable Object polls it every 15 seconds in game windows.",
+    "exemplars": [
+      "bear_down"
+    ],
+    "sources": [
+      "bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "balldontlie-free-plan",
+      "note": "No billing API; the free plan takes no card, so the settings check confirms the account stays on Free with no card on file."
+    }
+  },
+  {
     "name": "Cloudflare Flagship",
     "ring": "Assess",
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Cloudflare's feature flag service, in public beta with pricing after GA not announced, and no workers-rs binding. Decision 0018 builds a small flags Worker on D1 and a management app per project instead, and revisits Flagship at GA.",
+    "description": "Cloudflare's feature flag service, in public beta with pricing after GA not announced, and no workers-rs binding. The second SaaS seat for edge flags, looked at again at GA; until then decision 0018 keeps flag states in Workers KV (edge flags) and per-user modes in our own flags Worker.",
     "exemplars": [],
     "sources": [
       "standards/docs/decisions/0018-feature-flags.md"
@@ -950,7 +971,7 @@
     "quadrant": "Languages & Frameworks",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "CNCF standard API for feature flags. Decision 0018 shapes the in-house flags crate after it so a later provider change stays in one crate.",
+    "description": "CNCF standard API for feature flags. Decision 0018 shapes the in-house flags crate and the edge flags reader after it, so a later provider change (Flagship, flagd) stays in one crate.",
     "exemplars": [],
     "sources": [
       "standards/docs/decisions/0018-feature-flags.md"
@@ -964,12 +985,30 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Open-source feature flag servers considered in decision 0018. Each needs a long-running server and a database with no free host among approved vendors, or a new hosted vendor, so don't start work on them.",
+    "description": "Open-source feature flag servers considered in decision 0018. Each needs a long-running server and a database with no free host among approved vendors, or a new hosted vendor, so don't start work on them. flagd is the designed-and-off self-hosted seat for edge flags (amendment of 2026-12-12).",
     "exemplars": [],
     "sources": [
       "standards/docs/decisions/0018-feature-flags.md"
     ],
     "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Edge flags (Workers KV and Cloudflare Access)",
+    "ring": "Trial",
+    "quadrant": "Techniques",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "How we turn an unreleased feature on for Jim alone on a live site, then for everyone, with no git (Jim chose it 2026-12-12). A Rust Worker in front of a prerendered site reads each flag (off, preview, on) from the site's Workers KV namespace and removes flagged parts of the page unless the flag is on, or preview and the visitor is signed in through Cloudflare Access. Until it ships, the sites leave unreleased parts out of the public build. Per-user modes for signed-in apps still follow decision 0018's flags Worker.",
+    "exemplars": [
+      "me",
+      "jimhillr"
+    ],
+    "sources": [
+      "standards/docs/decisions/0018-feature-flags.md",
+      "standards/issues/edge-flags-1-shared-crate-and-www.md"
+    ],
+    "claude": "Cloudflare plugin (workers-best-practices and wrangler skills).",
     "budget": 0
   },
   {

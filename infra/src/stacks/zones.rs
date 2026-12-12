@@ -1,21 +1,25 @@
-//! DNS zones in the `cloudflare` stack: each zone's records, the Pages
-//! custom domains they serve, its redirect rules and its TLS settings
-//! (jimhillr.com phase 3, standards/docs/plans/2026-11-jimhillr-com.md).
+//! DNS zones in the `cloudflare` stack: each zone's records, the Pages and
+//! Workers custom domains they serve, its redirect rules and its TLS
+//! settings (jimhillr.com phase 3, standards/docs/plans/2026-11-jimhillr-com.md).
 //!
 //! Jim, 2026-12-09: "We should do this all as IaC. I don't want to do
-//! manual steps." Every host is a proxied `CNAME`, so the zone's TLS
-//! settings and redirect rules apply to it; a host that serves a Pages
-//! project is also that project's custom domain, and a host that redirects
-//! gets a 301 in the zone's `http_request_dynamic_redirect` ruleset.
+//! manual steps." A Pages or redirect host is a proxied `CNAME`, so the
+//! zone's TLS settings and redirect rules apply to it; a host that serves a
+//! Pages project is also that project's custom domain, and a host that
+//! redirects gets a 301 in the zone's `http_request_dynamic_redirect`
+//! ruleset. A host that serves a Worker is a Workers custom domain, which
+//! makes its own proxied record, so it has no `CNAME` here
+//! (infra/docs/plans/2026-12-workers-dev-off.md).
 
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
     BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
     BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
-    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildZoneSetting,
+    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWorkersCustomDomain,
+    BuildZoneSetting,
 };
 use serde_json::json;
-use terrars::Variable;
+use terrars::{Referable, Variable};
 
 /// What a host does.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,6 +30,35 @@ pub enum Target {
     /// Answer every request with a 301 to the same path and query on this
     /// other host of the zone (its label, `@` for the apex).
     Redirect(&'static str),
+    /// Serve this Worker (its name without `jimhillr-`) as a Workers custom
+    /// domain. Its `workers.dev` address keeps working until the Worker
+    /// turns it off.
+    Worker(&'static str),
+}
+
+/// An Access application that covers a host, so a Worker host waits for
+/// it: the custom domain `depends_on` the application, and the host never
+/// answers before Access guards it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Guard {
+    pub host: String,
+    /// The application's `OpenTofu` address.
+    pub resource: String,
+}
+
+impl Guard {
+    pub fn new(host: &str, resource: &str) -> Self {
+        Self {
+            host: host.to_string(),
+            resource: resource.to_string(),
+        }
+    }
+}
+
+impl Referable for Guard {
+    fn extract_ref(&self) -> String {
+        self.resource.clone()
+    }
 }
 
 /// One name in a zone.
@@ -79,8 +112,31 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Redirect("me"),
                 existing_record: Some("0bc4c3d292bb84179cd5bb696295b81d"),
             },
+            // Every live Worker on its own host (Jim, 2026-12-12: move the
+            // Workers to jimhillr.com, then turn workers.dev off;
+            // infra/docs/plans/2026-12-workers-dev-off.md). Both addresses
+            // work until each project moves its holders over.
+            worker_host("secrets"),
+            worker_host("forge-merger"),
+            worker_host("forge-reviewer"),
+            worker_host("tofu-state"),
+            worker_host("pane"),
+            worker_host("telemetry"),
+            worker_host("sponsor"),
+            worker_host("blue-eel-manage"),
+            worker_host("cookbook-manage"),
         ],
     }]
+}
+
+/// A host named after the Worker it serves (SUB-002): `pane` serves
+/// `jimhillr-pane`.
+const fn worker_host(name: &'static str) -> Host {
+    Host {
+        label: name,
+        target: Target::Worker(name),
+        existing_record: None,
+    }
 }
 
 /// Every zone's TLS settings (infra/issues/zone-tls-settings-in-iac.md):
@@ -111,23 +167,40 @@ impl Zone {
 
     /// Where a host's `CNAME` points: a Pages project's own `pages.dev`
     /// name, or for a redirect the host it redirects to (the record only
-    /// has to be proxied for the rule to run).
-    pub fn cname_target(&self, host: &Host) -> String {
+    /// has to be proxied for the rule to run). A Worker host has none: its
+    /// custom domain makes its own record.
+    pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
-            Target::Pages(project) => format!("jimhillr-{}.pages.dev", project.replace('_', "-")),
-            Target::Redirect(to) => self.fqdn(to),
+            Target::Pages(project) => {
+                Some(format!("jimhillr-{}.pages.dev", project.replace('_', "-")))
+            }
+            Target::Redirect(to) => Some(self.fqdn(to)),
+            Target::Worker(_) => None,
         }
     }
 }
 
-fn label_id(label: &str) -> &str {
-    if label == "@" { "apex" } else { label }
+/// The part of an `OpenTofu` address a label gives: `apex` for `@`, and
+/// `forge_merger` for `forge-merger`.
+fn label_id(label: &str) -> String {
+    if label == "@" {
+        "apex".to_string()
+    } else {
+        label.replace('-', "_")
+    }
 }
 
-/// Add every zone's records, Pages domains, redirects and TLS settings.
-pub fn add_all(stack: &mut terrars::Stack, synth: &mut Synth, account_id: &Variable<String>) {
+/// Add every zone's records, Pages and Workers domains, redirects and TLS
+/// settings. A Worker host depends on each Access application in `guards`
+/// that covers it.
+pub fn add_all(
+    stack: &mut terrars::Stack,
+    synth: &mut Synth,
+    account_id: &Variable<String>,
+    guards: &[Guard],
+) {
     for zone in zones() {
-        add_zone(stack, synth, account_id, &zone);
+        add_zone(stack, synth, account_id, &zone, guards);
     }
 }
 
@@ -136,10 +209,17 @@ fn add_zone(
     synth: &mut Synth,
     account_id: &Variable<String>,
     zone: &Zone,
+    guards: &[Guard],
 ) {
     let zone_tf = zone.tf_name();
     for host in &zone.hosts {
         let tf_id = format!("{zone_tf}_{}", label_id(host.label));
+        let Some(content) = zone.cname_target(host) else {
+            if let Target::Worker(name) = host.target {
+                add_worker_domain(stack, account_id, zone, host, name, tf_id, guards);
+            }
+            continue;
+        };
         BuildDnsRecord {
             tf_id: tf_id.clone(),
             name: zone.fqdn(host.label).into(),
@@ -149,7 +229,7 @@ fn add_zone(
             zone_id: zone.id.into(),
         }
         .build(stack)
-        .set_content(zone.cname_target(host))
+        .set_content(content)
         .set_proxied(true)
         .set_comment("Managed by infra (cloudflare stack)")
         .set_prevent_destroy(true);
@@ -183,6 +263,32 @@ fn add_zone(
     }
 }
 
+/// A Workers custom domain: Cloudflare makes its proxied record and
+/// certificate. It waits for every Access application covering the host.
+fn add_worker_domain(
+    stack: &mut terrars::Stack,
+    account_id: &Variable<String>,
+    zone: &Zone,
+    host: &Host,
+    name: &str,
+    tf_id: String,
+    guards: &[Guard],
+) {
+    let hostname = zone.fqdn(host.label);
+    let mut domain = BuildWorkersCustomDomain {
+        tf_id,
+        account_id: account_id.into(),
+        hostname: hostname.as_str().into(),
+        service: format!("jimhillr-{name}").into(),
+    }
+    .build(stack)
+    .set_zone_id(zone.id)
+    .set_prevent_destroy(true);
+    for guard in guards.iter().filter(|g| g.host == hostname) {
+        domain = domain.depends_on(guard);
+    }
+}
+
 /// The zone's single redirect rules, one 301 per redirecting host, keeping
 /// the path and query string.
 fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
@@ -191,7 +297,7 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
         .iter()
         .filter_map(|host| match host.target {
             Target::Redirect(to) => Some((host, to)),
-            Target::Pages(_) => None,
+            Target::Pages(_) | Target::Worker(_) => None,
         })
         .map(|(host, to)| {
             let from = zone.fqdn(host.label);
@@ -288,6 +394,16 @@ mod tests {
                         "a Pages host is named after its Pages project (SUB-002)"
                     );
                 }
+                if let Target::Worker(name) = host.target {
+                    assert_eq!(
+                        label, name,
+                        "a Worker host is named after its Worker (SUB-002)"
+                    );
+                    assert_eq!(
+                        host.existing_record, None,
+                        "a Workers custom domain makes its own record"
+                    );
+                }
             }
         }
     }
@@ -305,7 +421,13 @@ mod tests {
         assert_eq!(target("www"), Some(Target::Pages("www")));
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
-        assert_eq!(zone.cname_target(&zone.hosts[1]), "jimhillr-www.pages.dev");
-        assert_eq!(zone.cname_target(&zone.hosts[0]), "www.jimhillr.com");
+        assert_eq!(
+            zone.cname_target(&zone.hosts[1]).as_deref(),
+            Some("jimhillr-www.pages.dev")
+        );
+        assert_eq!(
+            zone.cname_target(&zone.hosts[0]).as_deref(),
+            Some("www.jimhillr.com")
+        );
     }
 }

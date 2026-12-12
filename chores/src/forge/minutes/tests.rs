@@ -91,9 +91,46 @@ fn summarizes_and_checks_budgets() {
     )
     .unwrap();
     let c = check(&budgets, &[s]);
+    // Two jobs are too few for a p90, so only the forge total warns.
     assert_eq!(
         c.iter().map(|(l, _)| *l).collect::<Vec<_>>(),
-        [Level::Warn, Level::Over]
+        [Level::Ok, Level::Warn]
+    );
+    assert!(c[0].1.contains("not checked, only 2 jobs"));
+}
+
+#[test]
+fn a_p90_is_checked_from_ten_jobs() {
+    let mut jobs: Vec<JobRun> = (0..8)
+        .map(|_| job("Pane redeploy", "ci", 300, 5.0))
+        .collect();
+    jobs.push(job("Pane redeploy", "ci", 900, 15.0));
+    jobs.push(job("Pane redeploy", "ci", 900, 15.0));
+    let budgets: Budgets = toml::from_str(
+        r#"
+        [[workflow]]
+        forge = "github"
+        name = "Pane redeploy"
+        p90_seconds = 400
+        "#,
+    )
+    .unwrap();
+    let few = summarize("github", 1, &jobs[1..]);
+    assert_eq!(check(&budgets, &[few])[0].0, Level::Ok);
+    let enough = summarize("github", 1, &jobs);
+    let c = check(&budgets, &[enough]);
+    assert_eq!(c[0].0, Level::Over);
+    assert_eq!(
+        super::annotations(&c, true),
+        [
+            "::error::github Pane redeploy: p90 job 900 s (budget 400 s) (budgets in forge/ci-budgets.toml)"
+        ]
+    );
+    assert_eq!(
+        super::annotations(&c, false),
+        [
+            "OVER: github Pane redeploy: p90 job 900 s (budget 400 s) (budgets in forge/ci-budgets.toml)"
+        ]
     );
 }
 

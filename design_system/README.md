@@ -187,10 +187,20 @@ like the favicon system's hill:
 | `.ds-band` | Full-width band in the hero colour, for a call to action |
 | `.ds-sunrise` | The jimhillr hero: night sky to warm horizon, the sun rising behind the hill, all CSS |
 | `.ds-tile`, `.ds-tile-number` | Numbered promise or feature tile, warmed with the sun |
+| `.ds-icon` | An icon from the [jimhillr icon set](docs/icons.md), drawn inline in the text colour |
 
 An app that names no theme gets `jimhillr`: `Stylesheets {}` defaults to
 `DEFAULT_THEME`, and `theme.js` falls back to it. Cookbook (earthy), Bear
 Down (bears) and the others that name a theme keep theirs.
+
+## Icons
+
+Apps draw icons from the jimhillr icon set: original line icons on a
+24-unit grid in the jimhillr look, with one detail in the theme's accent,
+instead of emoji or Unicode symbols. Dioxus apps use `Icon { name:
+IconName::Menu }` from `design_system_dioxus`; static sites use the
+dependency-free `design_system_icons` crate. The rules, accessible names
+and how to add an icon are in [docs/icons.md](docs/icons.md).
 
 ## Favicons
 
