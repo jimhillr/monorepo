@@ -232,6 +232,7 @@ fn render_page(page: &Page<'static>, number: usize) -> Element {
 fn render_recipe(r: &BookRecipe<'static>, number: usize) -> Element {
     let recipe = r.recipe;
     let facts = r.facts();
+    let safety = r.safety();
     rsx! {
         p { class: "book-running-head", "{r.running_head()}" }
         h2 { class: "book-recipe-title", "{recipe.title}" }
@@ -240,6 +241,9 @@ fn render_recipe(r: &BookRecipe<'static>, number: usize) -> Element {
         }
         if !facts.is_empty() {
             p { class: "book-facts", "{facts}" }
+        }
+        if !safety.is_empty() {
+            p { class: "book-safety", "{safety}" }
         }
         div {
             class: "book-recipe-body",

@@ -7,7 +7,7 @@
 //! the printed book. Placeholder recipes are left out, so the book grows as
 //! real recipes replace them.
 
-use crate::{Recipe, RecipeStatus};
+use crate::{Recipe, RecipeStatus, safety};
 
 /// The trim width of a printed page in inches: a standard 7 x 10 inch trim
 /// whose shape (0.7) is close to a medium tablet held upright, so one page
@@ -73,6 +73,22 @@ impl BookRecipe<'_> {
             && !yields.is_empty()
         {
             parts.push(format!("Makes {yields}"));
+        }
+        parts.join(" · ")
+    }
+
+    /// The allergens and safe temperature on one line, such as
+    /// `Contains: milk, wheat · Safe temperature: 165°F (74°C) for the chicken`.
+    /// Empty when the recipe has neither.
+    #[must_use]
+    pub fn safety(&self) -> String {
+        let recipe = self.recipe;
+        let mut parts = Vec::new();
+        parts.extend(safety::allergen_line(recipe));
+        if let Some(temperature) = recipe.safe_temperature.as_deref().map(str::trim)
+            && !temperature.is_empty()
+        {
+            parts.push(format!("Safe temperature: {temperature}"));
         }
         parts.join(" · ")
     }
@@ -377,6 +393,18 @@ mod tests {
         assert_eq!(
             at_day(&loaf, 1).facts(),
             "Prep 15 min · Cook 45 min · Serves 12 · Makes one 9-inch loaf"
+        );
+    }
+
+    #[test]
+    fn safety_joins_allergens_and_safe_temperature() {
+        let mut chicken = recipe("Chicken", RecipeStatus::Draft);
+        assert_eq!(at_day(&chicken, 1).safety(), "");
+        chicken.ingredients = vec!["2 lb chicken thighs".into(), "2 tbsp butter".into()];
+        chicken.safe_temperature = Some("165°F (74°C) for the chicken".into());
+        assert_eq!(
+            at_day(&chicken, 1).safety(),
+            "Contains: milk · Safe temperature: 165°F (74°C) for the chicken"
         );
     }
 

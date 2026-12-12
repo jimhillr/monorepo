@@ -11,6 +11,7 @@ Prep Time: 10 minutes
 Cook Time: 25 minutes
 Servings: 4
 Source: Inspired by PBS Food, Pork Chops with Rhubarb-Cherry Sauce (https://www.pbs.org/food/recipes/pork-chops-with-rhubarb-cherry-sauce); written in our own words, not yet kitchen-tested
+Safe Temperature: 145°F (63°C) for the pork, then rest 3 minutes
 Tags: dinner, american, day-96, gluten-free
 
 ## Ingredients
