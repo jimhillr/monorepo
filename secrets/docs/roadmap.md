@@ -37,3 +37,22 @@ Every dev-plane endpoint sits behind Cloudflare Access by default with Worker-si
 | 1. Protect dev-plane endpoints | Dec 2026 to Jan 2027 | Put `pane`, `secrets/broker`, `forge/merger`, `forge/reviewer` ([reviewer-zero-trust-sweep.md](../../forge/docs/issues/reviewer-zero-trust-sweep.md)), and `tofu_state` behind IaC-managed Cloudflare Access with minimal status/OIDC/webhook/device bypasses; wire `secrets_access` JWT checks (fail-closed `503`) into those Workers and `forge/gate` (and planned `operate/obs` per [2026-12-agent-observability-zero-trust.md](../../operate/docs/plans/2026-12-agent-observability-zero-trust.md)). | All live dev-plane origins behind Access, status `/version.json` bypasses `200`, `threat live` green, Jim approves `infra-credentials` apply. | [zero-trust-phase-1-protect-dev-plane-endpoints.md](issues/zero-trust-phase-1-protect-dev-plane-endpoints.md) |
 | 2. Migrate Claude to Zero Trust | Jan 2027 | Interactive Claude threads use `chores creds login` (0 static keys); deterministic triage moves to GitHub Actions OIDC; unattended Claude tasks switch to Jim's chosen option (Access Service Token JWT or connector-only). | Interactive Claude and Antigravity share `chores creds login`; scheduled tasks run green without `AGENT_KEY`. | [zero-trust-phase-2-migrate-claude-to-zero-trust.md](issues/zero-trust-phase-2-migrate-claude-to-zero-trust.md) |
 | 3. Retire static keys & audit gate | Feb 2027 | Delete `AGENT_KEY`/`JIMHILLR_AGENT_KEY` and `TOFU_STATE_*_PASSWORD` (replaced by Access + CI OIDC); add audit gate failing any deployed dev-plane endpoint without Zero Trust. | Static keys removed from code, secrets, and rotation table; `mise run //:audit` enforces dev-plane Zero Trust. | [zero-trust-phase-3-retire-static-keys-and-audit-gate.md](issues/zero-trust-phase-3-retire-static-keys-and-audit-gate.md) |
+
+## Mint and approve in pane
+
+Minting, every secret write (roots included) and their approvals move off
+GitHub into the broker and pane, with a change log and a full inventory of
+every secret, when it was rotated and who approved it
+([plan](plans/2026-12-mint-and-approvals-in-pane.md),
+[decision 0004](decisions/0004-mint-and-approve-in-pane.md), proposed;
+Jim, 2026-12-12). Issues are the `mint-in-pane-*` files in
+[issues/](../issues/).
+
+| Phase | Outcome | Money now, 5x, 100x |
+| --- | --- | --- |
+| 0. Declare and check | Declarations drive Infra Mint with no typed inputs; PR CI catches read-scope gaps | $0 |
+| 1. Change log and inventory | Signed, hash-chained log in the broker; inventory on pane and the `secrets-log` branch | $0 |
+| 2. Approve in pane | Passkey approvals on cards the broker computes; GitHub environment reviews dropped | $0 |
+| 3. Every write through pane | Hand-written values go through pane, encrypted in the browser; unapproved writes flagged | $0 |
+| 4. Broker mints, roots in Secrets Store | Infra Mint and `infra-credentials` retire | $0 (Secrets Store beta) |
+| 5. Other seats | Root store seats 2 and 3 named and priced | $0 while off |

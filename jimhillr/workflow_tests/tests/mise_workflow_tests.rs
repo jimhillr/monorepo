@@ -238,9 +238,14 @@ fn test_nightly_cd_redeploys_every_deploying_project() {
             .is_some_and(|v| v.contains("CLOUDFLARE_ACCOUNT_ID")),
         "nightly deploy needs the CLOUDFLARE_ACCOUNT_ID secret"
     );
+    // A reusable workflow sees a secret only when its caller passes it; the
+    // value comes from the called job's `production` environment (an empty
+    // token broke every deploy on 2026-12-12 when this wasn't passed).
     assert!(
-        job["secrets"]["CLOUDFLARE_API_TOKEN"].is_null(),
-        "the deploy token comes from the production environment, never passed in"
+        job["secrets"]["CLOUDFLARE_API_TOKEN"]
+            .as_str()
+            .is_some_and(|v| v.contains("CLOUDFLARE_API_TOKEN")),
+        "nightly deploy must pass CLOUDFLARE_API_TOKEN so the production value reaches it"
     );
 
     let (content, projects) = load("mise-projects.yml");
@@ -373,8 +378,8 @@ fn test_deploys_use_the_production_environment_with_its_url() {
         "only a project with a DEPLOY_URL should show as a deployment, got {deployment:?}"
     );
     assert!(
-        parsed["on"]["workflow_call"]["secrets"]["CLOUDFLARE_API_TOKEN"].is_null(),
-        "the deploy token is a production environment secret, never passed in by a caller"
+        !parsed["on"]["workflow_call"]["secrets"]["CLOUDFLARE_API_TOKEN"].is_null(),
+        "mise-projects.yml must declare CLOUDFLARE_API_TOKEN, or its jobs never see the production value"
     );
     assert!(
         content.contains("DEPLOY_URL"),
