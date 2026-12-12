@@ -117,7 +117,7 @@ cf_mint_ephemeral_token() {
     [ -n "$id" ] || die "cloudflare: missing permission group '$name'"
     ids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$ids")
   done
-  # The same zone groups as jimhillr-infra-apply (mint.sh), on every zone in
+  # The same zone groups as jimhillr-infra-apply (infra/docs/secrets.toml), on every zone in
   # the account, so a credentials-tier apply of the cloudflare stack can
   # also change its DNS records, zone settings and redirect rules.
   for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write"; do

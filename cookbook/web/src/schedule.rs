@@ -102,8 +102,6 @@ mod tests {
 
     /// A week whose seven recipes are real (week 50, PR 1244).
     const REAL_WEEK: u32 = 50;
-    /// A week whose seven recipes are still generated placeholders.
-    const PLACEHOLDER_WEEK: u32 = 1;
 
     #[test]
     fn test_sidebar_recipe_days_are_monday_to_sunday_of_the_iso_week() {
@@ -827,14 +825,13 @@ mod tests {
 
     #[test]
     fn test_get_week_shopping_list_returns_ingredients() {
-        // A week of real recipes has ingredients to buy.
+        // A week of real recipes has ingredients to buy; weeks of placeholders
+        // are covered by test_get_week_shopping_list_valid_weeks.
         let shopping_list = get_week_shopping_list(REAL_WEEK);
         assert!(
             !shopping_list.is_empty(),
             "Week {REAL_WEEK} should have ingredients"
         );
-        // A week of placeholders has nothing to buy.
-        assert!(get_week_shopping_list(PLACEHOLDER_WEEK).is_empty());
     }
 
     #[test]

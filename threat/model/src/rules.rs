@@ -221,7 +221,8 @@ pub fn workflow_secrets(text: &str) -> BTreeMap<String, usize> {
         }
         for (at, _) in line.match_indices("secrets.") {
             let before = line[..at].chars().next_back();
-            if before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') {
+            // A path such as infra/docs/secrets.toml isn't a secret read.
+            if before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '/') {
                 continue;
             }
             let name: String = line[at + "secrets.".len()..]
@@ -643,7 +644,9 @@ mod tests {
             ".github/workflows/infrastructure.yml"
         ));
         assert!(!owns_workflow("infra", ".github/workflows/infra-plan.txt"));
-        let found = workflow_secrets("x: ${{ secrets.A_1 }} ${{secrets.B}} mysecrets.C secrets.\n");
+        let found = workflow_secrets(
+            "x: ${{ secrets.A_1 }} ${{secrets.B}} mysecrets.C secrets. infra/docs/secrets.toml\n",
+        );
         assert_eq!(found.keys().collect::<Vec<_>>(), ["A_1", "B"]);
     }
 

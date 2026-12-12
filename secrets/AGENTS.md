@@ -15,8 +15,8 @@ Rules the `secrets` domain owns. They apply to every project, not only to work i
   secret, piping each value straight into a GitHub secret so no one sees
   it (Jim, 2026-11-27,
   [decision 0011](../standards/docs/decisions/0011-mint-secrets-by-workflow.md)).
-  A new credential is added to `infra/scripts/mint.sh`, not to a human
-  task. Every long-lived secret has a rotation cadence and owner in
+  A new credential is declared in `infra/docs/secrets.toml`, not written
+  as a human task; Infra Mint makes it once the PR lands (decision 0004). Every long-lived secret has a rotation cadence and owner in
   [standards/docs/secret-rotation.md](../standards/docs/secret-rotation.md)
   (Jim, 2026-11-27): Infra Mint rotates what it makes every quarter, and
   a settings check reminds Jim of the rest. A PR that adds a long-lived
