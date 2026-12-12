@@ -1,6 +1,6 @@
 //! Sign-in in the browser, then asking the app's server who this is.
 
-use auth_sdk::provider::{AuthProvider, ProviderConfig};
+use auth_sdk::provider::{AuthError, AuthProvider, ProviderConfig};
 use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
 
 use crate::access::Access;
@@ -54,11 +54,15 @@ pub async fn start() -> Session {
         Ok(provider) => provider,
         Err(error) => {
             tracing::warn!("sign-in failed: {error}");
-            return Session {
-                provider: None,
-                access: Access::Unavailable(
+            let access = match error {
+                AuthError::AuthorizationDenied(detail) => Access::refused(&detail),
+                _ => Access::Unavailable(
                     "Sign-in didn't work. Reload the page and try again.".into(),
                 ),
+            };
+            return Session {
+                provider: None,
+                access,
             };
         }
     };
