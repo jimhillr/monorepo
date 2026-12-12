@@ -56,9 +56,12 @@ pub async fn start() -> Session {
             tracing::warn!("sign-in failed: {error}");
             let access = match error {
                 AuthError::AuthorizationDenied(detail) => Access::refused(&detail),
-                _ => Access::Unavailable(
-                    "Sign-in didn't work. Reload the page and try again.".into(),
-                ),
+                // The kind of failure, never its details (which can carry
+                // server text): enough for Jim to tell me what broke.
+                _ => Access::Unavailable(format!(
+                    "Sign-in didn't work ({}). Reload the page and try again.",
+                    error.user_message()
+                )),
             };
             return Session {
                 provider: None,
