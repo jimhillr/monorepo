@@ -90,6 +90,39 @@ promises the money is spent on that app: every page says a sponsorship
 supports the whole suite. The portal's page test fails on "nothing
 else", "pays only" and "goes only".
 
+### Amendment: no sales tax on sponsorships, Stripe Tax stays off (2026-12-12)
+
+Jim, 2026-12-10: "When we collect money via sponsorships I assume we
+need to handle sales tax. Is Stripe doing that?" Not legal or tax
+advice; the last point is for a tax professional.
+
+- **Stripe does nothing about tax unless we turn on Stripe Tax.** The
+  portal's checkout sets no `automatic_tax` and no tax code, so no tax
+  is added, collected or filed.
+- **A sponsorship with nothing in return is not a sale.** Sales tax
+  (and EU or UK VAT) falls on goods and services; a voluntary payment
+  that buys nothing is outside it, and it doesn't count toward a
+  state's economic nexus threshold either. The portal promises nothing
+  ("it unlocks nothing"), so there is nothing to tax today.
+- **So Stripe Tax stays off.** It costs 0.5% of each payment (no-code)
+  or $0.50 a payment (API), only where we are registered, and
+  registering and filing is Tax Complete, from $90 a month on a
+  one-year contract (Stripe's pricing pages, read 2026-12-12). Turned
+  on for sponsorships it would charge for computing zero.
+- **What changes this.** Any perk makes a sponsorship a sale: a badge,
+  a listed name, early access, a feature unlock or API access. A PR
+  that adds one comes back here first, and paid API plans (0012 phase
+  5) go through a merchant of record or Stripe Tax with a tax
+  professional's view, as the plan already says.
+- **Income tax still applies.** Sponsorships are Jim's taxable income
+  (Stripe reports above the 1099-K threshold), as the
+  [revenue plan](../plans/2026-11-revenue-402.md) notes.
+- **For a tax professional** (tracked in
+  [top-tier-gates-before-live-key.md](../../../sponsor/issues/top-tier-gates-before-live-key.md)):
+  confirm before the live key that sponsorships to a sole proprietor
+  with no perk need no sales tax or VAT collection in any state or
+  country we take cards from.
+
 ## Options
 
 | Option | Money a month | Fees on a $10 gift | Vendor | Attribution | Fits Jim's rules? |
