@@ -45,6 +45,14 @@ pub fn Home() -> Element {
                     p { "Get organized with complete meal plans - one for every week of the year (up to 53 weeks). Perfect for planning ahead!" }
                     Link { to: Route::Plan { week: current_week }, "View Meal Plans" }
                 }
+
+                div {
+                    class: "navigation-card book-card",
+                    span { class: "card-icon", "📖" }
+                    h2 { "The Book" }
+                    p { "Page through the cookbook as it will print: one recipe a page, with an introduction and an index." }
+                    Link { to: Route::BookStart {}, "Preview the Book" }
+                }
             }
 
             p { class: "privacy-note", "{PRIVACY_NOTE}" }
