@@ -49,6 +49,7 @@ config_roots = [
   "genai",
   "gumby",
   "homer",
+  "iam",
   "infra",
   "jimhillr",
   "jimhillr/www",

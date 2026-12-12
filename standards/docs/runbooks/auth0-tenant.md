@@ -6,12 +6,17 @@
   applications](auth0-iac-credentials.md) is done.
 - **Time:** about 15 minutes from scratch
 - **Cost:** $0 on the Free plan (25,000 monthly active users, 1,000 M2M
-  tokens a month). Never add a custom domain: it asks for a card.
+  tokens a month). The custom domain `account.jimhillr.com` needs a card
+  on file for verification (Jim added one, 2026-12-12, HUM-E6PV).
 
 ## What it's for
 
-Sign-in for Cahokia and Cookbook through `auth_sdk`. Auth0 is an approved
-exception vendor.
+The shared jimhillr account: sign-in for every jimhillr app through
+`auth_sdk` (decision 0027, [the user pool](../../../infra/docs/auth0-user-pool.md)).
+Auth0 is an approved exception vendor. The tenant slug
+`dev-jdadpn4pckxevrv5` is permanent in Auth0, so people see
+`account.jimhillr.com` instead, and the tenant's friendly name is
+`jimhillr` (set by the `auth0` stack in `infra`).
 
 ## Why a person
 
@@ -28,12 +33,12 @@ exist nothing can create applications.
    `dev-jdadpn4pckxevrv5.us.auth0.com`; it's in `AUTH0_DOMAIN` in
    `cahokia/web/src/main.rs` and `cookbook/web/src/main.rs`.
 2. Applications > Create Application > Single Page Application, named
-   `cahokia`. Allowed Callback URLs: `https://jimhillr-cahokia.pages.dev/`,
+   `Cahokia`. Allowed Callback URLs: `https://jimhillr-cahokia.pages.dev/`,
    `https://*.jimhillr-cahokia.pages.dev/`, `http://localhost:8080/`.
    Allowed Web Origins and Allowed Logout URLs: the same without the
    trailing slash. Its client ID goes in `CLIENT_ID` in
    `cahokia/web/src/main.rs` (it's public).
-3. The same for `cookbook`, with `jimhillr-cookbook` in place of
+3. The same for `Cookbook`, with `jimhillr-cookbook` in place of
    `jimhillr-cahokia`, and `CLIENT_ID` in `cookbook/web/src/main.rs`.
 4. Settings > Subscription: Free, no card.
 

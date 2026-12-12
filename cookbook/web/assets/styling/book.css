@@ -1,0 +1,336 @@
+/* The book viewer (components/book.rs).
+ *
+ * A page is a 7 x 10 inch sheet (cookbook_core::book). Every length inside a
+ * page is in --pt, a printer's point scaled to the sheet's width, so the page
+ * lays out the same at any size: on screen it shrinks to fit the window, and
+ * in print the sheet is 7 inches wide and --pt is exactly 1pt. That makes
+ * the screen a true preview of the printed page.
+ *
+ * Paper and ink colors are fixed, not themed: this is how the page prints.
+ */
+
+.book-viewer {
+    /* Fills the window on its own, so a whole page always fits on screen. */
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    --p-max-width: none;
+    background: var(--ds-color-surface);
+    color: var(--ds-color-text);
+    outline: none;
+}
+
+.book-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+    background: var(--ds-color-bg);
+}
+
+.book-pager,
+.book-jumps {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+}
+
+.book-position {
+    font-variant-numeric: tabular-nums;
+}
+
+.book-status,
+.book-overflow {
+    margin: 0;
+    padding: var(--ds-space-1) var(--ds-space-4);
+    font-size: var(--ds-text-sm);
+    color: var(--ds-color-text-muted);
+    text-align: center;
+}
+
+.book-overflow {
+    color: var(--ds-color-danger);
+}
+
+.book-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-3);
+    container-type: size;
+}
+
+/* The sheet: the largest 7:10 page that fits the stage below the toolbar,
+ * so a whole page shows without scrolling. */
+.book-sheet {
+    flex: none;
+    width: min(100cqw, 100cqh * 0.7);
+    aspect-ratio: 7 / 10;
+    container-type: inline-size;
+    background: #fffdf8; /* ds-allow-raw-colour: the printed paper, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    box-shadow: var(--ds-shadow-2);
+}
+
+.book-sheet:not(.is-current) {
+    display: none;
+}
+
+.book-page {
+    /* 7 inches is 504 points. */
+    --pt: calc(100cqi / 504);
+    --ink: #1f1a14; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    --ink-muted: #5b5146; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    --accent: #7a4b25; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    --rule: #d8cbb8; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+
+    position: relative;
+    box-sizing: border-box;
+    height: 100%;
+    overflow: hidden;
+    padding: calc(40 * var(--pt)) calc(44 * var(--pt)) calc(52 * var(--pt));
+    font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+    font-size: calc(10.5 * var(--pt));
+    line-height: 1.35;
+    color: var(--ink);
+}
+
+/* One class of specificity, so the page classes below (later in the file) win. */
+.book-page :where(h2, h3, p, ul, ol) {
+    margin: 0;
+    color: inherit;
+    font-family: inherit;
+}
+
+.book-folio {
+    position: absolute;
+    bottom: calc(24 * var(--pt));
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: calc(8 * var(--pt));
+    color: var(--ink-muted);
+}
+
+/* Title page */
+.book-title-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.book-title-block {
+    border-top: calc(2 * var(--pt)) solid var(--accent);
+    border-bottom: calc(2 * var(--pt)) solid var(--accent);
+    padding: calc(28 * var(--pt)) 0;
+}
+
+.book-title {
+    margin: 0;
+    font-size: calc(32 * var(--pt));
+    line-height: 1.15;
+    color: var(--ink);
+}
+
+.book-subtitle {
+    margin-top: calc(14 * var(--pt));
+    font-size: calc(12 * var(--pt));
+    font-style: italic;
+    color: var(--ink-muted);
+}
+
+.book-author {
+    margin-top: calc(40 * var(--pt));
+    font-size: calc(14 * var(--pt));
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Intro and index headings */
+.book-heading {
+    font-size: calc(20 * var(--pt));
+    color: var(--accent);
+    padding-bottom: calc(6 * var(--pt));
+    margin-bottom: calc(14 * var(--pt));
+    border-bottom: calc(1 * var(--pt)) solid var(--rule);
+}
+
+.book-intro p {
+    margin: 0 0 calc(10 * var(--pt));
+    font-size: calc(11 * var(--pt));
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+/* Recipe page */
+.book-running-head {
+    font-size: calc(7.5 * var(--pt));
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding-bottom: calc(4 * var(--pt));
+    border-bottom: calc(0.75 * var(--pt)) solid var(--rule);
+}
+
+.book-recipe-title {
+    margin-top: calc(12 * var(--pt));
+    font-size: calc(20 * var(--pt));
+    line-height: 1.15;
+    color: var(--accent);
+}
+
+.book-headnote {
+    margin-top: calc(6 * var(--pt));
+    font-style: italic;
+    color: var(--ink-muted);
+}
+
+.book-facts {
+    margin-top: calc(6 * var(--pt));
+    font-size: calc(8 * var(--pt));
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.book-recipe-body {
+    display: grid;
+    grid-template-columns: 36fr 64fr;
+    gap: calc(18 * var(--pt));
+    margin-top: calc(12 * var(--pt));
+}
+
+.book-recipe-body h3 {
+    font-size: calc(8 * var(--pt));
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: calc(4 * var(--pt));
+}
+
+.book-recipe-body h3 + ul,
+.book-recipe-body h3 + ol {
+    margin-bottom: calc(10 * var(--pt));
+}
+
+.book-ingredients ul {
+    list-style: none;
+    padding: 0;
+    font-size: calc(10 * var(--pt));
+}
+
+.book-ingredients li {
+    padding: calc(1.5 * var(--pt)) 0;
+    border-bottom: calc(0.5 * var(--pt)) dotted var(--rule);
+}
+
+.book-method ol {
+    padding-left: calc(14 * var(--pt));
+}
+
+.book-method li {
+    margin-bottom: calc(5 * var(--pt));
+}
+
+.book-method li::marker {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.book-source {
+    position: absolute;
+    left: calc(44 * var(--pt));
+    right: calc(44 * var(--pt));
+    bottom: calc(38 * var(--pt));
+    font-size: calc(6.5 * var(--pt));
+    line-height: 1.3;
+    color: var(--ink-muted);
+}
+
+/* Index: two columns of letters and entries with dot leaders */
+.book-index {
+    list-style: none;
+    padding: 0;
+    columns: 2;
+    column-gap: calc(24 * var(--pt));
+    column-fill: auto;
+    height: calc(100% - 50 * var(--pt));
+    font-size: calc(8.5 * var(--pt));
+    line-height: 1.4;
+}
+
+.book-index-letter {
+    font-weight: 700;
+    color: var(--accent);
+    break-after: avoid;
+}
+
+.book-index-entry {
+    display: flex;
+    align-items: baseline;
+    gap: calc(3 * var(--pt));
+    break-inside: avoid;
+}
+
+.book-index-entry a {
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.book-index-leader {
+    flex: 1;
+    border-bottom: calc(0.75 * var(--pt)) dotted var(--ink-muted);
+}
+
+.book-index-page {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Print: every page at trim size, nothing else. */
+@page {
+    size: 7in 10in;
+    margin: 0;
+}
+
+@media print {
+    .book-toolbar,
+    .book-status,
+    .book-overflow,
+    header,
+    #sidebar {
+        display: none !important;
+    }
+
+    .book-viewer,
+    .book-stage {
+        display: block;
+        position: static;
+        container-type: normal;
+        min-height: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .book-sheet,
+    .book-sheet:not(.is-current) {
+        display: block;
+        width: 7in;
+        height: 10in;
+        box-shadow: none;
+        break-after: page;
+        print-color-adjust: exact;
+    }
+
+    .book-sheet:last-child {
+        break-after: auto;
+    }
+}

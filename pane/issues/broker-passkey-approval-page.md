@@ -2,6 +2,8 @@
 kind: todo
 priority: backlog
 tags: [agent-generated]
+epic: "secrets / Mint and approve in pane / Phase 2: approve in pane"
+order: 30
 added: 2026-12-06
 ---
 
@@ -26,6 +28,8 @@ clunky on mobile and ties minting and credential approvals to GitHub, per
 and [the secrets vision, section 4.4](../../secrets/docs/plans/2026-11-secrets-vision.md#44-the-credential-and-minting-levels-and-jims-approval).
 
 ## Depends on / coordinates with
+
+- [Mint and approve in pane plan](../../secrets/docs/plans/2026-12-mint-and-approvals-in-pane.md) (secrets decision 0004): section 5 lists what each approval card shows; the broker side is [phase 2](../../secrets/issues/mint-in-pane-2-approvals.md). The Write a secret, Changes and Inventory pages are phases 1 and 3.
 
 - [secrets Phase 3: write and credential levels](../../secrets/docs/issues/secrets-phase-3-write-and-credential-levels.md)
 - [secrets Phase 3: run approvals from the review matrix](../../secrets/docs/issues/secrets-phase-3-run-matrix.md)

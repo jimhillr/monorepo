@@ -91,7 +91,9 @@ impl WebApp {
 pub struct Auth0App {
     /// The client ID, which is also the import ID.
     pub client_id: String,
-    /// The application's name in the Auth0 dashboard.
+    /// The application's name in Auth0, which the sign-in page shows as
+    /// `${clientName}` ("Continue to Cookbook"), so it is the product's own
+    /// name as people know it. Renaming it keeps the client ID.
     pub name: String,
 }
 

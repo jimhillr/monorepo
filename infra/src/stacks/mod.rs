@@ -21,14 +21,14 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("cahokia")
             .sign_in(Auth0App::import(
                 "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
-                "cahokia",
+                "Cahokia",
             ))
             .web_analytics(),
         WebApp::new("controlled_chaos").web_analytics(),
         WebApp::new("cookbook")
             .sign_in(Auth0App::import(
                 "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
-                "cookbook",
+                "Cookbook",
             ))
             .web_analytics(),
         WebApp::new("design_system").web_analytics(),
