@@ -164,7 +164,7 @@ fn build_reports_parse_errors() {
 }
 
 #[test]
-fn run_reports_division_by_zero() {
+fn division_by_zero_fails_run() {
     let dir = scratch_dir("run_div_zero");
     let file = write_source(&dir, "div.my", "function main(a, b) { a / b }");
     let output = my_lang(&["run".as_ref(), file.as_os_str(), "1".as_ref(), "0".as_ref()]);
@@ -175,7 +175,7 @@ fn run_reports_division_by_zero() {
 }
 
 #[test]
-fn run_reports_division_overflow() {
+fn division_overflow_fails_run() {
     let dir = scratch_dir("run_div_overflow");
     let file = write_source(&dir, "div.my", "function main(a, b) { a / b }");
     let min = i64::MIN.to_string();
@@ -195,7 +195,7 @@ fn run_reports_division_overflow() {
 }
 
 #[test]
-fn built_executable_reports_division_by_zero() {
+fn division_by_zero_fails_built_executable() {
     let dir = scratch_dir("build_div_zero");
     let file = write_source(
         &dir,
@@ -214,7 +214,7 @@ fn built_executable_reports_division_by_zero() {
 }
 
 #[test]
-fn built_executable_reports_division_overflow() {
+fn division_overflow_fails_built_executable() {
     let dir = scratch_dir("build_div_overflow");
     let file = write_source(
         &dir,
