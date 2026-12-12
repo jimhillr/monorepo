@@ -55,6 +55,7 @@ use inkwell::{
 };
 
 use crate::parser::{BinaryOperator, Declaration, Expression, Program, Statement};
+use crate::runtime::{ERROR_GLOBAL, RuntimeError};
 
 /// Errors that can occur during code generation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -397,6 +398,89 @@ impl<'ctx> CodeGenerator<'ctx> {
         }
     }
 
+    /// Signed division that never traps.
+    ///
+    /// `sdiv` by zero, or of `i64::MIN` by -1, is undefined behavior in LLVM
+    /// and a crash (SIGFPE) on x86. So the divisor is replaced by 1 in those
+    /// cases and the error is recorded in [`ERROR_GLOBAL`], keeping any
+    /// error recorded earlier. All of it is branch-free: no new blocks.
+    fn build_checked_divide(
+        &mut self,
+        lhs: IntValue<'ctx>,
+        rhs: IntValue<'ctx>,
+    ) -> Result<IntValue<'ctx>, CodegenError> {
+        let i64_type = self.context.i64_type();
+        let zero = i64_type.const_zero();
+        let one = i64_type.const_int(1, false);
+        let error_flag = self.runtime_error_global();
+
+        let by_zero = self
+            .builder
+            .build_int_compare(IntPredicate::EQ, rhs, zero, "div_by_zero")?;
+        let lhs_is_min = self.builder.build_int_compare(
+            IntPredicate::EQ,
+            lhs,
+            i64_type.const_int(i64::MIN.cast_unsigned(), true),
+            "div_lhs_min",
+        )?;
+        let rhs_is_minus_one = self.builder.build_int_compare(
+            IntPredicate::EQ,
+            rhs,
+            i64_type.const_all_ones(),
+            "div_rhs_minus_one",
+        )?;
+        let overflows = self
+            .builder
+            .build_and(lhs_is_min, rhs_is_minus_one, "div_overflows")?;
+
+        let overflow_code = self.builder.build_select(
+            overflows,
+            i64_type.const_int(RuntimeError::DivisionOverflow.code(), false),
+            zero,
+            "div_overflow_code",
+        )?;
+        let code = self.builder.build_select(
+            by_zero,
+            i64_type
+                .const_int(RuntimeError::DivisionByZero.code(), false)
+                .into(),
+            overflow_code,
+            "div_error_code",
+        )?;
+        let previous = self
+            .builder
+            .build_load(i64_type, error_flag, "previous_error")?
+            .into_int_value();
+        let no_previous = self.builder.build_int_compare(
+            IntPredicate::EQ,
+            previous,
+            zero,
+            "no_previous_error",
+        )?;
+        let recorded =
+            self.builder
+                .build_select(no_previous, code, previous.into(), "recorded_error")?;
+        self.builder.build_store(error_flag, recorded)?;
+
+        let fails = self.builder.build_or(by_zero, overflows, "div_fails")?;
+        let divisor = self
+            .builder
+            .build_select(fails, one, rhs, "safe_divisor")?
+            .into_int_value();
+        Ok(self.builder.build_int_signed_div(lhs, divisor, "div")?)
+    }
+
+    /// The module's [`ERROR_GLOBAL`], added (holding 0) the first time a
+    /// program needs it.
+    fn runtime_error_global(&self) -> PointerValue<'ctx> {
+        if let Some(global) = self.module.get_global(ERROR_GLOBAL) {
+            return global.as_pointer_value();
+        }
+        let i64_type = self.context.i64_type();
+        let global = self.module.add_global(i64_type, None, ERROR_GLOBAL);
+        global.set_initializer(&i64_type.const_zero());
+        global.as_pointer_value()
+    }
     fn compile_binary(
         &mut self,
         left: &Expression,
@@ -411,7 +495,7 @@ impl<'ctx> CodeGenerator<'ctx> {
             BinaryOperator::Add => self.builder.build_int_add(lhs, rhs, "add")?,
             BinaryOperator::Subtract => self.builder.build_int_sub(lhs, rhs, "sub")?,
             BinaryOperator::Multiply => self.builder.build_int_mul(lhs, rhs, "mul")?,
-            BinaryOperator::Divide => self.builder.build_int_signed_div(lhs, rhs, "div")?,
+            BinaryOperator::Divide => self.build_checked_divide(lhs, rhs)?,
             BinaryOperator::Equal => {
                 let cmp = self
                     .builder

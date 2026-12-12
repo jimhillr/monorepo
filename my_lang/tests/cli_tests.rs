@@ -162,3 +162,75 @@ fn build_reports_parse_errors() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn run_reports_division_by_zero() {
+    let dir = scratch_dir("run_div_zero");
+    let file = write_source(&dir, "div.my", "function main(a, b) { a / b }");
+    let output = my_lang(&["run".as_ref(), file.as_os_str(), "1".as_ref(), "0".as_ref()]);
+    assert_eq!(output.status.code(), Some(1), "stderr: {}", stderr(&output));
+    assert_eq!(stderr(&output), "my_lang: division by zero\n");
+    assert_eq!(stdout(&output), "");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn run_reports_division_overflow() {
+    let dir = scratch_dir("run_div_overflow");
+    let file = write_source(&dir, "div.my", "function main(a, b) { a / b }");
+    let min = i64::MIN.to_string();
+    let output = my_lang(&[
+        "run".as_ref(),
+        file.as_os_str(),
+        min.as_ref(),
+        "-1".as_ref(),
+    ]);
+    assert_eq!(output.status.code(), Some(1), "stderr: {}", stderr(&output));
+    assert!(
+        stderr(&output).contains("division overflow"),
+        "stderr: {}",
+        stderr(&output)
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn built_executable_reports_division_by_zero() {
+    let dir = scratch_dir("build_div_zero");
+    let file = write_source(
+        &dir,
+        "div.my",
+        "function half(n) { n / 0 }\nfunction main() { half(8) + 1 }",
+    );
+    let output = my_lang(&["build".as_ref(), file.as_os_str()]);
+    assert!(output.status.success(), "stderr: {}", stderr(&output));
+    let ran = Command::new(dir.join("div"))
+        .output()
+        .expect("run built executable");
+    assert_eq!(ran.status.code(), Some(1), "stderr: {}", stderr(&ran));
+    assert_eq!(stderr(&ran), "error: division by zero\n");
+    assert_eq!(stdout(&ran), "");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn built_executable_reports_division_overflow() {
+    let dir = scratch_dir("build_div_overflow");
+    let file = write_source(
+        &dir,
+        "div.my",
+        "function main() { (0 - 9223372036854775807 - 1) / (0 - 1) }",
+    );
+    let output = my_lang(&["build".as_ref(), file.as_os_str()]);
+    assert!(output.status.success(), "stderr: {}", stderr(&output));
+    let ran = Command::new(dir.join("div"))
+        .output()
+        .expect("run built executable");
+    assert_eq!(ran.status.code(), Some(1), "stderr: {}", stderr(&ran));
+    assert!(
+        stderr(&ran).contains("division overflow"),
+        "stderr: {}",
+        stderr(&ran)
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

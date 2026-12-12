@@ -9,7 +9,9 @@
 //!
 //! The program's `main` must take no parameters. The executable calls it,
 //! prints its `i64` result followed by a newline on standard output, and
-//! exits with status 0. Linking uses the system C compiler: the `CC`
+//! exits with status 0. If the program hits a runtime error, such as
+//! dividing by zero, it prints `error: <message>` on standard error instead
+//! and exits with status 1. Linking uses the system C compiler: the `CC`
 //! environment variable if set, otherwise `cc`.
 //!
 //! ## Example
@@ -26,15 +28,18 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use inkwell::builder::{Builder, BuilderError};
 use inkwell::module::{Linkage, Module};
 use inkwell::targets::{
     CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine,
 };
+use inkwell::values::FunctionValue;
 use inkwell::{AddressSpace, OptimizationLevel, context::Context};
 
 use crate::codegen::{CodeGenerator, CodegenError};
 use crate::lexer::Lexer;
 use crate::parser::Parser;
+use crate::runtime::{ERROR_GLOBAL, RuntimeError};
 
 /// The my_lang function an executable starts in.
 pub const ENTRY_FUNCTION: &str = "main";
@@ -101,7 +106,10 @@ impl From<CodegenError> for AotError {
 /// Compile `source` to a native object file at `path`, for the host machine.
 ///
 /// Every my_lang function becomes an exported symbol with the C calling
-/// convention, taking and returning `i64` (`long long` in C).
+/// convention, taking and returning `i64` (`long long` in C). A program
+/// that divides also exports the `i64` global
+/// [`crate::runtime::ERROR_GLOBAL`], which holds a nonzero code after a
+/// runtime error.
 ///
 /// # Errors
 ///
@@ -150,7 +158,9 @@ fn compile_module<'ctx>(context: &'ctx Context, source: &str) -> Result<Module<'
 }
 
 /// Rename the my_lang `main` and add a C `int main(void)` that calls it and
-/// prints the result with `printf`.
+/// prints the result with `printf`, or, if the program hit a runtime error
+/// (see [`crate::runtime`]), prints the error on standard error and returns
+/// 1.
 fn add_entry_wrapper<'ctx>(context: &'ctx Context, module: &Module<'ctx>) -> Result<(), AotError> {
     let entry = module
         .get_function(ENTRY_FUNCTION)
@@ -176,13 +186,14 @@ fn add_entry_wrapper<'ctx>(context: &'ctx Context, module: &Module<'ctx>) -> Res
     let builder = context.create_builder();
     builder.position_at_end(context.append_basic_block(main, "entry"));
 
-    let build = |e: inkwell::builder::BuilderError| AotError::from(CodegenError::from(e));
+    let build = |e: BuilderError| AotError::from(CodegenError::from(e));
     let result = builder
         .build_call(entry, &[], "result")
         .map_err(build)?
         .try_as_basic_value()
         .basic()
         .ok_or(AotError::CodegenError(CodegenError::ExpressionWithoutValue))?;
+    report_runtime_error(context, module, main, &builder).map_err(build)?;
     let format = builder
         .build_global_string_ptr("%lld\n", "result_format")
         .map_err(build)?;
@@ -196,6 +207,61 @@ fn add_entry_wrapper<'ctx>(context: &'ctx Context, module: &Module<'ctx>) -> Res
     builder
         .build_return(Some(&i32_type.const_zero()))
         .map_err(build)?;
+    Ok(())
+}
+
+/// In the C `main`, right after the `my_lang` `main` returns: if the program
+/// recorded a runtime error, write `error: <message>` and a newline to
+/// standard error and return 1. Leaves `builder` at the end of the block
+/// that runs when there was no error. Adds nothing if the program can't
+/// record one.
+fn report_runtime_error<'ctx>(
+    context: &'ctx Context,
+    module: &Module<'ctx>,
+    main: FunctionValue<'ctx>,
+    builder: &Builder<'ctx>,
+) -> Result<(), BuilderError> {
+    let Some(global) = module.get_global(ERROR_GLOBAL) else {
+        return Ok(());
+    };
+    let i32_type = context.i32_type();
+    let i64_type = context.i64_type();
+    let ptr_type = context.ptr_type(AddressSpace::default());
+    // POSIX `ssize_t write(int fd, const void *buf, size_t count)`.
+    let write = module.add_function(
+        "write",
+        i64_type.fn_type(&[i32_type.into(), ptr_type.into(), i64_type.into()], false),
+        Some(Linkage::External),
+    );
+
+    let code = builder
+        .build_load(i64_type, global.as_pointer_value(), "error_code")?
+        .into_int_value();
+    let no_error = context.append_basic_block(main, "no_error");
+    let mut cases = Vec::new();
+    for error in RuntimeError::ALL {
+        let block = context.append_basic_block(main, "runtime_error");
+        cases.push((i64_type.const_int(error.code(), false), block));
+    }
+    builder.build_switch(code, no_error, &cases)?;
+
+    for (error, (_, block)) in RuntimeError::ALL.into_iter().zip(&cases) {
+        builder.position_at_end(*block);
+        let text = format!("error: {}\n", error.message());
+        let message = builder.build_global_string_ptr(&text, "error_message")?;
+        builder.build_call(
+            write,
+            &[
+                i32_type.const_int(2, false).into(),
+                message.as_pointer_value().into(),
+                i64_type.const_int(text.len() as u64, false).into(),
+            ],
+            "written",
+        )?;
+        builder.build_return(Some(&i32_type.const_int(1, false)))?;
+    }
+
+    builder.position_at_end(no_error);
     Ok(())
 }
 
