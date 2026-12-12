@@ -4,7 +4,7 @@ runner: claude
 schedule: "53 * * * *"
 timezone: UTC
 state: live
-trigger: trig_018Qg5CEBGqpH6HjfeoaW7yn
+trigger: trig_01J1n88UNSdotjQxzpNtB5qs
 pauses_itself: true
 ---
 
@@ -94,6 +94,9 @@ History:
   the reset, but agent tools can't change this kind of task, so it
   switches itself off instead and Jim turns it back on (Jim, 2026-12-12).
   New `pauses_itself` front matter field for SCH-002.
+  Recreated as `trig_01J1n88UNSdotjQxzpNtB5qs` with the new prompt;
+  `trig_018Qg5CEBGqpH6HjfeoaW7yn` was deleted (agent tools refuse prompt
+  and schedule changes on this kind of task).
 
 ## Prompt
 
