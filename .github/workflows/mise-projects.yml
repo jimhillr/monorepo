@@ -79,6 +79,7 @@ jobs:
     outputs:
       projects: ${{ steps.urls.outputs.projects || steps.affected.outputs.projects }}
       deploy_urls: ${{ steps.urls.outputs.deploy_urls }}
+      deploy_envs: ${{ steps.envs.outputs.deploy_envs || '{}' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,6 +173,23 @@ jobs:
                   out.write(f"projects={json.dumps(sorted(urls))}\n")
           print("Deploy URLs:", urls)
 
+      # Each project deploys from the environment that holds its own
+      # Cloudflare token (`deploy-<project>`, limited to main), so one
+      # project's build never holds another's token (iam decision 0002).
+      # The mapping comes from infra/docs/secrets.toml, which only Jim
+      # approves changes to; a project without an active token of its own
+      # still uses `production`'s shared token.
+      - name: Read deploy environments
+        id: envs
+        if: inputs.deploy
+        env:
+          PROJECTS: ${{ steps.urls.outputs.projects || steps.affected.outputs.projects }}
+        run: |
+          envs=$(cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
+            deploy-envs --projects "$PROJECTS")
+          echo "deploy_envs=$envs" >> "$GITHUB_OUTPUT"
+          echo "Deploy environments: $envs"
+
   project:
     needs: plan
     if: needs.plan.outputs.projects != '[]'
@@ -186,14 +204,18 @@ jobs:
       matrix:
         project: ${{ fromJSON(needs.plan.outputs.projects) }}
     name: ci (${{ matrix.project }})
-    # Every deploy runs in `production`, the only place the Cloudflare deploy
-    # token is, and only main may use it, so a run from another branch can't
-    # deploy (standards/docs/runbooks/move-deploy-token-to-production.md). A project
+    # Every deploy runs in the environment that holds its Cloudflare deploy
+    # token: the project's own `deploy-<project>` (iam decision 0002), or
+    # `production` until it has one. Only main may use either, so a run
+    # from another branch can't deploy
+    # (standards/docs/runbooks/move-deploy-token-to-production.md). A project
     # with DEPLOY_URL shows as a deployment with its URL; one without uses
     # the environment for the token only. No deploy (PR CI, nightly CI)
     # means no environment and no token.
     environment:
-      name: ${{ inputs.deploy && 'production' || '' }}
+      name: >-
+        ${{ inputs.deploy && (fromJSON(needs.plan.outputs.deploy_envs)[matrix.project]
+        || 'production') || '' }}
       url: >-
         ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
         || '' }}

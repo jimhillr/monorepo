@@ -14,6 +14,9 @@ use std::path::Path;
 #[derive(Default)]
 struct Vendors {
     calls: Vec<String>,
+    /// When set, every token reaches every Worker: Cloudflare ignored the
+    /// per-Worker resources.
+    scoping_ignored: bool,
     /// Permission groups as `(id, name, scopes)`.
     groups: Vec<(&'static str, &'static str, Vec<&'static str>)>,
     /// Existing Cloudflare tokens.
@@ -26,6 +29,7 @@ struct Vendors {
 
 const ACCT: &str = "com.cloudflare.api.account";
 const ZONE: &str = "com.cloudflare.api.account.zone";
+const WORKER: &str = "com.cloudflare.edge.worker.script";
 
 fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
     let a = || vec![ACCT];
@@ -51,6 +55,7 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("zsw1", "Zone Settings Write", z()),
         ("rr1", "Dynamic URL Redirects Read", z()),
         ("rw1", "Dynamic URL Redirects Write", z()),
+        ("we1", "Workers Editor", vec![ACCT, WORKER]),
     ]
 }
 
@@ -102,9 +107,15 @@ impl Vendors {
             ("GET", "/tokens") => cf(&Value::Array(self.tokens.clone())),
             ("POST", "/tokens") => {
                 let name = body["name"].as_str().unwrap_or_default().to_string();
-                let token = json!({"id": format!("tok-{name}"), "name": name, "policies": body["policies"]});
+                let id = format!("tok-{name}");
+                let token = json!({"id": id, "name": name, "policies": body["policies"]});
                 self.tokens.push(token);
-                cf(&json!({"value": format!("cf-value-{name}")}))
+                cf(&json!({"id": id, "value": format!("cf-value-{name}")}))
+            }
+            ("DELETE", p) if p.starts_with("/tokens/") => {
+                let id = json!(p.trim_start_matches("/tokens/"));
+                self.tokens.retain(|t| t["id"] != id);
+                cf(&json!({}))
             }
             ("GET", "/workers/subdomain") => cf(&json!({"subdomain": "jim"})),
             ("PUT", p) if p.ends_with("/value") => cf(&json!("cf-rolled-deploy")),
@@ -162,16 +173,43 @@ impl Vendors {
     }
 }
 
+impl Vendors {
+    /// What a minted token (by its value) may read: a Worker's settings
+    /// when a policy names that Worker, a Pages project with Pages Write.
+    fn probe(&self, bearer: &str, path: &str) -> Option<(u16, String)> {
+        let name = bearer.strip_prefix("cf-value-")?;
+        let token = self.tokens.iter().find(|t| t["name"] == json!(name))?;
+        let policies = token["policies"].to_string();
+        let path = path.strip_prefix("https://cf/accounts/acct")?;
+        let allowed = if let Some(rest) = path.strip_prefix("/workers/scripts/") {
+            let worker = rest.trim_end_matches("/settings");
+            self.scoping_ignored || policies.contains(&format!("{WORKER}.acct_{worker}\""))
+        } else if path.starts_with("/pages/projects/") {
+            policies.contains("\"p1\"")
+        } else {
+            return None;
+        };
+        Some(if allowed {
+            cf(&json!({}))
+        } else {
+            (403, "{}".into())
+        })
+    }
+}
+
 impl Http for Vendors {
     fn call(
         &mut self,
         method: &str,
         url: &str,
-        _bearer: Option<&str>,
+        bearer: Option<&str>,
         body: Option<&str>,
     ) -> anyhow::Result<(u16, String)> {
         self.calls
             .push(format!("{method} {url} {}", body.unwrap_or_default()));
+        if let Some(answer) = bearer.and_then(|b| self.probe(b, url)) {
+            return Ok(answer);
+        }
         let body: Value = body
             .and_then(|b| serde_json::from_str(b).ok())
             .unwrap_or(Value::Null);
@@ -187,6 +225,9 @@ impl Http for Vendors {
 /// without values.
 #[derive(Default)]
 struct GitHub {
+    /// Environments the `github` stack hasn't made yet; every other
+    /// declared place exists.
+    absent: Vec<String>,
     secrets: BTreeMap<(String, String), String>,
     variables: BTreeMap<String, String>,
     calls: Vec<String>,
@@ -204,6 +245,10 @@ impl GitHub {
 }
 
 impl Store for GitHub {
+    fn environments(&mut self) -> anyhow::Result<Vec<String>> {
+        let all = declared().all_targets().into_iter();
+        Ok(all.filter(|t| !self.absent.contains(t)).collect())
+    }
     fn list_secrets(&mut self, target: &str) -> anyhow::Result<Vec<String>> {
         Ok(self
             .secrets
@@ -733,4 +778,82 @@ fn a_renamed_permission_group_fails_with_close_matches() {
         err.contains("groups like it: ") && err.contains("Account Analytics Read"),
         "{err}"
     );
+}
+
+#[test]
+fn each_project_deploy_token_reaches_only_its_own_workers() -> anyhow::Result<()> {
+    let FirstRun { gh, calls, .. } = first_run()?;
+    assert_eq!(
+        gh.get("deploy-cookbook", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-value-jimhillr-deploy-cookbook")
+    );
+    let cookbook = ids(&calls, "jimhillr-deploy-cookbook");
+    assert_eq!(policy_ids(&cookbook), vec![vec!["p1"], vec!["we1"]]);
+    assert!(cookbook.contains(&format!("\"{WORKER}.acct_jimhillr-cookbook-manage\":\"*\"")));
+    assert!(
+        !cookbook.contains("\"w1\""),
+        "never the legacy Workers Scripts group"
+    );
+    let forge = ids(&calls, "jimhillr-deploy-forge");
+    assert_eq!(policy_ids(&forge), vec![vec!["we1"], vec!["we1"]]);
+    assert!(
+        !forge.contains(&format!("\"{ACCT}.acct\":\"*\"")),
+        "nothing account-wide"
+    );
+    assert_eq!(
+        gh.get("production", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy")
+    );
+    assert!(
+        calls.contains(
+            "GET https://cf/accounts/acct/workers/scripts/jimhillr-forge-merger/settings"
+        ),
+        "the mint checks each token reaches its own Workers"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_token_that_reaches_other_workers_is_deleted_not_stored() {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.scoping_ignored = true;
+    let err = match mint(&mut v, &mut gh, &declared(), &[]) {
+        Ok(_) => String::new(),
+        Err(e) => format!("{e:#}"),
+    };
+    assert!(err.contains("a Worker another project deploys"), "{err}");
+    assert!(
+        v.log()
+            .contains("DELETE https://cf/accounts/acct/tokens/tok-jimhillr-deploy-")
+    );
+    let stored = gh.secrets.keys().any(|(t, _)| t.starts_with("deploy-"));
+    assert!(!stored, "no project token stored");
+}
+
+#[test]
+fn a_deploy_environment_not_made_yet_is_skipped() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    gh.absent = vec!["deploy-pane".into()];
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(log.contains("skipped cloudflare-deploy-pane: no environment deploy-pane yet"));
+    assert!(!v.log().contains("jimhillr-deploy-pane"));
+    assert!(
+        outcome
+            .rows
+            .iter()
+            .any(|(n, _)| n == "cloudflare-deploy-pane")
+    );
+    assert!(gh.get("deploy-sponsor", "CLOUDFLARE_API_TOKEN").is_some());
+    Ok(())
+}
+
+#[test]
+fn the_shared_token_in_production_is_not_pruned_as_a_project_copy() -> anyhow::Result<()> {
+    let FirstRun { gh, .. } = first_run()?;
+    assert!(
+        !gh.calls.iter().any(|c| c.starts_with("delete ")),
+        "{:?}",
+        gh.calls
+    );
+    Ok(())
 }

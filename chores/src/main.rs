@@ -10,6 +10,7 @@ mod claims;
 mod conflict_markers;
 mod creds;
 mod creds_session;
+mod deploy_envs;
 mod deploy_ref;
 mod favicons;
 mod forge;
@@ -184,6 +185,11 @@ enum Command {
     /// any other unless it is an approved break-glass. Prints the record for
     /// the job summary; exits 1 when it refuses.
     DeployRef(deploy_ref::Args),
+    /// The GitHub environment each project's deploy job runs in: its own
+    /// `deploy-<project>` once its deploy token is active in
+    /// infra/docs/secrets.toml, otherwise `production` (iam decision 0002).
+    /// Prints a JSON object, project folder to environment.
+    DeployEnvs(deploy_envs::Args),
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
@@ -934,6 +940,7 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::DeployEnvs(args) => deploy_envs::run(&root, &args)?,
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::Land { lease, dry_run } => {
             let text = std::fs::read_to_string(&lease)

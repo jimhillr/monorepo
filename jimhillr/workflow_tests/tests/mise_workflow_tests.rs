@@ -388,6 +388,55 @@ fn test_deploys_use_the_production_environment_with_its_url() {
 }
 
 #[test]
+fn test_each_project_deploys_from_its_own_token_environment() {
+    // iam decision 0002: the job's environment, so the only Cloudflare
+    // token it holds, comes from `chores deploy-envs` over
+    // infra/docs/secrets.toml, never from the project's own files.
+    let (_, parsed) = load("mise-projects.yml");
+    let name = parsed["jobs"]["project"]["environment"]["name"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        name.contains("fromJSON(needs.plan.outputs.deploy_envs)[matrix.project]"),
+        "the project job should take its environment from the plan's deploy_envs, got {name:?}"
+    );
+    let outputs = &parsed["jobs"]["plan"]["outputs"];
+    assert!(
+        outputs["deploy_envs"]
+            .as_str()
+            .is_some_and(|v| v.contains("steps.envs.outputs.deploy_envs")),
+        "the plan job should output deploy_envs"
+    );
+    let steps = parsed["jobs"]["plan"]["steps"]
+        .as_sequence()
+        .cloned()
+        .unwrap_or_default();
+    let envs = steps
+        .iter()
+        .find(|s| s["id"].as_str() == Some("envs"))
+        .unwrap_or_else(|| panic!("the plan job should have a step with id envs"));
+    let run = envs["run"].as_str().unwrap_or_default();
+    assert!(
+        run.contains("chores/Cargo.toml") && run.contains("deploy-envs"),
+        "deploy_envs should come from `chores deploy-envs`, got {run:?}"
+    );
+    assert!(
+        !run.contains("mise run"),
+        "the mapping must not run a project's own tasks"
+    );
+    // The token reaches the deploy step only as the environment's own
+    // CLOUDFLARE_API_TOKEN, never by a name the workflow picks.
+    let deploy = mise_projects_steps("project")
+        .into_iter()
+        .find(|s| s["id"].as_str() == Some("deploy"))
+        .unwrap_or_else(|| panic!("the project job should have a deploy step"));
+    assert_eq!(
+        deploy["env"]["CLOUDFLARE_API_TOKEN"].as_str(),
+        Some("${{ secrets.CLOUDFLARE_API_TOKEN }}")
+    );
+}
+
+#[test]
 fn test_deploy_writes_the_url_to_the_job_summary() {
     let (_, parsed) = load("mise-projects.yml");
     let steps = parsed["jobs"]["project"]["steps"]

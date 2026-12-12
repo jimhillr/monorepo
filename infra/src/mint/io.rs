@@ -25,6 +25,9 @@ pub trait Http {
 /// GitHub secrets and variables of one repository. A target is `repo` or
 /// an environment name.
 pub trait Store {
+    /// The repository's environments. A secret can't be written to one
+    /// that doesn't exist yet (the `github` stack makes them).
+    fn environments(&mut self) -> anyhow::Result<Vec<String>>;
     fn list_secrets(&mut self, target: &str) -> anyhow::Result<Vec<String>>;
     fn set_secret(&mut self, target: &str, name: &str, value: &str) -> anyhow::Result<()>;
     fn delete_secret(&mut self, target: &str, name: &str) -> anyhow::Result<()>;
@@ -119,6 +122,13 @@ impl Gh {
 }
 
 impl Store for Gh {
+    fn environments(&mut self) -> anyhow::Result<Vec<String>> {
+        let path = format!("repos/{}/environments?per_page=100", self.repository);
+        let mut cmd = Command::new("gh");
+        cmd.args(["api", &path, "--jq", ".environments[].name"]);
+        Ok(Self::lines(&Self::output(cmd, "api environments")?))
+    }
+
     fn list_secrets(&mut self, target: &str) -> anyhow::Result<Vec<String>> {
         let cmd = self.command(
             &["secret", "list", "--json", "name", "-q", ".[].name"],

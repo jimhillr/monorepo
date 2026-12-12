@@ -139,6 +139,17 @@ person makes only the bootstrap credentials:
 `standards/docs/runbooks/infra-credentials-environment.md`. Run by hand,
 it makes only what is missing and fixes scopes.
 
+**Project deploy tokens** ([iam decision 0002](../iam/docs/decisions/0002-deploy-token-per-project.md)).
+A credential with a `project` is that project's own Cloudflare deploy
+token, stored as `CLOUDFLARE_API_TOKEN` in its `deploy-<project>`
+environment, which the `github` stack makes (main only). Its
+`scopes.worker` roles are granted on each of its named `workers` and no
+other. The mint skips one whose environment doesn't exist yet, and checks
+each new one before storing it: its own Workers and Pages projects must
+answer, another project's Worker must refuse it, or the token is deleted
+and the run fails. `chores deploy-envs` sends a project's deploy job to
+its environment once the token is `active`.
+
 **Scope gaps fail the PR.** `cargo run -- scopes --check`, part of
 `mise run ci`, maps each resource type in `out/<stack>/main.tf.json` to
 the permissions reading it needs (and changing it, for the everyday
