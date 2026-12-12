@@ -10,3 +10,4 @@ workspace = true
 serde_yaml = "0.9"
 
 [dev-dependencies]
+toml = { workspace = true }

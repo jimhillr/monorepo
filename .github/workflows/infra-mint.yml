@@ -1,44 +1,44 @@
-# Mint the infra tokens and passwords into GitHub secrets (Jim, 2026-11-27).
-# A person makes only the bootstrap credentials in `infra-credentials`
-# (standards/docs/runbooks/infra-credentials-environment.md); this workflow makes
-# everything else, so no one makes or sees those values, and none is ever in
-# git or OpenTofu state. Run it by hand; it runs in `infra-credentials`, so
-# it waits for Jim's approval every time (decision 0010).
+# Mint the infra tokens and passwords into GitHub secrets (Jim, 2026-11-27;
+# secrets decision 0004, phase 0). A person makes only the bootstrap
+# credentials in `infra-credentials`
+# (standards/docs/runbooks/infra-credentials-environment.md); this workflow
+# makes everything else, so no one makes or sees those values, and none is
+# ever in git or OpenTofu state.
 #
-# Each quarter a scheduled run rotates every rotatable minted secret
-# (`rotate` = auto); it waits for Jim's approval like any other run. The
-# plan is standards/docs/secret-rotation.md.
+# What to make comes from infra/docs/secrets.toml, never from a typed input:
+# a merged change to it starts this workflow, which makes what the change
+# added or moved, sets each vendor token to its declared scopes in place,
+# and remakes a credential whose `generation` went up. Every run waits for
+# Jim's approval in `infra-credentials` (decision 0010).
 #
-# The steps are in infra/scripts/mint.sh, tested by infra/tests/mint_sh.test.sh.
+# Each quarter a scheduled run remakes every `quarterly` credential; it
+# waits for Jim's approval like any other run. The plan is
+# standards/docs/secret-rotation.md. A run started by hand makes only what
+# is missing and fixes scopes.
+#
+# The steps are `infra mint` (infra/src/mint/), tested by its unit tests.
 name: Infra Mint
 
 'on':
+  push:
+    branches:
+      - main
+    paths:
+      - 'infra/docs/secrets.toml'
   schedule:
     # 14:17 UTC on the 1st of January, April, July and October.
     - cron: '17 14 1 1,4,7,10 *'
   workflow_dispatch:
-    inputs:
-      what:
-        description: What to mint
-        type: choice
-        default: all
-        options:
-          - all
-          - cloudflare
-          - state
-          - origin
-          - auth0
-          - android
-      rotate:
-        description: Secrets to remake even though they exist, space-separated (e.g. CLOUDFLARE_API_TOKEN), or auto for the quarterly set
-        type: string
-        default: ''
 
 permissions:
   contents: read
 
+# Its own group: in the shared `infra` group a pending mint and a pending
+# Infra Apply for the same commit could cancel each other
+# (deploy/issues/infra-group-cancels-pending-runs.md). A job that already
+# started holds the secrets it read, so a new value never breaks it.
 concurrency:
-  group: infra
+  group: infra-mint
   cancel-in-progress: false
 
 jobs:
@@ -49,8 +49,6 @@ jobs:
     permissions:
       contents: read
       actions: write
-    outputs:
-      deploy: ${{ steps.mint.outputs.deploy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,6 +71,44 @@ jobs:
             exit 1
           fi
 
+      # The declarations before the merged commit, so a raised `generation`
+      # remakes its credential. Empty when the file is new or this isn't a
+      # push.
+      - name: The declarations before this change
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          : >"$RUNNER_TEMP/before.toml"
+          if [ "$EVENT" = push ] && [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            git show "$BEFORE:infra/docs/secrets.toml" >"$RUNNER_TEMP/before.toml" 2>/dev/null || : >"$RUNNER_TEMP/before.toml"
+          fi
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          working_directory: infra
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: infra
+          save-if: false
+
+      - name: What is due
+        working-directory: infra
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=(--before "$RUNNER_TEMP/before.toml")
+          [ "$EVENT" = schedule ] && args+=(--scheduled)
+          due=$(cargo run --quiet -- mint due "${args[@]}")
+          {
+            echo "### Due beyond what is missing"
+            echo
+            if [ -n "$due" ]; then sed 's/^/- `/; s/$/`/' <<<"$due"; else echo "Nothing: only what is missing, and scopes."; fi
+            echo
+          } >>"$GITHUB_STEP_SUMMARY"
+
       - name: GitHub App token
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -88,19 +124,22 @@ jobs:
 
       - name: Mint
         id: mint
+        working-directory: infra
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          WHAT: ${{ inputs.what || 'all' }}
-          MINT_ROTATE: ${{ github.event_name == 'schedule' && 'auto' || inputs.rotate }}
+          EVENT: ${{ github.event_name }}
           AUTH0_INFRA_CREDENTIALS_DOMAIN: ${{ secrets.AUTH0_INFRA_CREDENTIALS_DOMAIN }}
           AUTH0_INFRA_CREDENTIALS_CLIENT_ID: ${{ secrets.AUTH0_INFRA_CREDENTIALS_CLIENT_ID }}
           AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET: ${{ secrets.AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET }}
           CLOUDFLARE_INFRA_CREDENTIALS_TOKEN: ${{ secrets.CLOUDFLARE_INFRA_CREDENTIALS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: bash infra/scripts/mint.sh run "$WHAT"
+        run: |
+          args=(--before "$RUNNER_TEMP/before.toml")
+          [ "$EVENT" = schedule ] && args+=(--scheduled)
+          cargo run --quiet -- mint run "${args[@]}"
 
       # A workflow_dispatch made with GITHUB_TOKEN does start the workflow. It
-      # queues behind this run in the infra concurrency group.
+      # queues behind any run in the infra concurrency group.
       - name: Redeploy the state Worker with the new passwords
         if: steps.mint.outputs.deploy == 'true'
         env:
@@ -108,3 +147,13 @@ jobs:
         run: |
           gh workflow run tofu-state-deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
           echo "Queued **Deploy tofu_state** to copy the new passwords into the Worker." >> "$GITHUB_STEP_SUMMARY"
+
+      # A stack's read or apply credential changed, so the plans and applies
+      # that failed for want of a scope run again.
+      - name: Run Infra Apply again with the new scopes
+        if: steps.mint.outputs.rerun_infra == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run infra-apply.yml --ref main --repo "$GITHUB_REPOSITORY"
+          echo "Queued **Infra Apply** to plan and apply with the new scopes." >> "$GITHUB_STEP_SUMMARY"
