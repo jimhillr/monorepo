@@ -74,9 +74,12 @@ declare -A WHERE=(
 # Web Analytics (the RUM API) has no permission group of its own: it takes
 # Account Settings, so the infra tokens use that (checked against the live
 # API, 2026-11-27).
+# Workers Scripts Read and Write cover the Workers custom domains the zones
+# own (cloudflare_workers_custom_domain, infra/src/stacks/zones.rs): a plan
+# reads them and an apply updates them through /workers/domains.
 CF_DEPLOY_PERMS=("Pages Write" "Workers Scripts Write" "D1 Write" "Account Analytics Read" "Access: Apps and Policies Read")
-CF_READ_PERMS=("Account Settings Read" "Access: Apps and Policies Read" "Pages Read")
-CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write" "Pages Write")
+CF_READ_PERMS=("Account Settings Read" "Access: Apps and Policies Read" "Pages Read" "Workers Scripts Read")
+CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write" "Pages Write" "Workers Scripts Write")
 # Zone-scoped groups, granted on every zone in this account (jimhillr.com
 # today), so the cloudflare stack can own DNS records, zone settings, the
 # apex redirect rule (http_request_dynamic_redirect) and read them in PR
