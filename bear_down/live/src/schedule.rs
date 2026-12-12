@@ -34,11 +34,14 @@ pub fn live(games: &[Game], now: u64) -> bool {
     games.iter().any(|g| in_window(g, now))
 }
 
-/// Seconds from `now` until the next alarm.
+/// Seconds from `now` until the next alarm, polling every `poll` seconds
+/// while a game is on (the source's own pace, [`POLL_SECONDS`] at the
+/// least).
 #[must_use]
-pub fn next_alarm(games: &[Game], now: u64) -> u64 {
+pub fn next_alarm(games: &[Game], now: u64, poll: u64) -> u64 {
+    let poll = poll.max(POLL_SECONDS);
     if live(games, now) {
-        return POLL_SECONDS;
+        return poll;
     }
     games
         .iter()
@@ -47,9 +50,7 @@ pub fn next_alarm(games: &[Game], now: u64) -> u64 {
         .filter(|&kickoff| kickoff > now)
         .map(|kickoff| kickoff.saturating_sub(WAKE_BEFORE_KICKOFF + now))
         .min()
-        .map_or(LONGEST_SLEEP, |wait| {
-            wait.clamp(POLL_SECONDS, LONGEST_SLEEP)
-        })
+        .map_or(LONGEST_SLEEP, |wait| wait.clamp(poll, LONGEST_SLEEP))
 }
 
 #[cfg(test)]
@@ -83,28 +84,57 @@ mod tests {
     #[test]
     fn polls_every_ten_seconds_while_a_game_is_on() {
         let games = [game(GameState::InProgress, KICKOFF)];
-        assert_eq!(next_alarm(&games, at("2026-12-13T19:00:00Z")), 10);
+        assert_eq!(
+            next_alarm(&games, at("2026-12-13T19:00:00Z"), POLL_SECONDS),
+            10
+        );
         let games = [game(GameState::Halftime, KICKOFF)];
-        assert_eq!(next_alarm(&games, at("2026-12-13T19:30:00Z")), 10);
+        assert_eq!(
+            next_alarm(&games, at("2026-12-13T19:30:00Z"), POLL_SECONDS),
+            10
+        );
+    }
+
+    #[test]
+    fn a_source_can_ask_less_often() {
+        let games = [game(GameState::InProgress, KICKOFF)];
+        assert_eq!(next_alarm(&games, at("2026-12-13T19:00:00Z"), 15), 15);
+        // Never faster than the floor.
+        assert_eq!(
+            next_alarm(&games, at("2026-12-13T19:00:00Z"), 1),
+            POLL_SECONDS
+        );
     }
 
     #[test]
     fn starts_ten_minutes_before_kickoff() {
         let games = [game(GameState::Scheduled, KICKOFF)];
-        assert_eq!(next_alarm(&games, at("2026-12-13T17:30:00Z")), 20 * 60);
-        assert_eq!(next_alarm(&games, at("2026-12-13T17:50:00Z")), 10);
+        assert_eq!(
+            next_alarm(&games, at("2026-12-13T17:30:00Z"), POLL_SECONDS),
+            20 * 60
+        );
+        assert_eq!(
+            next_alarm(&games, at("2026-12-13T17:50:00Z"), POLL_SECONDS),
+            10
+        );
         // Kickoff passed but the source still says scheduled: keep asking.
-        assert_eq!(next_alarm(&games, at("2026-12-13T18:05:00Z")), 10);
+        assert_eq!(
+            next_alarm(&games, at("2026-12-13T18:05:00Z"), POLL_SECONDS),
+            10
+        );
     }
 
     #[test]
     fn sleeps_at_most_six_hours() {
         let games = [game(GameState::Scheduled, "2026-12-20T18:00:00Z")];
         assert_eq!(
-            next_alarm(&games, at("2026-12-14T05:00:00Z")),
+            next_alarm(&games, at("2026-12-14T05:00:00Z"), POLL_SECONDS),
             LONGEST_SLEEP
         );
-        assert_eq!(next_alarm(&[], at("2026-12-14T05:00:00Z")), LONGEST_SLEEP);
+        assert_eq!(
+            next_alarm(&[], at("2026-12-14T05:00:00Z"), POLL_SECONDS),
+            LONGEST_SLEEP
+        );
     }
 
     #[test]
@@ -114,7 +144,7 @@ mod tests {
             game(GameState::Off, KICKOFF),
         ];
         assert_eq!(
-            next_alarm(&games, at("2026-12-13T19:00:00Z")),
+            next_alarm(&games, at("2026-12-13T19:00:00Z"), POLL_SECONDS),
             LONGEST_SLEEP
         );
     }

@@ -32,6 +32,11 @@ pub trait Source {
     fn built_in(&self) -> &'static str {
         ""
     }
+    /// Seconds between polls while a game is on: at least what the
+    /// source's free plan allows, with room for a retry.
+    fn poll_seconds(&self) -> u64 {
+        crate::schedule::POLL_SECONDS
+    }
     /// Turns the source's reply into our games.
     ///
     /// # Errors

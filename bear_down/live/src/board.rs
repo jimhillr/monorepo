@@ -63,7 +63,8 @@ pub fn serve(stored: &Scoreboard, allowance: Allowance, now: u64) -> Scoreboard 
             board.next_poll_seconds = match board.state {
                 FeedState::Live | FeedState::Stale => page_poll,
                 FeedState::Idle | FeedState::NoSource | FeedState::Paused => {
-                    schedule::next_alarm(&board.games, now).clamp(page_poll, IDLE_PAGE_POLL)
+                    schedule::next_alarm(&board.games, now, schedule::POLL_SECONDS)
+                        .clamp(page_poll, IDLE_PAGE_POLL)
                 }
             };
             board

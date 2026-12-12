@@ -205,7 +205,7 @@ impl DurableObject for Scoreboard {
             }
         }
         self.save(BOARD, &file).await?;
-        let wait = schedule::next_alarm(&file.games, now);
+        let wait = schedule::next_alarm(&file.games, now, seat.poll_seconds());
         let wait_ms = i64::try_from(wait * 1000).unwrap_or(i64::MAX);
         self.state.storage().set_alarm(wait_ms).await?;
         Response::ok("polled")
