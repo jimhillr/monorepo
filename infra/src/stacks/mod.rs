@@ -76,6 +76,31 @@ pub fn access_apps() -> Vec<AccessApp> {
             "jimhillr",
         )
         .bypass_path("/version.json"),
+        // The secrets broker's approval and session pages (secrets/broker,
+        // `/admin/*`). Made by hand on 2026-12-01 and adopted here (security
+        // rule 8); the import keeps its AUD tag, which the broker's
+        // ACCESS_AUD var checks. Its old email policy is replaced by the
+        // account-member policy every AccessApp gets.
+        AccessApp::new(
+            "secrets_admin",
+            "jimhillr-secrets admin",
+            "jimhillr-secrets.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .protect_path("/admin")
+        .import("755c94fb-a4aa-4c63-8f01-5b3249ff2271"),
+        // The merger's gate state (forge/merger): repo state, commit
+        // messages and author emails, so never public (security rule 1).
+        // Its webhook, lease and report routes stay outside Access; they
+        // check their own signatures.
+        AccessApp::new(
+            "forge_merger",
+            "jimhillr-forge-merger",
+            "jimhillr-forge-merger.jim-hill-r.workers.dev",
+            "jimhillr",
+        )
+        .protect_path("/v1/coordinator")
+        .protect_path("/v1/parity"),
     ]
 }
 

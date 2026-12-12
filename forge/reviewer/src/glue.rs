@@ -54,6 +54,10 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Ok(Response::ok(body)?.with_headers(headers))
         }
         (Method::Post, "/v1/webhooks/github") => handle_webhook(req, &env).await,
+        // Anything but a signed POST is refused, so a probe sees 401 (the
+        // live threat check, forge/docs/threat.toml), never a 404 that
+        // reads as "nothing here".
+        (_, "/v1/webhooks/github") => json_response(401, &json!({"error": "signed POST only"})),
         _ => json_response(404, &json!({"error": "not found"})),
     }
 }

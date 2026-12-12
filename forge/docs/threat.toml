@@ -1,0 +1,148 @@
+# forge: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-12"
+summary = "The gate's two Workers on workers.dev: the merger (gate coordinator: lands approved, green pull requests on both forges) and the reviewer bot (approves agent and Dependabot pull requests that meet forge/reviewers.toml). No end-user data; what they hold is repo state and the keys that write main."
+notes = """
+Neither Worker serves end users. Their webhook, lease and report routes check
+their own signatures; the merger's gate state is behind Cloudflare Access
+(the `forge_merger` AccessApp in infra). Both set preview_urls = false, so an
+old version never stays callable with today's keys (THR-013). The rest of
+the project (gate crate, chores-style tools, CI) runs only on CI runners.
+"""
+
+[[surface]]
+name = "merger"
+kind = "worker"
+url = "https://jimhillr-forge-merger.jim-hill-r.workers.dev/v1/coordinator"
+access = "cloudflare-access"
+data = "private"
+notes = "Cron-driven; the fetch routes below are all it answers. The live check requests /v1/coordinator, which must redirect to Cloudflare Access. Anything else is a 404."
+[[surface.endpoint]]
+path = "/health"
+methods = []
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/version.json"
+methods = []
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/v1/coordinator"
+methods = ["GET"]
+notes = "The ledger, lease, queue and each forge's health: commit messages and author emails, so behind Access (security rule 1)."
+[[surface.endpoint]]
+path = "/v1/parity"
+methods = ["GET"]
+notes = "200 when both forges' mains match the ledger, else 503. Behind the same Access application."
+[[surface.endpoint]]
+path = "/v1/lease"
+methods = ["POST"]
+access = "token"
+data = "secret"
+notes = "Only a verified GitLab or GitHub OIDC token of the pinned gate job (src/oidc.rs); answers a lease and a one-hour push token."
+[[surface.endpoint]]
+path = "/v1/report"
+methods = ["POST"]
+access = "token"
+notes = "The same OIDC check; the gate job reports how its lease went."
+[[surface.endpoint]]
+path = "/v1/webhooks/github"
+methods = ["POST"]
+access = "token"
+notes = "The jimhillr-gate App's webhook, HMAC-SHA256 checked with GITHUB_WEBHOOK_SECRET; 401 on a bad signature, 404 with no secret set."
+
+[[surface]]
+name = "reviewer"
+kind = "worker"
+url = "https://jimhillr-forge-reviewer.jim-hill-r.workers.dev/v1/webhooks/github"
+access = "token"
+data = "private"
+notes = "Webhook-driven; its fallback sweep is a Workers RPC method the merger calls over a service binding, not a route. The live check requests /v1/webhooks/github, which refuses anything but a signed POST with 401."
+[[surface.endpoint]]
+path = "/health"
+methods = ["GET"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/v1/webhooks/github"
+methods = []
+notes = "jimhillr-reviewer-app's webhook, HMAC-SHA256 checked with GITHUB_WEBHOOK_SECRET; any other method, or a bad signature, is a 401."
+
+[[secret]]
+name = "CLOUDFLARE_API_TOKEN"
+where = "github"
+used_by = ["mise-projects.yml deploy step"]
+scope = "jimhillr-deploy: Pages, Workers Scripts and D1 Write, Account Analytics Read, this account only"
+setting = "cloudflare-api-token-scopes"
+
+[[secret]]
+name = "CLOUDFLARE_ACCOUNT_ID"
+where = "github"
+used_by = ["mise-projects.yml deploy step"]
+scope = "An identifier, not a credential; kept as a secret so logs never show it"
+setting = "github-secret-cloudflare-account-id"
+
+[[secret]]
+name = "MERGE_TOKEN"
+where = "worker"
+used_by = ["forge/merger"]
+scope = "GitLab project access token forge-gate-merge: Maintainer, api, jim.hill.r/monorepo only"
+setting = "rotate-forge-merge-token"
+
+[[secret]]
+name = "GITHUB_GATE_APP_KEY"
+where = "worker"
+used_by = ["forge/merger"]
+scope = "jimhillr-gate App private key: Contents, Workflows, Pull requests and Commit statuses write on jimhillr/monorepo; mints the one-hour token that pushes main"
+setting = "rotate-github-gate-app-key"
+
+[[secret]]
+name = "GITHUB_WEBHOOK_SECRET"
+where = "worker"
+used_by = ["forge/merger", "forge/reviewer"]
+scope = "Each Worker's own App webhook secret (jimhillr-gate, jimhillr-reviewer-app); only proves a webhook came from GitHub"
+setting = "rotate-gate-webhook-secret"
+
+[[secret]]
+name = "GITHUB_APP_KEY"
+where = "worker"
+used_by = ["forge/reviewer"]
+scope = "jimhillr-reviewer-app private key: Pull requests write (approve) and reads on jimhillr/monorepo; can't push"
+setting = "rotate-github-reviewer-app-key"
+
+[[threat]]
+id = "FORGE-T1"
+stride = "information-disclosure"
+what = "Anyone reads the gate's state: queued changes, commit messages and author emails."
+mitigation = "/v1/coordinator and /v1/parity are behind the forge_merger Cloudflare Access application (infra), allowing only members of the Cloudflare account, and answer only GET."
+surface = "merger"
+
+[[threat]]
+id = "FORGE-T2"
+stride = "elevation-of-privilege"
+what = "Someone takes a lease and gets a push token for main."
+mitigation = "/v1/lease and /v1/report accept only an OIDC token signed by GitLab or GitHub for the pinned gate job on main (src/oidc.rs); the push token lasts an hour and lands only the leased, approved commit."
+surface = "merger"
+
+[[threat]]
+id = "FORGE-T3"
+stride = "spoofing"
+what = "A forged webhook makes the gate or the reviewer act on a pull request."
+mitigation = "Both check X-Hub-Signature-256 against their own webhook secret before reading the body. A webhook only makes them re-read GitHub: the merger lands nothing that isn't approved and green, and the reviewer approves only what reviewers.toml allows."
+
+[[threat]]
+id = "FORGE-T4"
+stride = "elevation-of-privilege"
+what = "An old Worker version, on its own preview URL, keeps running with today's keys after a fix ships."
+mitigation = "preview_urls = false in both wrangler.toml files, and the weekly All Public Surfaces run fails while the account shows previews on (THR-013)."
+
+[[threat]]
+id = "FORGE-T5"
+stride = "information-disclosure"
+what = "A key the Workers hold leaks."
+mitigation = "Keys are Worker secrets set by Jim only in the dashboard, never in git, state or logs; each has a rotation setting in standards/settings.toml, and the gate App can't change settings or rulesets."

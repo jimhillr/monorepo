@@ -4,6 +4,11 @@
 name = "jimhillr-telemetry"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
+# Deny by default (THR-013): serve on workers.dev, which is how callers reach
+# it, but give no uploaded version a public preview URL of its own, so an old
+# version never stays callable with today's secrets.
+workers_dev = true
+preview_urls = false
 
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"

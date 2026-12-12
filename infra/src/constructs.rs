@@ -213,6 +213,14 @@ pub struct AccessApp {
     /// Exact paths under `domain` that bypass Access (for example
     /// `"/version.json"`).
     pub bypass_paths: Vec<String>,
+    /// Paths under `domain` that Access protects, for an app that guards
+    /// only part of a Worker (such as the secrets broker's `/admin`). Empty
+    /// protects the whole host.
+    pub protected_paths: Vec<String>,
+    /// The ID of an application made by hand before it was code, imported
+    /// so OpenTofu adopts it (its AUD tag stays the same) instead of making
+    /// a second one.
+    pub existing: Option<String>,
 }
 
 impl AccessApp {
@@ -225,7 +233,35 @@ impl AccessApp {
             team: team.to_string(),
             session_duration: "24h".to_string(),
             bypass_paths: Vec::new(),
+            protected_paths: Vec::new(),
+            existing: None,
         }
+    }
+
+    /// Protect only this path under `domain` (and what is below it); call
+    /// again for more paths.
+    pub fn protect_path(mut self, path: &str) -> Self {
+        self.protected_paths.push(path.to_string());
+        self
+    }
+
+    /// Adopt the application with this ID, made by hand, instead of
+    /// creating one.
+    pub fn import(mut self, app_id: &str) -> Self {
+        self.existing = Some(app_id.to_string());
+        self
+    }
+
+    /// Full `domain + path` URIs Access protects: just `domain` when the
+    /// whole host is protected.
+    pub fn protected_uris(&self) -> Vec<String> {
+        if self.protected_paths.is_empty() {
+            return vec![self.domain.clone()];
+        }
+        self.protected_paths
+            .iter()
+            .map(|p| format!("{}{}", self.domain, p))
+            .collect()
     }
 
     /// Add a public path under `domain` that bypasses Access (for example

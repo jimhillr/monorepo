@@ -21,11 +21,8 @@ Creating the first Cloudflare Zero Trust Access application and selecting Jim's 
 
 ## Steps
 
-1. In Cloudflare Zero Trust > **Access > Applications > Add an application > Self-hosted**, create **one** path-scoped application:
-   - Domain: `jimhillr-secrets.jim-hill-r.workers.dev`
-   - Path: `/admin` (Cloudflare Access prefix-matches `/admin/*`, covering `/admin/approve`, `/admin/sessions`, and `/admin/sessions/revoke` while leaving `/device/*`, `/mint`, `/stop`, `/health`, and `/version.json` untouched).
-   - Policy: **Allow**, Include **Emails** = Jim's email only.
-2. Save the application, then copy:
+1. The Access application is code: the `secrets_admin` AccessApp in [infra/src/stacks/mod.rs](../../../infra/src/stacks/mod.rs) (security rule 8; adopted on 2026-12-12 from the one first made here by hand). It protects the path `/admin` on `jimhillr-secrets.jim-hill-r.workers.dev` (Access prefix-matches `/admin/*`, leaving `/device/*`, `/mint`, `/stop`, `/health` and `/version.json` untouched) and allows members of the Cloudflare account. Don't make or edit it in the dashboard; change it by PR and approve the infra apply.
+2. After the apply, copy:
    - **Application Audience (AUD) Tag** from the application's **Overview / Basic Information** panel (**Access > Applications > `<app>` > Configure**).
    - Your Zero Trust **team name** (`<team>` from `<team>.cloudflareaccess.com`, shown under Zero Trust > **Settings > Custom Pages** or **Settings > General**).
 3. In Cloudflare dashboard > **Workers & Pages > jimhillr-secrets > Settings > Variables and Secrets**, add these plain-text **Variables** (non-secret; `keep_vars = true` in `wrangler.toml` preserves them across deploys):

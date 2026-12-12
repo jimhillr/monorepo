@@ -423,6 +423,30 @@ why = "The forge merger reads GitHub pull requests and checks with it, comments 
 every = "365d"
 
 [[setting]]
+id = "rotate-broker-agent-key"
+vendor = "Cloudflare"
+where = "Cloudflare > Workers > jimhillr-secrets > Settings > Variables and Secrets, and the Claude cloud environment's JIMHILLR_AGENT_KEY"
+expect = "AGENT_KEY was made within the last 365 days, the Worker secret and the cloud environment's JIMHILLR_AGENT_KEY hold the same value, and nothing else holds it (forge/docs/runbooks/github-apps.md)."
+why = "Any holder can ask the broker for an hour of forge write access; a key that never changes stays useful to anyone who saw it."
+every = "365d"
+
+[[setting]]
+id = "rotate-github-agt-app-key"
+vendor = "GitHub"
+where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-agt-app > Private keys, and Cloudflare > Workers > jimhillr-secrets > Settings > Variables and Secrets"
+expect = "The jimhillr-agt-app App has exactly one private key, made within the last 365 days, the broker's Worker secret GITHUB_APP_KEY holds it, and the App has only Contents, Pull requests and Issues write plus reads, installed only on jimhillr/monorepo (forge/docs/runbooks/github-apps.md)."
+why = "The broker mints every agent's GitHub token with it, so a leaked key writes pull requests and branches as the agent."
+every = "365d"
+
+[[setting]]
+id = "rotate-github-reviewer-app-key"
+vendor = "GitHub"
+where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-reviewer-app > Private keys and General > Webhook, and Cloudflare > Workers > jimhillr-forge-reviewer > Settings > Variables and Secrets"
+expect = "The jimhillr-reviewer-app App has exactly one private key and a webhook secret, both made within the last 365 days and held only by the Worker secrets GITHUB_APP_KEY and GITHUB_WEBHOOK_SECRET; the webhook points at https://jimhillr-forge-reviewer.jim-hill-r.workers.dev/v1/webhooks/github (forge/docs/runbooks/github-apps.md#app-3-jimhillr-reviewer)."
+why = "The reviewer approves agent and Dependabot pull requests with the key, so a leaked key approves changes the gate then lands."
+every = "365d"
+
+[[setting]]
 id = "rotate-gitlab-gate-push-token"
 vendor = "GitLab"
 where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
