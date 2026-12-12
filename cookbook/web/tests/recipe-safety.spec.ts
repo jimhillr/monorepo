@@ -4,10 +4,10 @@ import { pageReady } from './nav';
 /**
  * A real recipe shows its USDA safe internal temperature and the major
  * allergens worked out from its ingredients, above the ingredients, and says
- * when it is not yet kitchen-tested (COOK-016). Placeholders show none of it.
+ * when it is not yet kitchen-tested (COOK-016).
  *
  * Day 344 is Greek Lemon Chicken and Potatoes, a draft with chicken thighs
- * and feta; day 1 is still a placeholder.
+ * and feta. Placeholders show none of it (cookbook_core::safety tests).
  */
 test.describe('Recipe safety', { tag: '@req:COOK-016' }, () => {
   test('a chicken recipe shows its safe temperature, allergens and draft note', async ({ page }) => {
@@ -25,14 +25,6 @@ test.describe('Recipe safety', { tag: '@req:COOK-016' }, () => {
     const safetyBox = await safety.boundingBox();
     const ingredientsBox = await page.getByRole('heading', { name: 'Ingredients' }).boundingBox();
     expect(safetyBox!.y).toBeLessThan(ingredientsBox!.y);
-  });
-
-  test('a placeholder shows no safety facts', async ({ page }) => {
-    await page.goto('/recipe/1');
-    await pageReady(page);
-
-    await expect(page.locator('.recipe-placeholder-note')).toBeVisible();
-    await expect(page.locator('.recipe-safety')).toHaveCount(0);
   });
 
   test('the book prints the allergens and safe temperature on the recipe page', async ({ page }) => {

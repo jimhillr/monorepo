@@ -11,6 +11,7 @@ Prep Time: 20 minutes
 Cook Time: 25 minutes
 Servings: 4
 Source: Inspired by The Country Cook, Swedish Meatballs with Egg Noodles (https://www.thecountrycook.net/swedish-meatballs-with-egg-noodles/); written in our own words, not yet kitchen-tested
+Safe Temperature: 160°F (71°C) for the ground beef
 Tags: dinner, swedish, day-18
 
 ## Ingredients
