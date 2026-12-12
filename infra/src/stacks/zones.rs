@@ -260,6 +260,38 @@ mod tests {
         }
     }
 
+    /// SUB-002 and SUB-004 in standards/docs/subdomains.md: a Pages host is
+    /// named after its Pages project, one kebab-case level deep, and no
+    /// label names something other than a project.
+    #[test]
+    fn hosts_follow_the_subdomain_standard() {
+        const NOT_A_PROJECT: &[&str] = &["mail", "api", "auth", "login", "admin", "status"];
+        for zone in zones() {
+            for host in &zone.hosts {
+                let label = host.label;
+                assert!(
+                    label == "@"
+                        || (!label.is_empty()
+                            && label
+                                .chars()
+                                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')),
+                    "{label} is not one kebab-case level"
+                );
+                assert!(
+                    !NOT_A_PROJECT.contains(&label),
+                    "{label} is reserved (SUB-004)"
+                );
+                if let Target::Pages(project) = host.target {
+                    assert_eq!(
+                        label,
+                        project.replace('_', "-"),
+                        "a Pages host is named after its Pages project (SUB-002)"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn jimhillr_com_hosts_follow_jims_choices() {
         let zone = &zones()[0];
