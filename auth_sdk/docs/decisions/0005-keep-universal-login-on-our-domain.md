@@ -1,6 +1,6 @@
 # 0005. Keep Auth0's hosted login page, on our own domain, and don't build our own
 
-- Status: Proposed (waiting on Jim)
+- Status: Accepted (Jim chose "Keep Universal Login" in the project thread, 2026-12-12)
 - Decided by: Jim
 - Date: 2026-12-12
 - Builds on: [decision 0004](0004-backup-sign-in-vendor.md) (Zitadel
