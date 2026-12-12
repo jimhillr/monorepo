@@ -196,6 +196,18 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Risk means risk to end
   users").
 
+## Edge flag
+
+- **Means:** a switch on a live site, `off`, `preview` or `on`, that a
+  Worker in front of the site reads at request time to show or remove a
+  part of a page. `preview` shows it only to people signed in through
+  Cloudflare Access (Jim). Developers use it to ship a feature dark and
+  release it with no git.
+- **Not:** a [feature](#feature) an app manager sets per user (decision
+  0018's flags Worker), and not a build-time switch.
+- **Source:** Jim, 2026-12-12 (chose edge flags for the sponsor buttons),
+  [decision 0018 amendment](decisions/0018-feature-flags.md#amendment-edge-flags-for-unreleased-features-on-our-sites-jim-2026-12-12).
+
 ## Evals, requirements and verdicts
 
 - **Means:** a project's requirements live in `docs/requirements.md`; its

@@ -94,12 +94,14 @@ never releases the old name.
 Each phase is issue files with the `Workers off workers.dev` epic.
 
 1. **A Worker target in `zones.rs`**, a `Target::Worker` making a
-   `cloudflare_workers_custom_domain`; the issue for it comes with PR
-   [#1436](https://github.com/jimhillr/monorepo/pull/1436)
-   (`infra/issues/zone-worker-hosts.md`).
+   `cloudflare_workers_custom_domain` that waits for any Access
+   application guarding the Worker. Done 2026-12-12, together with phase 2.
 2. **One host per Worker** in the table, in one infra PR, each claimed in
-   its project's threat model (SUB-006). Both addresses work from here on
-   ([issue](../../issues/workers-dev-off-hosts.md)).
+   its project's threat model (SUB-006), and the Access applications for
+   pane, the broker's `/admin` and the merger's state cover the new hosts
+   too. Both addresses work from here on. Done 2026-12-12 (`bear_down`'s
+   live Worker, added that day and not deployed yet, takes its host with
+   its first deploy).
 3. **Each project moves its holders to the new host**, one PR each:
    [telemetry](../../../telemetry/issues/workers-dev-off-telemetry-host.md),
    [sponsor](../../../sponsor/issues/workers-dev-off-sponsor-host.md),

@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! www [--out DIR] [--repo DIR] [--commit SHA] [--deployed-at TIME] [--run URL]
+//!     [--preview on|off]
 //! ```
 //!
 //! Reads every product's `docs/public.toml` from the repository (two
@@ -9,6 +10,7 @@
 
 use std::path::PathBuf;
 
+use www::Features;
 use www::site::{self, Deploy, Paths};
 
 fn main() -> anyhow::Result<()> {
@@ -30,6 +32,7 @@ fn main() -> anyhow::Result<()> {
             "--commit" => deploy.commit = value,
             "--deployed-at" => deploy.deployed_at = value,
             "--run" => deploy.run = value,
+            "--preview" => deploy.features = parse_preview(&value)?,
             _ => anyhow::bail!("unknown flag {flag}"),
         }
     }
@@ -40,4 +43,14 @@ fn main() -> anyhow::Result<()> {
         paths.out.display()
     );
     Ok(())
+}
+
+/// `--preview on` builds the private preview copy with every unreleased
+/// part on; `off`, the default, builds the public site.
+fn parse_preview(value: &str) -> anyhow::Result<Features> {
+    match value {
+        "on" => Ok(Features::PREVIEW),
+        "off" => Ok(Features::PUBLIC),
+        _ => anyhow::bail!("--preview takes on or off, not {value}"),
+    }
 }

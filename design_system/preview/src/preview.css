@@ -167,3 +167,31 @@ input {
 .hex {
   color: var(--ds-color-text-muted);
 }
+
+.icons {
+  color: var(--ds-color-text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.icon-sheet ul {
+  display: grid;
+  gap: var(--ds-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  list-style: none;
+  padding: 0;
+}
+
+.icon-sheet li {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--ds-text-xs);
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-2);
+}
+
+.icon-sheet .ds-icon {
+  --ds-icon-size: 2.5rem;
+}

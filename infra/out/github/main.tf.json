@@ -3,6 +3,10 @@
     {
       "id": "monorepo",
       "to": "github_repository.jimhillr"
+    },
+    {
+      "id": "monorepo:production",
+      "to": "github_repository_environment.production"
     }
   ],
   "moved": [
@@ -82,6 +86,41 @@
     "github_repository_dependabot_security_updates": {
       "jimhillr": {
         "enabled": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "repository": "monorepo"
+      }
+    },
+    "github_repository_environment": {
+      "production": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "production",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      }
+    },
+    "github_repository_environment_deployment_policy": {
+      "production_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.production.environment}",
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,

@@ -32,8 +32,9 @@ There are 25 secret names and 4 non-secret variables ([forge inventory section 3
 
 | Holder | What it holds | Who can read it |
 | --- | --- | --- |
-| GitHub repository secrets | Read tokens (Cloudflare, Auth0, GitHub App key), `CLOUDFLARE_API_TOKEN` for deploys, state passphrase and read password, Android keystore | Any workflow run on main or a same-repo branch that doesn't run PR code |
-| GitHub `infra` environment | Apply tokens, billing read tokens, state write password | Jobs in `infra`, on main |
+| GitHub repository secrets | Read tokens (Cloudflare, Auth0, GitHub App key), state passphrase and read password, Android keystore | Any workflow run on main or a same-repo branch that doesn't run PR code |
+| GitHub `production` environment | `CLOUDFLARE_API_TOKEN` for deploys | Jobs in `production`, on main only |
+| GitHub `infra` environment | Apply tokens, billing read tokens, state write password, `CLOUDFLARE_API_TOKEN` for the state Worker's deploy | Jobs in `infra`, on main |
 | GitHub `infra-credentials` environment | The three bootstrap credentials | Runs Jim approves, on main |
 | GitHub `reviewer` environment | `REVIEWER_TOKEN` | Being retired with the gate |
 | Worker secrets | `tofu_state` passwords, each app's own runtime secrets | The Worker at runtime |

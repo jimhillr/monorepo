@@ -18,6 +18,10 @@ pub mod web_analytics_site;
 
 pub use web_analytics_site::*;
 
+pub mod workers_custom_domain;
+
+pub use workers_custom_domain::*;
+
 pub mod zero_trust_access_application;
 
 pub use zero_trust_access_application::*;

@@ -1,0 +1,9 @@
+[package]
+name = "design_system_icons"
+description = "The jimhillr icon set: original 24-unit stroke icons as inline SVG, themed by design system tokens."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

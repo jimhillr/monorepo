@@ -3,9 +3,14 @@
 use std::fs;
 use std::path::PathBuf;
 
+use me::Features;
 use me::site::{self, Deploy, Paths};
 
 fn build(name: &str) -> PathBuf {
+    build_with(name, Features::PUBLIC)
+}
+
+fn build_with(name: &str, features: Features) -> PathBuf {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let out = std::env::temp_dir().join(format!("jimhillr-me-test-{name}-{}", std::process::id()));
     let paths = Paths {
@@ -18,6 +23,7 @@ fn build(name: &str) -> PathBuf {
         commit: "0123456789abcdef".into(),
         deployed_at: "2026-12-07T18:00:00Z".into(),
         run: String::new(),
+        features,
     };
     let result = site::build(&paths, &deploy);
     assert!(result.is_ok(), "build failed: {result:?}");
@@ -253,7 +259,7 @@ fn a_card_naming_a_missing_icon_fails_the_build() {
 
 #[test]
 fn every_page_asks_for_sponsors_with_a_placement_tag() {
-    let out = build("sponsor");
+    let out = build_with("sponsor", Features::PREVIEW);
     let portal = me::SPONSOR_URL;
     for page in PAGES {
         let html = read(&out, page);
@@ -281,4 +287,20 @@ fn every_page_asks_for_sponsors_with_a_placement_tag() {
     let lower = home.to_lowercase();
     assert!(!lower.contains("donat") && !lower.contains(" tip"));
     assert!(read(&out, "llms.txt").contains(&format!("({portal}/?from=other)")));
+}
+
+/// The sponsor buttons stay off the public site until the portal takes
+/// live payments; only a preview build has them (Jim, 2026-12-12: "only I
+/// can see them when testing").
+#[test]
+fn public_build_has_no_sponsor_buttons() {
+    let out = build("public");
+    for file in PAGES.iter().copied().chain(["llms.txt", "index.md"]) {
+        let text = read(&out, file);
+        assert!(
+            !text.contains(me::SPONSOR_URL),
+            "{file} links to the sponsor portal"
+        );
+        assert!(!text.contains(r#"data-kind="sponsor""#), "{file}");
+    }
 }
