@@ -13,6 +13,8 @@
 mod assets;
 mod policy;
 mod report;
+#[cfg(test)]
+mod run_tests;
 mod sources;
 mod spdx;
 #[cfg(test)]
@@ -214,6 +216,13 @@ fn load_files(audit: &mut Audit, ctx: &mut Ctx, lockfiles: &[&String]) {
 }
 
 pub fn run(root: &Path, args: &Args) -> Result<bool> {
+    let audit = audit(root, args)?;
+    print!("{}", render(&audit, args)?);
+    Ok(audit.errors() == 0)
+}
+
+/// Runs every check `args` asks for, without printing.
+fn audit(root: &Path, args: &Args) -> Result<Audit> {
     let tracked = git_lines(root, &["ls-files"])?;
     let (cargo, npm) = pick_lockfiles(root, &tracked, args)?;
     let mut ctx = Ctx {
@@ -248,8 +257,7 @@ pub fn run(root: &Path, args: &Args) -> Result<bool> {
     if !args.offline && args.lockfiles.is_empty() && args.base.is_none() {
         stale_exceptions(&mut audit, &ctx, &seen);
     }
-    print!("{}", render(&audit, args)?);
-    Ok(audit.errors() == 0)
+    Ok(audit)
 }
 
 fn render(audit: &Audit, args: &Args) -> Result<String> {
