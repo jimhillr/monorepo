@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T19:24:29.945787781Z",
+  "generated_at": "2026-12-12T19:29:12.766424059Z",
   "coverage": {
     "projects": 37,
     "projects_with_requirements": 16,
@@ -543,9 +543,9 @@
       "musts": 4,
       "musts_in_production": 4,
       "coverage": {
-        "requirements": 12,
+        "requirements": 13,
         "met": 5,
-        "percent": 41.7,
+        "percent": 38.5,
         "musts_met": 4,
         "musts_percent": 100.0,
         "warning": false
@@ -638,6 +638,15 @@
         {
           "requirement": "COOK-012",
           "title": "The curators can see how far the book has come",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "COOK-014",
+          "title": "The book previews exactly as it prints",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
