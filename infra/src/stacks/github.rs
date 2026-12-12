@@ -31,6 +31,9 @@
 //! minted per run by `actions/create-github-app-token` and reach the provider
 //! as `GITHUB_TOKEN`, never through this code.
 //!
+//! The `production` environment, which holds the Cloudflare deploy token, is
+//! limited to `main` here, so a run from any other branch can't read it.
+//!
 //! What it never manages (IAC-005): the `infra-credentials` environment. The
 //! hand-made `Default` ruleset isn't managed either (provider 6.13.0 can't
 //! express its `require_extra_approval_for_unattributed_changes` rule, so an
@@ -43,8 +46,9 @@ use crate::tfschema::github::{
     BuildProviderGithub, BuildRepository, BuildRepository_SecurityAndAnalysis,
     BuildRepository_SecurityAndAnalysis_SecretScanning,
     BuildRepository_SecurityAndAnalysis_SecretScanningPushProtection,
-    BuildRepositoryDependabotSecurityUpdates, BuildRepositoryRuleset,
-    BuildRepositoryRuleset_BypassActors, BuildRepositoryRuleset_Conditions,
+    BuildRepositoryDependabotSecurityUpdates, BuildRepositoryEnvironment,
+    BuildRepositoryEnvironment_DeploymentBranchPolicy, BuildRepositoryEnvironmentDeploymentPolicy,
+    BuildRepositoryRuleset, BuildRepositoryRuleset_BypassActors, BuildRepositoryRuleset_Conditions,
     BuildRepositoryRuleset_Conditions_RefName, BuildRepositoryRuleset_Rules,
     BuildRepositoryRuleset_Rules_RequiredStatusChecks,
     BuildRepositoryRuleset_Rules_RequiredStatusChecks_RequiredCheck,
@@ -75,6 +79,15 @@ const OLD_TF_ID: &str = "monorepo";
 /// is held by the `human-review` label and the approval rule instead, not by
 /// a required check (Jim, 2026-11-28: a pending status "shows CI as red").
 pub const REQUIRED_CHECKS: [&str; 1] = ["CI result"];
+
+/// The environment that holds the Cloudflare deploy token
+/// (`CLOUDFLARE_API_TOKEN`), which only `main` may use, so a workflow run
+/// from any other branch can't read it
+/// (`standards/docs/runbooks/move-deploy-token-to-production.md`).
+pub const PRODUCTION_ENVIRONMENT: &str = "production";
+
+/// The only branch [`PRODUCTION_ENVIRONMENT`] may deploy from.
+pub const PRODUCTION_BRANCH: &str = "main";
 
 /// The GitHub Actions app's ID, so only a check from Actions counts.
 pub const GITHUB_ACTIONS_APP_ID: f64 = 15368.0;
@@ -162,8 +175,49 @@ pub fn synth() -> anyhow::Result<Synth> {
     );
 
     main_rulesets(&mut stack);
+    production_environment(&mut stack, &mut synth);
 
     synth.finish(&stack)
+}
+
+/// The `production` environment, limited to `main`. GitHub made it the first
+/// time a deploy job named it, so it is imported. It has no reviewers or wait
+/// timer: every push to main deploys, and the gate already holds what lands.
+/// The branch policy is what matters: an environment secret is handed only
+/// to a job whose run is on a branch the policy allows, so a branch's own
+/// copy of a workflow can't read the deploy token. A run started from main
+/// with another `ref` (a rollback or a break-glass deploy) still runs on
+/// main, so it keeps the token and the `guard` job decides.
+fn production_environment(stack: &mut terrars::Stack, synth: &mut Synth) {
+    let environment = BuildRepositoryEnvironment {
+        tf_id: PRODUCTION_ENVIRONMENT.into(),
+        environment: PRODUCTION_ENVIRONMENT.into(),
+        repository: REPOSITORY.into(),
+    }
+    .build(stack)
+    .set_can_admins_bypass(false)
+    .set_prevent_self_review(false)
+    .set_wait_timer(0.0)
+    .set_deployment_branch_policy(vec![
+        BuildRepositoryEnvironment_DeploymentBranchPolicy {
+            custom_branch_policies: true.into(),
+            protected_branches: false.into(),
+        }
+        .build(),
+    ])
+    .set_prevent_destroy(true);
+    synth.import(
+        environment.extract_ref(),
+        &format!("{REPOSITORY}:{PRODUCTION_ENVIRONMENT}"),
+    );
+    BuildRepositoryEnvironmentDeploymentPolicy {
+        tf_id: format!("{PRODUCTION_ENVIRONMENT}_{PRODUCTION_BRANCH}"),
+        environment: environment.environment().into(),
+        repository: REPOSITORY.into(),
+    }
+    .build(stack)
+    .set_branch_pattern(PRODUCTION_BRANCH)
+    .set_prevent_destroy(true);
 }
 
 /// The bypass list every ruleset that can stop a push to `main` carries:
@@ -285,7 +339,10 @@ mod tests {
         let synth = synth()?;
         assert_eq!(
             synth.json["import"],
-            json!([{ "id": "monorepo", "to": "github_repository.jimhillr" }])
+            json!([
+                { "id": "monorepo", "to": "github_repository.jimhillr" },
+                { "id": "monorepo:production", "to": "github_repository_environment.production" },
+            ])
         );
         let repo = &synth.json["resource"]["github_repository"]["jimhillr"];
         assert_eq!(repo["name"], "monorepo");
@@ -467,13 +524,38 @@ mod tests {
     }
 
     #[test]
+    fn production_deploys_only_from_main() -> anyhow::Result<()> {
+        let synth = synth()?;
+        let env = &synth.json["resource"]["github_repository_environment"]["production"];
+        assert_eq!(env["environment"], "production");
+        assert_eq!(env["can_admins_bypass"], false);
+        assert_eq!(
+            env["deployment_branch_policy"],
+            json!([{ "custom_branch_policies": true, "protected_branches": false }])
+        );
+        assert_eq!(env["lifecycle"]["prevent_destroy"], true);
+        let policies = &synth.json["resource"]["github_repository_environment_deployment_policy"];
+        assert_eq!(policies.as_object().map(serde_json::Map::len), Some(1));
+        let main = &policies["production_main"];
+        assert_eq!(main["branch_pattern"], "main");
+        assert_eq!(
+            main["environment"],
+            "${github_repository_environment.production.environment}"
+        );
+        assert!(
+            synth.contents()?.contains("monorepo:production"),
+            "the environment GitHub already made is imported"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn the_infra_credentials_environment_is_not_managed() -> anyhow::Result<()> {
         let synth = synth()?;
-        assert!(
-            synth.json["resource"]
-                .get("github_repository_environment")
-                .is_none()
-        );
+        let environments = synth.json["resource"]["github_repository_environment"]
+            .as_object()
+            .map(|m| m.keys().cloned().collect::<Vec<_>>());
+        assert_eq!(environments, Some(vec!["production".to_string()]));
         assert!(!synth.contents()?.contains("infra-credentials"));
         Ok(())
     }

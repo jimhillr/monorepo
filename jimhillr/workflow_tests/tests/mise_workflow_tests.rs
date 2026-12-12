@@ -232,14 +232,16 @@ fn test_nightly_cd_redeploys_every_deploying_project() {
         Some(true),
         "only projects with DEPLOY_URL"
     );
-    for secret in ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"] {
-        assert!(
-            job["secrets"][secret]
-                .as_str()
-                .is_some_and(|v| v.contains(secret)),
-            "nightly deploy needs the {secret} secret"
-        );
-    }
+    assert!(
+        job["secrets"]["CLOUDFLARE_ACCOUNT_ID"]
+            .as_str()
+            .is_some_and(|v| v.contains("CLOUDFLARE_ACCOUNT_ID")),
+        "nightly deploy needs the CLOUDFLARE_ACCOUNT_ID secret"
+    );
+    assert!(
+        job["secrets"]["CLOUDFLARE_API_TOKEN"].is_null(),
+        "the deploy token comes from the production environment, never passed in"
+    );
 
     let (content, projects) = load("mise-projects.yml");
     assert!(!projects["on"]["workflow_call"]["inputs"]["deploy_only"].is_null());
@@ -352,6 +354,7 @@ fn test_every_deploying_project_records_its_production_url() {
 
 #[test]
 fn test_deploys_use_the_production_environment_with_its_url() {
+    // Every deploy, with or without a URL: the token is only there.
     let (content, parsed) = load("mise-projects.yml");
     let env = &parsed["jobs"]["project"]["environment"];
     let name = env["name"].as_str().unwrap_or_default();
@@ -363,6 +366,15 @@ fn test_deploys_use_the_production_environment_with_its_url() {
     assert!(
         url.contains("deploy_urls"),
         "the environment should link the project's DEPLOY_URL, got {url:?}"
+    );
+    let deployment = env["deployment"].as_str().unwrap_or_default();
+    assert!(
+        deployment.contains("deploy_urls"),
+        "only a project with a DEPLOY_URL should show as a deployment, got {deployment:?}"
+    );
+    assert!(
+        parsed["on"]["workflow_call"]["secrets"]["CLOUDFLARE_API_TOKEN"].is_null(),
+        "the deploy token is a production environment secret, never passed in by a caller"
     );
     assert!(
         content.contains("DEPLOY_URL"),

@@ -77,6 +77,12 @@ jobs:
   threat-live:
     name: Live threat check
     runs-on: ubuntu-latest
+    # The Cloudflare deploy token is a secret of `production` only, which
+    # only main may use; deployment: false keeps this read off the
+    # Deployments list (standards/docs/runbooks/move-deploy-token-to-production.md).
+    environment:
+      name: production
+      deployment: false
     timeout-minutes: 20
     permissions:
       contents: read

@@ -271,6 +271,26 @@ mod github {
         prim: [enabled, repository],
         other: [];
 
+        repository_environment: "github_repository_environment", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryEnvironment {
+            tf_id: id.into(),
+            environment: "e".into(),
+            repository: "r".into(),
+        }
+        .build(s),
+        prim: [can_admins_bypass, environment, prevent_self_review, repository, wait_timer],
+        other: [deployment_branch_policy];
+
+        repository_environment_deployment_policy: "github_repository_environment_deployment_policy", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryEnvironmentDeploymentPolicy {
+            tf_id: id.into(),
+            environment: "e".into(),
+            repository: "r".into(),
+        }
+        .build(s),
+        prim: [branch_pattern, environment, repository],
+        other: [];
+
         repository_ruleset: "github_repository_ruleset", BuildProviderGithub,
         |s: &mut Stack, id: &str| BuildRepositoryRuleset {
             tf_id: id.into(),

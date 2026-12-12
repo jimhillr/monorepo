@@ -57,6 +57,8 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "cloudflare_zone_setting",
     "github_repository",
     "github_repository_dependabot_security_updates",
+    "github_repository_environment",
+    "github_repository_environment_deployment_policy",
     "github_repository_ruleset",
     "github_repository_vulnerability_alerts",
 ];

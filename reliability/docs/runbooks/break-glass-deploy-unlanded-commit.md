@@ -37,5 +37,5 @@ The procedure is finished only when all of these hold; the incident stays open u
 
 ## Known gaps
 
-- A run started from a branch other than main runs that branch's copy of the workflow, which could leave the guard out. Closing it needs the deploy secrets in the `production` environment with a main-only branch policy: [deploy-production-env-main-only](../../../deploy/issues/deploy-production-env-main-only.md).
+- A run started from a branch other than main runs that branch's copy of the workflow, which could leave the guard out. The deploy token is moving to the `production` environment, which only main may use, so such a run gets no token ([move the deploy token](../../../standards/docs/runbooks/move-deploy-token-to-production.md), HUM-432E). This procedure is unaffected: it starts from main.
 - Nothing yet notices a live commit that never reaches main: the daily check is in [deploy-only-main-shas](../../../deploy/issues/deploy-only-main-shas.md).
