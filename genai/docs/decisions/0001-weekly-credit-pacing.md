@@ -52,6 +52,15 @@ coordinator with how many threads to start. Its prompt is in
 Let `u7` and `u5` be the seven-day and five-hour utilization, `d` the
 days to the seven-day reset, `W` the threads working now.
 
+0. **Pause at 90% (Jim, 2026-12-11).** `u7 >= 0.90`, or the seven-day
+   status `rejected`: the pacer switches its own schedule to a few runs
+   just after the seven-day reset and starts nothing until then; the
+   first run after the reset restores the hourly schedule. Jim: "Lets
+   modify the credit pacer somehow so that when we are out of credits it
+   stops running until the next cycle. So once we get to 90% of credit
+   usage we turn it off." From 2026-12-10 to 12-12 it kept firing hourly
+   with the week at 100%, and every run failed, leaving about 30 failed
+   threads.
 1. **Stop.** `isUsingOverage` true, or the seven-day status `rejected`:
    start nothing and tell Jim (the overage rule in AGENTS.md wins).
 2. **Five-hour hard stop.** Five-hour status `rejected`, or `u5 >= 0.90`:
@@ -85,7 +94,7 @@ take become `run-an-actor` runs, at most 4 a check and only while behind
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now | $0 (inside the plan; overage is disabled) | The seven-day window: used up by about day 6 | 24 short runs a day, about 0.5% of a five-hour window each |
+| Now | $0 (inside the plan; overage is disabled) | The seven-day window: used up by about day 6 | 24 short runs a day, about 0.5% of a five-hour window each, none once the week is 90% used |
 | 5x projects | $0 | Same window; more issues compete for it, so the product share and priority order decide more | Same runs |
 | 100x projects | $0 | Same window; most issues wait, and a bigger plan would need Jim's sign-off | Same runs |
 

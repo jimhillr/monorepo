@@ -76,7 +76,7 @@ coordinator's own session runs without tools, so never bind one there.
 | Task | When | Trigger | Prompt |
 | --- | --- | --- | --- |
 | PR triage | 7:50, 12:50, 17:50 New York | `trig_01D1vk2mAqjFETSwwsVbZPMH` | [pr-triage.md](../../standards/docs/scheduled-tasks/pr-triage.md) |
-| Weekly credit pacer | hourly at :53 UTC | `trig_018Qg5CEBGqpH6HjfeoaW7yn` | [weekly-credit-pacer.md](../../standards/docs/scheduled-tasks/weekly-credit-pacer.md) |
+| Weekly credit pacer | hourly at :53 UTC; paused from 90% of the week until the reset | `trig_018Qg5CEBGqpH6HjfeoaW7yn` | [weekly-credit-pacer.md](../../standards/docs/scheduled-tasks/weekly-credit-pacer.md) |
 | Weekly deep project review | Mondays 6:36 New York | `trig_01EKSejBeFtAReES6aGsqf4D` | the `deep-project-review` skill |
 | Weekly human issues digest | Mondays 5:41 New York | | the `human-issues-digest` skill |
 | Memory harvest | daily 00:20 UTC | | [memory-harvest.md](../../standards/docs/scheduled-tasks/memory-harvest.md) |

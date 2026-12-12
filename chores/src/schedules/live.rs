@@ -79,7 +79,8 @@ fn compare(docs: &[(String, TaskDoc)], export: &str) -> Result<Vec<String>> {
                 task.name, task.id
             ));
         }
-        if cron != doc.schedule || tz != doc.timezone {
+        let paused = doc.paused_schedule.as_deref() == Some(cron.as_str());
+        if (cron != doc.schedule && !paused) || tz != doc.timezone {
             problems.push(format!(
                 "error[SCH-002] {path}: \"{}\" runs `{cron}` {tz} but the doc says `{}` {}",
                 task.name, doc.schedule, doc.timezone
@@ -112,6 +113,7 @@ mod tests {
             timezone: tz.into(),
             state: state.into(),
             trigger: Some(trigger.into()),
+            paused_schedule: None,
         }
     }
 
@@ -165,6 +167,19 @@ mod tests {
         );
         assert!(all.contains("\"Hidden\" (trig_hidden) runs but no doc"));
         assert_eq!(problems.len(), 5);
+        Ok(())
+    }
+
+    #[test]
+    fn a_paused_schedule_matches() -> Result<()> {
+        let mut pacer = doc("live", "trig_p", "53 * * * *", "UTC");
+        pacer.paused_schedule = Some("53 5-8 * * 5".into());
+        let docs = vec![("p.md".into(), pacer)];
+        let paused =
+            r#"[{"id":"trig_p","name":"P","cron_expression":"53 5-8 * * 5","enabled":true}]"#;
+        assert!(compare(&docs, paused)?.is_empty());
+        let other = r#"[{"id":"trig_p","name":"P","cron_expression":"53 6 * * 5","enabled":true}]"#;
+        assert_eq!(compare(&docs, other)?.len(), 1);
         Ok(())
     }
 
