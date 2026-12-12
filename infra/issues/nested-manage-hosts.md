@@ -1,0 +1,8 @@
+---
+kind: todo
+priority: priority
+tags: [agent-generated]
+added: 2026-12-12
+---
+
+Serve the management apps at nested hosts, as Jim chose on 2026-12-12 ([sparkhill decision 0003](../../sparkhill/docs/decisions/0003-management-app-host.md), SUB-002 in [subdomains.md](../../standards/docs/subdomains.md)): `jimhillr-blue-eel-manage` at `manage.blue-eel.jimhillr.com` and `jimhillr-cookbook-manage` at `manage.cookbook.jimhillr.com`. In [zones.rs](../src/stacks/zones.rs): let a Worker host's label differ from its Worker's name (a `nested_worker_host("manage", "blue-eel")` helper making label `manage.blue-eel` and Worker `blue-eel-manage`), make `label_id` turn `.` into `_` too, and change `hosts_follow_the_subdomain_standard` to allow a second level only for a Worker named `<site>-<role>`, never for Pages or redirect hosts (they would need Advanced Certificate Manager). The first-level hosts `blue-eel-manage` and `cookbook-manage`, live since #1469 and the 19:22 UTC Infra Apply on 2026-12-12, must not be destroyed (IAC-001): forget them with `removed` blocks, which the synth ([synth.rs](../src/synth.rs)) can't write yet, so add that (it has `import` and `moved`), and add `[[retired]]` entries for both hostnames in [standards/resources.toml](../../standards/resources.toml) (`needs-human`). Same PR: the hosts in `sparkhill/docs/threat.toml`, `sparkhill/docs/isolation.md` and `cookbook/docs/threat.toml`, then `mise run synth` and the plan showing 2 custom domains added and 0 destroyed. The holder moves follow: [Blue Eel](../../sparkhill/issues/workers-dev-off-blue-eel-manage-host.md), [Cookbook](../../cookbook/issues/workers-dev-off-cookbook-manage-host.md).
