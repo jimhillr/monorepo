@@ -199,29 +199,38 @@ fn drift_is_weekly_read_only_and_unlocked() {
 }
 
 #[test]
-fn mint_runs_by_hand_from_main_in_infra_credentials() {
+fn mint_runs_from_main_in_infra_credentials_with_no_typed_input() {
+    // Secrets decision 0004, phase 0: a merged change to the declarations,
+    // the quarterly schedule or a bare dispatch start a mint; no input names
+    // what to make.
     let (_, wf) = load("infra-mint.yml");
     let on = wf["on"].as_mapping().expect("on");
-    assert_eq!(
-        on.len(),
-        2,
-        "only a person or the quarterly schedule may start a mint"
-    );
-    assert!(wf["on"].get("workflow_dispatch").is_some());
+    assert_eq!(on.len(), 3, "push, schedule and dispatch only");
+    let push = &wf["on"]["push"];
+    assert_eq!(push["branches"][0].as_str(), Some("main"));
+    assert_eq!(push["paths"][0].as_str(), Some("infra/docs/secrets.toml"));
     assert!(wf["on"]["schedule"].as_sequence().is_some());
-    let mint = job_yaml(&wf, "mint");
     assert!(
-        mint.contains("github.event_name == 'schedule' && 'auto'"),
-        "the scheduled run rotates the quarterly set"
+        wf["on"]["workflow_dispatch"].is_null()
+            || wf["on"]["workflow_dispatch"]["inputs"].is_null(),
+        "no typed input decides what to mint"
     );
     let job = &wf["jobs"]["mint"];
     assert_eq!(job["environment"].as_str(), Some("infra-credentials"));
     assert_eq!(job["if"].as_str(), Some("github.ref == 'refs/heads/main'"));
-    assert_eq!(wf["concurrency"]["group"].as_str(), Some("infra"));
+    assert_eq!(wf["concurrency"]["group"].as_str(), Some("infra-mint"));
     let text = job_yaml(&wf, "mint");
     assert!(text.contains("actions/create-github-app-token"));
     assert!(text.contains("secrets.GH_INFRA_CREDENTIALS_APP_KEY"));
-    assert!(text.contains("infra/scripts/mint.sh run"));
+    assert!(text.contains("cargo run --quiet -- mint run"));
+    assert!(
+        text.contains("--scheduled"),
+        "the schedule remakes the quarterly set"
+    );
+    assert!(
+        text.contains("github.event.before"),
+        "a raised generation is found by the diff"
+    );
     // Inputs reach the script through the environment, never pasted into
     // the shell command.
     for step in job["steps"].as_sequence().expect("steps") {
@@ -311,37 +320,39 @@ fn the_github_stack_plans_with_the_read_app_and_applies_with_the_infra_app() {
     );
 }
 
+/// Where infra/docs/secrets.toml says each minted secret lives. A GitHub
+/// App key is declared there too, but made by hand, so it is left out.
 fn parse_mint_where() -> BTreeMap<String, Vec<String>> {
-    let text = fs::read_to_string(get_repo_root().join("infra/scripts/mint.sh"))
-        .expect("read infra/scripts/mint.sh");
+    let text = fs::read_to_string(get_repo_root().join("infra/docs/secrets.toml"))
+        .expect("read infra/docs/secrets.toml");
+    let doc: toml::Table = text.parse().expect("parse infra/docs/secrets.toml");
+    let strings = |v: Option<&toml::Value>| -> Vec<String> {
+        v.and_then(toml::Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
     let mut map = BTreeMap::new();
-    let mut in_where = false;
-    for raw in text.lines() {
-        let line = raw.trim();
-        if line.starts_with("declare -A WHERE=(") {
-            in_where = true;
+    for c in doc["credential"].as_array().expect("[[credential]]") {
+        if c.get("mint").and_then(toml::Value::as_str) == Some("github-app") {
             continue;
         }
-        if !in_where {
-            continue;
-        }
-        if line == ")" {
-            break;
-        }
-        if let Some((key, value)) = line.strip_prefix('[').and_then(|s| s.split_once("]=")) {
-            let envs: Vec<String> = value
-                .trim_matches('"')
-                .split_whitespace()
-                .map(String::from)
-                .collect();
-            assert!(!envs.is_empty(), "empty WHERE entry for {key}");
-            map.insert(key.to_string(), envs);
+        let targets = strings(c.get("targets"));
+        assert!(!targets.is_empty(), "no targets in {c:?}");
+        for name in strings(c.get("secrets"))
+            .into_iter()
+            .chain(strings(c.get("plain")))
+        {
+            map.insert(name, targets.clone());
         }
     }
     assert!(
         map.contains_key("TOFU_STATE_WRITE_PASSWORD")
             && map.contains_key("TOFU_STATE_READ_PASSWORD"),
-        "failed to parse WHERE table from infra/scripts/mint.sh: {map:?}"
+        "failed to read the declarations in infra/docs/secrets.toml: {map:?}"
     );
     map
 }
@@ -410,7 +421,7 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
             provisioned
                 .insert(name.to_string(), vec![env.to_string()])
                 .is_none(),
-            "bootstrap secret {name} should not also be in mint.sh WHERE"
+            "bootstrap secret {name} should not also be minted by infra/docs/secrets.toml"
         );
     }
 
@@ -462,7 +473,7 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
                     assert!(
                         secret_visible_in_env(targets, job_env),
                         "{name} job {job_id:?} (environment: {job_env:?}) reads minted secret \
-                         {secret}, which mint.sh only writes to {targets:?}"
+                         {secret}, which infra/docs/secrets.toml only puts in {targets:?}"
                     );
                 }
             }
@@ -480,7 +491,7 @@ fn the_deploy_token_is_read_only_in_main_only_environments() {
     assert_eq!(
         minted.get("CLOUDFLARE_API_TOKEN"),
         Some(&vec!["production".to_string(), "infra".to_string()]),
-        "mint.sh should write the deploy token to production and infra only"
+        "infra/docs/secrets.toml should put the deploy token in production and infra only"
     );
     let dir = get_repo_root().join(".github/workflows");
     let mut readers = 0;

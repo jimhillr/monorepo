@@ -1,0 +1,736 @@
+//! `infra mint` against fake Cloudflare, Auth0, GitHub and keytool. The
+//! fakes log what they were asked; the GitHub fake keeps each value it was
+//! given on stdin, so the tests check every secret reaches the right place,
+//! only when due, and never a log.
+
+use super::io::{Http, Keystore, Store};
+use super::*;
+use crate::declared::{DEFAULT_PATH, Declarations};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// Cloudflare and Auth0, answering the calls the mint makes.
+#[derive(Default)]
+struct Vendors {
+    calls: Vec<String>,
+    /// Permission groups as `(id, name, scopes)`.
+    groups: Vec<(&'static str, &'static str, Vec<&'static str>)>,
+    /// Existing Cloudflare tokens.
+    tokens: Vec<Value>,
+    /// Existing Auth0 apps.
+    clients: Vec<Value>,
+    /// Existing Auth0 grants by client id.
+    grants: BTreeMap<String, Value>,
+}
+
+const ACCT: &str = "com.cloudflare.api.account";
+const ZONE: &str = "com.cloudflare.api.account.zone";
+
+fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
+    let a = || vec![ACCT];
+    let z = || vec![ZONE];
+    vec![
+        ("p1", "Pages Write", a()),
+        ("w1", "Workers Scripts Write", a()),
+        ("wr1", "Workers Scripts Read", a()),
+        ("d1", "D1 Write", a()),
+        ("a1", "Account Analytics Read", a()),
+        ("r1", "Account Settings Read", vec![]),
+        ("e1", "Account Settings Write", a()),
+        ("zone-access-read", "Access: Apps and Policies Read", z()),
+        ("acct-access-read", "Access: Apps and Policies Read", a()),
+        ("zone-access-write", "Access: Apps and Policies Write", z()),
+        ("acct-access-write", "Access: Apps and Policies Write", a()),
+        ("b1", "Billing Read", a()),
+        ("pr1", "Pages Read", a()),
+        ("z1", "Zone Read", z()),
+        ("dr1", "DNS Read", z()),
+        ("dw1", "DNS Write", z()),
+        ("zsr1", "Zone Settings Read", z()),
+        ("zsw1", "Zone Settings Write", z()),
+        ("rr1", "Dynamic URL Redirects Read", z()),
+        ("rw1", "Dynamic URL Redirects Write", z()),
+    ]
+}
+
+impl Vendors {
+    fn new() -> Self {
+        let mut grants = BTreeMap::new();
+        grants.insert("id-read".to_string(), json!({"id": "g-read", "scope": []}));
+        Self {
+            groups: groups(),
+            tokens: vec![
+                json!({"id": "tok-deploy", "name": "jimhillr-deploy", "expires_on": "2027-06-01T00:00:00Z", "policies": []}),
+            ],
+            grants,
+            clients: vec![json!({"client_id": "id-read", "name": "infra-read"})],
+            ..Self::default()
+        }
+    }
+
+    fn log(&self) -> String {
+        self.calls.join("\n")
+    }
+}
+
+fn cf(result: &Value) -> (u16, String) {
+    (200, json!({"success": true, "result": result}).to_string())
+}
+
+fn ok(body: &Value) -> (u16, String) {
+    (200, body.to_string())
+}
+
+impl Vendors {
+    fn patch_grant(&mut self, client: &str, scope: &Value) {
+        if let Some(g) = self.grants.get_mut(client) {
+            g["scope"] = scope.clone();
+        }
+    }
+
+    fn cloudflare(&mut self, method: &str, path: &str, body: &Value) -> Option<(u16, String)> {
+        let path = path.strip_prefix("https://cf/accounts/acct")?;
+        Some(match (method, path) {
+            ("GET", "/tokens/permission_groups") => {
+                let all = self.groups.iter();
+                let groups: Vec<Value> = all
+                    .map(|(id, name, scopes)| json!({"id": id, "name": name, "scopes": scopes}))
+                    .collect();
+                cf(&Value::Array(groups))
+            }
+            ("GET", "/tokens") => cf(&Value::Array(self.tokens.clone())),
+            ("POST", "/tokens") => {
+                let name = body["name"].as_str().unwrap_or_default().to_string();
+                let token = json!({"id": format!("tok-{name}"), "name": name, "policies": body["policies"]});
+                self.tokens.push(token);
+                cf(&json!({"value": format!("cf-value-{name}")}))
+            }
+            ("GET", "/workers/subdomain") => cf(&json!({"subdomain": "jim"})),
+            ("PUT", p) if p.ends_with("/value") => cf(&json!("cf-rolled-deploy")),
+            ("PUT", p) => {
+                let id = json!(p.rsplit('/').next().unwrap_or_default());
+                let found = self.tokens.iter_mut().filter(|t| t["id"] == id);
+                found.for_each(|t| t["policies"] = body["policies"].clone());
+                cf(&json!({}))
+            }
+            _ => return None,
+        })
+    }
+
+    fn auth0(&mut self, method: &str, url: &str, body: &Value) -> Option<(u16, String)> {
+        let path = url
+            .split('?')
+            .next()
+            .unwrap_or(url)
+            .strip_prefix("https://a0.example")?;
+        Some(match (method, path) {
+            ("POST", "/oauth/token") => ok(&json!({"access_token": "mgmt-token"})),
+            ("GET", "/api/v2/clients") => ok(&Value::Array(self.clients.clone())),
+            ("POST", p) if p.ends_with("/rotate-secret") => {
+                let secret = if p.contains("id-read") {
+                    "rotated-read"
+                } else {
+                    "rotated-other"
+                };
+                ok(&json!({"client_secret": secret}))
+            }
+            ("POST", "/api/v2/clients") => {
+                self.clients
+                    .push(json!({"client_id": "id-apply", "name": body["name"]}));
+                ok(&json!({"client_id": "id-apply", "client_secret": "new-apply"}))
+            }
+            ("GET", "/api/v2/client-grants") => {
+                let query = url.split("client_id=").nth(1).unwrap_or_default();
+                let client = query.split('&').next().unwrap_or_default();
+                ok(&Value::Array(
+                    self.grants.get(client).cloned().into_iter().collect(),
+                ))
+            }
+            ("PATCH", "/api/v2/client-grants/g-read") => {
+                self.patch_grant("id-read", &body["scope"]);
+                ok(&json!({}))
+            }
+            ("POST", "/api/v2/client-grants") => {
+                let client = body["client_id"].as_str().unwrap_or_default().to_string();
+                let grant = json!({"id": format!("g-{client}"), "scope": body["scope"]});
+                self.grants.insert(client, grant);
+                ok(&json!({}))
+            }
+            _ => return None,
+        })
+    }
+}
+
+impl Http for Vendors {
+    fn call(
+        &mut self,
+        method: &str,
+        url: &str,
+        _bearer: Option<&str>,
+        body: Option<&str>,
+    ) -> anyhow::Result<(u16, String)> {
+        self.calls
+            .push(format!("{method} {url} {}", body.unwrap_or_default()));
+        let body: Value = body
+            .and_then(|b| serde_json::from_str(b).ok())
+            .unwrap_or(Value::Null);
+        let path = url.split('?').next().unwrap_or(url);
+        let answer = self
+            .cloudflare(method, path, &body)
+            .or_else(|| self.auth0(method, url, &body));
+        Ok(answer.unwrap_or_else(|| (404, format!("unexpected {method} {url}"))))
+    }
+}
+
+/// GitHub: values by (target, name), variables, and a log of every call
+/// without values.
+#[derive(Default)]
+struct GitHub {
+    secrets: BTreeMap<(String, String), String>,
+    variables: BTreeMap<String, String>,
+    calls: Vec<String>,
+}
+
+impl GitHub {
+    fn get(&self, target: &str, name: &str) -> Option<&str> {
+        self.secrets
+            .get(&(target.to_string(), name.to_string()))
+            .map(String::as_str)
+    }
+    fn sets(&self) -> usize {
+        self.calls.iter().filter(|c| c.starts_with("set ")).count()
+    }
+}
+
+impl Store for GitHub {
+    fn list_secrets(&mut self, target: &str) -> anyhow::Result<Vec<String>> {
+        Ok(self
+            .secrets
+            .keys()
+            .filter(|(t, _)| t == target)
+            .map(|(_, n)| n.clone())
+            .collect())
+    }
+    fn set_secret(&mut self, target: &str, name: &str, value: &str) -> anyhow::Result<()> {
+        self.calls.push(format!("set {target} {name}"));
+        self.secrets
+            .insert((target.into(), name.into()), value.into());
+        Ok(())
+    }
+    fn delete_secret(&mut self, target: &str, name: &str) -> anyhow::Result<()> {
+        self.calls.push(format!("delete {target} {name}"));
+        self.secrets.remove(&(target.into(), name.into()));
+        Ok(())
+    }
+    fn list_variables(&mut self) -> anyhow::Result<Vec<String>> {
+        Ok(self.variables.keys().cloned().collect())
+    }
+    fn set_variable(&mut self, name: &str, value: &str) -> anyhow::Result<()> {
+        self.variables.insert(name.into(), value.into());
+        Ok(())
+    }
+}
+
+struct FakeKeytool;
+impl Keystore for FakeKeytool {
+    fn make(&mut self, password: &str) -> anyhow::Result<Vec<u8>> {
+        Ok(format!("keystore with {password}").into_bytes())
+    }
+}
+
+fn settings() -> Settings {
+    Settings {
+        cf_api: "https://cf".into(),
+        cf_account: "acct".into(),
+        cf_token: "boot-cf".into(),
+        auth0_scheme: "https".into(),
+        auth0_domain: "a0.example".into(),
+        auth0_client_id: "boot-id".into(),
+        auth0_client_secret: "boot-secret".into(),
+        deploy_token: None,
+    }
+}
+
+fn declared() -> Declarations {
+    Declarations::load(Path::new(DEFAULT_PATH)).unwrap_or_default()
+}
+
+/// One run; answers the outcome and the job log.
+fn mint(
+    vendors: &mut Vendors,
+    github: &mut GitHub,
+    declared: &Declarations,
+    remake: &[&str],
+) -> anyhow::Result<(Outcome, String)> {
+    let mut log = Vec::new();
+    let outcome = Minter::new(vendors, github, &mut FakeKeytool, &mut log, settings())
+        .run(declared, remake.iter().map(ToString::to_string).collect())?;
+    Ok((outcome, String::from_utf8_lossy(&log).into_owned()))
+}
+
+fn ids(log: &str, token: &str) -> String {
+    log.lines()
+        .find(|l| {
+            l.starts_with("POST https://cf/accounts/acct/tokens ")
+                && l.contains(&format!("\"name\":\"{token}\""))
+        })
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn policy_ids(line: &str) -> Vec<Vec<String>> {
+    let body: Value = line
+        .split_once(' ')
+        .and_then(|(_, r)| r.split_once(' '))
+        .and_then(|(_, b)| serde_json::from_str(b).ok())
+        .unwrap_or(Value::Null);
+    body["policies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| {
+            p["permission_groups"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|g| g["id"].as_str().map(String::from))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn ready_names_the_missing_bootstrap_credentials() {
+    let missing = missing_bootstrap(&|n| (n == "GH_TOKEN").then(|| "x".to_string()));
+    assert!(missing.contains(&"CLOUDFLARE_INFRA_CREDENTIALS_TOKEN"));
+    assert!(missing.contains(&"AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET"));
+    assert!(!missing.contains(&"GH_TOKEN"));
+}
+
+/// A first run against empty GitHub secrets.
+struct FirstRun {
+    gh: GitHub,
+    calls: String,
+    outcome: Outcome,
+    log: String,
+}
+
+fn first_run() -> anyhow::Result<FirstRun> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    Ok(FirstRun {
+        gh,
+        calls: v.log(),
+        outcome,
+        log,
+    })
+}
+
+#[test]
+fn a_first_run_puts_the_state_passwords_in_their_places() -> anyhow::Result<()> {
+    let FirstRun { gh, outcome, .. } = first_run()?;
+    let write = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .unwrap_or_default();
+    assert!(write.len() >= 40);
+    assert_eq!(
+        gh.get("infra-credentials", "TOFU_STATE_WRITE_PASSWORD"),
+        Some(write)
+    );
+    assert_eq!(
+        gh.get("repo", "TOFU_STATE_WRITE_PASSWORD"),
+        None,
+        "never a repository secret"
+    );
+    assert!(gh.get("repo", "TOFU_STATE_PASSPHRASE").is_some());
+    assert_ne!(gh.get("repo", "TOFU_STATE_READ_PASSWORD"), Some(write));
+    assert_eq!(
+        gh.variables.get("TOFU_STATE_ORIGIN").map(String::as_str),
+        Some("https://jimhillr-tofu-state.jim.workers.dev")
+    );
+    assert!(outcome.redeploy_state);
+    Ok(())
+}
+
+#[test]
+fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Result<()> {
+    let FirstRun { gh, calls, .. } = first_run()?;
+    assert_eq!(
+        gh.get("repo", "CLOUDFLARE_INFRA_READ_TOKEN"),
+        Some("cf-value-jimhillr-infra-read")
+    );
+    assert_eq!(
+        gh.get("infra", "CLOUDFLARE_INFRA_APPLY_TOKEN"),
+        Some("cf-value-jimhillr-infra-apply")
+    );
+    let read = ids(&calls, "jimhillr-infra-read");
+    assert_eq!(
+        policy_ids(&read),
+        vec![
+            vec!["r1", "acct-access-read", "pr1", "wr1"],
+            vec!["z1", "dr1", "zsr1", "rr1"]
+        ]
+    );
+    assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
+    assert_eq!(
+        policy_ids(&ids(&calls, "jimhillr-infra-apply")),
+        vec![
+            vec!["e1", "acct-access-write", "p1", "w1"],
+            vec!["z1", "dw1", "zsw1", "rw1"]
+        ]
+    );
+    assert_eq!(
+        policy_ids(&ids(&calls, "jimhillr-billing-read")),
+        vec![vec!["b1"]]
+    );
+    assert_eq!(
+        gh.get("infra", "CLOUDFLARE_BILLING_READ_TOKEN"),
+        Some("cf-value-jimhillr-billing-read")
+    );
+    assert!(
+        !calls.contains("zone-access-"),
+        "never a zone-scoped Access group"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_existing_deploy_token_is_rolled_not_duplicated() -> anyhow::Result<()> {
+    let FirstRun { gh, calls, .. } = first_run()?;
+    let put = "PUT https://cf/accounts/acct/tokens/tok-deploy ";
+    let deploy_put = calls
+        .lines()
+        .find(|l| l.starts_with(put))
+        .unwrap_or_default();
+    assert_eq!(
+        policy_ids(deploy_put),
+        vec![vec!["p1", "w1", "d1", "a1", "acct-access-read"]]
+    );
+    assert!(
+        deploy_put.contains(r#""expires_on":"20"#),
+        "minted tokens expire"
+    );
+    assert_eq!(
+        gh.get("production", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy")
+    );
+    assert_eq!(
+        gh.get("infra", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy")
+    );
+    assert_eq!(gh.get("repo", "CLOUDFLARE_API_TOKEN"), None);
+    Ok(())
+}
+
+#[test]
+fn a_first_run_makes_the_auth0_apps_with_exactly_their_scopes() -> anyhow::Result<()> {
+    let FirstRun { gh, calls, .. } = first_run()?;
+    assert_eq!(
+        gh.get("repo", "AUTH0_INFRA_READ_CLIENT_SECRET"),
+        Some("rotated-read")
+    );
+    assert_eq!(
+        gh.get("repo", "AUTH0_INFRA_READ_CLIENT_ID"),
+        Some("id-read")
+    );
+    assert_eq!(
+        gh.get("infra", "AUTH0_INFRA_APPLY_CLIENT_SECRET"),
+        Some("new-apply")
+    );
+    assert_eq!(
+        gh.get("infra", "AUTH0_INFRA_APPLY_DOMAIN"),
+        Some("a0.example")
+    );
+    assert_eq!(gh.get("repo", "AUTH0_INFRA_APPLY_CLIENT_SECRET"), None);
+    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings"]}"#));
+    assert!(calls.contains(r#""scope":["read:clients","update:clients"]"#));
+    Ok(())
+}
+
+#[test]
+fn the_android_key_matches_its_password_and_app_keys_are_never_minted() -> anyhow::Result<()> {
+    let FirstRun { gh, .. } = first_run()?;
+    let password = gh
+        .get("repo", "ANDROID_KEYSTORE_PASSWORD")
+        .unwrap_or_default();
+    let keystore = local::base64(format!("keystore with {password}").as_bytes());
+    assert_eq!(
+        gh.get("repo", "ANDROID_KEYSTORE_BASE64"),
+        Some(keystore.as_str())
+    );
+    assert!(
+        gh.get("repo", "GH_INFRA_READ_APP_KEY").is_none(),
+        "a hand-made App key is never minted"
+    );
+    Ok(())
+}
+
+#[test]
+fn values_are_masked_and_never_logged() -> anyhow::Result<()> {
+    let FirstRun {
+        gh,
+        calls,
+        outcome,
+        log,
+    } = first_run()?;
+    let write = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .unwrap_or_default();
+    let summary = summary(&outcome);
+    assert!(summary.contains("| `TOFU_STATE_WRITE_PASSWORD` | infra |"));
+    assert!(summary.contains("| `TOFU_STATE_WRITE_PASSWORD` | infra-credentials |"));
+    assert!(
+        log.contains(&format!("::add-mask::{write}")),
+        "values are masked"
+    );
+    let without_masks: String = log
+        .lines()
+        .filter(|l| !l.starts_with("::add-mask::"))
+        .collect();
+    for text in [
+        without_masks.as_str(),
+        calls.as_str(),
+        summary.as_str(),
+        &gh.calls.join("\n"),
+    ] {
+        assert!(!text.contains(write), "a value leaked: {text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_repeat_run_writes_nothing() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    let before = gh.secrets.clone();
+    gh.calls.clear();
+    v.calls.clear();
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &[])?;
+    assert_eq!(gh.secrets, before);
+    assert_eq!(gh.sets(), 0);
+    assert!(!outcome.redeploy_state);
+    assert!(outcome.rows.is_empty(), "{:?}", outcome.rows);
+    assert!(!outcome.rerun_infra);
+    let writes: Vec<&str> = v
+        .calls
+        .iter()
+        .map(String::as_str)
+        .filter(|c| !c.starts_with("GET") && !c.contains("/oauth/token"))
+        .collect();
+    assert!(writes.is_empty(), "{writes:?}");
+    Ok(())
+}
+
+/// Today's fix: a scope added in a PR reaches the live token on the next
+/// run, in place, with no new value and nothing typed.
+#[test]
+fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let mut d = declared();
+    for c in &mut d.credential {
+        c.scopes.account.retain(|p| p != "Workers Scripts Read");
+        c.scopes.auth0.retain(|p| p != "read:custom_domains");
+    }
+    mint(&mut v, &mut gh, &d, &[])?;
+    let before = gh.secrets.clone();
+    gh.calls.clear();
+    v.calls.clear();
+
+    let (outcome, _) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert_eq!(gh.secrets, before, "no new values");
+    let calls = v.log();
+    let put = calls
+        .lines()
+        .find(|l| l.starts_with("PUT https://cf/accounts/acct/tokens/tok-jimhillr-infra-read "))
+        .unwrap_or_default();
+    assert_eq!(
+        policy_ids(put)[0],
+        vec!["r1", "acct-access-read", "pr1", "wr1"]
+    );
+    assert!(!calls.contains("/value"), "the token isn't rolled");
+    assert!(calls.contains("PATCH https://a0.example/api/v2/client-grants/g-read"));
+    assert!(!calls.contains("rotate-secret"));
+    let rows: Vec<&str> = outcome.rows.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(
+        rows,
+        vec![
+            "CLOUDFLARE_INFRA_READ_TOKEN",
+            "AUTH0_INFRA_READ_CLIENT_SECRET"
+        ]
+    );
+    assert!(
+        outcome.rerun_infra,
+        "plans that failed for the scope run again"
+    );
+    assert!(!outcome.redeploy_state);
+    Ok(())
+}
+
+#[test]
+fn a_secret_missing_from_one_target_is_remade_for_every_target() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    let old = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .unwrap_or_default()
+        .to_string();
+    gh.secrets.remove(&(
+        "infra-credentials".into(),
+        "TOFU_STATE_WRITE_PASSWORD".into(),
+    ));
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &[])?;
+    let new = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .unwrap_or_default();
+    assert_ne!(new, old);
+    assert_eq!(
+        gh.get("infra-credentials", "TOFU_STATE_WRITE_PASSWORD"),
+        Some(new)
+    );
+    assert!(outcome.redeploy_state);
+    Ok(())
+}
+
+#[test]
+fn a_raised_generation_remakes_only_that_credential() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let before = declared();
+    mint(&mut v, &mut gh, &before, &[])?;
+    let read = gh
+        .get("repo", "TOFU_STATE_READ_PASSWORD")
+        .unwrap_or_default()
+        .to_string();
+    let write = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .unwrap_or_default()
+        .to_string();
+
+    let mut after = declared();
+    for c in after
+        .credential
+        .iter_mut()
+        .filter(|c| c.id == "state-write-password")
+    {
+        c.generation += 1;
+    }
+    let due = to_remake(&after, Some(&before), false)?;
+    assert_eq!(
+        due.into_iter().collect::<Vec<_>>(),
+        vec!["state-write-password"]
+    );
+    mint(&mut v, &mut gh, &after, &["state-write-password"])?;
+    assert_eq!(
+        gh.get("repo", "TOFU_STATE_READ_PASSWORD"),
+        Some(read.as_str())
+    );
+    let new = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .unwrap_or_default();
+    assert_ne!(new, write);
+    assert_eq!(
+        gh.get("infra-credentials", "TOFU_STATE_WRITE_PASSWORD"),
+        Some(new)
+    );
+    Ok(())
+}
+
+#[test]
+fn what_must_stay_is_never_remade() {
+    let before = declared();
+    for id in ["state-passphrase", "github-infra-read"] {
+        let mut after = declared();
+        for c in after.credential.iter_mut().filter(|c| c.id == id) {
+            c.generation += 1;
+        }
+        assert!(to_remake(&after, Some(&before), false).is_err(), "{id}");
+    }
+}
+
+#[test]
+fn the_schedule_remakes_the_quarterly_set_and_keeps_the_rest() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    let passphrase = gh.get("repo", "TOFU_STATE_PASSPHRASE").map(String::from);
+    let key = gh.get("repo", "ANDROID_KEYSTORE_BASE64").map(String::from);
+    let write = gh
+        .get("infra", "TOFU_STATE_WRITE_PASSWORD")
+        .map(String::from);
+    let due = to_remake(&d, Some(&d), true)?;
+    for id in [
+        "state-passphrase",
+        "android-release-key",
+        "github-infra-read",
+        "state-origin",
+    ] {
+        assert!(!due.contains(id), "{id}");
+    }
+    v.calls.clear();
+    let due: Vec<String> = due.into_iter().collect();
+    let due: Vec<&str> = due.iter().map(String::as_str).collect();
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &due)?;
+    assert_ne!(
+        gh.get("infra", "TOFU_STATE_WRITE_PASSWORD")
+            .map(String::from),
+        write
+    );
+    assert_eq!(
+        gh.get("repo", "TOFU_STATE_PASSPHRASE").map(String::from),
+        passphrase
+    );
+    assert_eq!(
+        gh.get("repo", "ANDROID_KEYSTORE_BASE64").map(String::from),
+        key
+    );
+    assert!(
+        v.log()
+            .contains("PUT https://cf/accounts/acct/tokens/tok-deploy/value")
+    );
+    assert!(v.log().contains("rotate-secret"));
+    assert!(outcome.redeploy_state);
+    Ok(())
+}
+
+#[test]
+fn a_moved_secret_loses_its_old_copy_once_every_new_place_has_it() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    // A repository copy left from before, while infra doesn't have it yet.
+    gh.secrets
+        .insert(("repo".into(), "CLOUDFLARE_API_TOKEN".into()), "old".into());
+    gh.secrets
+        .remove(&("infra".into(), "CLOUDFLARE_API_TOKEN".into()));
+    let (outcome, log) = mint(&mut v, &mut gh, &d, &[])?;
+    assert_eq!(gh.get("repo", "CLOUDFLARE_API_TOKEN"), None);
+    assert_eq!(
+        gh.get("infra", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy")
+    );
+    assert!(
+        gh.calls
+            .contains(&"delete repo CLOUDFLARE_API_TOKEN".to_string())
+    );
+    assert!(log.contains("deleted the repository copy of CLOUDFLARE_API_TOKEN"));
+    assert!(summary(&outcome).contains("| `CLOUDFLARE_API_TOKEN` | deleted the repository copy |"));
+    Ok(())
+}
+
+#[test]
+fn a_renamed_permission_group_fails_with_close_matches() {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.groups.retain(|(id, _, _)| *id != "r1");
+    let err =
+        mint(&mut v, &mut gh, &declared(), &[]).map_or_else(|e| e.to_string(), |_| String::new());
+    assert!(
+        err.contains("no Cloudflare permission group 'Account Settings Read'"),
+        "{err}"
+    );
+    assert!(
+        err.contains("groups like it: ") && err.contains("Account Analytics Read"),
+        "{err}"
+    );
+}

@@ -1,6 +1,6 @@
 # 0004. Mint, write and approve every secret through the broker and pane, not GitHub
 
-- Status: Proposed (Jim accepts it by approving its PR)
+- Status: Accepted (Jim, approving PR 1477, 2026-12-12 19:02 UTC)
 - Date: 2026-12-12
 - Deciders: Jim
 - Asked by: Jim, 2026-12-12: "As a part of our long term goal of making
