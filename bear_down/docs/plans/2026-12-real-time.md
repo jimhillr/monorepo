@@ -226,6 +226,20 @@ seats behind one port (the `bear-down-live/1` file).
 | SaaS B | A keyed API with a free plan, used as the cross-check on finals and as the fallback. Candidates: API-Sports (American football, 100 calls a day free, enough for one check every 6 minutes on a Sunday) or BALLDONTLIE (5 calls a minute free). Limits and display terms are from third-party summaries and unverified; phase 2's first step reads each vendor's own terms and brings the pick to Jim. | $0 on the free plan; the key is a Worker secret | `named`; Jim chose a keyed cross-check, 2026-12-06; the vendor itself still needs his sign-off |
 | Self-hosted | What the page does today: finals from the nflverse file through the build, and "In progress" from the kickoff clock. No live score, but no vendor either. The page falls back to it whenever the live feed is paused, stale or down. | $0 | `on` |
 
+**Terms read first-hand, 2026-12-12.** ESPN.com's Terms of Use are
+[Disney's](https://disneytermsofuse.com/english/) (last updated 2024-05-24),
+which forbid accessing, monitoring, copying or extracting their products
+"using a robot, spider, script, or other automated means", including to
+build "any collection of data": our poller would do that, so ESPN is out
+([decision 0015](../decisions/0015-live-data-apart-from-the-simulation.md#espn-dropped-2026-12-12))
+and seat A goes to a keyed API whose terms allow display. BALLDONTLIE's
+[terms](https://www.balldontlie.io/terms) (2026-10-20) allow any lawful
+use of its data, display included, with no approval or credit, but forbid
+offering it as a substitute sports-data API (so the paid API could never
+resell its scores). Its free plan has the Games endpoint at 5 requests a
+minute. API-Sports' site refuses the agents' cloud sandbox, so its terms
+are still unread.
+
 Paid feeds (Sportradar, SportsDataIO) are the only licensed route. They
 cost hundreds of dollars a month and stay out until revenue covers them;
 the [paid live API](../../issues/paid-live-predictions-api.md) is where

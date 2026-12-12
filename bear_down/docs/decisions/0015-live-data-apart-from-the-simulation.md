@@ -67,6 +67,22 @@ in ESPN's terms that changes the picture. The other options were a
 keyed API alone ($0, slower), no in-game scores ($0) and a paid
 licensed feed (hundreds of dollars a month).
 
+## ESPN dropped (2026-12-12)
+
+Phase 2 read the vendors' own terms. ESPN.com's Terms of Use are
+[Disney's](https://disneytermsofuse.com/english/), which forbid
+accessing, monitoring, copying or extracting their products "using a robot,
+spider, script, or other automated means", including to build "any
+collection of data". A poller of ESPN's scoreboard does exactly that, so
+ESPN is out, for display and for checks alike: we never use a source
+against its own terms (Jim, 2026-12-12: "If option 2 breaks terms why
+would we even consider it"). ESPN offers no approved embed either: its
+developer center is gone and its scoreboard pages only allow ESPN, ABC
+and Disney sites to frame them, and a frame would bring Disney's trackers
+onto our page. The shown source is now a keyed API whose terms allow
+display, picked by Jim from the vendors read in the
+[plan](../plans/2026-12-real-time.md#live-score-sources).
+
 ## Cost at scale
 
 Scale here is fans as well as projects, because the only thing shared is

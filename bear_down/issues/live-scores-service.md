@@ -13,8 +13,8 @@ Done (2026-12-12): the vendor-neutral Worker in [bear_down/live](../live/README.
 
 Left, in order:
 
-1. **Vendor terms and sign-off.** Read ESPN's (Disney's), API-Sports' and BALLDONTLIE's own terms and limits, and ask Jim to sign off the keyed vendor. On 2026-12-12 the cloud sandbox couldn't reach any of their sites, and Jim chose to wait until the terms are read first-hand (the hosts must be allowed in the environment's network settings). Third-party summaries say Disney's terms ban "a robot, spider, script, or other automated means", which a poller of `site.api.espn.com` is: bring that to Jim with the primary text. Build nothing against a vendor before his sign-off.
-2. **Adapters.** One per signed-off seat in `live/src/source.rs`, each with a recorded reply in `live/fixtures/` and tests; prove the ESPN adapter against the live endpoint in CI on a GitHub runner, which can reach it. The keyed API's key is a Worker secret, with its entry in `standards/settings.toml`.
+1. **Sign-off.** Jim signs off the shown source. ESPN is out: its (Disney's) terms ban automated extraction (decision 0015, "ESPN dropped"). BALLDONTLIE's terms, read 2026-12-12, allow display with no credit; API-Sports' site refuses the sandbox. Build nothing against a vendor before his sign-off.
+2. **Adapters.** One per signed-off seat in `live/src/source.rs`, each with a recorded reply in `live/fixtures/` and tests; prove the adapter against the live endpoint in CI. The keyed API's key is a Worker secret, with its entry in `standards/settings.toml`.
 3. **Ship it.** Remove the `deploy` override in `live/mise.toml`, set `DEPLOY_URL` and `SOURCE`, and add a `load` eval (oha against `wrangler dev --var SOURCE:fixture`, PERF rules), a threat model entry in `docs/threat.toml`, `docs/cost.toml` usage, `docs/isolation.md`, the vendor's row in the plan and the Durable Object alarms in the schedule inventory (`standards/docs/scheduled-tasks/`).
 
 The subdomain move ([issue](jimhillr-com-phase-4-move-to-subdomain.md)) should land first or with step 3, so a rate limiting rule can protect the account's request allowance.
