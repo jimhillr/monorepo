@@ -7,6 +7,7 @@
     "branding_theme",
     "client",
     "custom_domain",
+    "guardian",
     "resource_server",
     "resource_server_scope",
     "role",
@@ -71,6 +72,12 @@
     "tenant": [
       "friendly_name",
       "picture_url"
+    ],
+    "guardian": [
+      "otp",
+      "recovery_code",
+      "webauthn_platform",
+      "webauthn_roaming"
     ]
   }
 }

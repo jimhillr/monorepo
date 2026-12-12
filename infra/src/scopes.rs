@@ -110,23 +110,30 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
 }
 
 fn auth0_needs(kind: &str) -> Option<Need> {
-    let (read, update): (&[&'static str], &'static str) = match kind {
-        "auth0_client" => (&["read:clients"], "update:clients"),
+    let (read, update): (&[&'static str], &[&'static str]) = match kind {
+        "auth0_client" => (&["read:clients"], &["update:clients"]),
         "auth0_resource_server" | "auth0_resource_server_scope" => {
-            (&["read:resource_servers"], "update:resource_servers")
+            (&["read:resource_servers"], &["update:resource_servers"])
         }
-        "auth0_role" | "auth0_role_permission" => (&["read:roles"], "update:roles"),
-        "auth0_action" | "auth0_trigger_action" => (&["read:actions"], "update:actions"),
+        "auth0_role" | "auth0_role_permission" => (&["read:roles"], &["update:roles"]),
+        "auth0_action" | "auth0_trigger_action" => (&["read:actions"], &["update:actions"]),
         // The provider reads the custom domain to place the sign-in page.
-        "auth0_branding" | "auth0_branding_theme" => {
-            (&["read:branding", "read:custom_domains"], "update:branding")
-        }
-        "auth0_custom_domain" => (&["read:custom_domains"], "update:custom_domains"),
-        "auth0_tenant" => (&["read:tenant_settings"], "update:tenant_settings"),
+        "auth0_branding" | "auth0_branding_theme" => (
+            &["read:branding", "read:custom_domains"],
+            &["update:branding"],
+        ),
+        "auth0_custom_domain" => (&["read:custom_domains"], &["update:custom_domains"]),
+        "auth0_tenant" => (&["read:tenant_settings"], &["update:tenant_settings"]),
+        // The second factors and the tenant-wide MFA policy.
+        "auth0_guardian" => (
+            &["read:guardian_factors", "read:mfa_policies"],
+            &["update:guardian_factors", "update:mfa_policies"],
+        ),
         _ => return None,
     };
     let read: Vec<Permission> = read.iter().map(|s| Auth0(s)).collect();
-    let write = [read[0].clone(), Auth0(update)];
+    let mut write = vec![read[0].clone()];
+    write.extend(update.iter().map(|s| Auth0(s)));
     Some(need(&read, &write))
 }
 
