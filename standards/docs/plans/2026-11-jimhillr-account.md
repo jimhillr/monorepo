@@ -55,9 +55,9 @@ Cahokia), and the account sits under them.
 
 | Place | Text |
 | --- | --- |
-| App header, signed out | Button: **Sign in with jimhillr** |
-| App header, signed in | The person's name (or email), and **Sign out** |
-| Hint under the button, or its tooltip on small screens | "One jimhillr account works in every jimhillr app." |
+| App header, signed out | A small person avatar and **Sign in**; its accessible name is **Sign in with jimhillr** |
+| App header, signed in | An avatar with the person's initial; its menu has their name (or email) and **Sign out** |
+| Signed-out avatar's tooltip | "One jimhillr account works in every jimhillr app." |
 | Hosted page title | **Sign in to your jimhillr account** |
 | Hosted page description | "Continue to ${clientName}. The same account works in every jimhillr app." |
 | Sign-up title | **Create your jimhillr account** |

@@ -1,5 +1,12 @@
-//! The jimhillr account button: the same sign-in words in every product
-//! ([plan](../../../standards/docs/plans/2026-11-jimhillr-account.md)).
+//! The jimhillr account control: a small round avatar in every product's
+//! header ([plan](../../../standards/docs/plans/2026-11-jimhillr-account.md)).
+//!
+//! Signed out, it is an outlined person with a small "Sign in" beside it;
+//! signed in, it is a filled circle with the person's initial, which opens a
+//! small menu with their name and "Sign out". The full "Sign in with
+//! jimhillr" words stay as the accessible name and the tooltip carries the
+//! one-account hint, so the jimhillr branding is still read out and shown on
+//! hover.
 //!
 //! ```ignore
 //! use design_system_dioxus::{AccountButton, AccountState};
@@ -18,14 +25,21 @@
 
 use dioxus::prelude::*;
 
-/// The signed-out button.
+/// The signed-out button's accessible name.
 pub const SIGN_IN_LABEL: &str = "Sign in with jimhillr";
-/// The line under the signed-out button, and its tooltip.
+/// The small words beside the signed-out avatar.
+pub const SIGN_IN_CUE: &str = "Sign in";
+/// The signed-out avatar's tooltip.
 pub const ACCOUNT_HINT: &str = "One jimhillr account works in every jimhillr app.";
-/// The signed-in button.
+/// The button in the signed-in menu.
 pub const SIGN_OUT_LABEL: &str = "Sign out";
-/// The tooltip on the signed-in name.
+/// The line under the name in the signed-in menu, and the avatar's tooltip.
 pub const SIGNED_IN_TITLE: &str = "Signed in with your jimhillr account";
+
+/// A person, drawn on a 24 by 24 grid with a `currentColor` stroke, for the
+/// signed-out avatar. Swap for the design system's own `account` icon once
+/// the icon set lands.
+const PERSON_PATH: &str = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0";
 
 /// Where the person's sign-in stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,34 +70,81 @@ impl AccountState {
     }
 }
 
-/// The account control for an app's header: "Sign in with jimhillr" and its
-/// hint when signed out, the person's name and "Sign out" when signed in.
+/// The letter on a signed-in avatar: the first letter or digit of `name`,
+/// upper-cased, or `None` when it has none (the avatar then shows the person).
+#[must_use]
+pub fn initial(name: &str) -> Option<String> {
+    name.chars()
+        .find(|c| c.is_alphanumeric())
+        .map(|c| c.to_uppercase().collect())
+}
+
+/// The account control for an app's header: a small avatar that shows
+/// whether the person is signed in, with "Sign in" beside it only when they
+/// are not.
 #[component]
 pub fn AccountButton(
     state: AccountState,
     on_sign_in: EventHandler<()>,
     on_sign_out: EventHandler<()>,
 ) -> Element {
+    let state_name = match &state {
+        AccountState::Loading => "loading",
+        AccountState::SignedOut => "signed-out",
+        AccountState::SignedIn(_) => "signed-in",
+        AccountState::Error(_) => "error",
+    };
     rsx! {
-        div { class: "ds-account",
+        div { class: "ds-account", "data-state": state_name,
             match state {
                 AccountState::Loading => rsx! {
-                    button { class: "ds-account-sign-in", disabled: true, aria_busy: "true", title: ACCOUNT_HINT, {SIGN_IN_LABEL} }
+                    button { class: "ds-account-sign-in", disabled: true, aria_busy: "true", aria_label: SIGN_IN_LABEL, title: ACCOUNT_HINT,
+                        PersonAvatar {}
+                    }
                 },
                 AccountState::SignedOut => rsx! {
-                    button { class: "ds-account-sign-in", title: ACCOUNT_HINT, onclick: move |_| on_sign_in.call(()), {SIGN_IN_LABEL} }
-                    span { class: "ds-account-hint", {ACCOUNT_HINT} }
+                    button { class: "ds-account-sign-in", aria_label: SIGN_IN_LABEL, title: ACCOUNT_HINT, onclick: move |_| on_sign_in.call(()),
+                        PersonAvatar {}
+                        span { class: "ds-account-cue", aria_hidden: "true", {SIGN_IN_CUE} }
+                    }
                 },
                 AccountState::SignedIn(name) => rsx! {
-                    span { class: "ds-account-name", title: SIGNED_IN_TITLE, "{name}" }
-                    button { class: "ds-account-sign-out", onclick: move |_| on_sign_out.call(()), {SIGN_OUT_LABEL} }
+                    details { class: "ds-account-menu",
+                        summary { class: "ds-account-avatar-button", aria_label: "Account: {name}", title: SIGNED_IN_TITLE,
+                            match initial(&name) {
+                                Some(letter) => rsx! { span { class: "ds-avatar ds-avatar-in", aria_hidden: "true", "{letter}" } },
+                                None => rsx! { span { class: "ds-avatar-in-person", PersonAvatar {} } },
+                            }
+                        }
+                        div { class: "ds-account-panel",
+                            span { class: "ds-account-name", "{name}" }
+                            span { class: "ds-account-hint", {SIGNED_IN_TITLE} }
+                            button { class: "ds-account-sign-out", onclick: move |_| on_sign_out.call(()), {SIGN_OUT_LABEL} }
+                        }
+                    }
                 },
                 AccountState::Error(message) => rsx! {
-                    // On a phone the message is only the button's tooltip (and still
-                    // read out), so the button stays on screen.
-                    span { class: "ds-account-error error", role: "status", "{message}" }
-                    button { class: "ds-account-sign-in", title: "{message}", onclick: move |_| on_sign_in.call(()), {SIGN_IN_LABEL} }
+                    // The message is read out as a status and is the tooltip;
+                    // on screen only the small cue says sign-in needs a retry.
+                    span { class: "ds-account-error", role: "status", "{message}" }
+                    button { class: "ds-account-sign-in", aria_label: SIGN_IN_LABEL, title: "{message}", onclick: move |_| on_sign_in.call(()),
+                        PersonAvatar {}
+                        span { class: "ds-account-cue", aria_hidden: "true", {SIGN_IN_CUE} }
+                    }
                 },
+            }
+        }
+    }
+}
+
+/// The outlined person avatar for signed out, loading and error.
+#[component]
+fn PersonAvatar() -> Element {
+    rsx! {
+        span { class: "ds-avatar ds-avatar-out", aria_hidden: "true",
+            svg { view_box: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor",
+                stroke_width: "1.75", stroke_linecap: "round", stroke_linejoin: "round",
+                path { d: PERSON_PATH }
             }
         }
     }
@@ -93,9 +154,21 @@ pub fn AccountButton(
 mod tests {
     use super::*;
 
+    #[component]
+    fn Harness(state: AccountState) -> Element {
+        rsx! { AccountButton { state, on_sign_in: |()| {}, on_sign_out: |()| {} } }
+    }
+
+    fn render(state: AccountState) -> String {
+        let mut dom = VirtualDom::new_with_props(Harness, HarnessProps { state });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
     #[test]
     fn the_words_name_jimhillr() {
         assert!(SIGN_IN_LABEL.contains("jimhillr"));
+        assert!(SIGN_IN_LABEL.starts_with(SIGN_IN_CUE));
         assert!(ACCOUNT_HINT.contains("every jimhillr app"));
         assert!(SIGNED_IN_TITLE.contains("jimhillr account"));
     }
@@ -114,5 +187,46 @@ mod tests {
             AccountState::signed_in(None, None, None),
             AccountState::SignedIn("Signed in".into())
         );
+    }
+
+    #[test]
+    fn initial_is_the_first_letter_upper_cased() {
+        assert_eq!(initial("jim"), Some("J".into()));
+        assert_eq!(initial("  @émile"), Some("É".into()));
+        assert_eq!(initial("ß"), Some("SS".into()));
+        assert_eq!(initial("--"), None);
+    }
+
+    #[test]
+    fn signed_out_is_a_small_avatar_with_a_short_cue() {
+        let html = render(AccountState::SignedOut);
+        assert!(
+            html.contains(r#"aria-label="Sign in with jimhillr""#),
+            "{html}"
+        );
+        assert!(html.contains(ACCOUNT_HINT), "{html}");
+        assert!(html.contains(">Sign in<"), "{html}");
+        assert!(!html.contains(SIGN_OUT_LABEL), "{html}");
+    }
+
+    #[test]
+    fn signed_in_is_an_initial_with_sign_out_in_its_menu() {
+        let html = render(AccountState::SignedIn("Jim".into()));
+        assert!(html.contains(r#"aria-label="Account: Jim""#), "{html}");
+        assert!(html.contains(">J<"), "{html}");
+        assert!(html.contains(SIGN_OUT_LABEL), "{html}");
+        assert!(!html.contains("ds-account-cue"), "{html}");
+    }
+
+    #[test]
+    fn loading_and_error_keep_the_avatar() {
+        let loading = render(AccountState::Loading);
+        assert!(loading.contains("disabled"), "{loading}");
+        assert!(!loading.contains("ds-account-cue"), "{loading}");
+        let error = render(AccountState::Error(
+            "Sign-in is unavailable right now".into(),
+        ));
+        assert!(error.contains(r#"role="status""#), "{error}");
+        assert!(error.contains(">Sign in<"), "{error}");
     }
 }

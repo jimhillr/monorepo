@@ -17,3 +17,6 @@ serde_json = { workspace = true }
 # script or eval, so it works under a strict Content Security Policy.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList", "Storage", "Window"] }
+
+[dev-dependencies]
+dioxus-ssr = "0.7"

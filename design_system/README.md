@@ -95,9 +95,13 @@ rsx! {
 ```
 
 `AccountButton` is the jimhillr account control every product with sign-in
-puts in its header: "Sign in with jimhillr" with the hint "One jimhillr
-account works in every jimhillr app." when signed out, the person's name
-and "Sign out" when signed in. It takes an `AccountState` and two
+puts in its header: a small round avatar. Signed out it is an outlined person
+with a small "Sign in" beside it; its accessible name is "Sign in with
+jimhillr" and its tooltip "One jimhillr account works in every jimhillr
+app.". Signed in it shows the person's initial, which opens a small menu with
+their name, "Signed in with your jimhillr account" and "Sign out". Loading
+greys the avatar; a sign-in error turns it red, with the message as its
+tooltip and read out as a status. It takes an `AccountState` and two
 callbacks, so it works with `auth_sdk` or any other provider
 ([plan](../standards/docs/plans/2026-11-jimhillr-account.md)).
 
