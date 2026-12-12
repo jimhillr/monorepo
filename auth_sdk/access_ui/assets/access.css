@@ -65,15 +65,6 @@
   color: var(--ds-color-on-danger);
 }
 
-.access-approve {
-  background: var(--ds-color-accent);
-  color: var(--ds-color-on-accent);
-}
-
-.access-remove {
-  color: var(--ds-color-danger);
-}
-
 .access-levels dt {
   font-weight: var(--ds-weight-strong);
 }
@@ -89,4 +80,39 @@
 
 .access[aria-busy="true"] {
   cursor: progress;
+}
+
+.access button,
+.access select {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  font: inherit;
+  min-height: 2.5rem;
+  padding: var(--ds-space-1) var(--ds-space-3);
+}
+
+.access button {
+  cursor: pointer;
+}
+
+.access button:disabled,
+.access select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.access .access-approve {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.access .access-remove {
+  color: var(--ds-color-danger);
+}
+
+.access-row .access-who {
+  flex: 1 1 12rem;
 }
