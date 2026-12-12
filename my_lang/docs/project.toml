@@ -5,6 +5,6 @@ plane = "product"
 # Off the public jimhillr site (jimhillr/www/README.md): Jim, 2026-12-08,
 # "Let's move psy_ents and my_lang out of the marketing site".
 showcase = false
-# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
-# live, promoted, on-hold or retired. It moves only through its phase gate.
-phase = "building"
+# SDLC phase (standards/docs/product-lifecycle.md): on hold (Jim, 2026-12-12,
+# "Let's move my_lang to on hold"), not worked on and not supported.
+phase = "on-hold"

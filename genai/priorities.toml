@@ -3,7 +3,7 @@
 # Every number is a percentage of the week's Claude usage. Change it by a
 # PR that quotes Jim; only a human approval lands it (a protected path).
 # `chores priorities` shows the table; `chores priorities --check` checks it.
-updated = 2026-12-08
+updated = 2026-12-12
 review_by = 2026-12-22
 
 [split]
@@ -54,6 +54,11 @@ note = "Deprioritized (Jim, 2026-12-05)"
 [[project]]
 name = "starcraft"
 status = "hold"
+
+[[project]]
+name = "my_lang"
+status = "hold"
+note = "On hold: \"Let's move my_lang to on hold\" (Jim, 2026-12-12)"
 
 # Other work (50%): 12 + 6 + 2 + 5 spikes = 25; the other 25% is shared by the
 # active projects with work to do, the root issues/ folder included.
