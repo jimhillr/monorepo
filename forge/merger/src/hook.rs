@@ -68,6 +68,26 @@ pub fn worth_a_read(event: &str, payload: &Value) -> bool {
     }
 }
 
+/// Whether a webhook is some other check run passing (any name but
+/// [`CI_RESULT`], ended `success`, `neutral` or `skipped`). The gate needs
+/// every check's latest run green, so a re-run of one check (`plan
+/// (auth0)`) or `Human review label`, which runs again on every review,
+/// can be the last to pass. Such a run is worth a read only when its head
+/// is one the coordinator holds as approved but not yet green
+/// ([`crate::coord::State::wanted`]); the caller asks it, which costs no
+/// GitHub calls (2026-12-12: #1470 waited 2 minutes for the cron).
+#[must_use]
+pub fn other_check_passed(event: &str, payload: &Value) -> bool {
+    let s = |p: &str| payload.pointer(p).and_then(Value::as_str).unwrap_or("");
+    event == "check_run"
+        && s("/action") == "completed"
+        && s("/check_run/name") != CI_RESULT
+        && matches!(
+            s("/check_run/conclusion"),
+            "success" | "neutral" | "skipped"
+        )
+}
+
 /// The head SHA of the pull request a webhook is about, so the read it
 /// starts looks at that pull request first (2026-12-09: with many recently
 /// updated pull requests the rotation left an approved one out, and it
@@ -152,5 +172,36 @@ mod tests {
             &json!({"action": "labeled", "label": {"name": "cost"}})
         ));
         assert!(!worth_a_read("push", &json!({})));
+    }
+
+    #[test]
+    fn other_passing_checks_are_asked_about() {
+        let run = |name: &str, c: &str| json!({"action": "completed", "check_run": {"name": name, "conclusion": c, "head_sha": "h1"}});
+        assert!(other_check_passed(
+            "check_run",
+            &run("plan (auth0)", "success")
+        ));
+        assert!(other_check_passed(
+            "check_run",
+            &run("Human review label", "success")
+        ));
+        assert!(other_check_passed("check_run", &run("CodeQL", "neutral")));
+        assert!(other_check_passed(
+            "check_run",
+            &run("Analyze (rust)", "skipped")
+        ));
+        assert!(!other_check_passed(
+            "check_run",
+            &run("plan (auth0)", "failure")
+        ));
+        assert!(!other_check_passed(
+            "check_run",
+            &run("Human review label", "cancelled")
+        ));
+        assert!(!other_check_passed("check_run", &run(CI_RESULT, "success")));
+        let created =
+            json!({"action": "created", "check_run": {"name": "x", "conclusion": "success"}});
+        assert!(!other_check_passed("check_run", &created));
+        assert!(!other_check_passed("check_suite", &run("x", "success")));
     }
 }

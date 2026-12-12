@@ -946,12 +946,25 @@ pub async fn webhook(env: &Env, mut req: Request) -> Result<Response> {
         return Response::error("bad signature", 401);
     }
     let payload: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-    if !live(env) || !crate::hook::worth_a_read(&event, &payload) {
+    if !live(env) {
         return Ok(Response::empty()?.with_status(204));
+    }
+    let must = crate::hook::head_of(&event, &payload);
+    if !crate::hook::worth_a_read(&event, &payload) {
+        // Another check passing matters only on a head the coordinator
+        // holds as approved and waiting for checks; asking it costs no
+        // GitHub calls, so most check runs still end here.
+        let waited_for = crate::hook::other_check_passed(&event, &payload)
+            && match must.as_deref() {
+                Some(h) => wanted(env).await.iter().any(|w| w == h),
+                None => false,
+            };
+        if !waited_for {
+            return Ok(Response::empty()?.with_status(204));
+        }
     }
     console_log!("coordinator: webhook {event}: reading github now");
     let minute = (now_ms() / 60_000) as usize;
-    let must = crate::hook::head_of(&event, &payload);
     let (path, body) = match github_snapshot(env, minute, must).await {
         Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
         Err(e) => {

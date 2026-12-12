@@ -84,3 +84,41 @@ from about 12 minutes median.
   recent updates and landings in seconds, the line is rarely longer than
   one. A Jim-only label would only need to be read first, checked against
   who added it.
+
+## Sample, 2026-12-12
+
+Jim, 2026-12-12: "Is our ci gate still healthy? PRs should be merging in
+under 60 seconds." Measured on pull requests #1462 to #1480 from the
+GitHub reviews, check runs and the gate's commits on main, with the
+merger's Workers logs for the reasons. The clock starts when the pull
+request could land: the last of its approval on the head commit, leaving
+draft, and its last check passing.
+
+| PR | Could land | Landed on main | Wait |
+| --- | --- | --- | --- |
+| #1465 | 16:46:48 approval | 16:46:56 | 8 s |
+| #1473 | 19:11:35 approval | 19:11:43 | 8 s |
+| #1474 | 17:41:57 ready | 17:42:06 | 9 s |
+| #1476 | 18:58:50 approval | 18:58:59 | 9 s |
+| #1478 | 18:59:03 approval | 18:59:12 | 9 s |
+| #1463 | 16:59:50 approval | 17:00:00 | 10 s |
+| #1466 | 16:57:12 ready | 16:57:22 | 10 s |
+| #1469 | 16:59:24 approval | 16:59:34 | 10 s |
+| #1462 | 17:26:10 approval | 17:26:21 | 11 s |
+| #1477 | 19:00:14 approval | 19:00:25 | 11 s |
+| #1468 | 16:57:02 `Human review label` | 16:57:20 | 18 s |
+| #1464 | 16:53:37 `PR summary` | 16:54:11 | 34 s |
+| #1470 | 17:15:15 re-run `plan (auth0)` | 17:17:19 | 124 s |
+
+Median 10 s, 12 of 13 under 60 s. The three slowest all waited for a
+check other than `CI result`, whose passing the webhook ignored: #1464
+and #1468 landed because another pull request's `CI result` happened to
+make the gate read, and #1470 waited for the odd-minute cron. The fix
+reads GitHub when any check passes on a head the coordinator holds as
+approved but not yet green (`hook::other_check_passed` and
+`coord::State::wanted`, "Webhooks" in the merger README).
+
+Not landed, and rightly held: #1467 and #1471 (main merged into the
+branch after Jim's approval, so the head needs approving again; #1471
+first failed its lease on a real conflict with main), #1472 (`plan
+(cloudflare)` fails on its head), and #1475, #1479 and #1480 (drafts).
