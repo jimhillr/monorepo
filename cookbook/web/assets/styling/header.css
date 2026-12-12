@@ -126,48 +126,6 @@ body {
   align-items: center;
 }
 
-.header-auth button {
-  background-color: var(--ds-color-accent);
-  color: var(--ds-color-on-accent);
-  border: var(--ds-border-width) solid var(--ds-color-accent);
-  padding: var(--ds-space-2) var(--ds-space-4);
-  border-radius: var(--ds-radius-sm);
-  font-size: var(--ds-text-sm);
-  cursor: pointer;
-  font-weight: var(--ds-weight-strong);
-  transition: all var(--ds-motion-slow) var(--ds-ease);
-  box-shadow: var(--ds-shadow-1);
-}
-
-.header-auth button:hover {
-  background-color: var(--ds-color-accent-hover);
-  border-color: var(--ds-color-accent-hover);
-  box-shadow: var(--ds-shadow-2);
-}
-
-.header-auth button:active {
-  box-shadow: var(--ds-shadow-1);
-}
-
-.header-auth button:focus-visible {
-  outline: var(--ds-focus-width) solid var(--ds-color-focus);
-  outline-offset: var(--ds-focus-offset);
-}
-
-.header-auth .error {
-  color: var(--ds-color-danger);
-  background-color: var(--ds-color-surface-raised);
-  padding: var(--ds-space-2) var(--ds-space-4);
-  border-radius: var(--ds-radius-sm);
-  border: var(--ds-border-width) solid var(--ds-color-danger);
-  font-size: var(--ds-text-sm);
-}
-
-.header-auth div {
-  color: var(--ds-color-text-muted);
-  font-size: var(--ds-text-sm);
-}
-
 /* Mobile responsive design: the header stays one row, and its links move
  * into the sidebar (.sidebar-nav in sidebar.css). */
 @media (max-width: 768px) {
@@ -191,15 +149,10 @@ body {
   .header-auth {
     flex-shrink: 0;
   }
-
-  .header-auth button {
-    padding: var(--ds-space-1) var(--ds-space-3);
-    font-size: var(--ds-text-sm);
-  }
 }
 
-/* On the narrowest phones the sign-in button's words wrap onto two lines,
- * so it never runs off the header whatever the fonts' widths. */
+/* On the narrowest phones the account avatar may shrink so it never runs
+ * off the header whatever the fonts' widths. */
 @media (max-width: 400px) {
   .header-left {
     gap: var(--ds-space-3);
@@ -208,12 +161,5 @@ body {
   .header-auth {
     flex-shrink: 1;
     min-width: 0;
-  }
-
-  .header-auth button {
-    line-height: 1.15;
-    max-width: 7rem;
-    text-align: center;
-    white-space: normal;
   }
 }

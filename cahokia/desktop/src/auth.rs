@@ -9,6 +9,7 @@ use std::time::Duration;
 use auth_sdk::native::SignedIn;
 use auth_sdk::native::loopback::{self, LoopbackConfig};
 use auth_sdk::provider::{AuthError, ProviderConfig, User};
+use design_system_dioxus::{AccountButton, AccountState};
 use dioxus::prelude::*;
 
 /// The Auth0 tenant cahokia signs in with, the same one as the web app. The
@@ -25,13 +26,14 @@ pub const NATIVE_CLIENT_ID: Option<&str> = option_env!("CAHOKIA_NATIVE_CLIENT_ID
 /// What the navbar shows about sign-in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuthView {
-    /// Not signed in: a Login button.
+    /// Not signed in: the account avatar with a small "Sign in".
     SignedOut,
     /// The browser is open and the app is waiting for the callback.
     SigningIn,
-    /// Signed in: the user's name and a Sign out button.
+    /// Signed in: the avatar with the user's initial, whose menu has Sign out.
     SignedIn { name: String },
-    /// The last sign-in failed: a short message and Login again.
+    /// The last sign-in failed: the avatar again, with the short message as its
+    /// tooltip and read out as a status.
     Failed { message: String },
 }
 
@@ -182,24 +184,23 @@ pub fn AuthControls(
     on_login: EventHandler<()>,
     on_sign_out: EventHandler<()>,
 ) -> Element {
+    let signing_in = view == AuthView::SigningIn;
+    rsx! {
+        AccountButton { state: account_state(view), on_sign_in: on_login, on_sign_out }
+        if signing_in {
+            span { class: "auth-status", role: "status", "Finish signing in in your browser." }
+        }
+    }
+}
+
+/// The shared account avatar's state for one [`AuthView`].
+#[must_use]
+pub fn account_state(view: AuthView) -> AccountState {
     match view {
-        AuthView::SignedOut => rsx! {
-            button { class: "login", onclick: move |_| on_login.call(()), "Login" }
-        },
-        AuthView::SigningIn => rsx! {
-            button { class: "login", disabled: true, "Signing in…" }
-            span { class: "auth-status", role: "status",
-                "Finish signing in in your browser."
-            }
-        },
-        AuthView::SignedIn { name } => rsx! {
-            span { class: "auth-user", "Signed in as {name}" }
-            button { class: "sign-out", onclick: move |_| on_sign_out.call(()), "Sign out" }
-        },
-        AuthView::Failed { message } => rsx! {
-            button { class: "login", onclick: move |_| on_login.call(()), "Login" }
-            span { class: "auth-error", role: "alert", "{message}" }
-        },
+        AuthView::SignedOut => AccountState::SignedOut,
+        AuthView::SigningIn => AccountState::Loading,
+        AuthView::SignedIn { name } => AccountState::SignedIn(name),
+        AuthView::Failed { message } => AccountState::Error(message),
     }
 }
 
@@ -236,23 +237,23 @@ mod tests {
     #[test]
     fn the_app_starts_signed_out() {
         let html = dioxus_ssr::render_element(rsx! { DesktopAuth {} });
-        assert!(html.contains(">Login</button>"), "{html}");
-        assert!(!html.contains("Signed in as"), "{html}");
+        assert!(html.contains("Sign in with jimhillr"), "{html}");
+        assert!(!html.contains("Account:"), "{html}");
     }
 
     #[test]
     fn signed_out_shows_only_login() {
         let html = render(AuthView::SignedOut);
-        assert!(html.contains(">Login</button>"), "{html}");
+        assert!(html.contains("Sign in with jimhillr"), "{html}");
         assert!(!html.contains("Sign out"), "{html}");
         assert!(!html.contains("disabled"), "{html}");
     }
 
     #[test]
-    fn desktop_signing_in_disables_login_and_points_at_the_browser() {
+    fn desktop_signing_in_disables_the_avatar_and_points_at_the_browser() {
         let html = render(AuthView::SigningIn);
         assert!(html.contains("disabled"), "{html}");
-        assert!(html.contains("Signing in…"), "{html}");
+        assert!(html.contains("aria-busy"), "{html}");
         assert!(
             html.contains("Finish signing in in your browser."),
             "{html}"
@@ -264,9 +265,9 @@ mod tests {
         let html = render(AuthView::SignedIn {
             name: "Ada Hill".to_string(),
         });
-        assert!(html.contains("Signed in as Ada Hill"), "{html}");
+        assert!(html.contains("Account: Ada Hill"), "{html}");
         assert!(html.contains(">Sign out</button>"), "{html}");
-        assert!(!html.contains(">Login</button>"), "{html}");
+        assert!(!html.contains("Sign in with jimhillr"), "{html}");
     }
 
     #[test]
@@ -274,9 +275,9 @@ mod tests {
         let html = render(AuthView::Failed {
             message: "Sign-in timed out. Try again.".to_string(),
         });
-        assert!(html.contains("role=\"alert\""), "{html}");
+        assert!(html.contains("role=\"status\""), "{html}");
         assert!(html.contains("Sign-in timed out. Try again."), "{html}");
-        assert!(html.contains(">Login</button>"), "{html}");
+        assert!(html.contains("Sign in with jimhillr"), "{html}");
     }
 
     #[test]

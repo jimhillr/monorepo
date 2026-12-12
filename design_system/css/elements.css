@@ -127,45 +127,139 @@ textarea {
   }
 }
 
-/* design_system_dioxus::AccountButton: the jimhillr account in a header. */
+/* design_system_dioxus::AccountButton: the jimhillr account in a header, as
+   a small round avatar. Signed out: an outlined person and a small "Sign in".
+   Signed in: the person's initial, which opens a small menu with Sign out. */
 .ds-account {
   align-items: center;
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-1) var(--ds-space-2);
+  position: relative;
 }
 
-.ds-account-hint,
-.ds-account-name {
+/* Prefixed with .ds-account so an app's own header button rules (such as
+   `.header-auth button`) can't restyle the avatar. */
+.ds-account .ds-account-sign-in,
+.ds-account .ds-account-avatar-button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
   color: var(--ds-color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: var(--ds-space-2);
+  list-style: none;
+  min-height: var(--ds-target-min);
+  min-width: var(--ds-target-min);
+  padding: 0 var(--ds-space-1);
+}
+
+.ds-account-avatar-button::-webkit-details-marker {
+  display: none;
+}
+
+.ds-account .ds-account-sign-in:hover,
+.ds-account .ds-account-avatar-button:hover {
+  color: var(--ds-color-text);
+}
+
+.ds-account .ds-account-sign-in:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.ds-avatar {
+  align-items: center;
+  block-size: 2rem;
+  border-radius: 50%;
+  display: inline-flex;
+  flex: none;
   font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  inline-size: 2rem;
+  justify-content: center;
+  line-height: 1;
+}
+
+.ds-avatar-out {
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+}
+
+.ds-avatar .ds-icon {
+  --ds-icon-size: 1.125rem;
+  vertical-align: 0;
+}
+
+.ds-avatar-in {
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.ds-account-cue {
+  font-size: var(--ds-text-sm);
+}
+
+.ds-account[data-state="error"] .ds-account-cue {
+  color: var(--ds-color-danger);
+}
+
+.ds-account[data-state="error"] .ds-avatar-out {
+  border-color: var(--ds-color-danger);
+  color: var(--ds-color-danger);
+}
+
+.ds-account-panel {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  inset-block-start: calc(100% + var(--ds-space-1));
+  inset-inline-end: 0;
+  min-inline-size: 12rem;
+  padding: var(--ds-space-3);
+  position: absolute;
+  z-index: 10;
 }
 
 .ds-account-name {
   color: var(--ds-color-text);
   font-weight: var(--ds-weight-strong);
+  overflow-wrap: anywhere;
 }
 
-.ds-account-error {
-  color: var(--ds-color-danger);
+.ds-account-hint {
+  color: var(--ds-color-text-muted);
   font-size: var(--ds-text-sm);
 }
 
-/* On a phone the hint and a sign-in error are the button's tooltip instead.
-   The error stays for screen readers, as it is a status. */
-@media (max-width: 40rem) {
-  .ds-account-hint {
-    display: none;
-  }
+.ds-account .ds-account-sign-out {
+  align-self: flex-start;
+  background: transparent;
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  font: inherit;
+  margin-block-start: var(--ds-space-2);
+  padding: 0 var(--ds-space-3);
+}
 
-  .ds-account-error {
-    clip-path: inset(50%);
-    height: 1px;
-    overflow: hidden;
-    position: absolute;
-    white-space: nowrap;
-    width: 1px;
-  }
+.ds-account .ds-account-sign-out:hover {
+  border-color: var(--ds-color-text);
+}
+
+/* A sign-in error is the avatar's tooltip and is read out as a status. */
+.ds-account-error {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 /* design_system_dioxus::ThemePicker: one row of labelled selects. */

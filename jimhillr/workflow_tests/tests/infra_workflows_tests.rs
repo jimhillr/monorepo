@@ -450,6 +450,11 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
             continue;
         };
         for (job_id, job) in jobs {
+            // A call to mise-projects.yml only names the secret so the called
+            // job, which runs in `production`, can read it there.
+            if job["uses"].as_str() == Some("./.github/workflows/mise-projects.yml") {
+                continue;
+            }
             let job_env = job_environment(job);
             let job_text = serde_yaml::to_string(job).expect("job yaml");
             for secret in referenced_secrets(&job_text) {
@@ -495,11 +500,16 @@ fn the_deploy_token_is_read_only_in_main_only_environments() {
                 continue;
             }
             readers += 1;
-            assert!(
-                job["uses"].is_null(),
-                "{name} job {job_id:?} passes the deploy token to a reusable workflow; \
-                 that workflow's job reads it from its own environment"
-            );
+            // A caller passes it only to mise-projects.yml, whose deploy job
+            // runs in `production` and gets that value instead.
+            if !job["uses"].is_null() {
+                assert_eq!(
+                    job["uses"].as_str(),
+                    Some("./.github/workflows/mise-projects.yml"),
+                    "{name} job {job_id:?} passes the deploy token to another reusable workflow"
+                );
+                continue;
+            }
             let env = job_environment(job);
             assert!(
                 matches!(env, Some("production" | "infra")),

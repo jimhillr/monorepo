@@ -55,10 +55,14 @@ name: mise projects
         description: Git ref to check out. Empty checks out the triggering commit.
         type: string
         default: ''
-    # The deploy token (CLOUDFLARE_API_TOKEN) is not passed in: it is a
-    # secret of the `production` environment, which the project job reads
-    # directly.
+    # CLOUDFLARE_API_TOKEN is a secret of the `production` environment only.
+    # A reusable workflow sees a secret only if it is declared here and the
+    # caller passes it (2026-12-12: without that the deploy steps got an
+    # empty token); the caller's value is empty, and GitHub hands the
+    # project job the `production` value instead, on main only.
     secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: false
 
