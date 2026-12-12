@@ -102,7 +102,11 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let (Ok(catalog), Ok(seats)) = (Catalog::committed(), Seats::committed()) else {
         return text("the portal's catalog is invalid".into(), 500);
     };
-    let key = env.secret("STRIPE_PORTAL_KEY").ok().map(|s| s.to_string());
+    let key = crate::key::portal_key(env.secret("STRIPE_PORTAL_KEY").ok().map(|s| s.to_string()))
+        .unwrap_or_else(|problem| {
+            worker::console_error!("{}", problem.log_line());
+            None
+        });
     let open = Open {
         taking_payments: seats.stripe_on() && key.is_some(),
         min_cents: seats.limits.min_cents,

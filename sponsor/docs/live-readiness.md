@@ -36,7 +36,7 @@ gates are in [threat.md](threat.md).
 | PH-401 musts green in production for 14 days | Not met | Needs PH-302 first |
 | PH-402 watched by operate with paging | Not met | [watch-for-abuse.md](../issues/watch-for-abuse.md), after operate's watchdog |
 | PH-403 backups inventory and export | Met | No store holds anything about a person; the funnel counts are Analytics Engine, tier 4 "accept the loss" in the [backups inventory](../../reliability/docs/backups/inventory.md) |
-| PH-404 no open FIX, quality at the ratchet | Not met | Open FIX issues: [portal-key-is-a-secret-check.md](../issues/portal-key-is-a-secret-check.md), [privacy-page.md](../issues/privacy-page.md) |
+| PH-404 no open FIX, quality at the ratchet | Not met | Open FIX issue: [privacy-page.md](../issues/privacy-page.md) |
 | PH-405 WEB rules pass on production | Not met | [page-review.md](../issues/page-review.md) |
 | PH-406 a rollback done or rehearsed | Not met | [rehearse-rollback.md](../issues/rehearse-rollback.md) |
 | PH-407 in-app feedback and support inbox on our endpoint | Not met | [feedback-and-support.md](../issues/feedback-and-support.md) |
@@ -54,7 +54,7 @@ product:
 | G5 cost and free tiers | Met | As PH-307 |
 | G6 watched, 99.5% uptime, no open incident | Not met | As PH-402 |
 | G7 musts green, 80% eval coverage, no open FIX | Not met | As PH-302 and PH-404 |
-| G8 threat model matches, live check, no Critical or High, secrets rotated | Not met | [threat.md](threat.md); the key audit, [audit-stripe-keys.md](../issues/audit-stripe-keys.md); rotation row `rotate-stripe-keys` in [settings.toml](../../standards/settings.toml) |
+| G8 threat model matches, live check, no Critical or High, secrets rotated | Not met | [threat.md](threat.md) R7 stays High; the key audit is done, [secrets-audit.md](secrets-audit.md), and leaves the deploy token main-only ([deploy-production-env-main-only.md](../../deploy/issues/deploy-production-env-main-only.md)) and Jim's answer to the `stripe-account-settings` check; rotation row `rotate-stripe-keys` in [settings.toml](../../standards/settings.toml) |
 | G9 data, independence and backups | Met | [isolation.md](isolation.md); no personal data store |
 | G10 user docs | Met | As PH-303 |
 | G11 support and feedback | Not met | As PH-407 |
@@ -66,7 +66,7 @@ product:
 | Jim's ask (2026-12-09) | Where it is worked |
 | --- | --- |
 | Threat modeling and a detailed risk assessment | Done: [threat.md](threat.md) and [threat.toml](threat.toml), 2026-12-12 |
-| Audit of the banking secrets | [audit-stripe-keys.md](../issues/audit-stripe-keys.md) |
+| Audit of the banking secrets | Done: [secrets-audit.md](secrets-audit.md), 2026-12-12; two follow-ups as in G8 |
 | Monitoring that catches and alerts on malicious actors | [watch-for-abuse.md](../issues/watch-for-abuse.md) |
 | User-experience tweaks and a standards review of the page | [page-review.md](../issues/page-review.md) |
 | A tax professional confirms no sales tax on sponsorships | [HUM task](../../issues/human/confirm-sponsorship-sales-tax.md) |
