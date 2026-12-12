@@ -11,11 +11,14 @@
 //!   this Cloudflare account (`cloudflare_account_member`) so no personal email
 //!   enters git, with a path-scoped Bypass application for `/version.json`
 //!   (deploy decision 0002) and outputs for `ACCESS_TEAM` and `ACCESS_AUD`.
+//! - Each zone's DNS records, Pages custom domains, redirect rules and TLS
+//!   settings, listed in `zones.rs`.
 //!
 //! The account ID comes from the `cloudflare_account_id` variable
 //! (`TF_VAR_cloudflare_account_id`, from the `CLOUDFLARE_ACCOUNT_ID` secret)
 //! and the token from `CLOUDFLARE_API_TOKEN`, never from this code.
 
+use super::zones;
 use crate::constructs::{AccessApp, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
@@ -60,7 +63,10 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
         add_bypass_app(&mut stack, &account_id, access);
     }
 
-    Synth::new(NAME).finish(&stack)
+    let mut synth = Synth::new(NAME);
+    zones::add_all(&mut stack, &mut synth, &account_id);
+
+    synth.finish(&stack)
 }
 
 fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, access: &AccessApp) {

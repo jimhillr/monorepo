@@ -2,9 +2,13 @@
   "provider": "cloudflare/cloudflare",
   "version": "5.29.0",
   "include": [
+    "dns_record",
+    "pages_domain",
+    "ruleset",
     "web_analytics_site",
     "zero_trust_access_application",
-    "zero_trust_access_policy"
+    "zero_trust_access_policy",
+    "zone_setting"
   ],
   "dest": "src/tfschema/cloudflare",
   "binary": "tofu",
@@ -33,6 +37,40 @@
       "id",
       "include.cloudflare_account_member",
       "include.everyone"
+    ],
+    "dns_record": [
+      "comment",
+      "content",
+      "name",
+      "proxied",
+      "ttl",
+      "type",
+      "zone_id"
+    ],
+    "pages_domain": [
+      "account_id",
+      "name",
+      "project_name"
+    ],
+    "ruleset": [
+      "description",
+      "kind",
+      "name",
+      "phase",
+      "zone_id",
+      "rules.action",
+      "rules.description",
+      "rules.enabled",
+      "rules.expression",
+      "rules.ref",
+      "rules.action_parameters.from_value.preserve_query_string",
+      "rules.action_parameters.from_value.status_code",
+      "rules.action_parameters.from_value.target_url.expression"
+    ],
+    "zone_setting": [
+      "setting_id",
+      "value",
+      "zone_id"
     ]
   }
 }

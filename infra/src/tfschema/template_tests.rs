@@ -173,6 +173,40 @@ mod cloudflare {
     use crate::tfschema::cloudflare::*;
 
     resource_template! {
+        dns_record: "cloudflare_dns_record", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildDnsRecord {
+            tf_id: id.into(),
+            name: "n".into(),
+            ttl: 1.0.into(),
+            type_: "CNAME".into(),
+            zone_id: "z".into(),
+        }
+        .build(s),
+        prim: [comment, content, name, proxied, ttl, type_, zone_id],
+        other: [];
+
+        pages_domain: "cloudflare_pages_domain", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildPagesDomain {
+            tf_id: id.into(),
+            account_id: "a".into(),
+            name: "n".into(),
+            project_name: "p".into(),
+        }
+        .build(s),
+        prim: [account_id, name, project_name],
+        other: [];
+
+        ruleset: "cloudflare_ruleset", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildRuleset {
+            tf_id: id.into(),
+            kind: "zone".into(),
+            name: "n".into(),
+            phase: "http_request_dynamic_redirect".into(),
+        }
+        .build(s),
+        prim: [description, kind, name, phase, zone_id],
+        other: [rules];
+
         web_analytics_site: "cloudflare_web_analytics_site", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildWebAnalyticsSite { tf_id: id.into(), account_id: "a".into() }.build(s),
         prim: [account_id, auto_install, host],
@@ -196,6 +230,17 @@ mod cloudflare {
         .build(s),
         prim: [account_id, decision, id, name],
         other: [include];
+
+        zone_setting: "cloudflare_zone_setting", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildZoneSetting {
+            tf_id: id.into(),
+            setting_id: "ssl".into(),
+            value: serde_json::json!("strict").into(),
+            zone_id: "z".into(),
+        }
+        .build(s),
+        prim: [setting_id, value, zone_id],
+        other: [];
     }
 }
 
