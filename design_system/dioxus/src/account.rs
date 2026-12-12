@@ -25,6 +25,8 @@
 
 use dioxus::prelude::*;
 
+use crate::icons::{Icon, IconName};
+
 /// The signed-out button's accessible name.
 pub const SIGN_IN_LABEL: &str = "Sign in with jimhillr";
 /// The small words beside the signed-out avatar.
@@ -35,11 +37,6 @@ pub const ACCOUNT_HINT: &str = "One jimhillr account works in every jimhillr app
 pub const SIGN_OUT_LABEL: &str = "Sign out";
 /// The line under the name in the signed-in menu, and the avatar's tooltip.
 pub const SIGNED_IN_TITLE: &str = "Signed in with your jimhillr account";
-
-/// A person, drawn on a 24 by 24 grid with a `currentColor` stroke, for the
-/// signed-out avatar. Swap for the design system's own `account` icon once
-/// the icon set lands.
-const PERSON_PATH: &str = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0";
 
 /// Where the person's sign-in stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,10 +139,7 @@ pub fn AccountButton(
 fn PersonAvatar() -> Element {
     rsx! {
         span { class: "ds-avatar ds-avatar-out", aria_hidden: "true",
-            svg { view_box: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor",
-                stroke_width: "1.75", stroke_linecap: "round", stroke_linejoin: "round",
-                path { d: PERSON_PATH }
-            }
+            Icon { name: IconName::Account }
         }
     }
 }

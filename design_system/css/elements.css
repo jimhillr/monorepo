@@ -184,6 +184,11 @@ textarea {
   border: var(--ds-border-width) solid var(--ds-color-border-strong);
 }
 
+.ds-avatar .ds-icon {
+  --ds-icon-size: 1.125rem;
+  vertical-align: 0;
+}
+
 .ds-avatar-in {
   background: var(--ds-color-accent);
   color: var(--ds-color-on-accent);
