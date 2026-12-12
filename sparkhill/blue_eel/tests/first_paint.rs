@@ -16,7 +16,7 @@ fn first_paint() -> String {
         .find("<div id=\"first-paint\"")
         .unwrap_or_else(|| panic!("index.html has no first-paint copy"));
     let end = html[start..]
-        .find("<script>")
+        .find("<script src")
         .map_or(html.len(), |at| start + at);
     html[start..end].to_string()
 }
@@ -115,13 +115,17 @@ fn the_first_paint_goes_once_the_app_draws_and_never_takes_input() {
             .count(),
         3
     );
+    // Its script is a file, so the Content Security Policy allows no
+    // inline script, and it runs before the app's.
+    assert!(html.contains("<script src=\"/assets/first-paint.js\"></script>"));
+    let script = read("public/assets/first-paint.js");
     // And leaves the page, not just the screen, when the app draws.
-    assert!(html.contains("new MutationObserver("));
-    assert!(html.contains("getElementById(\"first-paint\")"));
+    assert!(script.contains("new MutationObserver("));
+    assert!(script.contains("getElementById(\"first-paint\")"));
     // Each page keeps only its own part: the home page or a practice page.
     for id in ["first-paint-home", "first-paint-practice"] {
         assert!(copy.contains(&format!("<div id=\"{id}\"")), "{id}");
     }
-    assert!(html.contains("\"/\" ? \"first-paint-home\""));
-    assert!(html.contains("(letter|word|capital)$/.test(path) ? \"first-paint-practice\""));
+    assert!(script.contains("\"/\" ? \"first-paint-home\""));
+    assert!(script.contains("(letter|word|capital)$/.test(path) ? \"first-paint-practice\""));
 }

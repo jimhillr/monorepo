@@ -10,6 +10,7 @@ mod pages;
 mod patterns;
 mod place;
 mod progress;
+mod query_history;
 #[cfg(test)]
 mod render_tests;
 mod settings;
@@ -69,9 +70,14 @@ mod routes {
     }
 }
 
-/// Root application component: the router
+/// Root application component: the router, on the renderer's history
+/// with a link's query kept in the address (`query_history.rs`).
 #[component]
 fn App() -> Element {
+    use_hook(|| {
+        let history = dioxus::history::history();
+        dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
+    });
     rsx! {
         Router::<Route> {}
     }
@@ -159,7 +165,7 @@ fn Shell() -> Element {
     let letters_font = letters_font().flatten();
     // The look mode (src/look.rs): the design system, if the learner chose
     // it, applied again after every save of the settings panel.
-    let _ = use_resource(move || async move {
+    use_resource(move || async move {
         let _ = saved();
         let chosen = Settings::parse(
             &eval(&settings::load_js())

@@ -17,7 +17,7 @@ pub fn Home() -> Element {
     // panel saves a new learner.
     let saved_settings = use_context::<SettingsSaved>().0;
     let mut begin = use_signal(|| Route::Letter {});
-    let _ = use_resource(move || async move {
+    use_resource(move || async move {
         let _ = saved_settings();
         let chosen = Settings::parse(
             &eval(&settings::load_js())

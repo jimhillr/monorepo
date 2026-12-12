@@ -4,11 +4,11 @@
 //! app runs is kept, to check what it saved.
 
 use crate::test_targets::targets;
-use dioxus::dioxus_core::Event;
+use dioxus::dioxus_core::{ComponentFunction, Event};
 use dioxus::document::{Document, Eval, EvalError, Evaluator};
 use dioxus::html::{
-    FormValue, PlatformEventData, SerializedFormData, SerializedHtmlEventConverter,
-    SerializedMouseData, set_event_converter,
+    PlatformEventData, SerializedFormData, SerializedHtmlEventConverter, SerializedMouseData,
+    set_event_converter,
 };
 use dioxus::prelude::*;
 use dioxus::signals::Owner;
@@ -124,13 +124,13 @@ impl Screen {
 
     /// Submits the form that holds `words`.
     pub fn submit(&mut self, words: &str) {
-        let data = SerializedFormData::new(String::new(), HashMap::<String, FormValue>::new());
+        let data = SerializedFormData::new(String::new(), Vec::new());
         self.fire("submit", words, Box::new(data));
     }
 
     /// Picks `value` in the select named `name`.
     pub fn pick(&mut self, name: &str, value: &str) {
-        let data = SerializedFormData::new(value.to_string(), HashMap::<String, FormValue>::new());
+        let data = SerializedFormData::new(value.to_string(), Vec::new());
         self.fire("change", name, Box::new(data));
     }
 
@@ -154,9 +154,9 @@ impl Screen {
 #[component]
 pub fn AppAt(path: String) -> Element {
     use_hook(|| {
-        dioxus::history::provide_history_context(Rc::new(
-            dioxus::history::MemoryHistory::with_initial_path(&path),
-        ));
+        dioxus::history::provide_history_context(Rc::new(crate::query_history::QueryKeeping(
+            Rc::new(dioxus::history::MemoryHistory::with_initial_path(&path)),
+        )));
     });
     rsx! { crate::Router::<crate::Route> {} }
 }

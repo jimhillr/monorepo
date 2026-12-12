@@ -13,7 +13,7 @@ mise install
 
 This installs the tools pinned in `mise.toml`:
 - Rust stable, with rustfmt, clippy and the `wasm32-unknown-unknown` target
-- Dioxus CLI (`dx`) 0.6.x, matching the app's `dioxus` 0.6
+- Dioxus CLI (`dx`) 0.7.10, matching the app's `dioxus` in `Cargo.lock`
 - Node 24, for the Playwright end-to-end tests in `e2e/`
 
 ### Build

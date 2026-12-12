@@ -11,7 +11,7 @@
 //! sent anywhere (SPRK-006). Choosing `design-system` puts
 //! `data-theme="blueeel"` and `data-blueeel-look` on `<html>` and links the
 //! design system's stylesheets, which the browser fetches only then; the
-//! last of them, `public/look.css`, restyles the app's pages with
+//! last of them, `public/assets/look.css`, restyles the app's pages with
 //! `--ds-` tokens.
 //!
 //! For now the look is light only: the tracing canvas draws dark ink on
@@ -41,16 +41,17 @@ pub const THEME: &str = "blueeel";
 
 /// The design system's tokens, with every theme, and its reset and element
 /// defaults (generated, in `design_system/dist/`). They are compiled in
-/// because Dioxus 0.6's `asset!` only takes files inside this crate; about
-/// 13 KB once compressed. Added as `<style>` elements, which the Content
-/// Security Policy allows (`style-src 'unsafe-inline'`).
+/// (about 13 KB once compressed) until the look becomes the default and
+/// moves to linked files (`issues/blue-eel-design-system-default.md`).
+/// Added as `<style>` elements, which the Content Security Policy allows
+/// (`style-src 'unsafe-inline'`).
 const DESIGN_SYSTEM_CSS: [&str; 2] = [
     include_str!("../../../design_system/dist/tokens.css"),
     include_str!("../../../design_system/dist/base.css"),
 ];
 /// Blue Eel's theme, generated from `design/theme.toml`.
 const THEME_CSS: &str = include_str!("../design/theme.css");
-/// Blue Eel's pages on the tokens, served from `public/` as
+/// Blue Eel's pages on the tokens, served from `public/assets/` as
 /// `/assets/look.css` and fetched only when the look is on.
 pub const LOOK_CSS: &str = "/assets/look.css";
 
@@ -157,7 +158,7 @@ mod tests {
     fn look_css_waits_for_the_look() {
         // Every selector line (one per line, ending in "," or "{") is under
         // :root[data-blueeel-look], so the classic look never changes.
-        let css = include_str!("../public/look.css");
+        let css = include_str!("../public/assets/look.css");
         let selectors = css
             .lines()
             .map(str::trim)

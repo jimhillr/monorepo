@@ -5,7 +5,7 @@
 [[asset]]
 name = "Blue Eel letter fonts"
 # Our own: built from the letter files by blue_eel/src/font.rs.
-files = ["blue_eel/public/fonts/blue-eel-letters*.ttf"]
+files = ["blue_eel/public/assets/fonts/blue-eel-letters*.ttf"]
 license = "LicenseRef-jimhillr"
 
 [[asset]]

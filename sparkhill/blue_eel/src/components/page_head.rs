@@ -82,7 +82,7 @@ mod tests {
     fn index_html_and_the_manifest_describe_the_app() {
         let index = include_str!("../../index.html");
         assert!(index.contains(&format!("content=\"{}\"", HOME.description)));
-        let manifest = include_str!("../../public/manifest.webmanifest");
+        let manifest = include_str!("../../public/assets/manifest.webmanifest");
         assert!(manifest.contains(&format!("\"description\": \"{}\"", HOME.description)));
         let dioxus = include_str!("../../Dioxus.toml");
         assert!(dioxus.contains(&format!("title = \"{}\"", HOME.title)));
