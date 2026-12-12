@@ -229,10 +229,11 @@ fn base_css(dir: &Path, repo: &Path) -> Result<(PathBuf, String), String> {
     let read = |p: PathBuf| fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()));
     let reset = read(repo.join("standards/docs/reset.css"))?;
     let elements = read(dir.join("css/elements.css"))?;
+    let icons = read(dir.join("css/icons.css"))?;
     Ok((
         dir.join("dist/base.css"),
         format!(
-            "/* {}\n * Sources: standards/docs/reset.css, then design_system/css/elements.css.\n * Load after dist/tokens.css. */\n\n{reset}\n{elements}",
+            "/* {}\n * Sources: standards/docs/reset.css, then design_system/css/elements.css and css/icons.css.\n * Load after dist/tokens.css. */\n\n{reset}\n{elements}\n{icons}",
             css::HEADER
         ),
     ))

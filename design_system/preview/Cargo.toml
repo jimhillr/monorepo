@@ -1,6 +1,6 @@
 [package]
 name = "design_system_preview"
-description = "Builds the design system's preview site: every token in every theme, scheme and mode."
+description = "Builds the design system's preview site: every token and icon in every theme, scheme and mode."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,3 +10,4 @@ workspace = true
 
 [dependencies]
 design_system_model = { workspace = true }
+design_system_icons = { workspace = true }
