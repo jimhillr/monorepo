@@ -1,31 +1,37 @@
-# mediterranean chicken Wrap with mushrooms
+# Korean Beef Lettuce Wraps
 
 UUID: a3ba6bfc-5fe0-4dac-ab56-d18ca00242eb
-Status: placeholder
+Status: draft
 
+Sizzling soy and sesame ground beef spooned into cold lettuce cups with
+cucumber, carrot and a spicy mayo. A quick stovetop sear, then everyone
+builds their own at the table.
 
-A delicious mediterranean dish combining chicken with fresh mushrooms served with rice
-
-Prep Time: 10 minutes
-Cook Time: 19 minutes
-Servings: 7
-Tags: lunch, mediterranean, day-196, quick
+Prep Time: 15 minutes
+Cook Time: 10 minutes
+Servings: 4
+Source: Inspired by Cook's Country, Korean Sizzling Beef Lettuce Wraps (https://www.americastestkitchen.com/cookscountry/recipes/11043-korean-sizzling-beef-lettuce-wraps); written in our own words, not yet kitchen-tested
+Tags: dinner, korean, day-196, quick
 
 ## Ingredients
 
-- 1 lb chicken
-- 2 cups mushrooms
-- 1 cup rice
-- 2 tablespoons olive oil
-- Salt and pepper to taste
-- 2 cloves garlic, minced
+- 1 1/2 lb ground beef (85% lean)
+- 1/4 cup low-sodium soy sauce
+- 3 tablespoons brown sugar
+- 1 tablespoon sesame oil
+- 1 tablespoon gochujang or sriracha
+- 3 cloves garlic, minced
+- 1 tablespoon grated fresh ginger
+- 4 green onions, sliced
+- 2 heads butter lettuce, leaves separated
+- 1 cucumber, cut into matchsticks
+- 1 cup shredded carrots
+- 1/3 cup mayonnaise mixed with 1 tablespoon sriracha
 
 ## Instructions
 
-1. Prepare chicken by cutting into bite-sized pieces
-2. Heat olive oil in a large pan
-3. Cook chicken until golden
-4. Add mushrooms and garlic, sauté until tender
-5. Meanwhile, cook rice according to package directions
-6. Combine everything and season with salt and pepper
-7. Serve hot and enjoy
+1. Stir the soy sauce, brown sugar, sesame oil and gochujang together.
+2. Brown the beef in a large skillet over high heat, breaking it up, until crisp in spots, about 6 minutes; spoon off most of the fat.
+3. Add the garlic and ginger for 30 seconds, then the sauce, and cook until glossy, about 2 minutes.
+4. Stir in most of the green onions.
+5. Serve the beef with lettuce cups, cucumber, carrots, spicy mayo and the rest of the green onions.

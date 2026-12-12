@@ -1,31 +1,38 @@
-# Crispy spinach Bites
+# Baja Fish Tacos
 
 UUID: 2fdedb12-44e9-4c79-ac3a-baab5bc41a63
-Status: placeholder
+Status: draft
 
+Pan-crisped white fish in warm tortillas with lime-dressed cabbage, a
+smoky lime crema and pico de gallo. A lighter take on the battered tacos of
+Ensenada.
 
-A delicious italian dish combining shrimp with fresh spinach served with couscous
-
-Prep Time: 9 minutes
-Cook Time: 52 minutes
+Prep Time: 20 minutes
+Cook Time: 10 minutes
 Servings: 4
-Tags: snack, italian, day-227, vegetarian
+Source: Inspired by Culinary Ginger, Baja Style Fish Tacos (https://culinaryginger.com/baja-style-fish-tacos/); written in our own words, not yet kitchen-tested
+Tags: dinner, mexican, day-227, seafood, quick
 
 ## Ingredients
 
-- 1 lb shrimp
-- 2 cups spinach
-- 1 cup couscous
-- 2 tablespoons olive oil
-- Salt and pepper to taste
-- 2 cloves garlic, minced
+- 1 1/2 lb cod or tilapia fillets
+- 1/2 cup all-purpose flour
+- 1 teaspoon chili powder
+- 1 teaspoon ground cumin
+- 1 teaspoon kosher salt, divided
+- 3 tablespoons vegetable oil
+- 3 cups shredded green cabbage
+- 2 limes, juiced
+- 1/3 cup sour cream
+- 1/4 cup mayonnaise
+- 1/2 teaspoon smoked paprika
+- 8 corn or small flour tortillas
+- 1 cup pico de gallo
 
 ## Instructions
 
-1. Prepare shrimp by cutting into bite-sized pieces
-2. Heat olive oil in a large pan
-3. Cook shrimp until golden
-4. Add spinach and garlic, sauté until tender
-5. Meanwhile, cook couscous according to package directions
-6. Combine everything and season with salt and pepper
-7. Serve hot and enjoy
+1. Toss the cabbage with half the lime juice and 1/4 teaspoon of the salt.
+2. Whisk the sour cream, mayonnaise, paprika and the rest of the lime juice for the crema.
+3. Mix the flour, chili powder, cumin and the rest of the salt, and dredge the fish in it.
+4. Fry the fish in the oil in a large skillet over medium-high heat, 3 to 4 minutes a side, until golden and flaky; break into pieces.
+5. Fill warm tortillas with fish, cabbage, pico de gallo and crema.
