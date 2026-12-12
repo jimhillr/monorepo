@@ -236,9 +236,23 @@ and seat A goes to a keyed API whose terms allow display. BALLDONTLIE's
 [terms](https://www.balldontlie.io/terms) (2026-10-20) allow any lawful
 use of its data, display included, with no approval or credit, but forbid
 offering it as a substitute sports-data API (so the paid API could never
-resell its scores). Its free plan has the Games endpoint at 5 requests a
-minute. API-Sports' site refuses the agents' cloud sandbox, so its terms
-are still unread.
+resell its scores). Its free plan has the NFL Games endpoint (status, score by quarter,
+"updated in real-time for games currently in progress") at 5 requests a
+minute; ALL-STAR is \$9.99 a month for 60. API-Sports' site refuses the
+agents' cloud sandbox, so its terms are still unread.
+
+The wider survey, also first-hand on 2026-12-12 (Jim asked for it):
+
+| Source | Allowed for us? | Cost for live NFL scores |
+| --- | --- | --- |
+| NFL.com | No: its [terms](https://www.nfl.com/legal/terms/) allow "individual non-commercial and informational purposes only" and forbid robots that harvest it for a commercial purpose; it offers no scores widget | n/a |
+| ESPN | No: Disney's terms, above; no embed (its pages only allow ESPN, ABC and Disney sites to frame them) | n/a |
+| BALLDONTLIE | Yes, display with no credit | \$0 (5 a minute), \$9.99 a month (60 a minute) |
+| TheSportsDB | Yes on a paid plan: the free API is for development only, and sponsorship counts as commercial use, which needs Small Business; no attribution needed | \$20 a month, scores every 2 minutes |
+| MySportsFeeds | Yes, commercial license | From \$39 a month without live access; live is priced on request |
+| SportsDataIO | Only under a license from sales; trial data is deliberately scrambled | On request |
+| Sportradar | Only under a license from sales after a 30-day trial | On request |
+| API-Sports | Unknown: its site refuses the sandbox | 100 calls a day free, per third parties |
 
 Paid feeds (Sportradar, SportsDataIO) are the only licensed route. They
 cost hundreds of dollars a month and stay out until revenue covers them;
