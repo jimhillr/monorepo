@@ -7,6 +7,10 @@
     {
       "id": "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
       "to": "auth0_client.cookbook"
+    },
+    {
+      "id": "jimhillr-account",
+      "to": "auth0_tenant.jimhillr"
     }
   ],
   "provider": {
@@ -217,7 +221,7 @@
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "name": "cahokia",
+        "name": "Cahokia",
         "web_origins": [
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
@@ -241,7 +245,7 @@
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "name": "cookbook",
+        "name": "Cookbook",
         "web_origins": [
           "https://jimhillr-cookbook.pages.dev",
           "https://*.jimhillr-cookbook.pages.dev",
@@ -328,6 +332,17 @@
         "permission": "${auth0_resource_server_scope.cookbook_manage.scope}",
         "resource_server_identifier": "${auth0_resource_server.cookbook_manage.identifier}",
         "role_id": "${auth0_role.cookbook_manager.id}"
+      }
+    },
+    "auth0_tenant": {
+      "jimhillr": {
+        "friendly_name": "jimhillr",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "picture_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png"
       }
     },
     "auth0_trigger_action": {

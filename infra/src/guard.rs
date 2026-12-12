@@ -47,6 +47,7 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_resource_server_scope",
     "auth0_role",
     "auth0_role_permission",
+    "auth0_tenant",
     "auth0_trigger_action",
     "cloudflare_dns_record",
     "cloudflare_pages_domain",
@@ -397,6 +398,8 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_connection",
     "auth0_custom_domain",
     "auth0_role",
+    // The tenant's settings hold session lifetimes and sign-in flags.
+    "auth0_tenant",
     "auth0_trigger_action",
     "auth0_user_permission",
     "auth0_user_role",

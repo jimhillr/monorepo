@@ -38,6 +38,10 @@ pub mod role_permission;
 
 pub use role_permission::*;
 
+pub mod tenant;
+
+pub use tenant::*;
+
 pub mod trigger_action;
 
 pub use trigger_action::*;
