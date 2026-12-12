@@ -308,6 +308,26 @@ pub fn parse_callback(
 mod tests {
     use super::*;
 
+    /// Auth0 sends `updated_at` as an RFC 3339 string, not seconds. Without
+    /// openidconnect's `accept-rfc3339-timestamps` feature every Auth0
+    /// sign-in that asks for `profile` failed after the token exchange.
+    #[test]
+    fn auth0_id_token_claims_with_a_string_updated_at_parse() {
+        let claims: CoreIdTokenClaims = serde_json::from_value(serde_json::json!({
+            "iss": "https://dev-jdadpn4pckxevrv5.us.auth0.com/",
+            "aud": "client",
+            "sub": "auth0|abc",
+            "iat": 1_765_580_000,
+            "exp": 1_765_616_000,
+            "nonce": "n",
+            "name": "Jim",
+            "updated_at": "2026-12-12T23:01:00.123Z",
+        }))
+        .expect("Auth0 claims parse");
+        assert_eq!(user_from_claims(&claims).sub, "auth0|abc");
+        assert!(claims.updated_at().is_some());
+    }
+
     const REDIRECT: &str = "http://127.0.0.1:53682/callback";
 
     #[test]
