@@ -49,6 +49,13 @@ budgets to guard. sparkhill uses two Pages projects
 the Worker `jimhillr-blue-eel-manage` on the shared
 `jim-hill-r.workers.dev` subdomain.
 
+The management Worker also answers on `blue-eel-manage.jimhillr.com`,
+a Workers custom domain in the account's `jimhillr.com` zone (infra's
+`zones.rs`). Moving out means pointing a domain of the new owner's at the
+new Worker and, for a while, keeping a redirect from
+`blue-eel-manage.jimhillr.com` (SUB-006 in
+[subdomains](../../standards/docs/subdomains.md)).
+
 #### Migration guide
 
 1. Create a free Cloudflare account for the new owner (no payment method).

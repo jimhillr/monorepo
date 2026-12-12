@@ -181,12 +181,19 @@ pub fn parse_ingredient(line: &str) -> Ingredient {
     }
 }
 
-/// True for things most kitchens already have: oils, salt, pepper and
-/// garlic.
+/// True for things most kitchens already have: oils, salt (kosher and sea
+/// salt too), pepper and garlic.
 pub fn is_staple(item: &str) -> bool {
     matches!(
         item,
-        "salt" | "pepper" | "salt and pepper" | "black pepper" | "garlic" | "garlic cloves"
+        "salt"
+            | "kosher salt"
+            | "sea salt"
+            | "pepper"
+            | "salt and pepper"
+            | "black pepper"
+            | "garlic"
+            | "garlic cloves"
     ) || item == "oil"
         || item.ends_with(" oil")
 }
@@ -413,6 +420,7 @@ mod tests {
             "vegetable oil",
             "salt and pepper",
             "salt",
+            "kosher salt",
             "garlic",
         ] {
             assert!(is_staple(staple), "{staple}");

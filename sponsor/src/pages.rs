@@ -74,18 +74,17 @@ impl Look<'_> {
     }
 }
 
-fn page(
-    origin: &str,
-    path: &str,
-    title: &str,
-    description: &str,
-    look: Look,
-    main: &str,
-) -> String {
+/// A page's title and description, for its head.
+struct Meta<'a> {
+    title: &'a str,
+    description: &'a str,
+}
+
+fn page(origin: &str, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> String {
     let origin = escape(origin.trim_end_matches('/'));
     let path = escape(path);
-    let title = escape(title);
-    let description = escape(description);
+    let title = escape(meta.title);
+    let description = escape(meta.description);
     let theme = look.theme();
     let icon = look.icon();
     let sheets = look.sheets();
@@ -190,8 +189,10 @@ pub fn index(origin: &str, catalog: &Catalog, placement: Placement) -> String {
     page(
         origin,
         "/",
-        "Sponsor our apps",
-        "Our apps are free. A sponsorship supports the whole suite of apps.",
+        &Meta {
+            title: "Sponsor our apps",
+            description: "Our apps are free. A sponsorship supports the whole suite of apps.",
+        },
         Look::Jimhillr,
         &main,
     )
@@ -244,11 +245,13 @@ pub fn app(
     page(
         origin,
         &format!("/{id}"),
-        &format!("Sponsor {}", app.name),
-        &format!(
-            "{} is free. A sponsorship supports it and the rest of our free apps.",
-            app.name
-        ),
+        &Meta {
+            title: &format!("Sponsor {}", app.name),
+            description: &format!(
+                "{} is free. A sponsorship supports it and the rest of our free apps.",
+                app.name
+            ),
+        },
         Look::App(app),
         &main,
     )
@@ -313,8 +316,10 @@ pub fn thanks(origin: &str, app: &App) -> String {
     page(
         origin,
         &format!("/{}/thanks", app.id),
-        &format!("Thank you for sponsoring {}", app.name),
-        "Thank you for your sponsorship.",
+        &Meta {
+            title: &format!("Thank you for sponsoring {}", app.name),
+            description: "Thank you for your sponsorship.",
+        },
         Look::App(app),
         &main,
     )
@@ -326,8 +331,10 @@ pub fn not_found(origin: &str) -> String {
     page(
         origin,
         "/",
-        "Not found",
-        "This page doesn't exist.",
+        &Meta {
+            title: "Not found",
+            description: "This page doesn't exist.",
+        },
         Look::Jimhillr,
         "<section class=\"ds-sunrise\"><div class=\"wrap\">\n<h1 class=\"ds-display\">Not found</h1>\n<p class=\"lede\">There's no page here.</p>\n<div class=\"actions\"><a class=\"ds-btn\" data-tone=\"sun\" href=\"/\">See every app you can sponsor</a></div>\n</div></section>",
     )
@@ -351,8 +358,10 @@ pub fn unavailable(origin: &str, app: &App) -> String {
     page(
         origin,
         &format!("/{}", app.id),
-        "Please try again soon",
-        "Nothing was charged.",
+        &Meta {
+            title: "Please try again soon",
+            description: "Nothing was charged.",
+        },
         Look::App(app),
         &main,
     )
