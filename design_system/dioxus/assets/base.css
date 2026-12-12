@@ -194,8 +194,10 @@ textarea {
   position: relative;
 }
 
-.ds-account-sign-in,
-.ds-account-avatar-button {
+/* Prefixed with .ds-account so an app's own header button rules (such as
+   `.header-auth button`) can't restyle the avatar. */
+.ds-account .ds-account-sign-in,
+.ds-account .ds-account-avatar-button {
   align-items: center;
   background: transparent;
   border: 0;
@@ -215,12 +217,12 @@ textarea {
   display: none;
 }
 
-.ds-account-sign-in:hover,
-.ds-account-avatar-button:hover {
+.ds-account .ds-account-sign-in:hover,
+.ds-account .ds-account-avatar-button:hover {
   color: var(--ds-color-text);
 }
 
-.ds-account-sign-in:disabled {
+.ds-account .ds-account-sign-in:disabled {
   cursor: progress;
   opacity: 0.6;
 }
@@ -292,9 +294,20 @@ textarea {
   font-size: var(--ds-text-sm);
 }
 
-.ds-account-sign-out {
+.ds-account .ds-account-sign-out {
   align-self: flex-start;
+  background: transparent;
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  font: inherit;
   margin-block-start: var(--ds-space-2);
+  padding: 0 var(--ds-space-3);
+}
+
+.ds-account .ds-account-sign-out:hover {
+  border-color: var(--ds-color-text);
 }
 
 /* A sign-in error is the avatar's tooltip and is read out as a status. */
