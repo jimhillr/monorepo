@@ -1,8 +1,9 @@
 //! Plan guards (decision 0007, item 6): `infra guard <plan.json>` reads the
 //! JSON of a saved plan (`tofu show -json plan.tfplan`) and fails it when:
 //!
-//! - IAC-001: it deletes or replaces anything. IaC never destroys; retire a
-//!   resource with a `removed` block instead (decision 0007, item 8).
+//! - IAC-001: it deletes or replaces a resource that holds data, or one of a
+//!   type not in [`DELETABLE_TYPES`] (infra decision 0003). Other deletes
+//!   pass, and [`deletes`] reports them so the PR states their downtime.
 //! - IAC-002: any value the provider marks sensitive would be in state,
 //!   whoever set it. Secrets never go in git or state, even encrypted.
 //! - IAC-003: it would leave more resources than a free-tier budget allows
@@ -61,6 +62,39 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "github_repository",
     "github_repository_dependabot_security_updates",
     "github_repository_environment",
+    "github_repository_environment_deployment_policy",
+    "github_repository_ruleset",
+    "github_repository_vulnerability_alerts",
+];
+
+/// Allowlisted types that hold no data, so the plan may delete or replace them
+/// (infra decision 0003). Every other type is treated as holding data and
+/// IAC-001 fails its delete: deny by default, so a newly allowlisted type
+/// is protected until someone checks it and adds it here.
+///
+/// Left out on purpose, because they hold something the code can't bring
+/// back: `auth0_tenant` (users, logs, keys), `auth0_role` (who holds it
+/// lives only in Auth0), `github_repository` (history, issues, releases),
+/// `github_repository_environment` (its secrets and deployment history) and
+/// `cloudflare_web_analytics_site` (its analytics history).
+pub const DELETABLE_TYPES: &[&str] = &[
+    "auth0_action",
+    "auth0_branding",
+    "auth0_branding_theme",
+    "auth0_client",
+    "auth0_custom_domain",
+    "auth0_resource_server",
+    "auth0_resource_server_scope",
+    "auth0_role_permission",
+    "auth0_trigger_action",
+    "cloudflare_dns_record",
+    "cloudflare_pages_domain",
+    "cloudflare_ruleset",
+    "cloudflare_workers_custom_domain",
+    "cloudflare_zero_trust_access_application",
+    "cloudflare_zero_trust_access_policy",
+    "cloudflare_zone_setting",
+    "github_repository_dependabot_security_updates",
     "github_repository_environment_deployment_policy",
     "github_repository_ruleset",
     "github_repository_vulnerability_alerts",
@@ -148,7 +182,7 @@ fn parse_budgets(text: &str) -> anyhow::Result<Budgets> {
 /// Every check, over one plan.
 pub fn check(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     let mut findings = Vec::new();
-    findings.extend(no_destroy(plan));
+    findings.extend(no_data_lost(plan));
     findings.extend(no_sensitive_values(plan));
     findings.extend(within_budgets(plan, budgets));
     findings.extend(allowlisted(plan));
@@ -177,23 +211,57 @@ fn actions(change: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// IAC-001: no `delete` action, alone or as half of a replace.
-fn no_destroy(plan: &Value) -> Vec<Finding> {
+/// Every managed resource the plan deletes, alone or as half of a replace.
+fn deleted(plan: &Value) -> impl Iterator<Item = &Value> {
     resource_changes(plan)
-        .filter(|change| actions(change).contains(&"delete"))
+        .filter(|change| str_field(change, "mode") != "data" && actions(change).contains(&"delete"))
+}
+
+fn delete_verb(change: &Value) -> &'static str {
+    if actions(change).contains(&"create") {
+        "replaces"
+    } else {
+        "deletes"
+    }
+}
+
+/// IAC-001: no delete or replace of a resource that holds data (infra
+/// decision 0003). A type not in [`DELETABLE_TYPES`] counts as holding data.
+fn no_data_lost(plan: &Value) -> Vec<Finding> {
+    deleted(plan)
+        .filter(|change| !DELETABLE_TYPES.contains(&str_field(change, "type")))
         .map(|change| {
-            let what = if actions(change).contains(&"create") {
-                "replaces"
-            } else {
-                "deletes"
-            };
             finding(
                 "IAC-001",
                 format!(
-                    "the plan {what} {}; IaC never destroys: forget it with a `removed` block and retire it through the cleanup plan",
+                    "the plan {} {}, which holds data (or isn't in DELETABLE_TYPES): move its data out and retire it through the cleanup plan, or keep it (infra decision 0003)",
+                    delete_verb(change),
                     str_field(change, "address")
                 ),
             )
+        })
+        .collect()
+}
+
+/// One resource a plan deletes or replaces that holds no data. The guard
+/// passes it; the workflows label the PR `iac-delete` and its description
+/// says what goes down and for how long (infra decision 0003).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Delete {
+    pub address: String,
+    pub kind: String,
+    /// `deletes` or `replaces`.
+    pub verb: String,
+}
+
+/// Every delete or replace in the plan that IAC-001 lets through.
+pub fn deletes(plan: &Value) -> Vec<Delete> {
+    deleted(plan)
+        .filter(|change| DELETABLE_TYPES.contains(&str_field(change, "type")))
+        .map(|change| Delete {
+            address: str_field(change, "address").to_string(),
+            kind: str_field(change, "type").to_string(),
+            verb: delete_verb(change).to_string(),
         })
         .collect()
 }
@@ -712,27 +780,57 @@ mod tests {
     }
 
     #[test]
-    fn deleting_fails() -> anyhow::Result<()> {
-        let findings = check(&plan("delete.json")?, &budgets()?);
-        assert_eq!(ids(&findings), ["IAC-001"]);
-        assert!(
-            findings[0]
-                .message
-                .contains("deletes auth0_client.cookbook")
-        );
+    fn deleting_a_resource_without_data_passes_and_is_reported() -> anyhow::Result<()> {
+        let json = plan("delete.json")?;
+        let findings = check(&json, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let found = deletes(&json);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].address, "auth0_client.cookbook");
+        assert_eq!(found[0].verb, "deletes");
         Ok(())
     }
 
     #[test]
-    fn replacing_fails() -> anyhow::Result<()> {
-        let findings = check(&plan("replace.json")?, &budgets()?);
-        assert_eq!(ids(&findings), ["IAC-001"]);
+    fn replacing_a_resource_without_data_passes_and_is_reported() -> anyhow::Result<()> {
+        let json = plan("replace.json")?;
+        let findings = check(&json, &budgets()?);
+        assert!(findings.is_empty(), "{findings:?}");
+        let found = deletes(&json);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].verb, "replaces");
+        Ok(())
+    }
+
+    #[test]
+    fn deleting_or_replacing_a_resource_with_data_fails() -> anyhow::Result<()> {
+        let json = plan("delete-data.json")?;
+        let findings = check(&json, &budgets()?);
+        assert_eq!(ids(&findings), ["IAC-001", "IAC-001"]);
         assert!(
             findings[0]
                 .message
-                .contains("replaces auth0_client.cookbook")
+                .contains("deletes github_repository.monorepo")
         );
+        assert!(findings[1].message.contains("replaces auth0_role.manager"));
+        assert_eq!(deletes(&json), Vec::<Delete>::new());
         Ok(())
+    }
+
+    #[test]
+    fn deletable_types_are_allowlisted_and_keep_data_types_out() {
+        for kind in DELETABLE_TYPES {
+            assert!(ALLOWED_RESOURCE_TYPES.contains(kind), "{kind}");
+        }
+        for kind in [
+            "auth0_tenant",
+            "auth0_role",
+            "github_repository",
+            "github_repository_environment",
+            "cloudflare_web_analytics_site",
+        ] {
+            assert!(!DELETABLE_TYPES.contains(&kind), "{kind}");
+        }
     }
 
     #[test]

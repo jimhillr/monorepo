@@ -285,19 +285,28 @@ plan() {
   # The JSON plan is only for the guards; it isn't kept or uploaded.
   rm -f "$out/plan.json"
   (cd "$out" && sha256sum plan.tfplan >plan.sha256)
-  local changes=no credential=no
+  local changes=no credential=no delete=no
   [ "$code" -eq 2 ] && changes=yes
   jq -e '.credential_change == true' "$out/report.json" >/dev/null 2>&1 && credential=yes
+  jq -e '.delete == true' "$out/report.json" >/dev/null 2>&1 && delete=yes
   echo "changes=$changes" >"$out/result"
   echo "credential_change=$credential" >>"$out/result"
+  echo "delete=$delete" >>"$out/result"
   {
     echo "### Plan: $1"
     echo
     [ "$credential" = yes ] && echo "**Credential change**: applies only after Jim approves it in \`infra-credentials\` (decision 0010)." && echo
+    if [ "$delete" = yes ]; then
+      echo "**Deletes** (infra decision 0003): the PR's Attention section must say what each takes down and for how long; any downtime needs Jim's approval."
+      echo
+      jq -r '.deletes[] | "- \(.verb) `\(.address)`"' "$out/report.json"
+      echo
+    fi
     echo "| | |"
     echo "| --- | --- |"
     echo "| Changes | $changes |"
     echo "| Credential change | $credential |"
+    echo "| Deletes | $delete |"
     echo "| Guards | $([ "$guard" -eq 0 ] && echo pass || echo FAIL) |"
     echo "| Plan SHA-256 | \`$(cut -d' ' -f1 "$out/plan.sha256")\` |"
     echo

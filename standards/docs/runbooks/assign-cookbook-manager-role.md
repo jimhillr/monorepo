@@ -28,7 +28,7 @@ Grants Jim and his wife — the cookbook's curators — the `cookbook-manager` A
    - `read:roles`, `create:roles`, `update:roles`
    - `read:actions`, `create:actions`, `update:actions`
 
-   (No `delete:*` scopes: IaC never destroys, decision 0007.)
+   (No `delete:*` scopes yet: nothing in the auth0 stack deletes today; a PR that adds a delete adds its scope, infra decision 0003.)
 
 2. **Refresh `infra-read` through Infra Mint.** Its scopes are declared in `infra/docs/secrets.toml`; approve the Infra Mint run that the PR changing them starts (or start it by hand on `main` with no inputs), and it sets the grant in place. This adds `read:resource_servers`, `read:roles` and `read:actions` to `infra-read` so future `Infra Plan` and `Infra Drift` runs can read the new Auth0 resources.
 

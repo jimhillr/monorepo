@@ -79,7 +79,7 @@ registrars:
    nameservers with the two Cloudflare gives.
 4. Wait for Cloudflare to show the zone Active (minutes to 24 hours).
 5. Only if the old DNS was a Route 53 hosted zone: delete that hosted zone
-   a week later to stop its $0.50 a month. IaC never deletes, so this
+   a week later to stop its $0.50 a month. Route 53 isn't in IaC, so this
    stays a person's step.
 
 Why a person: adding a zone and changing nameservers are account-level

@@ -16,7 +16,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Free Tiers](./free-tiers.md) - Free tier limits of every service we use, and the guards that keep us inside them
 - [Glossary](./glossary.md) - Terms with a specific meaning in this repo (risk, forge, gate, domain, planes and more), for agents to read before writing
 - [Git hooks](./git-hooks.md) - lefthook hooks that run the CI checks before every commit and push
-- [Infrastructure as code](./infra.md) - Dashboard settings as code in `infra`: adding a resource, the plan guards, state, drift, and why IaC never destroys
+- [Infrastructure as code](./infra.md) - Dashboard settings as code in `infra`: adding a resource, the plan guards, state, drift, and when IaC may delete
 - [Issue Management](./issue-management.md) - Issue tracking and TODO conventions
 - [Runbooks](./runbooks/README.md) - Step-by-step runbooks for every task only a person can do
 - [Naming](./naming.md) - Naming conventions

@@ -57,6 +57,7 @@ fn pr_plan_labels_from_a_job_that_runs_no_pr_code() {
         "the job with write permissions must not check out the PR"
     );
     assert!(label.contains("credential-change"));
+    assert!(label.contains("iac-delete"));
     assert_eq!(wf["permissions"]["contents"].as_str(), Some("read"));
     assert!(wf["jobs"]["plan"].get("permissions").is_none());
 }

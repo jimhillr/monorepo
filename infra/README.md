@@ -31,8 +31,10 @@ How it works:
 | `github` | This repository (imported, with every setting written out), secret scanning and push protection, Dependabot alerts and security updates, and a `CI` ruleset that requires `CI result` from GitHub Actions on `main`. Never the `Default` ruleset (provider 6.13.0 can't express its unattributed-changes rule, so an update would drop it), any bypass list or the `infra-credentials` environment | `GITHUB_TOKEN` from the environment: a token minted per run from the read-only infra GitHub App for plans, and from the infra GitHub App for applies |
 
 Every resource that already exists is brought in with an `import` block, and
-every resource has `prevent_destroy`: IaC never deletes anything (decision
-0007, item 8).
+every resource has `prevent_destroy`, which stops an accidental replace.
+A plan may delete a resource that holds no data; one that would lose data
+fails IAC-001, and downtime needs Jim's approval
+([decision 0003](docs/decisions/0003-when-iac-may-delete.md)).
 
 ## Plan guards
 
@@ -42,7 +44,7 @@ workflows run it on every plan before it is shown or applied.
 
 | ID | Fails when |
 | --- | --- |
-| IAC-001 | the plan deletes or replaces anything (forget it with a `removed` block instead, which the guard allows) |
+| IAC-001 | the plan deletes or replaces a resource that holds data, or of a type not in `DELETABLE_TYPES` (other deletes pass, are listed in the plan summary and label the PR `iac-delete`) |
 | IAC-002 | any attribute the provider marks sensitive would hold a value in state, whether we set it or the vendor generates it (secrets never go in git or state, even encrypted); write-only attributes pass |
 | IAC-003 | a resource type that can bill (R2, subscriptions and the like), or more Pages projects, Workers or Cron Trigger schedules than the budgets in `standards/radar/limits.toml` |
 | IAC-004 | a provider or resource type not allowlisted in `src/guard.rs` |
