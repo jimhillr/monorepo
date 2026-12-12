@@ -92,7 +92,7 @@ jobs:
             echo "::warning::${{ matrix.stack }} is not set up yet, so nothing was planned or applied (see issues/human/)"
           fi
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         if: steps.ready.outputs.ready == 'true'
         with:
           working_directory: infra
@@ -177,7 +177,7 @@ jobs:
         with:
           name: plan-${{ matrix.stack }}
           path: ${{ runner.temp }}/plan
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           working_directory: infra
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -228,7 +228,7 @@ jobs:
         with:
           name: plan-${{ matrix.stack }}
           path: ${{ runner.temp }}/plan
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           working_directory: infra
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
