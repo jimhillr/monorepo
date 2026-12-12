@@ -475,6 +475,22 @@ why = "The webhook lets an approved, green pull request land within seconds inst
 every = "365d"
 
 [[setting]]
+id = "rotate-reviewer-app-key"
+vendor = "GitHub"
+where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-reviewer-app > Private keys and General > Webhook, and Cloudflare > Workers > jimhillr-forge-reviewer > Settings > Variables and Secrets"
+expect = "jimhillr-reviewer-app has exactly one private key, made within the last 365 days, held only by the Worker secret GITHUB_APP_KEY; its webhook secret is held only by GITHUB_WEBHOOK_SECRET; the App has only Pull requests write and Contents, Checks, Commit statuses and Metadata read (forge/docs/runbooks/github-apps.md)."
+why = "The reviewer bot approves agent PRs with this key, so a leaked copy could approve a PR the rules would refuse (forge/docs/threat.toml FORGE-T3)."
+every = "365d"
+
+[[setting]]
+id = "rotate-secrets-broker-keys"
+vendor = "Cloudflare"
+where = "Cloudflare > Workers > jimhillr-secrets > Settings > Variables and Secrets, github.com > Settings > Developer settings > GitHub Apps > jimhillr-agt-app > Private keys, and the jimhillr cloud environment's network secret"
+expect = "The broker's AGENT_KEY matches the jimhillr environment's X-Jimhillr-Agent-Key and was made within the last 90 days; jimhillr-agt-app has exactly one private key, made within the last 365 days, held only by the Worker secret GITHUB_APP_KEY (forge/docs/runbooks/github-apps.md)."
+why = "Anyone holding AGENT_KEY can mint agent tokens until it rotates (secrets/docs/threat.toml SEC-T1)."
+every = "90d"
+
+[[setting]]
 id = "pane-github-app"
 vendor = "GitHub"
 where = "github.com/settings/installations > jimhillr-pane-app, and Cloudflare > Workers & Pages > jimhillr-pane > Settings > Variables and Secrets"

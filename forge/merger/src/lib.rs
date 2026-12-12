@@ -786,11 +786,21 @@ mod glue {
         }
     }
 
+    /// Every response carries the security headers (rule 3 in
+    /// standards/docs/security.md; the routes are in forge/docs/threat.toml).
+    #[event(fetch)]
+    async fn fetch(r: Request, env: Env, _c: worker::Context) -> Result<Response> {
+        let mut resp = route(r, env).await?;
+        for (name, value) in ci_gate::headers::SECURITY_HEADERS {
+            resp.headers_mut().set(name, value)?;
+        }
+        Ok(resp)
+    }
+
     /// Health and the coordinator's state, plus the gate job's lease and
     /// report, which only a verified OIDC token of the pinned gate job may
     /// call (`crate::oidc`). Nothing else here writes.
-    #[event(fetch)]
-    async fn fetch(r: Request, env: Env, _c: worker::Context) -> Result<Response> {
+    async fn route(r: Request, env: Env) -> Result<Response> {
         if r.path() == "/health" {
             return Response::from_json(&serde_json::json!({"status": "ok"}));
         }

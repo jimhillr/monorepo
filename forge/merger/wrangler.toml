@@ -4,6 +4,10 @@
 name = "jimhillr-forge-merger"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
+# Deny by default (THR-013): the workers.dev address is the one public host
+# (docs/threat.toml), and no uploaded version gets its own preview URL.
+workers_dev = true
+preview_urls = false
 
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"

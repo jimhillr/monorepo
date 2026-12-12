@@ -41,8 +41,18 @@ fn is_dry_run(env: &Env) -> bool {
         .unwrap_or(true)
 }
 
+/// Every response carries the security headers (rule 3 in
+/// standards/docs/security.md; the routes are in forge/docs/threat.toml).
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    let mut resp = route(req, env).await?;
+    for (name, value) in ci_gate::headers::SECURITY_HEADERS {
+        resp.headers_mut().set(name, value)?;
+    }
+    Ok(resp)
+}
+
+async fn route(req: Request, env: Env) -> Result<Response> {
     let path = req.path();
     match (req.method(), path.as_str()) {
         (Method::Get, "/health") => json_response(200, &json!({"status": "ok"})),

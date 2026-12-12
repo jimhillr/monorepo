@@ -1,0 +1,131 @@
+# forge: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-12"
+summary = "Two Workers that only machines call: the gate merger (the only writer of main, forge decision 0007) and the reviewer bot (approves low-impact agent PRs, decision 0014). No sign-in, no personal data; every write needs a verified GitHub webhook signature or the pinned gate job's OIDC token."
+notes = "Narrowed to what the live check needs (forge/issues/threat-model-merger-reviewer-workers.md); the long form stays item 4 of forge phase 1."
+
+[[surface]]
+name = "merger"
+kind = "worker"
+url = "https://jimhillr-forge-merger.jim-hill-r.workers.dev/version.json"
+access = "public"
+data = "public"
+headers = "forge/ci/gate/src/headers.rs"
+notes = "jimhillr-forge-merger (forge/merger). Reads both forges and lands approved, green changes on their mains from its cron and the coordinator's alarm; its routes only report state or hand a lease to the gate job. ci_gate::headers::SECURITY_HEADERS go on every response. The live check requests GET /version.json. preview_urls = false."
+[[surface.endpoint]]
+path = "/health"
+methods = ["GET"]
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+[[surface.endpoint]]
+path = "/v1/coordinator"
+methods = ["GET"]
+notes = "The coordinator's queue: PR numbers, SHAs and lease state of a public repository. Moving it behind Access is forge/issues/merger-coordinator-state-behind-access.md."
+[[surface.endpoint]]
+path = "/v1/parity"
+methods = ["GET"]
+notes = "200 or 503 with whether both forges' mains match the ledger, for uptime checks."
+[[surface.endpoint]]
+path = "/v1/lease"
+methods = ["POST"]
+access = "token"
+data = "secret"
+notes = "Only a verified OIDC token of the pinned gate job (src/oidc.rs); answers a lease with a one-hour GitHub token for that job."
+[[surface.endpoint]]
+path = "/v1/report"
+methods = ["POST"]
+access = "token"
+notes = "Only a verified OIDC token of the pinned gate job."
+[[surface.endpoint]]
+path = "/v1/webhooks/github"
+methods = ["POST"]
+access = "token"
+notes = "The jimhillr-gate App's webhook, HMAC-checked with GITHUB_WEBHOOK_SECRET (401 on a bad signature, 404 without the secret). A verified event only makes the gate read GitHub sooner."
+
+[[surface]]
+name = "reviewer"
+kind = "worker"
+url = "https://jimhillr-forge-reviewer.jim-hill-r.workers.dev/version.json"
+access = "public"
+data = "public"
+headers = "forge/ci/gate/src/headers.rs"
+notes = "jimhillr-forge-reviewer (forge/reviewer). Approves only the green, low-impact agent PRs its rules on main allow. Its fallback sweep is an RPC method reachable only over the merger's service binding, not a route. ci_gate::headers::SECURITY_HEADERS go on every response. The live check requests GET /version.json. preview_urls = false."
+[[surface.endpoint]]
+path = "/health"
+methods = ["GET"]
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+[[surface.endpoint]]
+path = "/v1/webhooks/github"
+methods = ["POST"]
+access = "token"
+notes = "The jimhillr-reviewer-app webhook, HMAC-checked with GITHUB_WEBHOOK_SECRET (401 on a bad signature). It re-reads the PR and the policy from main itself, so a body only picks which PR to look at."
+
+# Set by Jim only in the dashboard (Worker > Settings > Variables and Secrets).
+[[secret]]
+name = "GITHUB_GATE_APP_KEY"
+where = "worker"
+used_by = ["jimhillr-forge-merger"]
+scope = "jimhillr-gate App: Contents, Workflows, Pull requests and Commit statuses write; Checks and Metadata read; this repository only"
+setting = "rotate-github-gate-app-key"
+
+[[secret]]
+name = "MERGE_TOKEN"
+where = "worker"
+used_by = ["jimhillr-forge-merger"]
+scope = "GitLab project access token forge-gate-merge, Maintainer, api scope, one project"
+setting = "rotate-forge-merge-token"
+
+[[secret]]
+name = "GITHUB_WEBHOOK_SECRET"
+where = "worker"
+used_by = ["jimhillr-forge-merger (jimhillr-gate App webhook)", "jimhillr-forge-reviewer (jimhillr-reviewer-app webhook)"]
+scope = "Each Worker has its own; it only verifies that a webhook came from its App"
+setting = "rotate-gate-webhook-secret"
+
+[[secret]]
+name = "GITHUB_APP_KEY"
+where = "worker"
+used_by = ["jimhillr-forge-reviewer"]
+scope = "jimhillr-reviewer-app: Pull requests write; Contents, Checks, Commit statuses and Metadata read; this repository only"
+setting = "rotate-reviewer-app-key"
+
+[[threat]]
+id = "FORGE-T1"
+stride = "elevation-of-privilege"
+what = "Someone takes over the gate and lands an unapproved change on main."
+mitigation = "The merger lands only changes whose head commit an allowed role approved with green checks, read from the forges themselves (ci_gate::policy, fails closed); lease and report need the pinned gate job's OIDC token; GITHUB_GATE_APP_KEY never leaves the Worker."
+surface = "merger"
+
+[[threat]]
+id = "FORGE-T2"
+stride = "spoofing"
+what = "A forged webhook makes the gate or the reviewer act."
+mitigation = "Both Workers check the HMAC signature in constant time before reading the body; a verified event only triggers a read of the forge, never a write by itself."
+
+[[threat]]
+id = "FORGE-T3"
+stride = "elevation-of-privilege"
+what = "A PR gets the reviewer bot to approve itself."
+mitigation = "The reviewer reads its rules and the PR from main and the API, never from the PR branch; red, cost and protected-path changes always wait for Jim (decision 0014)."
+surface = "reviewer"
+
+[[threat]]
+id = "FORGE-T4"
+stride = "information-disclosure"
+what = "A key or token leaks from a response, log or old version."
+mitigation = "Secrets are only in Worker secrets, never logged or returned except the one-hour GitHub token a verified gate job gets on /v1/lease; preview_urls = false keeps old versions off the network."
+
+[[threat]]
+id = "FORGE-T5"
+stride = "denial-of-service"
+what = "Floods of requests stop the gate landing changes."
+mitigation = "Unverified requests end before any forge call; landing runs from the cron and the coordinator's alarm, so lost requests only delay it; Workers Free caps cost at zero."
+
+[[threat]]
+id = "FORGE-T6"
+stride = "information-disclosure"
+what = "The phase 0 gate Worker (forge/gate) keeps approvals in D1."
+mitigation = "It isn't deployed: workers_dev = false, a local-only D1 under wrangler dev, and mise run deploy refuses. Deploying it is forge phase 2, a credential change for Jim, which updates this file."
+covers = ["cloudflare-d1"]
