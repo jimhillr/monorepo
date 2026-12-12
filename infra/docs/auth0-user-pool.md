@@ -11,7 +11,11 @@ branding, prompt text and connections.
 - The tenant `dev-jdadpn4pckxevrv5.us.auth0.com`, with its users, its
   connections (the password database and any social sign-in) and its
   single sign-on session.
-- Its hosted sign-in page, branded as the jimhillr account.
+- Its hosted sign-in page, branded as the jimhillr account in the look of
+  the public jimhillr site (the design system's jimhillr theme), served at
+  our own `account.jimhillr.com` once its DNS is in
+  (`src/stacks/auth0_branding.rs`). A product that leaves the pool gives
+  its new tenant its own branding and domain.
 - Its free plan: 25,000 monthly active users and 1,000 machine-to-machine
   tokens a month, across every product together.
 

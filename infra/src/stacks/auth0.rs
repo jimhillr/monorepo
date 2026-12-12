@@ -4,7 +4,8 @@
 //! manager role for apps still on decision 0018 item 6), its own
 //! single-page application when it says where it is served, and the
 //! Post-Login Action that requires multi-factor sign-in for any sign-in to a
-//! management API and for anyone holding a manager role.
+//! management API and for anyone holding a manager role, and the sign-in
+//! page's look and address (`auth0_branding`).
 //!
 //! Existing applications are brought in with `import` blocks. Provider
 //! credentials come from the environment (`AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`,
@@ -92,6 +93,9 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
     if !management_apis.is_empty() {
         add_mfa_action(&mut stack, management_apis)?;
     }
+
+    // The tenant's sign-in page: one look and one address for every app.
+    crate::stacks::auth0_branding::add(&mut stack);
 
     synth.finish(&stack)
 }
@@ -261,7 +265,7 @@ mod tests {
     #[test]
     fn apps_without_sign_in_are_skipped() -> anyhow::Result<()> {
         let synth = synth(&[WebApp::new("bear_down")], &[])?;
-        assert!(synth.json.get("resource").is_none());
+        assert!(synth.json["resource"].get("auth0_client").is_none());
         assert!(synth.json.get("import").is_none());
         Ok(())
     }

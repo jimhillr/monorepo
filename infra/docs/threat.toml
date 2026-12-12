@@ -34,21 +34,21 @@ setting = "github-secrets-tofu-state"
 name = "AUTH0_INFRA_READ_DOMAIN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles and read:actions only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_ID"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles and read:actions only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_SECRET"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles and read:actions only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains only"
 setting = "auth0-infra-apps"
 
 [[secret]]
@@ -146,7 +146,7 @@ setting = "github-app-infra-read"
 id = "INFRA-T1"
 stride = "elevation-of-privilege"
 what = "A pull request uses the plan's credentials to change settings."
-mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
+mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
 
 [[threat]]
 id = "INFRA-T2"
@@ -159,3 +159,9 @@ id = "INFRA-T3"
 stride = "information-disclosure"
 what = "A secret ends up in git or OpenTofu state."
 mitigation = "OpenTofu never makes or copies a secret: Infra Mint pipes each one straight into a GitHub secret (decision 0011), and the IAC-002 plan guard fails any plan with a sensitive value in state."
+
+[[threat]]
+id = "INFRA-T4"
+stride = "information-disclosure"
+what = "The sign-in page template (auth0_branding) or the sign-in domain (auth0_custom_domain) is changed to capture what people type into the password box, or to send them somewhere that does."
+mitigation = "Both are credential changes, so every apply needs Jim's second approval in infra-credentials (decision 0010). The template runs no script of ours and links only to our own site, which a test in infra/src/stacks/auth0_branding.rs enforces, and the domain is our own name, so a move off Auth0 keeps it (auth_sdk decision 0004)."

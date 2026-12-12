@@ -1,8 +1,8 @@
 # Budget for Auth0 (cost decision 0002).
 vendor = "Auth0"
-mode = "free"
+mode = "billed"
 usd = 0
 period = "month"
 api = ""
-status = "proposed"
-note = "Free plan, no card. No billing API, so it can't move to billed until one exists."
+status = "accepted"
+note = "Free plan with a card on file only to verify the custom domain account.jimhillr.com (Jim, 2026-12-12: \"I'll add a card\"). Any charge is over budget. No billing API, so the auth0-billing settings check covers it."
