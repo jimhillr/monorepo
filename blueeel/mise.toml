@@ -1,7 +1,5 @@
 # blueeel: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# Its tests read README.md, so a README change runs ci too.
-# affected-by: README.md
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
