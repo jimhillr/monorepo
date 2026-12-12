@@ -33,6 +33,9 @@ worker = "0.9.0"
 # The `sweep` RPC method (src/rpc.rs): an exported async function that
 # reads `env` from `cloudflare:workers`.
 wasm-bindgen = "0.2.130"
+# worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so the async `sweep` export
+# expands to `js_sys::` paths and needs the crate by its own name.
+js-sys = "0.3.107"
 wasm-bindgen-futures = "0.4.80"
 
 [profile.release]
