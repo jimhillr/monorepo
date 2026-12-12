@@ -267,14 +267,12 @@ mod tests {
             zone.hosts
                 .iter()
                 .find(|h| h.label == label)
-                .unwrap()
-                .target
-                .clone()
+                .map(|h| h.target.clone())
         };
-        assert_eq!(target("@"), Target::Redirect("www"));
-        assert_eq!(target("www"), Target::Pages("www"));
-        assert_eq!(target("me"), Target::Pages("me"));
-        assert_eq!(target("app"), Target::Redirect("me"));
+        assert_eq!(target("@"), Some(Target::Redirect("www")));
+        assert_eq!(target("www"), Some(Target::Pages("www")));
+        assert_eq!(target("me"), Some(Target::Pages("me")));
+        assert_eq!(target("app"), Some(Target::Redirect("me")));
         assert_eq!(zone.cname_target(&zone.hosts[1]), "jimhillr-www.pages.dev");
         assert_eq!(zone.cname_target(&zone.hosts[0]), "www.jimhillr.com");
     }
