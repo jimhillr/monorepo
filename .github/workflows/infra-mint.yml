@@ -97,7 +97,6 @@ jobs:
           AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET: ${{ secrets.AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET }}
           CLOUDFLARE_INFRA_CREDENTIALS_TOKEN: ${{ secrets.CLOUDFLARE_INFRA_CREDENTIALS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bash infra/scripts/mint.sh run "$WHAT"
 
       # A workflow_dispatch made with GITHUB_TOKEN does start the workflow. It

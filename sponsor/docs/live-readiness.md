@@ -54,7 +54,7 @@ product:
 | G5 cost and free tiers | Met | As PH-307 |
 | G6 watched, 99.5% uptime, no open incident | Not met | As PH-402 |
 | G7 musts green, 80% eval coverage, no open FIX | Not met | As PH-302 and PH-404 |
-| G8 threat model matches, live check, no Critical or High, secrets rotated | Not met | [threat.md](threat.md) R7 stays High; the key audit is done, [secrets-audit.md](secrets-audit.md), and leaves the deploy token main-only ([deploy-production-env-main-only.md](../../deploy/issues/deploy-production-env-main-only.md)); Stripe two-step sign-in and team confirmed by Jim 2026-12-12; rotation row `rotate-stripe-keys` in [settings.toml](../../standards/settings.toml) |
+| G8 threat model matches, live check, no Critical or High, secrets rotated | Not met | [threat.md](threat.md) R7 stays High; the key audit is done, [secrets-audit.md](secrets-audit.md), and leaves the deploy token main-only ([HUM-432E](../../issues/human/move-deploy-token-to-production.md)); Stripe two-step sign-in and team confirmed by Jim 2026-12-12; rotation row `rotate-stripe-keys` in [settings.toml](../../standards/settings.toml) |
 | G9 data, independence and backups | Met | [isolation.md](isolation.md); no personal data store |
 | G10 user docs | Met | As PH-303 |
 | G11 support and feedback | Not met | As PH-407 |
