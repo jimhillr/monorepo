@@ -94,7 +94,8 @@ opens a one-file PR editing the file that quotes his message and links it,
 then asks him to approve it. Or he edits it on
 pane's Priorities page: a status and a usage slider per project, each
 half checked against its cap as he drags, then "Copy the request" for the
-chat, and an agent opens the PR (pane opening it itself is
+chat, and an agent opens the PR (next, pane opens it itself with its own
+GitHub App:
 [pane/issues/priorities-page-edit.md](../../pane/issues/priorities-page-edit.md)).
 Pane writes the whole file (`pane/model/src/priorities.rs`), so its
 comments are regenerated: keep reasons in each entry's `note`.
