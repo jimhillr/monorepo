@@ -182,9 +182,10 @@ run:
 | --- | --- |
 | Pages preview deployments | Non-production deployments older than 14 days go, keeping the newest one per branch with an open PR. Production deployments other than the current one go after 30 days. |
 | Actions caches of a PR | Deleted when the PR closes. |
+| Superseded and idle Actions caches | Daily, `all-prune-actions-storage.yml` keeps only the newest `v0-rust-` cache of each family on each ref, and deletes any cache not restored for 3 days, so the pool stays under its budget and current caches aren't evicted. |
 | Branches of merged or closed PRs | Deleted 7 days after the PR closes (GitHub keeps the commits and a "Restore branch" button). |
 | Branches with no PR | Listed after 14 days; the weekly digest asks Jim before deleting, since one could hold unfinished work. |
-| Workflow artifacts | Every `upload-artifact` sets `retention-days` of 7 or less, except review decks (90) with a comment saying why (RES-003). |
+| Workflow artifacts | Every `upload-artifact` sets `retention-days` of 7 or less, except review decks (90) with a comment saying why (RES-003). Smoke-test reports keep 2 days, and the daily prune deletes any older ones. |
 
 ## Renaming a resource
 

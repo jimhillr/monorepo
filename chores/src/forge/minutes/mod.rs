@@ -131,7 +131,33 @@ pub fn run_with(
     } else {
         print!("{}", stats::render(&summaries, &checks, args.top));
     }
+    let actions = std::env::var_os("GITHUB_ACTIONS").is_some();
+    for line in annotations(&checks, actions) {
+        eprintln!("{line}");
+    }
     Ok(checks.iter().all(|(l, _)| *l != Level::Over))
+}
+
+/// The WARN and OVER budget lines for stderr, so a failed check says why in
+/// the log and not only in the summary that stdout fills. In GitHub Actions
+/// they are `::error::` and `::warning::` annotations.
+fn annotations(checks: &[(Level, String)], actions: bool) -> Vec<String> {
+    checks
+        .iter()
+        .filter_map(|(level, line)| {
+            let (gh, plain) = match level {
+                Level::Ok => return None,
+                Level::Warn => ("::warning::", "WARN: "),
+                Level::Over => ("::error::", "OVER: "),
+            };
+            let tail = if *level == Level::Over {
+                format!(" (budgets in {BUDGETS})")
+            } else {
+                String::new()
+            };
+            Some(format!("{}{line}{tail}", if actions { gh } else { plain }))
+        })
+        .collect()
 }
 
 pub const BUDGETS: &str = "forge/ci-budgets.toml";

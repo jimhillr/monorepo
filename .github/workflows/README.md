@@ -384,6 +384,24 @@ summary says how many it deleted. Phase 2 of the
 
 Tests: `jimhillr/workflow_tests/tests/pull_request_closed_cleanup_workflow_tests.rs`.
 
+## all-prune-actions-storage.yml
+
+Runs daily at 06:30 UTC, half an hour before
+[all-free-tier-usage.yml](all-free-tier-usage.yml), and keeps Actions
+storage inside its budgets (`github_cache_bytes`, `github_artifact_bytes`).
+On each ref it keeps only the newest `v0-rust-` cache of a family (the key
+without its environment and lockfile hashes), deletes any cache not
+restored for 3 days, and deletes `smoke-*` artifacts older than 2 days.
+Without it main's superseded caches filled the 10 GB pool, GitHub evicted
+current caches, and builds ran cold. A manual run is a dry run unless
+`dry_run` is false; the summary lists what was (or would be) deleted.
+
+### Permissions
+
+- `actions: write` - To list and delete caches and artifacts
+
+Tests: `jimhillr/workflow_tests/tests/prune_actions_storage_workflow_tests.rs`.
+
 ## pull-request-agent-skills.yml
 
 Validates the agent skills in `.agents/skills/` against the

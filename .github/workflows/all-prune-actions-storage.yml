@@ -1,0 +1,128 @@
+# Keeps GitHub Actions storage inside its free-tier budgets
+# (`github_cache_bytes`, `github_artifact_bytes` in
+# standards/radar/limits.toml), which the daily "Free tier usage" check
+# reads half an hour later. Both are rebuilt from git or the next run, so
+# deleting them loses nothing ("Temporary resources" in
+# standards/docs/resources.md).
+#
+# - Rust caches: main saves a new `v0-rust-...` cache whenever a
+#   Cargo.lock or the toolchain changes, and the old one sat in the 10 GB
+#   pool for 7 more days. Past 10 GB GitHub evicts the least recently used
+#   cache first, often a project's current one, so its next build ran cold
+#   (Pane redeploy's first build of the day took 470 to 530 s instead of
+#   300). Only the newest cache of each family (the key without its
+#   environment and lockfile hashes) on each ref is kept.
+# - Any cache not restored for 3 days (GitHub waits 7).
+# - smoke-* artifacts older than 2 days: Playwright reports and videos of
+#   a failed smoke test, about 50 MB each, read the day the deploy failed.
+#
+# Safety rules:
+# - Only caches and artifacts are deleted; nothing else is listed.
+# - A cache is compared only with caches of the same ref, so a PR never
+#   deletes main's cache or the other way round.
+# - The token gets actions: write and nothing else.
+# - A manual run is a dry run unless dry_run is set to false; the
+#   scheduled run deletes.
+name: All Prune Actions Storage
+
+'on':
+  schedule:
+    # Every day at 6:30 AM UTC, half an hour before All Free Tier Usage.
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report what would be deleted"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  actions: write
+
+concurrency:
+  group: prune-actions-storage
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Delete superseded caches and old smoke reports
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          # A scheduled run has no inputs, so it is never a dry run.
+          DRY_RUN: ${{ inputs.dry_run == true }}
+          CACHE_IDLE_DAYS: '3'
+          SMOKE_KEEP_DAYS: '2'
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+
+          # Caches: for each ref, the newest v0-rust cache of a family
+          # stays; older ones of that family, and any cache idle for
+          # CACHE_IDLE_DAYS, go.
+          gh cache list --limit 5000 \
+            --json id,key,ref,createdAt,lastAccessedAt,sizeInBytes > caches.json
+          jq -r --argjson now "$now" --argjson idle "$CACHE_IDLE_DAYS" '
+            def family: if (.key | startswith("v0-rust-"))
+              then (.key | split("-") | .[0:-2] | join("-")) else null end;
+            def epoch: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601;
+            (map(select(family != null))
+              | group_by([.ref, family])
+              | map(sort_by(.createdAt) | reverse | .[1:][]
+                    | . + {why: "superseded"})) as $old
+            | (map(select((.lastAccessedAt | epoch) < $now - $idle * 86400))
+               | map(. + {why: "idle"})) as $idle_caches
+            | ($old + $idle_caches) | unique_by(.id)[]
+            | [.id, .sizeInBytes, .why, .ref, .key] | @tsv' caches.json > drop-caches.tsv
+
+          # Artifacts: smoke-* reports older than SMOKE_KEEP_DAYS.
+          : > drop-artifacts.tsv
+          for page in $(seq 1 100); do
+            got=$(gh api "repos/$GH_REPO/actions/artifacts?per_page=100&page=$page" \
+              --jq '.artifacts[] | select(.expired | not)
+                | [.id, .size_in_bytes, .created_at, .name] | @tsv')
+            [ -z "$got" ] && break
+            printf '%s\n' "$got" | while IFS=$'\t' read -r id size created name; do
+              age=$(( now - $(date -u -d "$created" +%s) ))
+              case "$name" in
+                smoke-*) [ "$age" -gt $(( SMOKE_KEEP_DAYS * 86400 )) ] \
+                  && printf '%s\t%s\t%s\n' "$id" "$size" "$name" >> drop-artifacts.tsv ;;
+              esac
+            done
+          done
+
+          deleted=0; failed=0; bytes=0
+          while IFS=$'\t' read -r id size why ref key; do
+            [ -n "$id" ] || continue
+            echo "cache $id ($why, $size bytes): $ref $key"
+            [ "$DRY_RUN" = "true" ] && { bytes=$((bytes + size)); continue; }
+            if gh api -X DELETE "repos/$GH_REPO/actions/caches/$id" --silent; then
+              deleted=$((deleted + 1)); bytes=$((bytes + size))
+            else
+              echo "::warning::Failed to delete cache $id"; failed=$((failed + 1))
+            fi
+          done < drop-caches.tsv
+          while IFS=$'\t' read -r id size name; do
+            [ -n "$id" ] || continue
+            echo "artifact $id ($size bytes): $name"
+            [ "$DRY_RUN" = "true" ] && { bytes=$((bytes + size)); continue; }
+            if gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id" --silent; then
+              deleted=$((deleted + 1)); bytes=$((bytes + size))
+            else
+              echo "::warning::Failed to delete artifact $id"; failed=$((failed + 1))
+            fi
+          done < drop-artifacts.tsv
+
+          {
+            echo "### Prune Actions storage"
+            echo "- Dry run: $DRY_RUN"
+            echo "- Caches listed: $(wc -l < drop-caches.tsv), artifacts listed: $(wc -l < drop-artifacts.tsv)"
+            echo "- Deleted: $deleted ($((bytes / 1048576)) MB$([ "$DRY_RUN" = "true" ] && echo ' would be freed'))"
+            echo "- Failed: $failed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          [ "$failed" -eq 0 ]
