@@ -284,6 +284,16 @@ alt = "All Retire Resources"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml"
 
+[[domain.row]]
+area = "Actions storage"
+runs = "Daily"
+checks = "Deletes superseded Rust caches, caches idle for 3 days and smoke-test reports older than 2 days ([resources.md](standards/docs/resources.md#temporary-resources))"
+red = "the daily prune failed, so Actions caches and artifacts pile up past their budgets and turn Free tier usage red"
+[[domain.row.badge]]
+alt = "All Prune Actions Storage"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml"
+
 [[domain]]
 name = "Data"
 summary = "Exports that copy product data back into the repo."

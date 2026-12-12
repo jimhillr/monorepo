@@ -70,6 +70,7 @@ table differs from the file, so edit the TOML, never the tables.
 | Infra drift | Weekly | a live setting differs from OpenTofu state, usually a change made by hand |
 | Infra mint | Quarterly, after Jim approves | a rotation run failed, so a minted password or token may be past its rotation date |
 | Temporary resources | Weekly | the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits |
+| Actions storage | Daily | the daily prune failed, so Actions caches and artifacts pile up past their budgets and turn Free tier usage red |
 
 ### Data
 
