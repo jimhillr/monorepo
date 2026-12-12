@@ -5,6 +5,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use www::Features;
 use www::catalog::{self, Stage};
 use www::site::{self, Deploy, Paths};
 
@@ -13,6 +14,10 @@ fn root() -> PathBuf {
 }
 
 fn build(name: &str) -> PathBuf {
+    build_with(name, Features::PUBLIC)
+}
+
+fn build_with(name: &str, features: Features) -> PathBuf {
     let out = std::env::temp_dir().join(format!("jimhillr-www-{name}-{}", std::process::id()));
     let paths = Paths {
         repo: root().join("../.."),
@@ -23,6 +28,7 @@ fn build(name: &str) -> PathBuf {
         commit: "abc123".into(),
         deployed_at: "2026-12-08T05:00:00Z".into(),
         run: String::new(),
+        features,
     };
     site::build(&paths, &deploy).expect("site builds");
     out
@@ -74,7 +80,7 @@ fn sponsorable_apps_link_to_the_portal() {
         .filter_map(|l| l.sponsor.as_deref())
         .collect();
     assert_eq!(sponsored, ["bear-down", "cookbook"]);
-    let html = read(&build("sponsor"), "index.html");
+    let html = read(&build_with("sponsor", Features::PREVIEW), "index.html");
     assert!(html.contains("/bear-down?from=banner"));
     assert!(html.contains("?from=footer"));
     assert!(
@@ -222,7 +228,7 @@ fn showcase_is_opt_in_and_needs_a_listing() {
 
 #[test]
 fn uses_the_design_systems_jimhillr_theme() {
-    let out = build("theme");
+    let out = build_with("theme", Features::PREVIEW);
     let html = read(&out, "index.html");
     assert!(html.contains(r#"<html lang="en" data-theme="jimhillr">"#));
     let tokens = read(&out, "tokens.css");
@@ -236,4 +242,24 @@ fn uses_the_design_systems_jimhillr_theme() {
     let tokens_at = html.find("/tokens.css").expect("tokens linked");
     let style_at = html.find("/style.css").expect("style linked");
     assert!(tokens_at < style_at, "the site's own sheet loads last");
+}
+
+/// The sponsor buttons stay off the public site until the portal takes
+/// live payments; only the private preview build has them (Jim,
+/// 2026-12-12: "only I can see them when testing").
+#[test]
+fn public_build_has_no_sponsor_buttons() {
+    let out = build("public");
+    for file in ["index.html", "404.html", "index.md", "llms.txt"] {
+        let text = read(&out, file);
+        assert!(
+            !text.contains("jimhillr-sponsor"),
+            "{file} links to the sponsor portal"
+        );
+        assert!(!text.contains(r#"data-kind="sponsor""#), "{file}");
+    }
+    assert!(!read(&out, "_headers").contains("X-Robots-Tag"));
+    let preview = build_with("preview", Features::PREVIEW);
+    assert!(read(&preview, "llms.txt").contains("jimhillr-sponsor"));
+    assert!(read(&preview, "_headers").contains("X-Robots-Tag: noindex"));
 }

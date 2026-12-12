@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 
 use crate::apps::App;
 use crate::content::{Doc, Item, Section};
-use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
+use crate::{Features, SITE_NAME, SITE_URL, SPONSOR_URL};
 
 /// `LinkedIn`, the one outside profile the site links to. Applications never
 /// link to GitHub (AGENTS.md, Jim 2026-12-05).
@@ -91,6 +91,8 @@ pub struct Content {
     pub resume: Doc,
     /// The projects section's apps, most complete first.
     pub apps: Vec<App>,
+    /// Which unreleased parts the pages show.
+    pub features: Features,
 }
 
 /// Render `page` as a complete HTML document.
@@ -111,6 +113,7 @@ pub fn document(page: Page, content: &Content) -> String {
         ),
     };
     let home = content.home.clone();
+    let sponsor = content.features.sponsor;
     let resume = content.resume.clone();
     let body = match page {
         Page::Home => {
@@ -120,11 +123,11 @@ pub fn document(page: Page, content: &Content) -> String {
                 .unwrap_or_default()
                 .replace(", ", " · ");
             dioxus_ssr::render_element(
-                rsx! { HomePage { doc: home, roles, apps: content.apps.clone() } },
+                rsx! { HomePage { doc: home, roles, apps: content.apps.clone(), sponsor } },
             )
         }
-        Page::Resume => dioxus_ssr::render_element(rsx! { ResumePage { doc: resume } }),
-        Page::NotFound => dioxus_ssr::render_element(rsx! { NotFoundPage {} }),
+        Page::Resume => dioxus_ssr::render_element(rsx! { ResumePage { doc: resume, sponsor } }),
+        Page::NotFound => dioxus_ssr::render_element(rsx! { NotFoundPage { sponsor } }),
     };
     let head = head(page, &title, &description, content);
     format!(
@@ -240,7 +243,7 @@ pub fn anchor(title: &str) -> String {
 }
 
 #[component]
-fn Header(sections: Vec<String>) -> Element {
+fn Header(sections: Vec<String>, sponsor: bool) -> Element {
     rsx! {
         header { class: "site-header",
             nav { "aria-label": "Site",
@@ -253,7 +256,9 @@ fn Header(sections: Vec<String>) -> Element {
                         a { href: "/#{anchor(&title)}", "{title.trim_start_matches(\"My \")}" }
                     }
                     a { href: "/resume", "Resume" }
-                    a { href: sponsor_link("", "banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor" }
+                    if sponsor {
+                        a { href: sponsor_link("", "banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor" }
+                    }
                     a { href: LINKEDIN, rel: "me", class: "ds-btn outline", "data-size": "sm", "LinkedIn" }
                 }
             }
@@ -262,7 +267,7 @@ fn Header(sections: Vec<String>) -> Element {
 }
 
 #[component]
-fn Footer() -> Element {
+fn Footer(sponsor: bool) -> Element {
     rsx! {
         footer { class: "site-footer",
             div { class: "footer-cta",
@@ -270,7 +275,9 @@ fn Footer() -> Element {
                 nav { "aria-label": "Elsewhere",
                     a { href: LINKEDIN, rel: "me", class: "ds-btn", "data-tone": "sun", "Jim Hill on LinkedIn" }
                     a { href: "/resume", class: "ds-btn outline", "Jim Hill's resume" }
-                    a { href: sponsor_link("", "footer"), class: "ds-btn", "data-kind": "sponsor", "Sponsor my apps" }
+                    if sponsor {
+                        a { href: sponsor_link("", "footer"), class: "ds-btn", "data-kind": "sponsor", "Sponsor my apps" }
+                    }
                 }
             }
             p { class: "fine", "No cookies, no trackers and no JavaScript on this site." }
@@ -279,12 +286,12 @@ fn Footer() -> Element {
 }
 
 #[component]
-fn HomePage(doc: Doc, roles: String, apps: Vec<App>) -> Element {
+fn HomePage(doc: Doc, roles: String, apps: Vec<App>, sponsor: bool) -> Element {
     let tagline = doc.block.paragraphs.first().cloned().unwrap_or_default();
     let intro = doc.block.paragraphs.get(1).cloned();
     let sections: Vec<String> = doc.sections.iter().map(|s| s.title.clone()).collect();
     rsx! {
-        Header { sections }
+        Header { sections, sponsor }
         main {
             section { class: "ds-sunrise hero",
                 div { class: "hero-inner",
@@ -312,13 +319,13 @@ fn HomePage(doc: Doc, roles: String, apps: Vec<App>) -> Element {
             }
             for section in doc.sections.iter().cloned() {
                 if section.title == PROJECTS {
-                    AppSection { section, apps: apps.clone() }
+                    AppSection { section, apps: apps.clone(), sponsor }
                 } else {
                     CardSection { section }
                 }
             }
         }
-        Footer {}
+        Footer { sponsor }
     }
 }
 
@@ -374,10 +381,10 @@ fn Card(item: Item) -> Element {
 }
 
 #[component]
-fn ResumePage(doc: Doc) -> Element {
+fn ResumePage(doc: Doc, sponsor: bool) -> Element {
     let roles = doc.block.field("Roles").unwrap_or_default().to_string();
     rsx! {
-        Header { sections: Vec::new() }
+        Header { sections: Vec::new(), sponsor }
         main { class: "resume",
             div { class: "ds-band resume-hero",
                 div { class: "resume-head",
@@ -403,7 +410,7 @@ fn ResumePage(doc: Doc) -> Element {
                 }
             }
         }
-        Footer {}
+        Footer { sponsor }
     }
 }
 
@@ -461,9 +468,9 @@ fn ResumeItem(item: Item) -> Element {
 }
 
 #[component]
-fn NotFoundPage() -> Element {
+fn NotFoundPage(sponsor: bool) -> Element {
     rsx! {
-        Header { sections: Vec::new() }
+        Header { sections: Vec::new(), sponsor }
         main { class: "not-found",
             h1 { "Page not found" }
             p { "That page isn't here. Try the home page or the resume." }
@@ -472,7 +479,7 @@ fn NotFoundPage() -> Element {
                 a { href: "/resume", class: "ds-btn", "data-tone": "ghost", "Jim Hill's resume" }
             }
         }
-        Footer {}
+        Footer { sponsor }
     }
 }
 
@@ -480,7 +487,7 @@ fn NotFoundPage() -> Element {
 pub const PROJECTS: &str = "My Projects";
 
 #[component]
-fn AppSection(section: Section, apps: Vec<App>) -> Element {
+fn AppSection(section: Section, apps: Vec<App>, sponsor: bool) -> Element {
     let id = anchor(&section.title);
     rsx! {
         section { class: "cards", id: "{id}",
@@ -492,22 +499,24 @@ fn AppSection(section: Section, apps: Vec<App>) -> Element {
             }
             ul { class: "grid",
                 for app in apps {
-                    li { AppCard { app } }
+                    li { AppCard { app, sponsor } }
                 }
             }
-            aside { class: "ds-card sponsor-note", "aria-labelledby": "sponsor-heading",
-                div {
-                    h3 { id: "sponsor-heading", "Like these apps? Sponsor them." }
-                    p { "{SPONSOR_NOTE}" }
+            if sponsor {
+                aside { class: "ds-card sponsor-note", "aria-labelledby": "sponsor-heading",
+                    div {
+                        h3 { id: "sponsor-heading", "Like these apps? Sponsor them." }
+                        p { "{SPONSOR_NOTE}" }
+                    }
+                    a { href: sponsor_link("", "banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
                 }
-                a { href: sponsor_link("", "banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
             }
         }
     }
 }
 
 #[component]
-fn AppCard(app: App) -> Element {
+fn AppCard(app: App, sponsor: bool) -> Element {
     let icon = if app.icon.is_some() {
         format!("/icons/{}", app.icon_file)
     } else {
@@ -535,7 +544,7 @@ fn AppCard(app: App) -> Element {
                 h3 { {title} }
                 span { class: "ds-pill", "data-tone": app.stage.tone(), "data-stage": app.stage.slug(), "{app.stage.label()}" }
                 p { "{app.tagline}" }
-                if let Some(page) = app.sponsor.clone() {
+                if let Some(page) = app.sponsor.clone().filter(|_| sponsor) {
                     a { href: sponsor_link(&page, "banner"), class: "sponsor-link", "Sponsor {app.name}" }
                 }
             }
