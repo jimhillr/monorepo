@@ -79,7 +79,6 @@ jobs:
     outputs:
       projects: ${{ steps.urls.outputs.projects || steps.affected.outputs.projects }}
       deploy_urls: ${{ steps.urls.outputs.deploy_urls }}
-      deploy_envs: ${{ steps.envs.outputs.deploy_envs || '{}' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,17 +172,36 @@ jobs:
                   out.write(f"projects={json.dumps(sorted(urls))}\n")
           print("Deploy URLs:", urls)
 
-      # Each project deploys from the environment that holds its own
-      # Cloudflare token (`deploy-<project>`, limited to main), so one
-      # project's build never holds another's token (iam decision 0002).
-      # The mapping comes from infra/docs/secrets.toml, which only Jim
-      # approves changes to; a project without an active token of its own
-      # still uses `production`'s shared token.
+  # Each project deploys from the environment that holds its own
+  # Cloudflare token (`deploy-<project>`, limited to main), so one
+  # project's build never holds another's token (iam decision 0002). The
+  # mapping comes from infra/docs/secrets.toml, which only Jim approves
+  # changes to; a project without an active token of its own still uses
+  # `production`'s shared token. Its own job, on the run's own commit (never
+  # `inputs.ref`), and the audit's Rust cache is only restored here, never
+  # saved, so nothing this job runs can reach a cache main reads.
+  envs:
+    needs: plan
+    if: inputs.deploy && needs.plan.outputs.projects != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      deploy_envs: ${{ steps.envs.outputs.deploy_envs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: chores
+          shared-key: audit
+          save-if: false
+
       - name: Read deploy environments
         id: envs
-        if: inputs.deploy
         env:
-          PROJECTS: ${{ steps.urls.outputs.projects || steps.affected.outputs.projects }}
+          PROJECTS: ${{ needs.plan.outputs.projects }}
         run: |
           envs=$(cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
             deploy-envs --projects "$PROJECTS")
@@ -191,8 +209,12 @@ jobs:
           echo "Deploy environments: $envs"
 
   project:
-    needs: plan
-    if: needs.plan.outputs.projects != '[]'
+    needs: [plan, envs]
+    # `envs` runs only for a deploy; a skipped one is fine.
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && needs.plan.outputs.projects != '[]'
+      && (needs.envs.result == 'success' || needs.envs.result == 'skipped') }}
     runs-on: ubuntu-24.04  # Playwright 1.57 has no browser builds for 26.04 yet
     # A project job takes 2 to 17 minutes. On 2026-12-08 a slow apt mirror
     # stretched Playwright installs to 30 to 80 minutes (Blue Eel PR 1301,
@@ -214,7 +236,7 @@ jobs:
     # means no environment and no token.
     environment:
       name: >-
-        ${{ inputs.deploy && (fromJSON(needs.plan.outputs.deploy_envs)[matrix.project]
+        ${{ inputs.deploy && (fromJSON(needs.envs.outputs.deploy_envs)[matrix.project]
         || 'production') || '' }}
       url: >-
         ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]

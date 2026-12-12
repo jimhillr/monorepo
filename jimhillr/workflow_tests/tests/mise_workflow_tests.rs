@@ -397,20 +397,28 @@ fn test_each_project_deploys_from_its_own_token_environment() {
         .as_str()
         .unwrap_or_default();
     assert!(
-        name.contains("fromJSON(needs.plan.outputs.deploy_envs)[matrix.project]"),
-        "the project job should take its environment from the plan's deploy_envs, got {name:?}"
+        name.contains("fromJSON(needs.envs.outputs.deploy_envs)[matrix.project]"),
+        "the project job should take its environment from the envs job, got {name:?}"
     );
-    let outputs = &parsed["jobs"]["plan"]["outputs"];
+    let job = &parsed["jobs"]["envs"];
     assert!(
-        outputs["deploy_envs"]
+        job["outputs"]["deploy_envs"]
             .as_str()
             .is_some_and(|v| v.contains("steps.envs.outputs.deploy_envs")),
-        "the plan job should output deploy_envs"
+        "the envs job should output deploy_envs"
     );
-    let steps = parsed["jobs"]["plan"]["steps"]
-        .as_sequence()
-        .cloned()
-        .unwrap_or_default();
+    // Code it runs must never reach a cache main reads, and it reads the
+    // run's own commit, never a rollback `ref`.
+    let job_text = serde_yaml::to_string(job).unwrap_or_default();
+    assert!(
+        !job_text.contains("inputs.ref"),
+        "the envs job checks out the run's commit"
+    );
+    assert!(
+        job_text.contains("save-if: false"),
+        "the envs job only restores the cache"
+    );
+    let steps = job["steps"].as_sequence().cloned().unwrap_or_default();
     let envs = steps
         .iter()
         .find(|s| s["id"].as_str() == Some("envs"))
