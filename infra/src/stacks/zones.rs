@@ -1,0 +1,281 @@
+//! DNS zones in the `cloudflare` stack: each zone's records, the Pages
+//! custom domains they serve, its redirect rules and its TLS settings
+//! (jimhillr.com phase 3, standards/docs/plans/2026-11-jimhillr-com.md).
+//!
+//! Jim, 2026-12-09: "We should do this all as IaC. I don't want to do
+//! manual steps." Every host is a proxied `CNAME`, so the zone's TLS
+//! settings and redirect rules apply to it; a host that serves a Pages
+//! project is also that project's custom domain, and a host that redirects
+//! gets a 301 in the zone's `http_request_dynamic_redirect` ruleset.
+
+use crate::synth::Synth;
+use crate::tfschema::cloudflare::{
+    BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
+    BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
+    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildZoneSetting,
+};
+use serde_json::json;
+use terrars::Variable;
+
+/// What a host does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Target {
+    /// Serve this Pages project (its name without `jimhillr-`) as a custom
+    /// domain.
+    Pages(&'static str),
+    /// Answer every request with a 301 to the same path and query on this
+    /// other host of the zone (its label, `@` for the apex).
+    Redirect(&'static str),
+}
+
+/// One name in a zone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Host {
+    /// The label: `@` for the apex, else the part before the zone name.
+    pub label: &'static str,
+    pub target: Target,
+    /// The ID of a record made by hand before the zone was code, imported
+    /// so OpenTofu updates it instead of failing on a duplicate name.
+    pub existing_record: Option<&'static str>,
+}
+
+/// A Cloudflare zone this stack owns.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Zone {
+    pub name: &'static str,
+    /// The zone ID (not a secret: it is in every API URL for the zone).
+    pub id: &'static str,
+    pub hosts: Vec<Host>,
+}
+
+/// Every zone the stack owns.
+pub fn zones() -> Vec<Zone> {
+    vec![Zone {
+        name: "jimhillr.com",
+        id: "45326438cef725f2b5eb0e816b5504a8",
+        hosts: vec![
+            // Jim, 2026-12-09: "jimhillr.com should permanently redirect to
+            // www.jimhillr.com".
+            Host {
+                label: "@",
+                target: Target::Redirect("www"),
+                existing_record: Some("43f0eb8feeb231e16fa10d231c391161"),
+            },
+            // The public jimhillr site (jimhillr/www).
+            Host {
+                label: "www",
+                target: Target::Pages("www"),
+                existing_record: Some("dedbc63219a10e115255fd375e7a7e67"),
+            },
+            // Jim, 2026-12-12: me and app "can point to our new 'me'
+            // project"; app 301s to me so the site has one address.
+            Host {
+                label: "me",
+                target: Target::Pages("me"),
+                existing_record: Some("3a4de5ee1b2a8e403adc189a03ab4202"),
+            },
+            Host {
+                label: "app",
+                target: Target::Redirect("me"),
+                existing_record: Some("0bc4c3d292bb84179cd5bb696295b81d"),
+            },
+        ],
+    }]
+}
+
+/// Every zone's TLS settings (infra/issues/zone-tls-settings-in-iac.md):
+/// HTTPS only, TLS 1.2 or newer, and origins checked against a valid
+/// certificate. Zone HSTS waits until every host is known to serve HTTPS.
+pub const TLS_SETTINGS: &[(&str, &str)] = &[
+    ("always_use_https", "on"),
+    ("automatic_https_rewrites", "on"),
+    ("min_tls_version", "1.2"),
+    ("ssl", "strict"),
+    ("tls_1_3", "on"),
+];
+
+impl Zone {
+    /// The full name of a label in this zone.
+    pub fn fqdn(&self, label: &str) -> String {
+        if label == "@" {
+            self.name.to_string()
+        } else {
+            format!("{label}.{}", self.name)
+        }
+    }
+
+    /// A name for OpenTofu addresses: `jimhillr.com` is `jimhillr_com`.
+    pub fn tf_name(&self) -> String {
+        self.name.replace(['.', '-'], "_")
+    }
+
+    /// Where a host's `CNAME` points: a Pages project's own `pages.dev`
+    /// name, or for a redirect the host it redirects to (the record only
+    /// has to be proxied for the rule to run).
+    pub fn cname_target(&self, host: &Host) -> String {
+        match host.target {
+            Target::Pages(project) => format!("jimhillr-{}.pages.dev", project.replace('_', "-")),
+            Target::Redirect(to) => self.fqdn(to),
+        }
+    }
+}
+
+fn label_id(label: &str) -> &str {
+    if label == "@" { "apex" } else { label }
+}
+
+/// Add every zone's records, Pages domains, redirects and TLS settings.
+pub fn add_all(stack: &mut terrars::Stack, synth: &mut Synth, account_id: &Variable<String>) {
+    for zone in zones() {
+        add_zone(stack, synth, account_id, &zone);
+    }
+}
+
+fn add_zone(
+    stack: &mut terrars::Stack,
+    synth: &mut Synth,
+    account_id: &Variable<String>,
+    zone: &Zone,
+) {
+    let zone_tf = zone.tf_name();
+    for host in &zone.hosts {
+        let tf_id = format!("{zone_tf}_{}", label_id(host.label));
+        BuildDnsRecord {
+            tf_id: tf_id.clone(),
+            name: zone.fqdn(host.label).into(),
+            // 1 is "automatic", the only TTL a proxied record has.
+            ttl: 1.0.into(),
+            type_: "CNAME".into(),
+            zone_id: zone.id.into(),
+        }
+        .build(stack)
+        .set_content(zone.cname_target(host))
+        .set_proxied(true)
+        .set_comment("Managed by infra (cloudflare stack)")
+        .set_prevent_destroy(true);
+        if let Some(record) = host.existing_record {
+            synth.import(
+                format!("cloudflare_dns_record.{tf_id}"),
+                &format!("{}/{record}", zone.id),
+            );
+        }
+        if let Target::Pages(project) = host.target {
+            BuildPagesDomain {
+                tf_id,
+                account_id: account_id.into(),
+                name: zone.fqdn(host.label).into(),
+                project_name: format!("jimhillr-{}", project.replace('_', "-")).into(),
+            }
+            .build(stack)
+            .set_prevent_destroy(true);
+        }
+    }
+    add_redirects(stack, zone);
+    for (setting, value) in TLS_SETTINGS {
+        BuildZoneSetting {
+            tf_id: format!("{zone_tf}_{setting}"),
+            setting_id: (*setting).into(),
+            value: json!(value).into(),
+            zone_id: zone.id.into(),
+        }
+        .build(stack)
+        .set_prevent_destroy(true);
+    }
+}
+
+/// The zone's single redirect rules, one 301 per redirecting host, keeping
+/// the path and query string.
+fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
+    let rules: Vec<_> = zone
+        .hosts
+        .iter()
+        .filter_map(|host| match host.target {
+            Target::Redirect(to) => Some((host, to)),
+            Target::Pages(_) => None,
+        })
+        .map(|(host, to)| {
+            let from = zone.fqdn(host.label);
+            BuildRuleset_Rules {
+                action: "redirect".into(),
+                expression: format!("(http.host eq \"{from}\")").into(),
+            }
+            .build()
+            .set_ref(format!("redirect_{}", label_id(host.label)))
+            .set_description(format!("301 {from} to {}", zone.fqdn(to)))
+            .set_enabled(true)
+            .set_action_parameters(
+                BuildRuleset_Rules_ActionParameters {}
+                    .build()
+                    .set_from_value(
+                        BuildRuleset_Rules_ActionParameters_FromValue {
+                            target_url: BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl {}
+                                .build()
+                                .set_expression(format!(
+                                    "concat(\"https://{}\", http.request.uri.path)",
+                                    zone.fqdn(to)
+                                )),
+                        }
+                        .build()
+                        .set_status_code(301.0)
+                        .set_preserve_query_string(true),
+                    ),
+            )
+        })
+        .collect();
+    if rules.is_empty() {
+        return;
+    }
+    BuildRuleset {
+        tf_id: format!("{}_redirects", zone.tf_name()),
+        kind: "zone".into(),
+        name: format!("{} redirects", zone.name).into(),
+        phase: "http_request_dynamic_redirect".into(),
+    }
+    .build(stack)
+    .set_zone_id(zone.id)
+    .set_description("Single Redirects, managed by infra (cloudflare stack)")
+    .set_rules(rules)
+    .set_prevent_destroy(true);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_redirect_points_at_a_host_of_its_zone() {
+        for zone in zones() {
+            for host in &zone.hosts {
+                if let Target::Redirect(to) = host.target {
+                    assert!(
+                        zone.hosts
+                            .iter()
+                            .any(|h| h.label == to && h.target != host.target),
+                        "{} redirects to {to}, which isn't a host of {}",
+                        zone.fqdn(host.label),
+                        zone.name
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn jimhillr_com_hosts_follow_jims_choices() {
+        let zone = &zones()[0];
+        let target = |label| {
+            zone.hosts
+                .iter()
+                .find(|h| h.label == label)
+                .unwrap()
+                .target
+                .clone()
+        };
+        assert_eq!(target("@"), Target::Redirect("www"));
+        assert_eq!(target("www"), Target::Pages("www"));
+        assert_eq!(target("me"), Target::Pages("me"));
+        assert_eq!(target("app"), Target::Redirect("me"));
+        assert_eq!(zone.cname_target(&zone.hosts[1]), "jimhillr-www.pages.dev");
+        assert_eq!(zone.cname_target(&zone.hosts[0]), "www.jimhillr.com");
+    }
+}

@@ -704,6 +704,30 @@
     }
   },
   {
+    "name": "Cloudflare DNS",
+    "ring": "Adopt",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Approved vendor. Authoritative DNS for our zones (jimhillr.com first) on the Free plan, with Single Redirects and zone TLS settings. Records, redirects and settings are code in the infra cloudflare stack, never set in the dashboard.",
+    "exemplars": [
+      "infra"
+    ],
+    "sources": [
+      "infra/docs/decisions/0001-domain-registrar.md",
+      "standards/docs/decisions/0031-jimhillr-com.md"
+    ],
+    "claude": "Cloudflare MCP servers (Claude connector directory) and the Cloudflare Claude Code plugin.",
+    "budget": 0,
+    "billing": {
+      "api": [
+        "cloudflare"
+      ],
+      "human": "cloudflare-billing",
+      "note": "Same Cloudflare account as Pages; Free zones cost nothing."
+    }
+  },
+  {
     "name": "Cloudflare Workers",
     "ring": "Trial",
     "quadrant": "Platforms",

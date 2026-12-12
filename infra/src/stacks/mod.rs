@@ -6,6 +6,7 @@
 pub mod auth0;
 pub mod cloudflare;
 pub mod github;
+pub mod zones;
 
 use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp};
 use crate::synth::Synth;

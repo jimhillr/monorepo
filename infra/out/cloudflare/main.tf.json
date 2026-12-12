@@ -1,4 +1,22 @@
 {
+  "import": [
+    {
+      "id": "45326438cef725f2b5eb0e816b5504a8/43f0eb8feeb231e16fa10d231c391161",
+      "to": "cloudflare_dns_record.jimhillr_com_apex"
+    },
+    {
+      "id": "45326438cef725f2b5eb0e816b5504a8/dedbc63219a10e115255fd375e7a7e67",
+      "to": "cloudflare_dns_record.jimhillr_com_www"
+    },
+    {
+      "id": "45326438cef725f2b5eb0e816b5504a8/3a4de5ee1b2a8e403adc189a03ab4202",
+      "to": "cloudflare_dns_record.jimhillr_com_me"
+    },
+    {
+      "id": "45326438cef725f2b5eb0e816b5504a8/0bc4c3d292bb84179cd5bb696295b81d",
+      "to": "cloudflare_dns_record.jimhillr_com_app"
+    }
+  ],
   "output": {
     "pane_access_aud": {
       "value": "${cloudflare_zero_trust_access_application.pane.aud}"
@@ -13,6 +31,134 @@
     ]
   },
   "resource": {
+    "cloudflare_dns_record": {
+      "jimhillr_com_apex": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "www.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_app": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "me.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "app.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_me": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jimhillr-me.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "me.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_www": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jimhillr-www.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "www.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
+    "cloudflare_pages_domain": {
+      "jimhillr_com_me": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "me.jimhillr.com",
+        "project_name": "jimhillr-me"
+      },
+      "jimhillr_com_www": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "www.jimhillr.com",
+        "project_name": "jimhillr-www"
+      }
+    },
+    "cloudflare_ruleset": {
+      "jimhillr_com_redirects": {
+        "description": "Single Redirects, managed by infra (cloudflare stack)",
+        "kind": "zone",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com redirects",
+        "phase": "http_request_dynamic_redirect",
+        "rules": [
+          {
+            "action": "redirect",
+            "action_parameters": {
+              "from_value": {
+                "preserve_query_string": true,
+                "status_code": 301.0,
+                "target_url": {
+                  "expression": "concat(\"https://www.jimhillr.com\", http.request.uri.path)"
+                }
+              }
+            },
+            "description": "301 jimhillr.com to www.jimhillr.com",
+            "enabled": true,
+            "expression": "(http.host eq \"jimhillr.com\")",
+            "ref": "redirect_apex"
+          },
+          {
+            "action": "redirect",
+            "action_parameters": {
+              "from_value": {
+                "preserve_query_string": true,
+                "status_code": 301.0,
+                "target_url": {
+                  "expression": "concat(\"https://me.jimhillr.com\", http.request.uri.path)"
+                }
+              }
+            },
+            "description": "301 app.jimhillr.com to me.jimhillr.com",
+            "enabled": true,
+            "expression": "(http.host eq \"app.jimhillr.com\")",
+            "ref": "redirect_app"
+          }
+        ],
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
     "cloudflare_web_analytics_site": {
       "bear_down": {
         "account_id": "${var.cloudflare_account_id}",
@@ -155,6 +301,58 @@
           "replace_triggered_by": []
         },
         "name": "jimhillr-pane public bypass"
+      }
+    },
+    "cloudflare_zone_setting": {
+      "jimhillr_com_always_use_https": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "setting_id": "always_use_https",
+        "value": "on",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_automatic_https_rewrites": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "setting_id": "automatic_https_rewrites",
+        "value": "on",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_min_tls_version": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "setting_id": "min_tls_version",
+        "value": "1.2",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_ssl": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "setting_id": "ssl",
+        "value": "strict",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_tls_1_3": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "setting_id": "tls_1_3",
+        "value": "on",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     }
   },

@@ -45,9 +45,13 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_role",
     "auth0_role_permission",
     "auth0_trigger_action",
+    "cloudflare_dns_record",
+    "cloudflare_pages_domain",
+    "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
     "cloudflare_zero_trust_access_application",
     "cloudflare_zero_trust_access_policy",
+    "cloudflare_zone_setting",
     "github_repository",
     "github_repository_dependabot_security_updates",
     "github_repository_ruleset",
@@ -56,12 +60,15 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
 
 /// Resource types that are free only up to a budget, and the
 /// `standards/radar/limits.toml` key that holds it. A Cron Trigger resource
-/// counts each of its `schedules`.
+/// counts each of its `schedules`, a ruleset each of its `rules`.
 pub const BUDGETED_TYPES: &[(&str, &str)] = &[
     ("cloudflare_pages_project", "pages_projects"),
     ("cloudflare_worker", "workers"),
     ("cloudflare_workers_script", "workers"),
     ("cloudflare_workers_cron_trigger", "cron_triggers"),
+    ("cloudflare_dns_record", "dns_records_per_zone"),
+    ("cloudflare_pages_domain", "pages_custom_domains"),
+    ("cloudflare_ruleset", "single_redirect_rules"),
 ];
 
 /// Resource type prefixes that can bill, so IaC never creates them, even if
@@ -314,14 +321,17 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
             ));
         }
         if let Some((_, key)) = BUDGETED_TYPES.iter().find(|(t, _)| *t == kind) {
-            let n = if kind == "cloudflare_workers_cron_trigger" {
+            let list = match kind {
+                "cloudflare_workers_cron_trigger" => Some("/values/schedules"),
+                "cloudflare_ruleset" => Some("/values/rules"),
+                _ => None,
+            };
+            let n = list.map_or(1, |pointer| {
                 resource
-                    .pointer("/values/schedules")
+                    .pointer(pointer)
                     .and_then(Value::as_array)
                     .map_or(1, |s| s.len() as u64)
-            } else {
-                1
-            };
+            });
             *counts.entry(key).or_default() += n;
         }
     }

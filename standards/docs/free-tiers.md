@@ -66,10 +66,18 @@ itself.
 | Artifact and Packages storage (`github_artifact_bytes`) | 500 MB (on the Free plan if the repo goes private; free on a public repo) | 400 MB (warn) | per account | Billed only with a payment method | [docs.github.com](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 | Release assets (game downloads, `nightly-downloads.yml`) (`github_release_asset_bytes`) | 2 GB (per file; no total limit) | one nightly prerelease per game, assets replaced in place | per project | Upload fails | [docs.github.com](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) |
 
+#### Cloudflare DNS
+
+| Item | Free limit | Our budget | Counted | Past the limit | Source |
+| --- | --- | --- | --- | --- | --- |
+| DNS records per zone (`dns_records_per_zone`) | 200 records (per Free zone created on or after 2024-09-01 (1,000 before)) | 50 records | per account | Creating a record fails | [developers.cloudflare.com](https://developers.cloudflare.com/dns/manage-dns-records/#dns-records-quota) |
+| Single Redirect rules per zone (`single_redirect_rules`) | 10 rules (per Free zone) | 5 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/rules/url-forwarding/#availability) |
+
 #### Cloudflare Pages
 
 | Item | Free limit | Our budget | Counted | Past the limit | Source |
 | --- | --- | --- | --- | --- | --- |
+| Custom domains per Pages project (`pages_custom_domains`) | 100 domains (per project) | 10 domains | per account | Adding a domain fails | [developers.cloudflare.com](https://developers.cloudflare.com/pages/platform/limits/#custom-domains) |
 | Pages projects (`pages_projects`) | 100 projects (per account, hard, not routinely raised) | 25 projects | per account | Creation fails | [developers.cloudflare.com](https://developers.cloudflare.com/pages/platform/limits) |
 | Pages builds (Cloudflare's own CI) (`pages_builds_per_month`) | 500 builds (1 at a time) | 0 builds (we deploy with `wrangler pages deploy`, a direct upload) | per account | Builds queue or fail | [developers.cloudflare.com](https://developers.cloudflare.com/pages/platform/limits) |
 | Files per site (`pages_files_per_site`) | 20,000 files (each up to 25 MiB) | - | per project | Deploy fails | [developers.cloudflare.com](https://developers.cloudflare.com/pages/platform/limits) |

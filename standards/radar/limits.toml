@@ -93,6 +93,48 @@ past = "Upload fails"
 source = "https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases"
 checked = "2026-11-26"
 
+# ------------------------------------------------------- Cloudflare DNS ----
+# Counted by infra's plan guard (IAC-003) over every zone the cloudflare
+# stack owns, so a per-zone limit is budgeted as if all zones were one.
+
+[[limit]]
+key = "dns_records_per_zone"
+blip = "Cloudflare DNS"
+item = "DNS records per zone"
+free = 200
+free_note = "per Free zone created on or after 2024-09-01 (1,000 before)"
+budget = 50
+scope = "account"
+unit = "records"
+past = "Creating a record fails"
+source = "https://developers.cloudflare.com/dns/manage-dns-records/#dns-records-quota"
+checked = "2026-12-12"
+
+[[limit]]
+key = "single_redirect_rules"
+blip = "Cloudflare DNS"
+item = "Single Redirect rules per zone"
+free = 10
+free_note = "per Free zone"
+budget = 5
+scope = "account"
+unit = "rules"
+past = "Adding a rule fails"
+source = "https://developers.cloudflare.com/rules/url-forwarding/#availability"
+checked = "2026-12-12"
+
+[[limit]]
+key = "pages_custom_domains"
+blip = "Cloudflare Pages"
+item = "Custom domains per Pages project"
+free = 100
+free_note = "per project"
+budget = 10
+scope = "account"
+unit = "domains"
+past = "Adding a domain fails"
+source = "https://developers.cloudflare.com/pages/platform/limits/#custom-domains"
+checked = "2026-12-12"
 # ------------------------------------------------------ Cloudflare Pages ----
 
 [[limit]]
