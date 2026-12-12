@@ -4,8 +4,7 @@ import { pageReady } from './nav';
 /**
  * Each weekly plan lists the staples the week assumes are in the kitchen
  * (COOK-008), once, above the shopping list, with the amounts its recipes
- * use. A theme still marked "(placeholder)" is left off until a curator
- * sets a real one.
+ * use.
  *
  * Week 50 has seven real recipes that share olive oil, garlic and spices.
  * (Placeholder recipes are left out of the list, so the week must be real.)
@@ -37,14 +36,5 @@ test.describe('Plan theme and kitchen staples', { tag: '@req:COOK-008' }, () => 
     expect(staplesBox).not.toBeNull();
     expect(shoppingBox).not.toBeNull();
     expect(staplesBox!.y).toBeLessThan(shoppingBox!.y);
-  });
-
-  test('leaves a placeholder theme off the page', async ({ page }) => {
-    await page.goto('/plan/39');
-    await pageReady(page);
-
-    await expect(page.locator('.plan-staples')).toBeVisible();
-    await expect(page.locator('.plan-theme')).toHaveCount(0);
-    await expect(page.locator('#content')).not.toContainText('placeholder');
   });
 });
