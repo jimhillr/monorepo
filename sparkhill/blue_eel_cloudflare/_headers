@@ -1,15 +1,15 @@
 # Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
 # release (mise.toml) copies it into ../blue_eel/dist/public, the Pages build
-# output. It can't live in ../blue_eel/public: dx 0.6 copies that folder to
-# /assets/, where Pages doesn't read it.
-# script-src needs 'unsafe-inline': dx 0.6 starts the app with an inline
-# <script> whose file names change every build (dx 0.7 uses a script file,
-# so drop it when the web app moves to Dioxus 0.7). It also needs 'unsafe-eval': Dioxus's document::eval, which the practice
-# canvas and the saved progress use (../blue_eel/src/components/practice.rs,
-# ../blue_eel/src/components/settings_panel.rs), runs its JavaScript with new Function(). Everything
-# else is same-origin only.
+# output, and adds a year of caching for each hashed bundle file to it.
+# script-src allows no inline script: Dioxus 0.7 starts the app from a
+# script file, and index.html's first paint runs from
+# /assets/first-paint.js (tests/config.rs checks both). It needs
+# 'unsafe-eval': Dioxus's document::eval, which the practice canvas and the
+# saved progress use (../blue_eel/src/components/practice.rs,
+# ../blue_eel/src/components/settings_panel.rs), runs its JavaScript with
+# new Function(). Everything else is same-origin only.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -43,6 +43,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/manifest.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/first-paint.js
   Cache-Control: public, max-age=0, must-revalidate
 
 # Same names, new contents when a lettering version changes the font, so a

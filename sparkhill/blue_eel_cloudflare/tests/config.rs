@@ -73,6 +73,36 @@ fn release_adds_the_security_headers() {
 }
 
 #[test]
+fn scripts_come_only_from_files() {
+    // Dioxus 0.7 starts the app from a script file and index.html's first
+    // paint runs from /assets/first-paint.js, so script-src allows no
+    // inline script. Every <script> in index.html must load a file or be
+    // data (the JSON-LD), never run inline code.
+    let headers = read("_headers");
+    let csp = headers
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Content-Security-Policy:"))
+        .unwrap_or_else(|| panic!("_headers has no Content-Security-Policy"));
+    let script_src = csp
+        .split(';')
+        .map(str::trim)
+        .find(|part| part.starts_with("script-src "))
+        .unwrap_or_else(|| panic!("the policy has no script-src"));
+    assert!(
+        !script_src.contains("'unsafe-inline'"),
+        "{script_src} should allow no inline script"
+    );
+    let index = read("../blue_eel/index.html");
+    for tag in index.split("<script").skip(1) {
+        let opening = tag.split('>').next().unwrap_or_default();
+        assert!(
+            opening.contains(" src=") || opening.contains("application/ld+json"),
+            "index.html runs an inline <script{opening}>"
+        );
+    }
+}
+
+#[test]
 fn every_route_loads_and_other_addresses_are_404() {
     // WEB-106: with 404.html in the bundle Pages answers unknown addresses
     // with 404, and stops serving index.html for every path, so each of the
@@ -135,6 +165,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/index.html",
         "/version.json",
         "/assets/manifest.webmanifest",
+        "/assets/first-paint.js",
     ]
     .map(String::from)
     .to_vec();
@@ -158,7 +189,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
     // file, and never a rule that would also match the unhashed files.
     assert!(rule_headers(&headers, "/assets/*", "Cache-Control").is_empty());
     let mise = read("mise.toml");
-    assert!(mise.contains("dist/public/assets/*-????????????????.wasm"));
+    assert!(mise.contains("dist/public/assets/*-dxh*.wasm"));
     assert!(mise.contains("Cache-Control: public, max-age=31536000, immutable"));
 }
 
@@ -192,7 +223,7 @@ fn the_page_carries_search_and_sharing_tags() {
 fn the_share_card_is_a_1200_by_630_png() {
     // WEB-108: og:image is 1200 by 630. A PNG's IHDR holds the width and
     // height as big-endian u32s at bytes 16 to 23.
-    let card = fs::read("../blue_eel/public/icons/share-card.png")
+    let card = fs::read("../blue_eel/public/assets/icons/share-card.png")
         .unwrap_or_else(|e| panic!("reading the share card: {e}"));
     assert!(card.starts_with(b"\x89PNG\r\n\x1a\n"));
     let size = |at: usize| u32::from_be_bytes([card[at], card[at + 1], card[at + 2], card[at + 3]]);

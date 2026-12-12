@@ -145,7 +145,7 @@ names the exact shapes. A version never changes once made; new shapes
 are a new version ("Adding a lettering version" in
 `../tracing/README.md`).
 
-`public/fonts/blue-eel-letters.ttf`, `blue-eel-letters-rigid.ttf` and
+`public/assets/fonts/blue-eel-letters.ttf`, `blue-eel-letters-rigid.ttf` and
 `blue-eel-letters-ideal.ttf` are
 Blue Eel's own fonts, one per set, built from the letter files by
 `src/font.rs` (a test, so it adds nothing to the app's download): each
@@ -162,7 +162,7 @@ approves it: `classic` keeps today's look, `design-system` puts
 `data-theme="blueeel"` on `<html>` and adds the design system's tokens and
 base CSS (compiled in, about 13 KB compressed), Blue Eel's theme
 (`design/theme.toml`, teal on top of airy; regenerate `design/theme.css`
-with `mise run render` in `design_system`) and `public/look.css`, which
+with `mise run render` in `design_system`) and `public/assets/look.css`, which
 restyles the pages with `--ds-` tokens only. It is light only for now,
 since the canvas draws dark ink on light paper.
 
@@ -236,8 +236,8 @@ mise run ci
 <https://jimhillr-blue-eel.pages.dev> on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
 title, description, theme color and no-zoom viewport, and link the web app
-manifest and icons in `public/` (dx copies them into the bundle's
-`/assets/` as they are), so the
+manifest and icons in `public/assets/` (dx 0.7 copies `public/` to the
+bundle's root as it is, so they keep their `/assets/` addresses), so the
 app installs to a phone's home screen and opens full screen like the live
 one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
 [`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in

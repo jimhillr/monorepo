@@ -129,24 +129,9 @@
             </div>
         </main>
     </div>
-    <!-- Each route is a copy of this file: keep the part for this page (the
-         practice pages share one), and only the header elsewhere. -->
-    <script>
-      (function () {
-        var path = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
-        var keep = path === "/" ? "first-paint-home" : /^\/(letter|word|capital)$/.test(path) ? "first-paint-practice" : "";
-        ["first-paint-home", "first-paint-practice"].forEach(function (id) {
-          if (id !== keep) document.getElementById(id).remove();
-        });
-        // Gone from the page, not just hidden, once the app draws (one h1,
-        // one Begin), before the browser paints the app's first frame.
-        var main = document.getElementById("main");
-        new MutationObserver(function (_, observer) {
-          observer.disconnect();
-          var copy = document.getElementById("first-paint");
-          if (copy) copy.remove();
-        }).observe(main, { childList: true });
-      })();
-    </script>
+    <!-- Keeps only this route's part of the copy and removes it once the
+         app draws. It runs here, before the wasm, as a file so the Content
+         Security Policy needs no inline scripts. -->
+    <script src="/assets/first-paint.js"></script>
 </body>
 </html>

@@ -184,7 +184,7 @@ fn the_compare_panel_asks_for_a_tracing_until_there_is_one() {
         &[
             "aria-label=\"Both checks\"",
             "Lettering version v2 (latest)",
-            "Press ✓ to see both checks&#x27; verdicts.",
+            "Press ✓ to see both checks&#39; verdicts.",
         ],
     );
     assert!(!html.contains("Save this tracing"), "{html}");

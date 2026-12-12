@@ -27,16 +27,16 @@ art = '''
 '''
 
 [[extra.output]]
-path = "blue_eel/public/icons/icon.svg"
+path = "blue_eel/public/assets/icons/icon.svg"
 
 [[extra.output]]
-path = "blue_eel/public/icons/apple-touch-icon.png"
+path = "blue_eel/public/assets/icons/apple-touch-icon.png"
 size = 180
 
 [[extra.output]]
-path = "blue_eel/public/icons/icon-192.png"
+path = "blue_eel/public/assets/icons/icon-192.png"
 size = 192
 
 [[extra.output]]
-path = "blue_eel/public/icons/icon-512.png"
+path = "blue_eel/public/assets/icons/icon-512.png"
 size = 512

@@ -57,7 +57,7 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
         &[
             "<span>Try </span><b>b</b>",
             "<span>Have fun!</span>",
-            ">I&#x27;m Ready to Try</button>",
+            ">I&#39;m Ready to Try</button>",
         ],
     );
     // The demonstration plays, and the learner's place is kept.
@@ -322,7 +322,7 @@ fn the_letters_font_shows_the_apps_words_in_the_chosen_letters() {
         &screen.html(),
         &[
             "class=\"shell letters-font\"",
-            "font-family: 'Blue Eel Letters Rigid', system-ui",
+            "font-family: &#39;Blue Eel Letters Rigid&#39;, system-ui",
         ],
     );
 }

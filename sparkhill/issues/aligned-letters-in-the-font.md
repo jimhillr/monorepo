@@ -6,7 +6,7 @@ added: 2026-12-08
 ---
 
 The `font` mode draws Blue Eel's text in a font made from each letter set
-(`blue_eel/public/fonts/blue-eel-letters-*.ttf`), but the `aligned`
+(`blue_eel/public/assets/fonts/blue-eel-letters-*.ttf`), but the `aligned`
 letters mode (PR 1299) only moves the letters a learner traces: text in
 the font still uses each set's letters as drawn. Build an aligned font for
 each lettering version (or one per version with `aligned` on) with
