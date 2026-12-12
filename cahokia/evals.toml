@@ -221,7 +221,7 @@ id = "desktop-signing-in-state"
 requirement = "CAHO-008"
 stages = ["ci"]
 kind = "cargo"
-filter = "desktop_signing_in_disables_login_and_points_at_the_browser"
+filter = "desktop_signing_in_disables_the_avatar_and_points_at_the_browser"
 
 [[eval]]
 id = "desktop-signed-in-name"

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use crate::apps;
 use crate::content;
 use crate::pages::{self, Content, Page};
-use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
+use crate::{Features, SITE_NAME, SITE_URL, SPONSOR_URL};
 
 /// The deploy facts `/infoz` reports (deploy decision 0002).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -15,6 +15,8 @@ pub struct Deploy {
     pub commit: String,
     pub deployed_at: String,
     pub run: String,
+    /// What this build shows; off on the public build.
+    pub features: Features,
 }
 
 /// Where the build reads from and writes to.
@@ -58,6 +60,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
         home: content::load(&paths.content.join("home.md"))?,
         resume: content::load(&paths.content.join("resume.md"))?,
         apps: apps::load(&paths.repo)?,
+        features: deploy.features,
     };
     check_icons(&content, &paths.assets)?;
     if paths.out.exists() {
@@ -179,10 +182,14 @@ pub fn sitemap(deployed_at: &str) -> String {
 /// `llms.txt` (WEB-202).
 #[must_use]
 pub fn llms(content: &Content) -> String {
-    format!(
-        "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): passions, projects and hobbies\n- [Resume]({SITE_URL}/resume.md): experience, education and skills\n- [Sponsor my apps]({SPONSOR_URL}/?from=other): every app is free; sponsors pay for the whole suite\n",
+    let mut out = format!(
+        "# {SITE_NAME}\n\n> {}\n\n## Pages\n\n- [Home]({SITE_URL}/index.md): passions, projects and hobbies\n- [Resume]({SITE_URL}/resume.md): experience, education and skills\n",
         content.home.description()
-    )
+    );
+    if content.features.sponsor {
+        out.push_str(&format!("- [Sponsor my apps]({SPONSOR_URL}/?from=other): every app is free; sponsors pay for the whole suite\n"));
+    }
+    out
 }
 
 /// `/healthz`: a static site is healthy when its files are there.

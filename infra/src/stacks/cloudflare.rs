@@ -11,8 +11,8 @@
 //!   this Cloudflare account (`cloudflare_account_member`) so no personal email
 //!   enters git, with a path-scoped Bypass application for `/version.json`
 //!   (deploy decision 0002) and outputs for `ACCESS_TEAM` and `ACCESS_AUD`.
-//! - Each zone's DNS records, Pages custom domains, redirect rules and TLS
-//!   settings, listed in `zones.rs`.
+//! - Each zone's DNS records, Pages and Workers custom domains, redirect
+//!   rules and TLS settings, listed in `zones.rs`.
 //!
 //! The account ID comes from the `cloudflare_account_id` variable
 //! (`TF_VAR_cloudflare_account_id`, from the `CLOUDFLARE_ACCOUNT_ID` secret)
@@ -59,12 +59,21 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
     }
 
     let mut synth = Synth::new(NAME);
+    // Each host an Access application covers, with that application, so a
+    // Worker host is never served before Access guards it.
+    let mut guards = Vec::new();
     for access in access_apps {
-        add_access_app(&mut stack, &mut synth, &account_id, access);
+        let app = add_access_app(&mut stack, &mut synth, &account_id, access);
+        guards.extend(
+            access
+                .hosts()
+                .into_iter()
+                .map(|host| zones::Guard::new(host, &app)),
+        );
         add_bypass_app(&mut stack, &account_id, access);
     }
 
-    zones::add_all(&mut stack, &mut synth, &account_id);
+    zones::add_all(&mut stack, &mut synth, &account_id, &guards);
 
     synth.finish(&stack)
 }
@@ -74,7 +83,7 @@ fn add_access_app(
     synth: &mut Synth,
     account_id: &Variable<String>,
     access: &AccessApp,
-) {
+) -> String {
     let allow_policy = BuildZeroTrustAccessPolicy {
         tf_id: format!("{}_allow", access.project),
         account_id: account_id.into(),
@@ -142,6 +151,7 @@ fn add_access_app(
         value: access.team.as_str().into(),
     }
     .build(stack);
+    app.extract_ref()
 }
 
 fn add_bypass_app(stack: &mut terrars::Stack, account_id: &Variable<String>, access: &AccessApp) {

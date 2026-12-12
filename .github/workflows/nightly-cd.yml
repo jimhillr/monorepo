@@ -26,7 +26,6 @@ jobs:
       deploy: true
       deploy_only: true
     secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   # Commit the cd eval results to the evals-results branch, even when a

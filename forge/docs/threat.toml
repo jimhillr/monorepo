@@ -73,6 +73,36 @@ path = "/v1/webhooks/github"
 methods = []
 notes = "jimhillr-reviewer-app's webhook, HMAC-SHA256 checked with GITHUB_WEBHOOK_SECRET; any other method, or a bad signature, is a 401."
 
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "forge-merger.jimhillr.com"
+kind = "worker"
+url = "https://forge-merger.jimhillr.com/v1/coordinator"
+access = "cloudflare-access"
+data = "private"
+notes = "The Worker of the `merger` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. The jimhillr-forge-merger Access application covers /v1/coordinator and /v1/parity on this host too, and infra makes the host only after it does. The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `merger` surface, with the same access and data."
+
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "forge-reviewer.jimhillr.com"
+kind = "worker"
+url = "https://forge-reviewer.jimhillr.com/v1/webhooks/github"
+access = "token"
+data = "private"
+notes = "The Worker of the `reviewer` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `reviewer` surface, with the same access and data."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"

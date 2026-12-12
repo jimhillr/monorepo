@@ -38,6 +38,22 @@ path = "/go"
 methods = ["POST"]
 notes = "Redirects to a Stripe Checkout session; nothing is stored here."
 
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "sponsor.jimhillr.com"
+kind = "worker"
+url = "https://sponsor.jimhillr.com/"
+access = "public"
+data = "public"
+headers = "sponsor/src/routes.rs"
+notes = "The Worker of the `pages` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Stripe still returns people to workers.dev until PORTAL_ORIGIN moves (sponsor/issues/workers-dev-off-sponsor-host.md). The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `pages` surface, with the same access and data."
+
 [[secret]]
 name = "STRIPE_PORTAL_KEY"
 where = "worker"
@@ -98,7 +114,7 @@ mitigation = "The pages and user guide send people to the link and support email
 id = "SPON-T9"
 stride = "information-disclosure"
 what = "An old Worker version, or a variable of the wrong type, keeps a Stripe key readable after it was replaced."
-mitigation = "preview_urls = false, so old versions answer no URL; the key is a Secret, which the dashboard never shows again. On 2026-12-08 the first test key went on as a plain Text variable and was rotated. Open (High for the live key only, docs/threat.md R7): the deploy doesn't yet fail on a key bound as anything but secret_text; issues/portal-key-is-a-secret-check.md and issues/audit-stripe-keys.md."
+mitigation = "preview_urls = false, so old versions answer no URL; the key is a Secret, which the dashboard never shows again. On 2026-12-08 the first test key went on as a plain Text variable and was rotated. Since 2026-12-12 every Worker deploy fails when a secret-named binding is not a Secret (deploy:secret-types) and the Worker refuses any key but a restricted rk_ key (src/key.rs); audit in docs/secrets-audit.md. Open (High for the live key only, docs/threat.md R7) until the deploy token is main-only (issues/human/move-deploy-token-to-production.md); Stripe two-step sign-in and a team of one confirmed by Jim 2026-12-12."
 
 [[threat]]
 id = "SPON-T10"
