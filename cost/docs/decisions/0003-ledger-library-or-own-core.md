@@ -1,7 +1,7 @@
 # cost 0003. Keep the financial ledger's own core and export it as Beancount
 
-- Status: Proposed
-- Decided by: Jim (on merging the pull request that adds this record)
+- Status: Accepted (Jim chose option A in the project thread, 2026-12-12 05:17 UTC)
+- Decided by: Jim
 - Date: 2026-12-12
 - Asked by: Jim (project thread, 2026-12-12: "Also, are we doing a custom
   accounting implementation. I think there are several Rust based
