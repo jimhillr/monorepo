@@ -347,7 +347,11 @@ fn parse_mint_where() -> BTreeMap<String, Vec<String>> {
             .into_iter()
             .chain(strings(c.get("plain")))
         {
-            map.insert(name, targets.clone());
+            // A name may live in several places for different credentials:
+            // each project's deploy token is CLOUDFLARE_API_TOKEN in its own
+            // deploy-<project> environment (iam decision 0002).
+            let places: &mut Vec<String> = map.entry(name).or_default();
+            places.extend(targets.iter().cloned());
         }
     }
     assert!(
@@ -489,10 +493,17 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
 #[test]
 fn the_deploy_token_is_read_only_in_main_only_environments() {
     let minted = parse_mint_where();
-    assert_eq!(
-        minted.get("CLOUDFLARE_API_TOKEN"),
-        Some(&vec!["production".to_string(), "infra".to_string()]),
-        "infra/docs/secrets.toml should put the deploy token in production and infra only"
+    let places = minted
+        .get("CLOUDFLARE_API_TOKEN")
+        .cloned()
+        .unwrap_or_default();
+    assert!(
+        places.starts_with(&["production".to_string(), "infra".to_string()]),
+        "infra/docs/secrets.toml should put the shared deploy token in production and infra, got {places:?}"
+    );
+    assert!(
+        places[2..].iter().all(|p| p.starts_with("deploy-")),
+        "every other deploy token lives in its project's own deploy-<project> environment, got {places:?}"
     );
     let dir = get_repo_root().join(".github/workflows");
     let mut readers = 0;
@@ -524,7 +535,8 @@ fn the_deploy_token_is_read_only_in_main_only_environments() {
             }
             let env = job_environment(job);
             assert!(
-                matches!(env, Some("production" | "infra")),
+                matches!(env, Some("production" | "infra"))
+                    || env.is_some_and(|e| e.starts_with("deploy-")),
                 "{name} job {job_id:?} reads the deploy token outside production or infra \
                  (environment: {env:?})"
             );

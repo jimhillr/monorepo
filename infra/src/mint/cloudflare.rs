@@ -103,16 +103,58 @@ fn group_ids(m: &mut Minter, scope: &str, names: &[String]) -> anyhow::Result<Ve
     Ok(ids)
 }
 
-/// The policies a credential declares: one on the account, and with zone
-/// permissions a second on every zone in it.
+/// The scope Cloudflare lists on a permission group that can be granted
+/// on one Worker (the Workers roles, such as "Workers Editor"): the one of
+/// its `scopes` that names Workers. A group without one fails the run.
+fn worker_scope(m: &mut Minter, name: &str) -> anyhow::Result<String> {
+    group_ids(m, ACCOUNT, &[])?;
+    let groups = m.cf.groups.as_ref().and_then(|g| g["result"].as_array());
+    let found = groups
+        .into_iter()
+        .flatten()
+        .filter(|g| g["name"] == json!(name))
+        .flat_map(|g| g["scopes"].as_array().cloned().unwrap_or_default())
+        .filter_map(|s| s.as_str().map(String::from))
+        .find(|s| s.contains("worker"));
+    found.with_context(|| {
+        format!("Cloudflare permission group '{name}' can't be granted on a named Worker")
+    })
+}
+
+/// The resource key of one Worker for a token policy, from the scope its
+/// Workers role lists. Cloudflare's API reference doesn't spell this key
+/// out, so the mint checks every token it makes with it (`check`) and
+/// throws the token away when it reaches more, or less, than its Workers.
+pub fn worker_resource(scope: &str, account: &str, worker: &str) -> String {
+    format!("{scope}.{account}_{worker}")
+}
+
+/// The policies a credential declares: one on the account, with zone
+/// permissions a second on every zone in it, and with named Workers one
+/// on each of them.
 pub(super) fn policies(m: &mut Minter, c: &Credential) -> anyhow::Result<Value> {
     let acct = format!("{ACCOUNT}.{}", m.settings.cf_account);
-    let ids = group_ids(m, ACCOUNT, &c.scopes.account)?;
-    let mut out = vec![json!({
-        "effect": "allow",
-        "resources": {acct.clone(): "*"},
-        "permission_groups": ids.iter().map(|id| json!({"id": id})).collect::<Vec<_>>(),
-    })];
+    let mut out = Vec::new();
+    if !c.scopes.account.is_empty() {
+        let ids = group_ids(m, ACCOUNT, &c.scopes.account)?;
+        out.push(json!({
+            "effect": "allow",
+            "resources": {acct.clone(): "*"},
+            "permission_groups": ids.iter().map(|id| json!({"id": id})).collect::<Vec<_>>(),
+        }));
+    }
+    for group in &c.scopes.worker {
+        let scope = worker_scope(m, group)?;
+        let ids = group_ids(m, &scope, std::slice::from_ref(group))?;
+        for worker in &c.workers {
+            let key = worker_resource(&scope, &m.settings.cf_account, worker);
+            out.push(json!({
+                "effect": "allow",
+                "resources": {key: "*"},
+                "permission_groups": ids.iter().map(|id| json!({"id": id})).collect::<Vec<_>>(),
+            }));
+        }
+    }
     if !c.scopes.zone.is_empty() {
         let ids = group_ids(m, ZONE, &c.scopes.zone)?;
         out.push(json!({
@@ -124,21 +166,82 @@ pub(super) fn policies(m: &mut Minter, c: &Credential) -> anyhow::Result<Value> 
     Ok(Value::Array(out))
 }
 
-/// Permission group ids per policy kind (account or zone), for comparing a
-/// live token with its declaration.
-fn shape(policies: &Value) -> BTreeSet<(bool, String)> {
+/// Permission group ids per resource (the account, every zone, or one
+/// Worker), for comparing a live token with its declaration.
+fn shape(policies: &Value) -> BTreeSet<(String, String)> {
     let mut out = BTreeSet::new();
     for p in policies.as_array().into_iter().flatten() {
-        let zone = p["resources"]
-            .as_object()
-            .is_some_and(|r| r.values().any(Value::is_object));
+        let resources = p["resources"].as_object().cloned().unwrap_or_default();
+        let place: Vec<String> = resources
+            .iter()
+            .map(|(k, v)| {
+                if v.is_object() {
+                    format!("{k} zones")
+                } else {
+                    k.clone()
+                }
+            })
+            .collect();
+        let place = place.join(",");
         for g in p["permission_groups"].as_array().into_iter().flatten() {
             if let Some(id) = g["id"].as_str() {
-                out.insert((zone, id.to_string()));
+                out.insert((place.clone(), id.to_string()));
             }
         }
     }
     out
+}
+
+/// One GET with a newly made token, retried while Cloudflare hasn't
+/// activated it yet (401 for a few seconds).
+fn probe(m: &mut Minter, token: &str, path: &str) -> anyhow::Result<u16> {
+    let url = format!(
+        "{}/accounts/{}{path}",
+        m.settings.cf_api, m.settings.cf_account
+    );
+    let mut status = 0;
+    for attempt in 0..6 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
+        status = m.http.call("GET", &url, Some(token), None)?.0;
+        if status != 401 {
+            break;
+        }
+    }
+    Ok(status)
+}
+
+/// A project deploy token reaches what it deploys and nothing else: each
+/// of its Workers and Pages projects answers, and a Worker another project
+/// deploys refuses it. Answers what was wrong, if anything.
+fn check(m: &mut Minter, c: &Credential, token: &str) -> anyhow::Result<Option<String>> {
+    for worker in &c.workers {
+        let status = probe(m, token, &format!("/workers/scripts/{worker}/settings"))?;
+        if !(200..300).contains(&status) {
+            return Ok(Some(format!(
+                "its own Worker {worker} answered HTTP {status}"
+            )));
+        }
+    }
+    for pages in &c.pages {
+        let status = probe(m, token, &format!("/pages/projects/{pages}"))?;
+        if !(200..300).contains(&status) {
+            return Ok(Some(format!(
+                "its own Pages project {pages} answered HTTP {status}"
+            )));
+        }
+    }
+    let outsider = m.workers_of_others(c);
+    if let Some(other) = outsider {
+        let status = probe(m, token, &format!("/workers/scripts/{other}/settings"))?;
+        if (200..300).contains(&status) {
+            return Ok(Some(format!(
+                "it can read {other}, a Worker another project deploys"
+            )));
+        }
+    }
+    Ok(None)
 }
 
 fn existing(m: &mut Minter, name: &str) -> anyhow::Result<Option<Value>> {
@@ -187,22 +290,45 @@ pub fn token(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
     }
     let days = c.lifetime_days.unwrap_or(180);
     let body = json!({"name": name, "policies": policies, "expires_on": super::local::days_from_now(days)});
-    let value = match current.as_ref().and_then(|t| t["id"].as_str()) {
+    let rolled = current.is_some();
+    let (id, value) = match current.as_ref().and_then(|t| t["id"].as_str()) {
         Some(id) => {
             let id = id.to_string();
             call(m, "PUT", &format!("/tokens/{id}"), Some(&body))?;
-            call(m, "PUT", &format!("/tokens/{id}/value"), Some(&json!({})))?["result"]
+            let value = call(m, "PUT", &format!("/tokens/{id}/value"), Some(&json!({})))?["result"]
                 .as_str()
                 .unwrap_or_default()
-                .to_string()
+                .to_string();
+            (id, value)
         }
-        None => call(m, "POST", "/tokens", Some(&body))?["result"]["value"]
-            .as_str()
-            .unwrap_or_default()
-            .to_string(),
+        None => {
+            let made = call(m, "POST", "/tokens", Some(&body))?;
+            let id = made["result"]["id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            let value = made["result"]["value"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            (id, value)
+        }
     };
+    // A new project token is checked before it is stored. A rolled one
+    // keeps the policies its first mint checked; deleting it would stop
+    // that project's deploys.
+    if c.project.is_some() && !rolled {
+        m.mask(&value)?;
+        if let Some(wrong) = check(m, c, &value)? {
+            // Never store a token whose reach isn't what was declared.
+            call(m, "DELETE", &format!("/tokens/{id}"), None)?;
+            bail!(
+                "{name}: deleted it again, because {wrong}. Nothing was stored (iam decision 0002)"
+            );
+        }
+    }
     m.put(c, &secret, &value)?;
-    if secret == "CLOUDFLARE_API_TOKEN" {
+    if c.project.is_none() && secret == "CLOUDFLARE_API_TOKEN" {
         m.minted_deploy_token = Some(value);
     }
     Ok(())

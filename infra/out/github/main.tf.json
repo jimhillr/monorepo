@@ -95,6 +95,214 @@
       }
     },
     "github_repository_environment": {
+      "deploy_bear_down": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-bear-down",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_cahokia": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-cahokia",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_controlled_chaos": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-controlled-chaos",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_cookbook": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-cookbook",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_design_system": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-design-system",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_forge": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-forge",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_jimhillr": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-jimhillr",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_me": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-me",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_pane": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-pane",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_secrets": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-secrets",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_sparkhill": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-sparkhill",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_sponsor": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-sponsor",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
+      "deploy_telemetry": {
+        "can_admins_bypass": false,
+        "deployment_branch_policy": [
+          {
+            "custom_branch_policies": true,
+            "protected_branches": false
+          }
+        ],
+        "dynamic": {
+          "deployment_branch_policy": null
+        },
+        "environment": "deploy-telemetry",
+        "prevent_self_review": false,
+        "repository": "monorepo",
+        "wait_timer": 0.0
+      },
       "production": {
         "can_admins_bypass": false,
         "deployment_branch_policy": [
@@ -118,6 +326,71 @@
       }
     },
     "github_repository_environment_deployment_policy": {
+      "deploy_bear_down_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_bear_down.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_cahokia_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_cahokia.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_controlled_chaos_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_controlled_chaos.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_cookbook_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_cookbook.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_design_system_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_design_system.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_forge_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_forge.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_jimhillr_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_jimhillr.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_me_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_me.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_pane_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_pane.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_secrets_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_secrets.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_sparkhill_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_sparkhill.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_sponsor_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_sponsor.environment}",
+        "repository": "monorepo"
+      },
+      "deploy_telemetry_main": {
+        "branch_pattern": "main",
+        "environment": "${github_repository_environment.deploy_telemetry.environment}",
+        "repository": "monorepo"
+      },
       "production_main": {
         "branch_pattern": "main",
         "environment": "${github_repository_environment.production.environment}",
