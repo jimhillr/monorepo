@@ -293,7 +293,10 @@ mod tests {
             assert_eq!(unique.len(), staples.len(), "week {week} repeats a staple");
             for line in &list.items {
                 assert!(
-                    !staples.contains(&line.to_string()),
+                    !plan
+                        .staples
+                        .iter()
+                        .any(|staple| staple.trim().eq_ignore_ascii_case(&line.item)),
                     "week {week}: {line} is a staple and an item to buy"
                 );
             }
