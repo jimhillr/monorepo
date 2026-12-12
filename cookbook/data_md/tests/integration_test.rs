@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 ///
 /// This baseline may only decrease. Lower it whenever replacing placeholder recipes
 /// removes duplicate titles, until it reaches 0.
-const DUPLICATE_TITLE_BASELINE: usize = 48;
+const DUPLICATE_TITLE_BASELINE: usize = 27;
 
 struct DuplicateTitleReport {
     /// Extra recipe entries beyond one per distinct normalized title (`total - distinct`).
@@ -87,7 +87,7 @@ fn test_load_example_recipes() {
         !day_1.id.starts_with("day-"),
         "ID should be UUID, not day-based"
     );
-    assert!(day_1.title.contains("Pancakes"));
+    assert!(day_1.title.contains("Hoppin' John"));
     assert!(!day_1.ingredients.is_empty(), "Should have ingredients");
     assert!(!day_1.instructions.is_empty(), "Should have instructions");
     // Verify the recipe still has the day-1 tag

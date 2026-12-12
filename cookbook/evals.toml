@@ -36,7 +36,7 @@ stages = ["cd"]
 kind = "http"
 deploy = "cloudflare"
 path = "/recipe/1"
-asset_contains = "New Year's Day Celebration Pancakes"
+asset_contains = "Hoppin' John with Collard Greens"
 description = "The app shell loads, and the bundle it ships has day 1's recipe."
 
 # COOK-002: Every week has a meal plan with a shopping list

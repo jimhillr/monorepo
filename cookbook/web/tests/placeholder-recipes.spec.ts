@@ -6,12 +6,12 @@ import { pageReady } from './nav';
  * Jim 2026-12-06: "This week's menu was not useable"), and the plan page
  * leaves them out of the shopping list. Draft recipes show as normal.
  *
- * Day 1 and every day of week 49 are still placeholders; week 50 (day 344
+ * Every day of week 49 (days 337 to 343) is still a placeholder; week 50 (day 344
  * among them) is real recipes in draft.
  */
 test.describe('Placeholder recipes', { tag: '@req:COOK-010' }, () => {
   test('a placeholder recipe page says it is not a real recipe yet', async ({ page }) => {
-    await page.goto('/recipe/1');
+    await page.goto('/recipe/337');
     await pageReady(page);
 
     const note = page.locator('.recipe-placeholder-note');
