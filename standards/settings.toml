@@ -208,15 +208,15 @@ every = "90d"
 id = "auth0-billing"
 vendor = "Auth0"
 where = "manage.auth0.com > Settings > Subscription"
-expect = "The tenant is on the Free plan with no payment method."
-why = "Every service stays on its free plan (standards/docs/free-tiers.md)."
+expect = "The tenant is on the Free plan with no paid add-on and no invoice. A card is on file only to verify the custom domain account.jimhillr.com (standards/docs/runbooks/auth0-card-for-custom-domain.md)."
+why = "Auth0 is billed with a $0 budget (cost/budgets/auth0.toml) and has no billing API, so only this check would catch a charge."
 every = "90d"
 
 [[setting]]
 id = "auth0-infra-apps"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > Machine to Machine, and APIs > Auth0 Management API > Machine to Machine Applications"
-expect = "infra-read has only read:clients, read:resource_servers, read:roles and read:actions; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions and update:actions."
+expect = "infra-read has only read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains; infra-apply only read:clients and update:clients (both minted by the Infra Mint workflow). The bootstrap infra-credentials app, made by hand and stored only in infra-credentials, has only read:clients, update:clients, create:clients, update:client_keys, read:client_grants, create:client_grants, update:client_grants, read:resource_servers, create:resource_servers, update:resource_servers, read:roles, create:roles, update:roles, read:actions, create:actions, update:actions, read:branding, create:branding, update:branding, read:custom_domains, create:custom_domains and update:custom_domains."
 why = "A wider grant would let a PR plan or a non-credential apply change sign-in settings or mint secrets past Jim's approval (decision 0010)."
 every = "90d"
 

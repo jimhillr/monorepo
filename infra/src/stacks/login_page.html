@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="{{locale}}">
+<head>
+{%- auth0:head -%}
+<meta name="theme-color" content="#16233f">
+<style>
+  /* The jimhillr sign-in page: the look of the public jimhillr site
+     (jimhillr/www), from the design system's jimhillr theme
+     (design_system/tokens/themes/jimhillr.toml) and its sunrise hero
+     (design_system/css/elements.css). Auth0 draws the sign-in box itself;
+     the auth0_branding_theme in infra/src/stacks/auth0_branding.rs gives it
+     the same colors, pill buttons and rounded card. No scripts. */
+  html, body { margin: 0; }
+  body {
+    background: #fffaf0;
+    color: #18212f;
+    display: flex;
+    flex-direction: column;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  .jh-sky {
+    background:
+      radial-gradient(circle at 80% 96%, #ffd166 0 5.5rem, rgb(255 209 102 / 0.35) 5.6rem 9rem, transparent 16rem),
+      linear-gradient(180deg, #16233f 0%, #22345c 45%, #4a5f8f 75%, #c9876b 100%);
+    color: #ffffff;
+    overflow: hidden;
+    padding: 1.25rem 1.5rem 11rem;
+    position: relative;
+  }
+  .jh-sky::after {
+    background: #5fae4e;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    bottom: -14rem;
+    box-shadow: inset 0 18px 0 #3f8a34;
+    content: "";
+    height: 20rem;
+    left: -10%;
+    position: absolute;
+    right: -10%;
+  }
+  .jh-sky > * { position: relative; z-index: 1; }
+  .jh-bar { margin: 0 auto; max-width: 72rem; }
+  .jh-brand {
+    align-items: center;
+    color: #ffffff;
+    display: inline-flex;
+    font-size: 1.25rem;
+    font-weight: 850;
+    gap: 0.75rem;
+    letter-spacing: -0.015em;
+    text-decoration: none;
+  }
+  .jh-brand img { border-radius: 8px; height: 40px; width: 40px; }
+  .jh-brand:focus-visible, .jh-foot a:focus-visible { outline: 3px solid #8cc0f2; outline-offset: 3px; }
+  .jh-lede { font-size: 1.125rem; margin: 2.5rem auto 0; max-width: 72rem; opacity: 0.9; text-align: center; }
+  .jh-main {
+    align-items: flex-start;
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    margin-top: -9rem;
+    padding: 0 1rem 2.5rem;
+    position: relative;
+    z-index: 2;
+  }
+  .jh-foot {
+    background: #16233f;
+    color: #ffffff;
+    font-size: 0.875rem;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  .jh-foot p { margin: 0; opacity: 0.85; }
+  .jh-foot a { color: #ffd166; }
+  @media (max-width: 40rem) {
+    .jh-sky { padding-bottom: 9rem; }
+    .jh-sky::after { bottom: -16rem; left: -70%; right: -70%; }
+    .jh-lede { margin-top: 1.5rem; }
+    .jh-main { margin-top: -7rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="jh-sky">
+  <div class="jh-bar">
+    <a class="jh-brand" href="https://jimhillr-www.pages.dev/"><img src="https://jimhillr-www.pages.dev/apple-touch-icon.png" alt="" width="40" height="40">jimhillr</a>
+  </div>
+  <p class="jh-lede">One jimhillr account works in every jimhillr app.</p>
+</header>
+<main class="jh-main">
+{%- auth0:widget -%}
+</main>
+<footer class="jh-foot">
+  <p>Free, honest apps, built to stay that way. <a href="https://jimhillr-www.pages.dev/">About jimhillr</a></p>
+</footer>
+</body>
+</html>

@@ -6,9 +6,21 @@ pub mod action;
 
 pub use action::*;
 
+pub mod branding;
+
+pub use branding::*;
+
+pub mod branding_theme;
+
+pub use branding_theme::*;
+
 pub mod client;
 
 pub use client::*;
+
+pub mod custom_domain;
+
+pub use custom_domain::*;
 
 pub mod resource_server;
 
