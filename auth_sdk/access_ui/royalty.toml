@@ -1,0 +1,3 @@
+[project]
+name = "auth_sdk_access_ui"
+description = "The People and access page every management app mounts, and the Worker half that answers it."

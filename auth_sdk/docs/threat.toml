@@ -50,3 +50,9 @@ id = "AUTH-T7"
 stride = "information-disclosure"
 what = "The access tables keep the emails of people who asked for or hold a level, so a leak of the app's D1 tenant names them."
 mitigation = "Emails are stored only so the admin can tell who is asking: on a request (deleted when declined, appointed or 30 days old) and on an appointment (refreshed at each sign-in, deleted with the row). The history holds subs, never emails. Only the admin can list requests and appointments. Each management Worker's own threat model covers its D1 access and binding."
+
+[[threat]]
+id = "AUTH-T8"
+stride = "spoofing"
+what = "The People and access page (access_ui/): someone asks for access under another person's email so the admin approves them by mistake, a non-admin reads who has access or changes it through /api/access, a crafted email or level description runs script in the admin's page, or another site makes the admin's browser approve someone."
+mitigation = "server::handle checks appoint before reading the body and answers everyone else 403 naming nobody; approving needs a stored request and takes its email from that request, never from the page (wire::Action refuses unknown fields such as email), so nobody is appointed by a typed ID; the request's email must come from a token the Worker verified (server::signed_in's contract; until token_check exposes a verified email claim, issues/access-ui-verified-email.md, an app records no request). Dioxus escapes every text node, the stylesheet is a linked file and nothing links off the app's origin, so apps keep a strict CSP. Calls carry the access token as a bearer header, not a cookie, so another site can't send them. A store outage is a 503 that changes nothing. Tested with server-side rendering and on the memory store (access_ui/src/ui/tests.rs, src/server/tests.rs)."

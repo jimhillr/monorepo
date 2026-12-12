@@ -134,7 +134,9 @@ Phase 1 of [decision 0002](../docs/decisions/0002-one-admin-appoints-access-leve
 the access pattern every management app uses: one admin, sealed in the
 repo, appoints the app's own levels to people from the app. Behind the
 `levels` feature (`toml`, `serde`, `sha2`) and the `d1` feature (the
-Workers `worker` crate, wasm32 only).
+Workers `worker` crate, wasm32 only). The page the admin does it on, and
+the `/api/access` handler a Worker routes to it, are phase 2,
+[`access_ui`](../access_ui/README.md).
 
 ```text
 sparkhill/authz/
@@ -165,7 +167,8 @@ description = "Reviews the lettering and leaves feedback on each letter."
   Removing someone takes effect on their next request.
 - **Storage is a trait,** `access::AccessStore`, so another vendor seat
   is a new adapter. `access::D1Store` (feature `d1`) is the D1 one;
-  `access::MemoryStore` is for tests, the library's and each app's.
+  `access::MemoryStore` is for tests, the library's and each app's
+  (`Access::store` reaches it, to make it fail).
 - **Three tables in the app's tenant** (decision 0021):
   `<tenant>_access_requests`, `<tenant>_appointments` and
   `<tenant>_access_history`. `access::Sql::new(tenant).migration()` is

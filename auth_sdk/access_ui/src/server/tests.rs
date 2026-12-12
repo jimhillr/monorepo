@@ -1,0 +1,260 @@
+//! The access route on the memory store: only the admin gets anything,
+//! approving takes the email from the request, and every answer is the
+//! page in plain words.
+
+use std::future::Future;
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
+
+use auth_sdk_authz::access::{Access, MemoryStore};
+use auth_sdk_authz::levels::Levels;
+use auth_sdk_authz::{Relationship, Schema};
+
+use super::{NO_REQUEST, Reply, handle, signed_in};
+use crate::wire::{AccessPage, ErrorBody};
+
+const SCHEMA: &str = "definition user {}
+    definition blue_eel {
+      relation admin: user
+      relation domain_expert: user
+      relation reviewer: user
+      permission appoint = admin
+      permission tune = domain_expert + admin
+      permission review = reviewer + tune
+    }";
+
+const LEVELS: &str = r#"
+    [[level]]
+    relation = "domain_expert"
+    name = "Domain expert"
+    description = "Reviews the lettering."
+
+    [[level]]
+    relation = "reviewer"
+    name = "Reviewer"
+    description = "Reads the feedback."
+"#;
+
+const JIM: &str = "auth0|jim";
+const ANN: &str = "auth0|ann";
+const BOB: &str = "auth0|bob";
+const NOW: u64 = 1_797_033_600;
+const DAY: u64 = 86_400;
+
+/// Runs a future whose store never waits.
+fn run<F: Future>(future: F) -> F::Output {
+    let mut future = pin!(future);
+    match future
+        .as_mut()
+        .poll(&mut Context::from_waker(Waker::noop()))
+    {
+        Poll::Ready(out) => out,
+        Poll::Pending => panic!("the memory store never waits"),
+    }
+}
+
+fn access() -> Access<MemoryStore> {
+    let schema = Schema::parse(SCHEMA).unwrap();
+    let levels = Levels::parse(LEVELS, &schema).unwrap();
+    let admins = Relationship::parse_lines(&format!("blue_eel:main#admin@user:{JIM}")).unwrap();
+    Access::new(schema, levels, admins, MemoryStore::new()).unwrap()
+}
+
+fn get(access: &Access<MemoryStore>, actor: &str) -> Reply {
+    run(handle(access, actor, "GET", "", NOW))
+}
+
+fn post(access: &Access<MemoryStore>, actor: &str, body: &str) -> Reply {
+    run(handle(access, actor, "POST", body, NOW))
+}
+
+fn page(reply: &Reply) -> AccessPage {
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    serde_json::from_str(&reply.body).unwrap()
+}
+
+fn error(reply: &Reply) -> String {
+    serde_json::from_str::<ErrorBody>(&reply.body)
+        .unwrap()
+        .error
+}
+
+fn ask(access: &Access<MemoryStore>, sub: &str, email: &str) {
+    run(signed_in(access, sub, email, NOW)).unwrap();
+}
+
+#[test]
+fn auth_001_the_admin_sees_requests_people_and_levels() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let page = page(&get(&access, JIM));
+    assert_eq!(page.levels.len(), 2);
+    assert_eq!(page.levels[0].name, "Domain expert");
+    assert_eq!(page.requests.len(), 1);
+    assert_eq!(page.requests[0].email, "ann@example.com");
+    assert_eq!(page.people.len(), 0);
+    assert_eq!(page.history.len(), 0);
+}
+
+#[test]
+fn auth_001_approve_change_and_remove_read_as_plain_words() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    let after = page(&post(&access, JIM, &approve));
+    assert_eq!(after.requests.len(), 0);
+    assert_eq!(after.people.len(), 1);
+    assert_eq!(after.people[0].email, "ann@example.com");
+    assert_eq!(after.people[0].relation, "reviewer");
+    assert!(run(access.check(ANN, "review")).unwrap());
+    assert!(!run(access.check(ANN, "tune")).unwrap());
+
+    let change = format!(r#"{{"action":"change_level","sub":"{ANN}","relation":"domain_expert"}}"#);
+    page(&post(&access, JIM, &change));
+    assert!(run(access.check(ANN, "tune")).unwrap());
+
+    let remove = format!(r#"{{"action":"remove","sub":"{ANN}"}}"#);
+    let after = page(&post(&access, JIM, &remove));
+    assert_eq!(after.people.len(), 0);
+    assert!(!run(access.check(ANN, "review")).unwrap());
+
+    let texts: Vec<&str> = after.history.iter().map(|h| h.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        [
+            // Newest first; Ann has no row any more, so no email is shown.
+            "The admin took the Domain expert level away from someone who no longer has access.",
+            "The admin moved someone who no longer has access from Reviewer to Domain expert.",
+            "The admin gave someone who no longer has access the Reviewer level.",
+        ]
+    );
+    assert!(!after.history.iter().any(|h| h.text.contains("auth0|")));
+}
+
+#[test]
+fn auth_001_history_names_people_who_still_have_access() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    let after = page(&post(&access, JIM, &approve));
+    assert_eq!(
+        after.history[0].text,
+        "The admin gave ann@example.com the Reviewer level."
+    );
+}
+
+#[test]
+fn auth_001_decline_deletes_the_request_and_records_nothing() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let after = page(&post(
+        &access,
+        JIM,
+        &format!(r#"{{"action":"decline","sub":"{ANN}"}}"#),
+    ));
+    assert_eq!(after.requests.len(), 0);
+    assert_eq!(after.history.len(), 0);
+}
+
+#[test]
+fn auth_002_only_the_admin_gets_anything() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"domain_expert"}}"#);
+    page(&post(&access, JIM, &approve));
+    // An appointed expert, someone who asked and a stranger: all 403,
+    // and the 403 names nobody.
+    ask(&access, BOB, "bob@example.com");
+    for actor in [ANN, BOB, "auth0|stranger", ""] {
+        for reply in [
+            get(&access, actor),
+            post(
+                &access,
+                actor,
+                &format!(r#"{{"action":"approve","sub":"{BOB}","relation":"domain_expert"}}"#),
+            ),
+            post(&access, actor, "not json"),
+            run(handle(&access, actor, "DELETE", "", NOW)),
+        ] {
+            assert_eq!(reply.status, 403, "{actor}: {}", reply.body);
+            assert!(!reply.body.contains("example.com"), "{}", reply.body);
+            assert!(!reply.body.contains("auth0|"), "{}", reply.body);
+        }
+    }
+    assert!(!run(access.check(BOB, "tune")).unwrap());
+}
+
+#[test]
+fn auth_002_approving_needs_a_request_and_a_level() {
+    let access = access();
+    // Nobody is appointed by an ID typed into the page.
+    let typed = format!(r#"{{"action":"approve","sub":"{BOB}","relation":"domain_expert"}}"#);
+    let reply = post(&access, JIM, &typed);
+    assert_eq!(reply.status, 400);
+    assert_eq!(error(&reply), NO_REQUEST);
+    assert!(!run(access.check(BOB, "tune")).unwrap());
+
+    ask(&access, ANN, "ann@example.com");
+    for relation in ["admin", "tune", "owner"] {
+        let body = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"{relation}"}}"#);
+        let reply = post(&access, JIM, &body);
+        assert_eq!(reply.status, 400, "{relation}");
+        assert!(!run(access.check(ANN, "appoint")).unwrap());
+    }
+    // An email sent from the page is refused outright.
+    let with_email = format!(
+        r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer","email":"boss@example.com"}}"#
+    );
+    assert_eq!(post(&access, JIM, &with_email).status, 400);
+}
+
+#[test]
+fn auth_002_the_admin_cant_be_changed_in_the_app() {
+    let access = access();
+    for body in [
+        format!(r#"{{"action":"remove","sub":"{JIM}"}}"#),
+        format!(r#"{{"action":"change_level","sub":"{JIM}","relation":"reviewer"}}"#),
+    ] {
+        let reply = post(&access, JIM, &body);
+        assert_eq!(reply.status, 400, "{body}");
+        assert!(error(&reply).contains("set in the repo"));
+    }
+    assert!(run(access.check(JIM, "appoint")).unwrap());
+}
+
+#[test]
+fn auth_002_a_store_outage_is_a_503_that_names_nothing() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    access_store(&access).fail(true);
+    let reply = get(&access, JIM);
+    assert_eq!(reply.status, 503);
+    assert!(error(&reply).contains("nothing was changed"));
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    assert_eq!(post(&access, JIM, &approve).status, 503);
+    access_store(&access).fail(false);
+    assert!(!run(access.check(ANN, "review")).unwrap());
+}
+
+#[test]
+fn stale_requests_are_dropped_when_the_page_loads() {
+    let access = access();
+    run(signed_in(&access, ANN, "ann@example.com", NOW - 31 * DAY)).unwrap();
+    ask(&access, BOB, "bob@example.com");
+    let page = page(&get(&access, JIM));
+    assert_eq!(page.requests.len(), 1);
+    assert_eq!(page.requests[0].sub, BOB);
+}
+
+#[test]
+fn wrong_methods_and_bodies_are_refused() {
+    let access = access();
+    assert_eq!(run(handle(&access, JIM, "PUT", "", NOW)).status, 405);
+    assert_eq!(post(&access, JIM, "").status, 400);
+    assert_eq!(post(&access, JIM, r#"{"action":"make_admin"}"#).status, 400);
+}
+
+/// The memory store behind `access`, to make it fail.
+fn access_store(access: &Access<MemoryStore>) -> &MemoryStore {
+    access.store()
+}

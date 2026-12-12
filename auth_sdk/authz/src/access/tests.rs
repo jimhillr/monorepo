@@ -185,7 +185,7 @@ fn a_store_error_fails_closed_but_the_admin_still_passes() {
         a.appoint(JIM, ANN, "domain_expert", "", "", NOW)
             .await
             .unwrap();
-        a.store_for_test().fail(true);
+        a.store().fail(true);
         assert!(!a.check(ANN, "tune").await.unwrap());
         assert!(a.check(JIM, "tune").await.unwrap());
         assert!(a.check(JIM, "appoint").await.unwrap());
@@ -193,7 +193,7 @@ fn a_store_error_fails_closed_but_the_admin_still_passes() {
             a.appoint(JIM, BOB, "reviewer", "", "", NOW).await,
             Err(AccessError::Store(_))
         ));
-        a.store_for_test().fail(false);
+        a.store().fail(false);
         assert!(a.check(ANN, "tune").await.unwrap());
     });
 }
@@ -224,10 +224,7 @@ fn a_row_naming_no_level_grants_nothing() {
             prev_hash: String::new(),
             hash: String::new(),
         };
-        a.store_for_test()
-            .commit(&row("admin"), &entry(1))
-            .await
-            .unwrap();
+        a.store().commit(&row("admin"), &entry(1)).await.unwrap();
         assert!(!a.check(ANN, "appoint").await.unwrap());
         assert!(!a.check(ANN, "tune").await.unwrap());
         assert!(
@@ -254,7 +251,7 @@ fn a_taken_history_id_changes_nothing() {
             appointed_by: JIM.to_owned(),
             appointed_at: NOW,
         });
-        assert!(a.store_for_test().commit(&late, &first).await.is_err());
+        assert!(a.store().commit(&late, &first).await.is_err());
         assert!(!a.check(BOB, "review").await.unwrap());
     });
 }
@@ -292,7 +289,7 @@ fn the_chain_finds_an_edited_or_missing_row() {
 
     let mut edited = history[1].clone();
     edited.level_after = Some("domain_expert".to_owned());
-    a.store_for_test().tamper_with_history(edited);
+    a.store().tamper_with_history(edited);
     let broken = run(a.verify_history()).unwrap().unwrap_err();
     assert_eq!(broken.id, 2);
 
@@ -490,15 +487,15 @@ fn on_sqlite_a_taken_history_id_undoes_the_batch() {
             appointed_by: JIM.to_owned(),
             appointed_at: NOW,
         });
-        assert!(a.store_for_test().commit(&late, &first).await.is_err());
-        assert!(a.store_for_test().appointment(BOB).await.unwrap().is_none());
+        assert!(a.store().commit(&late, &first).await.is_err());
+        assert!(a.store().appointment(BOB).await.unwrap().is_none());
     });
 }
 
 #[test]
 fn on_sqlite_the_history_cant_be_edited_or_deleted() {
     let a = appoint_change_remove(SqliteStore::new());
-    let db = &a.store_for_test().db;
+    let db = &a.store().db;
     for statement in [
         "UPDATE blue_eel_access_history SET reason = 'x' WHERE id = 1",
         "DELETE FROM blue_eel_access_history WHERE id = 3",

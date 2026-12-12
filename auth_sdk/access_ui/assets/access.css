@@ -1,0 +1,118 @@
+/* auth_sdk_access_ui: the People and access page and the "no access"
+   page. Only the design system's tokens (design_system/tokens), so the
+   page takes each app's theme. */
+
+.access {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin-inline: auto;
+  max-width: 48rem;
+  padding: var(--ds-space-4) var(--ds-space-3);
+}
+
+.access h2 {
+  margin-block-start: var(--ds-space-4);
+}
+
+.access-intro,
+.access-empty,
+.access-note,
+.access-loading {
+  color: var(--ds-color-text-muted);
+}
+
+.access-list,
+.access-history {
+  display: grid;
+  gap: var(--ds-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.access-row {
+  align-items: center;
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-3);
+}
+
+.access-who {
+  font-weight: var(--ds-weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.access-admin {
+  background: var(--ds-color-accent-soft);
+}
+
+.access-notice {
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-2) var(--ds-space-3);
+}
+
+.access-done {
+  background: var(--ds-color-success);
+  color: var(--ds-color-on-success);
+}
+
+.access-failed {
+  background: var(--ds-color-danger);
+  color: var(--ds-color-on-danger);
+}
+
+.access-levels dt {
+  font-weight: var(--ds-weight-strong);
+}
+
+.access-levels dd {
+  margin: 0 0 var(--ds-space-2);
+}
+
+.access-history time {
+  color: var(--ds-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.access[aria-busy="true"] {
+  cursor: progress;
+}
+
+.access button,
+.access select {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  font: inherit;
+  min-height: 2.5rem;
+  padding: var(--ds-space-1) var(--ds-space-3);
+}
+
+.access button {
+  cursor: pointer;
+}
+
+.access button:disabled,
+.access select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.access .access-approve {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.access .access-remove {
+  color: var(--ds-color-danger);
+}
+
+.access-row .access-who {
+  flex: 1 1 12rem;
+}

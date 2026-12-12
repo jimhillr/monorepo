@@ -21,9 +21,10 @@ pub struct Access<S> {
     store: S,
 }
 
-#[cfg(test)]
 impl<S> Access<S> {
-    pub(super) fn store_for_test(&self) -> &S {
+    /// The store, so an app's tests can make a [`super::MemoryStore`] fail.
+    #[must_use]
+    pub fn store(&self) -> &S {
         &self.store
     }
 }

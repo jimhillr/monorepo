@@ -1,0 +1,32 @@
+# auth_sdk/access_ui: rust library. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+# A management app's browser build takes `ui` and its Worker `server`, both
+# for wasm32, so the last steps lint and build each feature alone for
+# wasm32 too. The tests (with every feature) draw the page with
+# server-side rendering and run the Worker half on the memory store.
+[tasks.ci]
+description = "Everything CI checks, with every feature, plus clippy and builds for wasm32 of each feature"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets --all-features -- -D warnings",
+  "cargo build --all-features",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --all-features",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown --features ui -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown --features ui",
+  "cargo clippy --target wasm32-unknown-unknown --features server -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown --features server",
+]
+
+# The page and Worker tests are behind the `ui` and `server` features.
+[tasks.test]
+description = "Run the tests, with every feature"
+run = "cargo test --all-features"
