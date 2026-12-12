@@ -42,6 +42,7 @@ An area of responsibility with its own owners, rules and docs; never a DNS name.
 | `performance` | `performance/` | no | Speed budgets and load tests for what we ship. |
 | `risk` | `risk/` | yes | Protecting end users: privacy, their data, security, CVEs and the bug bounty. A threat is one item inside it. |
 | `secrets` | `secrets/` | no | Where secrets live, who mints and rotates them, and where jobs that need them may run. |
+| `iam` | `iam/` | no | Who and what may do what: the scopes, roles and Access policies of every token and account, their approval gate in pane and their regular reviews. |
 | `infra` | `infra/` | yes | Vendor settings written as code, with plans, applies, guards and drift checks. |
 | `cost` | `cost/` | yes | What we spend and earn: free tiers, budgets, the financial ledger and royalties. |
 | `requirements` | `evals/` | yes | What each project must do, and the evals that prove it in production. |

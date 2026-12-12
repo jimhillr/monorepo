@@ -15,6 +15,7 @@ concept! {
         Performance = "performance": "Speed budgets and load tests for what we ship.",
         Risk = "risk": "Protecting end users: privacy, their data, security, CVEs and the bug bounty. A threat is one item inside it.",
         Secrets = "secrets": "Where secrets live, who mints and rotates them, and where jobs that need them may run.",
+        Iam = "iam": "Who and what may do what: the scopes, roles and Access policies of every token and account, their approval gate in pane and their regular reviews.",
         Infra = "infra": "Vendor settings written as code, with plans, applies, guards and drift checks.",
         Cost = "cost": "What we spend and earn: free tiers, budgets, the financial ledger and royalties.",
         Requirements = "requirements": "What each project must do, and the evals that prove it in production.",
@@ -38,6 +39,7 @@ impl Domain {
             Self::Performance => "performance",
             Self::Risk => "risk",
             Self::Secrets => "secrets",
+            Self::Iam => "iam",
             Self::Infra => "infra",
             Self::Cost => "cost",
             Self::Requirements => "evals",
@@ -144,6 +146,13 @@ mod tests {
         assert_eq!(Domain::Genai.id(), "genai");
         assert_eq!(Domain::Genai.owner(), "genai");
         assert!(!Domain::Genai.has_scorecard());
+    }
+
+    #[test]
+    fn iam_domain_owner_and_scorecard() {
+        assert_eq!(Domain::Iam.id(), "iam");
+        assert_eq!(Domain::Iam.owner(), "iam");
+        assert!(!Domain::Iam.has_scorecard());
     }
 
     #[test]

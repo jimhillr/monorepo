@@ -122,6 +122,7 @@ fn auth0_needs(kind: &str) -> Option<Need> {
             (&["read:branding", "read:custom_domains"], "update:branding")
         }
         "auth0_custom_domain" => (&["read:custom_domains"], "update:custom_domains"),
+        "auth0_tenant" => (&["read:tenant_settings"], "update:tenant_settings"),
         _ => return None,
     };
     let read: Vec<Permission> = read.iter().map(|s| Auth0(s)).collect();

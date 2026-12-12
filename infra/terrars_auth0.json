@@ -11,6 +11,7 @@
     "resource_server_scope",
     "role",
     "role_permission",
+    "tenant",
     "trigger_action"
   ],
   "dest": "src/tfschema/auth0",
@@ -66,6 +67,10 @@
     "role_permission": [],
     "trigger_action": [
       "display_name"
+    ],
+    "tenant": [
+      "friendly_name",
+      "picture_url"
     ]
   }
 }
