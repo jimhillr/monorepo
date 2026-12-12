@@ -1,0 +1,38 @@
+# Bear Down's live scoreboard (README.md, bear_down decision 0015). Free plan
+# only: no usage_model, no [limits] (standards/docs/free-tiers.md, FT-005).
+# Not deployed yet: mise.toml's deploy task says why.
+
+name = "jimhillr-bear-down-live"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+# No Cron Trigger: the Durable Object wakes itself with alarms, only in game
+# windows (decision 0015, point 2).
+
+# No Workers Logs: an invocation log would keep each fan's request, and the
+# live Worker keeps no per-fan logs (decision 0015's plan, "Trust").
+[observability]
+enabled = false
+
+[vars]
+# Which seat the Durable Object polls: "none" (nothing; the file says so and
+# the page keeps its kickoff clock) or "fixture" (the recorded Sunday in
+# fixtures/, for wrangler dev and the load eval). A vendor seat is added
+# only once Jim signs it off.
+SOURCE = "none"
+# The page's origin, the only one allowed to read the file from a browser.
+ALLOWED_ORIGIN = "https://jimhillr-bear-down.pages.dev"
+
+# The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
+[[durable_objects.bindings]]
+name = "SCOREBOARD"
+class_name = "Scoreboard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Scoreboard"]

@@ -1,5 +1,5 @@
 # bear_down: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-11-26"
+reviewed = "2026-12-12"
 summary = "Static site on Cloudflare Pages, built from public nflverse data at build time. $0 a month."
 notes = "The schedule comes from raw.githubusercontent.com (nflverse) when the site is built; nothing runs at request time."
 
@@ -9,3 +9,11 @@ plan = "free"
 why = "Hosts the static site (Pages project `jimhillr-bear-down`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
 [service.usage]
 pages_projects = 1
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The live scoreboard Worker and its one SQLite-backed Durable Object (bear_down/live, decision 0015), built but not deployed until a score source is signed off. Once live it serves at most 30,000 requests a UTC day, its own hard cap, of the account's 100,000; the Durable Object's alarms come to about 4,000 a game day."
+[service.usage]
+workers = 1
+workers_requests_per_day = 30000

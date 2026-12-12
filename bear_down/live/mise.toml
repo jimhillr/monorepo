@@ -1,0 +1,18 @@
+# bear_down/live: cloudflare-worker project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker.toml"]
+
+# Not deployed yet: no score source is signed off (bear_down decision 0015,
+# issues/live-scores-service.md), and a live Worker with nothing to poll
+# would only spend a slot of the account's Workers budget. The PR that adds
+# the first vendor adapter removes this override and sets DEPLOY_URL.
+[tasks.deploy]
+description = "Not deployed until a score source is signed off (issues/live-scores-service.md)"
+run = "echo 'bear_down/live is not deployed yet: no score source is signed off (bear_down/issues/live-scores-service.md)'"
