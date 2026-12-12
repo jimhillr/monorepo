@@ -1,7 +1,7 @@
 # Tag the Auth0 tenant Production
 
 - **Kind:** one-time (keep for a rebuild or a new product tenant)
-- **Status:** open (issues/human/auth0-tenant-production-tag.md)
+- **Status:** done 2026-12-12 (Jim tagged the tenant Production; he deleted the Google and Apple connections at the same time)
 - **Time:** about 5 minutes
 - **Cost:** $0. The tag changes rate limits, not the plan: the tenant stays
   on the Free plan (25,000 monthly active users).
@@ -40,8 +40,8 @@ the dashboard, or Auth0 support, can.
    name and whether it shows a warning about Auth0 development keys
    ("Dev Keys"). Don't change anything there: a connection's keys are a
    credential, and turning one off changes who can sign in.
-4. Reply to the thread with "HUM-HDYD done" and the list from step 3 (for
-   example "google-oauth2 on dev keys" or "no social connections").
+4. Reply to the thread with the list from step 3 (for example
+   "google-oauth2 on dev keys" or "no social connections").
 
 ## Where secrets go
 

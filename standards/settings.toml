@@ -224,7 +224,7 @@ every = "90d"
 id = "auth0-environment-tag"
 vendor = "Auth0"
 where = "manage.auth0.com > Settings > General > Environment Tag"
-expect = "Production (runbook auth0-tenant-production-tag, HUM-HDYD); no API can set it."
+expect = "Production (set by Jim 2026-12-12, runbook auth0-tenant-production-tag); no API can set it."
 why = "The shared jimhillr sign-in tenant serves live users; only a Production tag gets Auth0's production rate limits."
 every = "180d"
 
