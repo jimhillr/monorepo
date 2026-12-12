@@ -105,7 +105,7 @@ book is a count anyone can take from the files. The statuses, in order:
 
 | Status | Meaning | Who sets it |
 | --- | --- | --- |
-| `placeholder` | Generated filler that holds a day's place until a real recipe replaces it. All 365 recipes started here on 2026-11-28. | The generator |
+| `placeholder` | Generated filler that holds a day's place until a real recipe replaces it. All 365 recipes started here on 2026-11-28. The public site marks it "Not a real recipe yet" and leaves it off the shopping list. | The generator |
 | `draft` | A real recipe written down, not yet cooked from this text. | A curator writing it |
 | `tested` | A curator cooked it from this text and it worked. | A curator, after cooking it |
 | `book-ready` | Tested, edited, with its source credited: ready to print. | A curator, at the final edit |

@@ -37,7 +37,7 @@ Most of the review's quick fixes have landed since 2026-11-25:
 | Today's recipe disagreed with the plan | Fixed (#919) |
 | User guide | Added (#917) |
 | Sign-in code left in the URL | Fixed in `auth_sdk` |
-| **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); being replaced one week per PR with sourced recipes, week 50 first ([issue](../issues/real-recipes-week-by-week.md)) |
+| **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); being replaced one week per PR with sourced recipes, week 50 first ([issue](../issues/real-recipes-week-by-week.md)); until then the site marks each one "Not a real recipe yet" and leaves it off the shopping list |
 | **Sign-in with no purpose** (`todo!()` in `auth_sdk/src/web.rs`) | Open: given a purpose by the management app, then removed from the public site |
 | Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan has a `## Staples` list, shown once on the plan page with the amounts its recipes use; its `Theme:` is still a placeholder, which the page leaves off until the curators set one |
 | Rearranging plans (COOK-009) | Open |

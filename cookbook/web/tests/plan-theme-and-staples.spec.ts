@@ -7,12 +7,12 @@ import { pageReady } from './nav';
  * use. A theme still marked "(placeholder)" is left off until a curator
  * sets a real one.
  *
- * Week 48 has seven recipes that each use 2 tablespoons olive oil, 2 cloves
- * garlic and salt and pepper.
+ * Week 50 has seven real recipes that share olive oil, garlic and spices.
+ * (Placeholder recipes are left out of the list, so the week must be real.)
  */
 test.describe('Plan theme and kitchen staples', { tag: '@req:COOK-008' }, () => {
   test('lists the kitchen staples once, above the shopping list', async ({ page }) => {
-    await page.goto('/plan/48');
+    await page.goto('/plan/50');
     await pageReady(page);
 
     const staplesSection = page.locator('.plan-staples');
@@ -20,13 +20,16 @@ test.describe('Plan theme and kitchen staples', { tag: '@req:COOK-008' }, () => 
 
     await expect(staplesSection.getByRole('heading', { name: 'Kitchen Staples' })).toBeVisible();
     await expect(staplesSection.locator('.staple-item')).toHaveText([
-      '14 cloves garlic',
+      '1 teaspoon black pepper',
+      '20 cloves garlic',
       '14 tablespoons olive oil',
-      'Salt and pepper',
+      '1 teaspoon toasted sesame oil',
+      '2 tablespoons vegetable oil',
+      'Kosher salt',
     ]);
     // The shopping list doesn't repeat them.
     await expect(shoppingList.getByRole('heading', { name: 'Staples' })).toHaveCount(0);
-    await expect(shoppingList.locator('.shopping-item', { hasText: /olive oil|garlic|salt/i }))
+    await expect(shoppingList.locator('.shopping-item', { hasText: /olive oil|garlic/i }))
       .toHaveCount(0);
 
     const staplesBox = await staplesSection.boundingBox();

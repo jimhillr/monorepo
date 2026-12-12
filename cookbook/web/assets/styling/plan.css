@@ -178,3 +178,17 @@
         width: fit-content;
     }
 }
+
+.plan-recipes .recipe-item.placeholder a {
+    color: var(--ds-color-text-muted);
+}
+
+.plan-recipes .placeholder-badge {
+    display: inline-block;
+    margin-left: var(--ds-space-2);
+    padding: 0 var(--ds-space-2);
+    border: var(--ds-border-width) solid var(--ds-color-warning);
+    border-radius: var(--ds-radius-sm);
+    font-size: var(--ds-text-sm);
+    color: var(--ds-color-text);
+}

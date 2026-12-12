@@ -3,7 +3,7 @@
 
 use chrono::Local;
 use cookbook_core::Plan as WeekPlan;
-use cookbook_core::calendar::format_recipe_day;
+use cookbook_core::calendar::{PlanDay, format_recipe_day};
 use cookbook_core::shopping::{ShoppingList, staples_on_hand};
 use dioxus::prelude::*;
 
@@ -27,13 +27,8 @@ pub fn Plan(week: u32) -> Element {
     // A generated placeholder theme is left off until a curator sets one.
     let theme = plan.as_ref().and_then(WeekPlan::curated_theme);
     let plan_staples: &[String] = plan.as_ref().map_or(&[], |p| p.staples.as_slice());
-    let recipes: Vec<(u32, String, String)> = get_week_plan_days(week, Local::now().date_naive())
-        .into_iter()
-        .map(|(day, title, date)| {
-            let when = date.map_or_else(|| format!("Day {day}"), format_recipe_day);
-            (day, title, when)
-        })
-        .collect();
+    let recipes = get_week_plan_days(week, Local::now().date_naive());
+    let placeholders = recipes.iter().filter(|d| d.placeholder).count();
     let shopping_list = get_week_shopping_list(week);
     // One staples list: the amounts the recipes use, then anything else the
     // plan assumes. The shopping list then holds only what to buy.
@@ -52,12 +47,46 @@ pub fn Plan(week: u32) -> Element {
                 }
             }
 
+            {render_placeholder_note(placeholders, recipes.len())}
             {render_plan_staples(&staples)}
-            {render_shopping_list(&shopping_list)}
+            {render_shopping_list(&shopping_list, placeholders, recipes.len())}
             {render_plan_recipes(&recipes)}
 
             Link { to: Route::Home {}, class: "back-link", "← Back to Home" }
         }
+    }
+}
+
+/// Says plainly how many of the week's recipes are generated placeholders,
+/// which the list marks and the shopping list leaves out.
+fn render_placeholder_note(placeholders: usize, days: usize) -> Element {
+    if placeholders == 0 {
+        return rsx! {};
+    }
+    let text = placeholder_note(placeholders, days);
+
+    rsx! {
+        p {
+            class: "placeholder-note plan-placeholder-note",
+            role: "note",
+            strong { "Not real recipes yet: " }
+            "{text}"
+        }
+    }
+}
+
+/// The plan page's note for a week with `placeholders` of `days` not written yet.
+fn placeholder_note(placeholders: usize, days: usize) -> String {
+    if placeholders >= days {
+        "this week's recipes are still being written. Please don't cook or shop from them yet."
+            .to_string()
+    } else if placeholders == 1 {
+        "1 of this week's days is still being written. It's marked below and left off the shopping list."
+            .to_string()
+    } else {
+        format!(
+            "{placeholders} of this week's days are still being written. They're marked below and left off the shopping list."
+        )
     }
 }
 
@@ -87,14 +116,20 @@ fn render_plan_staples(staples: &[String]) -> Element {
     }
 }
 
-fn render_shopping_list(shopping_list: &ShoppingList) -> Element {
+fn render_shopping_list(shopping_list: &ShoppingList, placeholders: usize, days: usize) -> Element {
+    let empty = if placeholders >= days && days > 0 {
+        "Nothing to buy yet: none of this week's recipes are real yet."
+    } else {
+        "No ingredients needed for this week."
+    };
+
     rsx! {
         div {
             class: "plan-shopping-list",
             h2 { "Shopping List" }
 
             if shopping_list.items.is_empty() {
-                p { "No ingredients needed for this week." }
+                p { "{empty}" }
             } else {
                 ul {
                     class: "shopping-list",
@@ -110,7 +145,7 @@ fn render_shopping_list(shopping_list: &ShoppingList) -> Element {
     }
 }
 
-fn render_plan_recipes(recipes: &[(u32, String, String)]) -> Element {
+fn render_plan_recipes(recipes: &[PlanDay]) -> Element {
     rsx! {
         div {
             class: "plan-recipes",
@@ -121,15 +156,49 @@ fn render_plan_recipes(recipes: &[(u32, String, String)]) -> Element {
             } else {
                 ul {
                     class: "recipe-list",
-                    for (day, title, when) in recipes {
-                        li {
-                            class: "recipe-item",
-                            Link { to: Route::Recipe { day: *day }, "{title}" }
-                            span { class: "recipe-day", " ({when})" }
-                        }
+                    for recipe in recipes {
+                        {render_plan_recipe(recipe)}
                     }
                 }
             }
         }
+    }
+}
+
+/// One day in the plan's recipe list; a placeholder says it isn't real yet.
+fn render_plan_recipe(recipe: &PlanDay) -> Element {
+    let day = recipe.day;
+    let when = recipe
+        .date
+        .map_or_else(|| format!("Day {day}"), format_recipe_day);
+    let class = if recipe.placeholder {
+        "recipe-item placeholder"
+    } else {
+        "recipe-item"
+    };
+
+    rsx! {
+        li {
+            class: "{class}",
+            Link { to: Route::Recipe { day }, "{recipe.title}" }
+            span { class: "recipe-day", " ({when})" }
+            if recipe.placeholder {
+                span { class: "placeholder-badge", "Not a real recipe yet" }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::placeholder_note;
+
+    #[test]
+    fn test_placeholder_note_says_how_many_days_are_not_real() {
+        assert!(placeholder_note(7, 7).contains("still being written"));
+        assert!(placeholder_note(7, 7).contains("don't cook or shop"));
+        assert!(placeholder_note(1, 7).starts_with("1 of this week's days is"));
+        assert!(placeholder_note(3, 7).starts_with("3 of this week's days are"));
+        assert!(placeholder_note(3, 7).contains("left off the shopping list"));
     }
 }

@@ -120,3 +120,14 @@
     outline: var(--ds-focus-width) solid var(--ds-color-focus);
     outline-offset: var(--ds-focus-offset);
 }
+
+/* A generated placeholder recipe says it isn't real (recipe and plan pages). */
+.placeholder-note {
+    margin: 0 0 var(--ds-space-5);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border-width) solid var(--ds-color-border);
+    border-left: calc(var(--ds-border-width) * 4) solid var(--ds-color-warning);
+    border-radius: var(--ds-radius-sm);
+    background-color: var(--ds-color-surface);
+    color: var(--ds-color-text);
+}
