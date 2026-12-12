@@ -15,7 +15,7 @@ use crate::constructs::{ManagementApi, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::auth0::{
     BuildAction, BuildAction_SupportedTriggers, BuildClient, BuildProviderAuth0,
-    BuildResourceServer, BuildResourceServerScope, BuildRole, BuildRolePermission,
+    BuildResourceServer, BuildResourceServerScope, BuildRole, BuildRolePermission, BuildTenant,
     BuildTriggerAction,
 };
 use terrars::{BuildStack, PrimField, Referable};
@@ -26,6 +26,11 @@ pub const NAME: &str = "auth0";
 /// Short-lived access token lifetime (1 hour, in seconds) for management APIs
 /// (decision 0018 threat model).
 const MANAGEMENT_TOKEN_LIFETIME_SECS: f64 = 3600.0;
+
+/// The tenant's friendly name, shown on the sign-in page and in Auth0's
+/// emails (decision 0027's words). The tenant's slug,
+/// `dev-jdadpn4pckxevrv5`, can't be renamed; `account.jimhillr.com` hides it.
+pub const TENANT_FRIENDLY_NAME: &str = "jimhillr";
 
 /// Name of the Post-Login Action that enforces MFA for app managers.
 const MFA_ACTION_NAME: &str = "require-mfa-for-managers";
@@ -94,10 +99,33 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
         add_mfa_action(&mut stack, management_apis)?;
     }
 
+    add_tenant(&mut stack);
+
     // The tenant's sign-in page: one look and one address for every app.
     crate::stacks::auth0_branding::add(&mut stack);
 
     synth.finish(&stack)
+}
+
+/// The tenant's own name and picture, so the sign-in page and Auth0's
+/// emails say jimhillr rather than whatever the tenant was first called.
+/// Auth0 has one settings object per tenant, so "creating" it only updates
+/// the name and picture; every other tenant setting stays as it is live
+/// until a PR names it. Not imported: an import reads the settings, which
+/// needs `read:tenant_settings` on `infra-read`, and that scope arrives
+/// only with the next Infra Mint run after this lands.
+fn add_tenant(stack: &mut terrars::Stack) {
+    let picture = format!(
+        "{}/apple-touch-icon.png",
+        crate::stacks::auth0_branding::WWW_URL
+    );
+    BuildTenant {
+        tf_id: "jimhillr".into(),
+    }
+    .build(stack)
+    .set_friendly_name(TENANT_FRIENDLY_NAME)
+    .set_picture_url(picture.as_str())
+    .set_prevent_destroy(true);
 }
 
 /// One management app's API, its permission and role if it has them, and
@@ -255,10 +283,23 @@ mod tests {
     #[test]
     fn existing_client_is_imported_by_client_id() -> anyhow::Result<()> {
         let synth = synth(&[cookbook()], &[])?;
+        let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
+        assert!(imports.contains(&json!({ "id": "abc", "to": "auth0_client.cookbook" })));
+        Ok(())
+    }
+
+    #[test]
+    fn tenant_is_named_jimhillr() -> anyhow::Result<()> {
+        let synth = synth(&[], &[])?;
+        let tenant = &synth.json["resource"]["auth0_tenant"]["jimhillr"];
+        assert_eq!(tenant["friendly_name"], "jimhillr");
         assert_eq!(
-            synth.json["import"],
-            json!([{ "id": "abc", "to": "auth0_client.cookbook" }])
+            tenant["picture_url"],
+            "https://jimhillr-www.pages.dev/apple-touch-icon.png"
         );
+        assert_eq!(tenant["lifecycle"]["prevent_destroy"], true);
+        // Nothing else is set, so no other live tenant setting changes.
+        assert_eq!(tenant.as_object().map(serde_json::Map::len), Some(3));
         Ok(())
     }
 
@@ -266,7 +307,12 @@ mod tests {
     fn apps_without_sign_in_are_skipped() -> anyhow::Result<()> {
         let synth = synth(&[WebApp::new("bear_down")], &[])?;
         assert!(synth.json["resource"].get("auth0_client").is_none());
-        assert!(synth.json.get("import").is_none());
+        let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
+        assert!(!imports.iter().any(|i| {
+            i["to"]
+                .as_str()
+                .is_some_and(|t| t.starts_with("auth0_client."))
+        }));
         Ok(())
     }
 
@@ -387,7 +433,12 @@ mod tests {
         assert_eq!(client["allowed_logout_urls"], origin);
         assert_eq!(client["lifecycle"]["prevent_destroy"], true);
         // Created, not imported, so applying it is a credential change.
-        assert!(synth.json.get("import").is_none());
+        let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
+        assert!(
+            !imports
+                .iter()
+                .any(|i| i["to"] == "auth0_client.blue_eel_manage")
+        );
         Ok(())
     }
 

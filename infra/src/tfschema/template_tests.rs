@@ -156,6 +156,11 @@ mod auth0 {
         prim: [permission, resource_server_identifier, role_id],
         other: [];
 
+        tenant: "auth0_tenant", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildTenant { tf_id: id.into() }.build(s),
+        prim: [friendly_name, picture_url],
+        other: [];
+
         trigger_action: "auth0_trigger_action", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildTriggerAction {
             tf_id: id.into(),

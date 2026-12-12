@@ -132,7 +132,7 @@ grep -q '"permission_groups":\[{"id":"p1"},{"id":"w1"},{"id":"d1"},{"id":"a1"},{
   ok "an existing Auth0 app gets its secret rotated" || fail "auth0 read"
 [ "$(secret infra AUTH0_INFRA_APPLY_CLIENT_SECRET)" = new-apply ] && [ "$(secret infra AUTH0_INFRA_APPLY_DOMAIN)" = a0.example ] &&
   [ ! -e "$work/gh/repo/AUTH0_INFRA_APPLY_CLIENT_SECRET" ] && ok "a new Auth0 apply app, only in infra" || fail "auth0 apply"
-grep -q 'PATCH https://a0.example/api/v2/client-grants/g-read {"scope":\["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains"\]}' "$work/curl.log" &&
+grep -q 'PATCH https://a0.example/api/v2/client-grants/g-read {"scope":\["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings"\]}' "$work/curl.log" &&
   grep -q 'POST https://a0.example/api/v2/client-grants .*"scope":\["read:clients","update:clients"\]' "$work/curl.log" &&
   ok "grants are set to exactly the listed scopes" || fail "grants: $(grep client-grants "$work/curl.log")"
 grep -q "keystore with $(secret repo ANDROID_KEYSTORE_PASSWORD)" <(secret repo ANDROID_KEYSTORE_BASE64 | base64 -d) &&
