@@ -104,32 +104,48 @@ failed, so the workflows can merge before the setup is done.
 ## Minting credentials
 
 OpenTofu never makes a secret: anything a vendor generates would land in
-state (IAC-002). The **Infra Mint** workflow (`infra-mint.yml`, run by hand,
-in `infra-credentials`, so it waits for Jim's approval) makes them instead.
-`scripts/mint.sh` takes each value from the vendor's API response, or from
-`openssl rand`, and pipes it into `gh secret set`, masked in the log. It is
-never written to git, state or a file, and no one sees it (Jim, 2026-11-27).
+state (IAC-002). The **Infra Mint** workflow (`infra-mint.yml`, in
+`infra-credentials`, so every run waits for Jim's approval) makes them
+instead, with `infra mint run` (`src/mint/`). It takes each value from the
+vendor's API response, or from the runner's random source, and pipes it
+into `gh secret set`, masked in the log. It is never written to git, state
+or a file, and no one sees it (Jim, 2026-11-27).
 
-| Minted | Where | From |
-| --- | --- | --- |
-| `TOFU_STATE_READ_PASSWORD`, `TOFU_STATE_PASSPHRASE` | repository secrets | `openssl rand` |
-| `TOFU_STATE_WRITE_PASSWORD` | `infra`, `infra-credentials` | `openssl rand` |
-| `TOFU_STATE_ORIGIN` | repository variable | the account's workers.dev subdomain |
-| `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`: Pages, Workers Scripts, D1 Write, Account Analytics Read, Access: Apps and Policies Read) | repository secret | Cloudflare account-owned token |
-| `CLOUDFLARE_INFRA_READ_TOKEN` / `_APPLY_TOKEN` | repository / `infra` | Cloudflare account-owned tokens (`Account Settings` + `Access: Apps and Policies` Read/Write) |
-| `CLOUDFLARE_BILLING_READ_TOKEN` (`jimhillr-billing-read`: Billing Read) | `infra` | Cloudflare account-owned token, for the weekly billing check |
-| `AUTH0_INFRA_READ_*` / `AUTH0_INFRA_APPLY_*` | repository / `infra` | Auth0 Machine to Machine apps `infra-read` and `infra-apply` |
-| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | repository secrets | `keytool`, in the job |
+**What to make comes from [docs/secrets.toml](docs/secrets.toml)**, which
+declares every credential: how it is made, where it lives, its level, the
+one stack a read or apply credential serves, its rotation and its scopes
+(secrets decision 0004, phase 0). Nobody types a secret name into the
+workflow. A merged change to that file starts Infra Mint, and a run:
 
-It makes only what is missing, so it is safe to re-run; the `rotate` input
-names secrets to remake, and `auto` remakes the quarterly set. A scheduled
-run does that on the 1st of January, April, July and October, after Jim
-approves it, and minted Cloudflare tokens expire 180 days after each mint
-([rotation plan](../standards/docs/secret-rotation.md)). The state passphrase is not rotated this way
-yet; see [Rotating the state passphrase](#rotating-the-state-passphrase). When the passwords or the deploy token change, it
-queues **Deploy tofu_state**. A person makes only the bootstrap credentials:
-`standards/docs/runbooks/infra-credentials-environment.md`. Tested by
-`tests/mint_sh.test.sh`.
+- makes every declared name missing from one of its targets, writing the
+  same new value to all of them (a new credential, or one moved);
+- sets each Cloudflare token's permission groups and each Auth0 app's
+  grant to exactly its declared `scopes`, in place, without a new value,
+  then queues **Infra Apply** so plans that failed for want of a scope run
+  again;
+- remakes a credential whose `generation` went up in the merged commit
+  (raise it in a PR to replace a leaked or lost value);
+- deletes a copy left in a place the credential no longer lists, once
+  every listed place has it.
+
+A scheduled run on the 1st of January, April, July and October also
+remakes every `quarterly` credential, and minted Cloudflare tokens expire
+`lifetime_days` (180) after each mint
+([rotation plan](../standards/docs/secret-rotation.md)). The state
+passphrase is never remade this way; see
+[Rotating the state passphrase](#rotating-the-state-passphrase). When the
+passwords or the deploy token change, it queues **Deploy tofu_state**. A
+person makes only the bootstrap credentials:
+`standards/docs/runbooks/infra-credentials-environment.md`. Run by hand,
+it makes only what is missing and fixes scopes.
+
+**Scope gaps fail the PR.** `cargo run -- scopes --check`, part of
+`mise run ci`, maps each resource type in `out/<stack>/main.tf.json` to
+the permissions reading it needs (and changing it, for the everyday
+`infra` apply) and fails when the stack's credential in `docs/secrets.toml`
+doesn't declare them, or when a type isn't mapped yet in `src/scopes.rs`.
+The fix is the missing scope in the same PR; Infra Mint gives it to the
+token once the PR lands.
 
 ## Rotating the state passphrase
 

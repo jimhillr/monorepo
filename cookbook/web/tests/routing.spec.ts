@@ -40,9 +40,11 @@ test.describe('Cookbook Web Application', { tag: '@smoke' }, () => {
     await page.goto('/');
     await pageReady(page);
     
-    // Check for navigation cards with Daily Recipes and Weekly Plans
-    await expect(page.locator('#content h2').first()).toContainText('Daily Recipes');
-    await expect(page.locator('#content h2').last()).toContainText('Weekly Meal Plans');
+    // Check for navigation cards: Daily Recipes, Weekly Plans, then the book
+    const cards = page.locator('#content h2');
+    await expect(cards.first()).toContainText('Daily Recipes');
+    await expect(cards.nth(1)).toContainText('Weekly Meal Plans');
+    await expect(cards.last()).toContainText('The Book');
   });
 });
 

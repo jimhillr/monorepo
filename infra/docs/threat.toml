@@ -34,21 +34,21 @@ setting = "github-secrets-tofu-state"
 name = "AUTH0_INFRA_READ_DOMAIN"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains and read:tenant_settings only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_ID"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains and read:tenant_settings only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_SECRET"
 where = "github"
 used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
-scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding and read:custom_domains only"
+scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains and read:tenant_settings only"
 setting = "auth0-infra-apps"
 
 [[secret]]
@@ -146,7 +146,7 @@ setting = "github-app-infra-read"
 id = "INFRA-T1"
 stride = "elevation-of-privilege"
 what = "A pull request uses the plan's credentials to change settings."
-mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
+mitigation = "infra-plan gets only read-only credentials (read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, Account Settings Read, Access: Apps and Policies Read, Pages Read and the zone read groups (Zone, DNS, Zone Settings, Dynamic URL Redirects), the read-only GitHub App, the state read password), and only for PRs from this repo, never forks. Every write credential is in the infra or infra-credentials environment, which run only on main."
 
 [[threat]]
 id = "INFRA-T2"

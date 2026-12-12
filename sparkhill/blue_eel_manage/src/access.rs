@@ -48,8 +48,10 @@ impl Access {
                 },
                 _ => Access::Unavailable(UNEXPECTED.into()),
             },
-            // The token was missing, expired or not ours: sign in again.
-            401 => Access::SignedOut,
+            // Tokens live only in memory, so the app asks only right after
+            // a sign-in: a refusal now is the server rejecting a fresh
+            // token, and showing the sign-in page again would loop.
+            401 => Access::Unavailable(REJECTED.into()),
             403 => Access::NotAppointed { sub: sub.into() },
             _ => Access::Unavailable(UNEXPECTED.into()),
         }
@@ -64,6 +66,29 @@ impl Access {
 
 const UNEXPECTED: &str =
     "The management app's server didn't answer as expected. Try again in a minute.";
+
+const REJECTED: &str = "The management app's server didn't accept this sign-in. Tell Jim, so he can check the sign-in settings.";
+
+impl Access {
+    /// Auth0 refused the sign-in: `detail` is its `error` and
+    /// `error_description`, such as `access_denied: ...`. It came in the
+    /// address bar, so anyone could have written it: it is shown only as
+    /// quoted text, cut short, and never as a link or markup.
+    #[must_use]
+    pub fn refused(detail: &str) -> Access {
+        let detail: String = detail
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(REFUSAL_LIMIT)
+            .collect();
+        Access::Unavailable(format!(
+            "Sign-in didn't finish. Auth0 said: \u{201c}{detail}\u{201d}. Tell Jim what it said."
+        ))
+    }
+}
+
+/// The most of Auth0's refusal the page shows.
+const REFUSAL_LIMIT: usize = 160;
 
 #[cfg(test)]
 mod tests {
@@ -98,12 +123,15 @@ mod tests {
     }
 
     #[test]
-    fn forbidden_is_no_access_and_unauthorized_signs_in_again() {
+    fn forbidden_is_not_appointed_and_unauthorized_never_loops_to_sign_in() {
         assert_eq!(
             Access::from_me(403, "", "a", "A"),
             Access::NotAppointed { sub: "a".into() }
         );
-        assert_eq!(Access::from_me(401, "", "a", "A"), Access::SignedOut);
+        assert_eq!(
+            Access::from_me(401, "", "a", "A"),
+            Access::Unavailable(REJECTED.into())
+        );
     }
 
     #[test]
@@ -125,6 +153,19 @@ mod tests {
                 "{status} {body}"
             );
         }
+    }
+
+    #[test]
+    fn a_refusal_says_what_auth0_said_cut_short() {
+        let Access::Unavailable(words) = Access::refused("access_denied: no MFA factor") else {
+            panic!("a refusal is never signed in");
+        };
+        assert!(words.contains("\u{201c}access_denied: no MFA factor\u{201d}"));
+        let Access::Unavailable(long) = Access::refused(&format!("x\n{}", "y".repeat(500))) else {
+            panic!("a refusal is never signed in");
+        };
+        assert!(!long.contains('\n'));
+        assert!(long.len() < REFUSAL_LIMIT + 100);
     }
 
     #[test]

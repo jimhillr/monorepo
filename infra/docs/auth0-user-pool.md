@@ -33,8 +33,9 @@ one sign-up, single sign-on between products, and one free plan.
 
 | Product | Application | Since |
 | --- | --- | --- |
-| cookbook (web) | `cookbook` | before 2026-11-26 |
-| cahokia (web, desktop, mobile) | `cahokia` and its native app | before 2026-11-26 |
+| cookbook (web, management app) | `Cookbook`, plus the `cookbook-manage` API and `cookbook-manager` role | before 2026-11-26 |
+| cahokia (web, desktop, mobile) | `Cahokia` (its native app is planned) | before 2026-11-26 |
+| Blue Eel management app (sparkhill) | `blue-eel-manage` and its API audience | 2026-12-12 |
 
 A product that adds sign-in adds its row here, and its own
 `docs/isolation.md` section for `auth0-tenant`, in the same PR.
