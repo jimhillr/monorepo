@@ -6,7 +6,6 @@
     "branding",
     "branding_theme",
     "client",
-    "connection_clients",
     "custom_domain",
     "guardian",
     "resource_server",
@@ -79,7 +78,6 @@
       "recovery_code",
       "webauthn_platform",
       "webauthn_roaming"
-    ],
-    "connection_clients": []
+    ]
   }
 }

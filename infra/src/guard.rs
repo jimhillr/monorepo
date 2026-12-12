@@ -42,7 +42,6 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding",
     "auth0_branding_theme",
     "auth0_client",
-    "auth0_connection_clients",
     "auth0_custom_domain",
     "auth0_guardian",
     "auth0_resource_server",

@@ -156,16 +156,6 @@ mod auth0 {
         prim: [permission, resource_server_identifier, role_id],
         other: [];
 
-        connection_clients: "auth0_connection_clients", BuildProviderAuth0,
-        |s: &mut Stack, id: &str| BuildConnectionClients {
-            tf_id: id.into(),
-            connection_id: "c".into(),
-            enabled_clients: Vec::<terrars::PrimField<String>>::new().into(),
-        }
-        .build(s),
-        prim: [connection_id],
-        other: [enabled_clients];
-
         tenant: "auth0_tenant", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildTenant { tf_id: id.into() }.build(s),
         prim: [friendly_name, picture_url],

@@ -18,10 +18,6 @@ pub mod client;
 
 pub use client::*;
 
-pub mod connection_clients;
-
-pub use connection_clients::*;
-
 pub mod custom_domain;
 
 pub use custom_domain::*;
