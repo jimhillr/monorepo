@@ -43,9 +43,11 @@ fn home(req: &Request) -> Result<Response> {
     let mut url: Url = req.url()?;
     url.set_path("/");
     url.set_query(None);
-    let mut response = Response::redirect_with_status(url, 302)?;
-    response.headers_mut().set("Cache-Control", "no-store")?;
-    Ok(response)
+    // A redirect's headers are immutable, so build the response whole.
+    let headers = Headers::new();
+    headers.set("Location", url.as_str())?;
+    headers.set("Cache-Control", "no-store")?;
+    Ok(Response::empty()?.with_status(302).with_headers(headers))
 }
 
 #[event(fetch)]
