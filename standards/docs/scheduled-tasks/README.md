@@ -41,7 +41,7 @@ schedule it can't read yet: a Worker cron in `wrangler.json` or
   timezone: UTC                  # or an IANA zone such as America/New_York
   state: live                    # live (enabled) or off (disabled or not created)
   trigger: trig_01...            # the vendor's id; required when live
-  paused_schedule: "53 5-8 * * 5" # optional: the schedule a task that pauses itself switches to
+  pauses_itself: true            # optional: the task may switch itself off while live
   ---
   ```
 
@@ -52,8 +52,8 @@ schedule it can't read yet: a Worker cron in `wrangler.json` or
   `recurring: true`) and run `chores schedules --live <file>`. It fails
   when an enabled task has no doc naming its trigger (a hidden cron), a
   `live` doc's task is disabled or gone, an enabled task's doc says
-  `off`, or the schedule or time zone differ. A doc with `paused_schedule` matches
-  either that schedule or `schedule`, for a task that pauses itself. Disabled tasks with no doc
+  `off`, or the schedule or time zone differ. A doc with `pauses_itself: true` may be
+  disabled while it says `live`, for a task that switches itself off. Disabled tasks with no doc
   are ignored. The vendor's list isn't reachable from CI, so an agent
   runs this whenever it creates, changes or deletes a scheduled task,
   and fixes the doc in the same PR.

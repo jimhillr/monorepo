@@ -73,14 +73,13 @@ fn compare(docs: &[(String, TaskDoc)], export: &str) -> Result<Vec<String>> {
                 task.name, task.id, doc.state
             ));
         }
-        if !task.enabled && doc.state == "live" {
+        if !task.enabled && doc.state == "live" && !doc.pauses_itself {
             problems.push(format!(
                 "error[SCH-002] {path}: the doc says live but \"{}\" ({}) is disabled",
                 task.name, task.id
             ));
         }
-        let paused = doc.paused_schedule.as_deref() == Some(cron.as_str());
-        if (cron != doc.schedule && !paused) || tz != doc.timezone {
+        if cron != doc.schedule || tz != doc.timezone {
             problems.push(format!(
                 "error[SCH-002] {path}: \"{}\" runs `{cron}` {tz} but the doc says `{}` {}",
                 task.name, doc.schedule, doc.timezone
@@ -113,7 +112,7 @@ mod tests {
             timezone: tz.into(),
             state: state.into(),
             trigger: Some(trigger.into()),
-            paused_schedule: None,
+            pauses_itself: false,
         }
     }
 
@@ -171,15 +170,14 @@ mod tests {
     }
 
     #[test]
-    fn a_paused_schedule_matches() -> Result<()> {
+    fn a_task_that_pauses_itself_may_be_off() -> Result<()> {
         let mut pacer = doc("live", "trig_p", "53 * * * *", "UTC");
-        pacer.paused_schedule = Some("53 5-8 * * 5".into());
+        pacer.pauses_itself = true;
         let docs = vec![("p.md".into(), pacer)];
-        let paused =
-            r#"[{"id":"trig_p","name":"P","cron_expression":"53 5-8 * * 5","enabled":true}]"#;
-        assert!(compare(&docs, paused)?.is_empty());
-        let other = r#"[{"id":"trig_p","name":"P","cron_expression":"53 6 * * 5","enabled":true}]"#;
-        assert_eq!(compare(&docs, other)?.len(), 1);
+        let off = r#"[{"id":"trig_p","name":"P","cron_expression":"53 * * * *","enabled":false}]"#;
+        assert!(compare(&docs, off)?.is_empty());
+        let plain = vec![("q.md".into(), doc("live", "trig_p", "53 * * * *", "UTC"))];
+        assert_eq!(compare(&plain, off)?.len(), 1);
         Ok(())
     }
 

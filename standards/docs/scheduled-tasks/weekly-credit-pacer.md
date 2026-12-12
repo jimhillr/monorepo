@@ -5,7 +5,7 @@ schedule: "53 * * * *"
 timezone: UTC
 state: live
 trigger: trig_018Qg5CEBGqpH6HjfeoaW7yn
-paused_schedule: "53 5-8 * * 5"
+pauses_itself: true
 ---
 
 # Weekly credit pacer scheduled task
@@ -28,12 +28,13 @@ Once the week reaches 90% used, the pacer pauses itself until the
 weekly reset (Jim, 2026-12-11: "Lets modify the credit pacer somehow so
 that when we are out of credits it stops running until the next cycle.
 So once we get to 90% of credit usage we turn it off."). Step 0 of the
-prompt switches its own schedule to `paused_schedule`, four tries in the
-hours after the reset (`53 5-8 * * 5`, Fridays 05:53 to 08:53 UTC, for
-the Friday 05:00 UTC reset; the run computes it from the reset time), and
-the first run after the reset puts the hourly schedule back. The task
-stays enabled, so a failed run after the reset is retried an hour later,
-and `chores schedules --live` accepts either schedule (SCH-002).
+prompt switches the task off and asks the coordinator to remind Jim at
+the reset (Fridays 05:00 UTC). Jim turns it back on at claude.ai, one
+tap (Jim chose this on 2026-12-12). Agent tools can switch a task that
+starts fresh runs off, but they can't switch it on or change its
+schedule, so a run can't bring itself back. `pauses_itself: true` lets
+`chores schedules --live` accept the task switched off while the doc
+says `live` (SCH-002).
 
 History:
 
@@ -89,14 +90,17 @@ History:
 - 2026-12-12: pauses itself at 90% of the week until the reset, after
   it fired hourly from 2026-12-10 to 12-12 with the week at 100% and
   every run failed, leaving about 30 failed threads (Jim, 2026-12-11).
-  New `paused_schedule` front matter field for SCH-002.
+  The first version (PR 1393) moved its own schedule to the hours after
+  the reset, but agent tools can't change this kind of task, so it
+  switches itself off instead and Jim turns it back on (Jim, 2026-12-12).
+  New `pauses_itself` front matter field for SCH-002.
 
 ## Prompt
 
 ```text
 Weekly credit pacer (hourly) for Jim's Claude project on the monorepo (GitHub jimhillr/monorepo and GitLab jim.hill.r/monorepo are parallel forges; new PRs go to GitHub). Rule: genai/docs/decisions/0001-weekly-credit-pacing.md; this prompt is kept in standards/docs/scheduled-tasks/weekly-credit-pacer.md on main. Jim, 2026-12-05: "Lets build a pacing system that uses up our weekly credits in about 6 days. I wouldn't worry too much about the hourly credits. With the goal being a 50/50 split between product work and other work." This run is short and cheap (no repo clone, no code work, no checklist, no post to Jim unless step 6 says so), and it resolves its own thread at the end.
 
-0. Pause at 90%. Read usage as in step 1 first. Find this task with list_triggers (name "Weekly credit pacer", recurring true). If u7 >= 0.90 or seven_day status is "rejected": take the reset time R = seven_day resetsAt in UTC, hour h and weekday w (0 Sunday), and call update_trigger on this task with cron_expression "53 h-min(23,h+3) * * w" (normally "53 5-8 * * 5"), keeping it enabled. Send ONE message_coordinator: "Weekly credit pacer (scheduled task, genai decision 0001): paused at u7 = <u7> until the weekly reset at <R>; start no new threads until then." Then resolve and end as in step 6, skipping steps 1 to 5. Otherwise, if the task's cron_expression is not "53 * * * *" (it was paused and the week has reset), call update_trigger with cron_expression "53 * * * *" and go on.
+0. Pause at 90%. Read usage as in step 1 first. If u7 >= 0.90 or seven_day status is "rejected": find this task with list_triggers (name "Weekly credit pacer", recurring true) and call update_trigger on it with enabled false. Send ONE message_coordinator: "Weekly credit pacer (scheduled task, genai decision 0001): switched itself off at u7 = <u7>. Start no new threads until the weekly reset at <seven_day resetsAt, UTC>. Set a reminder for that time to ask Jim to turn the Weekly credit pacer back on at claude.ai (agent tools can't switch it on)." Then resolve and end as in step 6, skipping steps 1 to 5.
 1. Read usage. Call list_events (claude-code-remote) on your own session (its session_... id is in the claude.ai/code/session_... link in your context) with kinds ["rate_limit_event"] and limit 100. Each event's rate_limit_info is account-wide: unifiedWindows.five_hour {utilization u5, resetsAt, status}, seven_day {utilization u7, resetsAt, status}, isUsingOverage. The newest event gives u5, u7 and the resets. d = days to the seven-day reset.
 2. Count W = threads in state working (list_threads with state "working", paging with next_cursor; don't count this thread or other "Weekly credit pacer" or "Credit window check" threads). Note one project per working thread, from its title ("repo" for the root issues/ folder).
 3. Per-thread cost t7. Find an event 2 to 6 hours older than the newest with the same seven_day resetsAt (your session is too new: read the earlier "Weekly credit pacer" run sessions or the project coordinator session from list_sessions, paging back with before_id). t7 = (rise in u7 per hour) / W. If there is no such pair, the rise is 0, or W is 0: t7 = 0.0015.
