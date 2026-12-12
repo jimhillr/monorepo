@@ -389,7 +389,7 @@ Worth saying, because it is most of what I read:
 | Order | Do | Issue file |
 | --- | --- | --- |
 | 1 | Immutable releases and a tag ruleset | `infra/issues/release-tags-and-assets-unprotected.md` |
-| 2 | Gate verifies who built its binary | `forge/issues/gate-runs-swappable-release-binary.md` |
+| 2 | Gate verifies who built its binary | Fixed the same day by [PR 1489](https://github.com/jimhillr/monorepo/pull/1489), so no issue file |
 | 3 | Take dietary tags off untested recipes; add the check | `cookbook/issues/dietary-tags-contradict-ingredients.md` |
 | 4 | Deploy job runs no project code | `deploy/issues/deploy-token-reaches-project-build-code.md` |
 | 5 | One deploy token per plane, named Workers | `iam/issues/deploy-token-per-plane.md` |
