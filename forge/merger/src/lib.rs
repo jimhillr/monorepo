@@ -801,10 +801,12 @@ mod glue {
             headers.set("Cache-Control", "no-store")?;
             return Ok(Response::ok(body)?.with_headers(headers));
         }
-        if r.path() == "/v1/coordinator" {
+        // Behind Cloudflare Access (the `forge_merger` AccessApp in infra), read
+        // only: repo state, so never public (security rule 1).
+        if r.method() == Method::Get && r.path() == "/v1/coordinator" {
             return crate::coord_glue::state(&env).await;
         }
-        if r.path() == "/v1/parity" {
+        if r.method() == Method::Get && r.path() == "/v1/parity" {
             return crate::coord_glue::parity(&env).await;
         }
         if r.method() == Method::Post && r.path() == "/v1/lease" {

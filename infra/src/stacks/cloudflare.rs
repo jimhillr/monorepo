@@ -28,7 +28,7 @@ use crate::tfschema::cloudflare::{
     BuildZeroTrustAccessPolicy_Include_CloudflareAccountMember,
     BuildZeroTrustAccessPolicy_Include_Everyone,
 };
-use terrars::{BuildOutput, BuildStack, BuildVariable, Variable};
+use terrars::{BuildOutput, BuildStack, BuildVariable, Referable, Variable};
 
 /// The stack's name, which is also its directory under `out/`.
 pub const NAME: &str = "cloudflare";
@@ -58,18 +58,23 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
         .set_prevent_destroy(true);
     }
 
+    let mut synth = Synth::new(NAME);
     for access in access_apps {
-        add_access_app(&mut stack, &account_id, access);
+        add_access_app(&mut stack, &mut synth, &account_id, access);
         add_bypass_app(&mut stack, &account_id, access);
     }
 
-    let mut synth = Synth::new(NAME);
     zones::add_all(&mut stack, &mut synth, &account_id);
 
     synth.finish(&stack)
 }
 
-fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, access: &AccessApp) {
+fn add_access_app(
+    stack: &mut terrars::Stack,
+    synth: &mut Synth,
+    account_id: &Variable<String>,
+    access: &AccessApp,
+) {
     let allow_policy = BuildZeroTrustAccessPolicy {
         tf_id: format!("{}_allow", access.project),
         account_id: account_id.into(),
@@ -88,6 +93,16 @@ fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
     ])
     .set_prevent_destroy(true);
 
+    let uris = access.protected_uris();
+    let destinations = uris
+        .iter()
+        .map(|uri| {
+            BuildZeroTrustAccessApplication_Destinations {}
+                .build()
+                .set_type("public")
+                .set_uri(uri.as_str())
+        })
+        .collect::<Vec<_>>();
     let app = BuildZeroTrustAccessApplication {
         tf_id: access.project.clone(),
     }
@@ -95,7 +110,8 @@ fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
     .set_account_id(account_id)
     .set_name(access.name.as_str())
     .set_type("self_hosted")
-    .set_domain(access.domain.as_str())
+    .set_domain(uris.first().map_or(access.domain.as_str(), String::as_str))
+    .set_destinations(destinations)
     .set_session_duration(access.session_duration.as_str())
     .set_app_launcher_visible(true)
     .set_http_only_cookie_attribute(true)
@@ -108,6 +124,12 @@ fn add_access_app(stack: &mut terrars::Stack, account_id: &Variable<String>, acc
             .set_precedence(1.0),
     ])
     .set_prevent_destroy(true);
+    if let Some(id) = &access.existing {
+        synth.import(
+            app.extract_ref(),
+            &format!("accounts/${{var.cloudflare_account_id}}/{id}"),
+        );
+    }
 
     BuildOutput {
         tf_id: format!("{}_access_aud", access.project),
@@ -290,6 +312,49 @@ mod tests {
             }])
         );
         assert_eq!(pane_bypass["lifecycle"]["prevent_destroy"], true);
+        Ok(())
+    }
+
+    #[test]
+    fn path_scoped_access_app_protects_each_path() -> anyhow::Result<()> {
+        let merger = AccessApp::new(
+            "forge_merger",
+            "jimhillr-forge-merger",
+            "merger.example.workers.dev",
+            "jimhillr",
+        )
+        .protect_path("/v1/coordinator")
+        .protect_path("/v1/parity");
+        let synth = synth(&[], &[merger])?;
+        let app =
+            &synth.json["resource"]["cloudflare_zero_trust_access_application"]["forge_merger"];
+        assert_eq!(app["domain"], "merger.example.workers.dev/v1/coordinator");
+        assert_eq!(
+            app["destinations"],
+            serde_json::json!([
+                {"type": "public", "uri": "merger.example.workers.dev/v1/coordinator"},
+                {"type": "public", "uri": "merger.example.workers.dev/v1/parity"}
+            ])
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn hand_made_access_app_is_imported() -> anyhow::Result<()> {
+        let admin = AccessApp::new(
+            "secrets_admin",
+            "admin",
+            "s.example.workers.dev",
+            "jimhillr",
+        )
+        .protect_path("/admin")
+        .import("abc-123");
+        let synth = synth(&[], &[admin])?;
+        let imports = synth.json["import"].as_array().cloned().unwrap_or_default();
+        assert!(imports.contains(&serde_json::json!({
+            "to": "cloudflare_zero_trust_access_application.secrets_admin",
+            "id": "accounts/${var.cloudflare_account_id}/abc-123"
+        })));
         Ok(())
     }
 

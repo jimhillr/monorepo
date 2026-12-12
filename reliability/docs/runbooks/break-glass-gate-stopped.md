@@ -4,7 +4,7 @@ Part of the [break-glass disaster recovery plan](../plans/2026-12-break-glass-dr
 
 - **Who:** Jim chooses how to restart; the incident commander thread does the rest.
 - **When:** the merge gate's coordinator has stopped all merges because a forge's main holds a commit its ledger never landed, and the stop has held an approved PR for 15 minutes or more ([operate-declare-gate-stops](../../../operate/docs/issues/operate-declare-gate-stops.md)). A stop from a split read lifts by itself; wait 5 minutes before starting.
-- **Cost:** $0. **Permissions:** read access to the merger's `GET /v1/coordinator`; for the restart, procedure 3's. **Secrets:** none.
+- **Cost:** $0. **Permissions:** read access to the merger's `GET /v1/coordinator`, which is behind Cloudflare Access: open it in a browser signed in as a member of the Cloudflare account; for the restart, procedure 3's. **Secrets:** none.
 
 Precedent: the [2026-12-05 gate stop](../../../operate/docs/incidents/2026-12-05-auto-merge-bypassed-gate.md).
 
