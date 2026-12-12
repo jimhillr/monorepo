@@ -1,5 +1,6 @@
 //! The app's pages and the layout around them.
 
+mod book;
 mod header;
 mod home;
 mod markdown;
@@ -8,6 +9,7 @@ mod plan;
 mod recipe;
 mod sidebar;
 
+pub use book::{Book, BookStart};
 pub use header::Header;
 pub use home::Home;
 pub use markdown::MarkdownBlocks;

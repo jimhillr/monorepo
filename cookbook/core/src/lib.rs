@@ -28,6 +28,7 @@
 //! - [`markdown`]: A small Markdown parser for prose such as the home page intro
 //! - [`shopping`]: Sums a week's ingredients into a shopping list, with staples apart
 
+pub mod book;
 pub mod calendar;
 pub mod markdown;
 pub mod shopping;
