@@ -1,31 +1,40 @@
-# thai chicken Breakfast Bowl
+# Baked Buffalo Wings with Blue Cheese Dip
 
 UUID: 918ad3ed-a942-4cbd-bd2a-e2bb40ce1c93
-Status: placeholder
+Status: draft
 
+Game-day wings that crisp in the oven instead of a fryer, tossed in
+buttery hot sauce and served with a cool blue cheese dip and celery
+sticks.
 
-A delicious thai dish combining chicken with fresh bell peppers served with couscous
+Prep Time: 15 minutes
+Cook Time: 50 minutes
+Servings: 4
+Source: Inspired by Tasting Table, Baked Buffalo Wings with Blue Cheese Dip (https://www.tastingtable.com/687175/how-to-make-buffalo-wings-with-blue-cheese-dip); written in our own words, not yet kitchen-tested
+Tags: appetizer, dinner, american, gluten-free, day-42
 
-Prep Time: 29 minutes
-Cook Time: 56 minutes
-Servings: 3
-Tags: breakfast, thai, day-42
+## Equipment
+
+- Rimmed sheet pan with a wire rack
 
 ## Ingredients
 
-- 1 lb chicken
-- 2 cups bell peppers
-- 1 cup couscous
-- 2 tablespoons olive oil
-- Salt and pepper to taste
-- 2 cloves garlic, minced
+- 3 lb chicken wings, split into flats and drumettes
+- 1 tablespoon baking powder (not baking soda)
+- 1 teaspoon kosher salt
+- 1/2 cup hot sauce, such as Frank's RedHot
+- 4 tablespoons butter, melted
+- 1/2 cup sour cream
+- 1/4 cup mayonnaise
+- 1/2 cup crumbled blue cheese
+- 1 tablespoon lemon juice
+- 4 ribs celery, cut into sticks
+- 2 carrots, cut into sticks
 
 ## Instructions
 
-1. Prepare chicken by cutting into bite-sized pieces
-2. Heat olive oil in a large pan
-3. Cook chicken until golden
-4. Add bell peppers and garlic, sauté until tender
-5. Meanwhile, cook couscous according to package directions
-6. Combine everything and season with salt and pepper
-7. Serve hot and enjoy
+1. Heat the oven to 425°F with a rack in the upper-middle position.
+2. Pat the wings very dry, toss them with the baking powder and salt, and spread them on the rack in one layer.
+3. Bake for 45 to 50 minutes, turning once halfway, until deep golden and crisp.
+4. Meanwhile mix the sour cream, mayonnaise, blue cheese and lemon juice for the dip, and season with pepper.
+5. Whisk the hot sauce and butter in a big bowl, toss in the hot wings, and serve with the dip, celery and carrots.
