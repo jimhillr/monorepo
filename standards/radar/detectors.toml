@@ -136,6 +136,13 @@ why = "calls RapidAPI"
 hosts = ["rapidapi.com"]
 patterns = ['\bRAPIDAPI_[A-Z0-9_]+', '(?i)x-rapidapi-(key|host)']
 
+[[detector]]
+id = "balldontlie"
+blip = "BALLDONTLIE"
+why = "calls BALLDONTLIE"
+hosts = ["balldontlie.io"]
+patterns = ['\bBALLDONTLIE_[A-Z0-9_]+']
+
 # Threat model only (no vendor): what the threat check's THR-004 compares
 # with each project's docs/threat.toml.
 

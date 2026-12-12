@@ -32,6 +32,7 @@ How to read it:
 | 17 | Rented compute for self-hosted seats | reliability | Follows what runs on it | A container image and a tunnel | FluxCloud: `designed` (approved 2026-11-28) | A plain VPS host: `named` | Our own FluxNodes, then Oxide: `named` | All serve |
 | 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and the broker's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
 | 19 | Authorization (who may do what in an app) | `auth_sdk` | A | A SpiceDB schema and relationships, and `check(subject, permission, resource)` in `auth_sdk_authz` | AuthZed Cloud (managed SpiceDB): `named` | Permit.io: `named` | Our `auth_sdk_authz` engine in each product's Worker: `designed` (auth_sdk decisions 0001 and 0002); SpiceDB on FluxCloud: `named` | One decides, all carry |
+| 20 | Live NFL scores for Bear Down | bear_down | A while games are on | The `Source` trait and the `bear-down-live/1` file ([bear_down/live](../../bear_down/live/README.md)) | BALLDONTLIE, free plan: `designed` (signed off by Jim 2026-12-12; [bear_down decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md)) | TheSportsDB Small Business, $20 a month: `named` | Finals from nflverse in the build and the kickoff clock in the page: `on` | One shown, the page falls back |
 
 ## Notes on each
 
@@ -144,6 +145,10 @@ Auth0 (row 7) says who someone is; this row says what they may do. [auth_sdk dec
 - **SaaS B:** Permit.io. Free to 1,000 monthly active users and 2,000 role assignments, then from about $150 a month (unverified). Needs a small adapter from our schema to its resource roles. $0 now and at 5x; likely paid at 100x.
 - **Self-hosted:** our `auth_sdk_authz` in each Worker ($0), with SpiceDB in a container on FluxCloud (about $2 to $5 a month with its datastore) as the fallback when a schema needs arrows or caveats.
 - **Triggers** to turn a hosted seat on are in auth_sdk decision 0001: schema features the subset lacks, more relationships than a Worker reads quickly, or a promoted product that wants a hosted service. Any of them is a new vendor and needs Jim's sign-off.
+
+### 20. Live NFL scores for Bear Down
+
+Chosen from a first-hand read of each vendor's own terms on 2026-12-12 (the survey is in Bear Down's [real-time plan](../../bear_down/docs/plans/2026-12-real-time.md#live-score-sources)). ESPN and NFL.com are not seats: their terms forbid automated collection and commercial use. One Durable Object polls the shown seat, so its cost doesn't grow with fans: $0 now, at 5x and at 100x on BALLDONTLIE's free plan, or $9.99 a month for its 60-a-minute plan if ever needed. TheSportsDB (Small Business, $20 a month) is the named second seat. The self-hosted seat is what the page always does without a live feed.
 
 ## What turning seats on would cost
 

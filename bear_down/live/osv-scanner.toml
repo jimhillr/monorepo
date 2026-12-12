@@ -1,0 +1,7 @@
+# osv-scanner ignores for bear_down/live (SEC-002). Each one names why and when
+# to look again.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-03-01
+reason = "chrono 0.4.45 is flagged unmaintained, not exploitable. It comes only through workers-rs (worker 0.9), the Cloudflare Workers SDK every Rust Worker here uses, and has no fixed version. Recheck when workers-rs drops or replaces chrono."

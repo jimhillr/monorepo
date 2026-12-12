@@ -138,6 +138,12 @@ itself.
 | --- | --- | --- | --- | --- | --- |
 | Zillow API requests (`rapidapi_requests_per_month`) | the free plan's quota, shown on the API's pricing page and in `x-ratelimit-requests-limit` | homer stops before a request once the quota is used up; never run on a schedule (FT-002) | per account | homer stops; the free plan refuses requests | [rapidapi.com](https://rapidapi.com/pricing) |
 
+#### BALLDONTLIE
+
+| Item | Free limit | Our budget | Counted | Past the limit | Source |
+| --- | --- | --- | --- | --- | --- |
+| NFL API requests (`balldontlie_requests_per_minute`) | 5 requests a minute (the free plan, per its docs; Teams, Players and Games endpoints only) | one Durable Object polls every 15 seconds (4 a minute), only in game windows | per account | the API answers 429 until the minute passes; the live file goes stale | [nfl.balldontlie.io](https://nfl.balldontlie.io/) |
+
 <!-- limits:end -->
 
 ### GitHub (Actions, Dependabot, CodeQL)

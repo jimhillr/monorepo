@@ -67,6 +67,31 @@ in ESPN's terms that changes the picture. The other options were a
 keyed API alone ($0, slower), no in-game scores ($0) and a paid
 licensed feed (hundreds of dollars a month).
 
+## ESPN dropped (2026-12-12)
+
+Phase 2 read the vendors' own terms. ESPN.com's Terms of Use are
+[Disney's](https://disneytermsofuse.com/english/), which forbid
+accessing, monitoring, copying or extracting their products "using a robot,
+spider, script, or other automated means", including to build "any
+collection of data". A poller of ESPN's scoreboard does exactly that, so
+ESPN is out, for display and for checks alike: we never use a source
+against its own terms (Jim, 2026-12-12: "If option 2 breaks terms why
+would we even consider it"). ESPN offers no approved embed either: its
+developer center is gone and its scoreboard pages only allow ESPN, ABC
+and Disney sites to frame them, and a frame would bring Disney's trackers
+onto our page. NFL.com is out for the same reason: its terms allow only
+"individual non-commercial and informational purposes".
+
+**BALLDONTLIE is the live source (Jim, 2026-12-12).** After the survey in
+the [plan](../plans/2026-12-real-time.md#live-score-sources), Jim chose
+BALLDONTLIE's free plan ("Lets do it"): its own terms allow display with
+no approval or credit, it costs \$0 with no card, and one poller every 15
+seconds stays under its 5 requests a minute. It has no game clock or
+possession on the free plan. No second keyed source checks finals for
+now: finals still reach the guide only through nflverse in the build, which
+is the check. A paid second seat (TheSportsDB at \$20 a month, or
+BALLDONTLIE's own \$9.99 plan) is Jim's call if one is ever needed.
+
 ## Cost at scale
 
 Scale here is fans as well as projects, because the only thing shared is

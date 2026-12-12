@@ -222,9 +222,37 @@ seats behind one port (the `bear-down-live/1` file).
 
 | Seat | Source | Cost now, 5x, 100x | State |
 | --- | --- | --- | --- |
-| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`). Free, no key, the freshest free source, but undocumented and unlicensed: ESPN closed its public API in 2014 and publishes no terms for this endpoint. Jim signed it off on 2026-12-05 as a cross-check only ([watch plan](2026-12-cheapest-way-to-watch.md)); showing its scores is a wider use, which he signed off on 2026-12-06. One poller, 360 calls an hour in game windows. | $0 | `designed`; Jim signed it off for display, 2026-12-06 |
-| SaaS B | A keyed API with a free plan, used as the cross-check on finals and as the fallback. Candidates: API-Sports (American football, 100 calls a day free, enough for one check every 6 minutes on a Sunday) or BALLDONTLIE (5 calls a minute free). Limits and display terms are from third-party summaries and unverified; phase 2's first step reads each vendor's own terms and brings the pick to Jim. | $0 on the free plan; the key is a Worker secret | `named`; Jim chose a keyed cross-check, 2026-12-06; the vendor itself still needs his sign-off |
+| SaaS A | BALLDONTLIE's NFL Games endpoint on its free plan: score by quarter and status, "updated in real-time" while games are on, 5 requests a minute, key in the Worker secret `BALLDONTLIE_API_KEY`. Its terms allow display with no credit, but not reselling as a sports-data API. One poller every 15 seconds in game windows: 240 calls an hour. Replaced ESPN, whose terms forbid our use (decision 0015, "ESPN dropped"). | $0 now, at 5x and at 100x (one poller whatever the fans); $9.99 a month for 60 a minute if ever needed | `designed`; Jim signed it off, 2026-12-12 |
+| SaaS B | None on for now: nflverse checks finals in the build. Named if a second live seat is wanted: TheSportsDB Small Business (scores every 2 minutes; sponsorship counts as commercial use there). | $20 a month if turned on | `named` |
 | Self-hosted | What the page does today: finals from the nflverse file through the build, and "In progress" from the kickoff clock. No live score, but no vendor either. The page falls back to it whenever the live feed is paused, stale or down. | $0 | `on` |
+
+**Terms read first-hand, 2026-12-12.** ESPN.com's Terms of Use are
+[Disney's](https://disneytermsofuse.com/english/) (last updated 2024-05-24),
+which forbid accessing, monitoring, copying or extracting their products
+"using a robot, spider, script, or other automated means", including to
+build "any collection of data": our poller would do that, so ESPN is out
+([decision 0015](../decisions/0015-live-data-apart-from-the-simulation.md#espn-dropped-2026-12-12))
+and seat A goes to a keyed API whose terms allow display. BALLDONTLIE's
+[terms](https://www.balldontlie.io/terms) (2026-10-20) allow any lawful
+use of its data, display included, with no approval or credit, but forbid
+offering it as a substitute sports-data API (so the paid API could never
+resell its scores). Its free plan has the NFL Games endpoint (status, score by quarter,
+"updated in real-time for games currently in progress") at 5 requests a
+minute; ALL-STAR is \$9.99 a month for 60. API-Sports' site refuses the
+agents' cloud sandbox, so its terms are still unread.
+
+The wider survey, also first-hand on 2026-12-12 (Jim asked for it):
+
+| Source | Allowed for us? | Cost for live NFL scores |
+| --- | --- | --- |
+| NFL.com | No: its [terms](https://www.nfl.com/legal/terms/) allow "individual non-commercial and informational purposes only" and forbid robots that harvest it for a commercial purpose; it offers no scores widget | n/a |
+| ESPN | No: Disney's terms, above; no embed (its pages only allow ESPN, ABC and Disney sites to frame them) | n/a |
+| BALLDONTLIE | Yes, display with no credit | \$0 (5 a minute), \$9.99 a month (60 a minute) |
+| TheSportsDB | Yes on a paid plan: the free API is for development only, and sponsorship counts as commercial use, which needs Small Business; no attribution needed | \$20 a month, scores every 2 minutes |
+| MySportsFeeds | Yes, commercial license | From \$39 a month without live access; live is priced on request |
+| SportsDataIO | Only under a license from sales; trial data is deliberately scrambled | On request |
+| Sportradar | Only under a license from sales after a 30-day trial | On request |
+| API-Sports | Unknown: its site refuses the sandbox | 100 calls a day free, per third parties |
 
 Paid feeds (Sportradar, SportsDataIO) are the only licensed route. They
 cost hundreds of dollars a month and stay out until revenue covers them;

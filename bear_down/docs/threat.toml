@@ -1,6 +1,6 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-06"
-summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No backend of its own, no sign-in; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
+reviewed = "2026-12-12"
+summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live, built, not yet deployed) serves scores from one score source; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
 that carries anything a fan types. The page posts `exposure` (arm, season,
@@ -27,6 +27,23 @@ data = "public"
 previews = "public"
 headers = "bear_down/web/public/_headers"
 notes = "Static Dioxus build from public nflverse data."
+
+[[surface]]
+name = "live"
+kind = "worker"
+url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/"
+access = "public"
+data = "public"
+headers = "bear_down/live/src/routes.rs"
+notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source. Not deployed until a source is signed off. No cookies, no identifiers, Workers Logs off; CORS only for the site's origin."
+[[surface.endpoint]]
+path = "/live/scoreboard.json"
+methods = ["GET", "HEAD", "OPTIONS"]
+notes = "Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+[[surface.endpoint]]
+path = "/livez"
+methods = ["GET", "HEAD"]
+notes = "Also /readyz, /healthz, /startupz, /infoz and /version.json."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -85,3 +102,24 @@ stride = "tampering"
 what = "Spam, links or @-mentions typed into notes get published in the public repo through the weekly summary."
 mitigation = "Note text is never written to the feedback-data branch or its Markdown summary (feedback.sh omits blob9 and summarizes counts only), so nothing a fan types reaches the repo."
 surface = "site"
+
+[[threat]]
+id = "BEAR-T7"
+stride = "denial-of-service"
+what = "Fans, or a script, call the live scoreboard so often that it spends the Cloudflare account's shared daily Workers requests and takes down the merge gate and other Workers."
+mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; a rate limiting rule once Bear Down is on its jimhillr.com subdomain (issues/jimhillr-com-phase-4-move-to-subdomain.md) closes that, and must land before or with the deploy."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T8"
+stride = "information-disclosure"
+what = "Live polling tells us or a score vendor who reads Bear Down and when."
+mitigation = "The fan's browser only calls our own Worker; one Durable Object calls the vendor with no fan data. No cookies or identifiers are set or read, Workers Logs are off, and the Worker logs only a source's own failures (live/src/glue.rs)."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T9"
+stride = "spoofing"
+what = "A wrong or stale score from the source is shown as current, or a wrong final reaches the simulation."
+mitigation = "Every file carries its source and fetch time; a failed fetch keeps the old scores marked stale, and a live file older than 2 minutes is served as stale so the page takes it down. A final is only final when the source says so, and is marked confirmed or disputed by a second source (live/src/crosscheck.rs); the simulation keeps taking finals from nflverse until phase 3."
+surface = "live"

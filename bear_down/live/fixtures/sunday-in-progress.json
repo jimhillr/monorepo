@@ -1,0 +1,65 @@
+{
+  "format": "bear-down-live/1",
+  "state": "live",
+  "source": "fixture",
+  "fetched_at": "2026-12-13T19:42:10Z",
+  "next_poll_seconds": 15,
+  "games": [
+    {
+      "id": "2026_15_JAX_HOU",
+      "state": "final",
+      "kickoff": "2026-12-13T14:30:00Z",
+      "away": "JAX",
+      "home": "HOU",
+      "away_score": 24,
+      "home_score": 20,
+      "period": 4,
+      "clock": "",
+      "possession": "",
+      "changed_at": "2026-12-13T17:41:20Z",
+      "final_check": "unchecked"
+    },
+    {
+      "id": "2026_15_DET_MIN",
+      "state": "in_progress",
+      "kickoff": "2026-12-13T18:00:00Z",
+      "away": "DET",
+      "home": "MIN",
+      "away_score": 17,
+      "home_score": 14,
+      "period": 3,
+      "clock": "4:12",
+      "possession": "MIN",
+      "changed_at": "2026-12-13T19:41:58Z",
+      "final_check": "unchecked"
+    },
+    {
+      "id": "2026_15_TB_ATL",
+      "state": "halftime",
+      "kickoff": "2026-12-13T18:00:00Z",
+      "away": "TB",
+      "home": "ATL",
+      "away_score": 10,
+      "home_score": 3,
+      "period": 2,
+      "clock": "0:00",
+      "possession": "",
+      "changed_at": "2026-12-13T19:40:02Z",
+      "final_check": "unchecked"
+    },
+    {
+      "id": "2026_15_SEA_SF",
+      "state": "scheduled",
+      "kickoff": "2026-12-13T21:25:00Z",
+      "away": "SEA",
+      "home": "SF",
+      "away_score": 0,
+      "home_score": 0,
+      "period": 0,
+      "clock": "",
+      "possession": "",
+      "changed_at": "2026-12-08T12:00:00Z",
+      "final_check": "unchecked"
+    }
+  ]
+}
