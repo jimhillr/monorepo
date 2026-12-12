@@ -446,14 +446,6 @@ expect = "The jimhillr-reviewer-app App has exactly one private key and a webhoo
 why = "The reviewer approves agent and Dependabot pull requests with the key, so a leaked key approves changes the gate then lands."
 every = "365d"
 
-[[setting]]
-id = "rotate-gitlab-gate-push-token"
-vendor = "GitLab"
-where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
-expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
-why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
-every = "365d"
-
 # Stripe: the sponsorship portal's first payment seat (cost decision 0001).
 
 [[setting]]

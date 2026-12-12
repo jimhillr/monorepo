@@ -1,14 +1,14 @@
 # Give the gate job its GitLab push token
 
 - **Kind:** one-time, then the token renews every 365 days
-- **Status:** open ([task](../issues/human/gate-land-push-token.md))
+- **Status:** retired 2026-12-12. The workflow and `chores land` were removed (forge decision 0007 amendment, PR [#1489](https://github.com/jimhillr/monorepo/pull/1489)); [remove the environment and token](../../../standards/docs/runbooks/remove-gate-environment.md). Kept as the record of how the CI fallback was set up.
 - **Time:** about 5 minutes, desktop browser
 - **Cost:** $0 (a GitLab Free service account token; the job runs on free GitHub Actions minutes, the repository is public)
 - **Design:** [Two forges, no primary](../plans/2026-11-two-forges-no-primary.md), phase 4
 
 ## What it's for
 
-Every 5 minutes the `Gate Land` workflow (`.github/workflows/gate-land.yml`) asks the gate coordinator for a lease, builds `chores` from the main commit it checked out (never a downloaded binary, forge decision 0006 amendment), builds the one squash commit with `chores land` and fast-forwards main on both forges to it, so both forges get the same SHA. GitHub's push token comes with the lease (a 1-hour `jimhillr-gate` App token), so nothing is stored for GitHub. GitLab's push needs a token of the `jimhillr-gate` service account, held only by the GitHub environment `gate`, which only main's workflow may use.
+Every 5 minutes the `Gate Land` workflow (`.github/workflows/gate-land.yml`) asks the gate coordinator for a lease, builds the one squash commit with `chores land` and fast-forwards main on both forges to it, so both forges get the same SHA. GitHub's push token comes with the lease (a 1-hour `jimhillr-gate` App token), so nothing is stored for GitHub. GitLab's push needs a token of the `jimhillr-gate` service account, held only by the GitHub environment `gate`, which only main's workflow may use.
 
 ## Why a person
 

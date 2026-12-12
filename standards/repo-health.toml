@@ -79,16 +79,6 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.ym
 link = "https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.yml"
 
 [[domain.row]]
-area = "Gate land"
-runs = "Every 5 minutes"
-checks = "Takes a lease from the gate coordinator and lands it on both forges with `chores land` ([runbook](forge/docs/runbooks/gate-land.md))"
-red = "a lease couldn't be landed on both forges"
-[[domain.row.badge]]
-alt = "Gate land"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/gate-land.yml/badge.svg"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/gate-land.yml"
-
-[[domain.row]]
 area = "Tools chores"
 runs = "Push to `main` that changes `chores/`"
 checks = "Builds `chores` once per version, attests it and publishes it as a release, so read-only jobs download it, after checking the attestation, instead of building it"

@@ -1,5 +1,7 @@
-//! The gate never runs a `chores` it didn't build, and every other job runs
-//! a prebuilt `chores` only once its attestation names tools-chores.yml on
+//! No workflow can write main with `chores`: the Gate Land job and
+//! `chores land` are gone, since the merger Worker lands every change with
+//! its own code (forge decision 0007). Every job that runs a prebuilt
+//! `chores` does so only once its attestation names tools-chores.yml on
 //! main (forge decision 0006 amendment, adversarial review AR-01). A
 //! `.sha256` beside the binary in the same release proves nothing: whoever
 //! can replace one can replace both.
@@ -20,19 +22,24 @@ fn parse(name: &str) -> serde_yaml::Value {
 }
 
 #[test]
-fn test_gate_builds_chores_from_main_and_downloads_nothing() {
-    let yaml = parse("gate-land.yml");
-    let steps = serde_yaml::to_string(&yaml["jobs"]["land"]["steps"]).unwrap_or_default();
+fn test_no_workflow_lands_with_chores() {
     assert!(
-        !steps.contains("release download"),
-        "the gate holds the keys to main; it must not run a downloaded binary"
+        !get_workflow_path("gate-land.yml").exists(),
+        "the gate lands in the merger Worker; a CI job holding main's keys is attack surface"
     );
-    assert!(steps.contains("cargo build --release --locked --manifest-path chores/Cargo.toml"));
-    assert!(
-        !steps.contains("rust-cache") && !steps.contains("actions/cache"),
-        "a restored target/ is a binary the gate didn't build"
-    );
-    assert!(steps.contains("\"$RUNNER_TEMP/chores/chores\" land"));
+    let dir = get_workflow_path("tools-chores.yml")
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_else(|| panic!("no workflows directory"));
+    for entry in fs::read_dir(&dir).unwrap_or_else(|e| panic!("{e}")) {
+        let path = entry.unwrap_or_else(|e| panic!("{e}")).path();
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            !text.contains("environment: gate"),
+            "{} uses the gate environment, which holds a key to main",
+            path.display()
+        );
+    }
 }
 
 #[test]
@@ -76,7 +83,7 @@ fn test_every_download_of_chores_checks_its_attestation() {
         checked += 1;
     }
     // No other workflow may start downloading chores without these checks.
-    let dir = get_workflow_path("gate-land.yml")
+    let dir = get_workflow_path("tools-chores.yml")
         .parent()
         .map(std::path::Path::to_path_buf)
         .unwrap_or_else(|| panic!("no workflows directory"));

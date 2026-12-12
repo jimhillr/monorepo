@@ -59,7 +59,6 @@ state").
 | `STRIPE_LEDGER_READ_KEY` (Stripe restricted key: Charges, Balance, Disputes and Invoices read), once made | the money run's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` (Stripe restricted keys: Products and Prices read, and write), once made | the `stripe` stack's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
-| `GITLAB_GATE_PUSH_TOKEN` (GitLab token `gate-land` of the `jimhillr-gate` service account, write_repository) | GitHub environment `gate` | Jim, [gate-land.md](../../forge/docs/runbooks/gate-land.md); it expires after 365 days | 365 days | settings check `rotate-gitlab-gate-push-token` |
 
 These aren't secrets, or aren't ours to rotate:
 
