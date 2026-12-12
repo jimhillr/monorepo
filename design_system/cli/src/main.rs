@@ -15,6 +15,9 @@ mod css;
 mod json;
 mod report;
 mod rust;
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
 
 use design_system_model::{
     AppTheme, DesignSystem, Report, Resolved, check, find_app_themes, load_app_theme,
@@ -30,8 +33,8 @@ struct Args {
     dir: PathBuf,
 }
 
-fn parse_args() -> Result<Args, String> {
-    let mut args = env::args().skip(1);
+fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
+    let mut args = args.into_iter();
     let command = args.next().unwrap_or_default();
     let mut app = None;
     let mut dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -258,8 +261,8 @@ fn rel(path: &Path, repo: &Path) -> String {
         .to_string()
 }
 
-fn run() -> Result<bool, String> {
-    let args = parse_args()?;
+fn run(args: impl IntoIterator<Item = String>) -> Result<bool, String> {
+    let args = parse_args(args)?;
     let dir = args.dir;
     let repo = dir
         .parent()
@@ -321,7 +324,7 @@ fn run() -> Result<bool, String> {
 }
 
 fn main() -> ExitCode {
-    match run() {
+    match run(env::args().skip(1)) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(e) => {

@@ -12,8 +12,5 @@
 # file, raise-coverage-to-80.md, in its project's issues/ folder.
 
 [below]
-"design_system" = 60.57
-"sparkhill/blue_eel" = 73.82
-"sparkhill/blue_eel_cloudflare" = 70.08
 "blueeel" = 0
 "starcraft" = 0

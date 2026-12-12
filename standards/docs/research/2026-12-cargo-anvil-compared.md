@@ -177,7 +177,10 @@ new one.
   `library` is published outside the repo.
 - **Miri, Loom, cargo-careful, fuzzing.** They find undefined behavior in
   `unsafe` and concurrency code. We have almost none. Revisit when a
-  project adds `unsafe` or lock-free code.
+  project adds `unsafe` or lock-free code. Fuzzing was taken up
+  separately on 2026-12-09 for parsers of outside input
+  ([decision 0041](../decisions/0041-fuzz-testing.md)); Bolero itself is
+  blocked by its `indexmap` pin.
 - **Mutation testing.** It shows which tested lines no test would notice
   breaking, which coverage can't. It is the most expensive check Anvil
   runs. Revisit once forge decision 0006 has cut CI minutes and COV-001 is

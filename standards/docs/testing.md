@@ -154,6 +154,13 @@ Cost: $0. The repo is public, so Actions minutes are free; the workflow
 uses no Rust cache, so it doesn't eat the 10 GB Actions cache budget, and
 its artifacts are a few hundred bytes kept for 3 days.
 
+#### Fuzz testing
+
+Parsers and evaluators of outside input are fuzzed weekly, and every
+failure fuzzing finds becomes a named unit test in the ordinary suite (Jim,
+2026-12-09). The FUZZ rules and how to write a target are in
+[fuzzing.md](fuzzing.md) ([decision 0041](decisions/0041-fuzz-testing.md)).
+
 ### Manual Test Execution
 
 For Rust projects:
