@@ -25,6 +25,8 @@ const SECOND_AT: &str = "second_at";
 /// keyed free plan's limit holds whatever its seat is.
 const SECOND_EVERY: u64 = 60;
 const USER_AGENT: &str = "jimhillr-bear-down-live";
+/// The Worker secret holding BALLDONTLIE's API key.
+const KEY_SECRET: &str = "BALLDONTLIE_API_KEY";
 
 fn now() -> u64 {
     worker::Date::now().as_millis() / 1000
@@ -108,14 +110,27 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     }
 }
 
+/// The seat a var names, with its key from the Worker secret
+/// `BALLDONTLIE_API_KEY` (never a var, never logged).
+fn seat_named(env: &Env, var_name: &str) -> Option<Box<dyn Source>> {
+    let key = env.secret(KEY_SECRET).ok().map(|s| s.to_string());
+    source::named(&var(env, var_name), key)
+}
+
 /// Fetches one seat's reply and reads it.
-async fn poll(seat: &dyn Source) -> std::result::Result<Vec<crate::format::Game>, SourceError> {
+async fn poll(
+    seat: &dyn Source,
+    now: u64,
+) -> std::result::Result<Vec<crate::format::Game>, SourceError> {
     let fail = |e: worker::Error| SourceError(e.to_string());
-    let body = match seat.url() {
+    let body = match seat.url(now) {
         None => seat.built_in().to_owned(),
         Some(url) => {
             let h = Headers::new();
             h.set("User-Agent", USER_AGENT).map_err(fail)?;
+            for (name, value) in seat.headers() {
+                h.set(name, &value).map_err(fail)?;
+            }
             let mut init = RequestInit::new();
             init.with_headers(h);
             let req = Request::new_with_init(&url, &init).map_err(fail)?;
@@ -163,7 +178,7 @@ impl DurableObject for Scoreboard {
         let mut budget: Budget = self.load(BUDGET).await?.unwrap_or_default();
         let allowance = budget.take(now);
         self.save(BUDGET, &budget).await?;
-        let seat = source::named(&var(&self.env, "SOURCE"));
+        let seat = seat_named(&self.env, "SOURCE");
         let stored: File = match (self.load(BOARD).await?, &seat) {
             (Some(file), Some(_)) => file,
             (_, Some(s)) => File::empty(FeedState::Idle, s.seat()),
@@ -179,26 +194,26 @@ impl DurableObject for Scoreboard {
 
     async fn alarm(&self) -> Result<Response> {
         let now = now();
-        let Some(seat) = source::named(&var(&self.env, "SOURCE")) else {
+        let Some(seat) = seat_named(&self.env, "SOURCE") else {
             // No source: no polling, and no alarm until a deploy names one.
             self.save(BOARD, &File::empty(FeedState::NoSource, "none"))
                 .await?;
             return Response::ok("no source");
         };
         let previous: Option<File> = self.load(BOARD).await?;
-        let fetched = poll(seat.as_ref()).await;
+        let fetched = poll(seat.as_ref(), now).await;
         if let Err(e) = &fetched {
             // The source's failure only: nothing about any fan.
             console_log!("{} poll failed: {e}", seat.seat());
         }
         let mut file = board::refresh(previous.as_ref(), seat.seat(), fetched, now);
-        if let Some(second) = source::named(&var(&self.env, "SECOND_SOURCE"))
+        if let Some(second) = seat_named(&self.env, "SECOND_SOURCE")
             && crosscheck::wanted(&file.games)
         {
             let last: u64 = self.load(SECOND_AT).await?.unwrap_or_default();
             if now >= last + SECOND_EVERY {
                 self.save(SECOND_AT, &now).await?;
-                match poll(second.as_ref()).await {
+                match poll(second.as_ref(), now).await {
                     Ok(theirs) => crosscheck::apply(&mut file.games, &theirs),
                     Err(e) => console_log!("{} check failed: {e}", second.seat()),
                 }

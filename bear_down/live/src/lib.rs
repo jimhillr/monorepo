@@ -10,6 +10,7 @@
 //! day. The rules live in plain-Rust modules that `cargo test` checks;
 //! `glue` only connects them to the Workers runtime.
 
+pub mod balldontlie;
 pub mod board;
 pub mod budget;
 pub mod crosscheck;

@@ -4,12 +4,13 @@
 //! [`Game`]s; the Durable Object does the fetching, so adapters stay plain
 //! Rust that `cargo test` checks against recorded replies.
 //!
-//! Only the fixture seat exists so far. A vendor seat is added only once
-//! Jim signs off that vendor (`bear_down` decision 0015,
-//! `issues/live-scores-service.md`).
+//! Seats: the fixture, and BALLDONTLIE (signed off by Jim on 2026-12-12,
+//! decision 0015). A vendor seat is added only once Jim signs it off, and
+//! only when its own terms allow our use.
 
 use std::fmt;
 
+pub use crate::balldontlie::BallDontLie;
 use crate::format::{Game, Scoreboard};
 
 /// Why an adapter couldn't read a reply.
@@ -26,8 +27,13 @@ impl fmt::Display for SourceError {
 pub trait Source {
     /// The name the page shows ("from ...").
     fn seat(&self) -> &'static str;
-    /// The URL to GET, or `None` when the reply is built in (fixtures).
-    fn url(&self) -> Option<String>;
+    /// The URL to GET at `now` (Unix seconds), or `None` when the reply is
+    /// built in (fixtures).
+    fn url(&self, now: u64) -> Option<String>;
+    /// Headers to send, such as a key. Never logged.
+    fn headers(&self) -> Vec<(&'static str, String)> {
+        vec![]
+    }
     /// The reply to use when [`Source::url`] is `None`.
     fn built_in(&self) -> &'static str {
         ""
@@ -55,7 +61,7 @@ impl Source for Fixture {
         "fixture"
     }
 
-    fn url(&self) -> Option<String> {
+    fn url(&self, _now: u64) -> Option<String> {
         None
     }
 
@@ -70,12 +76,16 @@ impl Source for Fixture {
     }
 }
 
-/// The seat the `SOURCE` var names, or `None` for `"none"` or anything
-/// unknown (the self-hosted seat: no live scores).
+/// The seat the `SOURCE` var names, with its key if it needs one, or
+/// `None` for `"none"`, anything unknown or a keyed seat without its key
+/// (the self-hosted seat: no live scores).
 #[must_use]
-pub fn named(name: &str) -> Option<Box<dyn Source>> {
+pub fn named(name: &str, key: Option<String>) -> Option<Box<dyn Source>> {
     match name {
         "fixture" => Some(Box::new(Fixture)),
+        "balldontlie" => key
+            .filter(|k| !k.is_empty())
+            .map(|key| Box::new(BallDontLie { key }) as Box<dyn Source>),
         _ => None,
     }
 }
@@ -86,8 +96,8 @@ mod tests {
 
     #[test]
     fn the_fixture_seat_reads_its_own_reply() {
-        let seat = named("fixture").unwrap_or_else(|| panic!("fixture seat"));
-        assert_eq!(seat.url(), None);
+        let seat = named("fixture", None).unwrap_or_else(|| panic!("fixture seat"));
+        assert_eq!(seat.url(0), None);
         let games = seat
             .parse(seat.built_in())
             .unwrap_or_else(|e| panic!("{e}"));
@@ -101,7 +111,10 @@ mod tests {
 
     #[test]
     fn unknown_and_none_mean_no_source() {
-        assert!(named("none").is_none());
-        assert!(named("espn").is_none());
+        assert!(named("none", None).is_none());
+        assert!(named("espn", Some("k".into())).is_none());
+        assert!(named("balldontlie", None).is_none());
+        assert!(named("balldontlie", Some(String::new())).is_none());
+        assert!(named("balldontlie", Some("k".into())).is_some());
     }
 }

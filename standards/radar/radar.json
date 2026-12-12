@@ -931,6 +931,27 @@
     }
   },
   {
+    "name": "BALLDONTLIE",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Live NFL scores for Bear Down on the free plan (5 requests a minute, no card), signed off by Jim on 2026-12-12 after its terms were read: display allowed with no credit, never resold as a sports-data API. One Durable Object polls it every 15 seconds in game windows.",
+    "exemplars": [
+      "bear_down"
+    ],
+    "sources": [
+      "bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md"
+    ],
+    "claude": "",
+    "budget": 0,
+    "billing": {
+      "api": [],
+      "human": "balldontlie-free-plan",
+      "note": "No billing API; the free plan takes no card, so the settings check confirms the account stays on Free with no card on file."
+    }
+  },
+  {
     "name": "Cloudflare Flagship",
     "ring": "Assess",
     "quadrant": "Platforms",

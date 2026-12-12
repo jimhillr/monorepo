@@ -491,3 +491,18 @@ unit = "requests a month"
 past = "homer stops; the free plan refuses requests"
 source = "https://rapidapi.com/pricing"
 checked = "2026-11-26"
+
+# ------------------------------------------------------------- BALLDONTLIE ----
+
+[[limit]]
+key = "balldontlie_requests_per_minute"
+blip = "BALLDONTLIE"
+item = "NFL API requests"
+free = 5
+free_note = "the free plan, per its docs; Teams, Players and Games endpoints only"
+budget_note = "one Durable Object polls every 15 seconds (4 a minute), only in game windows"
+scope = "account"
+unit = "requests a minute"
+past = "the API answers 429 until the minute passes; the live file goes stale"
+source = "https://nfl.balldontlie.io/"
+checked = "2026-12-12"

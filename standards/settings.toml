@@ -481,3 +481,13 @@ where = "github.com/settings/installations > jimhillr-pane-app, and Cloudflare >
 expect = "jimhillr-pane-app is installed on jimhillr/monorepo only with Contents and Pull requests write, and jimhillr-pane has the PANE_APP_KEY secret."
 why = "Pane's Priorities page opens priority-change PRs with it (standards/docs/runbooks/make-pane-github-app.md)."
 every = "365d"
+
+# BALLDONTLIE: Bear Down's live NFL scores (bear_down decision 0015).
+
+[[setting]]
+id = "balldontlie-free-plan"
+vendor = "BALLDONTLIE"
+where = "app.balldontlie.io > Account (plan and billing), and Cloudflare > Workers > jimhillr-bear-down-live > Settings > Variables and Secrets"
+expect = "Once the account exists (bear_down/issues/live-scores-service.md, step 2): on the Free plan with no card on file and no trial running, one API key, held only by the Worker secret BALLDONTLIE_API_KEY."
+why = "A trial needs a card and turns into a paid plan, and the free plan's 5 requests a minute is what the poller is paced for."
+every = "90d"

@@ -17,3 +17,10 @@ why = "The live scoreboard Worker and its one SQLite-backed Durable Object (bear
 [service.usage]
 workers = 1
 workers_requests_per_day = 30000
+
+[[service]]
+blip = "BALLDONTLIE"
+plan = "free"
+why = "Live NFL scores for the live scoreboard Worker (decision 0015, signed off by Jim 2026-12-12): one poller every 15 seconds in game windows, whatever the number of fans. No card on file; the key is a Worker secret, set once the Worker is deployed."
+[service.usage]
+balldontlie_requests_per_minute = 4
