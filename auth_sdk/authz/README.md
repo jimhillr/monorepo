@@ -155,8 +155,10 @@ description = "Reviews the lettering and leaves feedback on each letter."
 - **`levels::Levels::parse`** reads `levels.toml` against the schema and
   enforces AUZ-006 and AUZ-007 when an app loads, as the audit does.
 - **`access::Access`** is the logic: `check(sub, permission)`,
-  `signed_in` (records a request on the "no access" page, refreshes an
-  appointee's email), `appoint`, `change_level`, `remove`, `decline`,
+  `signed_in` (refreshes an appointee's email), `ask` (someone without
+  access pressed "Request access"), `my_request` (their own request, for
+  their "no access" page), `waiting` (how many are asking, for the
+  admin's notice), `appoint`, `change_level`, `remove`, `decline`,
   `prune_requests` (30 days), `requests`, `appointments`, `history` and
   `verify_history`. Only someone with `appoint` (the admin) may change or
   list anything, the admin can't be changed in the app, and only a level

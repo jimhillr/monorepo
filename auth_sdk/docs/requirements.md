@@ -36,11 +36,29 @@ the sign-in flows still need theirs
 - Accept: the People and access and "no access" pages have no link to a
   forge or another site.
 
-## AUTH-004: Someone without access learns their request reached the admin
+## AUTH-004: Someone without access can ask for it with one button
 
 - Priority: should
-- Why: a person who signs in and sees nothing needs to know what happens
-  next, without asking anyone for an account ID.
-- Accept: the "no access" page says the admin will see the request with
-  the email they signed in with, to reload once approved, and that an
-  unanswered request is deleted after 30 days.
+- Why: Jim, 2026-12-12: "if you don't have access, it should just
+  generically say so and have a button to request access. That button
+  should send a notification to me somewhere requesting access for that
+  user id." A person who signs in and sees nothing needs to know what
+  happens next, without asking anyone for an account ID.
+- Accept: the "no access" page says generically that the account has
+  no access, shows no account ID, and offers a **Request access**
+  button; nothing about the person is stored until they press it; after
+  pressing, it says the request was sent and when, that the admin will
+  see it in the app, to reload once approved, and that an unanswered
+  request is deleted after 30 days; a sign-in with no verified email
+  records nothing and says to ask the admin directly.
+
+## AUTH-005: The admin is told about requests inside the app
+
+- Priority: should
+- Why: Jim wants the request to reach him "ideally within the
+  management app", so he doesn't have to open People and access to find
+  out someone is waiting.
+- Accept: while anyone is asking, the admin sees "N people are asking
+  for access" wherever they are in the app and the People and access tab
+  shows the count; nobody else learns the count; a store outage hides
+  the notice rather than failing the app.

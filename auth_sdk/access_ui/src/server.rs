@@ -18,8 +18,8 @@ use auth_sdk_authz::access::{Access, AccessError, AccessStore, HistoryEntry};
 use auth_sdk_authz::levels::APPOINT;
 
 use crate::wire::{
-    ADMIN, AccessPage, Action, ErrorBody, GONE, HistoryLine, LevelView, PersonView, RequestView,
-    history_text,
+    ADMIN, AccessPage, Action, ErrorBody, GONE, HistoryLine, LevelView, MyRequest, PersonView,
+    RequestView, history_text,
 };
 
 /// An answer, before the Worker turns it into a response. The body is
@@ -98,23 +98,76 @@ pub async fn handle<S: AccessStore>(
     }
 }
 
-/// Records that `sub` opened the management app, for the "no access" page:
-/// a request when they have no level, a fresh email when they do.
+/// Records that `sub` opened the management app, so an appointee's row
+/// keeps their current email. It records no request: someone without
+/// access asks by pressing "Request access" ([`handle_request`]).
 ///
 /// `email` must come from a token the Worker verified, never from a
-/// request body or query: the admin approves the person by it.
+/// request body or query.
 ///
 /// # Errors
 ///
-/// [`AccessError::Store`], or [`AccessError::BadSubject`].
+/// [`AccessError::Store`].
 pub async fn signed_in<S: AccessStore>(
     access: &Access<S>,
     sub: &str,
     email: &str,
-    now: u64,
 ) -> Result<(), AccessError> {
-    access.signed_in(sub, email, now).await
+    access.signed_in(sub, email).await
 }
+
+/// Answers one call to [`REQUEST_PATH`](crate::wire::REQUEST_PATH) for
+/// `sub`, the signed-in person on the "no access" page. `GET` answers
+/// their own [`MyRequest`]; `POST` asks for access and answers it after.
+///
+/// `email` is the verified email from their token (never from the
+/// request), or `None` when the token has none; then nothing is recorded
+/// and the page tells them to ask the admin directly, because the admin
+/// approves people by that email.
+pub async fn handle_request<S: AccessStore>(
+    access: &Access<S>,
+    sub: &str,
+    email: Option<&str>,
+    method: &str,
+    now: u64,
+) -> Reply {
+    match method {
+        "GET" => {}
+        "POST" => {
+            let Some(email) = email else {
+                return Reply::error(400, NO_EMAIL);
+            };
+            match access.ask(sub, email, now).await {
+                Ok(()) => {}
+                Err(AccessError::IsAdmin | AccessError::AlreadyAppointed) => {
+                    return Reply::error(409, HAS_ACCESS);
+                }
+                Err(error) => return Reply::refused(&error),
+            }
+        }
+        _ => return Reply::error(405, "use GET or POST"),
+    }
+    match access.my_request(sub, now).await {
+        Ok(requested_at) => Reply::json(200, &MyRequest { requested_at }),
+        Err(error) => Reply::refused(&error),
+    }
+}
+
+/// How many people are asking for access, for the admin's notice and tab
+/// ([`people_tab`](crate::wire::people_tab),
+/// [`waiting_text`](crate::wire::waiting_text)); `None` for anyone who may
+/// not appoint, or when the store can't be read (the notice just doesn't
+/// show). Put it in the app's own "who am I" answer, for the admin only.
+pub async fn waiting<S: AccessStore>(access: &Access<S>, actor: &str, now: u64) -> Option<usize> {
+    access.waiting(actor, now).await.ok()
+}
+
+/// What the "no access" page says when the sign-in carried no verified
+/// email to ask with.
+pub const NO_EMAIL: &str = "your sign-in has no verified email, so the admin couldn't tell who is asking; ask the admin directly";
+
+/// What it says to someone who has access already.
+pub const HAS_ACCESS: &str = "you already have access; reload the page";
 
 /// What the page says when there is no request to approve. Approving
 /// needs one, so nobody is appointed by an ID typed or pasted in.

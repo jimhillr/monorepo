@@ -1,7 +1,9 @@
 # auth_sdk/access_ui
 
 `auth_sdk_access_ui`: the **People and access** page every management
-app mounts, the "no access" page, and the Worker half that answers them.
+app mounts, the "no access" page with its **Request access** button, the
+admin's "people are asking" notice, and the Worker half that answers them
+([plan](../docs/plans/2026-12-request-access-button.md)).
 Phase 2 of [auth_sdk decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md)
 (items 4 and 5), on top of phase 1, the
 [appointed access levels](../authz/README.md#appointed-access-levels) in
@@ -13,8 +15,8 @@ compiles its own copy, and no request passes through anything shared.
 One page, shown only to someone with the schema's `appoint` permission
 (the app's admin, from the sealed grant):
 
-- **Asking for access:** each person who signed in without access, by
-  email and the day they asked, with a level to pick and **Approve** or
+- **Asking for access:** each person who pressed **Request access** on
+  the "no access" page, by email and the day they asked, with a level to pick and **Approve** or
   **Decline**.
 - **People with access:** the admin, marked "set in the repo, so it
   can't be changed here", then everyone with a level, with a level picker
@@ -35,8 +37,8 @@ own origin, and never to a forge. The admin's guide is
 | Feature | What it adds | Who turns it on |
 | --- | --- | --- |
 | (none) | `wire`: the JSON both halves exchange on `/api/access`, and every sentence a person reads | Both |
-| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess`, and `ui::ACCESS_CSS` | The management app's browser build |
-| `server` | `server::handle` and `server::signed_in`, on `auth_sdk_authz::access::Access` | The management Worker |
+| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::WaitingNotice`, and `ui::ACCESS_CSS` | The management app's browser build |
+| `server` | `server::handle`, `server::handle_request`, `server::waiting` and `server::signed_in`, on `auth_sdk_authz::access::Access` | The management Worker |
 
 ### In the Worker
 
@@ -60,12 +62,23 @@ if path == PATH {
 - **Approving takes the email from the stored request,** never from the
   page, and needs a request: nobody is appointed by an ID typed in.
 - Loading the page deletes requests older than 30 days.
-- When someone without access opens the app (your `/api/me` answering
-  403), call `server::signed_in(&access, sub, email, now)` so their
-  request shows up. **The email must come from a token the Worker
-  verified,** never from a request body: the admin approves by it. Today
-  `auth_sdk_token_check` returns only the `sub`, so the email claim comes
-  first ([issue](../issues/access-ui-verified-email.md)).
+- Route `/api/access/request` (`wire::REQUEST_PATH`) to
+  `server::handle_request(&access, &user.sub, email, method, now)` for
+  anyone signed in: `GET` answers their own request (`wire::MyRequest`),
+  `POST` asks for access. Nothing is stored until they press the button,
+  so the app keeps no email of people who only looked. Someone who has
+  access already gets a 409, and a sign-in with no verified email a 400
+  that records nothing.
+- **The email must come from a token the Worker verified,** never from
+  a request body: the admin approves by it. Today `auth_sdk_token_check`
+  returns only the `sub`, so the email claim comes first
+  ([issue](../issues/access-ui-verified-email.md)); until then pass
+  `None` and the page tells people to ask the admin directly.
+- Put `server::waiting(&access, &user.sub, now)` in the admin's `/api/me`
+  answer: it is `None` for anyone but the admin. The app shows it with
+  `ui::WaitingNotice` and names the tab with `wire::people_tab`.
+- When an appointee opens the app, `server::signed_in(&access, sub,
+  email)` keeps their row's email current.
 
 ### In the app
 
@@ -77,7 +90,9 @@ rsx! {
         PeopleAndAccess { url: format!("{origin}/api/access"), token }
     }
     // For someone the Worker answered 403:
-    NoAccess { app: "Blue Eel", email: Some(email) }
+    NoAccess { app: "Blue Eel", email: Some(email), url: format!("{origin}/api/access/request"), token }
+    // For the admin, on the app's main page:
+    WaitingNotice { waiting: me.waiting.unwrap_or(0) }
 }
 ```
 
