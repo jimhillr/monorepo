@@ -1,0 +1,238 @@
+//! The page drawn on the server: what a non-engineer admin reads, and
+//! what it never shows.
+
+use dioxus::prelude::*;
+
+use super::client::read;
+use super::{NoAccess, NoAccessProps, Notice, PeopleAndAccessView, done_text};
+use crate::wire::{AccessPage, Action, HistoryLine, LevelView, PersonView, RequestView};
+
+const DEC_12_2026: u64 = 1_797_033_600;
+
+fn sample() -> AccessPage {
+    AccessPage {
+        levels: vec![
+            LevelView {
+                relation: "domain_expert".into(),
+                name: "Domain expert".into(),
+                description: "Reviews the lettering.".into(),
+            },
+            LevelView {
+                relation: "reviewer".into(),
+                name: "Reviewer".into(),
+                description: "Reads the feedback.".into(),
+            },
+        ],
+        requests: vec![RequestView {
+            sub: "auth0|bob".into(),
+            email: "bob@example.com".into(),
+            requested_at: DEC_12_2026,
+        }],
+        people: vec![PersonView {
+            sub: "auth0|ann".into(),
+            email: "ann@example.com".into(),
+            relation: "domain_expert".into(),
+            appointed_at: DEC_12_2026,
+        }],
+        history: vec![HistoryLine {
+            id: 1,
+            at: DEC_12_2026,
+            text: "The admin gave ann@example.com the Domain expert level.".into(),
+        }],
+    }
+}
+
+#[component]
+fn Harness(page: AccessPage, notice: Option<Notice>) -> Element {
+    rsx! { PeopleAndAccessView { page, busy: false, notice, on_action: |_| {} } }
+}
+
+fn render(page: AccessPage, notice: Option<Notice>) -> String {
+    let mut dom = VirtualDom::new_with_props(Harness, HarnessProps { page, notice });
+    dom.rebuild_in_place();
+    dioxus_ssr::render(&dom).replace("&#39;", "'")
+}
+
+/// The text a person reads: the HTML without its tags and attributes.
+fn text(html: &str) -> String {
+    let mut out = String::new();
+    let mut in_tag = false;
+    for c in html.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => {
+                in_tag = false;
+                out.push(' ');
+            }
+            c if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+#[test]
+fn auth_001_the_page_shows_requests_people_levels_and_history() {
+    let html = render(sample(), None);
+    let words = text(&html);
+    for expected in [
+        "People and access",
+        "Asking for access",
+        "bob@example.com",
+        "Asked on Dec 12, 2026",
+        "Approve",
+        "Decline",
+        "People with access",
+        "The admin",
+        "Set in the repo, so it can't be changed here.",
+        "ann@example.com",
+        "Since Dec 12, 2026",
+        "Remove",
+        "What each level can do",
+        "Reviews the lettering.",
+        "History",
+        "The admin gave ann@example.com the Domain expert level.",
+    ] {
+        assert!(words.contains(expected), "missing {expected:?} in {words}");
+    }
+}
+
+#[test]
+fn auth_001_account_ids_and_relation_names_are_never_shown() {
+    let words = text(&render(sample(), None));
+    assert!(!words.contains("auth0|"), "{words}");
+    assert!(!words.contains("domain_expert"), "{words}");
+}
+
+#[test]
+fn auth_001_each_level_choice_is_labeled_for_screen_readers() {
+    let html = render(sample(), None);
+    assert!(
+        html.contains(r#"aria-label="Level for bob@example.com""#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"aria-label="Level for ann@example.com""#),
+        "{html}"
+    );
+}
+
+#[test]
+fn auth_003_nothing_links_to_a_forge_or_off_the_app() {
+    let html = render(sample(), Some(Notice::Done("Done.".into())));
+    let none = no_access(Some("bob@example.com"));
+    for page in [&html, &none] {
+        assert!(!page.to_lowercase().contains("github"), "{page}");
+        assert!(!page.to_lowercase().contains("gitlab"), "{page}");
+        assert!(!page.contains("href=\"http"), "{page}");
+    }
+}
+
+#[test]
+fn empty_lists_say_so() {
+    let page = AccessPage {
+        requests: vec![],
+        people: vec![],
+        history: vec![],
+        ..sample()
+    };
+    let words = text(&render(page, None));
+    assert!(words.contains("Nobody is waiting."));
+    assert!(words.contains("Nobody else has access yet."));
+    assert!(words.contains("No changes yet."));
+}
+
+#[test]
+fn notices_are_announced() {
+    let done = render(sample(), Some(Notice::Done("Bob now has access.".into())));
+    assert!(done.contains(r#"role="status""#) && done.contains("Bob now has access."));
+    let failed = render(sample(), Some(Notice::Failed("Try again.".into())));
+    assert!(failed.contains(r#"role="alert""#) && failed.contains("Try again."));
+}
+
+#[test]
+fn a_level_the_file_dropped_still_shows() {
+    let mut page = sample();
+    page.people[0].relation = "old_level".into();
+    let words = text(&render(page, None));
+    assert!(words.contains("old_level (no longer a level)"), "{words}");
+}
+
+#[test]
+fn auth_001_notices_name_the_person_and_the_level() {
+    let page = sample();
+    let approve = Action::Approve {
+        sub: "auth0|bob".into(),
+        relation: "reviewer".into(),
+    };
+    assert_eq!(
+        done_text(&page, &approve),
+        "bob@example.com now has access as Reviewer."
+    );
+    let change = Action::ChangeLevel {
+        sub: "auth0|ann".into(),
+        relation: "reviewer".into(),
+    };
+    assert_eq!(
+        done_text(&page, &change),
+        "ann@example.com is now Reviewer."
+    );
+    let remove = Action::Remove {
+        sub: "auth0|ann".into(),
+    };
+    assert!(done_text(&page, &remove).starts_with("Removed ann@example.com's access."));
+    let decline = Action::Decline {
+        sub: "auth0|bob".into(),
+    };
+    assert!(done_text(&page, &decline).starts_with("Declined bob@example.com's request."));
+}
+
+fn no_access(email: Option<&str>) -> String {
+    let mut dom = VirtualDom::new_with_props(
+        NoAccess,
+        NoAccessProps {
+            app: "Blue Eel".into(),
+            email: email.map(str::to_owned),
+        },
+    );
+    dom.rebuild_in_place();
+    dioxus_ssr::render(&dom).replace("&#39;", "'")
+}
+
+#[test]
+fn auth_004_no_access_says_the_admin_will_see_the_request() {
+    let words = text(&no_access(Some("bob@example.com")));
+    assert!(words.contains("You don't have access yet"), "{words}");
+    assert!(
+        words.contains("Blue Eel's admin decides who can use this app"),
+        "{words}"
+    );
+    assert!(words.contains("bob@example.com"), "{words}");
+    assert!(words.contains("deleted after 30 days"), "{words}");
+    let without = text(&no_access(None));
+    assert!(
+        without.contains("with the email you signed in with."),
+        "{without}"
+    );
+}
+
+#[test]
+fn auth_002_the_servers_answers_become_plain_sentences() {
+    let page = serde_json::to_string(&sample()).unwrap();
+    assert_eq!(read(200, &page), Ok(sample()));
+    assert!(read(200, "not json").is_err());
+    assert_eq!(
+        read(
+            403,
+            r#"{"error":"only the admin can change who has access"}"#
+        ),
+        Err("Only the admin can see who has access.".into())
+    );
+    assert_eq!(
+        read(400, r#"{"error":"they have no level here"}"#),
+        Err("They have no level here.".into())
+    );
+    assert!(read(401, "").unwrap_err().contains("sign in again"));
+    assert!(read(503, "oops").unwrap_err().contains("Try again"));
+    assert!(read(500, "").unwrap_err().contains("Try again"));
+}

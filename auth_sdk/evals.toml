@@ -1,0 +1,34 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# The cargo evals read the report of access_ui's `mise run ci` (tests
+# named auth_00n_...): the Worker half on the memory store, the page drawn
+# with server-side rendering. AUTH-001 and AUTH-002 have no production
+# eval yet: the page ships inside each app, so the first app that mounts
+# it adds one (issues/access-ui-production-eval.md).
+
+prefix = "AUTH"
+
+[[eval]]
+id = "access-page-plain-words"
+requirement = "AUTH-001"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "access-only-for-the-admin"
+requirement = "AUTH-002"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "access-pages-stay-on-the-app"
+requirement = "AUTH-003"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "no-access-explains-the-request"
+requirement = "AUTH-004"
+stages = ["ci"]
+kind = "cargo"

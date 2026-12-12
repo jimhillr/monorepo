@@ -238,9 +238,11 @@ Auth0 claim until its new check is live.
    `levels.toml`, AUZ-006 to AUZ-008, the `Appointments` logic and its D1
    store with migrations, tests for fail-closed, the batch write, the
    append-only triggers and the hash chain.
-2. [The People and access page](../../issues/access-pattern-2-access-ui.md):
+2. [The People and access page](../../access_ui/README.md) (built 2026-12-12):
    `auth_sdk/access_ui`, with its threat model, evals and a user guide
-   section for admins.
+   section for admins. Its "no access" page records a request only once
+   the Worker can read a verified email
+   ([issue](../../issues/access-ui-verified-email.md)).
 3. Unchanged and still needed: [a key per product](../../../infra/issues/authz-phase-3-mint-keys.md)
    (decision 0001 phase 3, a credential change for Jim), for the admin
    grant.

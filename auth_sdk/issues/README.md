@@ -28,10 +28,10 @@ Every app with management access works like Blue Eel: the app's admin
 levels (curator, domain expert, ...) from its management app, stored in
 the app's D1 tenant and checked by `auth_sdk_authz`:
 [decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md).
-Phases 1 and 2 are here; Cookbook's move is in `cookbook/issues/`, Blue
+Phases 1 and 2 are done ([`authz`](../authz/README.md#appointed-access-levels) and [`access_ui`](../access_ui/README.md)); phase 2b, a verified email on requests, is here. Cookbook's move is in `cookbook/issues/`, Blue
 Eel adopts it in its management app phases in `sparkhill/issues/`, and
-flags app managers become a level in the root `issues/`. Phase 2 needs
-phase 1; Cookbook needs phases 1 and 2 and `infra`'s authz phase 3 (a
+flags app managers become a level in the root `issues/`. Cookbook and
+Blue Eel need phases 1, 2 and 2b, and Cookbook also `infra`'s authz phase 3 (a
 credential change that waits on Jim).
 
 ## Auth0 exit path

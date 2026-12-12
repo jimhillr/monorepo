@@ -1,0 +1,234 @@
+//! The management Worker's half: [`handle`] answers [`PATH`](crate::wire::PATH)
+//! from `auth_sdk_authz`'s appointments logic, behind the `server` feature.
+//! It has no Workers code, so `cargo test` runs it on the memory store, and
+//! a Worker only passes in the method, the body and who is asking:
+//!
+//! ```ignore
+//! // After auth_sdk_token_check verified the access token:
+//! let reply = auth_sdk_access_ui::server::handle(&access, &user.sub, method, &body, now).await;
+//! Response::from_body(reply.body)?.with_status(reply.status)
+//! ```
+//!
+//! Only someone with `appoint` (the admin) gets anything but a 403, and
+//! the 403 names nobody.
+
+use std::collections::HashMap;
+
+use auth_sdk_authz::access::{Access, AccessError, AccessStore, HistoryEntry};
+use auth_sdk_authz::levels::APPOINT;
+
+use crate::wire::{
+    ADMIN, AccessPage, Action, ErrorBody, GONE, HistoryLine, LevelView, PersonView, RequestView,
+    history_text,
+};
+
+/// An answer, before the Worker turns it into a response. The body is
+/// always JSON.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reply {
+    pub status: u16,
+    pub body: String,
+}
+
+impl Reply {
+    fn json<T: serde::Serialize>(status: u16, value: &T) -> Self {
+        match serde_json::to_string(value) {
+            Ok(body) => Self { status, body },
+            Err(_) => Self::error(500, "the answer couldn't be written"),
+        }
+    }
+
+    fn error(status: u16, message: &str) -> Self {
+        let body = ErrorBody {
+            error: message.to_owned(),
+        };
+        Self {
+            status,
+            body: serde_json::to_string(&body).unwrap_or_else(|_| "{}".to_owned()),
+        }
+    }
+
+    fn refused(error: &AccessError) -> Self {
+        let status = match error {
+            AccessError::Forbidden => 403,
+            AccessError::Store(_) => 503,
+            _ => 400,
+        };
+        match error {
+            // The store's own message can name a table; the admin only
+            // needs to know to try again.
+            AccessError::Store(_) => Self::error(
+                status,
+                "the access list couldn't be read or changed; nothing was changed, try again in a minute",
+            ),
+            _ => Self::error(status, &error.to_string()),
+        }
+    }
+}
+
+/// Answers one call to the access route for `actor` (the `sub` of a token
+/// the Worker already verified). `GET` lists; `POST` with an [`Action`]
+/// changes one thing and lists again. `now` is seconds since the Unix
+/// epoch.
+pub async fn handle<S: AccessStore>(
+    access: &Access<S>,
+    actor: &str,
+    method: &str,
+    body: &str,
+    now: u64,
+) -> Reply {
+    // Nothing is read, parsed or changed for someone who may not appoint.
+    if !matches!(access.check(actor, APPOINT).await, Ok(true)) {
+        return Reply::refused(&AccessError::Forbidden);
+    }
+    let done = match method {
+        "GET" => Ok(()),
+        "POST" => match serde_json::from_str::<Action>(body) {
+            Ok(action) => act(access, actor, &action, now).await,
+            Err(_) => return Reply::error(400, "that isn't something this page can do"),
+        },
+        _ => return Reply::error(405, "use GET or POST"),
+    };
+    if let Err(reply) = done {
+        return reply;
+    }
+    match page(access, actor, now).await {
+        Ok(page) => Reply::json(200, &page),
+        Err(error) => Reply::refused(&error),
+    }
+}
+
+/// Records that `sub` opened the management app, for the "no access" page:
+/// a request when they have no level, a fresh email when they do.
+///
+/// `email` must come from a token the Worker verified, never from a
+/// request body or query: the admin approves the person by it.
+///
+/// # Errors
+///
+/// [`AccessError::Store`], or [`AccessError::BadSubject`].
+pub async fn signed_in<S: AccessStore>(
+    access: &Access<S>,
+    sub: &str,
+    email: &str,
+    now: u64,
+) -> Result<(), AccessError> {
+    access.signed_in(sub, email, now).await
+}
+
+/// What the page says when there is no request to approve. Approving
+/// needs one, so nobody is appointed by an ID typed or pasted in.
+pub const NO_REQUEST: &str = "there's no request from them to approve; it may have been declined, approved already, or be more than 30 days old";
+
+async fn act<S: AccessStore>(
+    access: &Access<S>,
+    actor: &str,
+    action: &Action,
+    now: u64,
+) -> Result<(), Reply> {
+    let reason = action.reason();
+    let refused = |error: AccessError| Reply::refused(&error);
+    match action {
+        Action::Approve { sub, relation } => {
+            let requests = access.requests(actor).await.map_err(refused)?;
+            let Some(request) = requests.iter().find(|r| &r.sub == sub) else {
+                return Err(Reply::error(400, NO_REQUEST));
+            };
+            access
+                .appoint(actor, sub, relation, &request.email, reason, now)
+                .await
+                .map_err(refused)?;
+        }
+        Action::Decline { sub } => access.decline(actor, sub).await.map_err(refused)?,
+        Action::ChangeLevel { sub, relation } => {
+            access
+                .change_level(actor, sub, relation, reason, now)
+                .await
+                .map_err(refused)?;
+        }
+        Action::Remove { sub } => {
+            access
+                .remove(actor, sub, reason, now)
+                .await
+                .map_err(refused)?;
+        }
+    }
+    Ok(())
+}
+
+async fn page<S: AccessStore>(
+    access: &Access<S>,
+    actor: &str,
+    now: u64,
+) -> Result<AccessPage, AccessError> {
+    access.prune_requests(now).await?;
+    let requests = access.requests(actor).await?;
+    let people = access.appointments(actor).await?;
+    let history = access.history(actor).await?;
+
+    let levels: Vec<LevelView> = access
+        .levels()
+        .levels()
+        .iter()
+        .map(|l| LevelView {
+            relation: l.relation.clone(),
+            name: l.name.clone(),
+            description: l.description.clone(),
+        })
+        .collect();
+    let level_name = |relation: &str| {
+        levels
+            .iter()
+            .find(|l| l.relation == relation)
+            .map_or_else(|| relation.to_owned(), |l| l.name.clone())
+    };
+    let emails: HashMap<&str, &str> = people
+        .iter()
+        .map(|p| (p.sub.as_str(), p.email.as_str()))
+        .chain(requests.iter().map(|r| (r.sub.as_str(), r.email.as_str())))
+        .collect();
+    let name = |sub: &str| {
+        if access.is_admin(sub) {
+            ADMIN.to_owned()
+        } else {
+            emails
+                .get(sub)
+                .map_or_else(|| GONE.to_owned(), |e| (*e).to_owned())
+        }
+    };
+    let line = |entry: &HistoryEntry| HistoryLine {
+        id: entry.id,
+        at: entry.at,
+        text: history_text(
+            &name(&entry.actor_sub),
+            &name(&entry.sub),
+            entry.level_before.as_deref().map(level_name).as_deref(),
+            entry.level_after.as_deref().map(level_name).as_deref(),
+        ),
+    };
+
+    Ok(AccessPage {
+        requests: requests
+            .iter()
+            .map(|r| RequestView {
+                sub: r.sub.clone(),
+                email: r.email.clone(),
+                requested_at: r.requested_at,
+            })
+            .collect(),
+        people: people
+            .iter()
+            .map(|p| PersonView {
+                sub: p.sub.clone(),
+                email: p.email.clone(),
+                relation: p.relation.clone(),
+                appointed_at: p.appointed_at,
+            })
+            .collect(),
+        history: history.iter().rev().map(line).collect(),
+        levels,
+    })
+}
+
+#[cfg(test)]
+mod tests;
