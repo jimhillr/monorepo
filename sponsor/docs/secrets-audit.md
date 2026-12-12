@@ -50,7 +50,7 @@ Jim's own clicks.
 | Old Worker versions | Not for a Secret. The 2026-12-08 test key added as Text is still readable in version `ab43530a`; it was rolled the same day, so it opens nothing | `preview_urls = false`, so old versions answer no URL; a Text key fails the deploy from now on |
 | Workers Logs and `wrangler tail` | No: the Worker never logs the key | `SecretKey` has no `Display` and a redacted `Debug`; `HttpRequest`'s `Debug` hides `Authorization`; the one error log names the app id and Stripe's message, which masks keys; invocation logs (request headers) are off |
 | Stripe's request log | Shows each request a key made, never the key | Jim is the only one who can see it (team check below) |
-| Stripe dashboard | Anyone signed in as the owner can make or roll keys | Two-step sign-in and a team of one (`stripe-account-settings` check, due now since it was never answered) |
+| Stripe dashboard | Anyone signed in as the owner can make or roll keys | Two-step sign-in and a team of one (`stripe-account-settings` check: Personal details > Two-step authentication, and Settings > Team; due now since it was never answered) |
 | The browser | No: the key never leaves the Worker | Hosted Checkout; the page has no JavaScript and a CSP with `form-action` only to us and `checkout.stripe.com` |
 
 ## Threat vectors
