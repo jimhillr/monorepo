@@ -88,7 +88,7 @@ fn every_icon_stays_on_the_grid() {
 }
 
 #[test]
-fn a_labelled_icon_is_a_named_image() {
+fn a_labeled_icon_is_a_named_image() {
     let s = svg(IconName::Close, Some("Close \"menu\""));
     assert!(
         s.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-close\"")
@@ -99,7 +99,7 @@ fn a_labelled_icon_is_a_named_image() {
 }
 
 #[test]
-fn an_unlabelled_icon_is_hidden() {
+fn an_unlabeled_icon_is_hidden() {
     let s = svg(IconName::Menu, None);
     assert!(s.contains(r#"aria-hidden="true" focusable="false""#));
     assert!(!s.contains("role="));
