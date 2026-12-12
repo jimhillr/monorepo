@@ -40,9 +40,7 @@ Grants Jim and his wife — the cookbook's curators — the `cookbook-manager` A
    - Role `cookbook-manager` with permission `manage:cookbook`
    - Post-Login Action `require-mfa-for-managers` bound to the `post-login` trigger
 
-5. **Confirm a free MFA factor is enabled on the tenant.** In `manage.auth0.com` > **Security > Multi-factor Auth**:
-   - Enable **One-time Password** (authenticator app, free) and/or **WebAuthn with Device Biometrics** (free). Do **not** enable Phone Message / SMS or any paid factor.
-   - Under **Define policies > Require Multi-factor Auth**, keep **Never** selected so ordinary users are not prompted while the `require-mfa-for-managers` Post-Login Action enforces MFA for anyone holding `cookbook-manager`.
+5. **Confirm the MFA factors are on.** They are IaC now (`infra/src/stacks/auth0_mfa.rs`): One-time Password, WebAuthn with security keys and with device biometrics, and recovery codes, with **Require Multi-factor Auth: Never** so only the `require-mfa-for-managers` Post-Login Action asks. Only look in `manage.auth0.com` > **Security > Multi-factor Auth** to confirm them; never change them there.
 
 6. **Assign the `cookbook-manager` role to Jim and his wife.** In `manage.auth0.com` > **User Management > Roles > `cookbook-manager` > Users**:
    - Click **Assign Users**.

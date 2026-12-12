@@ -161,6 +161,11 @@ mod auth0 {
         prim: [friendly_name, picture_url],
         other: [];
 
+        guardian: "auth0_guardian", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildGuardian { tf_id: id.into(), policy: "p".into() }.build(s),
+        prim: [otp, policy, recovery_code],
+        other: [webauthn_platform, webauthn_roaming];
+
         trigger_action: "auth0_trigger_action", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildTriggerAction {
             tf_id: id.into(),

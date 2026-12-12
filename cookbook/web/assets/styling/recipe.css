@@ -51,6 +51,27 @@
     font-weight: 500;
 }
 
+/* Allergens, safe temperature and the draft note, above the ingredients. */
+.recipe-safety {
+    margin-bottom: var(--ds-space-6);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border-width) solid var(--ds-color-border);
+    border-left: calc(var(--ds-border-width) * 4) solid var(--ds-color-accent);
+    border-radius: var(--ds-radius-sm);
+    background-color: var(--ds-color-surface);
+    color: var(--ds-color-text);
+}
+
+.recipe-safety p + p {
+    margin-top: var(--ds-space-2);
+}
+
+.recipe-safety-caveat,
+.recipe-draft-note {
+    font-size: var(--ds-text-sm);
+    color: var(--ds-color-text-muted);
+}
+
 .recipe-section {
     margin-bottom: var(--ds-space-6);
 }

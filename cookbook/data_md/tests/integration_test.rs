@@ -308,3 +308,31 @@ fn test_count_duplicate_titles_normalizes_case_and_whitespace() {
         ]
     );
 }
+
+/// Every real recipe's safety information agrees with its ingredients: no diet
+/// tag an ingredient contradicts, and a USDA safe temperature for raw meat
+/// (rules in `cookbook_core::safety` and "Safety checks" in
+/// `docs/content-format.md`).
+#[test]
+fn test_every_recipe_passes_the_safety_checks() {
+    let recipes =
+        MarkdownRecipeStore::new("../content").and_then(|store| RecipeReader::get_all(&store));
+    let Ok(mut recipes) = recipes else {
+        panic!("Should read every recipe: {recipes:?}");
+    };
+    recipes.sort_by(|a, b| a.id.cmp(&b.id));
+    let failures: Vec<String> = recipes
+        .iter()
+        .flat_map(|recipe| {
+            cookbook_core::safety::problems(recipe)
+                .into_iter()
+                .map(move |problem| format!("{} ({}): {problem}", recipe.title, recipe.uuid))
+        })
+        .collect();
+    assert!(
+        failures.is_empty(),
+        "{} safety problems in content/:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

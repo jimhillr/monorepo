@@ -1,6 +1,10 @@
 # sparkhill/blue_eel_manage_worker: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# affected-by: ../blue_eel_manage ../tracing ../authz ../../auth_sdk/token_check ../../auth_sdk/authz
+# affected-by: ../blue_eel_manage
+# affected-by: ../tracing
+# affected-by: ../authz
+# affected-by: ../../auth_sdk/token_check
+# affected-by: ../../auth_sdk/authz
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
