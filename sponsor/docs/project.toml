@@ -6,4 +6,7 @@ plane = "shared"
 kind = "service"
 mission = "Anyone who likes one of our free apps can sponsor the suite in a minute, knowing exactly where the money goes, and every dollar is booked to the app and the link that brought it."
 owner = "jimhillr"
-status = "phase-2"
+# SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
+# live, promoted, on-hold or retired. It moves only through its phase gates;
+# the gates before `live` and the live Stripe key are in docs/live-readiness.md.
+phase = "building"

@@ -42,5 +42,11 @@ namespace_id = "1002"
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker never
 # logs a key, an amount with an app, or anything about the person.
+# Invocation logs stay off: they keep each request's headers, the
+# visitor's IP address (cf-connecting-ip) included, which the threat
+# model promises we never store (SPON-T5, docs/threat.md R8).
 [observability]
 enabled = true
+
+  [observability.logs]
+  invocation_logs = false

@@ -40,7 +40,7 @@ what, and where each finding went.
 | 9 Pages sites (`jimhillr-*.pages.dev` and their previews) | Static public content | Within the standards. Previews are public, and so is their data. |
 | `jimhillr-cookbook-manage` | Static app files, `/api/health`, `/api/me` (Auth0, curator role) | Within the standards. Preview URLs off. |
 | `jimhillr-pane` | Jim's dashboard behind Access; `/version.json` bypassed | Within the standards. The Worker also checks the Access JWT on `/api/*`. |
-| `jimhillr-sponsor` | Static pages, `POST /go` to Stripe Checkout | Within rules 1 and 2. Headers are sent by the Worker but not recorded ([issue](../../../sponsor/issues/threat-surface-sponsor-worker.md)). |
+| `jimhillr-sponsor` | Static pages, `POST /go` to Stripe Checkout | Within rules 1 and 2. Headers are sent by the Worker but not recorded (fixed 2026-12-12: `headers` now points at `sponsor/src/routes.rs`). |
 | `jimhillr-telemetry` | `POST /event`, `/version.json` | Within the privacy rules: DNT and GPC dropped, IP used only for the rate limit, notes scrubbed of emails and phone numbers. Preview URLs on ([issue](../../../issues/workers-preview-urls-off.md)). |
 | `jimhillr-tofu-state` | `/states/*` behind Basic auth | Within rule 1. The static passwords are already scheduled for retirement by the [zero-trust plan](../../../secrets/docs/plans/2026-12-zero-trust-dev-plane.md). |
 | `jimhillr-forge-merger` | `/v1/coordinator` and `/v1/parity` open to anyone; lease, report and webhook routes signed | **Breaks rule 1**: repo state, commit messages and author emails to anyone ([issue](../../../forge/issues/merger-coordinator-state-behind-access.md)). No threat model ([issue](../../../forge/issues/threat-model-merger-reviewer-workers.md)). Preview URLs on. |
@@ -58,7 +58,7 @@ what, and where each finding went.
 | The secrets broker has no threat model | [secrets](../../../secrets/issues/threat-model-secrets-broker.md) |
 | The broker's Access application is not in IaC | [secrets](../../../secrets/issues/admin-access-app-in-infra.md) |
 | The forge Workers have no threat model | [forge](../../../forge/issues/threat-model-merger-reviewer-workers.md), with endpoints added |
-| Sponsor's headers aren't recorded | [sponsor](../../../sponsor/issues/threat-surface-sponsor-worker.md), narrowed |
+| Sponsor's headers aren't recorded | [sponsor](../../../sponsor/docs/threat.toml), fixed 2026-12-12 |
 | Netlify and AWS hosts are outside the inventory | [infra](../../../infra/issues/public-hosts-outside-iac.md) |
 | pane shows only the badge, not the inventory | [pane](../../../pane/issues/public-surfaces-page.md) |
 

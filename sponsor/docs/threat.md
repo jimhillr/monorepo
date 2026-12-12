@@ -1,0 +1,88 @@
+# sponsor: threat model and risk assessment
+
+The long form behind [threat.toml](threat.toml), written on 2026-12-12
+for the gates before the live Stripe key
+([top-tier-gates-before-live-key.md](../issues/top-tier-gates-before-live-key.md)).
+"Risk" here means risk to the people who use the portal (the
+[glossary](../../standards/docs/glossary.md)): sponsors, and people who
+might be tricked in our name. Downsides for us (lost fees, a closed Stripe
+account) are listed apart under [Hazards to us](#hazards-to-us).
+
+## What the portal is
+
+```mermaid
+flowchart LR
+    A[An app's Sponsor link] -->|GET /app?from=tag| W[jimhillr-sponsor Worker]
+    W -->|POST /go form| W
+    W -->|STRIPE_PORTAL_KEY: create Checkout Session| S[api.stripe.com]
+    S -->|session url| W
+    W -->|303 to checkout.stripe.com| C[Stripe Checkout]
+    C -->|card, name, email| S
+    C -->|back to /app/thanks| W
+    S -->|receipt email, manage link| P[Sponsor]
+    W -.->|app, event, placement| F[Analytics Engine]
+```
+
+- **We hold:** funnel counts (app, event, placement) and the Worker's own
+  log lines (the app id when a checkout fails). No card, name, email or IP.
+- **Stripe holds:** the card, the sponsor's name and email, the payment
+  and the subscription. Hosted Checkout keeps us at PCI SAQ A.
+- **The one secret:** `STRIPE_PORTAL_KEY`, a restricted key that can only
+  create Checkout Sessions.
+- **Trust boundaries:** the browser to the Worker (anything in a request
+  is untrusted), the Worker to Stripe (the key), and whoever can deploy
+  the Worker (the gate, Push Main CI/CD and the Cloudflare account).
+
+## How to read the ratings
+
+Each risk is rated by how likely it is in the next year at our size and
+how bad it is for one person when it happens:
+
+| Rating | Means |
+| --- | --- |
+| Critical | Likely, and it costs people money or exposes their card or identity |
+| High | Plausible, and it costs people money or leaves them unable to act on their own payment |
+| Medium | Unlikely but harmful, or likely and only annoying |
+| Low | Unlikely and minor, or controlled well enough that what is left is minor |
+
+The live key waits until no Critical or High risk is open.
+
+## Risks to sponsors
+
+| ID | Risk | Rating now | Controls today | What closes it |
+| --- | --- | --- | --- | --- |
+| R1 | **Card data stolen through our page.** | Low | No card field on our origin: Stripe's hosted page takes it. No JavaScript; the CSP allows no script and lets forms post only to us and `checkout.stripe.com`; `frame-ancestors 'none'` stops framing. | Met. Re-check if the page ever adds script. |
+| R2 | **Charged a wrong amount or more often than chosen.** | Low | `go::parse` takes only presets or a dollar amount with two decimals between $5 and $1,000, and `once` or `monthly`; Stripe's page shows amount and cadence before paying. Tested in `src/go.rs`. | Met. |
+| R3 | **A monthly sponsor can't stop paying, or a refund request reaches nobody.** The page and guide promise both through the Stripe receipt, but nobody has confirmed the Stripe settings that make that true (receipt emails on, customer portal with cancel, manage link in emails, a support email Jim reads). | **High** | Stripe's defaults, unchecked. | [HUM task: set up Stripe self-service](../../issues/human/set-up-stripe-sponsor-self-service.md), then a test-mode run of cancel and refund. |
+| R4 | **Stolen cards are tested through our checkout**, so card owners see $5 charges from us and we pay $15 a dispute. | **High** | `GO_LIMITER` (10 a minute per IP per location), the $5 minimum, Stripe Checkout's managed CAPTCHA and Radar's default rules. Nothing alerts us to a burst, and the dispute breaker isn't built. | [watch-for-abuse.md](../issues/watch-for-abuse.md) and the money run's breaker ([cost issue](../../cost/issues/sponsor-portal-phase-2-attributed-revenue.md)). |
+| R5 | **A look-alike page phishes people** in our name. Our address is a `workers.dev` one that anyone can imitate with another account's subdomain. | Medium | We never take card details; apps link only to the portal; Stripe shows our verified name and the `JIMHILLR APPS` descriptor. | [custom-domain.md](../issues/custom-domain.md) before the live key, so every link says `sponsor.jimhillr.com`. |
+| R6 | **Sponsors are sent to someone else's checkout** after a deploy token, the Cloudflare account or `main` is taken over. | Medium | Only the gate writes `main`; only Push Main CI/CD deploys; the deploy token is scoped; two-step sign-in on Cloudflare and Stripe. | [redirect-only-to-stripe.md](../issues/redirect-only-to-stripe.md): refuse any redirect not on `https://checkout.stripe.com/`, as defense in depth. |
+| R7 | **The live key leaks**, from a variable of the wrong type, an old Worker version or a log. A leaked checkout-only key can make real Stripe pages in our name. | **High** for the live key, Low now | Restricted scope; `SecretKey` can't be printed; `preview_urls = false`; the runbook says type Secret. On 2026-12-08 a test key went on as Text and was rotated. | [portal-key-is-a-secret-check.md](../issues/portal-key-is-a-secret-check.md) and the key audit, [audit-stripe-keys.md](../issues/audit-stripe-keys.md). |
+| R8 | **A sponsor is identified from our logs.** Workers Logs' invocation logs kept every request's headers, the IP address included, for days. | Low (was Medium) | Since 2026-12-12 `wrangler.toml` turns invocation logs off; Analytics Engine gets no identifier. | Met once deployed. The same setting in other Workers is [risk/issues/worker-invocation-logs-keep-ips.md](../../risk/issues/worker-invocation-logs-keep-ips.md). |
+| R9 | **No privacy page.** People can't read on our own origin what we keep, what Stripe keeps and why (PH-304). | Medium | The pages say payment happens on Stripe and we never see the card. | [privacy-page.md](../issues/privacy-page.md). |
+| R10 | **Script injection** through the `from` tag or a form error. | Low | Every value is escaped; an unknown `from` becomes `other`; the CSP has no `script-src`. Tested in `src/pages.rs` and `src/html.rs`. | Met. |
+| R11 | **Spoofed metadata** (a forged `from` or `app`). | Low | Only known apps and placements pass; a forged placement skews our reports, never a person's payment. | Met. |
+| R12 | **A dependency is compromised** (`worker`, `serde`, `pay` crates). | Low | Lockfiles, Dependabot, the license audit and code review on every bump. | Met. |
+
+## Hazards to us
+
+Not risks to end users, but they decide whether the portal can keep
+taking money:
+
+- **Disputes and card testing** cost $15 each and can close the Stripe
+  account; R4's monitoring and the dispute breaker cover them.
+- **A wrong business description** (donations instead of sponsorships)
+  can close the account; checked by the `stripe-account-settings` row in
+  [settings.toml](../../standards/settings.toml).
+- **Sales tax:** none is due on perk-free sponsorships per the
+  [cost 0001 amendment](../../cost/docs/decisions/0001-sponsorship-portal-and-payments.md);
+  a tax professional confirms it before the live key
+  ([HUM task](../../issues/human/confirm-sponsorship-sales-tax.md)).
+- **The free plan's daily request cap** can take the portal down for a
+  day; sponsors lose nothing, we lose sponsorships.
+
+## Review
+
+Re-read this file and `threat.toml` in any PR that adds a route, a
+secret, a vendor or JavaScript, and before each phase change in
+[live-readiness.md](live-readiness.md).
