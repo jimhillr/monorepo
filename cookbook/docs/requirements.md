@@ -131,3 +131,22 @@ they are.
   time scaled to the window, and printing gives the same pages at trim
   size. A recipe page fills a 10 to 11 inch tablet held upright without
   scrolling, and a page whose content runs past its edge fails CI.
+
+## COOK-016: The recipes are safe to cook from
+
+- Priority: must
+- Why: A reader with celiac disease or an allergy trusts the tags, and
+  undercooked chicken or pork makes people ill. The 2026-12-12 adversarial
+  review (AR-04, AR-05) found `gluten-free` on recipes with soy sauce and
+  flour tortillas, 33 meat recipes with no safe temperature, and no
+  allergens anywhere.
+- Accept: no recipe that isn't a `placeholder` carries a diet tag
+  (`gluten-free`, `dairy-free`, `egg-free`, `nut-free`, `vegetarian`,
+  `vegan`, `pescatarian`) that one of its ingredients contradicts, either
+  side of an "or" counting; every one with raw poultry, ground meat, pork,
+  beef, lamb, veal or fish states the USDA safe internal temperature in a
+  `Safe Temperature:` line; the recipe page and the book page list the
+  major allergens worked out from the ingredients; the recipe page says
+  they are a guide and says when a recipe is not yet kitchen-tested. CI
+  fails a recipe that breaks a rule ("Safety checks" in
+  [content-format.md](content-format.md)).

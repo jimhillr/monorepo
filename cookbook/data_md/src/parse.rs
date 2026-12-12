@@ -39,7 +39,7 @@ use cookbook_core::{Plan, PlanError, PlanResult, Recipe, RecipeError, RecipeResu
 use uuid::Uuid;
 
 /// Lines above `## Ingredients` that hold a field rather than description text.
-const FIELD_PREFIXES: [&str; 9] = [
+const FIELD_PREFIXES: [&str; 10] = [
     "UUID:",
     "ID:",
     "Status:",
@@ -48,6 +48,7 @@ const FIELD_PREFIXES: [&str; 9] = [
     "Servings:",
     "Yield:",
     "Source:",
+    "Safe Temperature:",
     "Tags:",
 ];
 
@@ -78,6 +79,7 @@ pub(crate) fn recipe(
     recipe.servings = number_field(content, "Servings:");
     recipe.yields = text_field(content, "Yield:");
     recipe.source = text_field(content, "Source:");
+    recipe.safe_temperature = text_field(content, "Safe Temperature:");
     recipe.equipment = list_section(content, "## Equipment");
     recipe.tags = tags(content);
     Ok(recipe)
@@ -260,6 +262,7 @@ Cook Time: 15
 Servings: 4 people
 Yield: 12 pancakes
 Source: Grandma Hill
+Safe Temperature: 160°F (71°C) for the eggs
 Tags: breakfast, , sweet
 
 ## Equipment
@@ -300,6 +303,10 @@ Not a list item
         assert_eq!(recipe.status, RecipeStatus::Tested);
         assert_eq!(recipe.yields.as_deref(), Some("12 pancakes"));
         assert_eq!(recipe.source.as_deref(), Some("Grandma Hill"));
+        assert_eq!(
+            recipe.safe_temperature.as_deref(),
+            Some("160°F (71°C) for the eggs")
+        );
         assert_eq!(recipe.equipment, vec!["griddle", "whisk"]);
     }
 

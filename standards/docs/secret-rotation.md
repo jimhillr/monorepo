@@ -10,8 +10,9 @@ state").
 
 - **Automation first.** A secret that the Infra Mint workflow makes is
   rotated by Infra Mint. Each quarter a scheduled run remakes the
-  rotatable set (`rotate` = `auto`, see `ROTATE_AUTO` in
-  `infra/scripts/mint.sh`). Like every run in `infra-credentials`, it waits
+  credentials `infra/docs/secrets.toml` marks `rotation = "quarterly"`. To
+  remake one sooner (a leak), raise its `generation` there in a PR; Infra
+  Mint remakes it once the PR lands. Like every run in `infra-credentials`, it waits
   for Jim's approval, and that approval request is the reminder.
 - **Fail closed.** Minted Cloudflare tokens expire 180 days after each mint.
   If a quarterly rotation is missed, the next one still renews them in
@@ -59,7 +60,6 @@ state").
 | `STRIPE_LEDGER_READ_KEY` (Stripe restricted key: Charges, Balance, Disputes and Invoices read), once made | the money run's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` (Stripe restricted keys: Products and Prices read, and write), once made | the `stripe` stack's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
-| `GITLAB_GATE_PUSH_TOKEN` (GitLab token `gate-land` of the `jimhillr-gate` service account, write_repository) | GitHub environment `gate` | Jim, [gate-land.md](../../forge/docs/runbooks/gate-land.md); it expires after 365 days | 365 days | settings check `rotate-gitlab-gate-push-token` |
 
 These aren't secrets, or aren't ours to rotate:
 

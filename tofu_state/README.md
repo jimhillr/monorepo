@@ -54,7 +54,8 @@ Then `scripts/smoke.sh` checks the live Worker: no password gets `401`, the
 read password reads every stack in `infra/out/` and can't `LOCK`. The
 Worker's origin comes from the account's workers.dev subdomain
 (`scripts/origin.sh`), so nothing hard-codes it. The passwords and the
-deploy token are made by the Infra Mint workflow (`infra/scripts/mint.sh`),
+deploy token are made by the Infra Mint workflow (`infra mint`, from
+`infra/docs/secrets.toml`),
 which also queues this deploy when the passwords change.
 
 ## Rolling back a bad apply

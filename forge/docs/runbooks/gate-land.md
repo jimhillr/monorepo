@@ -1,7 +1,7 @@
 # Give the gate job its GitLab push token
 
 - **Kind:** one-time, then the token renews every 365 days
-- **Status:** open ([task](../issues/human/gate-land-push-token.md))
+- **Status:** retired 2026-12-12. The workflow and `chores land` were removed (forge decision 0007 amendment, PR [#1489](https://github.com/jimhillr/monorepo/pull/1489)); [remove the environment and token](../../../standards/docs/runbooks/remove-gate-environment.md). Kept as the record of how the CI fallback was set up.
 - **Time:** about 5 minutes, desktop browser
 - **Cost:** $0 (a GitLab Free service account token; the job runs on free GitHub Actions minutes, the repository is public)
 - **Design:** [Two forges, no primary](../plans/2026-11-two-forges-no-primary.md), phase 4

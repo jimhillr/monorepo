@@ -508,7 +508,7 @@ mod tests {
             "deny.toml",
             "standards/deny.toml",
             "auth_sdk/src/lib.rs",
-            "infra/scripts/mint.sh",
+            "infra/src/mint/mod.rs",
             "standards/settings.toml",
         ] {
             assert!(is_risk_file(p), "{p}");

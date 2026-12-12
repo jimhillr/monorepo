@@ -261,6 +261,33 @@
         "type": "auth0_managed_certs"
       }
     },
+    "auth0_guardian": {
+      "jimhillr": {
+        "dynamic": {
+          "webauthn_platform": null,
+          "webauthn_roaming": null
+        },
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "otp": true,
+        "policy": "never",
+        "recovery_code": true,
+        "webauthn_platform": [
+          {
+            "enabled": true
+          }
+        ],
+        "webauthn_roaming": [
+          {
+            "enabled": true,
+            "user_verification": "required"
+          }
+        ]
+      }
+    },
     "auth0_resource_server": {
       "blue_eel_manage": {
         "allow_offline_access": false,

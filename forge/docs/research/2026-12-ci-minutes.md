@@ -84,7 +84,9 @@ pay a whole minute to do a few API calls:
 ## Steps that still compile tools
 
 Every job below builds a Rust CLI from source (with a cache) instead of
-downloading the prebuilt binary the way `gate-land.yml` does with `chores`:
+downloading the prebuilt binary the way `all-free-tier-usage.yml` does with
+`chores` (after checking its attestation; the gate builds its own, forge
+decision 0006 amendment):
 `pull-request-ci.yml` (threat_cli, cost_cli), `pull-request-human-review.yml`
 (chores), `push-main.yml` (chores), `all-retire-resources.yml` (chores,
 twice), `evals-fire-drill.yml` and `standards/scripts/evals.sh` (evals_cli),

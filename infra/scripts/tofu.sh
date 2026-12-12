@@ -34,7 +34,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
-AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings"]'
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -117,7 +117,7 @@ cf_mint_ephemeral_token() {
     [ -n "$id" ] || die "cloudflare: missing permission group '$name'"
     ids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$ids")
   done
-  # The same zone groups as jimhillr-infra-apply (mint.sh), on every zone in
+  # The same zone groups as jimhillr-infra-apply (infra/docs/secrets.toml), on every zone in
   # the account, so a credentials-tier apply of the cloudflare stack can
   # also change its DNS records, zone settings and redirect rules.
   for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write"; do

@@ -23,7 +23,7 @@
 
 Secrets decision 0004 (landed 2026-12-12) puts every secret value behind
 a passkey approval in pane. What a value can do, its permissions, has no
-such gate: scopes change in `mint.sh` and the `infra` stacks, Access
+such gate: scopes change in `infra/docs/secrets.toml` and the `infra` stacks, Access
 policies and Auth0 grants change in applies, and on 2026-12-12 Jim
 edited the `jimhillr-infra-read` token's permissions in the Cloudflare
 dashboard, where it showed Cloudflare's **Workers Scripts** group as

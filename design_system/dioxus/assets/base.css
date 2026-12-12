@@ -258,8 +258,12 @@ textarea {
   font-size: var(--ds-text-sm);
 }
 
+/* The cue keeps the header's own text color, which every header already
+   reads well on (danger red on a colored header didn't: 1.3:1 on
+   cahokia's coral), and marks the error with a danger underline. */
 .ds-account[data-state="error"] .ds-account-cue {
-  color: var(--ds-color-danger);
+  text-decoration: underline wavy var(--ds-color-danger);
+  text-underline-offset: 0.2em;
 }
 
 .ds-account[data-state="error"] .ds-avatar-out {
