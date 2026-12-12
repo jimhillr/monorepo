@@ -3,7 +3,7 @@
 The risk domain: everything that protects **end users**, meaning their
 privacy and data, their accounts and identity, security holes, CVEs and the
 bug bounty ([glossary](../standards/docs/glossary.md#risk)). Its owner is
-`risk-reviewer` (today still named `threat-reviewer`, Jim).
+`risk-reviewer` (Jim).
 
 | Where | What |
 | --- | --- |

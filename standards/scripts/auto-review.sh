@@ -31,7 +31,8 @@ BLOCK_LABELS='needs-human human-review credential-change security cost'
 # standards/docs/pull-requests.md). A description that declares one, or has
 # no Attention section, waits for Jim (Jim, 2026-11-27: "no prs with red
 # attention flags get auto merged. Cost changes must be reviewed by jim").
-BLOCK_TAGS='must-requirement-changed cost-changed threat-risk-changed'
+# threat-risk-changed is risk-changed's name before 2026-12-12.
+BLOCK_TAGS='must-requirement-changed cost-changed risk-changed threat-risk-changed'
 # Paths the reviewer never approves: secrets, credentials and workflows,
 # threat models, requirements and evals, the rules agents follow, decisions,
 # vendors and budgets, security headers and deploy settings, auth.

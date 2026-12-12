@@ -66,8 +66,8 @@ source holds the full rule. Terms are in alphabetical order.
   which are set by workflows, and not free-form tags: an unknown tag fails
   PR-001.
 - **Source:** [pull-requests.md](pull-requests.md) ("Pull request
-  descriptions"). The `threat-risk-*` tags are being renamed
-  `risk-changed` and `risk-unchanged` (see **Threat**).
+  descriptions"). They were named `threat-risk-*` until
+  2026-12-12; the checks still accept those names (see **Threat**).
 
 ## Audit
 
@@ -566,8 +566,8 @@ source holds the full rule. Terms are in alphabetical order.
 - **Means:** one role per review domain: `change-reviewer` (named per plane;
   decision 0019 still names them `software-development-platform-reviewer`,
   `technical-platform-reviewer` and `product-reviewer`), `requirements-`,
-  `cost-`, `risk-` (still `threat-reviewer` in decision 0019 until it is
-  renamed), `quality-`, `credential-`, `minting-` and `docs-reviewer`. Jim
+  `cost-`, `risk-` (`threat-reviewer` until 2026-12-12), `quality-`,
+  `credential-`, `minting-` and `docs-reviewer`. Jim
   holds them all today, except that any human collaborator is a
   `product-reviewer`.
 - **Not:** `critical-reviewer` or `standard-reviewer` (dropped as too
@@ -609,13 +609,13 @@ source holds the full rule. Terms are in alphabetical order.
 
 - **Means:** only the domain that protects **end users**: their privacy and
   data, security, CVEs, bug bounties, identity theft and similar. Its rules
-  are in [security.md](security.md) and the threat models.
+  are in [security.md](security.md) and the risk models (files still
+  named `threat.toml`).
 - **Not:** project, delivery, operational or engineering hazards. For those
   say downside, hazard, exposure, weak spot, failure mode, or the chance
-  that something breaks. Plans use `## Downsides`, not `## Risks`. Code
-  names `at-risk` (to become `degraded`), `threat-risk-*` and `## Risk
-  changes` stay until a code
-  PR renames them. A threat is one item inside this domain; see
+  that something breaks. Plans use `## Downsides`, not `## Risks`. The
+  eval verdict `at-risk` (to become `degraded`) stays until a code PR
+  renames it. Say risk, never threat, for anything in this domain; see
   **Threat**.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Risk means risk to end
   users"), [issue](../../issues/risk-term-code-names.md).
@@ -701,17 +701,18 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Threat
 
-- **Means:** one item in a threat model: a specific way someone or
-  something could harm end users (a leaked secret, a vulnerable dependency,
-  an exposed endpoint). Threats are how the risk domain is checked, in each
-  project's `docs/threat.toml` and the `threat` check.
-- **Not:** a domain of its own. The domain is **risk**: the reviewer role
-  is `risk-reviewer` (today still named `threat-reviewer`) and the
-  attention tags are `risk-changed` and `risk-unchanged` (today still
-  `threat-risk-*`), until a code PR renames them.
+- **Means:** a retired word. Jim, 2026-12-12: "Our domain is formally
+  defined as risk, so we can drop threat anywhere in our monorepo." Write
+  **risk** instead: a risk model (one item in it is a risk to end users),
+  the risk check, `risk-changed` and `risk-unchanged`, `risk-reviewer`.
+  Use "threat" only in a quote of Jim, an outside source's name (such as
+  STRIDE threat categories) or a name not yet renamed.
+- **Not:** a domain of its own, or a word for new names. Names that still
+  say threat (the `threat/` project and CLI, `docs/threat.toml`, THR rule
+  IDs, threat-model issue files and workflows) are renamed in phases,
+  tracked in the issue files named `risk-rename-*` in `issues/`.
 - **Source:** Jim, 2026-11-28 (decision card: "Threat is one item in
-  risk"), [security.md](security.md),
-  [issue](../../issues/risk-term-code-names.md).
+  risk"), Jim, 2026-12-12 (above), [security.md](security.md).
 
 ## Usage target
 

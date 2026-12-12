@@ -423,12 +423,18 @@ repo, rather than in any one agent tool's settings.
   concerns." Use "risk" only for that domain: what our software could do to
   the people who use it (privacy, their data, security, CVEs, bug bounties,
   identity theft). Its rules live in `standards/docs/security.md` and the
-  threat models. For anything else, use a plainer word: downside, hazard,
+  risk models. For anything else, use a plainer word: downside, hazard,
   exposure, weak spot, or the chance that something breaks. Plans and
-  decisions use a `## Downsides` section, not `## Risks`. Names that code
-  still checks (the `at-risk` eval verdict, the `threat-risk-*` attention
-  tags, `--risk` and `## Risk changes` in PR bodies) stay until a code PR
-  renames them ([issue](issues/risk-term-code-names.md)).
+  decisions use a `## Downsides` section, not `## Risks`. The `at-risk`
+  eval verdict stays until a code PR renames it
+  ([issue](issues/risk-term-code-names.md)).
+- **Drop "threat" (Jim, 2026-12-12).** "Our domain is formally defined
+  as risk, so we can drop threat anywhere in our monorepo." Say risk
+  (risk model, risk check, `risk-changed`, `risk-reviewer`) and use no
+  new name with "threat" in it. Names that still say threat (the
+  `threat/` project, `docs/threat.toml`, THR rule IDs) are renamed in
+  phases (the `risk-rename-*` issue files in `issues/`); see **Threat**
+  in the [glossary](standards/docs/glossary.md).
 - **Retire what you rename (Jim, 2026-11-26).** Renaming or removing a
   resource (a Pages project, Worker, binding, URL, release) retires the old
   one in `standards/resources.toml` in the same PR, with Jim's approval

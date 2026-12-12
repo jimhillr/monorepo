@@ -549,11 +549,13 @@ fn validate_green_tags(tags: &[String]) -> Result<(), String> {
         match tag.as_str() {
             "requirements-unchanged" => has_req = true,
             "cost-unchanged" => has_cost = true,
-            "threat-risk-unchanged" => has_risk = true,
+            // `threat-risk-*` are the names before 2026-12-12.
+            "risk-unchanged" | "threat-risk-unchanged" => has_risk = true,
             "docs-unchanged" | "docs-changed" => has_docs = true,
             "must-requirement-changed"
             | "requirement-changed"
             | "cost-changed"
+            | "risk-changed"
             | "threat-risk-changed"
             | "docs-only" => {
                 return Err(format!("attention tag '{tag}' requires human review"));

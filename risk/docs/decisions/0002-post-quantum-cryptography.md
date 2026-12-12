@@ -20,7 +20,7 @@
   Cryptography, and You" (2026-12-04), summarized in
   [athenaeum](../../../athenaeum/resources/security/rust-post-quantum-cryptography.md)
 - Domain: risk (end users' privacy, data and security). Owner:
-  `risk-reviewer` (today still named `threat-reviewer`, Jim).
+  `risk-reviewer` (Jim).
 
 ## Context
 

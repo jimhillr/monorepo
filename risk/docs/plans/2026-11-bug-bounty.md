@@ -3,7 +3,7 @@
 - Decision: [risk 0001](../decisions/0001-bug-bounty-program.md) (accepted)
 - Asked by: Jim, 2026-11-28
 - Domain: risk (end users' privacy, data and security). Owner:
-  `threat-reviewer` (Jim, decision 0019).
+  `risk-reviewer` (Jim, decision 0019).
 
 ## Phases
 

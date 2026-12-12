@@ -34,7 +34,7 @@ pub const HEADING: &str = "## Attention";
 
 /// The attention tags: a closed set, so the PR-001 check can reject any
 /// other. Each Attention section has exactly one requirements tag, one cost
-/// tag, one threat/risk tag and one docs tag. Keep in step with `standards/scripts/pr-summary-check.sh`
+/// tag, one risk tag and one docs tag. Keep in step with `standards/scripts/pr-summary-check.sh`
 /// and "Attention tags" in `standards/docs/pull-requests.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -49,10 +49,10 @@ pub enum Tag {
     CostChanged,
     /// No cost file changed.
     CostUnchanged,
-    /// A threat or risk file changed.
-    ThreatRiskChanged,
-    /// No threat or risk file changed.
-    ThreatRiskUnchanged,
+    /// A risk file (threat model, risk docs) changed.
+    RiskChanged,
+    /// No risk file changed.
+    RiskUnchanged,
     /// Every changed file is docs.
     DocsOnly,
     /// Docs changed alongside other files.
@@ -66,7 +66,7 @@ pub enum Tag {
 pub enum Group {
     Requirements,
     Cost,
-    ThreatRisk,
+    Risk,
     Docs,
 }
 
@@ -77,8 +77,8 @@ impl Tag {
         Tag::RequirementsUnchanged,
         Tag::CostChanged,
         Tag::CostUnchanged,
-        Tag::ThreatRiskChanged,
-        Tag::ThreatRiskUnchanged,
+        Tag::RiskChanged,
+        Tag::RiskUnchanged,
         Tag::DocsOnly,
         Tag::DocsChanged,
         Tag::DocsUnchanged,
@@ -91,8 +91,8 @@ impl Tag {
             Tag::RequirementsUnchanged => "requirements-unchanged",
             Tag::CostChanged => "cost-changed",
             Tag::CostUnchanged => "cost-unchanged",
-            Tag::ThreatRiskChanged => "threat-risk-changed",
-            Tag::ThreatRiskUnchanged => "threat-risk-unchanged",
+            Tag::RiskChanged => "risk-changed",
+            Tag::RiskUnchanged => "risk-unchanged",
             Tag::DocsOnly => "docs-only",
             Tag::DocsChanged => "docs-changed",
             Tag::DocsUnchanged => "docs-unchanged",
@@ -103,11 +103,11 @@ impl Tag {
         match self {
             Tag::MustRequirementChanged => "🔴",
             Tag::RequirementChanged => "🟡",
-            Tag::CostChanged | Tag::ThreatRiskChanged => "🟠",
+            Tag::CostChanged | Tag::RiskChanged => "🟠",
             Tag::DocsOnly => "🔵",
             Tag::RequirementsUnchanged
             | Tag::CostUnchanged
-            | Tag::ThreatRiskUnchanged
+            | Tag::RiskUnchanged
             | Tag::DocsChanged
             | Tag::DocsUnchanged => "🟢",
         }
@@ -119,12 +119,16 @@ impl Tag {
                 Group::Requirements
             }
             Tag::CostChanged | Tag::CostUnchanged => Group::Cost,
-            Tag::ThreatRiskChanged | Tag::ThreatRiskUnchanged => Group::ThreatRisk,
+            Tag::RiskChanged | Tag::RiskUnchanged => Group::Risk,
             Tag::DocsOnly | Tag::DocsChanged | Tag::DocsUnchanged => Group::Docs,
         }
     }
 
+    /// The tag a name means. The old `threat-risk-*` names (renamed
+    /// 2026-12-12; Jim: "we can drop threat anywhere") still parse, so PRs
+    /// opened before the rename keep passing.
     pub fn parse(s: &str) -> Option<Tag> {
+        let s = s.strip_prefix("threat-").unwrap_or(s);
         Tag::ALL.into_iter().find(|t| t.as_str() == s)
     }
 }
@@ -378,7 +382,7 @@ impl Attention {
         !self.docs.is_empty() && self.non_docs == 0
     }
 
-    /// The four tags: requirements, cost, threat/risk, docs.
+    /// The four tags: requirements, cost, risk, docs.
     pub fn tags(&self) -> [Tag; 4] {
         let req = if !self.must.is_empty() {
             Tag::MustRequirementChanged
@@ -393,9 +397,9 @@ impl Attention {
             Tag::CostChanged
         };
         let risk = if self.risk.is_empty() {
-            Tag::ThreatRiskUnchanged
+            Tag::RiskUnchanged
         } else {
-            Tag::ThreatRiskChanged
+            Tag::RiskChanged
         };
         let docs = if self.docs_only() {
             Tag::DocsOnly
@@ -420,7 +424,7 @@ pub fn render(a: &Attention) -> String {
                 ": {} (the Cost summary check says what moved)",
                 list(&a.cost, 4)
             ),
-            Tag::ThreatRiskChanged => format!(
+            Tag::RiskChanged => format!(
                 ": {} (the Security summary check says whether it weakens anything)",
                 list(&a.risk, 4)
             ),
@@ -431,7 +435,7 @@ pub fn render(a: &Attention) -> String {
             Tag::DocsChanged => format!(": {} alongside other files", list(&a.docs, 4)),
             Tag::RequirementsUnchanged
             | Tag::CostUnchanged
-            | Tag::ThreatRiskUnchanged
+            | Tag::RiskUnchanged
             | Tag::DocsUnchanged => String::new(),
         };
         s.push_str(&format!("- {} {}{what}\n", tag.emoji(), tag.as_str()));
@@ -633,7 +637,7 @@ mod tests {
     fn renders_the_line() {
         assert_eq!(
             render(&Attention::default()),
-            "## Attention\n\n- 🟢 requirements-unchanged\n- 🟢 cost-unchanged\n- 🟢 threat-risk-unchanged\n- 🟢 docs-unchanged\n"
+            "## Attention\n\n- 🟢 requirements-unchanged\n- 🟢 cost-unchanged\n- 🟢 risk-unchanged\n- 🟢 docs-unchanged\n"
         );
         let changed = vec![
             "cookbook/docs/requirements.md".to_string(),
@@ -653,7 +657,7 @@ mod tests {
         let line = render(&a);
         assert!(line.starts_with(HEADING));
         assert!(line.contains("- 🔴 must-requirement-changed: `COOK-001`\n"));
-        assert!(line.contains("- 🟠 threat-risk-changed: `cookbook/docs/threat.toml`"));
+        assert!(line.contains("- 🟠 risk-changed: `cookbook/docs/threat.toml`"));
         assert!(line.contains("- 🟠 cost-changed: `cookbook/docs/cost.toml`"));
         assert!(line.contains(
             "- 🟢 docs-changed: `cookbook/docs/requirements.md` alongside other files\n"
@@ -676,10 +680,12 @@ mod tests {
             assert_eq!(bullet_tag(&bullet), Some(tag.as_str()));
         }
         assert_eq!(Tag::parse("looks-fine"), None);
+        assert_eq!(Tag::parse("threat-risk-changed"), Some(Tag::RiskChanged));
         assert_eq!(
-            bullet_tag("- `threat-risk-unchanged`"),
-            Some("threat-risk-unchanged")
+            Tag::parse("threat-risk-unchanged"),
+            Some(Tag::RiskUnchanged)
         );
+        assert_eq!(bullet_tag("- `risk-unchanged`"), Some("risk-unchanged"));
         assert_eq!(bullet_tag("not a bullet"), None);
     }
 

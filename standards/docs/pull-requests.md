@@ -150,7 +150,7 @@ pr-body`, which calls it) works them out from the PR's diff against
 
 - 🔴 must-requirement-changed: `COOK-001`
 - 🟠 cost-changed: `cookbook/docs/cost.toml` (the Cost summary check says what moved)
-- 🟢 threat-risk-unchanged
+- 🟢 risk-unchanged
 - 🟢 docs-changed: `cookbook/docs/requirements.md` alongside other files
 ```
 
@@ -161,8 +161,8 @@ pr-body`, which calls it) works them out from the PR's diff against
 | Requirements | 🟢 `requirements-unchanged` | No `docs/requirements.md` changed |
 | Cost | 🟠 `cost-changed` | A cost file changed |
 | Cost | 🟢 `cost-unchanged` | No cost file changed |
-| Threat/risk | 🟠 `threat-risk-changed` | A risk file changed |
-| Threat/risk | 🟢 `threat-risk-unchanged` | No risk file changed |
+| Risk | 🟠 `risk-changed` | A risk file changed (was `threat-risk-changed` until 2026-12-12; the checks still accept the old names) |
+| Risk | 🟢 `risk-unchanged` | No risk file changed |
 | Docs | 🔵 `docs-only` | Every changed file is docs. The `docs-reviewer` reviews it (decision 0019) |
 | Docs | 🟢 `docs-changed` | Docs changed alongside other files |
 | Docs | 🟢 `docs-unchanged` | No docs changed |
@@ -417,7 +417,7 @@ judged by.
    `credential-change`, `security` or `cost`.
 4. A `## Attention` section in the description with no red or orange
    tag: no `must-requirement-changed`, `cost-changed` or
-   `threat-risk-changed` (rules v2, Jim, 2026-11-27).
+   `risk-changed` (rules v2, Jim, 2026-11-27).
 5. No protected path: `.github/`, `.agents/`, `.claude/`, `AGENTS.md`,
    `CLAUDE.md`, `SECURITY.md`, gitleaks settings, `lefthook.yml`, the root
    `mise.toml`, `infra/`, `tofu_state/`, `threat/`, `auth_sdk/`,

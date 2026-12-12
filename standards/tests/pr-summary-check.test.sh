@@ -33,10 +33,10 @@ _Requested by **Jim** · [project thread](https://claude.ai/code/project/x)_
 
 - 🔴 must-requirement-changed: `COOK-001`
 - 🟢 cost-unchanged
-- 🟠 threat-risk-changed: `cookbook/docs/threat.toml` (the Security summary check says whether it weakens anything)
+- 🟠 risk-changed: `cookbook/docs/threat.toml` (the Security summary check says whether it weakens anything)
 - 🟢 docs-changed: `cookbook/docs/requirements.md` alongside other files'
 
-att=$'## attention\n- 🟢 requirements-unchanged\n- `cost-unchanged`\n- threat-risk-unchanged: none\n- 🔵 docs-only: `a.md`\n'
+att=$'## attention\n- 🟢 requirements-unchanged\n- `cost-unchanged`\n- risk-unchanged: none\n- 🔵 docs-only: `a.md`\n'
 
 words() { printf 'word %.0s' $(seq 1 "$1"); }
 

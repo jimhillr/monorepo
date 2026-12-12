@@ -206,7 +206,7 @@ fn is_placeholder(text: &str) -> bool {
 }
 
 /// Warnings for the Attention section: every bullet is a known tag, with
-/// exactly one requirements tag, one cost tag, one threat/risk tag and one
+/// exactly one requirements tag, one cost tag, one risk tag and one
 /// docs tag.
 fn check_attention(body: &str, warnings: &mut Vec<String>) {
     let Some(text) = section(body, "Attention") else {
@@ -234,7 +234,7 @@ fn check_attention(body: &str, warnings: &mut Vec<String>) {
     for (group, label) in [
         (Group::Requirements, "requirements"),
         (Group::Cost, "cost"),
-        (Group::ThreatRisk, "threat/risk"),
+        (Group::Risk, "risk"),
         (Group::Docs, "docs"),
     ] {
         let n = groups.iter().filter(|g| **g == group).count();
@@ -389,7 +389,7 @@ mod tests {
              \n\
              - 🟢 requirements-unchanged\n\
              - 🟢 cost-unchanged\n\
-             - 🟢 threat-risk-unchanged\n\
+             - 🟢 risk-unchanged\n\
              - 🟢 docs-unchanged\n\
              \n\
              ## What changed\n\nAdds chores. See [the plan](standards/docs/plans/x.md).\n\n\
@@ -439,15 +439,15 @@ mod tests {
 
     #[test]
     fn attention_tags_are_a_closed_set() {
-        let body = render(&parts()).replace("threat-risk-unchanged", "looks-fine");
+        let body = render(&parts()).replace("risk-unchanged", "looks-fine");
         let w = check(&body).1;
         assert!(w[0].starts_with("\"looks-fine\" is not an attention tag"));
-        assert!(w[1].contains("0 threat/risk tags"));
+        assert!(w[1].contains("0 risk tags"));
         let doubled = render(&parts()).replace(
-            "- 🟢 threat-risk-unchanged\n",
-            "- 🟢 threat-risk-unchanged\n- 🟠 threat-risk-changed: `x`\n",
+            "- 🟢 risk-unchanged\n",
+            "- 🟢 risk-unchanged\n- 🟠 risk-changed: `x`\n",
         );
-        assert!(check(&doubled).1[0].contains("2 threat/risk tags"));
+        assert!(check(&doubled).1[0].contains("2 risk tags"));
     }
 
     #[test]

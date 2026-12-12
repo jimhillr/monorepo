@@ -4,7 +4,7 @@
   (proposed)
 - Asked by: Jim, 2026-12-04: "We should also design tooling for Bill of
   materials and encryption inventories."
-- Domain: risk. Owner: `risk-reviewer` (today `threat-reviewer`, Jim).
+- Domain: risk. Owner: `risk-reviewer` (Jim).
 - Kind: tooling, in the dev plane. No service, no vendor, no network.
 
 ## Goal
