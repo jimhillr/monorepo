@@ -2,6 +2,7 @@
 
 - Status: Proposed (Jim approves it by approving its PR)
 - Date: 2026-12-12
+- Amended: 2026-12-12, section 9.2 (permissions belong to IAM).
 - Asked by: Jim, 2026-12-12: "As a part of our long term goal of making
   GitHub only a forge, can we make a plan to migrate our infra minting and
   secrets management off of GitHub. I think I'd rather do approvals in pane
@@ -343,6 +344,19 @@ dates in [secret-rotation.md](../../../standards/docs/secret-rotation.md)
 and `last_rotated` in the vault files once every row has left
 `before-the-log`. The goal is that within one rotation cycle of phase 3,
 every secret we hold has a named approver.
+
+### 9.2 Permissions belong to IAM (2026-12-12)
+
+This plan approves and logs secret **values**. What a value or an
+account may do, its **permissions**, is the other half, owned by the
+IAM domain ([iam decision 0001](../../../iam/docs/decisions/0001-iam-domain.md),
+[plan](../../../iam/docs/plans/2026-12-permission-approvals-and-reviews.md);
+Jim, 2026-12-12: "secret approval is only one half of it, we also need
+permission approval"). IAM uses this plan's cards, passkey records,
+change log, inventory and daily cron rather than building its own: a
+change to a value and its scopes is one card, IAM's entries go in the
+same log, and the inventory gains IAM's permissions view and regular
+review dates.
 
 ## 10. Vendor seats (two SaaS and one self-hosted)
 

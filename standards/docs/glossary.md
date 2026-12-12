@@ -346,6 +346,19 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md),
   [issue-management.md](issue-management.md) ("Human issues").
 
+## IAM (domain)
+
+- **Means:** identity and access management: the dev-plane domain that
+  owns what every token and account may do on the systems we run
+  (scopes, roles, permission groups, Access policies, App permissions,
+  grants), the approval gate in pane for every change to them, and their
+  regular reviews.
+- **Not:** the secrets domain, which owns the values; or a product's own
+  user roles, which the product owns. Not a vendor IAM service such as a
+  cloud provider's.
+- **Source:** Jim, 2026-12-12; [iam/AGENTS.md](../../iam/AGENTS.md),
+  [iam decision 0001](../../iam/docs/decisions/0001-iam-domain.md).
+
 ## Incident
 
 - **Means:** any unplanned event that stops or degrades something jimhillr
