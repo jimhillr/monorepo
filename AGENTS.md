@@ -486,8 +486,8 @@ repo, rather than in any one agent tool's settings.
   rate-limit events and asks the coordinating agent to start threads
   only while the week is behind a straight line to 100% at day 6, with
   at least 5 working then; ahead of the line it starts nothing. From
-  90% of the week used it pauses itself until the weekly reset (Jim,
-  2026-12-11). The
+  90% of the week used it switches itself off, and Jim turns it back
+  on after the weekly reset (Jim, 2026-12-11 and 12-12). The
   five-hour window is only a hard stop, and the overage pause still
   wins. It replaced the five-hour "Credit window check" (decision 0013).
   The rule is

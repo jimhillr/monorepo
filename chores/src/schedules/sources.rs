@@ -20,9 +20,9 @@ pub struct TaskDoc {
     pub state: String,
     /// The vendor's id for the task; required when `live`.
     pub trigger: Option<String>,
-    /// The schedule a task that pauses itself switches to while paused,
-    /// such as the weekly credit pacer above 90% of the week.
-    pub paused_schedule: Option<String>,
+    /// The task switches itself off at times (the weekly credit pacer at
+    /// 90% of the week), so a `live` doc may find it disabled.
+    pub pauses_itself: bool,
 }
 
 impl TaskDoc {
@@ -80,7 +80,7 @@ pub fn parse_doc(text: &str) -> std::result::Result<TaskDoc, String> {
         timezone: String::new(),
         state: String::new(),
         trigger: None,
-        paused_schedule: None,
+        pauses_itself: false,
     };
     let mut closed = false;
     for line in lines {
@@ -99,7 +99,7 @@ pub fn parse_doc(text: &str) -> std::result::Result<TaskDoc, String> {
             "timezone" => doc.timezone = value,
             "state" => doc.state = value,
             "trigger" => doc.trigger = Some(value).filter(|v| !v.is_empty()),
-            "paused_schedule" => doc.paused_schedule = Some(value).filter(|v| !v.is_empty()),
+            "pauses_itself" => doc.pauses_itself = value == "true",
             _ => {}
         }
     }

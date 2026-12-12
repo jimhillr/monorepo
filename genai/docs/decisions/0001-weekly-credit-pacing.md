@@ -53,9 +53,10 @@ Let `u7` and `u5` be the seven-day and five-hour utilization, `d` the
 days to the seven-day reset, `W` the threads working now.
 
 0. **Pause at 90% (Jim, 2026-12-11).** `u7 >= 0.90`, or the seven-day
-   status `rejected`: the pacer switches its own schedule to a few runs
-   just after the seven-day reset and starts nothing until then; the
-   first run after the reset restores the hourly schedule. Jim: "Lets
+   status `rejected`: the pacer switches itself off and starts nothing,
+   and the coordinator reminds Jim at the seven-day reset to switch it
+   back on (Jim chose that on 2026-12-12: agent tools can switch this
+   kind of task off but not on, or change its schedule). Jim: "Lets
    modify the credit pacer somehow so that when we are out of credits it
    stops running until the next cycle. So once we get to 90% of credit
    usage we turn it off." From 2026-12-10 to 12-12 it kept firing hourly
@@ -108,3 +109,6 @@ take become `run-an-actor` runs, at most 4 a check and only while behind
   can tune them.
 - Day 6 to 7 has no new work planned. If the week ends with credits left,
   move the line to 6.5 days.
+- Once the pacer switches itself off at 90%, it stays off until Jim
+  turns it back on. If the reminder is missed, the next week runs with
+  no pacer and the coordinator starts only Jim's own asks.
