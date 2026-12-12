@@ -43,4 +43,6 @@ users are exported and what they notice after a move is in a runbook:
 [export runbook](../docs/runbooks/auth0-user-export.md). The issues, in
 order: our own sign-in domain before passkeys, the export workflow, our
 own user id, and the self-hosted seat's selection (Rauthy and Kanidm are
-candidates; not picked yet).
+candidates; not picked yet). Where people sign in stays Auth0's hosted page on
+our own address, not a login page of our own:
+[decision 0005](../docs/decisions/0005-keep-universal-login-on-our-domain.md).
