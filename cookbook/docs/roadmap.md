@@ -139,6 +139,10 @@ The book (epic "Book").
    the intro, themes, staples and sources, ready for a publisher or a
    print-on-demand tool. The tool for EPUB or PDF is chosen then, free and
    approved vendors first.
+3. **Book preview** (COOK-014, 2026-12-12): `/book` in the
+   public app lays the written recipes out as the printed book (title,
+   intro, one recipe a 7 x 10 inch page, index) and prints the same pages
+   from the browser. PDF export and print-on-demand are issue files.
 
 Reader features the review listed but that wait until the content is real:
 search and tags, favorites (without accounts, kept in the browser), tick

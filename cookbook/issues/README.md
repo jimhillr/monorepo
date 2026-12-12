@@ -28,3 +28,10 @@ cooking notes included, is Markdown in the repo, saved as content PRs
 
 Progress toward the book and the manuscript export. Needs the management
 app's status data.
+
+## Holidays
+
+Holiday recipes that land on their real date every year, in the app and
+the book ([plan](../docs/plans/2026-12-holiday-overrides.md),
+[decision 0001](../docs/decisions/0001-holidays-are-dated-overrides.md)).
+Waits for Jim's approval of the decision; work the phases in order.

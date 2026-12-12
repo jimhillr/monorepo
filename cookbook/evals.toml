@@ -236,3 +236,20 @@ url = "https://jimhillr-cookbook-manage.jim-hill-r.workers.dev/api/me"
 status = 401
 body_contains = "sign in first"
 description = "The live management app's API refuses a call with no token."
+
+# COOK-014: The book previews exactly as it prints
+
+[[eval]]
+id = "book-layout"
+requirement = "COOK-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "book"
+description = "Title, intro, one written recipe a page in day order, then an index that names each recipe's page."
+
+[[eval]]
+id = "book-viewer"
+requirement = "COOK-014"
+stages = ["ci"]
+kind = "playwright"
+description = "The viewer pages through the book, a recipe page fits a tablet, and no page runs past its 7 x 10 inch edge."

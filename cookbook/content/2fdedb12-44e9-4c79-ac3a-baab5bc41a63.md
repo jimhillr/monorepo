@@ -11,6 +11,7 @@ Prep Time: 20 minutes
 Cook Time: 10 minutes
 Servings: 4
 Source: Inspired by Culinary Ginger, Baja Style Fish Tacos (https://culinaryginger.com/baja-style-fish-tacos/); written in our own words, not yet kitchen-tested
+Safe Temperature: 145°F (63°C) for the cod, or until it flakes
 Tags: dinner, mexican, day-227, seafood, quick
 
 ## Ingredients

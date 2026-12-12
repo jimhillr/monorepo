@@ -104,6 +104,26 @@ screenshot before you go.
 
 ![Week 48's shopping list on a phone](phone-shopping-list.png)
 
+## How to preview and print the book
+
+The cookbook is becoming a printed book, and you can page through it
+now at `/book`, such as <https://jimhillr-cookbook.pages.dev/book>.
+
+- It opens at the title page, then the introduction, then one recipe a
+  page in the order of the year, then an index of recipe names with their
+  page numbers.
+- Press **Next ›** and **‹ Previous**, or the arrow keys, to turn pages.
+  **Intro** and **Index** jump there, and a name in the index opens its
+  recipe.
+- Each page is shown at the shape it prints, 7 by 10 inches, shrunk to
+  fit your screen. On a tablet held upright a whole page fits without
+  scrolling.
+- **Print** opens your browser's print dialog with every page at 7 by 10
+  inches. Choose **Save as PDF** to keep a copy.
+
+Only recipes that are written are in the book; days still waiting for a
+real recipe are left out, so the book grows as the year fills in.
+
 ## How to change how it looks
 
 Open the sidebar and use **Appearance** at the bottom:

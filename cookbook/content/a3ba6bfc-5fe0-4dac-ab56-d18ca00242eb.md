@@ -11,6 +11,7 @@ Prep Time: 15 minutes
 Cook Time: 10 minutes
 Servings: 4
 Source: Inspired by Cook's Country, Korean Sizzling Beef Lettuce Wraps (https://www.americastestkitchen.com/cookscountry/recipes/11043-korean-sizzling-beef-lettuce-wraps); written in our own words, not yet kitchen-tested
+Safe Temperature: 160°F (71°C) for the ground beef
 Tags: dinner, korean, day-196, quick
 
 ## Ingredients

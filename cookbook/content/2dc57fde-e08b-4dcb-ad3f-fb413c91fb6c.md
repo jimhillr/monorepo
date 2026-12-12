@@ -11,6 +11,7 @@ Prep Time: 5 minutes
 Cook Time: 10 minutes
 Servings: 4
 Source: Inspired by Chew Out Loud, Pan Seared Tilapia (https://www.chewoutloud.com/pan-seared-tilapia/); written in our own words, not yet kitchen-tested
+Safe Temperature: 145°F (63°C) for the tilapia, or until it flakes
 Tags: dinner, american, day-240, seafood, quick, gluten-free
 
 ## Ingredients

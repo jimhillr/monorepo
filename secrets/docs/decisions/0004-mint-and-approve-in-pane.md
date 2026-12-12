@@ -89,6 +89,11 @@ Adopt **C**, in the plan's phases, each one issue file under the epic
    he says otherwise on the PR: self-written values are still approved as
    a separate step; routine rotations with unchanged scopes batch into one
    card a week; phase 0 starts now.
+7. **Permissions belong to the IAM domain** (amended 2026-12-12,
+   [iam decision 0001](../../../iam/docs/decisions/0001-iam-domain.md)):
+   this decision covers values; IAM gates and reviews what tokens and
+   accounts may do, on the same cards, passkey records, change log and
+   daily cron, so a change to a value and its scopes is one card.
 
 ## Consequences
 
