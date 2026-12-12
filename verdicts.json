@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-12T19:31:30.133716876Z",
+  "generated_at": "2026-12-12T19:52:50.754578923Z",
   "coverage": {
-    "projects": 37,
+    "projects": 38,
     "projects_with_requirements": 16,
-    "percent": 11.9,
+    "percent": 11.5,
     "musts_percent": 24.4,
-    "judged_percent": 12.6,
+    "judged_percent": 12.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -862,6 +862,19 @@
           ]
         }
       ]
+    },
+    {
+      "project": "iam",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
     },
     {
       "project": "infra",
