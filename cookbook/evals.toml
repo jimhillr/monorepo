@@ -253,3 +253,20 @@ requirement = "COOK-014"
 stages = ["ci"]
 kind = "playwright"
 description = "The viewer pages through the book, a recipe page fits a tablet, and no page runs past its 7 x 10 inch edge."
+
+# COOK-016: The recipes are safe to cook from
+
+[[eval]]
+id = "recipe-safety-data"
+requirement = "COOK-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "safety"
+description = "No diet tag that an ingredient contradicts, and a USDA safe temperature on every recipe with raw meat or fish; the word lists have their own tests."
+
+[[eval]]
+id = "recipe-safety-shown"
+requirement = "COOK-016"
+stages = ["ci"]
+kind = "playwright"
+description = "A real recipe shows its safe temperature, allergens and draft note above the ingredients, and its book page prints them."

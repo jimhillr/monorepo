@@ -11,6 +11,7 @@ Prep Time: 20 minutes
 Cook Time: 20 minutes
 Servings: 6
 Source: Inspired by Jewish Food Society, Poached Salmon with Cucumber and Dill (https://jewishfoodsociety.org/recipes/poached-salmon-with-cucumber-and-dill); written in our own words, not yet kitchen-tested
+Safe Temperature: 145°F (63°C) for the salmon, or until it flakes
 Tags: dinner, jewish, day-161, gluten-free
 
 ## Equipment

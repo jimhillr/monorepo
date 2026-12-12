@@ -60,6 +60,24 @@ the rest of the week. Then it shows its prep and cook times and how many it
 serves, the **Ingredients** and numbered **Instructions**, and tags such as
 the meal and the cuisine at the end.
 
+Above the ingredients, a box gives the safety facts:
+
+- **Safe internal temperature**, for any recipe with raw meat or fish:
+  how hot the thickest part must get on an instant-read thermometer
+  before it's safe to eat, from the USDA (165°F for chicken and turkey,
+  160°F for ground meat and sausage, 145°F for pork, beef, lamb and fish).
+- **Contains**, the major allergens in the ingredients: milk, eggs, fish,
+  shellfish, tree nuts, peanuts, wheat, soy and sesame. When a line gives
+  a choice, such as "butter or olive oil", both count.
+- **Not yet kitchen-tested**, on recipes we've written but not cooked from
+  this page yet.
+
+The allergens and diet tags such as `gluten-free` and `vegan` are worked
+out from the ingredient list, so treat them as a guide: brands differ, so
+check the label of everything you buy if you or a guest has an allergy.
+The printed book has the same allergens and temperature under each
+recipe's title.
+
 ![A recipe on a phone: its times, servings and ingredients](phone-recipe.png)
 
 ## How to follow the week's plan
