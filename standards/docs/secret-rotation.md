@@ -10,8 +10,9 @@ state").
 
 - **Automation first.** A secret that the Infra Mint workflow makes is
   rotated by Infra Mint. Each quarter a scheduled run remakes the
-  rotatable set (`rotate` = `auto`, see `ROTATE_AUTO` in
-  `infra/scripts/mint.sh`). Like every run in `infra-credentials`, it waits
+  credentials `infra/docs/secrets.toml` marks `rotation = "quarterly"`. To
+  remake one sooner (a leak), raise its `generation` there in a PR; Infra
+  Mint remakes it once the PR lands. Like every run in `infra-credentials`, it waits
   for Jim's approval, and that approval request is the reminder.
 - **Fail closed.** Minted Cloudflare tokens expire 180 days after each mint.
   If a quarterly rotation is missed, the next one still renews them in
