@@ -33,6 +33,10 @@ new project a random suffix instead (our first `pane` project got
 `pane-dbc.pages.dev`), so the deploy URL no longer follows from the name. The
 prefix keeps our names out of everyone else's way.
 
+A deployed site may also be served at `<name>.jimhillr.com`, where `<name>`
+is its Pages project name without `jimhillr-`: [subdomains.md](subdomains.md)
+(SUB-002).
+
 `free-tiers.sh check` (part of `mise run //:audit`) fails with FT-006 on a
 Pages project without the prefix, and `free-tiers.sh pages-project` refuses
 to create one.

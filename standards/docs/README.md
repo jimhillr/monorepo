@@ -22,6 +22,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Naming](./naming.md) - Naming conventions
 - [Name check](./name-check.md) - Trademark, restricted-word and language checks for every name people see
 - [Spelling](./spelling.md) - American English everywhere, checked by typos in the audit (SPL rules)
+- [Subdomains](./subdomains.md) - Any deployed app may be served at `<project>.jimhillr.com`, added as code in infra's zones.rs (SUB rules), and how to add one
 - [Planes and kinds](./planes.md) - Dev, shared and product planes, the service, library and tooling kinds, and the rules on what may call what
 - [Plans](./plans/) - Repo-wide plans, such as [feedback on every change](./plans/2026-11-deploy-feedback.md), the [eval engine](../../evals/docs/plans/2026-11-eval-engine.md), the [cost check](../../cost/docs/plans/2026-11-cost-check.md), [cost tracking](../../cost/docs/plans/2026-11-cost-tracking.md), the [threat check](../../threat/docs/plans/2026-11-threat-check.md), the [design system](../../design_system/docs/plans/2026-11-design-system.md), [resource cleanup](./plans/2026-11-resource-cleanup.md), [code quality](./plans/2026-11-code-quality.md), [baked skills](../../chores/docs/plans/2026-11-baked-skills.md) and [revenue](../../cost/docs/plans/2026-11-revenue-402.md)
 - [Product lifecycle](./product-lifecycle.md) - Every project starts on a jimhillr.com subdomain; the promotion gates and review deck a product needs for its own domain

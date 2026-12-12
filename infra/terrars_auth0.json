@@ -3,7 +3,10 @@
   "version": "1.63.0",
   "include": [
     "action",
+    "branding",
+    "branding_theme",
     "client",
+    "custom_domain",
     "resource_server",
     "resource_server_scope",
     "role",
@@ -18,6 +21,20 @@
       "id",
       "runtime"
     ],
+    "branding": [
+      "colors",
+      "favicon_url",
+      "logo_url",
+      "universal_login"
+    ],
+    "branding_theme": [
+      "borders",
+      "colors",
+      "display_name",
+      "fonts",
+      "page_background",
+      "widget"
+    ],
     "client": [
       "allowed_logout_urls",
       "app_type",
@@ -25,6 +42,9 @@
       "grant_types",
       "oidc_conformant",
       "web_origins"
+    ],
+    "custom_domain": [
+      "tls_policy"
     ],
     "resource_server": [
       "allow_offline_access",

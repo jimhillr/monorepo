@@ -4,6 +4,7 @@
 //! needs only that vendor's read-only token.
 
 pub mod auth0;
+pub mod auth0_branding;
 pub mod cloudflare;
 pub mod github;
 pub mod zones;

@@ -37,6 +37,146 @@
         ]
       }
     },
+    "auth0_branding": {
+      "jimhillr": {
+        "colors": [
+          {
+            "page_background": "#16233f",
+            "primary": "#c4432a"
+          }
+        ],
+        "dynamic": {
+          "colors": null,
+          "universal_login": null
+        },
+        "favicon_url": "https://jimhillr-www.pages.dev/favicon.ico",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "logo_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png"
+      }
+    },
+    "auth0_branding_theme": {
+      "jimhillr": {
+        "borders": [
+          {
+            "button_border_radius": 10.0,
+            "button_border_weight": 2.0,
+            "buttons_style": "pill",
+            "input_border_radius": 8.0,
+            "input_border_weight": 1.0,
+            "inputs_style": "rounded",
+            "show_widget_shadow": true,
+            "widget_border_weight": 0.0,
+            "widget_corner_radius": 24.0
+          }
+        ],
+        "colors": [
+          {
+            "base_focus_color": "#2563a8",
+            "base_hover_color": "#a5341e",
+            "body_text": "#18212f",
+            "error": "#b42318",
+            "header": "#18212f",
+            "icons": "#566173",
+            "input_background": "#ffffff",
+            "input_border": "#857b6a",
+            "input_filled_text": "#18212f",
+            "input_labels_placeholders": "#566173",
+            "links_focused_components": "#2563a8",
+            "primary_button": "#c4432a",
+            "primary_button_label": "#ffffff",
+            "secondary_button_border": "#857b6a",
+            "secondary_button_label": "#18212f",
+            "success": "#2e6b25",
+            "widget_background": "#ffffff",
+            "widget_border": "#e8e1d3"
+          }
+        ],
+        "display_name": "jimhillr",
+        "dynamic": {
+          "borders": null,
+          "colors": null,
+          "fonts": null,
+          "page_background": null,
+          "widget": null
+        },
+        "fonts": [
+          {
+            "body_text": [
+              {
+                "bold": false,
+                "size": 100.0
+              }
+            ],
+            "buttons_text": [
+              {
+                "bold": true,
+                "size": 100.0
+              }
+            ],
+            "dynamic": {
+              "body_text": null,
+              "buttons_text": null,
+              "input_labels": null,
+              "links": null,
+              "subtitle": null,
+              "title": null
+            },
+            "font_url": "",
+            "input_labels": [
+              {
+                "bold": false,
+                "size": 100.0
+              }
+            ],
+            "links": [
+              {
+                "bold": true,
+                "size": 100.0
+              }
+            ],
+            "links_style": "normal",
+            "reference_text_size": 16.0,
+            "subtitle": [
+              {
+                "bold": false,
+                "size": 100.0
+              }
+            ],
+            "title": [
+              {
+                "bold": true,
+                "size": 150.0
+              }
+            ]
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "page_background": [
+          {
+            "background_color": "#16233f",
+            "background_image_url": "",
+            "page_layout": "center"
+          }
+        ],
+        "widget": [
+          {
+            "header_text_alignment": "center",
+            "logo_height": 52.0,
+            "logo_position": "center",
+            "logo_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png",
+            "social_buttons_layout": "bottom"
+          }
+        ]
+      }
+    },
     "auth0_client": {
       "blue_eel_manage": {
         "allowed_logout_urls": [
@@ -107,6 +247,18 @@
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ]
+      }
+    },
+    "auth0_custom_domain": {
+      "sign_in": {
+        "domain": "account.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "tls_policy": "recommended",
+        "type": "auth0_managed_certs"
       }
     },
     "auth0_resource_server": {

@@ -39,7 +39,10 @@ pub const ALLOWED_PROVIDERS: &[&str] = &[
 /// free (code security included).
 pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_action",
+    "auth0_branding",
+    "auth0_branding_theme",
     "auth0_client",
+    "auth0_custom_domain",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role",
@@ -384,10 +387,15 @@ pub const CREDENTIALS_ENVIRONMENT: &str = "infra-credentials";
 /// always needs the second approval.
 pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_action",
+    // The sign-in page: its template is HTML around the password box, and
+    // the custom domain is where people type passwords, so both get the
+    // second approval (the prefix covers auth0_branding_theme too).
+    "auth0_branding",
     "auth0_client_credentials",
     "auth0_client_grant",
     "auth0_resource_server",
     "auth0_connection",
+    "auth0_custom_domain",
     "auth0_role",
     "auth0_trigger_action",
     "auth0_user_permission",
