@@ -40,7 +40,7 @@ test.describe('Plan theme and kitchen staples', { tag: '@req:COOK-008' }, () => 
   });
 
   test('leaves a placeholder theme off the page', async ({ page }) => {
-    await page.goto('/plan/1');
+    await page.goto('/plan/49');
     await pageReady(page);
 
     await expect(page.locator('.plan-staples')).toBeVisible();
