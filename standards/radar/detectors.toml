@@ -230,6 +230,14 @@ host = "workers.dev"
 why = "Our own Workers; the Worker detector counts them."
 
 [[allow]]
+host = "jimhillr.com"
+why = "Our own domain: its hosts are our Pages projects and Workers, which their detectors count; the domain is in infra's registrar costs."
+
+[[allow]]
+host = "cloudflareaccess.com"
+why = "Cloudflare Access sign-in and team signing keys, free for up to 50 users (Zero Trust Free)."
+
+[[allow]]
 host = "api.cloudflare.com"
 why = "Cloudflare's API, for the free-tier guards and deploys."
 

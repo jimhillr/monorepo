@@ -16,7 +16,7 @@ use crate::tfschema::cloudflare::{
     BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
     BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
     BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWorkersCustomDomain,
-    BuildZoneSetting,
+    BuildWorkersRoute, BuildZoneSetting,
 };
 use serde_json::json;
 use terrars::{Referable, Variable};
@@ -34,6 +34,14 @@ pub enum Target {
     /// domain. Its `workers.dev` address keeps working until the Worker
     /// turns it off.
     Worker(&'static str),
+    /// Keep the host's proxied `CNAME` to the Pages project of this name
+    /// (and its Pages custom domain), and send every request to the
+    /// Worker of the same name with a Workers route on `<host>/*`. The
+    /// Worker takes the host over with no downtime and nothing deleted,
+    /// since a custom domain can't be made while the record exists and IaC
+    /// never deletes; the record and Pages project retire later (Jim,
+    /// 2026-12-12, jimhillr/www's edge flags Worker).
+    Routed(&'static str),
 }
 
 /// An Access application that covers a host, so a Worker host waits for
@@ -94,10 +102,12 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Redirect("www"),
                 existing_record: Some("43f0eb8feeb231e16fa10d231c391161"),
             },
-            // The public jimhillr site (jimhillr/www).
+            // The public jimhillr site: jimhillr/www prerenders it and the
+            // jimhillr-www Worker (jimhillr/www_worker) serves it, with
+            // edge flags (standards decision 0018, amendment of 2026-12-12).
             Host {
                 label: "www",
-                target: Target::Pages("www"),
+                target: Target::Routed("www"),
                 existing_record: Some("dedbc63219a10e115255fd375e7a7e67"),
             },
             // Jim, 2026-12-12: me and app "can point to our new 'me'
@@ -171,7 +181,7 @@ impl Zone {
     /// custom domain makes its own record.
     pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
-            Target::Pages(project) => {
+            Target::Pages(project) | Target::Routed(project) => {
                 Some(format!("jimhillr-{}.pages.dev", project.replace('_', "-")))
             }
             Target::Redirect(to) => Some(self.fqdn(to)),
@@ -239,7 +249,10 @@ fn add_zone(
                 &format!("{}/{record}", zone.id),
             );
         }
-        if let Target::Pages(project) = host.target {
+        if let Target::Routed(name) = host.target {
+            add_worker_route(stack, zone, host, name, &tf_id, guards);
+        }
+        if let Target::Pages(project) | Target::Routed(project) = host.target {
             BuildPagesDomain {
                 tf_id,
                 account_id: account_id.into(),
@@ -289,6 +302,31 @@ fn add_worker_domain(
     }
 }
 
+/// A Workers route sending every request for the host to the Worker
+/// `jimhillr-<name>`. It waits for every Access application covering the
+/// host, so the Worker never answers before Access guards its paths.
+fn add_worker_route(
+    stack: &mut terrars::Stack,
+    zone: &Zone,
+    host: &Host,
+    name: &str,
+    tf_id: &str,
+    guards: &[Guard],
+) {
+    let hostname = zone.fqdn(host.label);
+    let mut route = BuildWorkersRoute {
+        tf_id: tf_id.to_string(),
+        pattern: format!("{hostname}/*").into(),
+        zone_id: zone.id.into(),
+    }
+    .build(stack)
+    .set_script(format!("jimhillr-{name}"))
+    .set_prevent_destroy(true);
+    for guard in guards.iter().filter(|g| g.host == hostname) {
+        route = route.depends_on(guard);
+    }
+}
+
 /// The zone's single redirect rules, one 301 per redirecting host, keeping
 /// the path and query string.
 fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
@@ -297,7 +335,7 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
         .iter()
         .filter_map(|host| match host.target {
             Target::Redirect(to) => Some((host, to)),
-            Target::Pages(_) | Target::Worker(_) => None,
+            Target::Pages(_) | Target::Worker(_) | Target::Routed(_) => None,
         })
         .map(|(host, to)| {
             let from = zone.fqdn(host.label);
@@ -387,7 +425,7 @@ mod tests {
                     !NOT_A_PROJECT.contains(&label),
                     "{label} is reserved (SUB-004)"
                 );
-                if let Target::Pages(project) = host.target {
+                if let Target::Pages(project) | Target::Routed(project) = host.target {
                     assert_eq!(
                         label,
                         project.replace('_', "-"),
@@ -418,7 +456,7 @@ mod tests {
                 .map(|h| h.target.clone())
         };
         assert_eq!(target("@"), Some(Target::Redirect("www")));
-        assert_eq!(target("www"), Some(Target::Pages("www")));
+        assert_eq!(target("www"), Some(Target::Routed("www")));
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
         assert_eq!(

@@ -22,6 +22,10 @@ pub mod workers_custom_domain;
 
 pub use workers_custom_domain::*;
 
+pub mod workers_route;
+
+pub use workers_route::*;
+
 pub mod zero_trust_access_application;
 
 pub use zero_trust_access_application::*;

@@ -80,7 +80,7 @@ fn sponsorable_apps_link_to_the_portal() {
         .filter_map(|l| l.sponsor.as_deref())
         .collect();
     assert_eq!(sponsored, ["bear-down", "cookbook"]);
-    let html = read(&build_with("sponsor", Features::PREVIEW), "index.html");
+    let html = read(&build("sponsor"), "index.html");
     assert!(html.contains("/bear-down?from=banner"));
     assert!(html.contains("?from=footer"));
     assert!(
@@ -244,13 +244,46 @@ fn uses_the_design_systems_jimhillr_theme() {
     assert!(tokens_at < style_at, "the site's own sheet loads last");
 }
 
+/// The home page as `previewer` sees it through the edge Worker's rules
+/// with the sponsor flag in `state`.
+fn through_worker(out: &Path, state: &str, previewer: bool) -> String {
+    let stored = Ok(Some(format!(r#"{{"sponsor":"{state}"}}"#)));
+    let states = www_worker::edge::States::resolve(www_worker::edge::FLAGS, &stored);
+    www_worker::edge::page(&read(out, "index.html"), &states, previewer).expect("rewrites")
+}
+
 /// The sponsor buttons stay off the public site until the portal takes
-/// live payments; only the private preview build has them (Jim,
-/// 2026-12-12: "only I can see them when testing").
+/// live payments; only Jim, signed in at /preview, sees them (Jim,
+/// 2026-12-12: "only I can see them when testing"). The home page carries
+/// them all, flagged, and the edge Worker takes them out.
 #[test]
-fn public_build_has_no_sponsor_buttons() {
+fn sponsor_buttons_show_only_where_the_flag_allows() {
+    let out = build("flags");
+    let has_sponsor = |html: &str| html.matches(r#"data-kind="sponsor""#).count();
+    // Every sponsor part is flagged: with the flag off nobody sees one.
+    for previewer in [false, true] {
+        let html = through_worker(&out, "off", previewer);
+        assert_eq!(has_sponsor(&html), 0, "off, previewer {previewer}");
+        assert!(!html.contains("jimhillr-sponsor"));
+        assert!(html.contains("The apps"), "the rest of the page stays");
+    }
+    // Preview: only previewers.
+    assert_eq!(has_sponsor(&through_worker(&out, "preview", false)), 0);
+    assert!(has_sponsor(&through_worker(&out, "preview", true)) >= 6);
+    // On: everyone.
+    assert!(has_sponsor(&through_worker(&out, "on", false)) >= 6);
+    // A KV failure falls back to the code default, preview.
+    let failed = Err(www_worker::edge::StoreError("KV down".into()));
+    let states = www_worker::edge::States::resolve(www_worker::edge::FLAGS, &failed);
+    let html = www_worker::edge::page(&read(&out, "index.html"), &states, false).expect("rewrites");
+    assert_eq!(has_sponsor(&html), 0);
+}
+
+/// Files the Worker doesn't rewrite never carry a sponsor part.
+#[test]
+fn unflagged_files_have_no_sponsor_parts() {
     let out = build("public");
-    for file in ["index.html", "404.html", "index.md", "llms.txt"] {
+    for file in ["404.html", "index.md", "llms.txt"] {
         let text = read(&out, file);
         assert!(
             !text.contains("jimhillr-sponsor"),
@@ -258,6 +291,16 @@ fn public_build_has_no_sponsor_buttons() {
         );
         assert!(!text.contains(r#"data-kind="sponsor""#), "{file}");
     }
+    let flagged = read(&out, "index.html");
+    let unflagged = flagged
+        .split('<')
+        .filter(|tag| tag.contains(r#"data-kind="sponsor""#) && !tag.contains("data-flag"))
+        .count();
+    // The band's and the footer's buttons sit inside a flagged parent.
+    assert_eq!(
+        unflagged, 2,
+        "only the band and footer buttons rely on a parent's flag"
+    );
     assert!(!read(&out, "_headers").contains("X-Robots-Tag"));
     let preview = build_with("preview", Features::PREVIEW);
     assert!(read(&preview, "llms.txt").contains("jimhillr-sponsor"));

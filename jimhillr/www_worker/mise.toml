@@ -1,0 +1,30 @@
+# jimhillr/www_worker: the jimhillr site's edge Worker, a cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# It serves ../dist, which the www crate prerenders, so a change there
+# deploys this Worker:
+# affected-by: ../www
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
+
+[env]
+# Production URL. CI shows it on the GitHub deployment and checks its
+# /version.json after each deploy from main. The workers.dev address until
+# infra's route puts the Worker on https://www.jimhillr.com
+# (jimhillr/issues/www-retire-pages-project.md).
+DEPLOY_URL = "https://jimhillr-www.jim-hill-r.workers.dev"
+# The deploy looks up the /preview Access application's AUD by this
+# domain and sets ACCESS_TEAM and ACCESS_AUD on the Worker.
+ACCESS_TEAM = "jimhillr"
+ACCESS_DOMAIN = "www.jimhillr.com/preview"
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]
+
+[tasks."release:assets"]
+description = "Prerender the site into ../www/dist"
+dir = "{{config_root}}/../www"
+run = "mise run release"

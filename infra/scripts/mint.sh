@@ -80,10 +80,12 @@ CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write" "Page
 # Zone-scoped groups, granted on every zone in this account (jimhillr.com
 # today), so the cloudflare stack can own DNS records, zone settings, the
 # apex redirect rule (http_request_dynamic_redirect) and read them in PR
-# plans (Jim, 2026-12-09: "We should do this all as IaC"). The deploy token
-# gets none: Wrangler never touches DNS.
-CF_READ_ZONE_PERMS=("Zone Read" "DNS Read" "Zone Settings Read" "Dynamic URL Redirects Read")
-CF_APPLY_ZONE_PERMS=("Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write")
+# plans (Jim, 2026-12-09: "We should do this all as IaC"), and the Workers
+# route that puts the jimhillr site's Worker on www.jimhillr.com (Jim,
+# 2026-12-12, standards decision 0018 amendment). The deploy token gets
+# none: Wrangler never touches DNS or routes.
+CF_READ_ZONE_PERMS=("Zone Read" "DNS Read" "Zone Settings Read" "Dynamic URL Redirects Read" "Workers Routes Read")
+CF_APPLY_ZONE_PERMS=("Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write" "Workers Routes Write")
 # The weekly billing check (standards/scripts/billing-check.sh): reads
 # payment methods and subscriptions, and can't add a card or change a plan
 # (that is Billing Edit). In `infra`, so PR branches never get it.

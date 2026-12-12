@@ -17,11 +17,13 @@ routes in Rust.
 | Files in the build (`/`, `/data/snapshot.json`, `/reviews/...`) | Static assets | No, free and unlimited |
 | Any other path (`/projects/pane`) | `index.html` (`not_found_handling = "single-page-application"`), so the Dioxus router handles it | No |
 
-The routes live in [`src/api.rs`](src/api.rs) and the Cloudflare Access JWT
-policy/claim checks live in [`src/access.rs`](src/access.rs), both free of the
-Workers runtime so `cargo test` checks them natively; [`src/lib.rs`](src/lib.rs)
-connects them to the runtime and performs WebCrypto RS256 verification against
-the team's JWKS. Every `/api/*` request must pass Access verification before
+The routes live in [`src/api.rs`](src/api.rs), free of the Workers runtime so
+`cargo test` checks them natively. The Cloudflare Access JWT checks (policy,
+claims, and the WebCrypto RS256 check against the team's keys) are shared with
+the sites' edge Workers in
+[`auth_sdk/edge_flags`](../../auth_sdk/edge_flags/README.md);
+[`src/lib.rs`](src/lib.rs) connects them to the runtime. Every `/api/*`
+request must pass Access verification before
 reaching any route:
 
 | Route | Answer (with verified Access JWT) |
