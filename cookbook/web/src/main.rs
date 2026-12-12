@@ -20,6 +20,7 @@ const SIDEBAR_CSS: Asset = asset!("/assets/styling/sidebar.css");
 const HOME_CSS: Asset = asset!("/assets/styling/home.css");
 const RECIPE_CSS: Asset = asset!("/assets/styling/recipe.css");
 const PLAN_CSS: Asset = asset!("/assets/styling/plan.css");
+const BOOK_CSS: Asset = asset!("/assets/styling/book.css");
 
 /// The design system theme the cookbook uses until the reader picks another.
 const DEFAULT_THEME: &str = "earthy";
@@ -110,6 +111,7 @@ fn App() -> Element {
         document::Link { rel: "stylesheet", href: HOME_CSS }
         document::Link { rel: "stylesheet", href: RECIPE_CSS }
         document::Link { rel: "stylesheet", href: PLAN_CSS }
+        document::Link { rel: "stylesheet", href: BOOK_CSS }
         Router::<Route> {}
     }
 }
@@ -123,11 +125,18 @@ fn App() -> Element {
 // in its own module.
 mod route {
     #![allow(unreachable_code)]
-    use crate::components::{Header, Home, PageNotFound, Plan, Recipe};
+    use crate::components::{Book, BookStart, Header, Home, PageNotFound, Plan, Recipe};
     use dioxus::prelude::*;
 
     #[derive(Clone, Routable, Debug, PartialEq)]
     pub enum Route {
+        // The book viewer fills the window, outside the header layout.
+        #[route("/book")]
+        BookStart {},
+
+        #[route("/book/:page")]
+        Book { page: usize },
+
         #[layout(Header)]
         #[route("/")]
         Home {},

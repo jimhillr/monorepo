@@ -117,3 +117,17 @@ they are.
 - Accept: the management app shows how many recipes have each status, how
   many of the 365 are book-ready, which weeks are complete, and lists the
   recipes of any one status.
+
+## COOK-014: The book previews exactly as it prints
+
+- Priority: should
+- Why: The content will become a printed book, and Jim wants to see it
+  page by page before it goes to print (Jim, 2026-12-12: "one recipe per
+  page with an intro and index ... an interactive viewer in the app so I
+  can preview exactly what I would look like when printed. Each recipe
+  should fit cleanly on a medium sized tablet without scrolling").
+- Accept: `/book` shows a title page, the intro, one page per written
+  recipe in day order and an alphabetical index, one 7 x 10 inch page at a
+  time scaled to the window, and printing gives the same pages at trim
+  size. A recipe page fills a 10 to 11 inch tablet held upright without
+  scrolling, and a page whose content runs past its edge fails CI.

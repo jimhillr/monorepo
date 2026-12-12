@@ -1,31 +1,40 @@
-# japanese chicken Soup with carrots
+# Spinach and Feta Pie
 
 UUID: 344c7bce-de32-44f2-bdaf-8e1c50deaaf7
-Status: placeholder
+Status: draft
 
+Spanakopita baked as one big pie in a pan: crisp layers of phyllo around
+a spinach, feta and dill filling. Cut it in squares and serve with a
+salad.
 
-A delicious japanese dish combining chicken with fresh carrots served with pasta
+Prep Time: 30 minutes
+Cook Time: 45 minutes
+Servings: 6
+Source: Inspired by Saveur, Spanakopita (Spinach Pie) (https://www.saveur.com/article/Recipes/Spanakopita-Spinach-Pie/); written in our own words, not yet kitchen-tested
+Tags: dinner, greek, day-310, vegetarian
 
-Prep Time: 11 minutes
-Cook Time: 54 minutes
-Servings: 2
-Tags: soup, japanese, day-310
+## Equipment
+
+- 9x13-inch baking dish
+- Pastry brush
 
 ## Ingredients
 
-- 1 lb chicken
-- 2 cups carrots
-- 1 cup pasta
-- 2 tablespoons olive oil
-- Salt and pepper to taste
-- 2 cloves garlic, minced
+- 2 packages (10 oz each) frozen chopped spinach, thawed
+- 2 tablespoons olive oil, plus 1/3 cup for brushing
+- 1 bunch green onions, sliced
+- 8 oz feta, crumbled
+- 1/2 cup ricotta
+- 3 eggs
+- 1/4 cup chopped fresh dill
+- 1/4 teaspoon ground nutmeg
+- 1/2 teaspoon black pepper
+- 1/2 package (8 oz) phyllo dough, thawed
 
 ## Instructions
 
-1. Prepare chicken by cutting into bite-sized pieces
-2. Heat olive oil in a large pan
-3. Cook chicken until golden
-4. Add carrots and garlic, sauté until tender
-5. Meanwhile, cook pasta according to package directions
-6. Combine everything and season with salt and pepper
-7. Serve hot and enjoy
+1. Heat the oven to 375°F. Squeeze the spinach as dry as you can in a clean towel.
+2. Cook the green onions in 2 tablespoons of oil for 3 minutes, then mix them with the spinach, feta, ricotta, eggs, dill, nutmeg and pepper.
+3. Brush the dish with oil. Lay in a sheet of phyllo, brush it with oil and repeat with 7 more sheets, letting the edges hang over.
+4. Spread in the filling, fold the overhang over it and top with 8 more oiled sheets, tucking in the edges.
+5. Score the top into 12 squares with a sharp knife and bake 40 to 45 minutes until deep golden. Rest 10 minutes before cutting.
