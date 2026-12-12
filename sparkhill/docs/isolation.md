@@ -19,8 +19,9 @@ A copy of this folder needs:
    `mise run deploy` on `main`.
 3. **Path dependencies.** `blue_eel` and the website use
    `sparkhill_tracing` from `tracing/`, which moves with the folder. The
-   management app will use `auth_sdk` and `auth_sdk_authz`; pin them to a
-   published version or copy them.
+   management app (`blue_eel_manage` and `blue_eel_manage_worker`) uses
+   `auth_sdk`, `auth_sdk_token_check`, `auth_sdk_authz` and
+   `design_system_dioxus`; pin them to a published version or copy them.
 4. **Access.** `authz/` (the schema, examples and levels, and later the
    admin's sealed grant and `recipient.pub`) moves with the folder; the
    new owner mints a new sealing key and reseals the admin grant
@@ -44,8 +45,8 @@ A copy of this folder needs:
 Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. sparkhill uses two Pages projects
-(`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, once the management app
-is built, the Worker `jimhillr-blue-eel-manage` on the shared
+(`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, for the management app,
+the Worker `jimhillr-blue-eel-manage` on the shared
 `jim-hill-r.workers.dev` subdomain.
 
 #### Migration guide

@@ -17,7 +17,10 @@ A Worker names its tenant, API and permission in a `Policy` and calls
    minutes per isolate, fetched again for an unknown key ID),
 3. checks the issuer, the audience, the expiry and not-before (60 seconds
    of leeway),
-4. and requires the policy's permission.
+4. and requires the policy's permission, when it names one. A Worker
+   whose app keeps who may do what in its own schema (auth_sdk decision
+   0002, such as Blue Eel's management app) sets `permission: None`, so
+   Auth0 only says who the user is and the Worker checks the schema next.
 
 It answers the `User` (the Auth0 user ID) or a `Rejection`: a token
 problem is `401` (sign in again), a missing permission `403`, and keys it

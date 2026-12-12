@@ -137,7 +137,6 @@ pub fn write(letter: &Letter, title: &str) -> String {
     out
 }
 
-#[cfg(test)]
 /// `v` to one decimal place, without a trailing `.0` or a `-0`.
 pub fn number(v: f64) -> String {
     let rounded = (v * 10.0).round() / 10.0;

@@ -586,6 +586,35 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/sparkhill/blue_eel_manage"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  # The management app's Worker is its own Cargo workspace.
+  - package-ecosystem: "cargo"
+    directory: "/sparkhill/blue_eel_manage_worker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/sparkhill/website"
     schedule:
       interval: "weekly"

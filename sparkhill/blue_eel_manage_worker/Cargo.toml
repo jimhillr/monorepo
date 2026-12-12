@@ -1,0 +1,43 @@
+[package]
+name = "blue_eel_manage_worker"
+description = "Blue Eel's management app Worker: serves the app as static assets and, on every /api call, checks the Auth0 token and the app's own access schema"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: worker-build builds this crate alone for wasm.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# Who the user is: the token rules and the WebCrypto signature check,
+# shared with every management app Worker.
+auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
+# What they may do: ../authz/schema.zed and the admin's sealed grant
+# (sparkhill decision 0002). No features, so no dependencies.
+auth_sdk_authz = { path = "../../auth_sdk/authz" }
+serde_json = "1"
+
+# The Worker glue only builds for wasm, so `cargo test` checks the routes
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9"
+
+# tests/e2e.rs signs its own tokens.
+[dev-dependencies]
+base64 = "0.23"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

@@ -652,3 +652,85 @@ stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:menu-shows-the-version"
 description = "The practice menu's foot shows v and three numbers, and © 2020."
+
+# SPRK-015: Only Blue Eel's admin and its domain experts can use the
+# management app (blue_eel_manage and blue_eel_manage_worker).
+
+[[eval]]
+id = "manage-only-experts-see-letters"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_else_sees_any_letters"
+description = "Signed out, not appointed, not set up or with the server down, the management app shows no letters."
+
+[[eval]]
+id = "manage-server-answer-lets-only-experts-in"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "anything_else_never_lets_anyone_in"
+description = "Any answer from /api/me but an expert's own lets nobody in."
+
+[[eval]]
+id = "manage-schema-decides-access"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_admin_tunes_and_appoints_and_an_expert_only_tunes"
+description = "The Worker gives tune to the admin and experts and appoint only to the admin, from authz/schema.zed."
+
+[[eval]]
+id = "manage-api-refuses-without-a-token"
+requirement = "SPRK-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "me_refuses_with_the_rejections_status_and_never_names_anyone"
+description = "/api/me refuses every rejected token with 401 or 503 and names nobody."
+
+[[eval]]
+id = "manage-api-live-refuses-strangers"
+requirement = "SPRK-015"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/me"
+status = 401
+body_contains = "sign in first"
+description = "The live management app's API refuses a call with no token."
+
+# SPRK-016: Experts see every letter at its lettering version
+
+[[eval]]
+id = "manage-every-letter-of-every-version-draws"
+requirement = "SPRK-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_letter_of_every_version_draws"
+description = "All 52 letters of every lettering version, aligned or not, draw with one path per stroke."
+
+[[eval]]
+id = "manage-letters-page-names-the-version"
+requirement = "SPRK-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_expert_sees_the_latest_letters_and_the_change_log"
+description = "An expert sees the latest version's letters, its name, every version in the picker and the change log."
+
+[[eval]]
+id = "manage-contact-sheets-match-the-repo"
+requirement = "SPRK-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_sheets_match_the_ones_in_the_repo"
+description = "The app's contact sheets are the ones the repo keeps in docs/."
+
+[[eval]]
+id = "manage-live-bundle-carries-the-letters"
+requirement = "SPRK-016"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/"
+asset_contains = "fnv1a64:930e79340e08aec1"
+description = "The live management app's bundle carries v2 (ideal)'s lettering.json, so the deployed app has the letters it names."

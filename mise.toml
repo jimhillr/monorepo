@@ -73,6 +73,8 @@ config_roots = [
   "sparkhill/tracing",
   "sparkhill/blue_eel",
   "sparkhill/blue_eel_cloudflare",
+  "sparkhill/blue_eel_manage",
+  "sparkhill/blue_eel_manage_worker",
   "sparkhill/website",
   "sponsor",
   "standards",

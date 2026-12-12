@@ -11,6 +11,8 @@ holds no code, only the shared decisions and issues.
 | [`blue_eel/`](blue_eel/README.md) | Blue Eel, a Dioxus app for letter and word tracing practice. |
 | [`tracing/`](tracing/README.md) | Blue Eel's letters and tracing checks, with no user interface, used by the app. |
 | [`blue_eel_cloudflare/`](blue_eel_cloudflare/README.md) | Deploys Blue Eel to <https://jimhillr-blue-eel.pages.dev>. |
+| [`blue_eel_manage/`](blue_eel_manage/README.md) | Blue Eel's management app, where the domain experts review the letters at each lettering version. |
+| [`blue_eel_manage_worker/`](blue_eel_manage_worker/README.md) | The management app's Worker: serves it and checks every `/api` call. |
 
 How to use Blue Eel and the website is in the
 [user guide](docs/user/README.md). Decisions are in

@@ -8,6 +8,8 @@ with both; each has its own page with the details.
 - [Using Blue Eel](blue-eel.md): for learners, parents and teachers.
 - [Using the Spark Hill website](website.md): for families looking for a
   reading tutor.
+- [Blue Eel management app](management-app.md): for Blue Eel's domain
+  experts, who review the letters.
 
 ## Who it's for
 
@@ -35,6 +37,7 @@ with both; each has its own page with the details.
 - [How to move through the levels](blue-eel.md#how-to-move-through-the-levels)
 - [How domain experts compare the two tracing checks](blue-eel.md#how-to-compare-the-two-checks)
 - [How to find something on the website and contact Spark Hill](website.md#how-to-find-something-on-the-website)
+- [How domain experts review the letters in the management app](management-app.md#how-to-review-the-letters)
 
 ## Getting help
 

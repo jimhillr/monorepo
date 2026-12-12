@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-11-27"
-summary = "Two static Pages sites: the Perseus website and the Blue Eel Dioxus web app. No server, no sign-in, no outside service; letter patterns are bundled."
+reviewed = "2026-12-12"
+summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores no data yet."
 
 [[surface]]
 name = "website"
@@ -21,6 +21,29 @@ data = "public"
 previews = "public"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
 notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser."
+
+[[surface]]
+name = "manage"
+kind = "worker"
+url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
+access = "auth0"
+data = "public"
+headers = "sparkhill/blue_eel_manage/public/_headers"
+notes = "Blue Eel's management app (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (sparkhill/issues/blue-eel-manage-3b-owner-grant.md); until it is set nobody gets in. preview_urls = false."
+[[surface.endpoint]]
+path = "/api/health"
+methods = ["GET", "HEAD"]
+access = "public"
+[[surface.endpoint]]
+path = "/api/me"
+methods = ["GET", "HEAD"]
+data = "personal"
+notes = "The expert's Auth0 subject and whether they may tune and appoint."
+[[surface.endpoint]]
+path = "/*"
+methods = ["GET", "HEAD"]
+access = "public"
+notes = "The management app's static files."
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
@@ -47,3 +70,18 @@ id = "SPK-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into a page (XSS) or a site framed by another (clickjacking)."
 mitigation = "Both send security headers from their _headers files (CSP, nosniff, HSTS, frame-ancestors 'none') and render escaped text."
+
+[[threat]]
+id = "SPK-T3"
+stride = "elevation-of-privilege"
+what = "Someone who isn't Blue Eel's admin or an appointed domain expert uses the management app's API: any adult can make a jimhillr account, so signing in alone must let nobody in."
+mitigation = "The Worker, not the page, decides: every /api route but health checks the token's RS256 signature with WebCrypto against the keys the Auth0 tenant publishes (only RS256 with a key ID), then the issuer, the audience, the expiry (60 s leeway), all with the shared auth_sdk_token_check crate; then auth_sdk_authz checks tune on blue_eel:main against authz/schema.zed and the relationships it holds, answering 403 to anyone else and 503 (never a quiet yes) when the relationships don't load. Auth0 holds no Blue Eel role, and Auth0 makes everyone using this API's audience sign in with a second factor. Tests: blue_eel_manage_worker/src/access.rs and api.rs, and tests/e2e.rs with real signed tokens under wrangler dev. RS256 is classical-only because Auth0 picks it: an exception for the cryptography inventory (security rule 6)."
+surface = "manage"
+
+[[threat]]
+id = "SPK-T4"
+stride = "information-disclosure"
+what = "An expert's access token leaks from the management app, through injected script or a log."
+mitigation = "A strict CSP (scripts and styles from self only, connect-src self and the Auth0 tenant, no analytics or other third party), frame-ancestors 'none', no-referrer and noindex, the token kept in memory only, and the Worker never logs or echoes it or the user's ID. The contact sheets are the one raw-HTML spot (src/sheets.rs): SVG that sparkhill_tracing renders from the repo's own letter files, never from anything a user or the server sends, and a test checks every sheet holds no script, style, link or event handler."
+surface = "manage"
+covers = ["raw-html"]

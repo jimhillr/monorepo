@@ -1,0 +1,13 @@
+# sparkhill/blue_eel_manage: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# The Worker in ../blue_eel_manage_worker serves this app's release build and deploys it.
+# design/theme.css is a copy of Blue Eel's theme, kept in step by a test.
+# affected-by: ../blue_eel/design ../../design_system
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+cargo-binstall = "latest"
+"cargo:dioxus-cli" = "0.7"  # latest 0.7.x, like cargo resolves dioxus
+
+[task_config]
+includes = ["../../standards/tasks/dioxus-web.toml"]

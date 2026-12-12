@@ -1,0 +1,326 @@
+/* Blue Eel's management app, in the design system with Blue Eel's own theme
+   (blueeel). Only tokens, so the theme and accessible mode carry over. */
+
+.manage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  background: var(--ds-color-surface);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+.manage-title {
+  margin: 0;
+  font-family: var(--ds-font-heading);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-strong);
+  color: var(--ds-color-text);
+}
+
+.manage-subtitle {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+}
+
+.manage-user {
+  margin: 0 0 0 auto;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.manage-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-8);
+}
+
+.manage-loading {
+  text-align: center;
+  color: var(--ds-color-text-muted);
+  padding: var(--ds-space-8) var(--ds-space-4);
+}
+
+.manage-card {
+  max-width: 34rem;
+  margin: var(--ds-space-7) auto;
+  padding: var(--ds-space-6);
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-1);
+}
+
+.manage-card h1 {
+  margin-top: 0;
+}
+
+.manage-button {
+  min-height: var(--ds-target-min);
+  padding: var(--ds-space-2) var(--ds-space-5);
+  border: none;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+  font: inherit;
+  font-weight: var(--ds-weight-strong);
+  cursor: pointer;
+}
+
+.manage-button:hover {
+  background: var(--ds-color-accent-hover);
+}
+
+
+.manage-link-button {
+  min-height: var(--ds-target-min);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ds-color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.manage-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-5);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+.manage-tab,
+.manage-filter {
+  min-height: var(--ds-target-min);
+  padding: var(--ds-space-1) var(--ds-space-4);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.manage-tab[aria-current="page"],
+.manage-filter[aria-pressed="true"] {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.manage-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+}
+
+.manage-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-target-min);
+  margin-left: var(--ds-space-3);
+}
+
+.manage-lead,
+.manage-note {
+  color: var(--ds-color-text-muted);
+  max-width: 48rem;
+}
+
+.manage-note {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 4px solid var(--ds-color-info);
+  background: var(--ds-color-surface);
+}
+
+.manage-version {
+  max-width: 48rem;
+}
+
+.manage-account-id {
+  word-break: break-all;
+}
+
+/* The letters: dark ink on light paper in every scheme, like Blue Eel's
+   tracing canvas and the contact sheets. */
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--ds-space-3);
+  padding: 0;
+  margin: var(--ds-space-4) 0 var(--ds-space-6);
+  list-style: none;
+}
+
+.letter-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: #ffffff; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+  color: #1d2939; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+  font: inherit;
+  cursor: pointer;
+}
+
+.letter-tile:hover,
+.letter-tile:focus-visible {
+  border-color: var(--ds-color-accent);
+}
+
+.letter-tile .glyph {
+  height: 7rem;
+}
+
+.letter-tile-name {
+  font-weight: var(--ds-weight-strong);
+}
+
+.glyph {
+  max-width: 100%;
+  background: #ffffff; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+}
+
+.glyph-guide {
+  stroke: #9db4d0; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+  stroke-width: 1;
+}
+
+.glyph-guide-mean {
+  stroke-dasharray: 4 4;
+}
+
+.glyph-guide-beard {
+  stroke-dasharray: 2 6;
+}
+
+.glyph-stroke {
+  fill: none;
+  stroke: #1d2939; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph-start {
+  fill: #12b76a; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+}
+
+.glyph-number {
+  fill: #067647; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+  font-size: 13px;
+  font-weight: bold;
+  font-family: var(--ds-font-body);
+}
+
+.glyph-arrow {
+  fill: #b42318; /* ds-allow-raw-colour: the ink and paper of Blue Eel's contact sheets */
+}
+
+.glyph-missing {
+  color: var(--ds-color-text-muted);
+}
+
+/* Each stroke is drawn in turn: pathLength="1" makes one dash the whole
+   stroke, so moving the dash draws it start to end. */
+.glyph-play .glyph-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: glyph-draw 0.9s ease-in-out forwards;
+}
+
+.glyph-play .glyph-stroke-2 { animation-delay: 1s; }
+.glyph-play .glyph-stroke-3 { animation-delay: 2s; }
+.glyph-play .glyph-stroke-4 { animation-delay: 3s; }
+.glyph-play .glyph-stroke-5 { animation-delay: 4s; }
+.glyph-play .glyph-stroke-6 { animation-delay: 5s; }
+
+@keyframes glyph-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph-play .glyph-stroke {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
+
+.letter-detail h2 {
+  margin-top: var(--ds-space-3);
+}
+
+.letter-stage {
+  margin: var(--ds-space-3) 0;
+}
+
+.letter-stage .glyph {
+  height: min(60vh, 24rem);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+}
+
+.letter-compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.letter-compare li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+}
+
+.letter-compare .glyph {
+  height: 12rem;
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+}
+
+.change-log {
+  margin-top: var(--ds-space-7);
+  max-width: 48rem;
+}
+
+.change-log dt {
+  font-weight: var(--ds-weight-strong);
+  margin-top: var(--ds-space-3);
+}
+
+.change-log dd {
+  margin-left: 0;
+  color: var(--ds-color-text-muted);
+}
+
+.contact-sheet {
+  margin: var(--ds-space-4) 0;
+}
+
+.contact-sheet-image svg {
+  width: 100%;
+  height: auto;
+  border: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+@media print {
+  .manage-header,
+  .manage-nav,
+  .manage-filters,
+  .manage-note,
+  .manage-lead {
+    display: none;
+  }
+}
