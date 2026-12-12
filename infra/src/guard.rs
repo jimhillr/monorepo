@@ -53,6 +53,9 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
     "cloudflare_workers_custom_domain",
+    // Free: a route only sends a host's requests to a Worker, whose
+    // requests count against the Workers budget either way.
+    "cloudflare_workers_route",
     "cloudflare_zero_trust_access_application",
     "cloudflare_zero_trust_access_policy",
     "cloudflare_zone_setting",

@@ -8,14 +8,17 @@ our product pane" (plane), and only the apps in Jim's free app suite:
 "We should include metadata in project.toml if a project should show up
 there."
 
-- Live: <https://jimhillr-www.pages.dev> (moves to `www.jimhillr.com` with
-  the DNS move, [issue](../issues/www-serve-www-jimhillr-com.md))
+- Live: <https://www.jimhillr.com>, served by the edge Worker
+  [`../www_worker`](../www_worker/README.md)
 - User guide: [../docs/user/README.md](../docs/user/README.md)
 
 ## How it works
 
 A Rust binary prerenders the page with Dioxus at build time into `dist/`:
-no JavaScript, no cookies, no third-party requests. It reads, from the
+no JavaScript, no cookies, no third-party requests. The edge Worker
+[`../www_worker`](../www_worker/README.md) serves `dist/` and removes the
+home page's unreleased parts, each marked `data-flag="<key>"`, for
+visitors who may not see them (edge flags, standards decision 0018). It reads, from the
 repository root:
 
 | What | From |
@@ -64,5 +67,5 @@ Customer words only: no internal names, no links to the repo or any forge
 ```bash
 mise run ci        # fmt, clippy, build, tests
 mise run release   # prerender into dist/
-mise run dev       # build and serve dist/ on port 8080
+mise run dev       # build dist/; serve it with `mise run dev` in ../www_worker
 ```

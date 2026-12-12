@@ -1,10 +1,19 @@
 # jimhillr: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-08"
-summary = "Repo tooling and workflow tests that run in CI, and the public site (www), a static site on Cloudflare Pages prerendered at build time. $0 a month."
+reviewed = "2026-12-12"
+summary = "Repo tooling and workflow tests that run in CI, and the public site (www), prerendered at build time and served by the Worker jimhillr-www with static assets, which applies edge flags on the home page. $0 a month."
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "The Worker `jimhillr-www` serves the prerendered site as Workers static assets and runs only for the home page and /preview (run_worker_first), where it applies edge flags; deployed with `wrangler deploy`, on www.jimhillr.com through a Workers route."
+[service.usage]
+workers = 1
+# A few hundred page views a day; every other file is a free static asset.
+workers_requests_per_day = 500
 
 [[service]]
 blip = "Cloudflare Pages"
 plan = "free"
-why = "Hosts the public site (Pages project `jimhillr-www`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
+why = "The old Pages project `jimhillr-www`, no longer deployed, kept until it retires (jimhillr/issues/www-retire-pages-project.md)."
 [service.usage]
 pages_projects = 1

@@ -1,8 +1,0 @@
-# Cloudflare Pages configuration for the public jimhillr site
-# (jimhillr-www.pages.dev, then www.jimhillr.com with the DNS move). The
-# deploy task (standards/tasks/cloudflare-pages.toml) creates the project
-# on the first deploy from main and uploads dist/.
-
-name = "jimhillr-www"
-compatibility_date = "2026-11-01"
-pages_build_output_dir = "dist"

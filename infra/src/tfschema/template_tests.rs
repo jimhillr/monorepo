@@ -223,6 +223,16 @@ mod cloudflare {
         prim: [account_id, hostname, service, zone_id],
         other: [];
 
+        workers_route: "cloudflare_workers_route", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildWorkersRoute {
+            tf_id: id.into(),
+            pattern: "p".into(),
+            zone_id: "z".into(),
+        }
+        .build(s),
+        prim: [pattern, script, zone_id],
+        other: [];
+
         zero_trust_access_application: "cloudflare_zero_trust_access_application", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildZeroTrustAccessApplication { tf_id: id.into() }.build(s),
         prim: [

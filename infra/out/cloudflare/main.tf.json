@@ -39,6 +39,12 @@
     },
     "secrets_admin_access_team": {
       "value": "jimhillr"
+    },
+    "www_preview_access_aud": {
+      "value": "${cloudflare_zero_trust_access_application.www_preview.aud}"
+    },
+    "www_preview_access_team": {
+      "value": "jimhillr"
     }
   },
   "provider": {
@@ -347,6 +353,21 @@
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },
+    "cloudflare_workers_route": {
+      "jimhillr_com_www": {
+        "depends_on": [
+          "cloudflare_zero_trust_access_application.www_preview"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "pattern": "www.jimhillr.com/*",
+        "script": "jimhillr-www",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
     "cloudflare_zero_trust_access_application": {
       "forge_merger": {
         "account_id": "${var.cloudflare_account_id}",
@@ -479,6 +500,34 @@
         "same_site_cookie_attribute": "lax",
         "session_duration": "24h",
         "type": "self_hosted"
+      },
+      "www_preview": {
+        "account_id": "${var.cloudflare_account_id}",
+        "app_launcher_visible": true,
+        "destinations": [
+          {
+            "type": "public",
+            "uri": "www.jimhillr.com/preview"
+          }
+        ],
+        "domain": "www.jimhillr.com/preview",
+        "enable_binding_cookie": true,
+        "http_only_cookie_attribute": true,
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-www preview",
+        "policies": [
+          {
+            "id": "${cloudflare_zero_trust_access_policy.www_preview_allow.id}",
+            "precedence": 1.0
+          }
+        ],
+        "same_site_cookie_attribute": "lax",
+        "session_duration": "24h",
+        "type": "self_hosted"
       }
     },
     "cloudflare_zero_trust_access_policy": {
@@ -547,6 +596,23 @@
           "replace_triggered_by": []
         },
         "name": "jimhillr-secrets admin allow account members"
+      },
+      "www_preview_allow": {
+        "account_id": "${var.cloudflare_account_id}",
+        "decision": "allow",
+        "include": [
+          {
+            "cloudflare_account_member": {
+              "account_id": "${var.cloudflare_account_id}"
+            }
+          }
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr-www preview allow account members"
       }
     },
     "cloudflare_zone_setting": {

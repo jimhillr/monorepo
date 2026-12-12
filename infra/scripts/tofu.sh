@@ -119,8 +119,9 @@ cf_mint_ephemeral_token() {
   done
   # The same zone groups as jimhillr-infra-apply (mint.sh), on every zone in
   # the account, so a credentials-tier apply of the cloudflare stack can
-  # also change its DNS records, zone settings and redirect rules.
-  for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write"; do
+  # also change its DNS records, zone settings, redirect rules and Workers
+  # routes.
+  for name in "Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write" "Workers Routes Write"; do
     id=$(jq -r --arg n "$name" \
       '[.result[] | select(.name == $n and ((.scopes // []) | index("com.cloudflare.api.account.zone") != null))][0].id // empty' \
       <<<"$groups")

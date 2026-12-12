@@ -1,6 +1,10 @@
-//! Cloudflare Access JWT parsing and claim validation (`Cf-Access-Jwt-Assertion`).
-//! Kept free of the Workers runtime so `cargo test` checks it natively; RS256
-//! signature verification against the team's JWKS runs via WebCrypto in `lib.rs`.
+//! Cloudflare Access JWT parsing and claim checks, for the
+//! `Cf-Access-Jwt-Assertion` header Access adds on the paths it protects
+//! and the `CF_Authorization` cookie it sets for the whole host. Free of
+//! the Workers runtime so `cargo test` checks it natively; the RS256
+//! signature check against the team's keys runs with `WebCrypto` in
+//! [`crate::webcrypto`]. Moved here from pane's Worker (`pane/cloudflare`)
+//! so pane and every site's edge Worker share one copy.
 
 use std::fmt;
 
@@ -10,6 +14,22 @@ use serde::Deserialize;
 
 /// Header Cloudflare Access attaches to authenticated requests.
 pub const ASSERTION_HEADER: &str = "Cf-Access-Jwt-Assertion";
+
+/// Cookie Cloudflare Access sets on the host once someone signs in. It
+/// holds the same JWT as [`ASSERTION_HEADER`], and the browser sends it
+/// on every path of the host, including paths Access doesn't protect.
+pub const COOKIE: &str = "CF_Authorization";
+
+/// The Access JWT in a `Cookie` header, if it has a [`COOKIE`] entry.
+#[must_use]
+pub fn cookie_token(cookie_header: Option<&str>) -> Option<&str> {
+    cookie_header?
+        .split(';')
+        .filter_map(|pair| pair.trim().split_once('='))
+        .find(|(name, _)| *name == COOKIE)
+        .map(|(_, value)| value.trim())
+        .filter(|value| !value.is_empty())
+}
 
 /// Failure returned by fail-closed Access verification, paired with its HTTP status.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,8 +123,8 @@ impl AccessPolicy {
         aud: Option<&str>,
         allowed_emails: Option<&str>,
     ) -> Result<Self, AccessError> {
-        let team = team.map(str::trim).unwrap_or_default();
-        let aud = aud.map(str::trim).unwrap_or_default();
+        let team = team.map_or_default(str::trim);
+        let aud = aud.map_or_default(str::trim);
         if team.is_empty() || aud.is_empty() {
             return Err(AccessError::not_configured(
                 "Cloudflare Access is not configured (set ACCESS_TEAM and ACCESS_AUD)",
@@ -296,7 +316,7 @@ pub fn validate_claims(
 }
 
 /// Run every pure check (policy, header presence, JWT parsing, and claim
-/// validation) before JWKS lookup and WebCrypto RS256 verification.
+/// validation) before JWKS lookup and `WebCrypto` RS256 verification.
 ///
 /// # Errors
 ///
@@ -600,5 +620,24 @@ mod tests {
             certs_url(" jimhillr "),
             "https://jimhillr.cloudflareaccess.com/cdn-cgi/access/certs"
         );
+    }
+
+    #[test]
+    fn cookie_token_finds_the_access_cookie_only() {
+        assert_eq!(cookie_token(None), None);
+        assert_eq!(cookie_token(Some("")), None);
+        assert_eq!(cookie_token(Some("a=1; b=2")), None);
+        assert_eq!(cookie_token(Some("CF_Authorization=")), None);
+        assert_eq!(
+            cookie_token(Some("CF_Authorization=abc.def.ghi")),
+            Some("abc.def.ghi")
+        );
+        assert_eq!(
+            cookie_token(Some(
+                "a=1; CF_Binding=x;  CF_Authorization=abc.def.ghi ; b=2"
+            )),
+            Some("abc.def.ghi")
+        );
+        assert_eq!(cookie_token(Some("XCF_Authorization=abc")), None);
     }
 }

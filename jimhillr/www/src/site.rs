@@ -64,7 +64,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<Vec<String>> {
     for page in Page::ALL {
         files.push((
             page.file().to_string(),
-            pages::document(page, &listings, &favicon, deploy.features),
+            pages::document(page, &listings, &favicon),
         ));
     }
     for listing in &listings {
@@ -241,8 +241,8 @@ pub fn infoz(deploy: &Deploy) -> String {
 #[must_use]
 pub fn headers(features: Features) -> String {
     let mut out = String::from(
-        "# Written by `www` (src/site.rs). Cloudflare Pages headers:\n\
-         # https://developers.cloudflare.com/pages/configuration/headers/\n\
+        "# Written by `www` (src/site.rs). Workers static assets headers:\n\
+         # https://developers.cloudflare.com/workers/static-assets/headers/\n\
          /*\n  \
          Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  \
          Referrer-Policy: strict-origin-when-cross-origin\n  \

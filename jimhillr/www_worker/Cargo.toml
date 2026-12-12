@@ -1,0 +1,33 @@
+[package]
+name = "www_worker"
+description = "The jimhillr site's edge Worker: serves the prerendered site as static assets and removes flagged parts a visitor shouldn't see"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, outside the site's: worker-build builds this crate
+# alone for wasm, and the site's prerender (Dioxus) never comes in.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+auth_sdk_edge_flags = { path = "../../auth_sdk/edge_flags" }
+
+# The Worker glue only builds for wasm, so `cargo test` checks the rules
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

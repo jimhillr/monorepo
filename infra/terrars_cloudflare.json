@@ -7,6 +7,7 @@
     "ruleset",
     "web_analytics_site",
     "workers_custom_domain",
+    "workers_route",
     "zero_trust_access_application",
     "zero_trust_access_policy",
     "zone_setting"
@@ -77,6 +78,11 @@
       "account_id",
       "hostname",
       "service",
+      "zone_id"
+    ],
+    "workers_route": [
+      "pattern",
+      "script",
       "zone_id"
     ]
   }

@@ -20,7 +20,7 @@ Tests for GitHub Actions workflows in this repository. See [workflow_tests/READM
 
 ### www
 
-The public jimhillr site, <https://jimhillr-www.pages.dev> (later `www.jimhillr.com`): every product, its stage and what's next, with sponsor links throughout. Its own crate, not a workspace member, deployed to Cloudflare Pages. See [www/README.md](www/README.md). The user guide is [docs/user/README.md](docs/user/README.md).
+The public jimhillr site, <https://www.jimhillr.com>: every product, its stage and what's next. Its own crate, not a workspace member, prerendered into static files that the edge Worker [www_worker](www_worker/README.md) serves, with unreleased parts behind edge flags. See [www/README.md](www/README.md). The user guide is [docs/user/README.md](docs/user/README.md).
 
 ## Structure
 

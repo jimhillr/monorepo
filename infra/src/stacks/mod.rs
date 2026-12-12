@@ -34,10 +34,9 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("design_system").web_analytics(),
         // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
         WebApp::new("me"),
-        // The public jimhillr site (jimhillr/www): no sign-in, no Web
-        // Analytics, so it adds no resources; listed so every Pages project in
-        // the repo is accounted for.
-        WebApp::new("www"),
+        // The public jimhillr site (jimhillr/www) is not here: the
+        // jimhillr-www Worker serves it on www.jimhillr.com (zones.rs,
+        // `Target::Routed`), and its old Pages project is retired.
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
@@ -104,6 +103,17 @@ pub fn access_apps() -> Vec<AccessApp> {
         .also_at("forge-merger.jimhillr.com")
         .protect_path("/v1/coordinator")
         .protect_path("/v1/parity"),
+        // The jimhillr site's preview sign-in (jimhillr/www_worker): a
+        // previewer signs in here, and the edge Worker shows them flagged
+        // parts in `preview` on every page (standards decision 0018,
+        // amendment of 2026-12-12). The rest of the site stays public.
+        AccessApp::new(
+            "www_preview",
+            "jimhillr-www preview",
+            "www.jimhillr.com",
+            "jimhillr",
+        )
+        .protect_path("/preview"),
     ]
 }
 
@@ -193,7 +203,7 @@ mod tests {
             .collect();
         for zone in zones::zones() {
             for host in &zone.hosts {
-                if let zones::Target::Worker(name) = host.target {
+                if let zones::Target::Worker(name) | zones::Target::Routed(name) = host.target {
                     let service = format!("jimhillr-{name}");
                     assert!(
                         workers.contains(&service),
@@ -266,6 +276,34 @@ mod tests {
         let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
         let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
         assert!(sites.get("blue_eel").is_none());
+        Ok(())
+    }
+
+    /// The jimhillr site's Worker takes www.jimhillr.com with a route that
+    /// waits for the /preview Access application, whose domain is the one
+    /// the Worker's deploy looks the AUD up by.
+    #[test]
+    fn www_route_waits_for_its_preview_sign_in() -> anyhow::Result<()> {
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
+        let route = &cloudflare.json["resource"]["cloudflare_workers_route"]["jimhillr_com_www"];
+        assert_eq!(route["pattern"], "www.jimhillr.com/*");
+        assert_eq!(route["script"], "jimhillr-www");
+        assert_eq!(
+            route["depends_on"],
+            serde_json::json!(["cloudflare_zero_trust_access_application.www_preview"])
+        );
+        let app =
+            &cloudflare.json["resource"]["cloudflare_zero_trust_access_application"]["www_preview"];
+        let mise = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../jimhillr/www_worker/mise.toml"),
+        )?;
+        let access_domain = mise
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("ACCESS_DOMAIN = \""))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap_or_default();
+        assert_eq!(app["domain"], access_domain);
+        assert_eq!(access_domain, "www.jimhillr.com/preview");
         Ok(())
     }
 

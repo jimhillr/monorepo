@@ -5,16 +5,16 @@
 //! - [`catalog`] reads each product's `docs/public.toml`, its plane and
 //!   icon, and the sponsor portal's app list.
 //! - [`pages`] holds the Dioxus components and renders whole documents.
-//! - [`site`] writes every file the Pages project serves.
+//! - [`site`] writes every file the edge Worker serves as static assets
+//!   (`../www_worker`, the `jimhillr-www` Worker).
 
 pub mod catalog;
 pub mod pages;
 pub mod site;
 
 /// The production origin every canonical URL, sitemap entry and Open Graph
-/// tag uses. It moves to `https://www.jimhillr.com` with the DNS move
-/// (`jimhillr/issues/www-serve-www-jimhillr-com.md`).
-pub const SITE_URL: &str = "https://jimhillr-www.pages.dev";
+/// tag uses.
+pub const SITE_URL: &str = "https://www.jimhillr.com";
 
 /// The site's name, used in titles and `llms.txt`.
 pub const SITE_NAME: &str = "jimhillr";
@@ -24,11 +24,14 @@ pub const SITE_NAME: &str = "jimhillr";
 /// (`sponsor/issues/custom-domain.md`).
 pub const SPONSOR_URL: &str = "https://jimhillr-sponsor.jim-hill-r.workers.dev";
 
-/// Parts of the site that are built but not yet released, each off on the
-/// public build. `--preview on` builds them all, to check locally. Until
-/// edge flags turn them on at request time for Jim alone
-/// (standards decision 0018, amendment of 2026-12-12), a part is released
-/// by turning it on in [`Features::PUBLIC`].
+/// Unreleased parts of the site's text files (`index.md`, `llms.txt`),
+/// each off in the public build; `--preview on` builds them all, to check
+/// locally. The HTML pages don't use this: they always carry every
+/// unreleased part, marked `data-flag="<key>"`, and the edge Worker
+/// (`../www_worker`) decides at request time who sees it (standards decision
+/// 0018, amendment of 2026-12-12). Text files can't be flagged that way,
+/// so a part is released in them by turning it on in [`Features::PUBLIC`]
+/// when its flag goes `on`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Features {
     /// Sponsor buttons and links. Off until the sponsor portal takes live

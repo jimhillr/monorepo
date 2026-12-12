@@ -94,7 +94,7 @@ pub fn iac_hosts(root: &Path) -> Vec<IacHost> {
             for item in items.values() {
                 if let Some(host) = item[attr].as_str() {
                     out.push(IacHost {
-                        host: host.to_string(),
+                        host: route_host(resource, host).to_string(),
                         resource: (*resource).to_string(),
                         source: source.clone(),
                     });
@@ -103,6 +103,16 @@ pub fn iac_hosts(root: &Path) -> Vec<IacHost> {
         }
     }
     out
+}
+
+/// The host a resource names: a Workers route's pattern
+/// (`www.jimhillr.com/*`) without its path, anything else as it is.
+fn route_host<'a>(resource: &str, host: &'a str) -> &'a str {
+    if resource == "cloudflare_workers_route" {
+        host.split('/').next().unwrap_or(host)
+    } else {
+        host
+    }
 }
 
 /// The domain names held, from `infra/docs/domains/<name>.md`.
@@ -309,6 +319,21 @@ mod tests {
         }
         fs::write(path, text)?;
         Ok(())
+    }
+
+    #[test]
+    fn a_route_names_its_host_without_the_path() {
+        assert_eq!(
+            route_host("cloudflare_workers_route", "www.jimhillr.com/*"),
+            "www.jimhillr.com"
+        );
+        assert_eq!(
+            route_host(
+                "cloudflare_zero_trust_access_application",
+                "www.jimhillr.com/preview"
+            ),
+            "www.jimhillr.com/preview"
+        );
     }
 
     #[test]
