@@ -120,6 +120,7 @@ pub struct Synth {
     pub json: Value,
     imports: Vec<Value>,
     moves: Vec<Value>,
+    data: serde_json::Map<String, Value>,
 }
 
 impl Synth {
@@ -129,6 +130,7 @@ impl Synth {
             json: Value::Null,
             imports: Vec::new(),
             moves: Vec::new(),
+            data: serde_json::Map::new(),
         }
     }
 
@@ -140,6 +142,23 @@ impl Synth {
     /// (infra/upstream/terrars-import-blocks.patch) is released.
     pub fn import(&mut self, to: String, id: &str) {
         self.imports.push(json!({ "to": to, "id": id }));
+    }
+
+    /// Read an existing object with a data source, such as
+    /// `auth0_connection` by `name`, and return the address of its `id` (`data.<kind>.<local>.id`), for
+    /// `terrars::Ref::new`.
+    ///
+    /// The pinned terrars generator makes no data source bindings, so data
+    /// blocks are added to the JSON here, like the import blocks.
+    pub fn data(&mut self, kind: &str, local: &str, args: Value) -> String {
+        let entry = self
+            .data
+            .entry(kind.to_string())
+            .or_insert_with(|| json!({}));
+        if let Some(map) = entry.as_object_mut() {
+            map.insert(local.to_string(), args);
+        }
+        format!("data.{kind}.{local}.id")
     }
 
     /// Rename a resource's address from `from` to `to`, such as
@@ -188,6 +207,9 @@ impl Synth {
                 "import".into(),
                 Value::Array(std::mem::take(&mut self.imports)),
             );
+        }
+        if !self.data.is_empty() {
+            object.insert("data".into(), Value::Object(std::mem::take(&mut self.data)));
         }
         if !self.moves.is_empty() {
             object.insert(
