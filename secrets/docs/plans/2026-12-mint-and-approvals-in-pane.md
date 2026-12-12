@@ -2,6 +2,9 @@
 
 - Status: Proposed (Jim approves it by approving its PR)
 - Date: 2026-12-12
+- Amended: 2026-12-12, section 9.2 (permission reviews) and phase 6, at
+  Jim's ask after PR [#1477](https://github.com/jimhillr/monorepo/pull/1477)
+  landed. Jim approves the amendment by approving its PR.
 - Asked by: Jim, 2026-12-12: "As a part of our long term goal of making
   GitHub only a forge, can we make a plan to migrate our infra minting and
   secrets management off of GitHub. I think I'd rather do approvals in pane
@@ -52,6 +55,12 @@ environment history, which say little and expire). GitHub's rule since
    rotated and who approved it, computed every day from the declarations,
    the live targets and the change log, on pane and as a file (section
    9.1; Jim, 2026-12-12).
+5. **Regular permission reviews** of every token and account: a
+   scheduled card in pane, on a cadence set by credential level, where Jim
+   confirms with a passkey that its permissions are still safe, seeing
+   declared versus live scopes, last use, legacy permission groups and
+   drift from hand edits. Every review and every missed one is logged
+   (section 9.2; Jim, 2026-12-12).
 
 ## 2. Why now: what went wrong on 2026-12-12
 
@@ -344,6 +353,158 @@ and `last_rotated` in the vault files once every row has left
 `before-the-log`. The goal is that within one rotation cycle of phase 3,
 every secret we hold has a named approver.
 
+### 9.2 Permission reviews (amendment, Jim, 2026-12-12)
+
+Jim, 2026-12-12, after editing `jimhillr-infra-read` in the Cloudflare
+dashboard, where a permission group showed as legacy: "I think we should
+put together something in pane such that for each token or account we
+have regular reviews of the permissions and get approval from a human
+that the permissions are safe."
+
+Approving a write (section 5) says a credential's scopes were right on
+the day they changed. Nothing says they are still right months later:
+a vendor renames or retires a permission group, a stack stops needing a
+scope, a token goes unused, or someone edits it in a dashboard. So every
+credential and every account that holds permissions gets a **permission
+review**: a scheduled card in pane where Jim confirms, with a passkey
+tap, that its permissions are still safe. Every review, and every missed
+one, is in the change log. Reviews are about credentials and the accounts
+that hold them, nothing else, so they stay within "the broker only issues
+tokens", like the log.
+
+**What is reviewed.** One subject per row:
+
+1. Every inventory row (section 9.1): minted tokens, hand-written keys and
+   roots, per target.
+2. Every **account** that holds permissions on something we run: the
+   forge identities (the agent, reviewer and gate Apps and the GitLab
+   service accounts), GitHub App installations and their repository
+   access, Cloudflare account members and Access policies that grant
+   people in, Auth0 machine-to-machine apps and their scopes, Stripe
+   restricted keys, and Jim's own vendor logins (role only, never a
+   password or recovery code). Each is declared where its IaC lives (the
+   `infra` stacks) or, until a provider covers it, by its entry in
+   `standards/settings.toml`, so the review has something to compare
+   with.
+3. Per-job tokens that are never stored are reviewed as their **policy**
+   (the run-matrix row that lets the broker mint them), not one by one.
+
+**Cadence by level.** The cadence lives in one repo file,
+`secrets/docs/review-cadence.toml`, so changing it is a PR:
+
+| Level | Every | Grace after due | Why |
+| --- | --- | --- | --- |
+| `root` | 30 days | 3 days | Can make other credentials |
+| `minting` | 30 days | 3 days | Can mint on the broker's behalf |
+| `credential` | 60 days | 7 days | Writes or changes other secrets |
+| `write` | 90 days | 14 days | Can change live systems or user data |
+| `read` | 180 days | 30 days | Can read, not change |
+| account | Its highest level's cadence | Same | An account is as risky as what it can do |
+
+A review also comes due **at once**, whatever the date, when the daily
+check finds drift, a legacy or deprecated permission group, an
+unapproved write (section 6.4), or a credential unused for twice its
+cadence. Reviews of the same level that fall due in the same week batch
+into one card with one row per subject, but each row is approved or
+flagged on its own; a `root` review is never batched.
+
+**What the card shows**, computed by the broker from the vendor's API,
+the declarations and the log, never from text an agent wrote:
+
+1. **Declared versus live.** The scopes the IaC or `docs/secrets.toml`
+   declares beside the scopes the vendor reports now, as a diff. Live
+   scopes the declaration doesn't name are red: that's **drift**, such as
+   a hand edit in a dashboard. Declared scopes the live token lacks are
+   amber (the next mint adds them). Each permission group has its
+   one-line explanation from the broker's table (section 5).
+2. **Legacy and deprecated permissions.** Groups the vendor marks legacy
+   or deprecated, each with its replacement and the vendor's end-of-life
+   date if one is published. For example Cloudflare now marks
+   **Workers Scripts** legacy, replaced by the Workers roles (Metadata
+   Read-Only, Content Read-Only, Editor and Admin, which can also be
+   scoped to named Workers; see
+   [Workers authorization](https://developers.cloudflare.com/workers/authorization/workers/)).
+   The broker keeps this list per vendor in a reviewed table, refreshed
+   by reading the vendor's permission-group API where there is one. A
+   legacy group still works today; the card turns it into an issue file
+   in the owning project to move to the replacement, not a reason to
+   revoke.
+3. **Last used** as the vendor reports it (Cloudflare tokens report
+   `last_used_on`; GitHub reports installation token use in its audit
+   log), with "the vendor doesn't report this" where it doesn't, plus
+   the broker's own count of per-job mints for that policy. Scopes the
+   vendor's audit log shows unused since the last review are flagged as
+   candidates to drop.
+4. **What it can do, in plain words**, its level, its targets and who
+   uses it (which stacks, jobs or Workers), and its expiry and last
+   rotation.
+5. **History.** The previous review, who approved it and what changed
+   since: writes, scope changes and drift entries from the log.
+
+Buttons: **Still safe** (passkey tap; logs `reviewed`), **Reduce**
+(writes an issue file in the owning project to drop the flagged scopes
+or move off a legacy group, and logs `reviewed` with the finding),
+**Revoke now** (a revoke request, approved on the same tap), and
+**Ask** (a question to an agent).
+
+**Drift.** The daily check compares each live credential and account
+with its declaration. Drift logs a `drift-detected` entry, sets the
+inventory row to `drift` and makes a review due at once. Jim then either
+**adopts** it (the card writes the PR that changes the declaration to
+match, and the drift clears when it lands) or **reverts** it (the next
+mint puts the declared scopes back). A hand edit that Jim made on
+purpose, like the one on 2026-12-12, is adopted that way, so the repo
+stays the source of truth.
+
+**When a review is missed.** At the due date the card appears and the
+weekly human issues digest lists it. After the grace period:
+
+1. The row becomes `review-overdue` on the Inventory page and the broker
+   logs `review-missed`, which emails Jim through the observability
+   domain's paging (the same path as other alerts in section 9).
+2. While overdue, the broker **refuses to widen** the credential: no
+   scope added, no new target, no new per-job policy for it. Rotations
+   with unchanged scopes still run, so nothing live breaks.
+3. At a second missed cadence, a credential the vendor reports as unused
+   since its last review is **revoked** (logged `revoked`, reason
+   `review-missed`), because an unused, unreviewed credential is only
+   exposure. A credential in use is never revoked for a missed review:
+   that would break what users rely on. It stays overdue, paged weekly.
+
+**The scheduled process.** One daily Worker cron in the broker's
+`wrangler.toml` runs the live checks, marks reviews due, overdue or
+missed, and writes the log export and `inventory.json` (section 9). It's
+the same cron as the export, listed by `chores schedules` (no hidden
+crons), and the phase that adds it documents it in the broker's README.
+The cadence file is in the repo and the review entries reach the
+`secrets-log` branch daily, so an agent can see what's due without
+asking the broker.
+
+**Built on the settings checks we have.** `standards/settings.toml`
+already lists each hand-made setting with an `expect` line and an `every`
+cadence, and the weekly human issues digest re-checks them (such as
+`cloudflare-infra-token-scopes`, every 90 days). Reviews build on that
+rather than replacing it: an account or token with no IaC declaration
+uses its `settings.toml` entry's `expect` as the declared side of the
+card, and the entry's `every` may only be shorter than the level's
+cadence, never longer. Until the cards ship, and whenever pane is down,
+the digest stays the channel for due checks, and Jim's answer there is
+recorded as a `reviewed` entry once the log exists. Once a subject has a
+review card, its digest check points to the card instead of asking twice.
+
+**Log and inventory.** New change-log entries: `review-due`,
+`reviewed` (with the outcome `safe`, `reduce` or `revoke`, the approver
+and the passkey id), `review-missed` and `drift-detected`. New inventory
+columns: last reviewed, reviewed by, next review due. New inventory
+statuses, shown first after `unapproved-write`:
+
+| Status | Meaning |
+| --- | --- |
+| `drift` | Live permissions differ from the declaration |
+| `review-due` | A review is open and within its grace period |
+| `review-overdue` | A review is past its grace period; widening refused |
+| `legacy-scope` | Holds a permission group the vendor marks legacy or deprecated |
+
 ## 10. Vendor seats (two SaaS and one self-hosted)
 
 | Piece | Seat 1 (SaaS) | Seat 2 (SaaS) | Seat 3 (self-hosted) |
@@ -391,8 +552,11 @@ under decision 0010.
 | 3. Every write through pane | **Write a secret** page with in-browser ML-KEM encryption; every hand write (Stripe, GitLab, App keys) moves to it; the live audit flags unapproved writes; break-glass runbook | A month with no unapproved write left open, and every inventory row past `before-the-log` within one rotation cycle | [mint-in-pane-3-every-write-through-pane.md](../../issues/mint-in-pane-3-every-write-through-pane.md) |
 | 4. Broker mints, roots in Secrets Store | Roots in Secrets Store bound only to the broker; the broker runs the mint; Infra Apply's credential runs get plan-bound tokens from it; Infra Mint, `infra mint`'s GitHub writer for roots and the `infra-credentials` environment retire; decision 0011 superseded | No root in any GitHub secret; Infra Mint deleted | [mint-in-pane-4-broker-mints-roots.md](../../issues/mint-in-pane-4-broker-mints-roots.md) |
 | 5. Other seats | Root store seat 2 and 3 designed and off, vendor register row 11 updated, the triggers that would turn them on | Register row reviewed by the reliability actor | [mint-in-pane-5-other-seats.md](../../issues/mint-in-pane-5-other-seats.md) |
+| 6. Permission reviews | Review cards on a cadence per level (section 9.2), declared versus live scopes, last used, legacy groups, drift; reviews and misses in the log; overdue credentials can't be widened; the daily broker cron marks reviews due | Every inventory row and declared account has one review in pane, and a missed review pages Jim in a drill | [mint-in-pane-6-permission-reviews.md](../../issues/mint-in-pane-6-permission-reviews.md) |
 
 Phase 0 is independent and fixes today's pain; it can start at once.
+Phase 6 needs phases 1 (the log and inventory) and 2 (cards and
+passkeys), not 3 to 5, so it can follow phase 2 directly.
 Phases 1 and 2 overlap with
 [broker-audit-log-and-alerts](../issues/broker-audit-log-and-alerts.md),
 [broker-roots-not-in-secrets-store](../issues/broker-roots-not-in-secrets-store.md)
@@ -415,6 +579,19 @@ about 30 a month now (today alone made 4 mint runs); per-job mints about
 GitHub Actions minutes drop slightly (no mint runs). Bitwarden and OpenBao
 stay off, so $0.
 
+### 14.1 Permission reviews (section 9.2)
+
+Subjects now: about 35 stored secrets and about 15 accounts. At the
+cadences in section 9.2 that is about 20 review rows a month, batched by
+level into about 4 to 6 cards. The daily check makes one vendor API call
+per subject.
+
+| Scale | Projects | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- | --- |
+| Now | 37 | $0: the existing broker cron and Durable Object | Cloudflare API about 50 calls a day against 1,200 per 5 minutes; GitHub well under 5,000 an hour. Jim: about 5 cards a month. | About 2 PRs for phase 6 |
+| 5x | 185 | $0 | About 150 subjects, about 60 rows a month in about 6 weekly cards; roots and accounts barely grow | A `docs/secrets.toml` entry per new secret already covers it |
+| 100x | 3,700 | $0 on free plans | Jim's attention: about 2,500 subjects and 1,000 rows a month. `read` rows whose live scopes equal the declaration pass by policy and are only logged; `write` and above stay human, reviewed per product by that product's own reviewer once products have their own people (products are separate companies). Vendor calls about 2,500 a day, spread over the day to stay under rate limits. | Same |
+
 ## 15. Downsides
 
 - **The broker becomes the only way to write a secret.** If it's down,
@@ -435,6 +612,14 @@ stay off, so $0.
   change; seat 2 is named for that reason.
 - **More approvals at scale** need batching rules Jim agrees to (section
   16, question 2).
+- **Reviews can become rubber stamps.** A card Jim taps through without
+  reading protects no one, so the card leads with what changed since the
+  last review and anything flagged, and a card with nothing flagged stays
+  short. Missed reviews block widening rather than revoking live
+  credentials, so a busy week never breaks what users rely on.
+- **Last-used data is uneven.** Some vendors don't report it; the card
+  says so rather than guessing, and only a vendor-reported "unused" can
+  lead to an automatic revoke.
 
 ## 16. Choices for Jim
 
@@ -449,3 +634,16 @@ Approving this plan's PR accepts the recommended option for each.
    policy-approved and only logged, like per-job tokens.
 3. **Phase 0 starts now**, before the rest, because it fixes the typed
    inputs and the scope gaps without waiting for pane. Recommended: yes.
+
+Choices 4 and 5 came with the permission reviews amendment (section 9.2).
+
+4. **Review cadence by level.** Recommended: `root` and `minting` every
+   30 days, `credential` 60, `write` 90, `read` 180, an account at its
+   highest level's cadence, and at once on drift, a legacy group or long
+   disuse. Alternative: every subject every 90 days, matching today's
+   settings checks (simpler, but roots wait three times as long).
+5. **What a missed review does.** Recommended: after the grace period,
+   page Jim and refuse to widen the credential; at a second missed
+   cadence, revoke it only if the vendor reports it unused since its last
+   review; never revoke one in use. Alternative: only page and list it,
+   never block or revoke.
