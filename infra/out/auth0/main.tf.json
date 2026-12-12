@@ -7,10 +7,6 @@
     {
       "id": "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
       "to": "auth0_client.cookbook"
-    },
-    {
-      "id": "jimhillr-account",
-      "to": "auth0_tenant.jimhillr"
     }
   ],
   "provider": {

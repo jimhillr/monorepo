@@ -94,7 +94,7 @@ CLOUDFLARE_INFRA_READ_TOKEN CLOUDFLARE_INFRA_APPLY_TOKEN CLOUDFLARE_BILLING_READ
 CF_TOKEN_DAYS=${CF_TOKEN_DAYS:-180}
 
 # Auth0 Machine to Machine apps for the Management API, and their scopes.
-AUTH0_READ_SCOPES='["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains"]'
+AUTH0_READ_SCOPES='["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings"]'
 AUTH0_APPLY_SCOPES='["read:clients","update:clients"]'
 
 bootstrap=(GH_TOKEN GITHUB_REPOSITORY AUTH0_INFRA_CREDENTIALS_DOMAIN AUTH0_INFRA_CREDENTIALS_CLIENT_ID

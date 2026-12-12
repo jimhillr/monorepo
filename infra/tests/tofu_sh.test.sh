@@ -268,7 +268,7 @@ grep -q "::add-mask::a0-mgmt-token" "$work/a0.log" &&
 
 : >"$work/tofu.log"
 : >"$work/curl.log"
-full_scopes='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","create:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains"]'
+full_scopes='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","create:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings"]'
 base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIENT_ID=cred-id \
   AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET=cred-secret \
   STUB_A0_GRANTS="[{\"id\":\"cgr-1\",\"scope\":$full_scopes}]" \

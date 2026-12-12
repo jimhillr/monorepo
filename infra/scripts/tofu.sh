@@ -34,7 +34,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
-AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","create:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains"]'
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","create:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then

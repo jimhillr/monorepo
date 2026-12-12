@@ -32,10 +32,6 @@ const MANAGEMENT_TOKEN_LIFETIME_SECS: f64 = 3600.0;
 /// `dev-jdadpn4pckxevrv5`, can't be renamed; `account.jimhillr.com` hides it.
 pub const TENANT_FRIENDLY_NAME: &str = "jimhillr";
 
-/// Import ID for the tenant's settings. Auth0 has one settings object per
-/// tenant with no ID of its own, so the provider takes any string.
-const TENANT_IMPORT_ID: &str = "jimhillr-account";
-
 /// Name of the Post-Login Action that enforces MFA for app managers.
 const MFA_ACTION_NAME: &str = "require-mfa-for-managers";
 
@@ -103,7 +99,7 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
         add_mfa_action(&mut stack, management_apis)?;
     }
 
-    add_tenant(&mut stack, &mut synth);
+    add_tenant(&mut stack);
 
     // The tenant's sign-in page: one look and one address for every app.
     crate::stacks::auth0_branding::add(&mut stack);
@@ -113,22 +109,23 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
 /// The tenant's own name and picture, so the sign-in page and Auth0's
 /// emails say jimhillr rather than whatever the tenant was first called.
-/// Imported, so the PR plan shows today's values before anything changes.
-/// Only the name and picture are set; every other tenant setting stays as
-/// it is live until a PR names it.
-fn add_tenant(stack: &mut terrars::Stack, synth: &mut Synth) {
+/// Auth0 has one settings object per tenant, so "creating" it only updates
+/// the name and picture; every other tenant setting stays as it is live
+/// until a PR names it. Not imported: an import reads the settings, which
+/// needs `read:tenant_settings` on `infra-read`, and that scope arrives
+/// only with the next Infra Mint run after this lands.
+fn add_tenant(stack: &mut terrars::Stack) {
     let picture = format!(
         "{}/apple-touch-icon.png",
         crate::stacks::auth0_branding::WWW_URL
     );
-    let tenant = BuildTenant {
+    BuildTenant {
         tf_id: "jimhillr".into(),
     }
     .build(stack)
     .set_friendly_name(TENANT_FRIENDLY_NAME)
     .set_picture_url(picture.as_str())
     .set_prevent_destroy(true);
-    synth.import(tenant.extract_ref(), TENANT_IMPORT_ID);
 }
 
 /// One management app's API, its permission and role if it has them, and
@@ -292,7 +289,7 @@ mod tests {
     }
 
     #[test]
-    fn tenant_is_named_jimhillr_and_imported() -> anyhow::Result<()> {
+    fn tenant_is_named_jimhillr() -> anyhow::Result<()> {
         let synth = synth(&[], &[])?;
         let tenant = &synth.json["resource"]["auth0_tenant"]["jimhillr"];
         assert_eq!(tenant["friendly_name"], "jimhillr");
@@ -303,10 +300,6 @@ mod tests {
         assert_eq!(tenant["lifecycle"]["prevent_destroy"], true);
         // Nothing else is set, so no other live tenant setting changes.
         assert_eq!(tenant.as_object().map(serde_json::Map::len), Some(3));
-        assert_eq!(
-            synth.json["import"],
-            json!([{ "id": "jimhillr-account", "to": "auth0_tenant.jimhillr" }])
-        );
         Ok(())
     }
 
