@@ -6,8 +6,9 @@ import { pageReady } from './nav';
  * Jim 2026-12-06: "This week's menu was not useable"), and the plan page
  * leaves them out of the shopping list. Draft recipes show as normal.
  *
- * Day 1 and every day of week 49 are still placeholders; week 50 (day 344
- * among them) is real recipes in draft.
+ * Day 1 and every day of week 1 are still placeholders; week 50 (day 344
+ * among them) is real recipes in draft. When the last placeholder week is
+ * written, these placeholder cases retire with it.
  */
 test.describe('Placeholder recipes', { tag: '@req:COOK-010' }, () => {
   test('a placeholder recipe page says it is not a real recipe yet', async ({ page }) => {
@@ -36,7 +37,7 @@ test.describe('Placeholder recipes', { tag: '@req:COOK-010' }, () => {
   });
 
   test('a week of placeholders marks every day and has nothing to buy', async ({ page }) => {
-    await page.goto('/plan/49');
+    await page.goto('/plan/1');
     await pageReady(page);
 
     await expect(page.locator('.plan-placeholder-note')).toContainText(
