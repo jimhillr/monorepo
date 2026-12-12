@@ -98,7 +98,7 @@ mitigation = "The pages and user guide send people to the link and support email
 id = "SPON-T9"
 stride = "information-disclosure"
 what = "An old Worker version, or a variable of the wrong type, keeps a Stripe key readable after it was replaced."
-mitigation = "preview_urls = false, so old versions answer no URL; the key is a Secret, which the dashboard never shows again. On 2026-12-08 the first test key went on as a plain Text variable and was rotated. Open (High for the live key only, docs/threat.md R7): the deploy doesn't yet fail on a key bound as anything but secret_text; issues/portal-key-is-a-secret-check.md and issues/audit-stripe-keys.md."
+mitigation = "preview_urls = false, so old versions answer no URL; the key is a Secret, which the dashboard never shows again. On 2026-12-08 the first test key went on as a plain Text variable and was rotated. Since 2026-12-12 every Worker deploy fails when a secret-named binding is not a Secret (deploy:secret-types) and the Worker refuses any key but a restricted rk_ key (src/key.rs); audit in docs/secrets-audit.md. Open (High for the live key only, docs/threat.md R7) until the deploy token is main-only (deploy/issues/deploy-production-env-main-only.md); Stripe two-step sign-in and a team of one confirmed by Jim 2026-12-12."
 
 [[threat]]
 id = "SPON-T10"
