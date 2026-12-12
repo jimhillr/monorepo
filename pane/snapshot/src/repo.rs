@@ -136,6 +136,12 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
         |p| halves::half(root, p),
         |p| lists.status_of(p),
     );
+    snapshot.priorities = crate::priorities::page(
+        root,
+        read_if_exists(&root.join(pane_model::priorities::PATH))?.as_deref(),
+        &snapshot.backlog,
+        |p| halves::half(root, p),
+    );
     if let Some(text) = read_if_exists(&root.join(resources::RESOURCES_TOML))? {
         resources::entries(&mut snapshot.resources, &text)?;
     }

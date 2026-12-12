@@ -91,8 +91,13 @@ Pane's Priorities page (phase 3) reads `--json`.
 
 Jim. He says it in chat ("Bear Down to 25% this week") and the coordinator
 opens a one-file PR editing the file that quotes his message and links it,
-then asks him to approve it. Later he edits it on pane's Priorities page
-(phase 4). The file is a protected path: the reviewer account never
-approves a change to it, so only a human approval lands it and no agent
+then asks him to approve it. Or he edits it on
+pane's Priorities page: a status and a usage slider per project, each
+half checked against its cap as he drags, then "Copy the request" for the
+chat, and an agent opens the PR (pane opening it itself is
+[pane/issues/priorities-page-edit.md](../../pane/issues/priorities-page-edit.md)).
+Pane writes the whole file (`pane/model/src/priorities.rs`), so its
+comments are regenerated: keep reasons in each entry's `note`.
+The file is a protected path: the reviewer account never approves a change to it, so only a human approval lands it and no agent
 can reprioritize itself. Keep `updated`, `review_by` and each `note`
 current, with who asked and when.

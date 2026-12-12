@@ -50,6 +50,19 @@ threads a week. That is a floor: it counts one thread per issue and only
 work already written as issue files. Each project name opens its issues
 folder.
 
+## How to change priorities
+
+**Priorities** shows `genai/priorities.toml`: how the week's Claude usage
+splits between product work and other work, and each project's setting.
+Set a project to focus and drag its slider to give it a percentage, or set
+it to active, low or hold; add an until day for a short-term change and a
+note saying why. Each half shows its total against its cap (focus projects
+plus spikes), and each focus row its weeks to finish at that percentage.
+A half over its cap can't be saved. When you are done, **Copy the
+request** and paste it in the project chat: an agent opens the pull
+request with the new file, and it lands once you approve it. **Undo all**
+starts over.
+
 ## How to see what resources exist
 
 **Resources** (also the "live resources" tile on Today) lists everything

@@ -9,6 +9,7 @@ pub mod evals;
 pub mod halves;
 pub mod merged;
 pub mod parse;
+pub mod priorities;
 pub mod repo;
 pub mod resources;
 pub mod time;
