@@ -19,9 +19,11 @@ Worker. One gap stays open, outside the key: the Cloudflare deploy token
 is a repository secret, so a workflow run on any branch could deploy code
 that reads the key
 ([deploy-production-env-main-only.md](../../deploy/issues/deploy-production-env-main-only.md)).
-R7 stays **High** for the live key until that lands and Jim confirms the
-Stripe account's two-step sign-in and team (the `stripe-account-settings`
-check in [settings.toml](../../standards/settings.toml)).
+R7 stays **High** for the live key until that lands. Jim confirmed on
+2026-12-12 that he is the Stripe account's only team member and that
+two-step sign-in is on with an authenticator app (TOTP); the rest of the
+`stripe-account-settings` check in
+[settings.toml](../../standards/settings.toml) stays due.
 
 ## The keys
 
@@ -50,7 +52,7 @@ Jim's own clicks.
 | Old Worker versions | Not for a Secret. The 2026-12-08 test key added as Text is still readable in version `ab43530a`; it was rolled the same day, so it opens nothing | `preview_urls = false`, so old versions answer no URL; a Text key fails the deploy from now on |
 | Workers Logs and `wrangler tail` | No: the Worker never logs the key | `SecretKey` has no `Display` and a redacted `Debug`; `HttpRequest`'s `Debug` hides `Authorization`; the one error log names the app id and Stripe's message, which masks keys; invocation logs (request headers) are off |
 | Stripe's request log | Shows each request a key made, never the key | Jim is the only one who can see it (team check below) |
-| Stripe dashboard | Anyone signed in as the owner can make or roll keys | Two-step sign-in and a team of one (`stripe-account-settings` check: Personal details > Two-step authentication, and Settings > Team; due now since it was never answered) |
+| Stripe dashboard | Anyone signed in as the owner can make or roll keys | Two-step sign-in (TOTP) and a team of one, confirmed by Jim 2026-12-12; rechecked by `stripe-account-settings` (Personal details > Two-step authentication, and Settings > Team) |
 | The browser | No: the key never leaves the Worker | Hosted Checkout; the page has no JavaScript and a CSP with `form-action` only to us and `checkout.stripe.com` |
 
 ## Threat vectors
@@ -63,7 +65,7 @@ Jim's own clicks.
 | Code on a branch deploys a Worker that exfiltrates the key | Push Main's `guard` refuses refs not on main, but a branch's own copy of the workflow can skip it while the deploy token is a repository secret | **Open**: [deploy-production-env-main-only.md](../../deploy/issues/deploy-production-env-main-only.md) |
 | A compromised dependency reads the key at runtime | Lockfiles, Dependabot, license audit and review on each bump (R12); the key reaches only `api.stripe.com` | Accepted (Low) |
 | A leaked key used from elsewhere | Stripe IP restrictions don't fit: Workers send from Cloudflare's changing addresses. Roll on suspicion; Stripe's request log shows every use | Accepted; the 502 alert in [watch-for-abuse.md](../issues/watch-for-abuse.md) also catches a revoked or rolled key |
-| Someone else in the Stripe or Cloudflare account | One member each; Stripe two-step sign-in and team confirmed by Jim through the settings check | Cloudflare checked; Stripe **waiting on Jim** |
+| Someone else in the Stripe or Cloudflare account | One member each; Stripe two-step sign-in and team rechecked by the settings check | Met: Cloudflare checked by API, Stripe confirmed by Jim, 2026-12-12 |
 | A key kept forever | Yearly roll (`rotate-stripe-keys`), test key deleted once live | Met by process |
 | A rollback to a Worker version from before a key roll | Secrets belong to versions, so that version holds the old, rolled key and every checkout fails with 502 until the secret is edited again | Added to [rehearse-rollback.md](../issues/rehearse-rollback.md) |
 
