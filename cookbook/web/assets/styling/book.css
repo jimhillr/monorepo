@@ -74,7 +74,7 @@
     width: min(100cqw, 100cqh * 0.7);
     aspect-ratio: 7 / 10;
     container-type: inline-size;
-    background: #fffdf8; /* ds-allow-raw-colour: the printed paper, the same in every theme */
+    background: #fffdf8; /* ds-allow-raw-colour: the printed paper, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
     box-shadow: var(--ds-shadow-2);
 }
 
@@ -85,10 +85,10 @@
 .book-page {
     /* 7 inches is 504 points. */
     --pt: calc(100cqi / 504);
-    --ink: #1f1a14; /* ds-allow-raw-colour: printed ink, the same in every theme */
-    --ink-muted: #5b5146; /* ds-allow-raw-colour: printed ink, the same in every theme */
-    --accent: #7a4b25; /* ds-allow-raw-colour: printed ink, the same in every theme */
-    --rule: #d8cbb8; /* ds-allow-raw-colour: printed ink, the same in every theme */
+    --ink: #1f1a14; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    --ink-muted: #5b5146; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    --accent: #7a4b25; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
+    --rule: #d8cbb8; /* ds-allow-raw-colour: printed ink, the same in every theme // spellchecker:disable-line (the marker design-check.sh reads) */
 
     position: relative;
     box-sizing: border-box;
