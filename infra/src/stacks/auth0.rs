@@ -101,6 +101,9 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
     add_tenant(&mut stack);
 
+    // The second factors the MFA Action can ask for.
+    crate::stacks::auth0_mfa::add(&mut stack);
+
     // The tenant's sign-in page: one look and one address for every app.
     crate::stacks::auth0_branding::add(&mut stack);
 

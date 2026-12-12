@@ -22,6 +22,10 @@ pub mod custom_domain;
 
 pub use custom_domain::*;
 
+pub mod guardian;
+
+pub use guardian::*;
+
 pub mod resource_server;
 
 pub use resource_server::*;

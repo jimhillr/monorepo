@@ -43,6 +43,7 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
+    "auth0_guardian",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role",
@@ -402,6 +403,8 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_resource_server",
     "auth0_connection",
     "auth0_custom_domain",
+    // How people prove who they are: the second factors and the MFA policy.
+    "auth0_guardian",
     "auth0_role",
     // The tenant's settings hold session lifetimes and sign-in flags.
     "auth0_tenant",
