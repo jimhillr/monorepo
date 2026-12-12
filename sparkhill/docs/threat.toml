@@ -45,6 +45,22 @@ methods = ["GET", "HEAD"]
 access = "public"
 notes = "The management app's static files."
 
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "blue-eel-manage.jimhillr.com"
+kind = "worker"
+url = "https://blue-eel-manage.jimhillr.com/api/me"
+access = "auth0"
+data = "public"
+headers = "sparkhill/blue_eel_manage/public/_headers"
+notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in works only on workers.dev until the Auth0 callbacks list this host (sparkhill/issues/workers-dev-off-blue-eel-manage-host.md). The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `manage` surface, with the same access and data."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"

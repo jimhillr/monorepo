@@ -47,8 +47,9 @@ else the PR must change.
 ## Consequences
 
 - Hosts grow one PR at a time; the zone has 4 of its 200 records today.
-- Workers can't take a host until `zones.rs` gets a Worker custom domain
-  target ([infra issue](../../../infra/issues/zone-worker-hosts.md)).
+- Workers take a host through `zones.rs`'s Worker custom domain target
+  (added 2026-12-12 with every live Worker's host,
+  [infra plan](../../../infra/docs/plans/2026-12-workers-dev-off.md)).
 - The threat model's live checks see each host as soon as it is claimed;
   teaching `threat surfaces` to fail on an unclaimed record is
   [infra/issues/public-hosts-outside-iac.md](../../../infra/issues/public-hosts-outside-iac.md).

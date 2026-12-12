@@ -52,6 +52,7 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
+    "cloudflare_workers_custom_domain",
     "cloudflare_zero_trust_access_application",
     "cloudflare_zero_trust_access_policy",
     "cloudflare_zone_setting",
@@ -70,6 +71,8 @@ pub const BUDGETED_TYPES: &[(&str, &str)] = &[
     ("cloudflare_workers_script", "workers"),
     ("cloudflare_workers_cron_trigger", "cron_triggers"),
     ("cloudflare_dns_record", "dns_records_per_zone"),
+    // A Workers custom domain makes its own DNS record in the zone.
+    ("cloudflare_workers_custom_domain", "dns_records_per_zone"),
     ("cloudflare_pages_domain", "pages_custom_domains"),
     ("cloudflare_ruleset", "single_redirect_rules"),
 ];

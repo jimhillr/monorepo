@@ -44,6 +44,12 @@ would cost nothing but double the credentials and checks. telemetry uses
 Workers (one script), Analytics Engine (the `telemetry` dataset) and a
 rate-limit binding, all on the free plan.
 
+The Worker also answers on `telemetry.jimhillr.com`, a Workers custom
+domain in the account's `jimhillr.com` zone (infra's `zones.rs`). Moving
+out means pointing a domain of the new owner's at the new Worker and, for
+a while, keeping a redirect from `telemetry.jimhillr.com` (SUB-006 in
+[subdomains](../../standards/docs/subdomains.md)).
+
 #### Migration guide
 
 1. Create a free Cloudflare account for the new owner (no payment method).
