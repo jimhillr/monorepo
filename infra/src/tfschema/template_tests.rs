@@ -212,6 +212,17 @@ mod cloudflare {
         prim: [account_id, auto_install, host],
         other: [];
 
+        workers_custom_domain: "cloudflare_workers_custom_domain", BuildProviderCloudflare,
+        |s: &mut Stack, id: &str| BuildWorkersCustomDomain {
+            tf_id: id.into(),
+            account_id: "a".into(),
+            hostname: "h".into(),
+            service: "s".into(),
+        }
+        .build(s),
+        prim: [account_id, hostname, service, zone_id],
+        other: [];
+
         zero_trust_access_application: "cloudflare_zero_trust_access_application", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildZeroTrustAccessApplication { tf_id: id.into() }.build(s),
         prim: [
@@ -269,6 +280,26 @@ mod github {
         }
         .build(s),
         prim: [enabled, repository],
+        other: [];
+
+        repository_environment: "github_repository_environment", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryEnvironment {
+            tf_id: id.into(),
+            environment: "e".into(),
+            repository: "r".into(),
+        }
+        .build(s),
+        prim: [can_admins_bypass, environment, prevent_self_review, repository, wait_timer],
+        other: [deployment_branch_policy];
+
+        repository_environment_deployment_policy: "github_repository_environment_deployment_policy", BuildProviderGithub,
+        |s: &mut Stack, id: &str| BuildRepositoryEnvironmentDeploymentPolicy {
+            tf_id: id.into(),
+            environment: "e".into(),
+            repository: "r".into(),
+        }
+        .build(s),
+        prim: [branch_pattern, environment, repository],
         other: [];
 
         repository_ruleset: "github_repository_ruleset", BuildProviderGithub,

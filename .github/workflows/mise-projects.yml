@@ -55,9 +55,10 @@ name: mise projects
         description: Git ref to check out. Empty checks out the triggering commit.
         type: string
         default: ''
+    # The deploy token (CLOUDFLARE_API_TOKEN) is not passed in: it is a
+    # secret of the `production` environment, which the project job reads
+    # directly.
     secrets:
-      CLOUDFLARE_API_TOKEN:
-        required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: false
 
@@ -181,14 +182,20 @@ jobs:
       matrix:
         project: ${{ fromJSON(needs.plan.outputs.projects) }}
     name: ci (${{ matrix.project }})
-    # Empty name (no deploy, or a project without DEPLOY_URL) means no environment.
+    # Every deploy runs in `production`, the only place the Cloudflare deploy
+    # token is, and only main may use it, so a run from another branch can't
+    # deploy (standards/docs/runbooks/move-deploy-token-to-production.md). A project
+    # with DEPLOY_URL shows as a deployment with its URL; one without uses
+    # the environment for the token only. No deploy (PR CI, nightly CI)
+    # means no environment and no token.
     environment:
-      name: >-
-        ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
-        && 'production' || '' }}
+      name: ${{ inputs.deploy && 'production' || '' }}
       url: >-
         ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
         || '' }}
+      deployment: >-
+        ${{ inputs.deploy && fromJSON(needs.plan.outputs.deploy_urls)[matrix.project]
+        && true || false }}
     defaults:
       run:
         working-directory: ${{ matrix.project }}

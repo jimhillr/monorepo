@@ -18,17 +18,18 @@ every app we make, and contributors whose changes the repo tooling checks.
 - **Visitors:** open <https://jimhillr-www.pages.dev>. Every app has a
   card with its icon, its stage (Live, Preview, Building, Planned or
   Paused), one line on what it does and one on what's next. **Open**
-  takes you to the app; **Sponsor** takes you to that app's page on the
-  sponsor portal.
+  takes you to the app.
 - **Contributors:** run `mise run ci` in `jimhillr/` for the workflow
   tests and model, or in `jimhillr/www/` for the site.
 
 ## How to ...
 
-- **Sponsor an app:** press any **Sponsor** button. The portal shows each
-  app's page and Stripe's checkout. A sponsorship supports the whole
-  suite of apps; the app you pick tells us what brought you, and the money
-  isn't set aside for it. The site itself takes no payment and keeps nothing about you.
+- **Sponsor an app:** not open yet, so the site shows no sponsor buttons
+  for now. When it opens, each app's **Sponsor** button will take you to
+  its page on the sponsor portal and Stripe's checkout. A sponsorship
+  supports the whole suite of apps; the app you pick tells us what brought
+  you, and the money isn't set aside for it. The site itself takes no
+  payment and keeps nothing about you.
 - **Tell what a stage means:** **Live**, people use it today; **Preview**,
   usable with rough edges; **Building**, not ready to use yet;
   **Planned**, designed but not started; **Paused**, on hold for now.

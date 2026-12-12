@@ -15,13 +15,13 @@
 
 use dioxus::prelude::*;
 
-use crate::{Choice, set_theme, use_theme};
+use crate::{Choice, Icon, IconName, set_theme, use_theme};
 
 /// What the toggle shows and does for the scheme on screen: its icon, its
 /// caption, its accessible name and the scheme a tap saves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Face {
-    icon: &'static str,
+    icon: IconName,
     caption: &'static str,
     label: &'static str,
     next: &'static str,
@@ -37,14 +37,14 @@ fn face(scheme: &str, system_dark: bool) -> Face {
     };
     if dark {
         Face {
-            icon: "☀",
+            icon: IconName::Sun,
             caption: "Light",
             label: "Switch to light mode",
             next: "light",
         }
     } else {
         Face {
-            icon: "☾",
+            icon: IconName::Moon,
             caption: "Dark",
             label: "Switch to dark mode",
             next: "dark",
@@ -78,7 +78,7 @@ pub fn SchemeToggle(#[props(default, into)] default_theme: String) -> Element {
                     },
                 );
             },
-            span { aria_hidden: "true", "{shown.icon}" }
+            Icon { name: shown.icon }
             "{shown.caption}"
         }
     }

@@ -34,6 +34,12 @@ Every project's Workers and Pages run in one free Cloudflare account, so
 the portal costs nothing and shares the account's daily Workers request
 cap.
 
+The portal also answers on `sponsor.jimhillr.com`, a Workers custom
+domain in the account's `jimhillr.com` zone (infra's `zones.rs`). Moving
+out means pointing a domain of the new owner's at the new Worker and, for
+a while, keeping a redirect from `sponsor.jimhillr.com` (SUB-006 in
+[subdomains](../../standards/docs/subdomains.md)).
+
 #### Migration guide
 
 Create the new owner's Cloudflare account, set `CLOUDFLARE_ACCOUNT_ID` and

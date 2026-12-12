@@ -10,6 +10,7 @@
 pub mod catalog;
 pub mod go;
 pub mod html;
+pub mod key;
 pub mod pages;
 pub mod routes;
 

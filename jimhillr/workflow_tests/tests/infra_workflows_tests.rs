@@ -363,6 +363,30 @@ fn referenced_secrets(text: &str) -> BTreeSet<String> {
     out
 }
 
+/// The environment a job runs in: its `environment` or `environment.name`.
+/// An expression such as `${{ inputs.deploy && 'production' || '' }}` counts
+/// as the one environment it names, since a step that reads the secret runs
+/// only when it applies (mise-projects.yml).
+fn job_environment(job: &Value) -> Option<&str> {
+    let name = job["environment"]
+        .as_str()
+        .or_else(|| job["environment"]["name"].as_str())?;
+    if !name.starts_with("${{") {
+        return Some(name);
+    }
+    let mut quoted = name
+        .split('\'')
+        .skip(1)
+        .step_by(2)
+        .filter(|q| !q.is_empty());
+    let first = quoted.next();
+    assert!(
+        quoted.next().is_none(),
+        "environment {name:?} names more than one"
+    );
+    first
+}
+
 fn secret_visible_in_env(targets: &[String], job_env: Option<&str>) -> bool {
     targets
         .iter()
@@ -399,9 +423,7 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
     ] {
         let (_, wf) = load(wf_name);
         for (job_id, job) in wf["jobs"].as_mapping().expect("jobs") {
-            let job_env = job["environment"]
-                .as_str()
-                .or_else(|| job["environment"]["name"].as_str());
+            let job_env = job_environment(job);
             let job_text = serde_yaml::to_string(job).expect("job yaml");
             for secret in referenced_secrets(&job_text) {
                 let targets = provisioned.get(&secret).unwrap_or_else(|| {
@@ -428,9 +450,7 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
             continue;
         };
         for (job_id, job) in jobs {
-            let job_env = job["environment"]
-                .as_str()
-                .or_else(|| job["environment"]["name"].as_str());
+            let job_env = job_environment(job);
             let job_text = serde_yaml::to_string(job).expect("job yaml");
             for secret in referenced_secrets(&job_text) {
                 if let Some(targets) = minted.get(&secret) {
@@ -443,4 +463,53 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
             }
         }
     }
+}
+
+/// The Cloudflare deploy token is only a secret of `production` (limited to
+/// main by the github stack) and `infra`, so every job that reads it runs in
+/// one of them and no caller passes it to a reusable workflow
+/// (standards/docs/runbooks/move-deploy-token-to-production.md).
+#[test]
+fn the_deploy_token_is_read_only_in_main_only_environments() {
+    let minted = parse_mint_where();
+    assert_eq!(
+        minted.get("CLOUDFLARE_API_TOKEN"),
+        Some(&vec!["production".to_string(), "infra".to_string()]),
+        "mint.sh should write the deploy token to production and infra only"
+    );
+    let dir = get_repo_root().join(".github/workflows");
+    let mut readers = 0;
+    for entry in fs::read_dir(&dir).expect("read workflows") {
+        let path = entry.expect("entry").path();
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if !(name.ends_with(".yml") || name.ends_with(".yaml")) {
+            continue;
+        }
+        let (_, wf) = load(name);
+        let Some(jobs) = wf["jobs"].as_mapping() else {
+            continue;
+        };
+        for (job_id, job) in jobs {
+            let job_text = serde_yaml::to_string(job).expect("job yaml");
+            if !referenced_secrets(&job_text).contains("CLOUDFLARE_API_TOKEN") {
+                continue;
+            }
+            readers += 1;
+            assert!(
+                job["uses"].is_null(),
+                "{name} job {job_id:?} passes the deploy token to a reusable workflow; \
+                 that workflow's job reads it from its own environment"
+            );
+            let env = job_environment(job);
+            assert!(
+                matches!(env, Some("production" | "infra")),
+                "{name} job {job_id:?} reads the deploy token outside production or infra \
+                 (environment: {env:?})"
+            );
+        }
+    }
+    assert!(
+        readers >= 7,
+        "expected the deploy and read jobs, found {readers}"
+    );
 }

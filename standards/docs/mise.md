@@ -105,7 +105,9 @@ nightly CI run still checks every project.
 
 A project that deploys sets its production URL as `DEPLOY_URL` in the
 `[env]` table of its `mise.toml`. In `push-main.yml`, the job of each such
-project runs in the `production` GitHub environment with that URL, so every
+project runs in the `production` GitHub environment with that URL (every
+deploy job runs there, since it holds the deploy token and only main may
+use it), so every
 deploy shows on its commit and in the repo's Deployments list, and the job
 summary lists the production URL, the URL of that exact deployment and the
 commit. Smoke tests and PR comments read the same `DEPLOY_URL`.
