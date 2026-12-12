@@ -18,6 +18,22 @@ notes = "Write-only: answers status codes. Drops events under DNT, GPC or the sy
 path = "/version.json"
 methods = ["GET"]
 
+# jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
+# a Workers custom domain (infra/docs/plans/2026-12-workers-dev-off.md).
+# Both hosts answer until the workers.dev address is turned off.
+[[surface]]
+name = "telemetry.jimhillr.com"
+kind = "worker"
+url = "https://telemetry.jimhillr.com/version.json"
+access = "public"
+data = "public"
+headers = "telemetry/src/lib.rs"
+notes = "The Worker of the `event API` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `event API` surface, with the same access and data."
+
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
 where = "github"
@@ -60,3 +76,10 @@ what = "Any website's scripts can post events, because CORS allows every origin.
 mitigation = "Deliberate: sites post with navigator.sendBeacon from their own origins, and no event carries credentials or reads anything back, so an open origin exposes nothing. Forged events are bounded by TEL-T1's rate limit and TEL-T2's validation."
 surface = "event API"
 covers = ["cors-any-origin"]
+
+[[threat]]
+id = "TEL-T5"
+stride = "spoofing"
+what = "telemetry.jimhillr.com is pointed somewhere else (a changed record or a lapsed domain), so apps send events to someone else."
+mitigation = "The host is a Workers custom domain made only by infra (SUB-003), in a zone whose records are code; apps keep posting to workers.dev until telemetry's holders move, and events carry no personal data."
+surface = "telemetry.jimhillr.com"

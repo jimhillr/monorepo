@@ -126,13 +126,17 @@ can't change its own rules. See "Human review" in
 Runs on every push to `main`: `mise run ci` then `mise run deploy` in each
 project the push changed. Only the cloudflare projects deploy anything; they
 build their web app and publish it with `wrangler pages deploy`, which needs
-the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
+`CLOUDFLARE_API_TOKEN`, a secret of the `production` environment that only
+main may use, and the `CLOUDFLARE_ACCOUNT_ID` repository secret.
 Runs have no concurrency group, so every push gets its own CI and deploy;
 a group would let GitHub cancel queued runs and skip them.
 
-A project with `DEPLOY_URL` in its `mise.toml` `[env]` deploys in the
-`production` environment, so the deploy is listed under Deployments with its
-URL, and the job summary shows the production URL, this deployment's URL and
+Every deploy job runs in the `production` environment, the only place the
+deploy token is, and GitHub hands it only to runs on main, so a branch's
+own copy of a workflow can't deploy
+([runbook](../../standards/docs/runbooks/move-deploy-token-to-production.md)).
+A project with `DEPLOY_URL` in its `mise.toml` `[env]` is listed under
+Deployments with its URL, and the job summary shows the production URL, this deployment's URL and
 the commit. `workflow_dispatch` with no inputs checks and deploys every
 project; with `project` and `ref` it redeploys that one project at that ref,
 which is how to roll back (see `standards/docs/mise.md`).

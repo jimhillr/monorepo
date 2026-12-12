@@ -48,6 +48,12 @@ jobs:
   surfaces:
     name: Public surfaces
     runs-on: ubuntu-latest
+    # The Cloudflare deploy token is a secret of `production` only, which
+    # only main may use; deployment: false keeps this read off the
+    # Deployments list (standards/docs/runbooks/move-deploy-token-to-production.md).
+    environment:
+      name: production
+      deployment: false
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

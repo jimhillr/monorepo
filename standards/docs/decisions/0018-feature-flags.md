@@ -297,5 +297,99 @@ Worker first and are the other trigger to revisit.
 - Developers add a mode with a code change and a deploy; they never set a
   user's mode through git.
 - The tech radar lists Flagship and OpenFeature in Assess, and flagd,
-  Unleash and GrowthBook in Hold, with this record as the source.
+  Unleash and GrowthBook in Hold, with this record as the source. Since
+  2026-12-12 it also lists edge flags in Trial (amendment below).
 - Apps gain one network call per session, cached, with defaults on failure.
+
+## Amendment: edge flags for unreleased features on our sites (Jim, 2026-12-12)
+
+Jim, 2026-12-12: "Since the sponsor buttons are live on the Internet they
+should probably exist behind a flag so that only I can see them when
+testing. How can we implement feature flags in production for this kind of
+use case?" Offered three ways, he chose **edge flags** ("Edge flags is
+fine, but let's make sure this is documented in our tech radar for feature
+flagging because I think we had made a different decision in the past").
+
+### What changes
+
+This decision was about **per-user modes set by app managers** in signed-in
+apps, and that part stands. It never covered the other everyday need: a
+developer ships a feature dark, sees it on the live site alone, and turns
+it on for everyone when it's ready. Our sites are prerendered HTML with no
+JavaScript (WEB-201) and no sign-in, so nothing in the page can ask who is
+looking, and the flags Worker of item 3 was never built. So, for that
+need, **edge flags**:
+
+1. **A flag has three states: `off`, `preview` and `on`.** A site declares
+   its flags in code (key, plain description, default `off`), as item 1
+   says for modes, and marks each flagged part of a page with
+   `data-flag="<key>"` when it prerenders it.
+2. **A small Rust Worker in front of the site's static files decides at
+   request time.** HTML requests run the Worker first (`run_worker_first`);
+   every other file stays a free static asset. The Worker reads the site's
+   flag states from its own Workers KV namespace (`jimhillr-<project>-flags`,
+   so each project stays independent), and removes each flagged element
+   (with Cloudflare's `lol_html` HTML rewriter) unless its flag is `on`, or
+   `preview` and the visitor is a previewer. It fails closed: when KV can't
+   be read, every flag takes its code default, `off`.
+3. **A previewer is someone Cloudflare Access lets in.** A `/preview` path
+   on the site is an Access application whose policy allows only members
+   of the Cloudflare account (Jim), the same policy pane uses. Signing in
+   there sets the `CF_Authorization` cookie; the Worker verifies it against
+   the team's keys with the Access check pane already has
+   (`pane/cloudflare/src/access.rs`, moved to a shared crate). Pages that
+   differ by visitor are sent `Cache-Control: private`.
+4. **Flipping a flag needs no git.** Jim flips a site's flags on a pane
+   page behind pane's Access sign-in, which writes the KV value. Each flip
+   also appends a line to a `flags` data branch (one file per site, the way
+   `claims` works), so the history is in the repo for agents (decision
+   0004, amendment of 2026-12-07). The live value has to sit in KV, not the
+   repo: a deployed site can't read the repo at request time (GitHub is
+   only a forge).
+5. **Releasing a feature means setting it to `on`, then deleting the flag
+   in code** once it has been on for a while.
+6. **Until the edge Worker ships, the flagged part is left out of the
+   public build.** Each site's build takes `--preview on` to render
+   everything for checks, and the public deploy leaves unreleased parts
+   out (the `Features` type in [`me`](../../../me/src/lib.rs) and
+   [`www`](../../../jimhillr/www/src/lib.rs)). The sponsor buttons on both
+   sites are the first such parts (2026-12-12).
+
+Per-user modes for signed-in apps (items 1 to 8 above) still follow the
+original plan when an app needs them. The edge Worker can later read a
+signed-in user's modes from the flags Worker as well, keeping one `flags`
+crate shape for both.
+
+### Seats
+
+Following the vendor rule (two SaaS seats and one self-hosted, behind one
+port): Workers KV with Access is the seat in use; Cloudflare Flagship is
+the second SaaS seat to look at when it reaches general availability (see
+Revisit); flagd, read through OpenFeature, is the self-hosted seat,
+designed and off. The Worker reads flag states through one small trait,
+so a seat change stays in one crate.
+
+### Cost at scale
+
+| | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- |
+| Now (2 sites, a few hundred page views a day) | $0 | Workers Free, 100,000 requests a day across the account: only HTML requests count | About 3 PRs (shared crate and the jimhillr site, the personal site, the pane page) |
+| 5x the projects | $0 | Same; still far below, since only page views of sites with flags count | About 1 PR per new site |
+| 100x the projects | $5 (Workers Paid, 10 million requests) once page views pass about 100,000 a day | Workers KV Free, 100,000 reads a day: the Worker keeps flag states in memory for 60 seconds, so reads stay well under page views | About 1 PR per new site |
+
+### Downsides
+
+- The two sites move from Cloudflare Pages to Workers with static assets,
+  which retires the Pages projects (with Jim's approval) and makes every
+  page view a Worker request.
+- A path-scoped Access application needs a hostname on a zone we own, so
+  the preview audience works once the sites are on `jimhillr.com` hosts
+  (the workers.dev move already plans that).
+- The flag is only as private as the page: someone who isn't a previewer
+  sees nothing of a flagged part, but anything the flagged part links to
+  (the sponsor portal) is still public and needs its own guard.
+
+### Follow-ups
+
+The phases are issue files in [standards/issues/](../../issues/), under
+the epic "Edge flags".

@@ -4,6 +4,8 @@
   "include": [
     "repository",
     "repository_dependabot_security_updates",
+    "repository_environment",
+    "repository_environment_deployment_policy",
     "repository_ruleset",
     "repository_vulnerability_alerts"
   ],
@@ -36,6 +38,15 @@
       "security_and_analysis.secret_scanning_push_protection"
     ],
     "repository_dependabot_security_updates": [],
+    "repository_environment": [
+      "can_admins_bypass",
+      "deployment_branch_policy",
+      "prevent_self_review",
+      "wait_timer"
+    ],
+    "repository_environment_deployment_policy": [
+      "branch_pattern"
+    ],
     "repository_ruleset": [
       "bypass_actors",
       "conditions",

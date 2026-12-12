@@ -542,11 +542,16 @@ dependencies = [
 name = "design_system_dioxus"
 version = "0.1.0"
 dependencies = [
+ "design_system_icons",
  "dioxus",
  "serde",
  "serde_json",
  "web-sys",
 ]
+
+[[package]]
+name = "design_system_icons"
+version = "0.1.0"
 
 [[package]]
 name = "digest"
