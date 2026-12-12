@@ -23,7 +23,7 @@ The navbar's account avatar (`src/auth.rs`, the shared
 `design_system_dioxus::AccountButton`) signs in through
 `auth_sdk::native::loopback`: it opens the system browser at Auth0 and
 receives the callback on `http://127.0.0.1:<port>/callback`, for the first
-free port of `DEFAULT_PORTS`. While it waits the avatar is greyed out and
+free port of `DEFAULT_PORTS`. While it waits the avatar is grayed out and
 "Finish signing in in your browser." shows beside it; afterwards the avatar
 shows the user's initial, with their name and Sign out in its menu, or turns
 red with a short message as its tooltip when sign-in failed. The session is kept in
