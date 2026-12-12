@@ -1,0 +1,94 @@
+# sparkhill: isolation
+
+How sparkhill (the website and the Blue Eel app) would work outside this
+repository, and what it shares with other projects
+([project isolation](../../standards/docs/project-isolation.md)).
+
+## Moving out
+
+A copy of this folder needs:
+
+1. **Tasks.** The `mise.toml` files include `standards/tasks/docs.toml`,
+   `rust.toml`, `dioxus-web.toml`, `perseus-web.toml` and
+   `cloudflare-pages.toml`. Copy those files into the new repo (or inline
+   their tasks), with `standards/scripts/free-tiers.sh`, which the deploy
+   runs first.
+2. **Workflows.** CI and deploys run from the shared
+   `.github/workflows/pull-request-ci.yml` and `push-main.yml`; a new repo
+   needs one workflow that runs `mise run ci` on pull requests and
+   `mise run deploy` on `main`.
+3. **Path dependencies.** `blue_eel` and the website use
+   `sparkhill_tracing` from `tracing/`, which moves with the folder. The
+   management app will use `auth_sdk` and `auth_sdk_authz`; pin them to a
+   published version or copy them.
+4. **Access.** `authz/` (the schema, examples and levels, and later the
+   admin's sealed grant and `recipient.pub`) moves with the folder; the
+   new owner mints a new sealing key and reseals the admin grant
+   (auth_sdk decision 0001 item 5). `chores authz` checks and opens
+   grants: copy it or run it from a pinned build.
+5. **Infrastructure.** The `blue-eel-manage` Auth0 API and application
+   are defined in `infra` (`management_apis()` in
+   `infra/src/stacks/mod.rs`); move those definitions to the new owner's
+   own IaC or recreate them by hand.
+6. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and
+   later `AUTHZ_OPEN_KEY` for the management Worker's deploy.
+7. **Badges and evals.** `evals.toml` needs the `evals` CLI, and any eval
+   badge points at this repo's `evals-results` branch.
+
+## Shared resources
+
+### Cloudflare account (`cloudflare-account`)
+
+#### Why it is shared
+
+Every project's Workers and Pages run in one free Cloudflare account, so
+there is one deploy token to mint and rotate and one set of free-tier
+budgets to guard. sparkhill uses two Pages projects
+(`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, once the management app
+is built, the Worker `jimhillr-blue-eel-manage` on the shared
+`jim-hill-r.workers.dev` subdomain.
+
+#### Migration guide
+
+1. Create a free Cloudflare account for the new owner (no payment method).
+2. Create an API token with Pages:Edit and Workers Scripts:Edit for that
+   account only, and set `CLOUDFLARE_API_TOKEN` and
+   `CLOUDFLARE_ACCOUNT_ID` in the new repo.
+3. Run `mise run deploy` in each deployed folder. The Pages projects and
+   the Worker are created on the new account.
+4. Update `DEPLOY_URL` in each `mise.toml`, the management app's Auth0
+   callback and origin URLs, and any links.
+5. Retire the old resources in `standards/resources.toml`.
+
+Cost after separating: $0 (free plans). Verify: the evals pass against
+the new URLs and the management app signs in.
+
+### Auth0 tenant (`auth0-tenant`)
+
+#### Why it is shared
+
+Adults sign in to Blue Eel's management app with the one jimhillr Auth0
+account (decision 0027), on the free plan's 25,000 monthly active users.
+Blue Eel keeps only its API `blue-eel-manage` (a token audience, no roles
+or permissions) and its own single-page application `blue-eel-manage` in
+the tenant; who may do what lives in `authz/` and the app's own data
+(sparkhill decision 0002), so nothing about Blue Eel's access has to move
+out of Auth0.
+
+#### Migration guide
+
+1. Create a free Auth0 tenant for the new owner.
+2. Create an API with the management app's audience and a Single Page
+   Application allowed only on the app's origin, and turn on multi-factor
+   sign-in for that audience (the `require-mfa-for-managers` Action in
+   `infra/src/stacks/auth0.rs` shows how).
+3. Put the new tenant's domain and client ID in the app and its Worker's
+   issuer and audience.
+4. Export the adults' accounts and import them into the new tenant
+   ([auth0-user-export](../../auth_sdk/docs/runbooks/auth0-user-export.md));
+   imported people keep their `sub` only if the import keeps the user IDs,
+   otherwise reseal the admin grant and re-appoint each expert by their new
+   `sub`.
+
+Cost after separating: $0 (free plan). Verify: the admin and an expert
+sign in, are asked for a second factor, and see their pages.

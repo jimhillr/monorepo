@@ -22,6 +22,8 @@
       "allowed_logout_urls",
       "app_type",
       "callbacks",
+      "grant_types",
+      "oidc_conformant",
       "web_origins"
     ],
     "resource_server": [

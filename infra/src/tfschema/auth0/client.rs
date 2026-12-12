@@ -23,7 +23,11 @@ struct ClientData_ {
     app_type: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     callbacks: std::option::Option<terrars::ListField<terrars::PrimField<std::string::String>>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    grant_types: std::option::Option<terrars::ListField<terrars::PrimField<std::string::String>>>,
     name: terrars::PrimField<std::string::String>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    oidc_conformant: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     web_origins: std::option::Option<terrars::ListField<terrars::PrimField<std::string::String>>>,
 }
@@ -176,6 +180,21 @@ impl Client {
         self
     }
 
+    #[doc = "Set the field `grant_types`.\nTypes of grants that this client is authorized to use."]
+    pub fn set_grant_types(
+        self,
+        v: impl std::convert::Into<terrars::ListField<terrars::PrimField<std::string::String>>>,
+    ) -> Self {
+        self.0.data.borrow_mut().grant_types = std::option::Option::Some(v.into());
+        self
+    }
+
+    #[doc = "Set the field `oidc_conformant`.\nIndicates whether this client will conform to strict OIDC specifications."]
+    pub fn set_oidc_conformant(self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
+        self.0.data.borrow_mut().oidc_conformant = std::option::Option::Some(v.into());
+        self
+    }
+
     #[doc = "Set the field `web_origins`.\nURLs that represent valid web origins for use with web message response mode."]
     pub fn set_web_origins(
         self,
@@ -209,11 +228,27 @@ impl Client {
         )
     }
 
+    #[doc = "Get a reference to the value of field `grant_types` after provisioning.\nTypes of grants that this client is authorized to use."]
+    pub fn grant_types(&self) -> terrars::ListRef<terrars::PrimExpr<std::string::String>> {
+        terrars::ListRef::new(
+            self.shared().clone(),
+            format!("{}.grant_types", self.extract_ref()),
+        )
+    }
+
     #[doc = "Get a reference to the value of field `name` after provisioning.\nName of the client."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.name", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `oidc_conformant` after provisioning.\nIndicates whether this client will conform to strict OIDC specifications."]
+    pub fn oidc_conformant(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.oidc_conformant", self.extract_ref()),
         )
     }
 
@@ -281,7 +316,9 @@ impl BuildClient {
                 allowed_logout_urls: core::default::Default::default(),
                 app_type: core::default::Default::default(),
                 callbacks: core::default::Default::default(),
+                grant_types: core::default::Default::default(),
                 name: self.name,
+                oidc_conformant: core::default::Default::default(),
                 web_origins: core::default::Default::default(),
             }),
         }));
@@ -337,11 +374,27 @@ impl ClientRef {
         )
     }
 
+    #[doc = "Get a reference to the value of field `grant_types` after provisioning.\nTypes of grants that this client is authorized to use."]
+    pub fn grant_types(&self) -> terrars::ListRef<terrars::PrimExpr<std::string::String>> {
+        terrars::ListRef::new(
+            self.shared().clone(),
+            format!("{}.grant_types", self.extract_ref()),
+        )
+    }
+
     #[doc = "Get a reference to the value of field `name` after provisioning.\nName of the client."]
     pub fn name(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.name", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `oidc_conformant` after provisioning.\nIndicates whether this client will conform to strict OIDC specifications."]
+    pub fn oidc_conformant(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.oidc_conformant", self.extract_ref()),
         )
     }
 
