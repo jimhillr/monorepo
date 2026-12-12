@@ -1,14 +1,4 @@
 {
-  "data": {
-    "auth0_connection": {
-      "apple": {
-        "name": "apple"
-      },
-      "google_oauth2": {
-        "name": "google-oauth2"
-      }
-    }
-  },
   "import": [
     {
       "id": "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
@@ -257,26 +247,6 @@
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ]
-      }
-    },
-    "auth0_connection_clients": {
-      "apple_off": {
-        "connection_id": "${data.auth0_connection.apple.id}",
-        "enabled_clients": [],
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        }
-      },
-      "google_oauth2_off": {
-        "connection_id": "${data.auth0_connection.google_oauth2.id}",
-        "enabled_clients": [],
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        }
       }
     },
     "auth0_custom_domain": {

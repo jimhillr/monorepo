@@ -9,8 +9,8 @@ branding, prompt text and connections.
 ## What is shared
 
 - The tenant `dev-jdadpn4pckxevrv5.us.auth0.com`, with its users, its
-  connections (the password database; Google and Apple sign-in are off
-  since 2026-12-12, `src/stacks/auth0_social.rs`) and its single sign-on
+  connections (the password database; Google and Apple sign-in are being
+  turned off, Jim 2026-12-12, `src/stacks/auth0_social.rs`) and its single sign-on
   session.
 - Its hosted sign-in page, branded as the jimhillr account in the look of
   the public jimhillr site (the design system's jimhillr theme), served at

@@ -22,8 +22,21 @@ use serde_json::json;
 /// The social connections that are off, by Auth0 connection name.
 pub const OFF: &[&str] = &["google-oauth2", "apple"];
 
-/// Turn every connection in [`OFF`] off for every application.
+/// Whether `infra-read` holds `read:connections` yet. The lookup by name
+/// reads the connections at plan time, so every plan fails until an Infra
+/// Mint run after this scope landed (2026-12-12). Flip to `true` in a PR
+/// once it has run.
+pub const READ_SCOPE_MINTED: bool = false;
+
+/// Turn every connection in [`OFF`] off for every application, once
+/// [`READ_SCOPE_MINTED`].
 pub fn add(stack: &mut terrars::Stack, synth: &mut Synth) {
+    if READ_SCOPE_MINTED {
+        add_off(stack, synth);
+    }
+}
+
+fn add_off(stack: &mut terrars::Stack, synth: &mut Synth) {
     for name in OFF {
         let local = name.replace('-', "_");
         let address = synth.data("auth0_connection", &local, json!({ "name": name }));
@@ -44,7 +57,10 @@ mod tests {
 
     #[test]
     fn google_and_apple_have_no_clients() -> anyhow::Result<()> {
-        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let mut stack = terrars::BuildStack {}.build();
+        let mut synth = crate::synth::Synth::new("t");
+        super::add_off(&mut stack, &mut synth);
+        let synth = synth.finish(&stack)?;
         for (local, name) in [("google_oauth2", "google-oauth2"), ("apple", "apple")] {
             assert_eq!(
                 synth.json["data"]["auth0_connection"][local],
