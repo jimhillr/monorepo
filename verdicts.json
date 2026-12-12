@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-12T14:24:50.272435555Z",
+  "generated_at": "2026-12-12T15:04:46.862117259Z",
   "coverage": {
     "projects": 37,
-    "projects_with_requirements": 15,
-    "percent": 12.2,
-    "musts_percent": 25.6,
-    "judged_percent": 12.8,
+    "projects_with_requirements": 16,
+    "percent": 11.9,
+    "musts_percent": 24.4,
+    "judged_percent": 12.6,
     "warn_below": 80.0,
     "warning": true
   },
@@ -25,16 +25,54 @@
     },
     {
       "project": "auth_sdk",
-      "musts": 0,
+      "musts": 2,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 4,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "AUTH-001",
+          "title": "An app's admin can see and change who has access, in plain words",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-002",
+          "title": "Only the admin can see or change who has access",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-003",
+          "title": "The access pages never send anyone off the app",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-004",
+          "title": "Someone without access learns their request reached the admin",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        }
+      ]
     },
     {
       "project": "bear_down",
@@ -1504,14 +1542,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 6,
-      "musts_in_production": 6,
+      "musts": 8,
+      "musts_in_production": 8,
       "coverage": {
-        "requirements": 13,
+        "requirements": 15,
         "met": 8,
-        "percent": 61.5,
+        "percent": 53.3,
         "musts_met": 2,
-        "musts_percent": 33.3,
+        "musts_percent": 25.0,
         "warning": true
       },
       "requirements": [
@@ -1607,6 +1645,27 @@
           "title": "A wrong address and the version are shown as on the live app",
           "priority": "should",
           "verdict": "met"
+        },
+        {
+          "requirement": "SPRK-015",
+          "title": "Only Blue Eel's admin and its domain experts can use the management app",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "manage-only-experts-see-letters has no ci results yet",
+            "manage-server-answer-lets-only-experts-in has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-016",
+          "title": "Experts see every letter at its lettering version",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "manage-contact-sheets-match-the-repo has no ci results yet",
+            "manage-every-letter-of-every-version-draws has no ci results yet",
+            "manage-letters-page-names-the-version has no ci results yet"
+          ]
         }
       ]
     },
