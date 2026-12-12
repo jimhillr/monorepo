@@ -1,7 +1,7 @@
 # Remove the gate environment and its GitLab push token
 
 - **Kind:** one-time
-- **Status:** open ([task](../../../issues/human/remove-gate-environment.md))
+- **Status:** done 2026-12-12 (HUM-4TSB). Jim deleted the `gate` environment; GitLab listed no `gate-land` token by then, only the `jimhillr-gate` token the merger Worker uses, which stays.
 - **Time:** about 5 minutes, desktop browser
 - **Cost:** $0
 
