@@ -13,12 +13,6 @@
   track it. That includes root credentials." And: "this new feature should
   include a full inventory of every secret that exists and when it was
   rotated and who approved it."
-  Then, after the plan landed: "I think we should put together something
-  in pane such that for each token or account we have regular reviews of
-  the permissions and get approval from a human that the permissions are
-  safe."
-- Amended: 2026-12-12, point 7 (permission reviews). Jim accepts the
-  amendment by approving its PR.
 - Number: project-local, like [0001](0001-secrets-domain.md) to
   [0003](0003-declared-secrets-named-by-kind.md).
 - Plan: [2026-12-mint-and-approvals-in-pane.md](../plans/2026-12-mint-and-approvals-in-pane.md)
@@ -94,23 +88,12 @@ Adopt **C**, in the plan's phases, each one issue file under the epic
 6. Jim's choices in plan section 16 take their recommended options unless
    he says otherwise on the PR: self-written values are still approved as
    a separate step; routine rotations with unchanged scopes batch into one
-   card a week; phase 0 starts now. The amendment adds choices 4 and 5
-   (review cadence, what a missed review does), also on their
-   recommended options.
-7. **Every token and account gets a regular permission review in pane**
-   (plan [section 9.2](../plans/2026-12-mint-and-approvals-in-pane.md#92-permission-reviews-amendment-jim-2026-12-12),
-   phase 6). On a cadence by credential level (`root` and `minting` 30
-   days, `credential` 60, `write` 90, `read` 180), and at once on drift,
-   a legacy permission group or long disuse, Jim confirms with a passkey
-   that its permissions are still safe, from a card showing declared
-   versus live scopes, last use, legacy groups and hand-edit drift. Every
-   review and every missed one is in the change log, and the inventory
-   shows when each was last reviewed and by whom. A missed review pages
-   Jim and blocks widening the credential; only a credential the vendor
-   reports unused is revoked, at a second miss. One daily broker Worker
-   cron runs it, listed by `chores schedules`, and it builds on the
-   settings checks in `standards/settings.toml` rather than replacing
-   them.
+   card a week; phase 0 starts now.
+7. **Permissions belong to the IAM domain** (amended 2026-12-12,
+   [iam decision 0001](../../../iam/docs/decisions/0001-iam-domain.md)):
+   this decision covers values; IAM gates and reviews what tokens and
+   accounts may do, on the same cards, passkey records, change log and
+   daily cron, so a change to a value and its scopes is one card.
 
 ## Consequences
 
@@ -120,9 +103,6 @@ Adopt **C**, in the plan's phases, each one issue file under the epic
   own actions, which stays within "the broker only issues tokens".
 - pane gains four pages (Approvals, Write a secret, Changes and
   Inventory), all behind Access.
-- Permissions are re-approved on a schedule, not only when they change,
-  so a vendor's legacy permission group or a dashboard edit is caught
-  within a day and reviewed, and an unused credential doesn't linger.
 - A change to the broker, to the approval summary code or to the
   declarations is a `minting` change needing Jim.
 - New classical-crypto exceptions in the cryptography inventory: WebAuthn
@@ -137,8 +117,6 @@ From the plan's [section 14](../plans/2026-12-mint-and-approvals-in-pane.md#14-c
 | Now | 37 | $0 | Secrets Store about 20 roots of 100 | About 8 PRs over phases 0 to 4 |
 | 5x | 185 | $0 | Secrets Store about 30 of 100; about 150 change requests a month | A `docs/secrets.toml` entry per new secret |
 | 100x | 3,700 | $0, or a few dollars if Secrets Store prices per secret at GA | Jim's taps: about 3,000 requests a month, handled by weekly batching and policy-approved per-job tokens; log under 1 GB with 400-day retention | Same |
-
-Permission reviews (plan [section 14.1](../plans/2026-12-mint-and-approvals-in-pane.md#141-permission-reviews-section-92)) add $0 at every scale. Jim reviews about 5 cards a month now and about 6 at 5x; at 100x, `read` rows that match their declaration pass by policy and each product's own reviewer takes its `write` rows. About 2 more PRs (phase 6).
 
 ## Downsides
 

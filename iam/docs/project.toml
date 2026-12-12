@@ -1,0 +1,9 @@
+# Project metadata (decision 0022). Field names copied from secrets/docs/project.toml.
+name = "iam"
+tier = "software-development-platform"
+# Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
+plane = "dev"
+kind = "tooling"
+mission = "Every token and account holds only the permissions it needs, every change to them is approved by a person who can see what it grants, and every permission is re-approved on a schedule."
+owner = "jimhillr"
+status = "phase-0"

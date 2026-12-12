@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Iam: a key with a check mark</title>
+  <!-- Generated from iam/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#1e3a8a"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#b9875a"/>
+    <circle cx="12" cy="16" r="5.5" fill="#fffaf0"/>
+    <rect x="16" y="14.5" width="10" height="3" rx="1" fill="#fffaf0"/>
+    <rect x="22" y="17" width="2.5" height="3.5" rx="0.5" fill="#fffaf0"/>
+    <path d="M9.6 16.1L11.4 17.9L14.6 14.4" stroke="#f59e0b" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

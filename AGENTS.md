@@ -164,6 +164,12 @@ repo, rather than in any one agent tool's settings.
   OpenTofu state, not even encrypted, and agents never approve a
   credential change. Read [secrets/AGENTS.md](secrets/AGENTS.md) before
   adding, minting or changing any secret or credential.
+- **Every permission is approved and reviewed (Jim, 2026-12-12).** "We
+  should add a IAM domain and ensure that all permission changes have an
+  approval gate in pane." Every scope, role and Access policy a token or
+  account holds is declared in the repo, changed only through an
+  approval in pane, and re-approved on a schedule. Read
+  [iam/AGENTS.md](iam/AGENTS.md) before adding or changing a permission.
 - **Post-quantum cryptography wherever feasible (Jim, 2026-12-04).** "We
   should always use post quantum encryption whenever feasible." Hybrid
   post-quantum TLS (`rustls` on `aws-lc-rs`, not `ring`), ML-KEM and
