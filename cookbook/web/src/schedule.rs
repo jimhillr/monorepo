@@ -4,7 +4,7 @@
 //! stores and, where a function needs it, today's local date.
 
 use chrono::{Datelike, Local, NaiveDate};
-use cookbook_core::calendar;
+use cookbook_core::calendar::{self, PlanDay};
 use cookbook_core::shopping::ShoppingList;
 use cookbook_core::{Plan, PlanReader};
 use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
@@ -43,8 +43,9 @@ pub fn get_week_recipes(week: u32) -> Vec<(u32, String)> {
     )
 }
 
-/// The plan for ISO `week` with the date each recipe falls on, seen from `today`.
-pub fn get_week_plan_days(week: u32, today: NaiveDate) -> Vec<(u32, String, Option<NaiveDate>)> {
+/// The plan for ISO `week` with the date each recipe falls on, seen from `today`,
+/// and whether each is a placeholder.
+pub fn get_week_plan_days(week: u32, today: NaiveDate) -> Vec<PlanDay> {
     calendar::week_plan_days(
         EmbeddedPlanStore::global(),
         EmbeddedRecipeStore::global(),
@@ -97,7 +98,12 @@ mod tests {
     use super::*;
     use cookbook_core::calendar::{RECIPE_DAYS as MAX_DAY_OF_YEAR, format_recipe_day};
     use cookbook_core::shopping::build_shopping_list;
-    use cookbook_core::{PlanReader, RecipeReader};
+    use cookbook_core::{PlanReader, RecipeReader, RecipeStatus};
+
+    /// A week whose seven recipes are real (week 50, PR 1244).
+    const REAL_WEEK: u32 = 50;
+    /// A week whose seven recipes are still generated placeholders.
+    const PLACEHOLDER_WEEK: u32 = 1;
 
     #[test]
     fn test_sidebar_recipe_days_are_monday_to_sunday_of_the_iso_week() {
@@ -166,8 +172,15 @@ mod tests {
         for week in 1..=53 {
             let days = get_week_plan_days(week, today);
             assert_eq!(days.len(), 7, "week {week} should have 7 recipes");
-            assert!(days.iter().all(|(_, _, date)| date.is_some()));
-            assert!(!get_week_shopping_list(week).is_empty(), "week {week}");
+            assert!(days.iter().all(|d| d.date.is_some()));
+            // The shopping list holds only real recipes, so a week of
+            // placeholders has nothing to buy.
+            let has_real_recipe = days.iter().any(|d| !d.placeholder);
+            assert_eq!(
+                !get_week_shopping_list(week).is_empty(),
+                has_real_recipe,
+                "week {week}"
+            );
         }
     }
 
@@ -261,8 +274,8 @@ mod tests {
                 recipe_day_in_plan(day, today).unwrap_or_else(|| panic!("day {day} in no plan"));
             let on_plan = get_week_plan_days(week, today)
                 .into_iter()
-                .find(|(planned, _, _)| *planned == day)
-                .and_then(|(_, _, date)| date);
+                .find(|planned| planned.day == day)
+                .and_then(|planned| planned.date);
             assert_eq!(on_plan, Some(date), "day {day}");
         }
     }
@@ -811,17 +824,20 @@ mod tests {
 
     #[test]
     fn test_get_week_shopping_list_returns_ingredients() {
-        // Test that shopping list returns ingredients from week 1
-        let shopping_list = get_week_shopping_list(1);
-
-        // Shopping list should not be empty for week 1
-        assert!(!shopping_list.is_empty(), "Week 1 should have ingredients");
+        // A week of real recipes has ingredients to buy.
+        let shopping_list = get_week_shopping_list(REAL_WEEK);
+        assert!(
+            !shopping_list.is_empty(),
+            "Week {REAL_WEEK} should have ingredients"
+        );
+        // A week of placeholders has nothing to buy.
+        assert!(get_week_shopping_list(PLACEHOLDER_WEEK).is_empty());
     }
 
     #[test]
     fn test_get_week_shopping_list_is_sorted() {
         // Items and staples are each sorted by name.
-        let shopping_list = get_week_shopping_list(1);
+        let shopping_list = get_week_shopping_list(REAL_WEEK);
         for lines in [&shopping_list.items, &shopping_list.staples] {
             let names: Vec<&str> = lines.iter().map(|line| line.item.as_str()).collect();
             let mut sorted = names.clone();
@@ -849,33 +865,30 @@ mod tests {
 
     #[test]
     fn test_get_week_shopping_list_adds_up() {
-        // Week 48 has seven recipes, each with 2 tablespoons olive oil, 2
-        // cloves garlic and salt and pepper. The old list showed each once.
-        let shopping_list = get_week_shopping_list(48);
+        // Week 50's seven real recipes share olive oil, garlic, cumin and
+        // parsley. The old list showed each once.
+        let shopping_list = get_week_shopping_list(REAL_WEEK);
         let staples: Vec<String> = shopping_list
             .staples
             .iter()
             .map(ToString::to_string)
             .collect();
-        assert_eq!(
-            staples,
-            [
-                "14 cloves garlic",
-                "14 tablespoons olive oil",
-                "Salt and pepper"
-            ]
-        );
+        for expected in ["20 cloves garlic", "14 tablespoons olive oil"] {
+            assert!(
+                staples.iter().any(|s| s == expected),
+                "{expected} in {staples:?}"
+            );
+        }
         let items: Vec<String> = shopping_list
             .items
             .iter()
             .map(ToString::to_string)
             .collect();
         for expected in [
-            "3 cups quinoa",
-            "2 cups couscous",
-            "2 lb shrimp",
-            "6 cups mushrooms",
-            "1 lb beef",
+            "1 1/2 teaspoons ground cumin",
+            "4 tablespoons fresh parsley",
+            "2 lb beef chuck",
+            "1 lb large shrimp",
         ] {
             assert!(
                 items.iter().any(|line| line == expected),
@@ -890,24 +903,18 @@ mod tests {
 
     #[test]
     fn test_get_week_shopping_list_valid_weeks() {
-        // Test that shopping list works for various valid weeks
-        let shopping_list_week_1 = get_week_shopping_list(1);
-        let shopping_list_week_26 = get_week_shopping_list(26);
-        let _shopping_list_week_52 = get_week_shopping_list(52);
-        let _shopping_list_week_53 = get_week_shopping_list(53);
-
-        // All should return some ingredients (assuming recipes have ingredients)
-        // Note: Week 52 and 53 might be empty or have fewer recipes since the recipe
-        // system is based on days 1-365 (MAX_DAY_OF_YEAR), and these weeks may
-        // extend beyond day 365 depending on the year
-        assert!(
-            !shopping_list_week_1.is_empty(),
-            "Week 1 should have ingredients"
-        );
-        assert!(
-            !shopping_list_week_26.is_empty(),
-            "Week 26 should have ingredients"
-        );
+        // Every valid week has a list, empty while all its recipes are placeholders.
+        for week in 1..=53 {
+            let has_real_recipe = get_week_plan_days(week, test_date(2026, 12, 5))
+                .iter()
+                .any(|d| !d.placeholder);
+            assert_eq!(
+                !get_week_shopping_list(week).is_empty(),
+                has_real_recipe,
+                "week {week}"
+            );
+        }
+        assert!(!get_week_shopping_list(REAL_WEEK).is_empty());
     }
 
     #[test]
@@ -933,20 +940,23 @@ mod tests {
 
     #[test]
     fn test_get_week_shopping_list_uses_plan_reader() {
-        // The list is built from the ingredients of the plan's recipe UUIDs.
+        // The list is built from the ingredients of the plan's real recipes.
         let plan_store = EmbeddedPlanStore::global();
         let recipe_store = EmbeddedRecipeStore::global();
 
-        let plan = plan_store.get_by_week(1).expect("Week 1 plan should exist");
+        let plan = plan_store
+            .get_by_week(REAL_WEEK)
+            .expect("week plan should exist");
         let expected = build_shopping_list(
             plan.recipe_uuids
                 .iter()
                 .filter_map(|uuid| recipe_store.get_by_uuid(uuid).ok())
+                .filter(|recipe| recipe.status != RecipeStatus::Placeholder)
                 .flat_map(|recipe| recipe.ingredients),
         );
 
         assert_eq!(
-            get_week_shopping_list(1),
+            get_week_shopping_list(REAL_WEEK),
             expected,
             "Shopping list should match ingredients from plan's recipe UUIDs"
         );

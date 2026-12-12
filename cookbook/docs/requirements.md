@@ -25,8 +25,9 @@ they are.
 - Priority: must
 - Why: Jim plans and shops a week at a time.
 - Accept: weeks 1 to 53 each open a plan with seven recipes dated Monday to
-  Sunday of that ISO week, and a shopping list for those recipes; a week
-  outside 1 to 53 shows a clear error with a way home.
+  Sunday of that ISO week, and a shopping list for those that are real
+  recipes (placeholders are left out); a week outside 1 to 53 shows a clear
+  error with a way home.
 
 ## COOK-003: The shopping list adds up
 
@@ -93,7 +94,10 @@ they are.
   2026-11-28), so progress toward it must be a count anyone can take.
 - Accept: every recipe file states one of `placeholder`, `draft`, `tested`
   or `book-ready`, as written in [content-format.md](content-format.md),
-  and an unknown or missing status fails CI.
+  and an unknown or missing status fails CI. The public site says plainly
+  when a recipe is a `placeholder`, on its page and in its week's plan, so
+  nobody cooks or shops from one (Jim, 2026-12-06: "This week's menu was
+  not useable").
 
 ## COOK-011: Only the curators can use the management app
 

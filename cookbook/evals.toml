@@ -79,7 +79,7 @@ requirement = "COOK-003"
 stages = ["ci"]
 kind = "cargo"
 filter = "test_get_week_shopping_list_adds_up"
-description = "Week 48's oil, garlic and grains are summed and staples kept apart."
+description = "Week 50's oil, garlic and spices are summed and staples kept apart; placeholders are left out."
 
 [[eval]]
 id = "shopping-list-page"
@@ -168,6 +168,13 @@ stages = ["ci"]
 kind = "cargo"
 filter = "test_every_recipe_file_states_a_known_status"
 description = "Every recipe file in content/ has a known Status line."
+
+[[eval]]
+id = "placeholder-recipes-marked"
+requirement = "COOK-010"
+stages = ["ci"]
+kind = "playwright"
+description = "Placeholder recipes say they aren't real on the recipe and plan pages, and the shopping list leaves them out."
 
 # COOK-011: Only the curators can use the management app
 

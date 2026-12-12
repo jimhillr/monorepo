@@ -75,6 +75,12 @@ the meal and the cuisine at the end.
    next three, by the date each one starts. Or change the number at the end
    of the address, such as `/plan/49`.
 
+Many days still hold a stand-in, not a real recipe, while the curators
+write the year's recipes a week at a time. Those days are marked **Not a
+real recipe yet** on the plan, the recipe page says so at the top, and the
+shopping list leaves them out, so you never shop for them. A week of
+stand-ins has nothing to buy yet.
+
 ## How to use the shopping list on a phone
 
 Each week's plan starts with its kitchen staples, followed by the shopping
@@ -85,7 +91,7 @@ list.
 2. **Kitchen Staples** lists what you may already have in the kitchen,
    such as oils, salt and pepper, and garlic, with how much the week's
    recipes use in all. Check your cupboard before you shop.
-3. **Shopping List** lists everything else the week's seven recipes need,
+3. **Shopping List** lists everything else the week's real recipes need,
    once, with the amounts added up. An ingredient measured two ways has
    both on its line, such as "1 cup + 2 tablespoons butter", and "(and more
    to taste)" means a recipe adds some without a measure.

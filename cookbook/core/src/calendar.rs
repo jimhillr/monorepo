@@ -11,7 +11,20 @@
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
 
 use crate::shopping::{ShoppingList, build_shopping_list};
-use crate::{PlanReader, RecipeReader};
+use crate::{PlanReader, RecipeReader, RecipeStatus};
+
+/// One day of a week's plan, as the plan page lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanDay {
+    /// The recipe day (1-365), which is the recipe page's address.
+    pub day: u32,
+    /// The recipe's title.
+    pub title: String,
+    /// The date the plan puts it on, or `None` when the week has no dates.
+    pub date: Option<NaiveDate>,
+    /// Whether the recipe is a generated placeholder, not a real recipe yet.
+    pub placeholder: bool,
+}
 
 /// The number of recipes, one for each day of a common year.
 pub const RECIPE_DAYS: u32 = 365;
@@ -113,18 +126,37 @@ pub fn week_recipes(
 }
 
 /// The plan for ISO `week` with the date each recipe falls on, seen from
-/// `today` (see [`plan_week_dates`]): `(recipe day, title, date)`.
+/// `today` (see [`plan_week_dates`]), and whether each is a placeholder.
+///
+/// Empty when the week has no plan. A recipe the plan names that is missing
+/// or has no valid day is left out.
 pub fn week_plan_days(
     plans: &impl PlanReader,
     recipes: &impl RecipeReader,
     week: u32,
     today: NaiveDate,
-) -> Vec<(u32, String, Option<NaiveDate>)> {
+) -> Vec<PlanDay> {
+    let Ok(plan) = plans.get_by_week(week) else {
+        return Vec::new();
+    };
     let dates = plan_week_dates(week, today);
-    week_recipes(plans, recipes, week)
-        .into_iter()
+    plan.recipe_uuids
+        .iter()
+        .filter_map(|uuid| recipes.get_by_uuid(uuid).ok())
+        .filter_map(|recipe| {
+            Some((
+                recipe_day(&recipe.id)?,
+                recipe.title,
+                recipe.status == RecipeStatus::Placeholder,
+            ))
+        })
         .enumerate()
-        .map(|(i, (day, title))| (day, title, dates.map(|d| d[i])))
+        .map(|(i, (day, title, placeholder))| PlanDay {
+            day,
+            title,
+            date: dates.map(|d| d[i]),
+            placeholder,
+        })
         .collect()
 }
 
@@ -137,7 +169,7 @@ pub fn week_recipe_days(
 ) -> Vec<(u32, String)> {
     week_plan_days(plans, recipes, today.iso_week().week(), today)
         .into_iter()
-        .filter_map(|(day, _title, date)| Some((day, format_recipe_day(date?))))
+        .filter_map(|plan_day| Some((plan_day.day, format_recipe_day(plan_day.date?))))
         .collect()
 }
 
@@ -175,9 +207,10 @@ pub fn recipe_day_in_plan(
     })
 }
 
-/// The shopping list for ISO `week`: every ingredient of its plan's recipes,
-/// summed per item and unit, with staples apart (see [`crate::shopping`]).
-/// Empty when the week has no plan.
+/// The shopping list for ISO `week`: every ingredient of its plan's real
+/// recipes, summed per item and unit, with staples apart (see
+/// [`crate::shopping`]). Placeholder recipes are left out, so nobody shops
+/// for a recipe that isn't real yet. Empty when the week has no plan.
 pub fn week_shopping_list(
     plans: &impl PlanReader,
     recipes: &impl RecipeReader,
@@ -190,6 +223,7 @@ pub fn week_shopping_list(
         .recipe_uuids
         .iter()
         .filter_map(|uuid| recipes.get_by_uuid(uuid).ok())
+        .filter(|recipe| recipe.status != RecipeStatus::Placeholder)
         .flat_map(|recipe| recipe.ingredients);
     build_shopping_list(ingredients)
 }
@@ -411,5 +445,51 @@ mod tests {
         assert_eq!(list.items.len(), 1);
         assert_eq!(list.items[0].to_string(), "7 cups rice");
         assert!(week_shopping_list(&Plans, &Recipes::new(), 53).is_empty());
+    }
+
+    /// The test recipes with days `placeholders` marked as placeholders.
+    fn recipes_with_placeholders(placeholders: &[u32]) -> Recipes {
+        let mut recipes = Recipes::new();
+        for recipe in &mut recipes.0 {
+            if placeholders.iter().any(|d| recipe.id == format!("day-{d}")) {
+                recipe.status = RecipeStatus::Placeholder;
+            }
+        }
+        recipes
+    }
+
+    #[test]
+    fn week_shopping_list_leaves_out_placeholders() {
+        // Week 1 is days 1 to 7; two placeholders leave five cups of rice.
+        let list = week_shopping_list(&Plans, &recipes_with_placeholders(&[2, 5]), 1);
+        assert_eq!(list.items[0].to_string(), "5 cups rice");
+        let all = recipes_with_placeholders(&[1, 2, 3, 4, 5, 6, 7]);
+        assert!(week_shopping_list(&Plans, &all, 1).is_empty());
+    }
+
+    #[test]
+    fn week_plan_days_mark_placeholders() {
+        let days = week_plan_days(
+            &Plans,
+            &recipes_with_placeholders(&[2]),
+            1,
+            date(2026, 11, 26),
+        );
+        let marked: Vec<(u32, bool)> = days.iter().map(|d| (d.day, d.placeholder)).collect();
+        assert_eq!(
+            marked,
+            [
+                (1, false),
+                (2, true),
+                (3, false),
+                (4, false),
+                (5, false),
+                (6, false),
+                (7, false)
+            ]
+        );
+        assert_eq!(days[0].title, "Recipe 1");
+        assert!(days.iter().all(|d| d.date.is_some()));
+        assert!(week_plan_days(&Plans, &Recipes::new(), 53, date(2026, 11, 26)).is_empty());
     }
 }

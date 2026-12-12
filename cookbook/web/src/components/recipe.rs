@@ -1,8 +1,8 @@
 //! A recipe page, by recipe day (1-365).
 
 use chrono::Local;
-use cookbook_core::RecipeReader;
 use cookbook_core::calendar::adjacent_recipe_days;
+use cookbook_core::{RecipeReader, RecipeStatus};
 use cookbook_data_md::embedded::EmbeddedRecipeStore;
 use dioxus::prelude::*;
 
@@ -34,6 +34,17 @@ pub fn Recipe(day: u32) -> Element {
                     div {
                         class: "recipe-container",
                         h1 { "{recipe.title}" }
+
+                        // A generated placeholder holds the day's place; say
+                        // so before anyone cooks or shops from it.
+                        if recipe.status == RecipeStatus::Placeholder {
+                            p {
+                                class: "placeholder-note recipe-placeholder-note",
+                                role: "note",
+                                strong { "Not a real recipe yet: " }
+                                "this day is still being written. Please don't cook from it yet; it's left off the week's shopping list."
+                            }
+                        }
 
                         if let Some((week, date)) = in_plan {
                             p {
