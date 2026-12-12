@@ -15,6 +15,9 @@ node = "24"
 [env]
 # Production URL. CI shows it on the deployment and in the job summary.
 DEPLOY_URL = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
+# The deploy opens ../authz/grants/ into the AUTHZ_RELATIONSHIPS secret
+# (standards/tasks/cloudflare-worker-assets.toml).
+AUTHZ_PROJECT = "sparkhill"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

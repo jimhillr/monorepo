@@ -37,6 +37,9 @@ pub enum Mint {
     Password,
     AndroidKeystore,
     StateOrigin,
+    /// A product's authz key pair (`auth_sdk` decision 0001 item 5): the
+    /// opening key as a secret, the public recipient in the job summary.
+    AuthzKey,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
 }
@@ -111,6 +114,10 @@ pub struct Credential {
     #[serde(default)]
     pub scopes: Scopes,
     pub runbook: String,
+    /// The top-level project folder an authz key opens grants for, such
+    /// as `sparkhill`.
+    #[serde(default)]
+    pub project: Option<String>,
 }
 
 impl Credential {
@@ -306,6 +313,7 @@ impl Credential {
                 self.variables.len() != 1 || !self.secrets.is_empty(),
                 "the state origin is exactly one variable",
             )],
+            Mint::AuthzKey => self.authz_rules(one_secret),
         };
         let vendor = matches!(
             self.mint,
@@ -317,6 +325,35 @@ impl Credential {
             .chain([(!vendor && scoped, "only vendor tokens have scopes")])
             .filter_map(|(bad, why)| bad.then_some(why))
             .collect()
+    }
+
+    fn authz_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
+        let project_ok = self.project.as_deref().is_some_and(|p| {
+            !p.is_empty()
+                && p.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        });
+        vec![
+            (
+                !one_secret
+                    || self.project.as_deref().is_none_or(|p| {
+                        self.secrets[0] != format!("{}_AUTHZ_OPEN_KEY", p.to_ascii_uppercase())
+                    }),
+                "an authz key is exactly one secret, <PROJECT>_AUTHZ_OPEN_KEY",
+            ),
+            (
+                !project_ok,
+                "an authz key names its top-level project folder, such as `sparkhill`",
+            ),
+            (
+                self.rotation != Rotation::Never,
+                "an authz key is rotation never: a new key needs every grant resealed in the same run",
+            ),
+            (
+                self.targets.iter().any(|t| t == "repo"),
+                "an authz key never goes in a repository secret, which every branch can read",
+            ),
+        ]
     }
 
     fn cloudflare_rules(&self) -> Vec<(bool, &'static str)> {
@@ -411,6 +448,48 @@ runbook = "r.md"
         let d = Declarations::parse(PASSWORD)?;
         assert_eq!(d.credential[0].mint, Mint::Password);
         assert!(d.get("state-read-password").is_some());
+        Ok(())
+    }
+
+    const AUTHZ: &str = r#"
+[[credential]]
+id = "shop-authz-key"
+mint = "authz-key"
+project = "shop"
+level = "deploy"
+targets = ["production"]
+secrets = ["SHOP_AUTHZ_OPEN_KEY"]
+rotation = "never"
+why = "w"
+generation = 1
+runbook = "r.md"
+"#;
+
+    #[test]
+    fn an_authz_key_names_its_project_secret_and_never_rotates() -> anyhow::Result<()> {
+        Declarations::parse(AUTHZ)?;
+        let cases = [
+            (
+                "SHOP_AUTHZ_OPEN_KEY",
+                "OTHER_AUTHZ_OPEN_KEY",
+                "exactly one secret",
+            ),
+            ("project = \"shop\"\n", "", "names its top-level project"),
+            (
+                "rotation = \"never\"",
+                "rotation = \"on-demand\"",
+                "rotation never",
+            ),
+            (
+                "[\"production\"]",
+                "[\"repo\"]",
+                "never goes in a repository secret",
+            ),
+        ];
+        for (from, to, want) in cases {
+            let err = err_of(&AUTHZ.replace(from, to));
+            assert!(err.contains(want), "{from} -> {to}: {err}");
+        }
         Ok(())
     }
 
