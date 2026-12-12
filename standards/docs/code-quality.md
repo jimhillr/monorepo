@@ -18,6 +18,11 @@ Older rules stay where they are and still apply: [rust.md](rust.md)
 (LIN-001, LIN-002), [testing.md](testing.md),
 [documentation.md](documentation.md) and [naming.md](naming.md).
 
+Holzmann's Power of 10 rules for safety-critical code apply on top of
+these, as P10-1 to P10-10 in [power-of-ten.md](power-of-ten.md)
+([decision 0042](decisions/0042-power-of-ten.md)), with how to record a
+deliberate exception.
+
 ## Summary
 
 | ID | Rule | Enforcer |
@@ -233,7 +238,9 @@ crates we don't publish.
   `expect` to `allow`, since it warns once the waiver is no longer needed,
   and never waive without a `reason` (clippy
   `allow_attributes_without_reason`, a hard lint from phase 1). A waiver
-  for a whole crate or module needs the PR to say why.
+  for a whole crate or module needs the PR to say why. A waiver that
+  departs from a Power of 10 rule starts its reason with the rule ID
+  (`reason = "P10-2: ..."`, [power-of-ten.md](power-of-ten.md#recording-an-exception)).
 - **QUAL-505: a quality badge per project.** Each project README shows its
   findings left (green once graduated) next to its eval coverage badge,
   and the README's repo health section has one for the whole repo.

@@ -27,6 +27,7 @@ and a note disagree, the standard wins.
 | [Clean Code](clean-code.md) | Robert C. Martin | Names, small focused functions, comments that say why |
 | [A Philosophy of Software Design](philosophy-of-software-design.md) | John Ousterhout | Deep modules, information hiding, the counterweight to tiny functions |
 | [Refactoring](refactoring.md) | Martin Fowler | The code smell vocabulary for reviews, the rule of three |
+| [The Power of 10](power-of-ten.md) | Gerard J. Holzmann, NASA/JPL | Bounded loops, no unbounded recursion, checked invariants: the P10 rules |
 
 Other reference notes for Rust, such as the crate list and error type
 design, are in [../rust/](../rust/README.md).
