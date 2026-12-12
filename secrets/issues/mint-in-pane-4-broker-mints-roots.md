@@ -11,6 +11,6 @@ Phase 4 of [secrets decision 0004](../docs/decisions/0004-mint-and-approve-in-pa
 
 1. Check Secrets Store's current limits and pricing, then put the roots there, bound only to the broker, each written through pane.
 2. The broker runs `infra mint`'s logic itself after approval and writes to targets; Infra Apply's credential runs get 15-minute plan-bound tokens from it.
-3. Delete the Infra Mint workflow and `infra/scripts/mint.sh`'s remains, retire the `infra-credentials` environment (with Jim's approval, `needs-human`), and update decisions 0010 and 0011, `secrets/AGENTS.md`, the stance and `standards/docs/secret-rotation.md`.
+3. Delete the Infra Mint workflow, `infra mint` (`infra/src/mint/`) and `infra/docs/secrets.toml`'s minting fields, retire the `infra-credentials` environment (with Jim's approval, `needs-human`), and update decisions 0010 and 0011, `secrets/AGENTS.md`, the stance and `standards/docs/secret-rotation.md`.
 
 Done when no root is in any GitHub secret and Infra Mint is gone.

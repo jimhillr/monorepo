@@ -94,7 +94,7 @@ paths = ["infra/**", "tofu_state/**", "**/secrets.toml",
 # .gitlab-ci.yml decides what GitLab calls green, so it is Jim-only too
 # (forge decision 0012).
 [domains.minting]
-paths = ["infra/scripts/mint.sh", ".github/workflows/infra-mint.yml",
+paths = ["infra/src/mint/*", "infra/docs/secrets.toml", ".github/workflows/infra-mint.yml",
   "standards/reviewers.toml", "*/docs/project.toml", ".gitlab-ci.yml"]
 
 # Grants: who holds each domain's role, and over what scope: "repo",

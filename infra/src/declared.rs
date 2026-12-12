@@ -1,0 +1,471 @@
+//! The redential declarations in `docs/secrets.toml` (secrets decisions
+//! 0003 and 0004): what infra mints, where each value lives, and the
+//! permissions each vendor token holds. Never a value.
+
+use anyhow::{Context, bail};
+use serde::Deserialize;
+use std::collections::BTreeSet;
+use std::path::Path;
+
+/// The default declarations file.
+pub const DEFAULT_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/secrets.toml");
+
+/// Where a minted value may live: a repository secret, or one of these
+/// GitHub environments.
+pub const TARGETS: &[&str] = &["repo", "production", "infra", "infra-credentials"];
+
+/// Name endings that mean secret (secrets decision 0003, point 2).
+const SECRET_SUFFIXES: &[&str] = &["_SECRET", "_TOKEN", "_PASSWORD", "_PASSPHRASE", "_KEY"];
+
+/// Secret names older than decision 0003, renamed in its phase 1.
+const NAMES_BEFORE_0003: &[&str] = &["ANDROID_KEYSTORE_BASE64"];
+
+/// The whole file.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Declarations {
+    #[serde(default)]
+    pub credential: Vec<Credential>,
+}
+
+/// How a credential is made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Mint {
+    CloudflareToken,
+    Auth0App,
+    Password,
+    AndroidKeystore,
+    StateOrigin,
+    /// A GitHub App key made by hand; infra mint never makes it.
+    GithubApp,
+}
+
+/// What a credential may do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Level {
+    Read,
+    Apply,
+    Deploy,
+    Billing,
+    State,
+}
+
+/// When a credential is remade without anyone asking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Rotation {
+    /// By the scheduled quarterly run.
+    Quarterly,
+    /// Only when its generation goes up.
+    OnDemand,
+    /// Never: a new value would break something (`why` says what).
+    Never,
+}
+
+/// Permissions a vendor token holds.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scopes {
+    /// Cloudflare permission groups on the account.
+    #[serde(default)]
+    pub account: Vec<String>,
+    /// Cloudflare permission groups on every zone in the account.
+    #[serde(default)]
+    pub zone: Vec<String>,
+    /// Auth0 Management API scopes.
+    #[serde(default)]
+    pub auth0: Vec<String>,
+    /// GitHub App permissions, such as `administration:read`.
+    #[serde(default)]
+    pub github: Vec<String>,
+}
+
+/// One credential.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Credential {
+    pub id: String,
+    pub mint: Mint,
+    #[serde(default)]
+    pub vendor_name: Option<String>,
+    pub level: Level,
+    #[serde(default)]
+    pub stack: Option<String>,
+    pub targets: Vec<String>,
+    #[serde(default)]
+    pub secrets: Vec<String>,
+    #[serde(default)]
+    pub plain: Vec<String>,
+    #[serde(default)]
+    pub variables: Vec<String>,
+    pub rotation: Rotation,
+    #[serde(default)]
+    pub why: Option<String>,
+    pub generation: u32,
+    #[serde(default)]
+    pub lifetime_days: Option<u32>,
+    #[serde(default)]
+    pub redeploys: Option<String>,
+    #[serde(default)]
+    pub scopes: Scopes,
+    pub runbook: String,
+}
+
+impl Credential {
+    /// Every GitHub secret name it writes: its secrets, then its plain names.
+    pub fn stored_names(&self) -> impl Iterator<Item = &String> {
+        self.secrets.iter().chain(self.plain.iter())
+    }
+
+    /// The vendor-side name, which `validate` makes sure exists where needed.
+    pub fn vendor_name(&self) -> &str {
+        self.vendor_name.as_deref().unwrap_or(&self.id)
+    }
+}
+
+impl Declarations {
+    /// Parse and validate declarations from TOML text.
+    pub fn parse(text: &str) -> anyhow::Result<Self> {
+        let declarations: Declarations = toml::from_str(text)?;
+        declarations.validate()?;
+        Ok(declarations)
+    }
+
+    /// Read and validate the declarations file.
+    pub fn load(path: &Path) -> anyhow::Result<Self> {
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        Self::parse(&text).with_context(|| format!("in {}", path.display()))
+    }
+
+    /// The credential with this id.
+    pub fn get(&self, id: &str) -> Option<&Credential> {
+        self.credential.iter().find(|c| c.id == id)
+    }
+
+    /// The read or apply credential that serves a stack.
+    pub fn for_stack(&self, stack: &str, level: Level) -> Vec<&Credential> {
+        self.credential
+            .iter()
+            .filter(|c| c.level == level && c.stack.as_deref() == Some(stack))
+            .collect()
+    }
+
+    fn validate(&self) -> anyhow::Result<()> {
+        let mut problems: Vec<String> = self
+            .credential
+            .iter()
+            .flat_map(Credential::problems)
+            .collect();
+        let mut ids = BTreeSet::new();
+        let mut names = BTreeSet::new();
+        let mut read_stacks = BTreeSet::new();
+        for c in &self.credential {
+            if !ids.insert(c.id.as_str()) {
+                problems.push(format!("{}: the id is declared twice", c.id));
+            }
+            let twice = c
+                .stored_names()
+                .chain(c.variables.iter())
+                .filter(|name| !names.insert(name.as_str()));
+            problems.extend(twice.map(|name| format!("{}: {name} is declared twice", c.id)));
+            if let (Level::Read, Some(stack)) = (c.level, &c.stack)
+                && !read_stacks.insert(stack.as_str())
+            {
+                problems.push(format!(
+                    "{}: the {stack} stack already has a read credential; each stack has exactly one",
+                    c.id
+                ));
+            }
+        }
+        if problems.is_empty() {
+            Ok(())
+        } else {
+            bail!("{}", problems.join("\n"))
+        }
+    }
+}
+
+fn is_kebab(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn is_upper_snake(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+}
+
+fn looks_secret(name: &str) -> bool {
+    SECRET_SUFFIXES.iter().any(|s| name.ends_with(s))
+}
+
+impl Credential {
+    /// Every problem with this credential, each prefixed with its id.
+    fn problems(&self) -> Vec<String> {
+        let mut out = self.general_problems();
+        out.extend(self.name_problems());
+        out.extend(self.mint_problems().into_iter().map(String::from));
+        out.into_iter()
+            .map(|p| format!("{}: {p}", self.id))
+            .collect()
+    }
+
+    fn general_problems(&self) -> Vec<String> {
+        let rules: [(bool, &str); 8] = [
+            (!is_kebab(&self.id), "the id must be kebab-case"),
+            (self.targets.is_empty(), "no targets"),
+            (
+                self.secrets.is_empty() && self.variables.is_empty(),
+                "writes nothing: list its secrets or variables",
+            ),
+            (
+                !self.variables.is_empty() && self.targets != ["repo"],
+                "variables are repository variables: targets must be [\"repo\"]",
+            ),
+            (
+                self.rotation == Rotation::Never && self.why.is_none(),
+                "rotation never needs a `why`",
+            ),
+            (self.generation == 0, "generation starts at 1"),
+            (
+                matches!(self.level, Level::Read | Level::Apply) && self.stack.is_none(),
+                "a read or apply credential names the one stack it serves",
+            ),
+            (
+                self.redeploys.as_deref().is_some_and(|r| r != "tofu_state"),
+                "redeploys: only tofu_state is known",
+            ),
+        ];
+        let mut out: Vec<String> = rules
+            .iter()
+            .filter(|(bad, _)| *bad)
+            .map(|(_, m)| (*m).to_string())
+            .collect();
+        out.extend(
+            self.targets
+                .iter()
+                .filter(|t| !TARGETS.contains(&t.as_str()))
+                .map(|t| format!("unknown target {t:?} (one of {TARGETS:?})")),
+        );
+        out
+    }
+
+    fn name_problems(&self) -> Vec<String> {
+        let all = self.stored_names().chain(self.variables.iter());
+        let mut out: Vec<String> = all
+            .filter(|n| !is_upper_snake(n))
+            .map(|n| format!("{n:?} isn't an UPPER_SNAKE name"))
+            .collect();
+        out.extend(
+            self.secrets
+                .iter()
+                .filter(|n| !looks_secret(n) && !NAMES_BEFORE_0003.contains(&n.as_str()))
+                .map(|n| {
+                    format!(
+                        "secret {n} must end in one of {SECRET_SUFFIXES:?} (secrets decision 0003)"
+                    )
+                }),
+        );
+        out.extend(
+            self.plain
+                .iter()
+                .chain(self.variables.iter())
+                .filter(|n| {
+                    looks_secret(n)
+                        && !n.ends_with("_PUBLIC_KEY")
+                        && !n.ends_with("_PUBLISHABLE_KEY")
+                })
+                .map(|n| {
+                    format!("{n} ends like a secret but is declared plain (secrets decision 0003)")
+                }),
+        );
+        out
+    }
+
+    /// What each way of minting needs, as `(broken, why)` rules.
+    fn mint_problems(&self) -> Vec<&'static str> {
+        let one_secret = self.secrets.len() == 1 && self.plain.is_empty();
+        let rules: Vec<(bool, &'static str)> = match self.mint {
+            Mint::CloudflareToken => self.cloudflare_rules(),
+            Mint::Auth0App => self.auth0_rules(),
+            Mint::GithubApp => vec![(
+                self.scopes.github.is_empty(),
+                "a GitHub App lists its scopes.github permissions",
+            )],
+            Mint::Password => vec![(!one_secret, "a password is exactly one secret")],
+            Mint::AndroidKeystore => vec![(
+                self.secrets.len() != 2 || !self.secrets.iter().any(|n| n.ends_with("_PASSWORD")),
+                "the Android keystore writes the keystore and its *_PASSWORD",
+            )],
+            Mint::StateOrigin => vec![(
+                self.variables.len() != 1 || !self.secrets.is_empty(),
+                "the state origin is exactly one variable",
+            )],
+        };
+        let vendor = matches!(
+            self.mint,
+            Mint::CloudflareToken | Mint::Auth0App | Mint::GithubApp
+        );
+        let scoped = self.scopes != Scopes::default();
+        rules
+            .into_iter()
+            .chain([(!vendor && scoped, "only vendor tokens have scopes")])
+            .filter_map(|(bad, why)| bad.then_some(why))
+            .collect()
+    }
+
+    fn cloudflare_rules(&self) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "a Cloudflare token needs its vendor_name",
+            ),
+            (
+                s.account.is_empty(),
+                "a Cloudflare token needs scopes.account",
+            ),
+            (
+                !s.auth0.is_empty() || !s.github.is_empty(),
+                "a Cloudflare token has only account and zone scopes",
+            ),
+            (
+                self.lifetime_days.is_none_or(|d| d == 0 || d > 366),
+                "a Cloudflare token needs lifetime_days, 1 to 366",
+            ),
+            (
+                self.secrets.len() != 1 || !self.plain.is_empty(),
+                "a Cloudflare token is exactly one secret",
+            ),
+        ]
+    }
+
+    fn auth0_rules(&self) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        let others = !s.account.is_empty() || !s.zone.is_empty() || !s.github.is_empty();
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "an Auth0 app needs its vendor_name",
+            ),
+            (
+                s.auth0.is_empty() || others,
+                "an Auth0 app has only scopes.auth0",
+            ),
+            (
+                !self.auth0_names_ok(),
+                "an Auth0 app writes one *_CLIENT_SECRET and plain *_DOMAIN and *_CLIENT_ID",
+            ),
+        ]
+    }
+
+    fn auth0_names_ok(&self) -> bool {
+        self.secrets.len() == 1
+            && self.secrets[0].ends_with("_CLIENT_SECRET")
+            && self.plain.len() == 2
+            && self.plain.iter().any(|p| p.ends_with("_DOMAIN"))
+            && self.plain.iter().any(|p| p.ends_with("_CLIENT_ID"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn err_of(text: &str) -> String {
+        match Declarations::parse(text) {
+            Ok(_) => String::new(),
+            Err(e) => format!("{e:#}"),
+        }
+    }
+
+    const PASSWORD: &str = r#"
+[[credential]]
+id = "state-read-password"
+mint = "password"
+level = "state"
+targets = ["repo"]
+secrets = ["TOFU_STATE_READ_PASSWORD"]
+rotation = "quarterly"
+generation = 1
+runbook = "r.md"
+"#;
+
+    #[test]
+    fn the_committed_declarations_are_valid() -> anyhow::Result<()> {
+        let d = Declarations::load(Path::new(DEFAULT_PATH))?;
+        assert!(d.get("cloudflare-infra-read").is_some());
+        for stack in ["auth0", "cloudflare", "github"] {
+            assert_eq!(d.for_stack(stack, Level::Read).len(), 1, "{stack}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_minimal_password_parses() -> anyhow::Result<()> {
+        let d = Declarations::parse(PASSWORD)?;
+        assert_eq!(d.credential[0].mint, Mint::Password);
+        assert!(d.get("state-read-password").is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn a_secret_outside_the_reserved_suffixes_fails() {
+        let text = PASSWORD.replace("TOFU_STATE_READ_PASSWORD", "TOFU_STATE_READ_S");
+        let err = err_of(&text);
+        assert!(err.contains("must end in one of"), "{err}");
+    }
+
+    #[test]
+    fn a_plain_name_that_looks_secret_fails() {
+        let text = PASSWORD.replace(
+            "runbook = \"r.md\"",
+            "plain = [\"STRIPE_PORTAL_KEY\"]\nrunbook = \"r.md\"",
+        );
+        let err = err_of(&text);
+        assert!(err.contains("ends like a secret"), "{err}");
+    }
+
+    #[test]
+    fn unknown_targets_and_fields_fail() {
+        let text = PASSWORD.replace("[\"repo\"]", "[\"staging\"]");
+        assert!(Declarations::parse(&text).is_err());
+        let text = PASSWORD.replace("generation = 1", "generation = 1\nrotate = true");
+        assert!(Declarations::parse(&text).is_err());
+    }
+
+    #[test]
+    fn two_read_credentials_for_one_stack_fail() {
+        let one = r#"
+[[credential]]
+id = "ID"
+mint = "cloudflare-token"
+vendor_name = "ID"
+level = "read"
+stack = "cloudflare"
+targets = ["repo"]
+secrets = ["NAME_TOKEN"]
+rotation = "quarterly"
+generation = 1
+lifetime_days = 180
+runbook = "r.md"
+[credential.scopes]
+account = ["Pages Read"]
+"#;
+        let text = one.replace("ID", "a").replace("NAME", "A")
+            + &one.replace("ID", "b").replace("NAME", "B");
+        let err = err_of(&text);
+        assert!(err.contains("already has a read credential"), "{err}");
+    }
+
+    #[test]
+    fn never_rotated_needs_a_reason() {
+        let text = PASSWORD.replace("quarterly", "never");
+        assert!(Declarations::parse(&text).is_err());
+    }
+}

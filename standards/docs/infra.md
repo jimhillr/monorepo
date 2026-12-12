@@ -69,7 +69,8 @@ meant to.
    writing one line. Test the construct's expansion with unit tests, as in
    `constructs.rs`.
 6. **Add a provider** only as a new stack with its own read and apply
-   credentials, minted by `infra/scripts/mint.sh`, and a row in the stack
+   credentials, declared in `infra/docs/secrets.toml` (Infra Mint makes
+   them), and a row in the stack
    table in `infra/README.md`.
 
 ## The guards
@@ -113,7 +114,8 @@ step.
   applies only in the `infra-credentials` environment, after Jim approves
   that run. The whole `github` stack counts as credential changes.
 - **New credentials are minted, not requested.** Add a credential to
-  `infra/scripts/mint.sh` and a row to [secret-rotation.md](secret-rotation.md),
+  `infra/docs/secrets.toml` (Infra Mint makes it once the PR lands) and a
+  row to [secret-rotation.md](secret-rotation.md),
   rather than writing a human task. A person makes only the bootstrap
   credentials ([runbook](runbooks/infra-credentials-environment.md)).
 

@@ -2,20 +2,27 @@
 //!
 //! `infra synth` writes `out/<stack>/main.tf.json` for every stack, and
 //! `infra synth --check` fails when the committed files differ from a fresh
-//! synth. OpenTofu plans and applies those files; this program never calls a
-//! vendor API. `infra guard <plan.json>` checks a saved plan's JSON against
+//! synth. `OpenTofu` plans and applies those files; this program never calls a
+//! vendor API except `infra mint`. `infra guard <plan.json>` checks a saved plan's JSON against
 //! the plan guards (IAC-001 to IAC-006) before it may be applied, and
-//! reports whether it changes a credential (decision 0010).
+//! reports whether it changes a credential (decision 0010). `infra scopes
+//! --check` fails when a stack needs a permission its credentials in
+//! `docs/secrets.toml` don't declare, and `infra mint` makes those
+//! credentials for the Infra Mint workflow (secrets decision 0004); it is
+//! the one subcommand that calls vendor APIs.
 
 mod constructs;
+mod declared;
 mod guard;
+mod mint;
+mod scopes;
 mod stacks;
 mod synth;
 mod tfschema;
 
 use anyhow::Context;
 use clap::{Parser, Subcommand};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(about = "Infrastructure as code: synthesize Terraform JSON for OpenTofu")]
@@ -67,28 +74,27 @@ enum Command {
         #[arg(long)]
         report: Option<PathBuf>,
     },
+    /// Fail when a stack's read or apply credential in docs/secrets.toml
+    /// doesn't declare a permission the synthesized stack needs.
+    Scopes {
+        /// Required: the only mode today.
+        #[arg(long)]
+        check: bool,
+        /// The synthesized stacks.
+        #[arg(long, default_value = concat!(env!("CARGO_MANIFEST_DIR"), "/out"))]
+        out: PathBuf,
+        /// The credential declarations.
+        #[arg(long, default_value = declared::DEFAULT_PATH)]
+        secrets: PathBuf,
+    },
+    /// Make the declared credentials into GitHub secrets (Infra Mint).
+    #[command(subcommand)]
+    Mint(mint::cli::MintCommand),
 }
 
 fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
-        Command::Synth { check, out } => {
-            let stacks = stacks::all()?;
-            if check {
-                let stale = synth::stale(&stacks, &out)?;
-                if !stale.is_empty() {
-                    for path in &stale {
-                        eprintln!("out of date: {}", path.display());
-                    }
-                    anyhow::bail!("run `cargo run -- synth` in infra/ and commit the result");
-                }
-            } else {
-                synth::write(&stacks, &out)?;
-                for stack in &stacks {
-                    println!("wrote {}", stack.path(&out).display());
-                }
-            }
-            Ok(())
-        }
+        Command::Synth { check, out } => synth_command(check, &out),
         Command::BackendConfig { stack, origin } => {
             for arg in synth::backend_config_args(&stack, &origin)? {
                 println!("{arg}");
@@ -99,53 +105,88 @@ fn main() -> anyhow::Result<()> {
             println!("{}", synth::encryption_for(generation));
             Ok(())
         }
+        Command::Scopes {
+            check,
+            out,
+            secrets,
+        } => {
+            anyhow::ensure!(check, "use `infra scopes --check`");
+            scopes::run(&out, &secrets)
+        }
+        Command::Mint(command) => {
+            let code = mint::cli::run(command)?;
+            if code != 0 {
+                std::process::exit(code);
+            }
+            Ok(())
+        }
         Command::Guard {
             plan,
             limits,
             report,
-        } => {
-            let text = std::fs::read_to_string(&plan)
-                .with_context(|| format!("reading {}", plan.display()))?;
-            let json: serde_json::Value = serde_json::from_str(&text)
-                .with_context(|| format!("{} is not plan JSON", plan.display()))?;
-            let findings = guard::check(&json, &guard::read_budgets(&limits)?);
-            for finding in &findings {
-                eprintln!("{finding}");
-            }
-            if !findings.is_empty() {
-                anyhow::bail!(
-                    "{} plan guard finding(s) in {}",
-                    findings.len(),
-                    plan.display()
-                );
-            }
-            let changes = guard::credential_changes(&json);
-            for change in &changes {
-                println!(
-                    "credential change: {} ({}): {}",
-                    change.address,
-                    change.actions.join(", "),
-                    change.attributes.join(", ")
-                );
-            }
-            if let Some(report) = report {
-                let body = serde_json::json!({
-                    "credential_change": !changes.is_empty(),
-                    "changes": changes,
-                });
-                std::fs::write(&report, serde_json::to_string_pretty(&body)? + "\n")
-                    .with_context(|| format!("writing {}", report.display()))?;
-            }
-            println!(
-                "guard: ok ({}){}",
-                plan.display(),
-                if changes.is_empty() {
-                    ""
-                } else {
-                    "; credential changes need Jim's second approval in infra-credentials"
-                }
-            );
-            Ok(())
-        }
+        } => guard_command(&plan, &limits, report.as_deref()),
     }
+}
+
+/// `infra synth [--check]`.
+fn synth_command(check: bool, out: &Path) -> anyhow::Result<()> {
+    let stacks = stacks::all()?;
+    if !check {
+        synth::write(&stacks, out)?;
+        for stack in &stacks {
+            println!("wrote {}", stack.path(out).display());
+        }
+        return Ok(());
+    }
+    let stale = synth::stale(&stacks, out)?;
+    for path in &stale {
+        eprintln!("out of date: {}", path.display());
+    }
+    anyhow::ensure!(
+        stale.is_empty(),
+        "run `cargo run -- synth` in infra/ and commit the result"
+    );
+    Ok(())
+}
+
+/// `infra guard <plan.json>`.
+fn guard_command(plan: &Path, limits: &Path, report: Option<&Path>) -> anyhow::Result<()> {
+    let text =
+        std::fs::read_to_string(plan).with_context(|| format!("reading {}", plan.display()))?;
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .with_context(|| format!("{} is not plan JSON", plan.display()))?;
+    let findings = guard::check(&json, &guard::read_budgets(limits)?);
+    for finding in &findings {
+        eprintln!("{finding}");
+    }
+    anyhow::ensure!(
+        findings.is_empty(),
+        "{} plan guard finding(s) in {}",
+        findings.len(),
+        plan.display()
+    );
+    let changes = guard::credential_changes(&json);
+    for change in &changes {
+        println!(
+            "credential change: {} ({}): {}",
+            change.address,
+            change.actions.join(", "),
+            change.attributes.join(", ")
+        );
+    }
+    if let Some(report) = report {
+        let body = serde_json::json!({
+            "credential_change": !changes.is_empty(),
+            "changes": changes,
+        });
+        std::fs::write(report, serde_json::to_string_pretty(&body)? + "\n")
+            .with_context(|| format!("writing {}", report.display()))?;
+    }
+    let note = if changes.is_empty() {
+        ""
+    } else {
+        "; credential changes need Jim's second approval in infra-credentials"
+    };
+    println!("guard: ok ({}){note}", plan.display());
+    Ok(())
 }

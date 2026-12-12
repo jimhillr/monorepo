@@ -28,7 +28,7 @@ run = [
   "cargo build",
   "cargo test",
   "bash tests/tofu_sh.test.sh",
-  "bash tests/mint_sh.test.sh",
+  "cargo run --quiet -- scopes --check",
   "bash tests/env_gate_sh.test.sh",
   "cargo run --quiet -- synth --check",
   "mise run bindings:check",
