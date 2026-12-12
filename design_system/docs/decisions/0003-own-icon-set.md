@@ -1,6 +1,7 @@
 # 0003. Our own icon set, drawn in the jimhillr look
 
-- Status: Proposed
+- Status: Accepted (Jim, 2026-12-12: chose "Approve the look" over
+  redrawing icons or using an open source set, after the preview sheet)
 - Date: 2026-12-12
 - Deciders: Jim
 - Asked by: Jim, 2026-12-12: "many of our apps use dated material UI
