@@ -10,6 +10,7 @@ Prep Time: 15 minutes
 Cook Time: 10 minutes
 Servings: 4
 Source: Inspired by PBS Food, Kung Pao Chicken (https://www.pbs.org/food/recipes/kung-pao-chicken); written in our own words, not yet kitchen-tested
+Safe Temperature: 165°F (74°C) for the chicken
 Tags: dinner, chinese, quick, day-30
 
 ## Ingredients

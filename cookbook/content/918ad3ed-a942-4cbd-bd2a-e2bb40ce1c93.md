@@ -11,6 +11,7 @@ Prep Time: 15 minutes
 Cook Time: 50 minutes
 Servings: 4
 Source: Inspired by Tasting Table, Baked Buffalo Wings with Blue Cheese Dip (https://www.tastingtable.com/687175/how-to-make-buffalo-wings-with-blue-cheese-dip); written in our own words, not yet kitchen-tested
+Safe Temperature: 165°F (74°C) for the chicken
 Tags: appetizer, dinner, american, gluten-free, day-42
 
 ## Equipment
