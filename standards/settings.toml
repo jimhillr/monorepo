@@ -465,6 +465,14 @@ why = "Made by hand when the account opened; a paid add-on, a changed payout acc
 every = "90d"
 
 [[setting]]
+id = "stripe-sponsor-self-service"
+vendor = "Stripe"
+where = "dashboard.stripe.com > Settings > Customer emails, Billing (Subscriptions and emails, Customer portal) and Public details, in test and live mode"
+expect = "Once done (standards/docs/runbooks/set-up-stripe-sponsor-self-service.md): receipts emailed for successful payments, refunds and every subscription renewal, each with the Stripe-hosted manage-subscription link; the customer portal active and cancelling subscriptions immediately, with pausing, plan switching and coupons off; the public support email an inbox Jim reads."
+why = "Every sponsor page promises a receipt, cancelling from its link and a refund through the support email (sponsor/docs/threat.md R3); with any of these off, a monthly sponsor may have no way to stop paying."
+every = "365d"
+
+[[setting]]
 id = "rotate-stripe-keys"
 vendor = "Stripe"
 where = "dashboard.stripe.com > Developers > API keys > Restricted keys"
