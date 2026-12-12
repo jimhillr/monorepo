@@ -69,8 +69,15 @@ declare -A WHERE=(
 # Account Settings, so the infra tokens use that (checked against the live
 # API, 2026-11-27).
 CF_DEPLOY_PERMS=("Pages Write" "Workers Scripts Write" "D1 Write" "Account Analytics Read" "Access: Apps and Policies Read")
-CF_READ_PERMS=("Account Settings Read" "Access: Apps and Policies Read")
-CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write")
+CF_READ_PERMS=("Account Settings Read" "Access: Apps and Policies Read" "Pages Read")
+CF_APPLY_PERMS=("Account Settings Write" "Access: Apps and Policies Write" "Pages Write")
+# Zone-scoped groups, granted on every zone in this account (jimhillr.com
+# today), so the cloudflare stack can own DNS records, zone settings, the
+# apex redirect rule (http_request_dynamic_redirect) and read them in PR
+# plans (Jim, 2026-12-09: "We should do this all as IaC"). The deploy token
+# gets none: Wrangler never touches DNS.
+CF_READ_ZONE_PERMS=("Zone Read" "DNS Read" "Zone Settings Read" "Dynamic URL Redirects Read")
+CF_APPLY_ZONE_PERMS=("Zone Read" "DNS Write" "Zone Settings Write" "Dynamic URL Redirects Write")
 # The weekly billing check (standards/scripts/billing-check.sh): reads
 # payment methods and subscriptions, and can't add a card or change a plan
 # (that is Billing Edit). In `infra`, so PR branches never get it.
@@ -194,26 +201,46 @@ cf() {
 }
 
 cf_groups=""
-cf_policies() {
-  local acct="com.cloudflare.api.account.$CLOUDFLARE_ACCOUNT_ID" ids="[]" name id
+# cf_group_ids SCOPE NAME...: the permission group ids, as a JSON list of
+# {id}, for SCOPE com.cloudflare.api.account or com.cloudflare.api.account.zone.
+cf_group_ids() {
+  local scope=$1 ids="[]" name id; shift
   [ -n "$cf_groups" ] || cf_groups=$(cf GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/permission_groups?per_page=1000")
   for name in "$@"; do
-    # Filter to account scope: Cloudflare returns duplicate names for zone and
+    # Filter to the scope: Cloudflare returns duplicate names for zone and
     # account scopes (e.g. "Access: Apps and Policies Read/Write"), and attaching
-    # a zone-scoped group to an account policy causes 403 auth.forbidden (1010).
-    id=$(jq -r --arg n "$name" \
-      '[.result[] | select(.name == $n and ((.scopes // []) | (length == 0) or (index("com.cloudflare.api.account") != null)))][0].id // empty' \
+    # a group of the other scope to a policy causes 403 auth.forbidden (1010).
+    # A group with no scopes listed counts as account scope only.
+    id=$(jq -r --arg n "$name" --arg s "$scope" \
+      '[.result[] | select(.name == $n and ((.scopes // []) | ((length == 0) and ($s == "com.cloudflare.api.account")) or (index($s) != null)))][0].id // empty' \
       <<<"$cf_groups")
     if [ -z "$id" ]; then
       local word=${name%% *}
-      die "no Cloudflare permission group '$name'; groups like it: $(jq -r --arg w "$word" '[.result[].name | select(test($w; "i"))] | join(", ")' <<<"$cf_groups")"
+      die "no Cloudflare permission group '$name' for ${scope##*.} scope; groups like it: $(jq -r --arg w "$word" '[.result[].name | select(test($w; "i"))] | join(", ")' <<<"$cf_groups")"
     fi
     ids=$(jq -c --arg id "$id" '. + [{id: $id}]' <<<"$ids")
   done
-  jq -cn --arg acct "$acct" --argjson ids "$ids" '[{effect: "allow", resources: {($acct): "*"}, permission_groups: $ids}]'
+  printf '%s' "$ids"
 }
 
-# cf_token SECRET TOKEN_NAME PERMISSION...: make or roll an account-owned
+# cf_policies ACCOUNT_PERMISSION... [-- ZONE_PERMISSION...]: one policy on
+# this account, and with zone permissions a second on every zone in it.
+cf_policies() {
+  local acct="com.cloudflare.api.account.$CLOUDFLARE_ACCOUNT_ID" account=() zone=() in_zone="" name
+  for name in "$@"; do
+    if [ "$name" = -- ]; then in_zone=yes; elif [ -n "$in_zone" ]; then zone+=("$name"); else account+=("$name"); fi
+  done
+  local ids zone_ids="[]"
+  ids=$(cf_group_ids com.cloudflare.api.account "${account[@]}")
+  [ ${#zone[@]} -eq 0 ] || zone_ids=$(cf_group_ids com.cloudflare.api.account.zone "${zone[@]}")
+  jq -cn --arg acct "$acct" --argjson ids "$ids" --argjson zids "$zone_ids" \
+    '[{effect: "allow", resources: {($acct): "*"}, permission_groups: $ids}]
+     + (if ($zids | length) > 0
+        then [{effect: "allow", resources: {($acct): {"com.cloudflare.api.account.zone.*": "*"}}, permission_groups: $zids}]
+        else [] end)'
+}
+
+# cf_token SECRET TOKEN_NAME PERMISSION... [-- ZONE_PERMISSION...]: make or roll an account-owned
 # token and store its value. Prints the value for the caller's own use.
 minted_deploy_token=""
 cf_token() {
@@ -237,8 +264,8 @@ cf_token() {
 
 mint_cloudflare() {
   cf_token CLOUDFLARE_API_TOKEN jimhillr-deploy "${CF_DEPLOY_PERMS[@]}"
-  cf_token CLOUDFLARE_INFRA_READ_TOKEN jimhillr-infra-read "${CF_READ_PERMS[@]}"
-  cf_token CLOUDFLARE_INFRA_APPLY_TOKEN jimhillr-infra-apply "${CF_APPLY_PERMS[@]}"
+  cf_token CLOUDFLARE_INFRA_READ_TOKEN jimhillr-infra-read "${CF_READ_PERMS[@]}" -- "${CF_READ_ZONE_PERMS[@]}"
+  cf_token CLOUDFLARE_INFRA_APPLY_TOKEN jimhillr-infra-apply "${CF_APPLY_PERMS[@]}" -- "${CF_APPLY_ZONE_PERMS[@]}"
   cf_token CLOUDFLARE_BILLING_READ_TOKEN jimhillr-billing-read "${CF_BILLING_PERMS[@]}"
 }
 
