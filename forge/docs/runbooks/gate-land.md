@@ -8,7 +8,7 @@
 
 ## What it's for
 
-Every 5 minutes the `Gate Land` workflow (`.github/workflows/gate-land.yml`) asks the gate coordinator for a lease, builds the one squash commit with `chores land` and fast-forwards main on both forges to it, so both forges get the same SHA. GitHub's push token comes with the lease (a 1-hour `jimhillr-gate` App token), so nothing is stored for GitHub. GitLab's push needs a token of the `jimhillr-gate` service account, held only by the GitHub environment `gate`, which only main's workflow may use.
+Every 5 minutes the `Gate Land` workflow (`.github/workflows/gate-land.yml`) asks the gate coordinator for a lease, builds `chores` from the main commit it checked out (never a downloaded binary, forge decision 0006 amendment), builds the one squash commit with `chores land` and fast-forwards main on both forges to it, so both forges get the same SHA. GitHub's push token comes with the lease (a 1-hour `jimhillr-gate` App token), so nothing is stored for GitHub. GitLab's push needs a token of the `jimhillr-gate` service account, held only by the GitHub environment `gate`, which only main's workflow may use.
 
 ## Why a person
 

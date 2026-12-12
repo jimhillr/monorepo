@@ -12,7 +12,12 @@
 # - `chores land` pushes main on both forges: the one push to a main that
 #   SEC-007 allows, as the gate (standards/docs/security.md). Fast-forward
 #   only, never forced.
-# - `chores` is downloaded prebuilt (tools-chores.yml), never built here.
+# - `chores` is built here from the main commit the job checked out, never
+#   downloaded: a release asset can be replaced by any token that writes
+#   contents, and this job holds the keys to main on both forges (forge
+#   decision 0006 amendment, adversarial review AR-01). The build takes
+#   about 45 seconds and runs only when a lease comes, which is rare now
+#   that the coordinator lands most leases itself (forge decision 0007).
 name: Gate Land
 
 'on':
@@ -66,16 +71,16 @@ jobs:
           rm lease-response.json
           echo "have=1" >> "$GITHUB_OUTPUT"
           jq '{lease_id, kind, head_sha, main_sha, forges}' lease.json
-      - name: Get chores, prebuilt
+      - name: Build chores from main
         if: steps.lease.outputs.have == '1'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="chores-$(git rev-parse HEAD:chores)"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores"
-          (cd "$RUNNER_TEMP/chores" && sha256sum -c chores-x86_64-linux.sha256)
-          chmod +x "$RUNNER_TEMP/chores/chores-x86_64-linux"
+          # From the main commit this job checked out, which only the gate
+          # writes. No cache: a restored target/ would be a binary this job
+          # didn't build. Cargo.lock's sha256 sums pin every crate.
+          cargo build --release --locked --manifest-path chores/Cargo.toml
+          mkdir -p "$RUNNER_TEMP/chores"
+          cp chores/target/release/chores "$RUNNER_TEMP/chores/chores"
       - name: Land
         if: steps.lease.outputs.have == '1'
         env:
@@ -91,7 +96,7 @@ jobs:
           git config --global user.name jimhillr-gate
           git remote add github https://github.com/jimhillr/monorepo.git
           git remote add gitlab https://gitlab.com/jim.hill.r/monorepo.git
-          "$RUNNER_TEMP/chores/chores-x86_64-linux" land --lease lease.json > report.json || true
+          "$RUNNER_TEMP/chores/chores" land --lease lease.json > report.json || true
           cat report.json
       - name: Report
         if: always() && steps.lease.outputs.have == '1'

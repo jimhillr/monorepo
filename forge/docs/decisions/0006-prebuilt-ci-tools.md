@@ -38,6 +38,21 @@ Each forge must be fully independent (Jim, 18:38 UTC). GitLab CI can't wait on G
 9. **Agent sessions use the same binaries.** Skills and hooks fetch a tool when the local tree matches main instead of running `cargo run --manifest-path`, which also speeds up sessions (AGENTS.md "Admin CLIs").
 10. **Rust only.** The only non-Rust step is the one line of CI YAML that fetches `chores` itself (`curl` plus `sha256sum`). Everything else is a `chores` subcommand, with no new `.sh` or Python files (QUAL-404, Jim 2026-11-29).
 
+## Amendment: no job with write keys runs a downloaded tool (2026-12-12)
+
+Asked for by: the [adversarial review](https://github.com/jimhillr/monorepo/pull/1487), finding AR-01, picked up by Jim on 2026-12-12 ("Lets start working the action items").
+
+Points 5 and 6 were never built. The interim store is a GitHub release per `chores/` tree (`tools-chores.yml`), and any token that writes repository contents, the agent's included, can create a `chores-*` release or replace its assets. `gate-land.yml` then checked the binary against a `.sha256` from the same release and ran it with the push keys for main on both forges. So until the tool store and `tools.lock` exist:
+
+1. **The gate builds its own `chores`.** `gate-land.yml` runs `cargo build --release --locked` on the main commit it checked out, with no restored cache, and never downloads a tool. Main is written only by the gate, and `Cargo.lock` pins every crate by sha256, so nothing the job runs comes from outside reviewed source. The build takes about 45 seconds, and the job runs only when the coordinator hands out a lease, which is rare since the coordinator lands most leases itself (decision 0007). This stays true after the tool store exists: a job that can write main builds the code it runs.
+2. **Every prebuilt build is attested.** `tools-chores.yml` runs only on main and attests each binary with `actions/attest-build-provenance` before it publishes the release.
+3. **A read-only job runs a prebuilt tool only once its attestation checks.** `all-licenses.yml` and `all-free-tier-usage.yml` run `gh attestation verify` with `tools-chores.yml@refs/heads/main` as the only identity they accept, from `refs/heads/main` on a GitHub-hosted runner. A release without that attestation is refused: the license audit builds `chores` instead, and the minutes check fails. The `.sha256` file is no longer read. `jimhillr/workflow_tests` (`chores_binary_trust_tests.rs`) fails a workflow that downloads `chores` without this check, and the gate if it downloads one at all.
+4. **Release tags still need protecting.** Immutable releases and a tag ruleset for `chores-*` are a credential change made through `infra` (`infra/issues/release-tags-and-assets-unprotected.md`, from the same review); they stop the swap, where this amendment only stops a swapped binary from running.
+
+Post-quantum: GitHub's attestations are Sigstore signatures on ECDSA P-256, which is classical, and GitHub picks the algorithm, so they are an exception for the cryptography inventory (risk decision 0002), reason "Sigstore offers no post-quantum signing", review 2027-06-01. The gate, the one job that writes, relies on none of it: its trust is reviewed source and `Cargo.lock`'s SHA-256 sums, which hold against known quantum attacks. When `tools.lock` lands (point 6), its reviewed SHA-256 pin becomes the read-only jobs' anchor too and the attestation a second check.
+
+Cost at scale: $0 at every scale (attestations are free on public repositories, and the gate's build uses free public-repository minutes). Now, about 45 seconds of runner time per fallback lease, a few a week; at 5x and 100x the projects, leases grow with landings, not projects, and still mostly land in the coordinator, so at most minutes a day. Claude Code effort: this one PR.
+
 ## Measured (2026-11-29, MRs !74 and !63)
 
 Each pipeline took about 4 minutes of wall time and about 7 to 8 job-minutes. The child `ci` job waited for the whole `audit` job to finish, because that job also wrote the child pipeline.

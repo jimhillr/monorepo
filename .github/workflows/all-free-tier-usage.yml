@@ -117,6 +117,7 @@ jobs:
     permissions:
       contents: read  # the prebuilt chores release
       actions: read  # workflow runs and their jobs
+      attestations: read  # the prebuilt chores release's provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,11 +125,18 @@ jobs:
       - name: Get chores, prebuilt
         env:
           GH_TOKEN: ${{ github.token }}
+          CHORES_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-chores.yml@refs/heads/main
         run: |
           set -euo pipefail
           tag="chores-$(git rev-parse HEAD:chores)"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores"
-          (cd "$RUNNER_TEMP/chores" && sha256sum -c chores-x86_64-linux.sha256)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores" \
+            --pattern chores-x86_64-linux
+          # Run it only when its attestation says tools-chores.yml on main
+          # built those bytes; a .sha256 in the same release proves nothing
+          # (forge decision 0006 amendment).
+          gh attestation verify "$RUNNER_TEMP/chores/chores-x86_64-linux" \
+            --repo "$GITHUB_REPOSITORY" --cert-identity "$CHORES_SIGNER" \
+            --source-ref refs/heads/main --deny-self-hosted-runners
           chmod +x "$RUNNER_TEMP/chores/chores-x86_64-linux"
       - name: Minutes against budgets
         env:

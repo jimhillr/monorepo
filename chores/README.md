@@ -286,6 +286,15 @@ project with no baseline yet, saying how to write one.
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
 | `forge minutes` | none (the CI minutes job in All Free Tier Usage) | Nothing: no one saw that CI bills about 28,500 minutes a week, mostly in one-minute jobs |
 
+## Prebuilt binary
+
+`tools-chores.yml` builds `chores` on main for each new tree of this folder,
+attests it and publishes it as the `chores-<tree>` release. A job may run
+that binary only after `gh attestation verify` accepts
+`tools-chores.yml@refs/heads/main` as its signer, and a job that can write
+main (the gate) builds `chores` itself instead
+([forge decision 0006 amendment](../forge/docs/decisions/0006-prebuilt-ci-tools.md)).
+
 ## Adding a command
 
 Pick routine work from the plan's ranking, write the rule as a pure
