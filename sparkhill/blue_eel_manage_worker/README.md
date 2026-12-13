@@ -24,7 +24,7 @@ Every `/api` route but `/api/health` checks two things
    [`../authz/schema.zed`](../authz/schema.zed), compiled in, and the
    relationships in the `AUTHZ_RELATIONSHIPS` secret, which the deploy
    opens from the admin's sealed grant
-   ([phase 3b](../issues/blue-eel-manage-3b-owner-grant.md)). With no
+   ([`../authz/grants/`](../authz/grants/), [runbook](../../standards/docs/runbooks/authz-keys.md)). With no
    secret nobody gets in; a secret that doesn't match the schema answers
    `503`, never a quiet yes. Appointed experts come from D1 with the
    Experts page ([phase 3c](../issues/blue-eel-manage-3c-experts-page.md)).

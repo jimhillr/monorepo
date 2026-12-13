@@ -34,9 +34,8 @@ when the app is built, so the app draws exactly what Blue Eel draws.
    account ID to send Jim.
 
 The page shows only what the server answered; the Worker is what keeps
-everyone else out. Until the admin's sealed grant is deployed
-([phase 3b](../issues/blue-eel-manage-3b-owner-grant.md)) the Worker lets
-nobody in, and the Experts page where the admin appoints experts is
+everyone else out. Only the admin's sealed grant
+([`../authz/grants/admin/`](../authz/grants/admin/)) gets in today, and the Experts page where the admin appoints experts is
 [phase 3c](../issues/blue-eel-manage-3c-experts-page.md).
 
 ## Development
