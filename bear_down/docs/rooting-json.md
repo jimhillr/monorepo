@@ -108,6 +108,10 @@ first. The Rust types are in `cli/src/watch.rs`.
     id it is watched on, `free`, `unavailable` (nothing this fan can buy
     shows it) or `unknown` (its outlet isn't set yet, as for week 18 until
     the season file lists it). Those three are left out of the total.
+    `source` and `checked` say where `data/broadcasts/<season>.toml` found
+    its outlets and when; both are null for a game the Sunday afternoon
+    rule sets (the page names it as the league's CBS and FOX rule) or that
+    isn't set yet, and missing in files written before they were added.
   - `runner_up`: the next cheapest plan whose services aren't all in
     the cheapest one, when it costs at most $10 more, so a fan can pay a
     little for convenience (one live-TV service instead of several
