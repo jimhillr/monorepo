@@ -2,6 +2,7 @@
 //! before the wasm runs. These tests keep that copy in step with the Rust
 //! markup it stands in for, so the swap moves nothing on screen.
 
+use design_system_icons::{IconName, svg};
 use std::fs;
 
 fn read(path: &str) -> String {
@@ -86,6 +87,17 @@ fn the_first_paint_copies_the_apps_own_styles_and_words() {
         let bare = piece.trim_matches('"');
         assert!(copy.contains(bare), "index.html's first paint lacks {bare}");
     }
+    // The header's Menu and Settings buttons show the same jimhillr icons
+    // as the app's (src/components/icon.rs), not Unicode symbols.
+    for icon in [IconName::Menu, IconName::More] {
+        let markup = format!("<span class=\"eel-icon\">{}</span>", svg(icon, None));
+        assert!(
+            copy.contains(&markup),
+            "index.html's first paint lacks {icon:?}"
+        );
+        assert!(shell.contains(&format!("Icon {{ name: IconName::{icon:?} }}")));
+    }
+    assert!(!copy.contains('☰') && !copy.contains('⋮'));
     for words in [
         ">Blue Eel</a>",
         ">Blue Eel</h1>",

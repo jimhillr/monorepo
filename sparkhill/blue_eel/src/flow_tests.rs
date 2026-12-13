@@ -75,7 +75,7 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
         &[
             "<span>Begin!</span>",
             "aria-pressed=\"false\">Hide dots</button>",
-            "aria-label=\"Done\">✓</button>",
+            "aria-label=\"Done\"><span class=\"eel-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-check\"",
         ],
     );
     assert!(screen.ran_containing("window.eelCanvas.startRecording();"));
@@ -158,7 +158,10 @@ fn an_expert_comparing_checks_sees_both_and_saves_the_tracing() {
     ]);
     screen.click("Start");
     assert!(screen.ran_containing("window.eelCanvas.setLive(true,"));
-    assert_has(&screen.html(), &["Press ✓ to see both checks"]);
+    assert_has(
+        &screen.html(),
+        &["Press <span class=\"eel-icon\"><svg", "ds-icon-check"],
+    );
     screen.click("Ready to Try");
     screen.click("Done");
     let html = screen.html();
