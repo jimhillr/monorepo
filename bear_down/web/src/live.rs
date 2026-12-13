@@ -1,0 +1,431 @@
+//! Live scores on the page (BEAR-015, phase 2 of
+//! `docs/plans/2026-12-real-time.md`): reads the live Worker's
+//! [`bear-down-live/1`](../../docs/live-format.md) file and decides what each
+//! game card may say, following the plan's trust rules. Pure logic, tested
+//! natively; `main.rs` does the fetching and the timer.
+
+use serde::Deserialize;
+
+use crate::teams;
+
+/// The live Worker's file (`bear_down/live`), on its `jimhillr.com` host.
+/// `public/_headers` allows this origin in `connect-src`; a test keeps the
+/// two in step.
+pub const LIVE_URL: &str = "https://bear-down-live.jimhillr.com/live/scoreboard.json";
+
+/// Past this age a live score is marked **Delayed**.
+pub const DELAYED_AFTER_SECONDS: f64 = 30.0;
+/// Past this age live scores come down and the card says "In progress"
+/// again: an old score shown as current is worse than none.
+pub const TAKEN_DOWN_AFTER_SECONDS: f64 = 120.0;
+/// The page never asks more often than this, whatever the file says.
+const MIN_POLL_SECONDS: u32 = 15;
+/// Nor less often than this, so a new game shows within the hour.
+const MAX_POLL_SECONDS: u32 = 3600;
+
+/// The file as a whole. Unknown fields are ignored.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Feed {
+    pub format: String,
+    pub state: String,
+    pub source: String,
+    #[serde(default)]
+    pub fetched_at: String,
+    pub next_poll_seconds: u32,
+    #[serde(default)]
+    pub games: Vec<LiveGame>,
+}
+
+/// One game in the file.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct LiveGame {
+    pub id: String,
+    pub state: String,
+    pub away: String,
+    pub home: String,
+    pub away_score: u16,
+    pub home_score: u16,
+    pub period: u8,
+    #[serde(default)]
+    pub clock: String,
+    #[serde(default)]
+    pub final_check: String,
+}
+
+impl Feed {
+    /// Parses the file; a file in another format is an error, so the page
+    /// never guesses at a shape it doesn't know.
+    pub fn parse(text: &str) -> Result<Feed, String> {
+        let feed: Feed =
+            serde_json::from_str(text).map_err(|e| format!("live scores unreadable: {e}"))?;
+        if feed.format == "bear-down-live/1" {
+            Ok(feed)
+        } else {
+            Err(format!("live scores in an unknown format: {}", feed.format))
+        }
+    }
+
+    /// Seconds until the page asks again, within the page's own bounds.
+    pub fn next_poll_seconds(&self) -> u32 {
+        self.next_poll_seconds
+            .clamp(MIN_POLL_SECONDS, MAX_POLL_SECONDS)
+    }
+
+    /// How old the scores are, in seconds, at `now_ms`; `None` if they were
+    /// never fetched. A clock a little ahead of ours reads as 0.
+    pub fn age_seconds(&self, now_ms: f64) -> Option<f64> {
+        let fetched = rfc3339_ms(&self.fetched_at)?;
+        Some(((now_ms - fetched) / 1000.0).max(0.0))
+    }
+
+    /// Whether scores may be shown at all: the Worker has a source and is
+    /// not paused. `stale` still shows finals, which don't age.
+    fn has_scores(&self) -> bool {
+        matches!(self.state.as_str(), "live" | "idle" | "stale")
+    }
+
+    /// The line under the games: where the scores come from and how old
+    /// they are, or why there are none. `None` when nothing live is shown.
+    pub fn status(&self, now_ms: f64) -> Option<FeedStatus> {
+        match self.state.as_str() {
+            "paused" => {
+                return Some(FeedStatus {
+                    text: "Live scores are paused until midnight UTC.".to_string(),
+                    delayed: false,
+                });
+            }
+            "no_source" => return None,
+            _ => {}
+        }
+        let age = self.age_seconds(now_ms)?;
+        let any_on = self.games.iter().any(LiveGame::is_on);
+        if !any_on {
+            return None;
+        }
+        if self.state == "stale" || age > TAKEN_DOWN_AFTER_SECONDS {
+            return Some(FeedStatus {
+                text: format!(
+                    "Live scores from {} are more than 2 minutes old, so they are hidden until they catch up.",
+                    source_name(&self.source)
+                ),
+                delayed: true,
+            });
+        }
+        Some(FeedStatus {
+            text: format!(
+                "Live scores updated {}, from {}.",
+                ago(age),
+                source_name(&self.source)
+            ),
+            delayed: age > DELAYED_AFTER_SECONDS,
+        })
+    }
+
+    /// What a game card may say about the game with this nflverse id.
+    pub fn score(&self, id: &str, now_ms: f64) -> Option<Score> {
+        if !self.has_scores() {
+            return None;
+        }
+        let game = self.games.iter().find(|g| g.id == id)?;
+        let line = game.line()?;
+        let detail = match game.state.as_str() {
+            "final" if game.final_check == "disputed" => "Final, being checked".to_string(),
+            "final" => game.final_label().to_string(),
+            "halftime" => "Halftime".to_string(),
+            "in_progress" => game.period_clock(),
+            _ => return None,
+        };
+        // A score being played must be fresh (the plan's trust rules); a
+        // final doesn't age.
+        let on = game.is_on();
+        let mut delayed = false;
+        if on {
+            let age = self.age_seconds(now_ms)?;
+            if self.state == "stale" || age > TAKEN_DOWN_AFTER_SECONDS {
+                return None;
+            }
+            delayed = age > DELAYED_AFTER_SECONDS;
+        }
+        Some(Score {
+            line,
+            detail,
+            on,
+            delayed,
+        })
+    }
+
+    /// Whether any game in the file is being played, so the page keeps a
+    /// clock ticking for the age it shows.
+    pub fn any_on(&self) -> bool {
+        self.games.iter().any(LiveGame::is_on)
+    }
+}
+
+impl LiveGame {
+    fn is_on(&self) -> bool {
+        matches!(self.state.as_str(), "in_progress" | "halftime")
+    }
+
+    /// "Lions 17, Vikings 14", away first as the cards list them.
+    fn line(&self) -> Option<String> {
+        matches!(self.state.as_str(), "in_progress" | "halftime" | "final").then(|| {
+            format!(
+                "{} {}, {} {}",
+                teams::nickname(&self.away),
+                self.away_score,
+                teams::nickname(&self.home),
+                self.home_score
+            )
+        })
+    }
+
+    /// "Q3 4:12", "OT 2:00", or the quarter alone when the clock is stopped.
+    fn period_clock(&self) -> String {
+        let period = match self.period {
+            0 => return "Kicked off".to_string(),
+            1..=4 => format!("Q{}", self.period),
+            5 => "OT".to_string(),
+            n => format!("{}OT", n - 4),
+        };
+        if self.clock.is_empty() {
+            period
+        } else {
+            format!("{period} {}", self.clock)
+        }
+    }
+
+    fn final_label(&self) -> &'static str {
+        if self.period > 4 {
+            "Final (OT)"
+        } else {
+            "Final"
+        }
+    }
+}
+
+/// What the file says about the scores as a whole.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FeedStatus {
+    pub text: String,
+    /// Older than 30 seconds: the page says **Delayed**.
+    pub delayed: bool,
+}
+
+/// What a game card shows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Score {
+    /// "Lions 17, Vikings 14".
+    pub line: String,
+    /// "Q3 4:12", "Halftime", "Final" or "Final, being checked".
+    pub detail: String,
+    /// Being played now (not final).
+    pub on: bool,
+    /// Older than 30 seconds.
+    pub delayed: bool,
+}
+
+/// A source's name as the page writes it.
+pub fn source_name(source: &str) -> &str {
+    match source {
+        "balldontlie" => "BALLDONTLIE",
+        "fixture" => "made-up test data",
+        other => other,
+    }
+}
+
+/// "8 seconds ago", "1 minute ago".
+fn ago(age: f64) -> String {
+    // Whole seconds of a non-negative age; truncation is what we want.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let secs = age.max(0.0).floor() as u64;
+    match secs {
+        0..=4 => "just now".to_string(),
+        5..=59 => format!("{secs} seconds ago"),
+        60..=119 => "1 minute ago".to_string(),
+        _ => format!("{} minutes ago", secs / 60),
+    }
+}
+
+/// Milliseconds since 1970 for an RFC 3339 UTC time
+/// (`2026-12-13T19:42:10Z`, fractions allowed); `None` for anything else.
+pub fn rfc3339_ms(text: &str) -> Option<f64> {
+    let text = text.strip_suffix('Z')?;
+    let (date, time) = text.split_once('T')?;
+    let mut d = date.split('-');
+    let year: i64 = d.next()?.parse().ok()?;
+    let month: u32 = d.next()?.parse().ok()?;
+    let day: u32 = d.next()?.parse().ok()?;
+    if d.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let mut t = time.split(':');
+    let hour: u32 = t.next()?.parse().ok()?;
+    let minute: u32 = t.next()?.parse().ok()?;
+    let second: f64 = t.next()?.parse().ok()?;
+    if t.next().is_some() || hour > 23 || minute > 59 || !(0.0..61.0).contains(&second) {
+        return None;
+    }
+    let days = crate::kickoff::days_from_civil(year, month, day);
+    // Days since 1970 fit an f64 exactly.
+    #[allow(clippy::cast_precision_loss)]
+    let days = days as f64;
+    Some((days * 86_400.0 + f64::from(hour) * 3600.0 + f64::from(minute) * 60.0 + second) * 1000.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FETCHED: &str = "2026-12-13T19:42:10Z";
+
+    fn now_plus(seconds: f64) -> f64 {
+        rfc3339_ms(FETCHED).unwrap() + seconds * 1000.0
+    }
+
+    fn fixture() -> Feed {
+        Feed::parse(include_str!("../../live/fixtures/sunday-in-progress.json")).unwrap()
+    }
+
+    #[test]
+    fn reads_the_workers_fixture() {
+        let feed = fixture();
+        assert_eq!(feed.state, "live");
+        assert!(feed.any_on());
+        assert_eq!(feed.next_poll_seconds(), 15);
+    }
+
+    #[test]
+    fn parses_utc_times() {
+        assert_eq!(rfc3339_ms("1970-01-01T00:00:00Z"), Some(0.0));
+        assert_eq!(rfc3339_ms("1970-01-02T00:00:01.5Z"), Some(86_401_500.0));
+        assert_eq!(rfc3339_ms("2026-12-13T19:42:10"), None);
+        assert_eq!(rfc3339_ms(""), None);
+    }
+
+    #[test]
+    fn a_fresh_game_shows_score_quarter_and_clock() {
+        let score = fixture().score("2026_15_DET_MIN", now_plus(8.0)).unwrap();
+        assert_eq!(score.line, "Lions 17, Vikings 14");
+        assert_eq!(score.detail, "Q3 4:12");
+        assert!(score.on);
+        assert!(!score.delayed);
+        let status = fixture().status(now_plus(8.0)).unwrap();
+        assert_eq!(
+            status.text,
+            "Live scores updated 8 seconds ago, from made-up test data."
+        );
+        assert!(!status.delayed);
+    }
+
+    #[test]
+    fn past_30_seconds_it_says_delayed() {
+        let score = fixture().score("2026_15_DET_MIN", now_plus(45.0)).unwrap();
+        assert!(score.delayed);
+        assert!(fixture().status(now_plus(45.0)).unwrap().delayed);
+    }
+
+    #[test]
+    fn past_2_minutes_live_scores_come_down_but_finals_stay() {
+        let feed = fixture();
+        assert_eq!(feed.score("2026_15_DET_MIN", now_plus(121.0)), None);
+        assert_eq!(feed.score("2026_15_TB_ATL", now_plus(121.0)), None);
+        let fin = feed.score("2026_15_JAX_HOU", now_plus(121.0)).unwrap();
+        assert_eq!(fin.detail, "Final");
+        assert!(!fin.on);
+        assert!(
+            feed.status(now_plus(121.0))
+                .unwrap()
+                .text
+                .contains("hidden")
+        );
+    }
+
+    #[test]
+    fn halftime_and_disputed_finals_say_so() {
+        let mut feed = fixture();
+        assert_eq!(
+            feed.score("2026_15_TB_ATL", now_plus(1.0)).unwrap().detail,
+            "Halftime"
+        );
+        for g in &mut feed.games {
+            if g.id == "2026_15_JAX_HOU" {
+                g.final_check = "disputed".to_string();
+            }
+        }
+        assert_eq!(
+            feed.score("2026_15_JAX_HOU", now_plus(1.0)).unwrap().detail,
+            "Final, being checked"
+        );
+    }
+
+    #[test]
+    fn a_stale_file_hides_live_games() {
+        let mut feed = fixture();
+        feed.state = "stale".to_string();
+        assert_eq!(feed.score("2026_15_DET_MIN", now_plus(1.0)), None);
+        assert!(feed.score("2026_15_JAX_HOU", now_plus(1.0)).is_some());
+    }
+
+    #[test]
+    fn paused_and_no_source_show_no_scores() {
+        let mut feed = fixture();
+        feed.state = "paused".to_string();
+        assert_eq!(feed.score("2026_15_JAX_HOU", now_plus(1.0)), None);
+        assert_eq!(
+            feed.status(now_plus(1.0)).unwrap().text,
+            "Live scores are paused until midnight UTC."
+        );
+        feed.state = "no_source".to_string();
+        assert_eq!(feed.score("2026_15_JAX_HOU", now_plus(1.0)), None);
+        assert_eq!(feed.status(now_plus(1.0)), None);
+    }
+
+    #[test]
+    fn scheduled_games_and_unknown_formats_show_nothing() {
+        let feed = fixture();
+        assert!(
+            feed.games
+                .iter()
+                .filter(|g| g.state == "scheduled")
+                .all(|g| feed.score(&g.id, now_plus(1.0)).is_none())
+        );
+        assert!(Feed::parse(r#"{"format":"bear-down-live/2","state":"live","source":"x","next_poll_seconds":15}"#).is_err());
+    }
+
+    #[test]
+    fn polls_within_bounds() {
+        let mut feed = fixture();
+        feed.next_poll_seconds = 1;
+        assert_eq!(feed.next_poll_seconds(), 15);
+        feed.next_poll_seconds = 86_400;
+        assert_eq!(feed.next_poll_seconds(), 3600);
+    }
+
+    /// Cloudflare Pages sends `public/_headers`; its CSP must let the page
+    /// read the live Worker, or every score is silently blocked.
+    #[test]
+    fn the_pages_csp_allows_reading_the_live_worker() {
+        let headers = include_str!("../public/_headers");
+        let connect = headers
+            .lines()
+            .find_map(|line| line.trim().strip_prefix("Content-Security-Policy:"))
+            .and_then(|csp| {
+                csp.split(';')
+                    .map(str::trim)
+                    .find_map(|d| d.strip_prefix("connect-src "))
+            })
+            .expect("_headers has a connect-src");
+        let origin = LIVE_URL.trim_end_matches("/live/scoreboard.json");
+        assert!(connect.split(' ').any(|s| s == origin), "{connect}");
+    }
+
+    #[test]
+    fn overtime_reads_as_ot() {
+        let mut game = fixture().games[1].clone();
+        game.period = 5;
+        game.clock = "2:00".to_string();
+        assert_eq!(game.period_clock(), "OT 2:00");
+        game.state = "final".to_string();
+        assert_eq!(game.final_label(), "Final (OT)");
+    }
+}

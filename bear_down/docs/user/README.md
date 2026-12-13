@@ -172,6 +172,27 @@ on purpose, the button is there even when your browser has Do Not Track or
 Global Privacy Control on. Every team's guide has it, and each message says
 which team's guide it was on, so each team's feedback is counted apart.
 
+## How to follow a game live
+
+While a game is on, its card shows the score, the quarter and the clock,
+for example "Lions 17, Vikings 14 · Q3 4:12", and above the games the page
+says how old the scores are and where they come from: "Live scores updated
+8 seconds ago, from BALLDONTLIE". Keep the page open; it checks about every
+15 seconds while a game is on, and not at all while the tab is hidden or
+you are offline.
+
+- **Delayed** means the scores are more than 30 seconds old.
+- Past 2 minutes the page hides them and the card says "In progress"
+  again, because an old score shown as current is worse than none.
+- A game says **Final** only when the score source says so, and "Final,
+  being checked" when two sources disagree.
+- "Live scores are paused until midnight UTC" means the day's limit of
+  requests is spent; the cards go back to kickoff times until then.
+
+Live scores don't change the picks: those still come from the simulated
+seasons and update after games finish. Getting the scores sends no cookie
+and no id, only a plain request for the scoreboard.
+
 ## How to look back at a past week
 
 Under the list, **Past weeks** lets you pick an earlier week of the season
@@ -232,7 +253,9 @@ itself: a team you starred, Dark or Light if you picked one, a random id
 that keeps you on the same version of the page. What feedback sends, where
 it goes and how long it's kept are under
 [How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
-Analytics counts visits without cookies or a personal id.
+Analytics counts visits without cookies or a personal id. Live scores come
+from our own scoreboard service with a plain request: no cookie, no id, and
+it keeps no log of who asked.
 
 ## How to support Bear Down
 

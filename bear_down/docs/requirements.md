@@ -183,3 +183,21 @@ net is, including when the net is close to zero.
   with a note that says so and a way back to this week; a past week sends
   no votes or telemetry. The deployed site serves `/archive/index.json`
   naming those weeks and a guide file for each.
+
+## BEAR-015: Live scores say how old they are
+
+- Priority: should
+- Why: on game day a fan wants the score without leaving the page, and an
+  old score shown as current is worse than none
+  ([real-time plan](plans/2026-12-real-time.md), "Trust";
+  [decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
+- Accept: while a game is on, its card shows the score, quarter and clock
+  from the live Worker's [`bear-down-live/1`](live-format.md) file, and
+  the page says "Live scores updated N seconds ago, from <source>". Past
+  30 seconds it says **Delayed**; past 2 minutes it takes live scores down
+  and the card goes back to "In progress". A game is final only when the
+  source says so, and "Final, being checked" when the second source
+  disagrees. When the Worker is paused or has no source the page says so
+  or shows only the kickoff clock. The page asks only while the tab is
+  visible and the fan is online, at the interval the file names, with no
+  cookies or identifiers.

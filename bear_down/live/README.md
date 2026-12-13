@@ -5,8 +5,11 @@ Bear Down's live scoreboard: phase 2 of the
 [decision 0015](../docs/decisions/0015-live-data-apart-from-the-simulation.md).
 A Rust Worker (workers-rs) with one SQLite-backed Durable Object.
 
-**Not deployed yet.** The deploy (with its load eval, isolation guide and
-the API key) is the next step; `mise run deploy` only says so for now. The remaining steps are in
+**Deployed** by Push Main CI/CD as `jimhillr-bear-down-live`; the page
+reads it on <https://bear-down-live.jimhillr.com> (a Workers custom domain
+from infra's `zones.rs`). Live scores start once Jim adds the BALLDONTLIE
+key ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md));
+until then the file says `no_source`. What's left is in
 [issues/live-scores-service.md](../issues/live-scores-service.md).
 
 ## What it does
