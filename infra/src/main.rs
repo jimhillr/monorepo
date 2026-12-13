@@ -5,7 +5,8 @@
 //! synth. `OpenTofu` plans and applies those files; this program never calls a
 //! vendor API except `infra mint`. `infra guard <plan.json>` checks a saved plan's JSON against
 //! the plan guards (IAC-001 to IAC-006) before it may be applied, and
-//! reports whether it changes a credential (decision 0010). `infra scopes
+//! reports whether it changes a credential (decision 0010) or deletes a
+//! resource that holds no data (infra decision 0003). `infra scopes
 //! --check` fails when a stack needs a permission its credentials in
 //! `docs/secrets.toml` don't declare, and `infra mint` makes those
 //! credentials for the Infra Mint workflow (secrets decision 0004); it is
@@ -68,9 +69,11 @@ enum Command {
         /// The free-tier budgets.
         #[arg(long, default_value = concat!(env!("CARGO_MANIFEST_DIR"), "/../standards/radar/limits.toml"))]
         limits: PathBuf,
-        /// Write the plan's credential changes here as JSON,
-        /// `{"credential_change": bool, "changes": [...]}`, so the workflow
-        /// applies it in `infra-credentials` when true (decision 0010).
+        /// Write the plan's credential changes and deletes here as JSON,
+        /// `{"credential_change": bool, "changes": [...], "delete": bool,
+        /// "deletes": [...]}`, so the workflow applies it in
+        /// `infra-credentials` when `credential_change` is true (decision 0010)
+        /// and labels the PR `iac-delete` when `delete` is (infra decision 0003).
         #[arg(long)]
         report: Option<PathBuf>,
     },
@@ -174,10 +177,19 @@ fn guard_command(plan: &Path, limits: &Path, report: Option<&Path>) -> anyhow::R
             change.attributes.join(", ")
         );
     }
+    let deletes = guard::deletes(&json);
+    for delete in &deletes {
+        println!(
+            "delete: the plan {} {} (holds no data; the PR says what goes down and for how long, infra decision 0003)",
+            delete.verb, delete.address
+        );
+    }
     if let Some(report) = report {
         let body = serde_json::json!({
             "credential_change": !changes.is_empty(),
             "changes": changes,
+            "delete": !deletes.is_empty(),
+            "deletes": deletes,
         });
         std::fs::write(report, serde_json::to_string_pretty(&body)? + "\n")
             .with_context(|| format!("writing {}", report.display()))?;

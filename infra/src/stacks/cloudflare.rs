@@ -56,7 +56,7 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
         // `auto_install` (`autoInstallInvalid`) for a bare `*.pages.dev`
         // host. Each app loads the beacon with its site token instead.
         .set_auto_install(false)
-        // IaC never destroys (decision 0007, item 8).
+        // Holds analytics history: never deleted by IaC (infra decision 0003).
         .set_prevent_destroy(true);
     }
 

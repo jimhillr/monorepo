@@ -124,7 +124,8 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
         .set_callbacks(strings(app.callback_urls()))
         .set_web_origins(strings(app.origins()))
         .set_allowed_logout_urls(strings(app.origins()))
-        // IaC never destroys (decision 0007, item 8).
+        // Stops an accidental replace, which would change the client ID
+        // and break sign-in (infra decision 0003).
         .set_prevent_destroy(true);
         synth.import(client.extract_ref(), &auth0.client_id);
     }

@@ -12,7 +12,7 @@ Main on GitHub takes a change only from a door in code: today only the `jimhillr
 
 ## Why a person
 
-Every change to the `github` stack is a credential change, so its apply waits for Jim's approval in `infra-credentials` (standards decision 0010). The hand-made `Default` ruleset can't be managed in IaC (provider 6.13.0 can't express its `require_extra_approval_for_unattributed_changes` rule), so only Jim can delete it, and IaC never deletes anything.
+Every change to the `github` stack is a credential change, so its apply waits for Jim's approval in `infra-credentials` (standards decision 0010). The hand-made `Default` ruleset can't be managed in IaC (provider 6.13.0 can't express its `require_extra_approval_for_unattributed_changes` rule), so only Jim can delete it.
 
 ## Before you start
 

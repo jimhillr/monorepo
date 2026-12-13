@@ -142,7 +142,7 @@ pub fn synth() -> anyhow::Result<Synth> {
     .set_security_and_analysis(vec![security])
     // If anything ever tried to destroy it, archive instead of deleting.
     .set_archive_on_destroy(true)
-    // IaC never destroys (decision 0007, item 8).
+    // Holds history and issues: never deleted by IaC (infra decision 0003).
     .set_prevent_destroy(true);
     synth.import(repository.extract_ref(), REPOSITORY);
     synth.moved(
@@ -245,7 +245,8 @@ fn doors() -> Vec<RepositoryRuleset_BypassActors> {
 
 /// One active ruleset on the default branch with `rules` and exactly
 /// `bypass` as its bypass list. Nothing is ignored: a bypass added by hand
-/// is taken off by the next apply. IaC never destroys it.
+/// is taken off by the next apply. `prevent_destroy` stops an accidental
+/// replace (infra decision 0003).
 fn main_ruleset(
     stack: &mut terrars::Stack,
     tf_id: &str,

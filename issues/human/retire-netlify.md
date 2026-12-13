@@ -11,7 +11,7 @@ Once jimhillr.com, www, me and app are served from Cloudflare Pages (the jimhill
 
 ## Why it can't be automated
 
-Deleting a vendor site, zone and account is a deletion in Jim's own Netlify account; IaC never deletes (decision 0007) and agents hold no Netlify credential.
+Deleting a vendor site, zone and account is a deletion in Jim's own Netlify account; Netlify isn't in IaC and agents hold no Netlify credential.
 
 ## Runbook
 
