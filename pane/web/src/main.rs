@@ -168,13 +168,13 @@ fn nav() -> [(Route, &'static str); 14] {
     ]
 }
 
-/// Pane's user guide, which the footer's About, Privacy and Help link into.
+/// Pane's user guide, which the footer's Privacy and Help link into.
 const GUIDE: &str = "https://github.com/jimhillr/monorepo/blob/main/pane/docs/user/README.md";
 
 /// The standard footer's links (design_system_dioxus::SiteFooter).
 fn footer_links() -> Vec<FooterLink> {
     vec![
-        FooterLink::about(format!("{GUIDE}#who-its-for")),
+        FooterLink::about(),
         FooterLink::privacy(format!("{GUIDE}#privacy")),
         FooterLink::help(format!("{GUIDE}#getting-help")),
         FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/pane"),
