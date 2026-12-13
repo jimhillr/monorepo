@@ -26,8 +26,8 @@ run_worker_first = ["/api/*"]
 # match AUTH0_DOMAIN and AUDIENCE in ../blue_eel_manage/src/main.rs.
 #
 # The admin's relationship comes from the AUTHZ_RELATIONSHIPS secret, which
-# the deploy opens from ../authz/grants/ (sparkhill/issues/
-# blue-eel-manage-3b-owner-grant.md). Until it is set nobody gets in.
+# the deploy opens from ../authz/grants/ (AUTHZ_PROJECT in mise.toml,
+# standards/docs/runbooks/authz-keys.md). Without it nobody gets in.
 [vars]
 AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
 AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
