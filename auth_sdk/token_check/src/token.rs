@@ -15,6 +15,11 @@ use serde::Deserialize;
 /// Clock skew allowed on `exp` and `nbf`, in seconds.
 pub const LEEWAY_SECONDS: u64 = 60;
 
+/// The access-token claim holding the verified email, set by the
+/// `verified-email-for-managers` Post-Login Action in `infra`'s auth0
+/// stack (auth_sdk decision 0002, item 5).
+pub const EMAIL_CLAIM: &str = "https://jimhillr.com/email";
+
 /// What a token must say to be let in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Policy {
@@ -131,6 +136,10 @@ struct Claims {
     nbf: Option<u64>,
     #[serde(default)]
     permissions: Vec<String>,
+    /// The verified email, only on tokens for a management API
+    /// (`infra`'s `verified-email-for-managers` Action).
+    #[serde(rename = "https://jimhillr.com/email", default)]
+    email: Option<String>,
 }
 
 /// A parsed token whose signature hasn't been checked yet.
@@ -153,6 +162,11 @@ pub struct Verified(Claims);
 pub struct User {
     /// The Auth0 user ID.
     pub sub: String,
+    /// Their email, which Auth0 verified, from the [`EMAIL_CLAIM`] claim.
+    /// `None` when the token has none: the Action sends only a verified
+    /// email, and only for a management API. Never take an email from a
+    /// request body instead.
+    pub email: Option<String>,
 }
 
 fn decode(part: &str) -> Result<Vec<u8>, Rejection> {
@@ -242,7 +256,11 @@ impl Verified {
         {
             return Err(Rejection::NoPermission);
         }
-        Ok(User { sub: claims.sub })
+        let email = claims.email.filter(|e| !e.trim().is_empty());
+        Ok(User {
+            sub: claims.sub,
+            email,
+        })
     }
 }
 
@@ -337,11 +355,33 @@ mod tests {
         assert_eq!(
             check(good_claims()),
             Ok(User {
-                sub: "auth0|manager".into()
+                sub: "auth0|manager".into(),
+                email: None,
             })
         );
         // A single audience string works too.
         assert!(check(with("aud", json!("https://manage.example/api"))).is_ok());
+    }
+
+    #[test]
+    fn a_verified_email_comes_from_its_claim() {
+        let user = check(with(EMAIL_CLAIM, json!("ada@example.com")));
+        assert_eq!(user.map(|u| u.email), Ok(Some("ada@example.com".into())));
+        // A blank claim is no email, and a plain `email` claim is ignored:
+        // only the Action's namespaced claim says Auth0 verified it.
+        assert_eq!(
+            check(with(EMAIL_CLAIM, json!(" "))).map(|u| u.email),
+            Ok(None)
+        );
+        assert_eq!(
+            check(with("email", json!("eve@example.com"))).map(|u| u.email),
+            Ok(None)
+        );
+        // A claim that isn't a string makes the token malformed.
+        assert!(matches!(
+            parse(&token(rs256(), with(EMAIL_CLAIM, json!(42)))),
+            Err(Rejection::Malformed)
+        ));
     }
 
     #[test]

@@ -106,6 +106,7 @@ mod tests {
     fn curator() -> Result<Curator, Rejection> {
         Ok(Curator {
             sub: "auth0|curator".into(),
+            email: None,
         })
     }
 
