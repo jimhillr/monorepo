@@ -9,6 +9,7 @@ mod data;
 mod feedback;
 mod gameday;
 mod kickoff;
+mod live;
 mod schedule;
 mod teams;
 mod watch;
@@ -106,6 +107,12 @@ fn App() -> Element {
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
     let rooting = use_resource(move || load(team()));
+    // Live scores from the live Worker (BEAR-015), polled at the interval
+    // the file names, only while the tab is visible and the fan is online.
+    let live_feed = use_signal(|| None::<live::Feed>);
+    let clock = use_signal(js_sys::Date::now);
+    use_future(move || poll_live(live_feed));
+    use_future(move || tick_clock(live_feed, clock));
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
@@ -156,14 +163,14 @@ fn App() -> Element {
                 schedule::ScheduleView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
             },
             Some(Ok(r)) => {
-                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs } }
+                rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock } }
             }
         },
         Some(week) => {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { rooting: r.clone(), archived: true, prefs } }
+                    rsx! { Guide { rooting: r.clone(), archived: true, prefs, live_feed, clock } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -505,6 +512,89 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
+/// Fetches the live Worker's file forever, waiting what the file says
+/// between asks (15 seconds while a game is on, up to an hour when none
+/// is). A hidden tab or an offline browser asks nothing and checks again
+/// in 15 seconds. A failed fetch keeps the last file, which ages out by
+/// the trust rules.
+async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
+    loop {
+        let wait = if page_visible_and_online() {
+            match fetch_live().await {
+                Ok(f) => {
+                    let wait = f.next_poll_seconds();
+                    feed.set(Some(f));
+                    wait
+                }
+                Err(_) => 60,
+            }
+        } else {
+            15
+        };
+        sleep_ms(wait.saturating_mul(1000)).await;
+    }
+}
+
+/// Moves the page's clock every 5 seconds while a game is on, so the
+/// scores' age and the Delayed and taken-down rules keep up between
+/// fetches.
+async fn tick_clock(feed: Signal<Option<live::Feed>>, mut clock: Signal<f64>) {
+    loop {
+        sleep_ms(5000).await;
+        if feed.read().as_ref().is_some_and(live::Feed::any_on) {
+            clock.set(js_sys::Date::now());
+        }
+    }
+}
+
+fn page_visible_and_online() -> bool {
+    let Some(window) = web_sys::window() else {
+        return false;
+    };
+    let visible = window.document().is_some_and(|d| !d.hidden());
+    visible && window.navigator().on_line()
+}
+
+/// A plain GET with no cookies or credentials: nothing about the fan goes
+/// to the live Worker (the plan's trust rules).
+async fn fetch_live() -> Result<live::Feed, String> {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+
+    let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
+    let window = web_sys::window().ok_or("no browser window")?;
+    let init = web_sys::RequestInit::new();
+    init.set_cache(web_sys::RequestCache::NoStore);
+    init.set_mode(web_sys::RequestMode::Cors);
+    init.set_credentials(web_sys::RequestCredentials::Omit);
+    let response: web_sys::Response =
+        JsFuture::from(window.fetch_with_str_and_init(live::LIVE_URL, &init))
+            .await
+            .map_err(js)?
+            .dyn_into()
+            .map_err(js)?;
+    if !response.ok() {
+        return Err(format!("The live scores answered {}.", response.status()));
+    }
+    let text = JsFuture::from(response.text().map_err(js)?)
+        .await
+        .map_err(js)?
+        .as_string()
+        .ok_or("live scores are not text")?;
+    live::Feed::parse(&text)
+}
+
+/// Waits `ms` milliseconds on the browser's timer.
+async fn sleep_ms(ms: u32) {
+    let ms = i32::try_from(ms).unwrap_or(i32::MAX);
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+        }
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+}
+
 /// A week's guide. `archived` is a past week from the archive: it has no
 /// banner and takes no feedback, and reports no exposures, since feedback on
 /// old weeks would mix into the A/B test's results. Feedback and exposures
@@ -512,7 +602,13 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 /// whose guide showed, so each team's results stay apart (decision 0011). The
 /// NFC North goal is only for an NFC North team.
 #[component]
-fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
+fn Guide(
+    rooting: Rooting,
+    archived: bool,
+    prefs: schedule::Prefs,
+    live_feed: Signal<Option<live::Feed>>,
+    clock: Signal<f64>,
+) -> Element {
     let mut goal = use_signal(Goal::default);
     let nfc_north = rooting.nfc_north_team();
     let goal_now = match goal() {
@@ -554,6 +650,21 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
     let header = (!archived)
         .then(|| gameday::header(&rooting, js_sys::Date::now()))
         .flatten();
+    // Live scores only on this week's guide, never on a past week's.
+    let now = clock();
+    let feed = live_feed.read().clone().filter(|_| !archived);
+    let live_status = feed.as_ref().and_then(|f| f.status(now));
+    let scores: Vec<Option<live::Score>> = games
+        .iter()
+        .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
+        .collect();
+    // The team's own game in the header, while it is on or just final.
+    let own_score = rooting
+        .games
+        .iter()
+        .find(|g| g.away == rooting.team || g.home == rooting.team)
+        .and_then(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
+        .filter(|_| header.is_some());
     let max_swing = games
         .iter()
         .map(|g| goal_now.swing(g).swing.abs())
@@ -569,6 +680,14 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                             p { class: "banner-headline", "{header.headline}" }
                             for line in &header.lines {
                                 p { class: "banner-line", "{line}" }
+                            }
+                            if let Some(score) = &own_score {
+                                p { class: "banner-live ds-num",
+                                    "{score.line} · {score.detail}"
+                                    if score.delayed {
+                                        " · Delayed"
+                                    }
+                                }
                             }
                             if let Some(cry) = &header.cry {
                                 p { class: "banner-cry", "{cry}" }
@@ -640,8 +759,17 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                 } else if games.is_empty() {
                     p { class: "status", "No games this week." }
                 } else {
+                    if let Some(status) = live_status {
+                        p { class: "live-status", role: "status",
+                            if status.delayed {
+                                span { class: "ds-pill delayed", "Delayed" }
+                                " "
+                            }
+                            "{status.text}"
+                        }
+                    }
                     ol {
-                        for (idx, game) in games.into_iter().enumerate() {
+                        for (idx, (game, score)) in games.into_iter().zip(scores).enumerate() {
                             GameRow {
                                 key: "{goal_now.tab()}-{game.id}",
                                 rank: idx + 1,
@@ -653,6 +781,7 @@ fn Guide(rooting: Rooting, archived: bool, prefs: schedule::Prefs) -> Element {
                                 arm,
                                 team: rooting.team.clone(),
                                 live: !archived,
+                                score,
                                 watch_on: live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside)),
                                 prefs,
                             }
@@ -707,6 +836,9 @@ fn GameRow(
     /// This week's guide, not a past week's: says whether a game has
     /// kicked off.
     live: bool,
+    /// The live score, quarter and clock, when the live Worker has a fresh
+    /// one (BEAR-015).
+    score: Option<live::Score>,
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
@@ -789,8 +921,17 @@ fn GameRow(
                     span { class: "teams",
                         span { class: "ds-num ds-eyebrow rank-badge", "#{rank}" }
                         "{away} at {home}"
-                        if status == kickoff::Status::InProgress {
+                        if score.is_none() && status == kickoff::Status::InProgress {
                             span { class: "ds-pill live", "In progress" }
+                        }
+                    }
+                    if let Some(score) = &score {
+                        span { class: if score.on { "ds-num live-score on" } else { "ds-num live-score" },
+                            "{score.line} · {score.detail}"
+                            if score.delayed {
+                                " "
+                                span { class: "ds-pill delayed", "Delayed" }
+                            }
                         }
                     }
                     span { class: "ds-num meta", "{when} · {chance}" }

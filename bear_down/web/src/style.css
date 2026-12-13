@@ -295,6 +295,26 @@ main {
   margin-left: var(--ds-space-2);
   vertical-align: middle;
 }
+/* Live scores (live.rs, BEAR-016): the score, quarter and clock, with a
+   Delayed pill once they are over 30 seconds old. */
+.live-score {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  display: block;
+}
+.delayed {
+  font-size: var(--ds-text-xs);
+}
+.live-status {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin-bottom: var(--ds-space-2);
+}
+.banner-live {
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-strong);
+  margin-top: var(--ds-space-1) !important;
+}
 .teams {
   font-family: var(--ds-font-heading);
   font-size: var(--ds-text-lg);

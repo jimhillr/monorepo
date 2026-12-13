@@ -397,6 +397,17 @@
       }
     },
     "cloudflare_workers_custom_domain": {
+      "jimhillr_com_bear_down_live": {
+        "account_id": "${var.cloudflare_account_id}",
+        "hostname": "bear-down-live.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jimhillr-bear-down-live",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_blue_eel_manage": {
         "account_id": "${var.cloudflare_account_id}",
         "hostname": "blue-eel-manage.jimhillr.com",

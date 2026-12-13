@@ -496,6 +496,14 @@ expect = "Once made (standards/docs/runbooks/make-stripe-restricted-keys.md): on
 why = "The portal and the money run hold these keys; neither may refund or pay out, and a key nobody rolls stays valid forever."
 every = "365d"
 
+[[setting]]
+id = "balldontlie-api-key"
+vendor = "BALLDONTLIE"
+where = "app.balldontlie.io > API key, and dash.cloudflare.com > Workers & Pages > jimhillr-bear-down-live > Settings > Variables and Secrets"
+expect = "Once made (standards/docs/runbooks/add-balldontlie-key.md): one key on the free plan, held only as the Secret BALLDONTLIE_API_KEY on jimhillr-bear-down-live, made or rolled within the last 365 days, and no paid plan or card on the account."
+why = "Bear Down's live scores read it; a key nobody rolls stays valid forever, and a paid plan would break the free-with-no-card rule (cost decision 0002)."
+every = "365d"
+
 # Backups and disaster recovery (reliability decision 0003).
 
 [[setting]]
