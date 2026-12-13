@@ -1,4 +1,4 @@
-//! What a nickname, an avatar, a device name, a code and the adult
+//! What a nickname, an avatar, a code and the adult
 //! question's answer must be before the Worker uses them. Each check
 //! answers the sentence the app shows when it fails.
 
@@ -51,26 +51,6 @@ pub fn avatar(name: &str) -> Result<&'static str, &'static str> {
         .find(|&&a| a == name)
         .copied()
         .ok_or("pick one of Blue Eel's pictures")
-}
-
-/// A device name as typed, trimmed: 1 to 32 letters, digits, spaces,
-/// hyphens or apostrophes.
-///
-/// # Errors
-///
-/// The sentence the app shows.
-pub fn device_name(typed: &str) -> Result<String, &'static str> {
-    let name = typed.trim();
-    let count = name.chars().count();
-    if (1..=32).contains(&count)
-        && name
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '\''))
-    {
-        Ok(name.to_owned())
-    } else {
-        Err("name the device in up to 32 letters, like Kitchen tablet")
-    }
 }
 
 /// A code from `random` (at least [`CODE_LENGTH`] bytes).

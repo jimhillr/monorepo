@@ -1,5 +1,4 @@
-| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners and devices, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes a pairing or invite code, unpairs a device or accepts an invite |
-| `GET`, `POST /api/learner/pair` | a learner's key, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | `POST` pairs the device with a guardian's code; `GET` names the learner it is paired to |
+| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
 # sparkhill/blue_eel_manage_worker
 
 `jimhillr-blue-eel-manage`: the Cloudflare Worker behind Blue Eel's
@@ -128,8 +127,9 @@ tests read.
 phase 1 of the
 [plan](../docs/plans/2026-12-guardian-learner-expert-rights.md): learners
 are profiles a guardian owns, never accounts.
-[`src/guardians.rs`](src/guardians.rs) keeps six tables
-([`migrations/0004_blue_eel_guardians.sql`](migrations/0004_blue_eel_guardians.sql)
+[`src/guardians.rs`](src/guardians.rs) keeps five tables
+([`migrations/0004_blue_eel_guardians.sql`](migrations/0004_blue_eel_guardians.sql),
+then [`0005_blue_eel_no_devices.sql`](migrations/0005_blue_eel_no_devices.sql),
 from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 
 - **The adult question.** Every adult answers a neutral year-of-birth
@@ -139,11 +139,10 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 - **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
   one of Blue Eel's pictures, nothing else; unknown fields are refused)
   and invites one more guardian with equal rights by a 14-day code.
-- **Devices.** A guardian makes a 10-minute pairing code, shown as a QR
-  code; Blue Eel sends it with the device's learner key, and the Worker
-  keeps only the key's SHA-256. A device that already shared under
-  decision 0005 pairs the same way and keeps its hash. Unpairing refuses
-  the key at once.
+- **No devices.** Nothing is paired, keyed or locked to a tablet
+  (decision 0006 item 4, amended 2026-12-13): a learner practices with
+  their profile only in a timed session a signed-in guardian starts in
+  Blue Eel. Migration 0005 dropped the pairing table PR 1564 made.
 - **History.** Every change goes into `blue_eel_learner_history`, which
   triggers keep append-only for three years. It holds IDs and event names,
   never a nickname, an email or a year.

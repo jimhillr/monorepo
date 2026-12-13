@@ -1,6 +1,6 @@
 //! The pictures a learner taps to start (sparkhill decision 0006 item 1).
 //! A guardian picks one for each learner in the management app; Blue Eel
-//! shows it on a paired device. The management Worker keeps only the name
+//! shows it in a learner session a guardian starts on the tablet. The management Worker keeps only the name
 //! (`src/guardians/check.rs`), and a test in the management app keeps the
 //! two lists the same through `tests/guardians-wire.json`.
 

@@ -38,7 +38,7 @@ AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
 # whose browsers may call the learner routes: Blue Eel's two hosts.
 LEARNER_SHARING = "off"
 LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages.dev"
-# Guardian accounts, learner profiles and device pairing (sparkhill
+# Guardian accounts and learner profiles (sparkhill
 # decision 0006, phase 1). Off: every guardian route answers 503 and
 # nothing is kept. Turning it on opens nothing alone: sign-up also needs
 # ../authz/consent.toml reviewed by the lawyer (HUM-EQXE) and the

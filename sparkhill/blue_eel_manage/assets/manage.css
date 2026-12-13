@@ -610,15 +610,6 @@
   vertical-align: middle;
 }
 
-.guardian-devices {
-  padding-left: var(--ds-space-4);
-}
-
-.guardian-devices li {
-  margin: var(--ds-space-2) 0;
-}
-
-.guardian-unpair,
 .guardian-invite {
   margin-left: var(--ds-space-2);
 }

@@ -10,7 +10,6 @@ pub mod check_mode;
 pub mod labelled;
 pub mod letters;
 pub mod modes;
-pub mod pair_link;
 pub mod patterns;
 pub mod setup_link;
 pub mod tracing_check;

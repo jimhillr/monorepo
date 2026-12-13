@@ -4,10 +4,9 @@
 //! A learner is a profile a guardian creates, never an account. Every
 //! adult answers a neutral adult question first (their year of birth,
 //! never kept); only a confirmed guardian with a verified email adds
-//! learners, pairs devices with a one-time code shown as a QR code, and
-//! invites one more guardian with equal rights. A device keeps the learner
-//! key decision 0005 made, and the Worker keeps only its SHA-256, so a
-//! device that already shared is claimed by pairing it, with nothing lost.
+//! learners and invites one more guardian with equal rights. Nothing is
+//! tied to a device (decision 0006 item 4): a learner practices on a
+//! tablet only while one of their guardians is signed in to Blue Eel there.
 //! Every change is in an append-only history.
 //!
 //! All of it is off: the Worker answers 503 while `GUARDIAN_SIGN_UP` is
@@ -21,7 +20,7 @@ pub mod route;
 pub mod tables;
 pub mod wire;
 
-use product_db::{Delete, Insert, Op, Select, Update, Write};
+use product_db::{Delete, Insert, Op, Select, Write};
 use serde::Deserialize;
 
 use crate::api::ApiResponse;
@@ -29,10 +28,10 @@ use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use check::{Answer, NOT_CONFIRMED};
 use consent::Consent;
-use tables::{ADULTS, CODES, DEVICES, GUARDIANS, HISTORY, LEARNERS};
+use tables::{ADULTS, CODES, GUARDIANS, HISTORY, LEARNERS};
 use wire::{
-    Code, Device, GuardianAction, GuardianPage, INVITE_SECONDS, LearnerProfile, MAX_DEVICES,
-    MAX_GUARDIANS, MAX_LEARNERS, PAIR_SECONDS, PairRequest, Paired, Role,
+    Code, GuardianAction, GuardianPage, INVITE_SECONDS, LearnerProfile, MAX_GUARDIANS,
+    MAX_LEARNERS, Role,
 };
 
 /// What every route says while guardian sign-up is switched off
@@ -84,20 +83,10 @@ struct LearnerRow {
 }
 
 #[derive(Debug, Deserialize)]
-struct DeviceRow {
-    key_hash: String,
-    learner_id: String,
-    name: String,
-    paired_at: i64,
-    last_seen_day: i64,
-}
-
-#[derive(Debug, Deserialize)]
 struct CodeRow {
     code_hash: String,
     learner_id: String,
     made_by: String,
-    device_name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -125,11 +114,6 @@ fn not_saved(error: &product_db::Error) -> ApiResponse {
         ),
         _ => ApiResponse::error(503, "nothing was saved; try again in a minute"),
     }
-}
-
-/// The short ID a device is shown and unpaired by.
-fn short(key_hash: &str) -> String {
-    key_hash.chars().take(8).collect()
 }
 
 /// One history row. `detail` is never personal data.
@@ -179,16 +163,6 @@ async fn learner_ids<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, product_db
     Ok(rows.into_iter().map(|r| r.learner_id).collect())
 }
 
-async fn devices_of<D: Db>(db: &D, learner: &str) -> Result<Vec<DeviceRow>, product_db::Error> {
-    db.all(
-        &Select::all(&DEVICES)
-            .filter("learner_id", Op::Eq, learner)
-            .order_by("paired_at", product_db::Order::Asc)
-            .limit(u32::try_from(MAX_DEVICES).unwrap_or(5) + 1),
-    )
-    .await
-}
-
 fn guardians_of(learner: &str) -> Select {
     Select::all(&GUARDIANS).filter("learner_id", Op::Eq, learner)
 }
@@ -221,23 +195,12 @@ async fn page<D: Db>(
             continue;
         };
         let guardians = count(db, guardians_of(&id)).await?;
-        let devices = devices_of(db, &id)
-            .await?
-            .into_iter()
-            .map(|d| Device {
-                id: short(&d.key_hash),
-                name: d.name,
-                paired_at: seconds(d.paired_at),
-                last_seen_day: seconds(d.last_seen_day),
-            })
-            .collect();
         learners.push(LearnerProfile {
             id,
             nickname: row.nickname,
             avatar: row.avatar,
             consent_level: u8::try_from(row.consent_level).unwrap_or(0),
             guardians: u8::try_from(guardians).unwrap_or(u8::MAX),
-            devices,
         });
     }
     let (notice, notice_items) = consent::Notice::committed().map_or((0, Vec::new()), |n| {
@@ -309,10 +272,6 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
             }
             add_learner(db, req, &nickname, &avatar).await
         }
-        GuardianAction::PairDevice { learner, device } => {
-            pair_code(db, req, &learner, &device).await
-        }
-        GuardianAction::Unpair { learner, device } => unpair(db, req, &learner, &device).await,
         GuardianAction::InviteGuardian { learner } => invite(db, req, &learner).await,
         GuardianAction::AcceptInvite { code } => {
             if !open {
@@ -454,13 +413,7 @@ async fn must_guard<D: Db>(db: &D, sub: &str, learner: &str) -> Result<(), ApiRe
     }
 }
 
-fn new_code(
-    req: Request<'_>,
-    kind: &str,
-    learner: &str,
-    device: &str,
-    lasts: u64,
-) -> (Write, Code) {
+fn new_code(req: Request<'_>, kind: &str, learner: &str, lasts: u64) -> (Write, Code) {
     let code = check::make_code(&req.random[16..]);
     let expires_at = req.now + lasts;
     let row = Insert::row(&CODES)
@@ -468,7 +421,6 @@ fn new_code(
         .value("kind", kind)
         .value("learner_id", learner)
         .value("made_by", req.sub)
-        .value("device_name", device)
         .value("expires_at", at(expires_at))
         .into();
     (
@@ -479,55 +431,6 @@ fn new_code(
             expires_at,
         },
     )
-}
-
-async fn pair_code<D: Db>(db: &D, req: Request<'_>, learner: &str, device: &str) -> Outcome {
-    must_guard(db, req.sub, learner).await?;
-    let device = check::device_name(device).map_err(|w| ApiResponse::error(400, w))?;
-    let paired = devices_of(db, learner).await.map_err(|_| unreadable())?;
-    if paired.len() >= MAX_DEVICES {
-        return Err(ApiResponse::error(
-            400,
-            "a learner can have up to 5 paired devices; unpair one first",
-        ));
-    }
-    let (row, code) = new_code(req, "pair", learner, &device, PAIR_SECONDS);
-    Ok((
-        vec![
-            row,
-            history(learner, req.sub, "pair_code_made", "", req.now),
-        ],
-        Some(code),
-    ))
-}
-
-async fn unpair<D: Db>(db: &D, req: Request<'_>, learner: &str, device: &str) -> Outcome {
-    must_guard(db, req.sub, learner).await?;
-    let paired = devices_of(db, learner).await.map_err(|_| unreadable())?;
-    let Some(gone) = paired
-        .iter()
-        .find(|d| device.len() == 8 && d.key_hash.starts_with(device))
-    else {
-        return Err(ApiResponse::error(
-            404,
-            "that device isn't paired to this learner",
-        ));
-    };
-    Ok((
-        vec![
-            Delete::rows(&DEVICES)
-                .filter("key_hash", Op::Eq, gone.key_hash.as_str())
-                .into(),
-            history(
-                learner,
-                req.sub,
-                "device_unpaired",
-                &short(&gone.key_hash),
-                req.now,
-            ),
-        ],
-        None,
-    ))
 }
 
 async fn invite<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
@@ -541,7 +444,7 @@ async fn invite<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
             "a learner can have up to 2 guardians",
         ));
     }
-    let (row, code) = new_code(req, "invite", learner, "", INVITE_SECONDS);
+    let (row, code) = new_code(req, "invite", learner, INVITE_SECONDS);
     Ok((
         vec![row, history(learner, req.sub, "invite_made", "", req.now)],
         Some(code),
@@ -561,7 +464,7 @@ async fn live_code<D: Db>(
     let rows: Vec<CodeRow> = db
         .all(
             &Select::all(&CODES)
-                .columns(&["code_hash", "learner_id", "made_by", "device_name"])
+                .columns(&["code_hash", "learner_id", "made_by"])
                 .filter("code_hash", Op::Eq, check::hash(&code))
                 .filter("kind", Op::Eq, kind)
                 .filter("expires_at", Op::Gt, at(now))
@@ -613,117 +516,6 @@ async fn accept<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Outcome {
         ],
         None,
     ))
-}
-
-/// `GET` or `POST` [`wire::PAIR_PATH`] from Blue Eel with the device's
-/// learner key, already hashed (`key_hash`), while `GUARDIAN_SIGN_UP` is
-/// on. `POST` pairs with a code a guardian made; `GET` answers the
-/// learner the device is paired to, and notes the day it was seen.
-pub async fn device<D: Db>(
-    db: &D,
-    key_hash: &str,
-    method: &str,
-    body: &str,
-    now: u64,
-) -> ApiResponse {
-    let rows: Result<Vec<DeviceRow>, _> = db
-        .all(
-            &Select::all(&DEVICES)
-                .filter("key_hash", Op::Eq, key_hash)
-                .limit(1),
-        )
-        .await;
-    let Ok(rows) = rows else {
-        return unreadable();
-    };
-    let current = rows.into_iter().next();
-    let today = i64::try_from(now / 86_400).unwrap_or(0);
-    if method != "POST" {
-        let Some(device) = current else {
-            return ApiResponse::error(404, "this device isn't paired to a learner");
-        };
-        if device.last_seen_day != today {
-            // A failed note of the day only leaves the old one.
-            let _ = db
-                .write(&[Update::rows(&DEVICES)
-                    .set("last_seen_day", today)
-                    .filter("key_hash", Op::Eq, key_hash)
-                    .into()])
-                .await;
-        }
-        return paired(db, &device.learner_id).await;
-    }
-    let Ok(request) = serde_json::from_str::<PairRequest>(body) else {
-        return ApiResponse::error(400, "that isn't a pairing code");
-    };
-    let code = match live_code(db, &request.code, "pair", now).await {
-        Ok(Some(code)) => code,
-        Ok(None) => return ApiResponse::error(404, WRONG_CODE),
-        Err(refusal) => return refusal,
-    };
-    let used: Write = Delete::rows(&CODES)
-        .filter("code_hash", Op::Eq, code.code_hash.as_str())
-        .into();
-    if let Some(device) = current {
-        if device.learner_id == code.learner_id {
-            let _ = db.write(&[used]).await;
-            return paired(db, &device.learner_id).await;
-        }
-        return ApiResponse::error(
-            409,
-            "this device is paired to another learner; their guardian unpairs it first",
-        );
-    }
-    let Ok(paired_now) = devices_of(db, &code.learner_id).await else {
-        return unreadable();
-    };
-    if paired_now.len() >= MAX_DEVICES {
-        return ApiResponse::error(400, "this learner already has 5 paired devices");
-    }
-    let writes = [
-        Insert::row(&DEVICES)
-            .value("key_hash", key_hash)
-            .value("learner_id", code.learner_id.as_str())
-            .value("name", code.device_name.as_str())
-            .value("paired_by", code.made_by.as_str())
-            .value("paired_at", at(now))
-            .value("last_seen_day", today)
-            .into(),
-        used,
-        history(
-            &code.learner_id,
-            &code.made_by,
-            "device_paired",
-            &short(key_hash),
-            now,
-        ),
-    ];
-    if let Err(error) = db.write(&writes).await {
-        return not_saved(&error);
-    }
-    paired(db, &code.learner_id).await
-}
-
-async fn paired<D: Db>(db: &D, learner: &str) -> ApiResponse {
-    let rows: Result<Vec<LearnerRow>, _> = db
-        .all(
-            &Select::all(&LEARNERS)
-                .columns(&["nickname", "avatar", "consent_level"])
-                .filter("learner_id", Op::Eq, learner)
-                .limit(1),
-        )
-        .await;
-    match rows.map(|r| r.into_iter().next()) {
-        Ok(Some(row)) => ApiResponse::json(
-            200,
-            &serde_json::json!(Paired {
-                nickname: row.nickname,
-                avatar: row.avatar,
-            }),
-        ),
-        Ok(None) => ApiResponse::error(404, "this device isn't paired to a learner"),
-        Err(_) => unreadable(),
-    }
 }
 
 #[cfg(test)]
