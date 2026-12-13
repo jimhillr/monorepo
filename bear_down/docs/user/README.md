@@ -56,7 +56,7 @@ with every explanation written for that team.
   different, tell us (see "Getting help").
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- **Past weeks** is on the Bears' guide only for now; the "I disagree" button is on every team's.
+- **Past weeks** and the "I disagree" button are on every team's guide.
 
 ## How to read this week's rooting list
 
@@ -80,6 +80,13 @@ Each game in the list shows:
   to feel. Now and then the two goals disagree: a pick that helps the Super
   Bowl chance can cost playoff odds, and then that number has a minus sign,
   such as "−1.4% playoff odds".
+- **Probably the Packers** instead of "Root for the Packers" marks a lean:
+  the pick holds with the model as it is, but turns the other way under a
+  reasonable change to its assumptions, such as the betting line being off
+  or teams being further from their ratings than we think. The first
+  reason under it says which. Treat a lean as a gentle nudge, not a sure
+  thing. Every pick is checked this way, so one that still says "Root for"
+  held up under all of them.
 - **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls
@@ -198,7 +205,8 @@ and no id, only a plain request for the scoreboard.
 Under the list, **Past weeks** lets you pick an earlier week of the season
 (it appears once the site has some to show). Choose one and the page shows
 that week's guide in the same layout, from the results known before that
-week: the Bears' odds then and which games to root for. A note at the top
+week: your team's odds then and which games to root for. Picking another
+team goes back to this week, with that team's past weeks in the picker. A note at the top
 says which week you're looking at, and **Back to this week** (or **This
 week** in the picker) returns to the current guide.
 
@@ -227,7 +235,13 @@ regular-season games at home, without an antenna.
    last day to cancel before it renews). A monthly plan runs 30 days from
    the day you subscribe; NFL Sunday Ticket is paid once for the rest of
    the season. Week 18's channels are set only after week 17, so its game
-   is counted once they are.
+   is counted once they are. Under each game, Bear Down says where its
+   channel comes from: the date we checked it and a link to where we found
+   it, or, for a Sunday afternoon game, the league's rule that puts it on
+   CBS or FOX.
+   When another plan costs at most $10 more (fewer subscriptions, say),
+   a line under the total names it, such as "For $7.04 more: FOX One and
+   YouTube TV, 3 subscriptions instead of 7". Tap it to see its steps.
 4. **Prices** lists each price with the date we last checked it and a link
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear

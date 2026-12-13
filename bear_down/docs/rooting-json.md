@@ -18,6 +18,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
+| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
 | `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
@@ -59,6 +60,21 @@ A swing object has:
   Super Bowl and playoff goals a pick needs a clear direction (more than two
   standard errors) and a swing that isn't confidently under 0.05 points
   (BEAR-005).
+- `firm`: whether the pick is firm: there is one (`root_for` isn't null),
+  second opinions were run and `flips_under` is empty. Missing in older
+  files, which ran none; the page shows their picks as firm.
+- `flips_under`: for a swing clear of noise (more than two standard
+  errors), the second opinions under which it turns around: `elo_only`
+  (every game played with Elo win chances, no betting lines),
+  `steadier_teams` (true strength drawn 50 Elo points around the ratings
+  instead of 100) or `shakier_teams` (150). A second opinion turns a swing
+  around when it points the other way by more than its own standard error
+  (`bear_down_core::turns_around`). Empty for a firm pick, for a swing
+  within noise, and in older files. A pick with any is a lean: the page
+  says "Probably the Packers" instead of "Root for the Packers", and `why`
+  starts with the line that names what it depends on, such as "A lean, not
+  a firm pick: the answer changes if teams are further from their ratings
+  than we assume." ([BEAR-017](requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)).
 - `tier`: `matters` (at least 0.05 points, with confidence), `small` (too
   close to the line to call), `negligible` (under 0.05 points, with
   confidence) or `none` (the game can't reach the Bears in any season, from
@@ -87,9 +103,10 @@ A swing object has:
 `watch` answers [BEAR-013](requirements.md#bear-013-the-cheapest-way-to-watch-every-game)
 for both answers to the page's one question, so nothing is worked out in
 the browser ([plan](plans/2026-12-cheapest-way-to-watch.md)). No antenna
-is counted. The solver is `bear_down_core::watch::cheapest`: exact, over
+is counted. The solver is `bear_down_core::watch::choices`: exact, over
 30-day monthly passes that start on a game day and season passes, with ties
-to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
+to fewer subscriptions, then fewer services, then the services listed
+first. The Rust types are in `cli/src/watch.rs`.
 
 - `market`: the team's home TV market from `data/watch/markets.toml`:
   `name`, `description` (plain words for the page), `source`, `checked`.
@@ -107,7 +124,17 @@ to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
     id it is watched on, `free`, `unavailable` (nothing this fan can buy
     shows it) or `unknown` (its outlet isn't set yet, as for week 18 until
     the season file lists it). Those three are left out of the total.
-- `offers`: every offer either plan buys, from `data/watch/services.toml`,
+    `source` and `checked` say where `data/broadcasts/<season>.toml` found
+    its outlets and when; both are null for a game the Sunday afternoon
+    rule sets (the page names it as the league's CBS and FOX rule) or that
+    isn't set yet, and missing in files written before they were added.
+  - `runner_up`: the next cheapest plan whose services aren't all in
+    the cheapest one, when it costs at most $10 more, so a fan can pay a
+    little for convenience (one live-TV service instead of several
+    streamers, say). Same shape, without a `runner_up` of its own, and it
+    shows the same games. Missing when there is none, and in files written
+    before it was added.
+- `offers`: every offer any of the plans buys, from `data/watch/services.toml`,
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.
@@ -161,16 +188,22 @@ The site also serves past weeks' guides for the archive
 ([plan](plans/2026-11-archive.md)), each in this same format:
 
 - `archive/<season>-week-<nn>.json`, such as `archive/2026-week-07.json`:
-  the guide `bear_down --week <n> --season <year>` writes, so its `week` is
-  that week.
+  the Bears' guide `bear_down --week <n> --season <year>` writes, so its
+  `week` is that week.
+- `archive/teams/<team>/<season>-week-<nn>.json`, such as
+  `archive/teams/DET/2026-week-07.json`: every other team's guide for that
+  week, which `--team <team>` would write.
 - `archive/index.json`: the weeks there are, as
   `{"weeks": [{"season": 2026, "week": 7}, ...]}`. Order doesn't matter.
   The page reads it (`ArchiveIndex` in `web/src/data.rs`), lists the weeks
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
-`bear_down --archive web/public/archive` writes both on every deploy: one
-file for each regular-season week of the latest season whose games have all
+`bear_down --teams-dir <site>/teams --archive <site>/archive` writes them
+on every deploy, into the bundled site, simulating each week once for all
+32 teams (a game-day deploy adds `--archive-keep` and simulates only the
+weeks not there yet):
+a file for each team and each regular-season week of the latest season whose games have all
 been played, oldest first in the index. The week the live guide shows still
 has games left, so it is never there, and playoff rounds are left out.
 

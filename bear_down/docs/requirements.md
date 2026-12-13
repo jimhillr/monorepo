@@ -177,12 +177,13 @@ net is, including when the net is close to zero.
 - Why: a fan wants to check what the page said about a week that's been
   played, and how the picks look with today's model
   ([archive plan](plans/2026-11-archive.md)).
-- Accept: the Bears' guide offers **Past weeks**, listing every played
+- Accept: every team's guide offers **Past weeks** (the Bears' only until
+  2026-12-13, [decision 0011](decisions/0011-any-team.md)), listing every played
   regular-season week of the current season, newest first. Picking one
   shows that week's guide, rebuilt from the results known before it,
   with a note that says so and a way back to this week; a past week sends
   no votes or telemetry. The deployed site serves `/archive/index.json`
-  naming those weeks and a guide file for each.
+  naming those weeks and a guide file for each week and team.
 
 ## BEAR-015: Live scores say how old they are
 
@@ -201,3 +202,19 @@ net is, including when the net is close to zero.
   or shows only the kickoff clock. The page asks only while the tab is
   visible and the fan is online, at the interval the file names, with no
   cookies or identifiers.
+
+## BEAR-017: A pick that rests on an assumption says so
+
+- Priority: should
+- Why: a pick is clear when its swing beats the simulation's noise, which
+  says nothing about whether the model is right, and a firm "root for"
+  that flips under a reasonable change of assumptions costs trust
+  ([prediction model plan](plans/2026-12-prediction-model.md), finding 4;
+  [decision 0017](decisions/0017-second-opinions-on-each-pick.md)).
+- Accept: every guide measures each game again under the second opinions
+  in decision 0017 and writes, for every swing clear of noise, the ones it
+  doesn't hold under (`flips_under` in [rooting.json](rooting-json.md)).
+  A pick is firm only when that list is empty; otherwise the page shows
+  "Probably the <team>" instead of "Root for the <team>", and its first
+  reason names the assumption it depends on. A game whose direction
+  differs between settings is never labeled firm.

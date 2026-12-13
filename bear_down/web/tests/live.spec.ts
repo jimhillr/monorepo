@@ -16,7 +16,7 @@ const TEAMS = [
 
 type SwingObject = { swing: number; root_for: string | null };
 type GuideGame = { id: string; home: string; champion: SwingObject; playoffs: SwingObject };
-type Guide = { generated_at: string; team: string; games: GuideGame[] };
+type Guide = { generated_at: string; team: string; week?: number | null; games: GuideGame[] };
 
 async function stubTelemetry(page: Page): Promise<void> {
   await page.route('**/jimhillr-telemetry.*/event', (route) =>
@@ -104,5 +104,15 @@ test.describe('Generated files on the deployed site', () => {
     await picker.selectOption({ index: 1 });
     await expect(page.getByRole('note')).toContainText("You're looking at");
     await expect(page.locator('li.game')).toHaveCount(week.games.length);
+
+    // Every other team has the same weeks in archive/teams/<team>/.
+    for (const team of TEAMS.filter((t) => t !== 'CHI')) {
+      const path = `/archive/teams/${team}/${newest.season}-week-${String(newest.week).padStart(2, '0')}.json`;
+      const response = await request.get(path);
+      expect(response.ok(), path).toBe(true);
+      const guide: Guide = await response.json();
+      expect(guide.team, path).toBe(team);
+      expect(guide.week, path).toBe(newest.week);
+    }
   });
 });

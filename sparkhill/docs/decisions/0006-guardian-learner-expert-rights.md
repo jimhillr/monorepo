@@ -1,0 +1,383 @@
+# 0006. Guardians own learners: consent, grants and data rights
+
+- Status: Proposed (Jim chose "Approve with recommendations" on a
+  decision card, 2026-12-13: a lawyer reviews consent, the United States
+  opens first, Cloudflare Email Sending at phase 4, and decision 0005's
+  sharing stays off until guardian grants; accepted when its PR lands)
+- Amended: 2026-12-13, item 4: no device pairing, keys or locks; a
+  guardian signs in on the tablet and starts a timed learner session
+  (Jim chose "Guardian signs in on the tablet" on a decision card, then
+  described the session)
+- Decided by: Jim
+- Date: 2026-12-13
+- Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
+  (five actors; adults in Auth0; learners never hold an account),
+  [decision 0004](0004-learner-setup-links.md) (modes by setup link),
+  decision 0005 (a grown-up shares a learner with an expert by email,
+  [PR 1543](https://github.com/jimhillr/monorepo/pull/1543), proposed),
+  [auth_sdk decision 0002](../../../auth_sdk/docs/decisions/0002-one-admin-appoints-access-levels.md)
+  (one access pattern: sealed admin, appointed levels, user-made
+  relationships in the product's own data),
+  [decision 0021](../../../standards/docs/decisions/0021-tenant-scoped-product-data.md)
+  as amended 2026-12-13 (Blue Eel's own D1 database through `product_db`),
+  [design_system decision 0001](../../../design_system/docs/decisions/0001-privacy-and-consent.md)
+  (privacy and consent)
+- Changes: decision 0002 items 4, 5 and 11 (made precise below) and
+  decision 0005 items 2, 3 and 8 (a device's tick box becomes a request a
+  guardian approves)
+- Plan: [guardian, learner and expert rights](../plans/2026-12-guardian-learner-expert-rights.md)
+
+## Context
+
+Jim, 2026-12-13: "Why don't learners have accounts? We need to build out
+the entire guardian to learner to expert permission, approval and data
+rights design?" Then: "So learners do belong to guardians, so the guardian should be able
+to have multiple learners under them and then those learners can also be
+assigned to experts and to educators."
+
+**Why learners have no accounts.** Jim chose it on 2026-12-08: "parents
+have an account to ensure we don't need to have underaged students hold
+accounts". Decision 0002 item 4 made a learner a profile that a
+guardian creates (option 4, learner accounts, was rejected as "accounts
+for children"), and [SPRK-006](../requirements.md) kept every learner
+device-only until a consent review. Nothing for guardians is built yet,
+so today a learner is only data in one browser.
+
+The reasons still hold, and this decision keeps them:
+
+- An account for a child means collecting the child's own contact
+  details (an email or phone for sign-in and recovery). Under COPPA that
+  is personal information needing a parent's verified consent anyway,
+  and children can't recover a lost password or passkey on their own.
+- A profile the guardian owns puts every right (create, share, export,
+  delete) with the adult the law gives them to.
+- Learners are not Auth0 users, so they don't count toward Auth0's
+  25,000 free monthly active users.
+
+What decision 0002 left open, and this decision settles: how a
+guardian's consent is verified, what each consent covers, how an expert
+or educator gets access and loses it, how long anything is kept, and
+how a guardian sees, exports and deletes it. Decision 0005 (in PR 1543)
+lets anyone holding a device tick a box and share a child's drawings with
+an appointed expert. A tick box is not one of the FTC's methods for
+verifiable parental consent, so this decision moves that approval to a
+signed-in, verified guardian.
+
+## The model
+
+A sentence first: the guardian is the root of every learner right, the
+admin is the root of every expert right, and an expert or educator
+reaches a learner only through a grant the guardian approved.
+
+```mermaid
+flowchart LR
+  accTitle: Who can reach a learner in Blue Eel
+  accDescr: The admin appoints experts. A guardian owns learners, signs in on the tablet to pick one, and approves grants to experts and educators. A grant gives one scope for a set time.
+  admin["Admin (sealed grant)"]
+  expert["Domain expert"]
+  guardian["Guardian (verified adult)"]
+  coguardian["Second guardian"]
+  learner["Learner profile (no account)"]
+  tablet["Blue Eel, guardian signed in"]
+  educator["Educator"]
+  grant["Grant: scope + expiry"]
+  admin -->|"appoints"| expert
+  guardian -->|"creates and owns"| learner
+  guardian -->|"invites"| coguardian
+  guardian -->|"signs in on"| tablet
+  tablet -->|"practices as"| learner
+  guardian -->|"approves"| grant
+  grant -->|"lets see"| learner
+  expert -->|"holds"| grant
+  educator -->|"holds"| grant
+```
+
+## Decision
+
+1. **Learners stay profiles, never accounts, and belong to guardians.**
+   A guardian can have any number of learners, and each learner can be
+   assigned to several experts and educators, each through its own
+   grant (item 5), up to 5 of each (decision 0005 caps experts at 5).
+   A learner is a row a guardian owns: a nickname (the app suggests not
+   using a full name), an avatar and their programs. No email, phone,
+   password, birth date or Auth0 user. Learners may be children, so Blue
+   Eel treats every learner as a child under 13 and never asks a
+   learner's age. An adult who wants to practise is their own guardian
+   and creates a learner for themselves. A learner reaches their profile only
+   while one of their guardians is signed in to Blue Eel on the tablet
+   (item 4), by tapping their avatar. Handing a
+   profile over to a learner who grows up is a later decision.
+
+2. **Every role but learner is an adult, and says so before acting.**
+   Jim, 2026-12-13: "Admin (just me), experts, educators, guardians, and
+   learners (who may be underage). Besides learners all other roles must
+   be adults." Each adult signs in with a jimhillr account (the shared
+   Auth0 pool, decision 0027) with a verified email (the claim from
+   PR 1518); the management Worker refuses any adult action without it.
+   Adulthood is checked by role, as strongly as the role's reach:
+
+   | Role | How adulthood is attested or checked |
+   | --- | --- |
+   | Admin | Jim, by the sealed grant |
+   | Domain expert | The admin vets the person before appointing them, and they accept the expert agreement (item 11), which states they are 18 or over |
+   | Educator | Confirms 18 or over and that they teach, on first use; a school educator is also named by the school under its terms (item 10) |
+   | Guardian | Confirms 18 or over and that they are the learner's parent or legal guardian, on first use; the verified parental consent method for their level (item 3) is the check, and a stronger method (a card or ID check) proves adulthood too if the legal review requires it |
+
+   The confirmation is a neutral question (year of birth, with no hint
+   which answer passes). Only "adult confirmed" and the time go in the
+   history (item 9), never the year; an answer under 18 blocks the
+   account from every adult role. A guardian may invite one more guardian with
+   equal rights; either can do anything, and the other gets a notice of
+   every grant and delete.
+
+3. **Consent comes in three levels, set per learner and per scope.**
+   Each level needs the one before it.
+
+   | Level | What happens | Who sees learner data | Consent needed |
+   | --- | --- | --- | --- |
+   | 0. Device only | Today's Blue Eel: progress in `localStorage`, nothing sent (SPRK-006) | Nobody but the device | None |
+   | 1. Family | Progress (and drawings, if the guardian picks them) kept in Blue Eel's D1 so the guardian sees it from any device | The learner's guardians only | Verified parental consent for collection with no disclosure (candidate: the FTC's "email plus") |
+   | 2. Share | A grant to an expert or educator | The guardians and each grantee, for that grant's scope and time | Verified parental consent for disclosure (method set by the legal review, item 11) |
+
+   Which consent method each level needs is one public file,
+   `sparkhill/authz/consent.toml`, which the legal review sets. The
+   Worker reads it and refuses a write when the guardian's recorded
+   consent doesn't meet it. A stronger method later means a file change
+   and re-consent, not new code.
+
+4. **No devices in the access model: a guardian signs in on the tablet.**
+   Jim, 2026-12-13: "I don't think we need anything related to device
+   in our auth model." So nothing is paired, locked or keyed to a device,
+   and the Worker keeps no device rows. Jim, 2026-12-13: "A guardian
+   should sign in and then approve learners access for a set amount of
+   time in which that session is approved for that amount of time. Any
+   guardian specific features are disabled (maybe we have a button for
+   renabling guardian features gated on reentering a password), for the
+   time allotted at which time the whole session would end and log out
+   automatically." So:
+
+   - **A guardian starts a learner session.** They sign in to Blue Eel on
+     the tablet with their own jimhillr account, pick which of their
+     learners is practicing and for how long (a set of lengths up to a
+     few hours), and the learner taps their picture.
+   - **Guardian features are off for that time.** While the session
+     runs, Blue Eel shows only practice for that learner: no other
+     learners, no settings that change consent, sharing or data, and
+     nothing from the management app. A **Guardian** button turns them
+     back on only after the guardian signs in again (Auth0 asks for the
+     password or passkey afresh; Blue Eel never stores one).
+   - **It ends by itself.** When the time is up, the session ends and
+     Blue Eel signs the guardian out; the token lasts no longer than the
+     session. The guardian can end it sooner.
+   - **Every call is the guardian's.** Blue Eel calls the Worker with
+     the session's token and the learner's ID, so every read and write
+     is checked against a guardian who owns the learner and their
+     consent level, and removing the learner ends the session at once.
+ Without a signed-in guardian, Blue Eel works as today, device
+   only (level 0). Decision 0005's device key goes the same way when its
+   Share panel becomes a request (phase 3).
+
+5. **Every grant is approved by a guardian, scoped and expires.** A grant
+   is a row: learner, grantee `sub`, kind (`expert` or `educator`),
+   scopes, approved by, approved at, expires at.
+
+   - **Scopes:** `progress` (which letters and words, tries, passes,
+     when), `drawings` (the newest 3 per letter or word, as decision
+     0005 item 4), `programs` (educators only: set which letters, words
+     and modes). A grant may hold any mix.
+   - **Who can receive:** experts the admin appointed (decision 0005
+     item 3 stays: any other email is refused), and educators who have a
+     jimhillr account with a verified email. The admin's sealed grant
+     never receives one.
+   - **How it starts:** either side asks. A guardian types the person's
+     email in the management app, or an expert or educator gives the
+     guardian a request link, or a learner's device asks (decision 0005's
+     Share panel, now only a request). The guardian sees the request
+     with the plain list of what that grant shares and approves or
+     declines it. Nothing is shared before approval, and a request
+     nobody answers is dropped after 14 days.
+   - **Expiry:** an expert grant lasts 90 days, an educator grant until
+     the next 31 July (the end of a US school year), and no grant more
+     than 12 months. The guardian gets an email 14 days before, and
+     renews with one tap; otherwise it ends.
+   - **Revoking:** the guardian (or a second guardian), the grantee
+     themselves, or the admin removing an expert ends a grant at once.
+     Data shared only for that grant (an expert's kept drawings) is
+     deleted in the same batch; the guardian's own copy stays.
+
+   The schema, without arrows as auth_sdk decision 0001 requires:
+
+   ```zed
+   definition learner {
+     relation guardian: user
+     relation progress_viewer: user
+     relation drawing_viewer: user
+     relation program_setter: user
+
+     permission manage = guardian
+     permission approve_grant = guardian
+     permission view_progress = guardian + progress_viewer
+     permission view_drawings = guardian + drawing_viewer
+     permission assign_program = guardian + program_setter
+   }
+   ```
+
+   The Worker writes the `*_viewer` and `program_setter` relations from
+   live, unexpired grants only, and an expert's relation also needs
+   `tune` on `blue_eel:main` at the time of the check, so removing an
+   expert ends every grant they hold.
+
+6. **One versioned notice says what is shared.** Decision 0002 item 11's
+   plain list becomes a versioned file per level and scope,
+   `sparkhill/docs/privacy/learner-notice.toml`, that the management app,
+   Blue Eel's privacy page and its user guide all render. Every consent
+   and every grant stores the notice version it was given under. A
+   changed notice asks guardians again before anything new is sent, and
+   an e2e test checks the notice names every field the Worker stores.
+
+7. **Guardians have every data right in the app, no request needed.**
+
+   | Right | What the guardian does | What happens |
+   | --- | --- | --- |
+   | See | Open the learner's Data page | Everything kept about the learner, every grant and request, and the history (item 9), including each time a grantee looked |
+   | Export | Tap Export | A zip with the learner's data as JSON and the drawings as SVG, built by the Worker from the learner's rows; the same for the whole account |
+   | Correct | Edit the nickname or avatar | Changed at once |
+   | Stop | Lower the consent level or pause | Nothing more is sent; kept data stays until deleted |
+   | Delete a learner | Tap Delete | Every row about the learner is deleted in one D1 batch, every grant ends, grantees lose access at once |
+   | Delete the account | Tap Delete account | Every learner only this guardian owns is deleted as above; shared learners stay with the other guardian |
+
+   D1 Time Travel can restore the database to any point in the last 30
+   days, and the backups in the [backup plan](../../../reliability/docs/decisions/0003-backups-and-disaster-recovery.md)
+   keep copies for their own retention. The notice says so in plain
+   words, and a restore from either replays the deletes recorded since
+   (item 9) before the Worker serves again.
+
+8. **Nothing is kept for ever.**
+
+   | Data | Kept for |
+   | --- | --- |
+   | Progress counts | While the guardian's account is active |
+   | Drawings | The newest 3 per letter or word, each for at most 12 months |
+   | Grants | Until they expire or are revoked (at most 12 months) |
+   | Unanswered requests | 14 days |
+   | A guardian who hasn't signed in | Warned by email at 21 months, then the account's learners are deleted at 24 months |
+   | School learners (item 10) | Until 31 August after their class ends, unless a guardian claims them |
+   | History (item 9) | 3 years, as the record of each consent, then deleted |
+
+   A daily cron on the management Worker (declared in its
+   `wrangler.toml`, so it is in the repo) does the deleting through
+   `product_db`, within the daily row budget.
+
+9. **Every change and every look is in an append-only history.** One
+   table, `blue_eel_learner_history`, with triggers that refuse updates
+   and deletes except the 3-year expiry: learner created and deleted,
+   consent given, changed and withdrawn (with the notice version and the
+   consent method), grant requested,
+   approved, declined, renewed, expired and revoked, export, and every
+   time a grantee opened the learner. It stores the learner's ID, `sub`s
+   and event names, never an email, a nickname or data. The guardian
+   reads their learners' history on the Data page; the admin reads
+   counts only, never which learner.
+
+10. **Classrooms have two ways in.**
+    - **A guardian links a teacher.** The common case: a grant of kind
+      `educator` with `progress` and `programs`, approved by the
+      guardian, until 31 July.
+    - **A school consents for school use only.** An educator acting for
+      a school creates learners for a class, as decision 0002 item 6
+      says, under the school's authorization for an educational purpose.
+      The FTC kept its existing guidance on school authorization and did
+      not write it into the 2025 COPPA amendments, and state student
+      privacy laws and FERPA apply, so this path stays off until the
+      legal review covers it and a school signs Blue Eel's school terms.
+      School learners can have only progress and programs, never
+      drawings shared, and a guardian can claim one with a code from the
+      educator, which makes them a normal learner.
+
+11. **A lawyer reviews it before any learner data leaves a device.**
+    Guardian sign-up, learner sync and every grant ship off behind modes
+    and open only after the legal review human task
+    ([HUM task](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md)),
+    which sets `consent.toml`, the notice wording, the countries sign-up
+    opens in, the school terms and the expert agreement. It replaces
+    decision 0005's narrower review: decision 0005's
+    `LEARNER_SHARING` stays off until guardian grants (item 5) land.
+
+12. **Sign-up opens country by country.** The Worker reads the
+    request's country (Cloudflare's `CF-IPCountry`) and offers guardian
+    sign-up only where `consent.toml` lists the country. Level 0 works
+    everywhere, as today. The recommendation is the United States
+    first; the EU and UK need a data protection impact assessment, GDPR's
+    consent age per country (13 to 16) and the UK Children's Code, and
+    may need an EU representative.
+
+## A grant's life
+
+```mermaid
+stateDiagram-v2
+  accTitle: The life of one grant
+  accDescr: A grant starts as a request. A guardian approves or declines it. An approved grant can be renewed, and ends when it expires or someone revokes it, which deletes what it shared.
+  [*] --> Requested
+  Requested --> Active: "guardian approves"
+  Requested --> Declined: "guardian declines"
+  Requested --> Dropped: "14 days, no answer"
+  Active --> Active: "guardian renews"
+  Active --> Ended: "expires"
+  Active --> Ended: "guardian, grantee or admin revokes"
+  Ended --> [*]
+  Declined --> [*]
+  Dropped --> [*]
+```
+
+## Options considered
+
+| # | Option | Money now | Verdict |
+| --- | --- | --- | --- |
+| 1 | **Learner profiles owned by verified guardians; consent levels per scope from a reviewed file; every grant guardian-approved, scoped and expiring; rights in the app** | $0 to build; email sending and the lawyer are priced in the plan | **Recommended** |
+| 2 | Learner accounts in Auth0 (username and passkey, no email) | $0 to 25,000 active users | Rejected: children can't recover them, a username is still a child's identifier needing consent, and every learner counts toward Auth0's limit |
+| 3 | Keep decision 0005's device tick box as consent | $0 | Rejected: anyone with the device can tick it, and it is not one of the FTC's verifiable consent methods |
+| 4 | A consent vendor (a kids' consent and age service) | Per-verification fees (unverified) | Not now: a new vendor that needs Jim's sign-off; it is the candidate if the legal review requires identity checks |
+| 5 | Grants without expiry, revoked by hand | $0 | Rejected: access to children's data should end on its own |
+
+## Cost at scale
+
+"Projects" here are guardians who sign up. Learners are not Auth0 users.
+Money is from the plan's email and legal lines.
+
+| Scale | Guardians, learners | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- | --- |
+| Now | 0 (all off), Jim testing | $0 (the lawyer is one-off, in the plan) | None near | This PR, then about 6 sessions for the phases |
+| 5x | ~50 guardians, ~100 learners | $0 to $5: guardian emails need a sender (plan question 2) | Auth0's built-in email, 10 a minute and "for testing only"; `product_db`'s 10,000 rows a day | Support by email, minutes a week |
+| 100x | ~1,000 guardians, ~2,500 learners | ~$5 (Cloudflare Email Sending on Workers Paid, 3,000 emails a month included) | D1's free 5 GB at ~1 MB a learner sharing drawings: ~2.5 GB; the row budget needs raising | One PR to raise budgets; data-rights requests answered in the app, not by hand |
+
+## Downsides
+
+- **Children's data leaves the device for the first time, by design.**
+  Levels 1 and 2 hold drawings and progress tied to a guardian. Mitigated
+  by off-by-default modes, the legal review, the notice, expiry and
+  deletes, and a threat model update before each phase opens.
+- **The legal answers may change the build.** If the review requires an
+  identity or card check for level 2, that is a new vendor or Stripe use
+  (no live Stripe key yet) and its own decision.
+- **Decision 0005's shipped Share panel changes meaning.** Its tick box
+  becomes a request, so the PR 1543 work isn't wasted but can't be
+  turned on alone.
+- **Guardian email depends on a sender we don't have.** Auth0's
+  built-in email is for testing only; grant notices and expiry warnings
+  need the sender the plan asks Jim to pick.
+- **Deletes are not instant everywhere.** Time Travel and backups keep a
+  restorable copy for their windows; the notice says so and restores
+  replay deletes.
+- **Custody disputes and a lost guardian account** are support cases,
+  not app features: two guardians have equal rights, and an account
+  recovered through Auth0 keeps its learners.
+
+## Follow-up
+
+- [Plan](../plans/2026-12-guardian-learner-expert-rights.md) phases, each
+  an issue file in `sparkhill/issues/` under the epic "Blue Eel learner
+  rights".
+- Human task:
+  [review guardian consent with a lawyer](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md).
+- PR 1543's thread is told that turning `LEARNER_SHARING` on now waits
+  for guardian grants (item 11).

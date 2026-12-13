@@ -91,81 +91,157 @@ struct Best {
     first: Option<Pass>,
 }
 
+const NOTHING_LEFT: Best = Best {
+    cents: 0,
+    passes: 0,
+    first: None,
+};
+
 /// The cheapest plan that shows every game in `games` (sorted by date) to
-/// a fan in `fan`'s market. Ties go to fewer subscriptions, then to the
-/// offer listed first. Games that are free, unavailable or not yet known
-/// are left out of the total and marked in `coverage`.
+/// a fan in `fan`'s market. Ties go to fewer subscriptions, then to fewer
+/// services, then to the services listed first. Games that are free,
+/// unavailable or not yet known are left out of the total and marked in
+/// `coverage`.
 ///
 /// # Errors
 ///
-/// When `games` isn't in date order, or more than [`MAX_GAMES`] games need
-/// a subscription.
+/// When `games` isn't in date order, more than [`MAX_GAMES`] games need a
+/// subscription, or more than [`super::MAX_OFFERS`] offers show them.
 pub fn cheapest(games: &[WatchGame], offers: &[Offer], fan: FanMarket) -> Result<Plan, String> {
-    if games.windows(2).any(|pair| pair[0].date > pair[1].date) {
-        return Err("games are not in date order".into());
-    }
-    let mut coverage = vec![Coverage::Unknown; games.len()];
-    let mut needy = Vec::new();
-    for (index, game) in games.iter().enumerate() {
-        coverage[index] = if game.broadcasts.is_empty() {
-            Coverage::Unknown
-        } else if game.broadcasts.iter().any(|&broadcast| is_free(broadcast)) {
-            Coverage::Free
-        } else if offers.iter().any(|offer| shows_game(offer, game, fan)) {
-            needy.push(index);
-            continue;
-        } else {
-            Coverage::Unavailable
-        };
-    }
-    if needy.len() > MAX_GAMES {
-        return Err(format!(
-            "{} games need a subscription; the most is {MAX_GAMES}",
-            needy.len()
-        ));
-    }
-    let passes = passes_by_first_game(games, &needy, offers, fan);
-    let mut memo = HashMap::new();
-    let all = if needy.is_empty() {
-        0
-    } else {
-        u32::MAX >> (32 - needy.len())
-    };
-    let best = solve(all, &passes, offers, &mut memo);
-    let mut subscriptions = Vec::new();
-    let mut uncovered = all;
-    let mut step = best;
-    while let Some(pass) = step.first {
-        let first = uncovered.trailing_zeros() as usize;
-        let start = games[needy[first]].date;
-        let bought: Vec<usize> = (0..needy.len())
-            .filter(|&position| pass.shows & uncovered & (1 << position) != 0)
-            .map(|position| needy[position])
-            .collect();
-        for &game in &bought {
-            coverage[game] = Coverage::Subscription(subscriptions.len());
+    Ok(super::choices(games, offers, fan)?.best)
+}
+
+/// The games one fan needs a subscription for, and every pass that could
+/// show them: what each search over a set of offers starts from.
+pub(super) struct Search<'a> {
+    games: &'a [WatchGame],
+    offers: &'a [Offer],
+    /// How each game is seen before anything is bought.
+    coverage: Vec<Coverage>,
+    /// The games that need a subscription, as indices into `games`.
+    needy: Vec<usize>,
+    /// For each game in `needy`, the passes that start on it.
+    passes: Vec<Vec<Pass>>,
+}
+
+/// A plan the search found with the offers it was allowed.
+pub(super) struct Found {
+    /// The plan.
+    pub plan: Plan,
+    /// How many subscriptions it buys.
+    pub passes: u32,
+    /// The offers it buys, as a mask over offer indices.
+    pub services: u32,
+}
+
+impl<'a> Search<'a> {
+    /// Sorts `games` into free, unavailable, unknown and needing a
+    /// subscription, and lists every pass.
+    ///
+    /// # Errors
+    ///
+    /// When `games` isn't in date order, or more than [`MAX_GAMES`] games
+    /// need a subscription.
+    pub fn new(
+        games: &'a [WatchGame],
+        offers: &'a [Offer],
+        fan: FanMarket,
+    ) -> Result<Self, String> {
+        if games.windows(2).any(|pair| pair[0].date > pair[1].date) {
+            return Err("games are not in date order".into());
         }
-        subscriptions.push(Subscription {
-            offer: pass.offer,
-            start,
-            cancel_by: match offers[pass.offer].period {
-                Period::Month => Some(add_days(start, MONTH_DAYS - 1)),
-                Period::Season => None,
-            },
-            games: bought,
-        });
-        uncovered &= !pass.shows;
-        step = memo.get(&uncovered).copied().unwrap_or(Best {
-            cents: 0,
-            passes: 0,
-            first: None,
-        });
+        let mut coverage = vec![Coverage::Unknown; games.len()];
+        let mut needy = Vec::new();
+        for (index, game) in games.iter().enumerate() {
+            coverage[index] = if game.broadcasts.is_empty() {
+                Coverage::Unknown
+            } else if game.broadcasts.iter().any(|&broadcast| is_free(broadcast)) {
+                Coverage::Free
+            } else if offers.iter().any(|offer| shows_game(offer, game, fan)) {
+                needy.push(index);
+                continue;
+            } else {
+                Coverage::Unavailable
+            };
+        }
+        if needy.len() > MAX_GAMES {
+            return Err(format!(
+                "{} games need a subscription; the most is {MAX_GAMES}",
+                needy.len()
+            ));
+        }
+        let passes = passes_by_first_game(games, &needy, offers, fan);
+        Ok(Self {
+            games,
+            offers,
+            coverage,
+            needy,
+            passes,
+        })
     }
-    Ok(Plan {
-        total_cents: best.cents,
-        subscriptions,
-        coverage,
-    })
+
+    /// The offers that show at least one game that needs a subscription,
+    /// as a mask over offer indices.
+    pub fn useful(&self) -> u32 {
+        self.passes
+            .iter()
+            .flatten()
+            .fold(0, |mask, pass| mask | (1 << pass.offer))
+    }
+
+    /// The cheapest plan that buys only the offers in `allowed` (a mask
+    /// over offer indices), or `None` when they can't show every game that
+    /// needs a subscription.
+    pub fn run(&self, allowed: u32) -> Option<Found> {
+        let starts = |first: &Vec<Pass>| first.iter().any(|pass| allowed & (1 << pass.offer) != 0);
+        if !self.passes.iter().all(starts) {
+            return None;
+        }
+        let all = if self.needy.is_empty() {
+            0
+        } else {
+            u32::MAX >> (32 - self.needy.len())
+        };
+        let mut memo = HashMap::new();
+        let best = solve(all, &self.passes, self.offers, allowed, &mut memo);
+        let mut coverage = self.coverage.clone();
+        let mut subscriptions = Vec::new();
+        let mut services = 0;
+        let mut uncovered = all;
+        let mut step = best;
+        while let Some(pass) = step.first {
+            let first = uncovered.trailing_zeros() as usize;
+            let start = self.games[self.needy[first]].date;
+            let bought: Vec<usize> = (0..self.needy.len())
+                .filter(|&position| pass.shows & uncovered & (1 << position) != 0)
+                .map(|position| self.needy[position])
+                .collect();
+            for &game in &bought {
+                coverage[game] = Coverage::Subscription(subscriptions.len());
+            }
+            services |= 1 << pass.offer;
+            subscriptions.push(Subscription {
+                offer: pass.offer,
+                start,
+                cancel_by: match self.offers[pass.offer].period {
+                    Period::Month => Some(add_days(start, MONTH_DAYS - 1)),
+                    Period::Season => None,
+                },
+                games: bought,
+            });
+            uncovered &= !pass.shows;
+            step = memo.get(&uncovered).copied().unwrap_or(NOTHING_LEFT);
+        }
+        Some(Found {
+            plan: Plan {
+                total_cents: best.cents,
+                subscriptions,
+                coverage,
+            },
+            passes: best.passes,
+            services,
+        })
+    }
 }
 
 /// Whether `offer` shows any of `game`'s broadcasts to the fan.
@@ -213,28 +289,29 @@ fn passes_by_first_game(
         .collect()
 }
 
-/// The cheapest way to cover the games in `uncovered`, remembered in
-/// `memo` so the plan can be read back.
+/// The cheapest way to cover the games in `uncovered` with the offers in
+/// `allowed`, remembered in `memo` so the plan can be read back. The
+/// caller checks that every game has an allowed pass.
 fn solve(
     uncovered: u32,
     passes: &[Vec<Pass>],
     offers: &[Offer],
+    allowed: u32,
     memo: &mut HashMap<u32, Best>,
 ) -> Best {
     if uncovered == 0 {
-        return Best {
-            cents: 0,
-            passes: 0,
-            first: None,
-        };
+        return NOTHING_LEFT;
     }
     if let Some(&best) = memo.get(&uncovered) {
         return best;
     }
     let first = uncovered.trailing_zeros() as usize;
     let mut best: Option<Best> = None;
-    for &pass in &passes[first] {
-        let rest = solve(uncovered & !pass.shows, passes, offers, memo);
+    for &pass in passes[first]
+        .iter()
+        .filter(|pass| allowed & (1 << pass.offer) != 0)
+    {
+        let rest = solve(uncovered & !pass.shows, passes, offers, allowed, memo);
         let candidate = Best {
             cents: rest.cents + u64::from(offers[pass.offer].price_cents),
             passes: rest.passes + 1,
@@ -244,7 +321,7 @@ fn solve(
             best = Some(candidate);
         }
     }
-    // Every game in `needy` has at least one pass, so `best` is set.
+    // Every game has an allowed pass, so `best` is set.
     let best = best.unwrap_or(Best {
         cents: u64::MAX / 2,
         passes: u32::MAX / 2,

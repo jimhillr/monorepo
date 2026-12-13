@@ -393,3 +393,23 @@ so a seat change stays in one crate.
 
 The phases are issue files in [standards/issues/](../../issues/), under
 the epic "Edge flags".
+
+Phase 1 (2026-12-12) built the shared crate as
+[`auth_sdk/edge_flags`](../../../auth_sdk/edge_flags/README.md) and put
+the jimhillr site behind the Worker
+[`jimhillr/www_worker`](../../../jimhillr/www_worker/README.md), with
+three choices made on the way:
+
+- **A Workers route, not a custom domain, takes www.jimhillr.com.** A
+  custom domain can't be made while the host's record exists, and IaC
+  never deletes (IAC-001), so the route takes the host over with no
+  downtime; the old record and Pages project retire later (Jim,
+  2026-12-12: "I don't want to over engineer this to prevent some
+  downtime").
+- **The KV namespace waits for phase 3,** which is the first thing to
+  write it. Until then a flag's state is its code default, so the
+  `sponsor` flag defaults to `preview`, not `off`; a KV failure still
+  falls back to that default, never to `on`.
+- **Only the home page carries flagged parts.** The Worker runs only for
+  `/` and `/preview`, so the 404 page and the text files for agents
+  (`index.md`, `llms.txt`) keep the build-time switch of item 6.

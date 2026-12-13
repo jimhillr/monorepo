@@ -111,6 +111,21 @@ app or anywhere else. Anyone with the link can set the same choices on
 their own device, which only changes how Blue Eel checks and shows
 letters.
 
+## How to see learners who shared with you
+
+Open **Learners**. It lists only the learners whose parent, guardian or
+teacher shared their practice with you, each as a code such as
+`9f86-d081`, never a name. To be added, ask the grown-up to open Blue
+Eel's **Settings**, choose **Share with an expert** and type the email you
+sign in with here; you must already be one of Blue Eel's domain experts.
+
+Each learner shows the letters and words they finished since sharing,
+with tries, passes and the day last practiced. **Show drawings** shows
+the newest 3 drawings of each, with the guide lines. A learner disappears
+as soon as the grown-up removes you, and everything they shared is
+deleted when they remove their last expert. If the admin removes you as
+an expert, the page closes for you at once.
+
 ## How to sign out
 
 Select **Sign out** at the top right. Do this on a shared computer: it
@@ -121,6 +136,30 @@ signs you out of your jimhillr account too.
 Uploading labeled tracings, and notes moving to **Taken up** and
 **Done** on their own as the letters change, come in later versions (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
+
+## How guardian accounts will work (not open yet)
+
+Parents and legal guardians will be able to sign in here to look after
+their learners. This isn't open yet: it opens only after a lawyer has
+reviewed how we ask for a parent's consent, and then country by country,
+starting with the United States. When it opens:
+
+- You answer one question first, your year of birth, to confirm you are
+  an adult. We don't keep the year.
+- You add each learner with a nickname (a first name or a made-up name,
+  never a full name) and a picture they tap to start. Learners never have
+  an account, an email or a password.
+- To let a learner practice, you sign in to Blue Eel on their tablet,
+  pick the learner and how long they may practice, and they tap their
+  picture. Your own features stay locked for that time unless you sign
+  in again, and when the time is up Blue Eel signs you out by itself.
+  Nothing is paired or tied to the tablet.
+- You can invite one more parent or guardian, who then has the same
+  rights as you: select **Invite another guardian** and give them the
+  code. They sign in with their own account and type it under **Join as
+  a second guardian** within 14 days.
+
+What we keep is listed, in plain words, in Blue Eel's learner notice.
 
 ## Getting help
 

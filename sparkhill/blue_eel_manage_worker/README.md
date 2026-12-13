@@ -1,3 +1,4 @@
+| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
 # sparkhill/blue_eel_manage_worker
 
 `jimhillr-blue-eel-manage`: the Cloudflare Worker behind Blue Eel's
@@ -44,6 +45,9 @@ never the token or who asked.
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
+| `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings |
+| `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on` | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
+| `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
 
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
@@ -101,3 +105,53 @@ keys made by `openssl`), the admin's relationship, and a local D1 with
 correctly signed, unexpired tokens for the right API get a `200`, each
 with what they may do, that a signed-in adult nobody appointed gets a
 `403`, and that only the admin opens the Experts page.
+
+## Learners sharing with experts
+
+[sparkhill decision 0005](../docs/decisions/0005-learners-share-with-experts.md):
+a grown-up on a learner's device shares that learner's practice with an
+appointed expert from Blue Eel's settings. The learner is the SHA-256 of
+a random key Blue Eel keeps on the device; the Worker keeps that hash,
+never the key or a name, in four tables of Blue Eel's own database
+([`migrations/0003_blue_eel_learner_sharing.sql`](migrations/0003_blue_eel_learner_sharing.sql)
+from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
+in [`wrangler.toml`](wrangler.toml) is `off` until a verified guardian approves each share (sparkhill
+decision 0006) and a lawyer has reviewed the consent; while off, every learner route answers 503. The JSON Blue Eel,
+the management app and the Worker exchange is in
+[`tests/learners-wire.json`](tests/learners-wire.json), which every side's
+tests read.
+
+## Guardians and their learners
+
+[sparkhill decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md),
+phase 1 of the
+[plan](../docs/plans/2026-12-guardian-learner-expert-rights.md): learners
+are profiles a guardian owns, never accounts.
+[`src/guardians.rs`](src/guardians.rs) keeps five tables
+([`migrations/0004_blue_eel_guardians.sql`](migrations/0004_blue_eel_guardians.sql),
+then [`0005_blue_eel_no_devices.sql`](migrations/0005_blue_eel_no_devices.sql),
+from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
+
+- **The adult question.** Every adult answers a neutral year-of-birth
+  question before acting as a guardian or educator. Only a year at least
+  19 years back confirms an adult; a year under 18 blocks the account from
+  every adult role for good; the year itself is never kept.
+- **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
+  one of Blue Eel's pictures, nothing else; unknown fields are refused)
+  and invites one more guardian with equal rights by a 14-day code.
+- **No devices.** Nothing is paired, keyed or locked to a tablet
+  (decision 0006 item 4, amended 2026-12-13): a learner practices with
+  their profile only in a timed session a signed-in guardian starts in
+  Blue Eel. Migration 0005 dropped the pairing table PR 1564 made.
+- **History.** Every change goes into `blue_eel_learner_history`, which
+  triggers keep append-only for three years. It holds IDs and event names,
+  never a nickname, an email or a year.
+
+Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
+only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`
+`on` in [`wrangler.toml`](wrangler.toml), and in
+[`../authz/consent.toml`](../authz/consent.toml) `reviewed = true` and the
+request's `CF-IPCountry` listed. Today none of them holds, so every route
+answers 503. Every column is named in the learner notice,
+[`../docs/privacy/learner-notice.toml`](../docs/privacy/learner-notice.toml),
+and a test fails when one isn't.

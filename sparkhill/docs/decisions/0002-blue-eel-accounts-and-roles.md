@@ -248,6 +248,6 @@ programs for their own learners.
 - [blue-eel-manage-2](../../issues/blue-eel-manage-2-infra-and-auth0.md)
   drops the `blue-eel-expert` Auth0 role and permission for the sealed
   grant.
-- New issue files: [parents and learners](../../issues/blue-eel-accounts-parents-and-learners.md)
+- New issue files: parents and learners (since replaced by the [learner rights plan](../plans/2026-12-guardian-learner-expert-rights.md), decision 0006)
   and [educators and programs](../../issues/blue-eel-accounts-educators-and-programs.md),
   and [schools](../../issues/blue-eel-accounts-schools.md).

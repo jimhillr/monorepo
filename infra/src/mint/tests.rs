@@ -18,6 +18,8 @@ struct Vendors {
     groups: Vec<(&'static str, &'static str, Vec<&'static str>)>,
     /// Existing Cloudflare tokens.
     tokens: Vec<Value>,
+    /// Existing Turnstile widgets.
+    widgets: Vec<Value>,
     /// Existing Auth0 apps.
     clients: Vec<Value>,
     /// Existing Auth0 grants by client id.
@@ -51,6 +53,9 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("zsw1", "Zone Settings Write", z()),
         ("rr1", "Dynamic URL Redirects Read", z()),
         ("rw1", "Dynamic URL Redirects Write", z()),
+        ("ts1", "Turnstile Sites Write", a()),
+        ("wrr1", "Workers Routes Read", z()),
+        ("wrw1", "Workers Routes Write", z()),
     ]
 }
 
@@ -104,9 +109,25 @@ impl Vendors {
                 let name = body["name"].as_str().unwrap_or_default().to_string();
                 let token = json!({"id": format!("tok-{name}"), "name": name, "policies": body["policies"]});
                 self.tokens.push(token);
-                cf(&json!({"value": format!("cf-value-{name}")}))
+                cf(&json!({"id": format!("tok-{name}"), "value": format!("cf-value-{name}")}))
             }
             ("GET", "/workers/subdomain") => cf(&json!({"subdomain": "jim"})),
+            ("DELETE", p) if p.starts_with("/tokens/") => {
+                let id = json!(p.trim_start_matches("/tokens/"));
+                self.tokens.retain(|t| t["id"] != id);
+                cf(&json!({"id": id}))
+            }
+            ("GET", "/challenges/widgets") => cf(&Value::Array(self.widgets.clone())),
+            ("POST", "/challenges/widgets") => {
+                let mut w = body.clone();
+                w["sitekey"] = json!("0x4AAAsitekey");
+                self.widgets.push(w);
+                cf(&json!({"sitekey": "0x4AAAsitekey", "secret": "ts-secret-new"}))
+            }
+            ("POST", p) if p.ends_with("/rotate_secret") => {
+                cf(&json!({"sitekey": "0x4AAAsitekey", "secret": "ts-secret-rolled"}))
+            }
+            ("PUT", p) if p.starts_with("/challenges/widgets/") => cf(&body.clone()),
             ("PUT", p) if p.ends_with("/value") => cf(&json!("cf-rolled-deploy")),
             ("PUT", p) => {
                 let id = json!(p.rsplit('/').next().unwrap_or_default());
@@ -369,7 +390,7 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
         policy_ids(&read),
         vec![
             vec!["r1", "acct-access-read", "pr1", "wr1"],
-            vec!["z1", "dr1", "zsr1", "rr1"]
+            vec!["z1", "dr1", "zsr1", "rr1", "wrr1"]
         ]
     );
     assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
@@ -377,7 +398,7 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
             vec!["e1", "acct-access-write", "p1", "w1"],
-            vec!["z1", "dw1", "zsw1", "rw1"]
+            vec!["z1", "dw1", "zsw1", "rw1", "wrw1"]
         ]
     );
     assert_eq!(
@@ -782,4 +803,70 @@ fn an_authz_key_is_never_remade_by_a_raised_generation() {
         .err()
         .map(|e| e.to_string());
     assert!(err.is_some_and(|e| e.contains("sparkhill-authz-key")));
+}
+
+#[test]
+fn a_first_run_makes_the_turnstile_widget_with_a_token_it_then_deletes() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    let (outcome, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+    assert_eq!(
+        gh.get("production", "BEAR_DOWN_TURNSTILE_SECRET_KEY"),
+        Some("ts-secret-new")
+    );
+    assert_eq!(gh.get("repo", "BEAR_DOWN_TURNSTILE_SECRET_KEY"), None);
+    // The short-lived token holds only Turnstile Sites Write, and is gone.
+    let line = ids(&vendors.log(), "jimhillr-bear-down-mint");
+    assert_eq!(policy_ids(&line), vec![vec!["ts1".to_string()]]);
+    assert!(
+        vendors
+            .log()
+            .contains("DELETE https://cf/accounts/acct/tokens/tok-jimhillr-bear-down-mint")
+    );
+    assert!(
+        !vendors
+            .tokens
+            .iter()
+            .any(|t| t["name"] == "jimhillr-bear-down-mint")
+    );
+    // Invisible, for the site's host, no ephemeral ids.
+    let w = &vendors.widgets[0];
+    assert_eq!(w["name"], "jimhillr-bear-down");
+    assert_eq!(w["domains"], json!(["bear-down.jimhillr.com"]));
+    assert_eq!(w["mode"], "invisible");
+    assert_eq!(w["ephemeral_id"], false);
+    // The sitekey is public and in the summary; the secret is not.
+    let summary = summary(&outcome);
+    assert!(summary.contains("0x4AAAsitekey"));
+    assert!(!summary.contains("ts-secret-new"));
+    assert!(log.contains("::add-mask::ts-secret-new"));
+    assert!(log.contains("::add-mask::cf-value-jimhillr-bear-down-mint"));
+    assert_eq!(
+        outcome.redeploy_projects,
+        vec!["bear_down/live".to_string()]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_raised_generation_rolls_the_turnstile_secret_in_place() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    mint(&mut vendors, &mut gh, &declared(), &[])?;
+    let old = declared();
+    let mut new = old.clone();
+    for c in &mut new.credential {
+        if c.id == "bear-down-turnstile" {
+            c.generation += 1;
+        }
+    }
+    let remake = to_remake(&new, Some(&old), false)?;
+    let remake: Vec<&str> = remake.iter().map(String::as_str).collect();
+    assert_eq!(remake, vec!["bear-down-turnstile"]);
+    mint(&mut vendors, &mut gh, &new, &remake)?;
+    assert_eq!(vendors.widgets.len(), 1, "updated, not duplicated");
+    assert_eq!(
+        gh.get("production", "BEAR_DOWN_TURNSTILE_SECRET_KEY"),
+        Some("ts-secret-rolled")
+    );
+    assert!(vendors.log().contains("\"invalidate_immediately\":false"));
+    Ok(())
 }

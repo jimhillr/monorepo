@@ -338,6 +338,14 @@ main {
   text-align: right;
 }
 .root { text-transform: uppercase; letter-spacing: 0.03em; }
+/* A lean: the pick didn't hold under every second opinion, so it reads as
+   an outline rather than a filled pill. */
+.root.lean,
+.ds-pill.root.lean[data-tone="accent"] {
+  background: transparent;
+  border: var(--ds-border-width) dashed currentColor;
+  color: var(--ds-color-accent);
+}
 .played .root,
 .neutral .root {
   background: var(--ds-color-surface-raised);
@@ -565,6 +573,10 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 .watch-games .teams { font-size: var(--ds-text-base); }
 .watch-when { color: var(--ds-color-text-muted); font-size: var(--ds-text-xs); }
+.watch-source { color: var(--ds-color-text-muted); font-size: var(--ds-text-xs); }
+.watch-runner-up { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-3); }
+.watch-runner-up summary { cursor: pointer; }
+.watch-runner-up .watch-plan { margin-top: var(--ds-space-2); }
 .watch .status { font-size: var(--ds-text-sm); }
 .sponsor-link {
   align-items: center;

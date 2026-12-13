@@ -15,8 +15,8 @@ mod teams;
 mod watch;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
-    swing_for, swing_percent, timestamp,
+    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
+    signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
     Choice, FooterLink, FundingBanner, Runway, SiteFooter, Stylesheets, Support, SupportNote,
@@ -129,11 +129,14 @@ fn App() -> Element {
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
+    // The picked team's guide for that week. Picking a team goes back to
+    // this week (`TeamPicker`), so the two always match.
     let past = use_resource(move || async move {
+        let team = team();
         match showing() {
             Some(week) => Some((
                 week,
-                fetch_text(&week.path())
+                fetch_text(&week.path(&team))
                     .await
                     .and_then(|t| Rooting::parse(&t)),
             )),
@@ -145,12 +148,12 @@ fn App() -> Element {
         .as_ref()
         .and_then(|r| r.as_ref().ok())
         .and_then(Rooting::archive_week);
-    // The archive holds only the Bears' past guides (decision 0011).
+    // Every team's past guides are in the archive, for the same weeks
+    // (decision 0011).
     let weeks = archive
         .read()
         .as_ref()
         .and_then(|index| index.as_ref().ok())
-        .filter(|_| team() == bear_down_core::BEARS)
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
     let fans = teams::nickname(&team()).to_string();
@@ -183,7 +186,7 @@ fn App() -> Element {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { rooting: r.clone(), archived: true, prefs, live_feed, clock } }
+                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, live_feed, clock } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }
@@ -875,17 +878,25 @@ fn GameRow(
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
+    // A pick whose direction didn't hold under every second opinion is a
+    // lean (`docs/rooting-json.md`); the CLI already put the reason first in
+    // a published pick's `why`.
+    let lean = root.as_ref().and_then(|_| s.lean());
     let why = match root.as_deref() {
-        Some(team) if s.root_for.as_deref() != Some(team) => {
-            vec![small_edge(team, s.swing, s.std_error, goal, arm)]
-        }
+        Some(team) if s.root_for.as_deref() != Some(team) => lean
+            .clone()
+            .into_iter()
+            .chain([small_edge(team, s.swing, s.std_error, goal, arm)])
+            .collect(),
         _ => s.why.clone(),
     };
-    let pick = root.as_deref().map(teams::name);
+    let pick = root
+        .as_deref()
+        .map(|team| pick_label(teams::name(team), lean.is_some()));
     // Offered whatever Do Not Track or Global Privacy Control say: nothing
     // is sent until the fan writes a reason and taps Send.
-    let shown = match pick {
-        Some(name) => format!("Root for the {name}"),
+    let shown = match &pick {
+        Some(label) => label.clone(),
         None => no_pick_label(tier).to_string(),
     };
     let assessment = week.map(|week| Assessment {
@@ -957,8 +968,8 @@ fn GameRow(
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {
-                        Some(team) => rsx! {
-                            span { class: "ds-pill root", "data-tone": "accent", "Root for the {team}" }
+                        Some(label) => rsx! {
+                            span { class: if lean.is_some() { "ds-pill root lean" } else { "ds-pill root" }, "data-tone": "accent", "{label}" }
                             span { class: "ds-num impact", "{impact}" }
                             if let Some(p) = playoffs {
                                 span { class: "ds-num impact secondary", "{p}" }

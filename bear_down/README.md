@@ -41,14 +41,19 @@ odds, plus each of this week's games' swing on the Bears' playoff and Super
 Bowl odds and on the NFC North divisional-round goal. The `bear_down` CLI downloads
 the nflverse schedule, runs the simulation and writes `rooting.json`
 ([format](docs/rooting-json.md)), and with `--teams-dir` every other
-team's guide as `teams/<team>.json` for the page's team picker.
+team's guide as `teams/<team>.json` for the page's team picker, all 32 from
+one simulation (`bear_down_core::simulate_each`: the seasons are shared and
+only what is read from them differs by team).
 In a playoff week it measures that round's games instead, on the team's
 Super Bowl odds and, in the wild card round, the NFC North goal.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from
 the results before it, and `--archive <dir>` rebuilds every past week of the
 season into `<dir>` with its `index.json`, for the
-[archive](docs/plans/2026-11-archive.md). The deploy builds it into
-`web/public/archive/`.
+[archive](docs/plans/2026-11-archive.md); with `--teams-dir` it also writes
+every other team's past weeks into `<dir>/teams/<team>/`, from the same
+simulation of each week, and `--archive-keep` keeps the weeks already in
+`<dir>` and rebuilds only the missing ones. The deploy builds it into the
+bundled site's `archive/` (`web/dist/public/archive/`).
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).
 

@@ -66,6 +66,13 @@ deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
 # The Worker answers GET /version.json from these vars.
 wrangler deploy --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+# A Turnstile secret Infra Mint made (cost decision 0005), which the deploy
+# step hands only to the Worker whose product it is: straight into the
+# Worker secret on stdin, never a log. Unset, the Worker keeps what it has.
+if [ -n "${TURNSTILE_SECRET_KEY:-}" ]; then
+  printf '%s' "$TURNSTILE_SECRET_KEY" | wrangler secret put TURNSTILE_SECRET_KEY >/dev/null || exit 1
+  echo "deploy: set the Worker secret TURNSTILE_SECRET_KEY"
+fi
 mise run deploy:secret-types
 '''
 

@@ -104,7 +104,7 @@ setting = "cloudflare-infra-token-scopes"
 name = "CLOUDFLARE_INFRA_APPLY_TOKEN"
 where = "github"
 used_by = ["infra-apply.yml"]
-scope = "jimhillr-infra-apply: Account Settings Write, Access: Apps and Policies Write and Pages Write; on the account's zones Zone Read, DNS Write, Zone Settings Write and Dynamic URL Redirects Write; infra environment only"
+scope = "jimhillr-infra-apply: Account Settings Write, Access: Apps and Policies Write and Pages Write; on the account's zones Zone Read, DNS Write, Zone Settings Write, Dynamic URL Redirects Write and Workers Routes Write; infra environment only"
 setting = "cloudflare-infra-token-scopes"
 
 [[secret]]

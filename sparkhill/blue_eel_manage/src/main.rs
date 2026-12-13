@@ -12,6 +12,8 @@
 mod access;
 mod feedback;
 mod glyph;
+mod guardians;
+mod learners;
 mod letters;
 mod setup;
 mod sheets;

@@ -125,10 +125,13 @@ sequenceDiagram
 
 - **Payload:** `{"v":1,"aud":"api.bear-down.jimhillr.com","scope":"site","exp":1765645200,"id":"<128 random bits>"}`,
   base64url, then a base64url HMAC-SHA-256 tag. Verification needs no
-  storage and no database. Two keys (`API_PASS_KEY_CURRENT`,
-  `API_PASS_KEY_PREVIOUS`) let a re-mint rotate the key with no failed
-  calls; both are Worker secrets declared in `infra` and minted, never
-  set by hand.
+  storage and no database. Two keys (current and previous) let the key
+  rotate with no failed calls. Bear Down, the first API, keeps them in its
+  Durable Object (made from `crypto.getRandomValues`, a new one daily,
+  never leaving the object), so they are no credential to mint or store;
+  an API with no Durable Object of its own would use Worker secrets
+  declared in `infra` and minted (`API_PASS_KEY_CURRENT`,
+  `API_PASS_KEY_PREVIOUS`), never set by hand.
 - **Why a MAC, not a signature:** the Worker that mints the pass is the
   one that checks it, so no other party needs a public key. A 256-bit
   symmetric key is post-quantum safe, so no ML-DSA exception is needed.

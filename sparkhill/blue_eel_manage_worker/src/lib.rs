@@ -20,10 +20,13 @@
 pub mod access;
 pub mod api;
 pub mod feedback;
+pub mod guardians;
+pub mod learners;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::{access, api};
+    use crate::guardians::{consent::Consent, route as guardian};
+    use crate::{access, api, learners};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -39,6 +42,12 @@ mod worker_glue {
         }
         let method = req.method().to_string();
         let route = api::route(&method, &path);
+        if route == api::Route::Guardian {
+            return guardian_call(req, &env, route, &method).await;
+        }
+        if route.is_learners() {
+            return learner_call(req, &env, route, &method).await;
+        }
         let user = if route.needs_user() {
             check(&req, &env).await
         } else {
@@ -50,18 +59,16 @@ mod worker_glue {
             // The reason only, never the token.
             worker::console_log!("refused {path}: {}", rejection.reason());
         }
-        // Read only for the admin's page, and only once the token passed.
+        // Read only for the routes that write, and only once the token passed.
         let body = if route.takes_body() && user.is_ok() {
             req.text().await.unwrap_or_default()
         } else {
             String::new()
         };
         let access = if route.needs_user() { load(&env) } else { None };
-        // Blue Eel's own database, through product_db, for the notes.
-        let notes = if route == api::Route::Feedback && user.is_ok() {
-            ProductDb::open(&env)
-                .inspect_err(|e| worker::console_log!("feedback: {e}"))
-                .ok()
+        // Blue Eel's own database, through product_db.
+        let db = if route.uses_db() && user.is_ok() {
+            open_db(&env)
         } else {
             None
         };
@@ -71,13 +78,172 @@ mod worker_glue {
             body: &body,
             now: worker::Date::now().as_millis() / 1000,
         };
-        let answer = api::answer(call, user, access.as_ref(), notes.as_ref()).await;
+        let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
+        respond(answer, &Headers::new())
+    }
+
+    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
+    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
+    async fn learner_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
         let headers = Headers::new();
+        let origin = req.headers().get("origin").ok().flatten();
+        let allowed = env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string());
+        match origin.as_deref() {
+            Some(origin) if allowed.split_whitespace().any(|a| a == origin) => {
+                headers.set("access-control-allow-origin", origin)?;
+                headers.set("vary", "origin")?;
+                headers.set("access-control-allow-methods", "GET, POST")?;
+                headers.set(
+                    "access-control-allow-headers",
+                    "authorization, content-type",
+                )?;
+                headers.set("access-control-max-age", "600")?;
+            }
+            // A browser on any other site: refused, and no CORS headers.
+            Some(_) => {
+                return respond(
+                    api::ApiResponse {
+                        status: 403,
+                        body: r#"{"error":"only Blue Eel may call this"}"#.into(),
+                    },
+                    &headers,
+                );
+            }
+            None => {}
+        }
+        let sharing_on = env
+            .var("LEARNER_SHARING")
+            .is_ok_and(|v| v.to_string() == "on");
+        let authorization = req.headers().get("authorization").ok().flatten();
+        let learner = learners::check::learner_id(authorization.as_deref());
+        let ready = sharing_on && learner.is_some();
+        let body = if ready && route.takes_body() {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let access = if ready && route == api::Route::LearnerGrants {
+            load(env)
+        } else {
+            None
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = api::answer_learner(
+            call,
+            learner.as_deref(),
+            sharing_on,
+            access.as_ref(),
+            db.as_ref(),
+        )
+        .await;
+        respond(answer, &headers)
+    }
+
+    /// A guardian's call (sparkhill decision 0006): their Auth0 token,
+    /// while `GUARDIAN_SIGN_UP` is `on`.
+    async fn guardian_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused the guardian route: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let country = req.headers().get("cf-ipcountry").ok().flatten();
+        let db = if ready { open_db(env) } else { None };
+        let consent = Consent::committed()
+            .inspect_err(|e| worker::console_log!("consent.toml: {e}"))
+            .ok();
+        // Codes and learner IDs come only from the runtime's randomness:
+        // without it, nothing is made.
+        let Some(random) = random() else {
+            return respond(
+                api::ApiResponse::error(503, "try again in a minute"),
+                &Headers::new(),
+            );
+        };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let context = guardian::Context {
+            on,
+            country: country.as_deref(),
+            random: &random,
+        };
+        let answer =
+            guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
+        respond(answer, &Headers::new())
+    }
+
+    /// Whether the `[vars]` switch `name` is `on`.
+    fn switch(env: &Env, name: &str) -> bool {
+        env.var(name).is_ok_and(|v| v.to_string() == "on")
+    }
+
+    /// 32 bytes from the runtime's `crypto.getRandomValues`, or `None` if
+    /// it has none (Workers always do).
+    fn random() -> Option<[u8; 32]> {
+        use worker::js_sys::{Function, Reflect, Uint8Array};
+        use worker::wasm_bindgen::JsCast;
+        let mut out = [0u8; 32];
+        let bytes = Uint8Array::new_with_length(32);
+        let filled = Reflect::get(&worker::js_sys::global(), &"crypto".into())
+            .ok()
+            .and_then(|crypto| {
+                let get = Reflect::get(&crypto, &"getRandomValues".into()).ok()?;
+                let get: Function = get.dyn_into().ok()?;
+                get.call1(&crypto, &bytes).ok()
+            })
+            .is_some();
+        if !filled {
+            worker::console_log!("crypto.getRandomValues is missing");
+            return None;
+        }
+        bytes.copy_to(&mut out);
+        Some(out)
+    }
+
+    fn open_db(env: &Env) -> Option<ProductDb> {
+        ProductDb::open(env)
+            .inspect_err(|e| worker::console_log!("product_db: {e}"))
+            .ok()
+    }
+
+    fn respond(answer: api::ApiResponse, headers: &Headers) -> Result<Response> {
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
         Ok(Response::ok(answer.body)?
             .with_status(answer.status)
-            .with_headers(headers))
+            .with_headers(headers.clone()))
     }
 
     /// The tenant and API from `[vars]` in `wrangler.toml`. No permission:

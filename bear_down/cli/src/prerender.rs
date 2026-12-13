@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 
 use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
-use bear_down_core::{cries, kickoff};
+use bear_down_core::{Setting, cries, kickoff, lean_line};
 
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 
@@ -381,8 +381,20 @@ fn verdict(
         };
         return format!("<span class=\"ds-pill root\">{label}</span>");
     };
+    // A pick whose direction didn't hold under every second opinion is a
+    // lean, shown as the page shows it (decision 0017).
+    let flips: Vec<Setting> = s
+        .flips_under
+        .iter()
+        .filter_map(|n| Setting::from_name(n))
+        .collect();
+    let (class, label) = if lean_line(&flips).is_some() {
+        ("ds-pill root lean", "Probably the")
+    } else {
+        ("ds-pill root", "Root for the")
+    };
     let mut html = format!(
-        "<span class=\"ds-pill root\" data-tone=\"accent\">Root for the {}</span><span class=\"ds-num impact\">+{} Super Bowl odds</span>",
+        "<span class=\"{class}\" data-tone=\"accent\">{label} {}</span><span class=\"ds-num impact\">+{} Super Bowl odds</span>",
         escape(name(team)),
         percent(s.swing.abs())
     );
@@ -578,6 +590,22 @@ mod tests {
                 .count(),
             2
         );
+    }
+
+    #[test]
+    fn a_pick_that_flips_under_a_second_opinion_is_a_lean() {
+        let html = render(&sample());
+        let steelers = html
+            .split("<li class=\"game")
+            .find(|card| card.contains("Broncos at Steelers"))
+            .unwrap_or_default();
+        assert!(
+            steelers.contains(
+                "<span class=\"ds-pill root lean\" data-tone=\"accent\">Probably the Pittsburgh Steelers</span>"
+            ),
+            "{steelers}"
+        );
+        assert!(html.contains("<span class=\"ds-pill root\" data-tone=\"accent\">Root for the"));
     }
 
     #[test]

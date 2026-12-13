@@ -2,7 +2,7 @@
 //! uses to rank and describe games. Probabilities are 0..1 floats and teams
 //! are nflverse abbreviations.
 
-use bear_down_core::{Tier, tier_against};
+use bear_down_core::{Setting, Tier, lean_line, tier_against};
 use serde::Deserialize;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -120,6 +120,11 @@ pub struct Swing {
     pub std_error: Option<f64>,
     /// The team to root for, or `None` when the swing is within noise.
     pub root_for: Option<String>,
+    /// The second opinions under which a clear swing doesn't point the same
+    /// way (`docs/rooting-json.md`). Missing in older files, whose picks are
+    /// shown as firm.
+    #[serde(default)]
+    pub flips_under: Vec<String>,
     /// How much the game matters: `matters`, `small`, `negligible` or
     /// `none`. Missing in older files.
     #[serde(default)]
@@ -166,6 +171,29 @@ impl Swing {
             _ => None,
         };
         (root, tier)
+    }
+}
+
+impl Swing {
+    /// The line that marks a pick on this swing as a lean, or `None` when
+    /// it held under every second opinion (or the file ran none).
+    pub fn lean(&self) -> Option<String> {
+        let flips: Vec<Setting> = self
+            .flips_under
+            .iter()
+            .filter_map(|name| Setting::from_name(name))
+            .collect();
+        lean_line(&flips)
+    }
+}
+
+/// The verdict pill for a pick: firm, or a lean when its direction didn't
+/// hold under every second opinion.
+pub fn pick_label(name: &str, lean: bool) -> String {
+    if lean {
+        format!("Probably the {name}")
+    } else {
+        format!("Root for the {name}")
     }
 }
 
@@ -391,9 +419,16 @@ impl ArchiveIndex {
 }
 
 impl ArchiveWeek {
-    /// The week's guide, as in `/archive/2026-week-07.json`.
-    pub fn path(self) -> String {
-        format!("/archive/{}-week-{:02}.json", self.season, self.week)
+    /// `team`'s guide for the week: `/archive/2026-week-07.json` for the
+    /// Bears, as before every team had one, and
+    /// `/archive/teams/DET/2026-week-07.json` for every other team.
+    pub fn path(self, team: &str) -> String {
+        let file = format!("{}-week-{:02}.json", self.season, self.week);
+        if team == bear_down_core::BEARS {
+            format!("/archive/{file}")
+        } else {
+            format!("/archive/teams/{team}/{file}")
+        }
     }
 
     /// The picker's value for the week, as in `2026-07`.
@@ -518,6 +553,7 @@ mod tests {
                 swing,
                 std_error: Some(std_error),
                 root_for: None,
+                flips_under: Vec::new(),
                 tier: "negligible".to_string(),
                 why: Vec::new(),
             },
@@ -563,6 +599,7 @@ mod tests {
             swing: 0.0,
             std_error: None,
             root_for: None,
+            flips_under: Vec::new(),
             tier: tier.to_string(),
             why: Vec::new(),
         };
@@ -576,6 +613,48 @@ mod tests {
         assert_eq!(label("negligible"), "Doesn't matter");
         // Older files have no tier.
         assert_eq!(label(""), "Doesn't matter");
+    }
+
+    #[test]
+    fn a_pick_whose_direction_flips_is_a_lean() {
+        let first = match Rooting::parse(SAMPLE) {
+            Ok(rooting) => rooting.games[0].clone(),
+            Err(error) => panic!("sample should parse: {error}"),
+        };
+        let mut swing = first.champion.clone();
+        swing.flips_under = Vec::new();
+        assert_eq!(swing.lean(), None);
+        assert_eq!(
+            pick_label("Packers", swing.lean().is_some()),
+            "Root for the Packers"
+        );
+        swing.flips_under = vec!["shakier_teams".to_string(), "unknown".to_string()];
+        let lean = swing.lean().unwrap_or_default();
+        assert!(lean.starts_with("A lean, not a firm pick"), "{lean}");
+        assert_eq!(
+            pick_label("Packers", swing.lean().is_some()),
+            "Probably the Packers"
+        );
+    }
+
+    #[test]
+    fn sample_leans_are_never_firm() {
+        let rooting = match Rooting::parse(SAMPLE) {
+            Ok(rooting) => rooting,
+            Err(error) => panic!("sample should parse: {error}"),
+        };
+        for game in &rooting.games {
+            for swing in [&game.champion, &game.playoffs, &game.nfc_north] {
+                if swing.root_for.is_some() && !swing.flips_under.is_empty() {
+                    let why = swing.why.first().map_or("", String::as_str);
+                    assert!(
+                        why.starts_with("A lean, not a firm pick"),
+                        "{}: {why}",
+                        game.id
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -736,7 +815,8 @@ mod tests {
             season: 2026,
             week: 7,
         };
-        assert_eq!(week.path(), "/archive/2026-week-07.json");
+        assert_eq!(week.path("CHI"), "/archive/2026-week-07.json");
+        assert_eq!(week.path("DET"), "/archive/teams/DET/2026-week-07.json");
         assert_eq!(week.value(), "2026-07");
         assert_eq!(week.label(), "Week 7, 2026 season");
         assert_eq!(ArchiveWeek::from_value("2026-07"), Some(week));
