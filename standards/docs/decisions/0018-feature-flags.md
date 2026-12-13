@@ -413,3 +413,135 @@ three choices made on the way:
 - **Only the home page carries flagged parts.** The Worker runs only for
   `/` and `/preview`, so the 404 page and the text files for agents
   (`index.md`, `llms.txt`) keep the build-time switch of item 6.
+
+## Amendment: flags cost nothing when unused, on one hosting pattern (Jim, 2026-12-13)
+
+- Status: Proposed (needs Jim's approval)
+
+Jim, 2026-12-13, after phase 1 moved www.jimhillr.com from Cloudflare
+Pages to a Worker:
+
+> So everytime we add flags are we moving back and forth between pages
+> and workers or can we architect this such that most content is pages
+> and only some content is served via workers based on flags.. so if we
+> ever have zero flags workers requests drop to zero?
+
+and a minute later:
+
+> Also, we can just have flags behind the standard API design and create
+> a third option which is flags
+
+### What the docs say (read 2026-12-13)
+
+- Workers static assets: "Requests to static assets are free and
+  unlimited. Requests to the Worker script ... are billed according to
+  Workers pricing." Pages says the same of its static files, and bills
+  Pages Functions as Workers requests. So **Pages and Workers static
+  assets cost the same for static content**: the cost switch is not which
+  product hosts the site, it is which paths run code.
+- `run_worker_first` takes an array of up to 100 path patterns (`*`
+  globs, `!` exclusions). Only matching requests run the script; the rest
+  are free asset requests. A Worker with no `main` is assets-only and
+  never runs a script.
+- On the free plan, a `run_worker_first` path over the daily 100,000
+  requests gets a `429`, not a fallback to the static file.
+- A call from one Worker to another over a service binding is not billed
+  as a second request (Workers Standard pricing); only the CPU adds up.
+- Turning on Workers Cache makes asset requests billable.
+
+### Decision
+
+1. **One hosting pattern for every site: Workers static assets** (the
+   shared `cloudflare-worker-assets` tasks). A site never moves back to
+   Pages. A Pages site moves once, when it first needs a flag or any
+   server code, not in a bulk migration, and its Pages project retires
+   with Jim's approval as usual. A site with nothing flagged deploys
+   **assets-only, with no script**, so it makes zero Worker requests,
+   exactly like Pages.
+2. **The build decides which paths run code, not a hand-kept list.** The
+   prerender writes `flags.json` next to its output: each page path and
+   the flag keys marked on it with `data-flag`. The deploy task generates
+   `run_worker_first` from it: each flagged page (and its `index.html`
+   twin), plus `/preview/*` while any flag is declared. When the manifest
+   is empty, the deploy leaves the edge Worker's script out. A check fails
+   the build if a flagged page isn't covered; past 100 patterns it falls
+   back to one glob per folder. Phase 1's hand-written list in
+   `jimhillr/www_worker/wrangler.toml` is replaced by the generated one.
+3. **So Worker requests are page views of pages that still carry a
+   flag.** Releasing a feature still ends by deleting its flag in code
+   (amendment of 2026-12-12, item 5); the next deploy drops the page from
+   the list, and with zero flags the count is zero.
+4. **Flag states are an API: the third access category, `flags`.** Each
+   product's API Worker (`api.<product>.jimhillr.com`,
+   [cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md))
+   answers `GET /v1/flags`, declared in its `docs/api.toml` with access
+   `flags` beside `site-only` and `monetized`. Who may call it and what
+   it may return are point 2 of cost decision 0005 and
+   [cost/docs/api.md](../../../cost/docs/api.md) (rule API-009). How each
+   of the product's own callers uses it:
+   - **The site's edge Worker, over a service binding.** It isn't
+     reachable from the internet and isn't billed as a second request.
+     The edge Worker verifies the Access cookie itself, as today, and
+     asks for the previewer's or the public states.
+   - **Apps rendered in the browser** (Dioxus), with their site pass or
+     their own signed-in token. The `flags` crate (item 5 of the original
+     decision) leaves the call out when the app declares no flags, so
+     these apps make zero calls with zero flags too.
+   The flag store (one Workers KV namespace per product, phase 3) is
+   bound only to the API Worker, which keeps states in memory for 60
+   seconds. Pane writes it. A product with no API Worker yet uses code
+   defaults until its first stored state, which brings the API Worker.
+5. **What hides where.** A flagged part of a prerendered page is removed
+   at the edge, so a visitor never receives it. A browser-rendered app
+   checks flags after it loads, so its code for a hidden part still ships
+   in its bundle: fine for modes, not for a feature whose existence must
+   stay private, which goes in a prerendered page or behind a server
+   check. Item 7 of the original decision (modes never grant permissions)
+   is unchanged.
+6. **No Workers Cache on site Workers**, since it would bill the free
+   asset requests.
+
+### Options
+
+| | Option | Worker requests with zero flags | With flags | Fits our rules | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| **A** | **Workers static assets, `run_worker_first` generated from the prerender, states from the API's `flags` category** | Zero (assets-only) | Page views of flagged pages only | Prerendered, no JavaScript (WEB-201), one hosting pattern, flags behind the standard API | **Chosen** |
+| B | Keep Pages, add Pages Functions on flagged pages through `_routes.json` | Zero | Same as A | Two hosting patterns stay; a Rust Function needs Pages' advanced `_worker.js` mode, and Cloudflare now puts new features into Workers | Same cost, more churn |
+| C | Flags read by JavaScript in the page | One API call per page view, on every page that loads the script | Same | Breaks WEB-201 for prerendered sites, and hidden parts ship to every visitor | Only for apps that already render in the browser (item 4) |
+| D | Bake flag states in at deploy; a flip triggers a redeploy | Zero | Zero for `on` and `off`; `preview` still needs the Worker | A flip waits minutes for CI and a deploy, and deploys only come from main commits | Revisit if flagged page views near the free limit |
+| E | Phase 1 as built (hand-written list) | Not zero: the home page keeps the Worker until someone edits the list | Same as A | Hand-kept list drifts from the pages | Replaced by A |
+
+### Cost at scale
+
+Scales are monthly active users (MAU) per product
+([cost decision 0004](../../../cost/docs/decisions/0004-per-user-cost-estimates.md)):
+1,000 Now, 5,000 at 5x, 100,000 at 100x, across the 8 sites on
+Cloudflare today. Assumed: 20 page views per MAU a month, half of them on
+a page that carries a flag while any flag exists. Hand estimate; `cost
+estimate` prices it once the sites declare `[traffic]`.
+
+| | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- |
+| Now (1,000 MAU) | $0. Zero flags: 0 Worker requests. With flags: about 80,000 requests a month (about 2,700 a day) | Workers Free, 100,000 requests a day, account-wide: under 3% | About 4 PRs (generated routes, phase 3 on the API, the `flags` crate's browser call, the `me` site) |
+| 5x (5,000 MAU) | $0. With flags: about 400,000 a month (about 13,000 a day) | Same: about 13% | About 1 PR per site that gains a flag |
+| 100x (100,000 MAU) | $0 with zero flags. With flags on every site: about 8 million a month (about 270,000 a day), so Workers Paid at $5 (10 million included). Running the Worker on every HTML page instead would be about 16 million, $6.80 | Workers Free's daily limit would be passed, and flagged pages would get 429s: move to Workers Paid before that (an alert at half the daily limit) | Same |
+
+### Downsides
+
+- A page's first flag puts it on the Worker's metered path, and on the
+  free plan an over-limit day answers `429` on exactly those pages.
+  Keeping few flags, deleting them soon after release and the alert at
+  half the daily limit are the guard.
+- Moving the remaining Pages sites, one by one, still retires one Pages
+  project each (with Jim's approval), but only once, when each first
+  needs it.
+- The edge Worker and the API Worker are two Workers per flagged product
+  instead of one; the service binding keeps them one billed request.
+
+### Follow-ups
+
+Issue files in [standards/issues/](../../issues/), under the epic "Edge
+flags": generated routes (phase 1b), the API's `flags` store replacing
+the site Worker's KV (phase 3, rewritten), the browser apps' call (phase
+4), and the personal site (phase 2, rewritten to deploy assets-only until
+it marks a part).
