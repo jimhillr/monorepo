@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: normal
+priority: backlog
 tags: [agent-generated]
 added: 2026-12-13
 ---
