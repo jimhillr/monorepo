@@ -113,10 +113,12 @@ draft, and its last check passing.
 Median 10 s, 12 of 13 under 60 s. The three slowest all waited for a
 check other than `CI result`, whose passing the webhook ignored: #1464
 and #1468 landed because another pull request's `CI result` happened to
-make the gate read, and #1470 waited for the odd-minute cron. The fix
-reads GitHub when any check passes on a head the coordinator holds as
-approved but not yet green (`hook::other_check_passed` and
-`coord::State::wanted`, "Webhooks" in the merger README).
+make the gate read, and #1470 waited for the odd-minute cron. A fix that
+read GitHub on any passing check of an approved head (PR #1484) was
+withdrawn: Jim, 2026-12-13, "I don't really want runtime checks. Do we have
+an observability solution in which we could watch for time and keep a
+metric and set an alarm?" The next step is a landing-time metric and an
+alarm instead ([gate-landing-time-metric](../../issues/gate-landing-time-metric.md)).
 
 Not landed, and rightly held: #1467 and #1471 (main merged into the
 branch after Jim's approval, so the head needs approving again; #1471

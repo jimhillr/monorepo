@@ -11,4 +11,4 @@ Jim, 2026-12-08: an approved, green pull request should land within 60 seconds. 
 
 First sample, 2026-12-09 03:27 to 03:56 UTC, approval to the gate's squash commit on main: #1370 10 s, #1364 11 s, #1372 13 s, #1366 14 s, #1371 68 s (median 13 s).
 
-Second sample, 2026-12-12, #1462 to #1478: median 10 s, 12 of 13 under 60 s; the one outlier (#1470, 124 s) waited for the cron because the webhook ignored a passing check other than `CI result`, fixed in the same pull request as the sample ("Sample, 2026-12-12" in [gate latency](../docs/research/2026-12-gate-latency.md)). Close this after one more sample on or after 2026-12-16.
+Second sample, 2026-12-12, #1462 to #1478: median 10 s, 12 of 13 under 60 s; the one outlier (#1470, 124 s) waited for the cron because the webhook ignored a passing check other than `CI result`, a metric and alarm for it are [gate-landing-time-metric](gate-landing-time-metric.md) ("Sample, 2026-12-12" in [gate latency](../docs/research/2026-12-gate-latency.md)). Close this after one more sample on or after 2026-12-16.
