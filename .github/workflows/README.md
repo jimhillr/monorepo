@@ -32,6 +32,13 @@ Called by the three workflows below.
    with `jdx/mise-action`, restores the Rust cache, runs `mise run ci`, and
    then `mise run evals` (stage `ci` eval results in the job summary and a
    14-day artifact), and `mise run deploy` when the `deploy` input is true.
+   A deploying project can set `RELEASE_CACHE` in its mise.toml `[env]`:
+   each deploy from `main` that passes its `cd` evals then saves that build
+   folder in the Actions cache, and a run with the `reuse_release` input
+   restores the latest one. When no commit since it affects the project
+   (`affected.sh`), that run skips `mise run ci` and its evals, and the
+   release task sees `RELEASE_REUSED=1` and refreshes only its data
+   (Bear Down's game-day runs).
 
 ### evals-store.yml (reusable)
 
@@ -215,7 +222,10 @@ started by hand, or the live guide can't be read) it deploys
 `bear_down/cloudflare` from the latest `main` through `mise-projects.yml`,
 which reruns the season simulation with the newest results, so a final
 score reaches the rooting guide within about an hour instead of the next
-morning. It is phase 1 of
+morning. It passes `reuse_release`, so the run starts from the last
+release of the same code and simulates only the guides and a past week a
+final just completed, about 20 seconds of data instead of 6 minutes; a
+run started by hand with `whole` builds everything again. It is phase 1 of
 [bear_down's real-time plan](../../bear_down/docs/plans/2026-12-real-time.md)
 ([decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md));
 phase 3 makes the check run more often and the rebuild faster. Runs queue

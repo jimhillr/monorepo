@@ -7,7 +7,11 @@
 # (bear_down decision 0015). It is Nightly CD's job for one project, run
 # more often: the same CI, the same deploy from main, no new service. Each
 # run first checks, in a minute or two, whether a game the live guide
-# lists has gone final, and rebuilds only then (`bear_down stale`).
+# lists has gone final, and rebuilds only then (`bear_down stale`). The
+# rebuild starts from the last release of the same code (mise-projects.yml's
+# release cache), so it skips CI and the app bundle and simulates only the
+# guides and a past week a final just completed: about 20 seconds of data
+# instead of 6 minutes (bear_down/issues/fast-guide-refresh.md step 2).
 # Standard runners are free on this public repo, and a direct upload uses no
 # Pages builds.
 name: Bear Down game day
@@ -24,6 +28,13 @@ name: Bear Down game day
     # Thursday and Monday night games, final near 04:30 UTC the next day.
     - cron: '15 3-5 * 9-12,1,2 2,5'
   workflow_dispatch:
+    inputs:
+      whole:
+        description: >-
+          Build everything again (CI, the app and every past week) instead
+          of starting from the last release of the same code
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +46,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A cheap look before the 20-minute rebuild: has nflverse a final score
+  # A cheap look before the rebuild: has nflverse a final score
   # for a game the live guide still lists? A game in progress changes
   # nothing in the guide, so only that needs a rebuild (Jim, 2026-12-06:
   # "lets not spend too many ci minutes rebuilding things that have no
@@ -72,6 +83,8 @@ jobs:
     with:
       project: bear_down/cloudflare
       deploy: true
+      # Scheduled runs have no inputs, so they always reuse.
+      reuse_release: ${{ !inputs.whole }}
     secrets:
       # Empty here: the job reads the production environment's value.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

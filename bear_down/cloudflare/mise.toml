@@ -15,23 +15,40 @@ DEPLOY_URL = "https://bear-down.jimhillr.com"
 # The deploy job runs this Playwright project's @smoke tests against
 # DEPLOY_URL (standards/scripts/evals.sh smoke).
 SMOKE_DIR = "../web"
+# The release cache (mise-projects.yml): a game-day run starts from the last
+# release of the same code, the bundled app with its past weeks.
+RELEASE_CACHE = "../web/dist"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-pages.toml"]
 
-# Simulate the season (the CLI downloads nflverse games.csv itself) for the
-# Bears into rooting.json and for every other team into teams/<team>.json
-# (decision 0011), rebuild every past week for every team into archive/
-# (the archive plan's phase 3, decision 0011), write the Bears' guide
-# into index.html as plain HTML with
-# robots.txt, sitemap.xml, llms.txt and the /money page (`bear_down page`,
-# WEB-201), then
-# bundle the web app, which serves them from public/.
+# Bundle the web app, then write today's data into the bundle: simulate the
+# season (the CLI downloads nflverse games.csv itself) for the Bears into
+# rooting.json and for every other team into teams/<team>.json (decision
+# 0011), rebuild every past week for every team into archive/ (the archive
+# plan's phase 3, decision 0011), and write the Bears' guide into the
+# bundled index.html as plain HTML with robots.txt, sitemap.xml, llms.txt and
+# the /money page (`bear_down page`, WEB-201).
+#
+# A game-day run reuses the last release of the same code (RELEASE_CACHE
+# above; RELEASE_REUSED=1 from mise-projects.yml): it skips the bundle and
+# keeps the past weeks already in it (`--archive-keep`), so only the guides
+# and a week a final just completed are simulated
+# (issues/fast-guide-refresh.md step 2).
 [tasks.release]
-description = "Run the simulation and build the web app this project deploys"
+description = "Build the web app this project deploys and the guides it serves"
 dir = "{{config_root}}/.."
-run = [
-  "cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams --archive web/public/archive",
-  "cargo run --release -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html --site web/public",
-  "cd web && mise run release",
-]
+shell = "bash -c"
+run = """
+set -euo pipefail
+site=web/dist/public
+keep=()
+if [ -n "${RELEASE_REUSED:-}" ] && [ -f "$site/index.html" ]; then
+  echo "release: reusing the bundled app in $site"
+  keep=(--archive-keep)
+else
+  (cd web && mise run release)
+fi
+cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
+cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
+"""
