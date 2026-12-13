@@ -46,7 +46,7 @@ fn newcomer() -> GuardianPage {
 fn the_wire_file_reads_as_the_apps_types() {
     let wire = wire();
     assert_eq!(wire.page.learners.len(), 1);
-    assert_eq!(wire.actions.len(), 6);
+    assert_eq!(wire.actions.len(), 4);
     // Every action the app sends reads back the same.
     for action in &wire.actions {
         let json = serde_json::to_string(action).unwrap_or_default();
@@ -75,17 +75,13 @@ fn a_newcomer_reads_the_notice_then_the_neutral_question() {
     // with yet.
     assert!(!html.contains("18"));
     assert!(!html.contains("Add a learner"));
-    assert!(!html.contains("Pair a device"));
 }
 
 #[test]
-fn a_guardian_sees_their_learners_devices_and_forms() {
+fn a_guardian_sees_their_learners_and_forms() {
     let html = render(wire().page, None);
     assert!(html.contains("Robin"));
     assert!(html.contains("aria-label=\"Otter\""));
-    assert!(html.contains("Kitchen tablet"));
-    assert!(html.contains("aria-label=\"Unpair Kitchen tablet\""));
-    assert!(html.contains("Make a pairing code"));
     assert!(html.contains("Invite another guardian"));
     assert!(html.contains("Add a learner"));
     assert!(html.contains("Please don't use a full name"));
@@ -101,25 +97,12 @@ fn a_guardian_sees_their_learners_devices_and_forms() {
 }
 
 #[test]
-fn a_pairing_code_is_a_qr_code_of_a_blue_eel_pairing_link() {
-    let html = render(wire().page, None);
-    assert!(html.contains("Pairing code K7M2-QX9P-WR"));
-    assert!(html.contains("https://blue-eel.jimhillr.com/#pair=v1;K7M2QX9PWR"));
-    assert!(html.contains("aria-label=\"QR code of the pairing link\""));
-    assert!(html.contains("10 minutes"));
-}
-
-#[test]
 fn an_invite_code_is_text_to_pass_on() {
-    let mut page = wire().page;
-    if let Some(code) = page.code.as_mut() {
-        code.kind = "invite".into();
-    }
-    let html = render(page, None);
+    let html = render(wire().page, None);
     assert!(html.contains("Invite code"));
     assert!(html.contains("K7M2-QX9P-WR"));
     assert!(!html.contains("QR code"));
-    assert!(!html.contains("#pair="));
+    assert!(!html.contains("pair"), "nothing about devices");
 }
 
 #[test]

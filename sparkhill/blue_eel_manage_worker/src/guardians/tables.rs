@@ -1,7 +1,7 @@
 //! The tables for guardians and the learners they own (sparkhill decision
 //! 0006, phase 1), in Blue Eel's own D1 database through `product_db`.
-//! `migrations/0004_blue_eel_guardians.sql` is [`migration`], and a test
-//! keeps the two equal. Every column is named in
+//! `migrations/0004_blue_eel_guardians.sql` then `0005_blue_eel_no_devices.sql`
+//! make [`migration`]'s tables, and a test keeps that true. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 
 use product_db::{Column, Index, Kind, Table};
@@ -64,40 +64,17 @@ pub static GUARDIANS: Table = Table {
     }],
 };
 
-/// Devices a guardian paired to a learner (decision 0006 item 4). Only
-/// the SHA-256 of the device's learner key is kept, so a decision 0005
-/// key keeps its hash when a guardian claims the device.
-pub static DEVICES: Table = Table {
-    name: "blue_eel_learner_devices",
-    columns: &[
-        Column::new("key_hash", Kind::Text),
-        Column::new("learner_id", Kind::Text),
-        // The name the guardian gave it, like "Kitchen tablet".
-        Column::new("name", Kind::Text),
-        Column::new("paired_by", Kind::Text),
-        Column::new("paired_at", Kind::Integer),
-        // Days since the Unix epoch, written at most once a day.
-        Column::new("last_seen_day", Kind::Integer),
-    ],
-    key: &["key_hash"],
-    indexes: &[Index {
-        name: "blue_eel_learner_devices_by_learner",
-        columns: &["learner_id"],
-    }],
-};
-
-/// One-time codes: pairing a device (10 minutes) or inviting a second
-/// guardian (14 days). Only the code's SHA-256 is kept.
+/// One-time codes inviting a second guardian (14 days). Only the code's
+/// SHA-256 is kept. (Until 2026-12-13 they also paired devices;
+/// migration 0005 dropped that, decision 0006 item 4.)
 pub static CODES: Table = Table {
     name: "blue_eel_learner_codes",
     columns: &[
         Column::new("code_hash", Kind::Text),
-        // `pair` or `invite`.
+        // `invite`.
         Column::new("kind", Kind::Text),
         Column::new("learner_id", Kind::Text),
         Column::new("made_by", Kind::Text),
-        // The device name a pairing code gives the device; empty for invites.
-        Column::new("device_name", Kind::Text),
         Column::new("expires_at", Kind::Integer),
     ],
     key: &["code_hash"],
@@ -118,10 +95,10 @@ pub static HISTORY: Table = Table {
         Column::new("at", Kind::Integer),
         // Empty for an adult's own events (the adult question).
         Column::new("learner_id", Kind::Text),
-        // An Auth0 `sub`, or `device:` and the first 8 digits of its key hash.
+        // An Auth0 `sub`.
         Column::new("actor", Kind::Text),
         Column::new("event", Kind::Text),
-        // The notice version, a consent method or a device's short hash;
+        // The notice version, a consent method or another `sub`;
         // never personal data.
         Column::new("detail", Kind::Text),
     ],
@@ -133,7 +110,7 @@ pub static HISTORY: Table = Table {
 };
 
 /// Every table this module writes.
-pub static ALL: [&Table; 6] = [&ADULTS, &LEARNERS, &GUARDIANS, &DEVICES, &CODES, &HISTORY];
+pub static ALL: [&Table; 5] = [&ADULTS, &LEARNERS, &GUARDIANS, &CODES, &HISTORY];
 
 /// The triggers that keep [`HISTORY`] append-only. Phase 4's retention
 /// cron may delete rows older than three years (94,608,000 seconds).

@@ -116,9 +116,6 @@ mod worker_glue {
             }
             None => {}
         }
-        if route == api::Route::LearnerPair {
-            return pair_call(req, env, route, method, &headers).await;
-        }
         let sharing_on = env
             .var("LEARNER_SHARING")
             .is_ok_and(|v| v.to_string() == "on");
@@ -205,36 +202,6 @@ mod worker_glue {
         let answer =
             guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
         respond(answer, &Headers::new())
-    }
-
-    /// Blue Eel pairing a device or asking who it is paired to, with the
-    /// learner key, while `GUARDIAN_SIGN_UP` is `on`. The caller already
-    /// set the CORS headers.
-    async fn pair_call(
-        mut req: Request,
-        env: &Env,
-        route: api::Route,
-        method: &str,
-        headers: &Headers,
-    ) -> Result<Response> {
-        let on = switch(env, "GUARDIAN_SIGN_UP");
-        let authorization = req.headers().get("authorization").ok().flatten();
-        let key_hash = learners::check::learner_id(authorization.as_deref());
-        let ready = on && key_hash.is_some();
-        let body = if ready && method == "POST" {
-            req.text().await.unwrap_or_default()
-        } else {
-            String::new()
-        };
-        let db = if ready { open_db(env) } else { None };
-        let call = api::Call {
-            route,
-            method,
-            body: &body,
-            now: worker::Date::now().as_millis() / 1000,
-        };
-        let answer = guardian::answer_pair(call, key_hash.as_deref(), on, db.as_ref()).await;
-        respond(answer, headers)
     }
 
     /// Whether the `[vars]` switch `name` is `on`.

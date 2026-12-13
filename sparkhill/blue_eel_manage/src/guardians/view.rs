@@ -2,17 +2,15 @@
 //! and sends what they do. [`GuardianPanel`] only renders what it is
 //! given, so the SSR tests check it natively.
 
+use super::code;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::{AVATARS, avatar};
-use sparkhill_tracing::pair_link;
 
 use super::wire::{
     Adult, Code, GUARDIAN_PATH, GuardianAction, GuardianPage, LearnerProfile, MAX_GUARDIANS,
     MAX_LEARNERS, NoticeItem, Role,
 };
-use crate::feedback::date;
 use crate::learners::client;
-use crate::setup::{BLUE_EEL, qr_path};
 
 /// What the Worker answered, once it has.
 pub type Loaded = Option<Result<GuardianPage, String>>;
@@ -83,7 +81,7 @@ pub fn GuardianPanel(
         section { class: "guardian", "aria-labelledby": "guardian-title",
             h1 { id: "guardian-title", "My learners" }
             p { class: "manage-lead",
-                "If you are a learner's parent or legal guardian, add them here and pair the tablets they practice on. A learner is a nickname and a picture you pick, never an account."
+                "If you are a learner's parent or legal guardian, add them here. A learner is a nickname and a picture you pick, never an account. To let them practice, sign in to Blue Eel on their tablet and start a session for them."
             }
             if !page.open {
                 p { class: "manage-card guardian-closed", role: "status",
@@ -230,15 +228,14 @@ fn AdultQuestion(
     }
 }
 
-/// One learner: their picture and nickname, their devices, and what a
-/// guardian can do for them.
+/// One learner: their picture and nickname, and what a guardian can do
+/// for them.
 #[component]
 fn LearnerCard(
     learner: LearnerProfile,
     busy: bool,
     on_action: EventHandler<GuardianAction>,
 ) -> Element {
-    let mut device = use_signal(String::new);
     let picture = avatar(&learner.avatar);
     let emoji = picture.map_or("", |a| a.emoji);
     let label = picture.map_or("", |a| a.label);
@@ -247,7 +244,6 @@ fn LearnerCard(
     } else {
         "You look after them."
     };
-    let id = learner.id.clone();
     let invite_id = learner.id.clone();
     rsx! {
         article { class: "manage-card guardian-learner",
@@ -256,35 +252,6 @@ fn LearnerCard(
                 " {learner.nickname}"
             }
             p { class: "manage-note", "{others}" }
-            if learner.devices.is_empty() {
-                p { class: "learners-quiet", "No device is paired yet." }
-            } else {
-                ul { class: "guardian-devices",
-                    for d in learner.devices.clone() {
-                        DeviceRow { key: "{d.id}", learner: learner.id.clone(), device: d, busy, on_action }
-                    }
-                }
-            }
-            form {
-                class: "guardian-pair",
-                onsubmit: move |e: FormEvent| {
-                    e.prevent_default();
-                    on_action.call(GuardianAction::PairDevice { learner: id.clone(), device: device().trim().to_owned() });
-                },
-                label { class: "guardian-field",
-                    "Pair a device"
-                    input {
-                        r#type: "text",
-                        name: "device",
-                        placeholder: "Kitchen tablet",
-                        autocomplete: "off",
-                        maxlength: 32,
-                        value: "{device}",
-                        oninput: move |e| device.set(e.value()),
-                    }
-                }
-                button { class: "manage-button", r#type: "submit", disabled: busy || device().trim().is_empty(), "Make a pairing code" }
-            }
             if usize::from(learner.guardians) < MAX_GUARDIANS {
                 button {
                     class: "manage-button guardian-invite",
@@ -292,31 +259,6 @@ fn LearnerCard(
                     onclick: move |_| on_action.call(GuardianAction::InviteGuardian { learner: invite_id.clone() }),
                     "Invite another guardian"
                 }
-            }
-        }
-    }
-}
-
-#[component]
-fn DeviceRow(
-    learner: String,
-    device: super::wire::Device,
-    busy: bool,
-    on_action: EventHandler<GuardianAction>,
-) -> Element {
-    let short = device.id.clone();
-    rsx! {
-        li {
-            span { "{device.name}" }
-            span { class: "manage-note",
-                " · paired {date::day(device.paired_at)} · last used {date::day(device.last_seen_day * 86_400)}"
-            }
-            button {
-                class: "manage-button guardian-unpair",
-                disabled: busy,
-                "aria-label": "Unpair {device.name}",
-                onclick: move |_| on_action.call(GuardianAction::Unpair { learner: learner.clone(), device: short.clone() }),
-                "Unpair"
             }
         }
     }
@@ -394,48 +336,20 @@ fn JoinAsGuardian(busy: bool, on_action: EventHandler<GuardianAction>) -> Elemen
                     oninput: move |e| code.set(e.value()),
                 }
             }
-            button { class: "manage-button", r#type: "submit", disabled: busy || pair_link::code(&code()).is_none(), "Join" }
+            button { class: "manage-button", r#type: "submit", disabled: busy || code::typed(&code()).is_none(), "Join" }
         }
     }
 }
 
-/// A code just made, shown once: a pairing code as a QR code of a Blue
-/// Eel pairing link, an invite code as text to pass on.
+/// An invite code just made, shown once, as text to pass on.
 #[component]
 fn CodeCard(code: Code) -> Element {
-    let spaced = pair_link::spaced(&code.code);
-    if code.kind != "pair" {
-        return rsx! {
+    let spaced = code::spaced(&code.code);
+    rsx! {
             section { class: "manage-card guardian-code", "aria-label": "Invite code",
                 h2 { "Invite code" }
                 p { class: "guardian-code-text", "{spaced}" }
                 p { "Give this code to the other guardian. They sign in here with their own jimhillr account and type it under Join as a second guardian. It works once, for 14 days." }
             }
-        };
-    }
-    let link = pair_link::link(BLUE_EEL, &code.code);
-    let qr = qr_path(&link);
-    rsx! {
-        section { class: "manage-card setup-link guardian-code", "aria-label": "Pairing code",
-            if let Some((size, path)) = qr {
-                svg {
-                    class: "setup-qr",
-                    role: "img",
-                    "aria-label": "QR code of the pairing link",
-                    "viewBox": "0 0 {size} {size}",
-                    "shape-rendering": "crispEdges",
-                    rect { width: "{size}", height: "{size}", fill: "#ffffff" }
-                    path { d: "{path}", fill: "#000000" }
-                }
-            }
-            div { class: "setup-link-words",
-                h2 { "Pairing code {spaced}" }
-                p { "Scan the code with the learner's tablet, or open this link on it:" }
-                p { code { class: "setup-link-text", "{link}" } }
-                p { class: "manage-note",
-                    "It works once, for the next 10 minutes. Blue Eel then shows the learner's picture to tap."
-                }
-            }
-        }
     }
 }

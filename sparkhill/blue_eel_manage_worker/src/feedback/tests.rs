@@ -35,6 +35,10 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(include_str!("../../migrations/0004_blue_eel_guardians.sql"))
             .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0005_blue_eel_no_devices.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 
@@ -80,6 +84,19 @@ impl Sqlite {
         let mut statement = self
             .db
             .prepare("SELECT change FROM blue_eel_learner_grant_history ORDER BY at, rowid")
+            .unwrap();
+        statement
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    }
+
+    /// The columns of `table`, in order; empty when there is no such table.
+    pub fn columns(&self, table: &str) -> Vec<String> {
+        let mut statement = self
+            .db
+            .prepare(&format!("SELECT name FROM pragma_table_info('{table}')"))
             .unwrap();
         statement
             .query_map([], |r| r.get(0))
