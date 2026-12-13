@@ -180,10 +180,12 @@
     "auth0_client": {
       "blue_eel_manage": {
         "allowed_logout_urls": [
+          "https://manage.blue-eel.jimhillr.com",
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://manage.blue-eel.jimhillr.com/",
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/"
         ],
         "grant_types": [
@@ -197,6 +199,7 @@
         "name": "blue-eel-manage",
         "oidc_conformant": true,
         "web_origins": [
+          "https://manage.blue-eel.jimhillr.com",
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
         ]
       },

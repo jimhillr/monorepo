@@ -177,11 +177,12 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_prevent_destroy(true);
     }
 
-    if let Some(origin) = &api.app_origin {
+    if !api.app_origins.is_empty() {
         // The management app's own sign-in: production only, so no preview
         // or local program can receive a manager's tokens. Created, not
         // imported, so applying it is a credential change (decision 0010).
-        let only_here = vec![origin.clone()];
+        let only_here = api.app_origins.clone();
+        let callbacks = only_here.iter().map(|o| format!("{o}/")).collect();
         BuildClient {
             tf_id: format!("{}_manage", api.project),
             name: api.client_name().as_str().into(),
@@ -190,7 +191,7 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_app_type("spa")
         .set_oidc_conformant(true)
         .set_grant_types(strings(vec!["authorization_code".to_string()]))
-        .set_callbacks(strings(vec![format!("{origin}/")]))
+        .set_callbacks(strings(callbacks))
         .set_web_origins(strings(only_here.clone()))
         .set_allowed_logout_urls(strings(only_here))
         .set_prevent_destroy(true);
@@ -416,6 +417,28 @@ mod tests {
         assert!(resources.get("auth0_resource_server_scope").is_none());
         assert!(resources.get("auth0_role").is_none());
         assert!(resources.get("auth0_role_permission").is_none());
+        Ok(())
+    }
+
+    /// A management app moving hosts signs in on each, canonical first.
+    #[test]
+    fn a_management_app_on_two_hosts_signs_in_on_both() -> anyhow::Result<()> {
+        let api = blue_eel_manage().served_at("https://old.example.dev");
+        let synth = synth(&[], &[api])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_manage"];
+        assert_eq!(
+            client["callbacks"],
+            json!([
+                "https://jimhillr-blue-eel-manage.example.dev/",
+                "https://old.example.dev/"
+            ])
+        );
+        let origins = json!([
+            "https://jimhillr-blue-eel-manage.example.dev",
+            "https://old.example.dev"
+        ]);
+        assert_eq!(client["web_origins"], origins);
+        assert_eq!(client["allowed_logout_urls"], origins);
         Ok(())
     }
 
