@@ -20,10 +20,12 @@
 pub mod access;
 pub mod api;
 pub mod feedback;
+pub mod guardians;
 pub mod learners;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
+    use crate::guardians::{consent::Consent, route as guardian};
     use crate::{access, api, learners};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
@@ -40,6 +42,9 @@ mod worker_glue {
         }
         let method = req.method().to_string();
         let route = api::route(&method, &path);
+        if route == api::Route::Guardian {
+            return guardian_call(req, &env, route, &method).await;
+        }
         if route.is_learners() {
             return learner_call(req, &env, route, &method).await;
         }
@@ -111,6 +116,9 @@ mod worker_glue {
             }
             None => {}
         }
+        if route == api::Route::LearnerPair {
+            return pair_call(req, env, route, method, &headers).await;
+        }
         let sharing_on = env
             .var("LEARNER_SHARING")
             .is_ok_and(|v| v.to_string() == "on");
@@ -143,6 +151,118 @@ mod worker_glue {
         )
         .await;
         respond(answer, &headers)
+    }
+
+    /// A guardian's call (sparkhill decision 0006): their Auth0 token,
+    /// while `GUARDIAN_SIGN_UP` is `on`.
+    async fn guardian_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused the guardian route: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let country = req.headers().get("cf-ipcountry").ok().flatten();
+        let db = if ready { open_db(env) } else { None };
+        let consent = Consent::committed()
+            .inspect_err(|e| worker::console_log!("consent.toml: {e}"))
+            .ok();
+        // Codes and learner IDs come only from the runtime's randomness:
+        // without it, nothing is made.
+        let Some(random) = random() else {
+            return respond(
+                api::ApiResponse::error(503, "try again in a minute"),
+                &Headers::new(),
+            );
+        };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let context = guardian::Context {
+            on,
+            country: country.as_deref(),
+            random: &random,
+        };
+        let answer =
+            guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
+        respond(answer, &Headers::new())
+    }
+
+    /// Blue Eel pairing a device or asking who it is paired to, with the
+    /// learner key, while `GUARDIAN_SIGN_UP` is `on`. The caller already
+    /// set the CORS headers.
+    async fn pair_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+        headers: &Headers,
+    ) -> Result<Response> {
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let authorization = req.headers().get("authorization").ok().flatten();
+        let key_hash = learners::check::learner_id(authorization.as_deref());
+        let ready = on && key_hash.is_some();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = guardian::answer_pair(call, key_hash.as_deref(), on, db.as_ref()).await;
+        respond(answer, headers)
+    }
+
+    /// Whether the `[vars]` switch `name` is `on`.
+    fn switch(env: &Env, name: &str) -> bool {
+        env.var(name).is_ok_and(|v| v.to_string() == "on")
+    }
+
+    /// 32 bytes from the runtime's `crypto.getRandomValues`, or `None` if
+    /// it has none (Workers always do).
+    fn random() -> Option<[u8; 32]> {
+        use worker::js_sys::{Function, Reflect, Uint8Array};
+        use worker::wasm_bindgen::JsCast;
+        let mut out = [0u8; 32];
+        let bytes = Uint8Array::new_with_length(32);
+        let filled = Reflect::get(&worker::js_sys::global(), &"crypto".into())
+            .ok()
+            .and_then(|crypto| {
+                let get = Reflect::get(&crypto, &"getRandomValues".into()).ok()?;
+                let get: Function = get.dyn_into().ok()?;
+                get.call1(&crypto, &bytes).ok()
+            })
+            .is_some();
+        if !filled {
+            worker::console_log!("crypto.getRandomValues is missing");
+            return None;
+        }
+        bytes.copy_to(&mut out);
+        Some(out)
     }
 
     fn open_db(env: &Env) -> Option<ProductDb> {

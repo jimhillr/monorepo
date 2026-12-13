@@ -28,6 +28,7 @@ pub mod io;
 pub mod local;
 #[cfg(test)]
 mod tests;
+mod turnstile;
 
 use crate::declared::{Credential, Declarations, Mint, Rotation, TARGETS};
 use anyhow::bail;
@@ -94,12 +95,18 @@ pub struct Outcome {
     pub rows: Vec<(String, String)>,
     /// A new value means the state Worker must be redeployed.
     pub redeploy_state: bool,
+    /// Projects whose deploy installs a new value (`redeploys =
+    /// "project:<path>"`), for Push Main CI/CD to redeploy.
+    pub redeploy_projects: Vec<String>,
     /// A stack's read or apply credential changed, so plans that failed
     /// for want of a scope can run again.
     pub rerun_infra: bool,
     /// New authz recipients, `(project, recipient.pub text)`: public, to
     /// commit by PR.
     pub recipients: Vec<(String, String)>,
+    /// New Turnstile widgets, `(widget name, sitekey)`: public, to commit
+    /// in the product's page by PR.
+    pub sitekeys: Vec<(String, String)>,
 }
 
 /// The credentials to remake even though every place has them: those
@@ -213,6 +220,7 @@ impl<'a> Minter<'a> {
             Mint::Auth0App,
             Mint::AndroidKeystore,
             Mint::AuthzKey,
+            Mint::TurnstileWidget,
         ];
         let due = order
             .iter()
@@ -232,6 +240,7 @@ impl<'a> Minter<'a> {
             Mint::StateOrigin => self.origin(c),
             Mint::AndroidKeystore => self.android(c),
             Mint::AuthzKey => self.authz_key(c),
+            Mint::TurnstileWidget => turnstile::widget(self, c),
             Mint::GithubApp => Ok(()),
         }
     }
@@ -274,6 +283,14 @@ impl<'a> Minter<'a> {
         }
         if c.redeploys.as_deref() == Some("tofu_state") {
             self.outcome.redeploy_state = true;
+        }
+        if let Some(project) = c
+            .redeploys
+            .as_deref()
+            .and_then(|r| r.strip_prefix("project:"))
+            && !self.outcome.redeploy_projects.iter().any(|p| p == project)
+        {
+            self.outcome.redeploy_projects.push(project.to_string());
         }
         if c.stack.is_some() {
             self.outcome.rerun_infra = true;
@@ -418,6 +435,13 @@ pub fn summary(outcome: &Outcome) -> String {
     out.push_str("| Set | Where |\n| --- | --- |\n");
     for (name, place) in &outcome.rows {
         let _ = writeln!(out, "| `{name}` | {place} |");
+    }
+    for (widget, sitekey) in &outcome.sitekeys {
+        let _ = write!(
+            out,
+            "\n#### Commit the `{widget}` Turnstile sitekey\n\n\
+             Public: the page sends it to Turnstile. Commit it by PR where the page reads it.\n\n```text\n{sitekey}\n```\n"
+        );
     }
     for (project, recipient) in &outcome.recipients {
         let _ = write!(

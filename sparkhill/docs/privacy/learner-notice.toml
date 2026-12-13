@@ -1,0 +1,71 @@
+# What Blue Eel keeps about a learner and the adults around them, by
+# consent level (sparkhill decision 0006 item 6). The management app, Blue
+# Eel's privacy page and its user guide render this one file. Every consent
+# and every grant stores the version it was given under; a new version asks
+# guardians again before anything new is kept.
+#
+# A test in blue_eel_manage_worker (src/guardians/tests.rs) fails when the
+# Worker stores a column that no item here names. The wording is a draft
+# until the lawyer review (HUM-EQXE) approves it.
+
+version = 1
+
+[[item]]
+level = 0
+table = "blue_eel_adults"
+fields = ["sub", "guardian", "educator", "blocked", "notice", "confirmed_at", "consent_method", "consent_at"]
+says = "For you, the adult: your jimhillr account's ID, which adult roles you confirmed (guardian, educator), the notice version you read, when, and how you gave consent. We ask your year of birth to check you are an adult but never keep it."
+
+[[item]]
+level = 0
+table = "blue_eel_learners"
+fields = ["learner_id", "nickname", "avatar", "consent_level", "created_by", "created_at"]
+says = "For each learner you add: a nickname (please don't use a full name), the picture they tap to start, the consent level you chose, and who added them when. No email, phone, password or birth date."
+
+[[item]]
+level = 0
+table = "blue_eel_guardians"
+fields = ["learner_id", "guardian_sub", "since"]
+says = "Who looks after each learner: you, and one more guardian if you invite them, and since when."
+
+[[item]]
+level = 0
+table = "blue_eel_learner_devices"
+fields = ["key_hash", "learner_id", "name", "paired_by", "paired_at", "last_seen_day"]
+says = "Each device you pair: a one-way fingerprint of the key Blue Eel keeps on it (never the key), the name you gave it, who paired it when, and the last day it was used."
+
+[[item]]
+level = 0
+table = "blue_eel_learner_codes"
+fields = ["code_hash", "kind", "learner_id", "made_by", "device_name", "expires_at"]
+says = "Pairing and invite codes while they wait to be used: a one-way fingerprint of the code, what it is for, who made it and when it stops working (10 minutes to pair, 14 days to invite)."
+
+[[item]]
+level = 0
+table = "blue_eel_learner_history"
+fields = ["id", "at", "learner_id", "actor", "event", "detail"]
+says = "A history of every change: learner added, device paired or unpaired, guardian added, consent given or withdrawn, with the time and who did it. It never holds a nickname, an email or practice, and is kept three years as the record of your consent."
+
+[[item]]
+level = 2
+table = "blue_eel_learner_grants"
+fields = ["learner_id", "expert_sub", "email", "granted_at"]
+says = "Each expert a learner shares with: the expert's account ID, the email you typed for them, and when."
+
+[[item]]
+level = 2
+table = "blue_eel_learner_letters"
+fields = ["learner_id", "expression", "level", "tries", "passes", "last_at"]
+says = "While a learner shares: for each letter or word, the level, how many tries and passes, and when they last practiced it."
+
+[[item]]
+level = 2
+table = "blue_eel_learner_tracings"
+fields = ["id", "learner_id", "expression", "at", "passed", "technique", "lettering", "recording"]
+says = "While a learner shares: the newest 3 drawings of each letter or word, with whether they passed, how they were traced, and when."
+
+[[item]]
+level = 2
+table = "blue_eel_learner_grant_history"
+fields = ["id", "at", "learner_id", "expert_sub", "change"]
+says = "A history of every share and stop, with the expert's account ID and the time, never an email."

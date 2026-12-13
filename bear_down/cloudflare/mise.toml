@@ -26,7 +26,9 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # season (the CLI downloads nflverse games.csv itself) for the Bears into
 # rooting.json and for every other team into teams/<team>.json (decision
 # 0011), rebuild every past week for every team into archive/ (the archive
-# plan's phase 3, decision 0011), and write the Bears' guide into the
+# plan's phase 3, decision 0011), write what in the watch data is out of
+# date into watch-freshness.json (`bear_down freshness`), and write the
+# Bears' guide into the
 # bundled index.html as plain HTML with robots.txt, sitemap.xml, llms.txt and
 # the /money page (`bear_down page`, WEB-201).
 #
@@ -50,5 +52,6 @@ else
   (cd web && mise run release)
 fi
 cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
+cargo run --release -p bear_down_cli -- freshness --out "$site/watch-freshness.json"
 cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
 """
