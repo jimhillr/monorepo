@@ -41,11 +41,11 @@ notes = "The same deployment on its pages.dev address, kept so old links keep wo
 [[surface]]
 name = "live"
 kind = "worker"
-url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/"
+url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/version.json"
 access = "public"
 data = "public"
 headers = "bear_down/live/src/routes.rs"
-notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source. Not deployed until a source is signed off. No cookies, no identifiers, Workers Logs off; CORS only for the site's origin."
+notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source. Not deployed until a source is signed off. No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. The live check requests GET /version.json; the root is a 404."
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
