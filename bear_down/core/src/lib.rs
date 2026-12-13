@@ -5,9 +5,13 @@
 //! the data and writes the results; see `docs/decisions/0001`.
 
 pub mod backtest;
+pub mod cries;
 pub mod elo;
 pub mod error;
+pub mod gameday;
 pub mod games;
+pub mod kickoff;
+pub mod names;
 pub mod relevance;
 pub mod sim;
 pub mod standings;

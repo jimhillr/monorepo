@@ -1,11 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
  * WEB-201 and WEB-306: the HTML itself carries this week's guide, written
- * by `bear_down page`, so the page is readable before the app runs or with
- * JavaScript off. The committed index.html holds the committed sample's.
+ * by `bear_down page` (cli/src/prerender.rs) in the app's own markup, so
+ * the page is readable before the app runs or with JavaScript off. The
+ * committed index.html holds the committed sample's. The app keeps it
+ * until its own guide has loaded and swaps it in one frame, with nothing
+ * moving (the 2026-12-13 load flicker fix).
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
@@ -15,23 +18,65 @@ test.describe('Before the app runs', () => {
   test('the page shows the guide without JavaScript', { tag: '@smoke' }, async ({ page }) => {
     await page.goto('/');
     const guide = page.locator('#prerender');
-    await expect(guide.getByRole('heading', { level: 1, name: 'Bear Down' })).toBeVisible();
-    await expect(guide.getByRole('heading', { level: 2 })).toContainText('games to root for');
-    await expect(guide.locator('li')).not.toHaveCount(0);
-    await expect(guide).toContainText(/Chance to make the playoffs: \d/);
+    await expect(guide.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(guide.locator('.ds-hero h2')).toContainText(/\d+-\d+/);
+    await expect(guide.locator('li.game')).not.toHaveCount(0);
+    await expect(guide.locator('.odds')).toContainText(/Make the playoffs\s*\d/);
+    // The app's controls are drawn but wait for it.
+    await expect(guide.locator('.team-picker select')).toBeDisabled();
   });
 });
 
-test('the app replaces the plain guide with its own', async ({ page }) => {
+/** Holds back requests for `pattern` until the returned function is called. */
+async function hold(page: Page, pattern: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(pattern, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return () => release();
+}
+
+/** Where the masthead, the scoreboard and the first cards are on the page. */
+async function layout(page: Page) {
+  const selectors = ['.brand', '.masthead-inner', '.tagline', '.ds-hero', '.games-head', '.games ol > li:nth-child(1)', '.games ol > li:nth-child(2)', '.games ol > li:nth-child(3)'];
+  return page.evaluate(
+    (selectors) =>
+      selectors.map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box ? [selector, Math.round(box.x), Math.round(box.y + scrollY), Math.round(box.width), Math.round(box.height)] : [selector];
+      }),
+    selectors,
+  );
+}
+
+test('the app swaps in its guide with nothing moving', async ({ page, rawGoto }) => {
   await page.clock.setFixedTime(new Date(sample.generated_at));
-  await page.goto('/');
-  await expect(page.locator('li.game').first()).toBeVisible();
-  await expect(page.locator('#prerender')).toHaveCount(0);
+  // First the page as it paints before the app's code arrives, then with
+  // the app started but its guide not yet loaded.
+  const releaseApp = await hold(page, '**/*.wasm');
+  const releaseGuide = await hold(page, '**/rooting.json');
+  // Arm A: arm B's lower line can turn a lower card into a pick.
+  await rawGoto('/?arm=a');
+  const prerendered = page.locator('#prerender');
+  await expect(prerendered.locator('li.game').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const firstPaint = await layout(page);
+  releaseApp();
+  // The app has started but stays hidden behind the prerendered guide.
+  await expect(page.locator('#main .ds-masthead')).toBeAttached();
+  await expect(page.locator('#main')).toBeHidden();
+  expect(await layout(page)).toEqual(firstPaint);
+  releaseGuide();
+  await expect(prerendered).toHaveCount(0);
+  await expect(page.locator('#main li.game').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  expect(await layout(page)).toEqual(firstPaint);
 });
 
 test('the sample guide is in the committed page', async () => {
   const index = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
   expect(index).toContain('<div id="prerender"');
-  expect((index.match(/<li>/g) ?? []).length).toBe(sample.games.length);
+  expect((index.match(/<li class="game/g) ?? []).length).toBe(sample.games.length);
 });

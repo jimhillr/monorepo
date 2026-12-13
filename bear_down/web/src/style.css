@@ -7,6 +7,11 @@ body { margin: 0; }
  * desktop (see "Wide screens" at the end). Masthead and main share it. */
 :root { --page-width: 820px; }
 
+/* The guide `bear_down page` writes into index.html (WEB-201) shows until
+ * the app has its own guide; until then the app stays hidden, and main.rs
+ * removes #prerender in the frame the app appears, so nothing flashes. */
+#prerender ~ #main { display: none; }
+
 /* Sticky broadcast masthead (.ds-masthead gives the frosted bar). */
 .masthead-inner {
   align-items: center;
@@ -360,6 +365,28 @@ main {
   display: block;
   height: 100%;
 }
+/* The prerendered guide's meters (bear_down page), in steps of 5: the app
+ * sets each width exactly from script, which the CSP allows. */
+.meter-fill.pct-5 { width: 5%; }
+.meter-fill.pct-10 { width: 10%; }
+.meter-fill.pct-15 { width: 15%; }
+.meter-fill.pct-20 { width: 20%; }
+.meter-fill.pct-25 { width: 25%; }
+.meter-fill.pct-30 { width: 30%; }
+.meter-fill.pct-35 { width: 35%; }
+.meter-fill.pct-40 { width: 40%; }
+.meter-fill.pct-45 { width: 45%; }
+.meter-fill.pct-50 { width: 50%; }
+.meter-fill.pct-55 { width: 55%; }
+.meter-fill.pct-60 { width: 60%; }
+.meter-fill.pct-65 { width: 65%; }
+.meter-fill.pct-70 { width: 70%; }
+.meter-fill.pct-75 { width: 75%; }
+.meter-fill.pct-80 { width: 80%; }
+.meter-fill.pct-85 { width: 85%; }
+.meter-fill.pct-90 { width: 90%; }
+.meter-fill.pct-95 { width: 95%; }
+.meter-fill.pct-100 { width: 100%; }
 
 /* Collapsible "why" channel breakdown. */
 .why-disclosure {

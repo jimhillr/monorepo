@@ -1,153 +1,42 @@
 //! The header at the top of the scoreboard, worked out in the browser from
-//! the guide's schedule so it is right on the day, not only on the night of
-//! the last build (Jim, 2026-12-06: "replace our header about lions win with
-//! something relevant since it's gameday ... generic for all teams").
-//!
-//! On the team's game day it is hype for that game: the opponent, kickoff
-//! and the team's rallying cry (`cries.rs`), then "Game on!" once it kicks
-//! off. Other days it is the nightly build's win banner for a few days
-//! after a win, then the team's next game. Its colors are the team's,
-//! since the header uses the theme's accent (decision 0012).
+//! the guide's schedule so it is right on the day (`bear_down_core::gameday`,
+//! which the prerendered page shares).
 
-use crate::cries;
 use crate::data::Rooting;
-use crate::kickoff::{self, Status};
 use crate::teams;
-
-const DAY_MS: f64 = 24.0 * 60.0 * 60.0 * 1000.0;
-
-/// How long a win banner stays up after the game, before the next game
-/// takes the header.
-const WIN_DAYS: f64 = 3.0;
-
-/// What the header shows.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Header {
-    pub headline: String,
-    pub lines: Vec<String>,
-    /// The team's rallying cry, shown large; `None` for the win banner,
-    /// which the nightly build words.
-    pub cry: Option<String>,
-}
-
-/// One of the team's games, as the header needs it.
-#[derive(Clone, Debug, PartialEq)]
-struct Matchup {
-    gameday: String,
-    gametime: Option<String>,
-    home: bool,
-    opponent: String,
-}
-
-/// The team's earliest game not yet over at `now_ms`, from the week's
-/// games and the remaining schedule in the `watch` section.
-fn next_game(rooting: &Rooting, now_ms: f64) -> Option<Matchup> {
-    let team = rooting.team.as_str();
-    let week = rooting
-        .games
-        .iter()
-        .map(|g| (&g.gameday, &g.gametime, &g.home, &g.away));
-    let rest = rooting.watch.iter().flat_map(|w| {
-        w.in_market
-            .games
-            .iter()
-            .map(|g| (&g.gameday, &g.gametime, &g.home, &g.away))
-    });
-    week.chain(rest)
-        .filter(|(_, _, home, away)| home.as_str() == team || away.as_str() == team)
-        .filter(|(day, time, _, _)| {
-            kickoff::status(day, time.as_deref(), now_ms) != Status::Played
-                && !day_over(day, now_ms)
-        })
-        .min_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)))
-        .map(|(day, time, home, away)| Matchup {
-            gameday: day.clone(),
-            gametime: time.clone(),
-            home: home.as_str() == team,
-            opponent: if home.as_str() == team { away } else { home }.clone(),
-        })
-}
-
-/// Midnight US Eastern at the start of `gameday`.
-fn day_start(gameday: &str) -> Option<f64> {
-    kickoff::kickoff_ms(gameday, Some("00:00"))
-}
-
-fn day_over(gameday: &str, now_ms: f64) -> bool {
-    day_start(gameday).is_some_and(|start| now_ms >= start + DAY_MS)
-}
-
-fn is_today(gameday: &str, now_ms: f64) -> bool {
-    day_start(gameday).is_some_and(|start| now_ms >= start && now_ms < start + DAY_MS)
-}
-
-/// The cry as a shout: "Bear Down!", "Whose House? Rams House!".
-fn shout(team: &str) -> String {
-    let words = cries::words(team);
-    if words.ends_with(['!', '?']) {
-        words.to_string()
-    } else {
-        format!("{words}!")
-    }
-}
+pub use bear_down_core::gameday::Header;
+use bear_down_core::gameday::{Fixture, Schedule};
+#[cfg(test)]
+use bear_down_core::kickoff;
 
 /// The header for the guide at `now_ms`, or `None` when there is nothing
 /// to say (no game left and no recent win).
 pub fn header(rooting: &Rooting, now_ms: f64) -> Option<Header> {
-    let team = rooting.team.as_str();
-    let next = next_game(rooting, now_ms);
-    let matchup = |game: &Matchup| {
-        format!(
-            "{} {} {}",
-            teams::nickname(team),
-            if game.home { "vs" } else { "at" },
-            teams::nickname(&game.opponent)
-        )
-    };
-    let hype = |headline: String, line: String| Header {
-        headline,
-        lines: vec![line],
-        cry: Some(shout(team)),
-    };
-    if let Some(game) = &next {
-        let time = game.gametime.as_deref();
-        match kickoff::status(&game.gameday, time, now_ms) {
-            Status::InProgress => {
-                return Some(hype(
-                    format!("Game on! {}.", matchup(game)),
-                    format!("Kicked off {}.", kickoff::label(&game.gameday, time)),
-                ));
-            }
-            Status::Upcoming if is_today(&game.gameday, now_ms) => {
-                return Some(hype(
-                    format!("Gameday! {}.", matchup(game)),
-                    format!("Kickoff {}.", kickoff::label(&game.gameday, time)),
-                ));
-            }
-            _ => {}
-        }
-    }
-    let recent_win = rooting.banner.as_ref().filter(|_| {
-        rooting.latest_game.as_ref().is_some_and(|latest| {
-            day_start(&latest.gameday).is_some_and(|start| now_ms < start + WIN_DAYS * DAY_MS)
+    let week = rooting.games.iter().map(|g| Fixture {
+        gameday: &g.gameday,
+        gametime: g.gametime.as_deref(),
+        home: &g.home,
+        away: &g.away,
+    });
+    let rest = rooting.watch.iter().flat_map(|w| {
+        w.in_market.games.iter().map(|g| Fixture {
+            gameday: &g.gameday,
+            gametime: g.gametime.as_deref(),
+            home: &g.home,
+            away: &g.away,
         })
     });
-    if let Some(banner) = recent_win {
-        return Some(Header {
-            headline: banner.headline.clone(),
-            lines: banner.lines.clone(),
-            cry: None,
-        });
-    }
-    next.map(|game| {
-        hype(
-            format!("Next up: {}.", matchup(&game)),
-            format!(
-                "{}.",
-                kickoff::label(&game.gameday, game.gametime.as_deref())
-            ),
-        )
-    })
+    let schedule = Schedule {
+        team: &rooting.team,
+        games: week.chain(rest).collect(),
+        banner: rooting
+            .banner
+            .as_ref()
+            .map(|b| (b.headline.as_str(), b.lines.as_slice())),
+        latest_gameday: rooting.latest_game.as_ref().map(|g| g.gameday.as_str()),
+        nickname: teams::nickname,
+    };
+    bear_down_core::gameday::header(&schedule, now_ms)
 }
 
 #[cfg(test)]

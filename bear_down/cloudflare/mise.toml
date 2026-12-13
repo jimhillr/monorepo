@@ -25,7 +25,9 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # phase 3), write the Bears' guide into index.html as plain HTML with
 # robots.txt, sitemap.xml, llms.txt and the /money page (`bear_down page`,
 # WEB-201), then
-# bundle the web app, which serves them from public/.
+# bundle the web app, which serves them from public/, and put the
+# stylesheet links dx writes into the bundled page's head in cascade order,
+# so the prerendered guide is styled at first paint.
 [tasks.release]
 description = "Run the simulation and build the web app this project deploys"
 dir = "{{config_root}}/.."
@@ -33,4 +35,5 @@ run = [
   "cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams --archive web/public/archive",
   "cargo run --release -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html --site web/public",
   "cd web && mise run release",
+  "cargo run --release -p bear_down_cli -- page --guide web/public/rooting.json --index web/dist/public/index.html",
 ]

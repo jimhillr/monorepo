@@ -187,13 +187,17 @@ Bears', and `--teams-dir <dir>` writes every team but that one to
 `<dir>/<team>.json`, on as many threads as the machine has cores.
 
 `bear_down page --guide web/public/rooting.json --index web/index.html
---site web/public` then writes that guide into `index.html` as plain HTML
-(between its `prerender` markers), so the page is readable before the app
-runs or with JavaScript off (WEB-201), and writes `robots.txt`,
-`sitemap.xml`, `llms.txt` and the money page (`money.html`, served at
-`/money`, with `pages.css`) beside it. The app removes the plain guide
-once it starts. The committed `index.html` holds the committed sample's;
-run the command again when the sample changes (a test checks).
+--site web/public` then writes that guide into `index.html` in the app's
+own markup (between its `prerender` markers, `cli/src/prerender.rs`), so
+the page is readable before the app runs or with JavaScript off
+(WEB-201), and writes `robots.txt`, `sitemap.xml`, `llms.txt` and the
+money page (`money.html`, served at `/money`, with `pages.css`) beside
+it. The release runs `page` once more on the bundled `index.html` to sort
+the stylesheet links `dx bundle` adds into cascade order, so the guide is
+styled at first paint. The app keeps the prerendered guide until its own
+has loaded, then swaps it in one frame with nothing moving. The committed
+`index.html` holds the committed sample's; run the command again when the
+sample changes (a test checks).
 
 The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless

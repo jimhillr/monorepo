@@ -32,6 +32,7 @@ mod backtest;
 mod banner;
 mod money;
 mod page;
+mod prerender;
 mod rooting;
 mod scorecard;
 mod stale;
