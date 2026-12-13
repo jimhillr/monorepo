@@ -251,6 +251,9 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             if let Some(learner) = saved_learner() {
                 super::share_panel::SharePanel { key: "{learner}", learner }
             }
+            // A guardian starting a timed learner session (sparkhill decision
+            // 0006 item 4), when it is offered.
+            super::learner_session::GuardianSignIn {}
         }
     }
 }

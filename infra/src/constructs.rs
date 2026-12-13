@@ -163,6 +163,21 @@ pub struct ManagementApi {
     /// localhost. A second origin is a host the app is moving from, kept
     /// until nothing uses it (infra/docs/plans/2026-12-workers-dev-off.md).
     pub app_origins: Vec<String>,
+    /// The product's own app, when it also signs adults in for this API:
+    /// Blue Eel, where a guardian starts a timed learner session (sparkhill
+    /// decision 0006 item 4). It gets its own single-page application.
+    pub product_app: Option<ProductApp>,
+}
+
+/// A product app that signs adults in for its management API, on its own
+/// production origins only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProductApp {
+    /// The Auth0 application's name, which the sign-in page shows
+    /// ("Continue to Blue Eel").
+    pub name: String,
+    /// Its origins, canonical first, without a trailing slash.
+    pub origins: Vec<String>,
 }
 
 /// An Auth0 permission on a management API and the role that holds it
@@ -207,6 +222,7 @@ impl ManagementApi {
             identifier: format!("https://jimhillr-{slug}-manage.pages.dev/api"),
             role: None,
             app_origins: Vec::new(),
+            product_app: None,
         }
     }
 
@@ -216,6 +232,19 @@ impl ManagementApi {
     pub fn served_at(mut self, origin: &str) -> Self {
         self.app_origins
             .push(origin.trim_end_matches('/').to_string());
+        self
+    }
+
+    /// Let the product's own app, `name`, sign adults in for this API from
+    /// `origins` (canonical first), with its own Auth0 application.
+    pub fn product_app(mut self, name: &str, origins: &[&str]) -> Self {
+        self.product_app = Some(ProductApp {
+            name: name.to_string(),
+            origins: origins
+                .iter()
+                .map(|o| o.trim_end_matches('/').to_string())
+                .collect(),
+        });
         self
     }
 

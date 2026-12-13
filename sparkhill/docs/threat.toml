@@ -105,6 +105,12 @@ access = "auth0"
 data = "personal"
 notes = "Guardian accounts and learner profiles (src/guardians.rs, sparkhill decision 0006 phase 1). 503 while GUARDIAN_SIGN_UP is off. Needs a verified email; sign-up also needs consent.toml reviewed and the CF-IPCountry listed there (nowhere yet). POST answers the neutral adult question (year never kept; under 18 blocks every adult role), adds a learner (nickname and a picture name only, unknown fields refused, up to 10), makes a 14-day invite code (random from crypto.getRandomValues, only its SHA-256 kept) or accepts an invite (up to 2 guardians). Another guardian's learner gets the same 404 as none."
 [[surface.endpoint]]
+path = "/api/learner/session"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "A guardian's timed learner session from Blue Eel (src/sessions.rs, sparkhill decision 0006 item 4). 503 while GUARDIAN_SIGN_UP is off. Only from LEARNER_ORIGINS (CORS), with a guardian's token and a verified email. GET lists the guardian's own learners (ID, nickname, picture name) and the lengths; POST starts a session of 15 to 60 minutes, checks one or ends it early, each only for a learner the caller guards (else the same 404 as none). Writes two history rows at most, never a nickname."
+[[surface.endpoint]]
 path = "/*"
 methods = ["GET", "HEAD"]
 access = "public"
@@ -241,5 +247,13 @@ id = "SPK-T12"
 stride = "information-disclosure"
 what = "Blue Eel keeps more about a child or a guardian than the notice says: a full name, a birth date, the adult's year of birth, a device key, or anything in the history."
 mitigation = "A learner is a nickname (24 letters at most) and a picture name; unknown fields are refused, so a birthday sent by mistake is never kept. The adult's year is checked and dropped. Codes are kept as SHA-256. The history holds IDs and event names only. A test fails when any column the Worker keeps about learners isn't named in docs/privacy/learner-notice.toml, and another that the history and adults tables never hold the year. Tests: blue_eel_manage_worker/src/guardians/tests.rs."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T13"
+stride = "elevation-of-privilege"
+what = "A learner (or anyone holding the tablet) gets a guardian's features during or after a learner session: by reloading the page, opening a new tab, waiting out the time, reusing the guardian's Auth0 session, or another adult signing in to unlock."
+mitigation = "The lock is kept in the tablet's localStorage until the session's end, so a reload or new tab stays locked; only a fresh Auth0 sign-in (prompt=login, max_age=0, PKCE with state checked) unlocks, and only when that account guards the session's learner. The token lives in memory only and is dropped at the end, when Blue Eel also signs out at Auth0. The Worker refuses a check after the session's end or from a non-guardian, sessions last at most an hour (the API token's lifetime) and no refresh token is issued. Off: Blue Eel's ON switch and the Worker's GUARDIAN_SIGN_UP. Tests: blue_eel/src/session_flow_tests.rs, blue_eel/e2e/learner-session.spec.ts, blue_eel_manage_worker/src/sessions/tests.rs."
 surface = "manage"
 covers = ["cloudflare-d1"]

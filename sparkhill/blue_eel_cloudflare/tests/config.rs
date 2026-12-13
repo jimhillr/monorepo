@@ -37,14 +37,22 @@ fn blue_eel_needs_no_outside_host() {
 }
 
 #[test]
-fn connects_only_to_itself_and_the_experts_worker() {
+fn connects_only_to_itself_the_experts_worker_and_auth0() {
     // SPRK-006 and sparkhill decision 0005: the page may call its own
     // site, and the management app's Worker only when an adult shares a
     // learner with an expert (../blue_eel/src/share.rs). Nothing else.
     let headers = read("_headers");
     assert!(
-        headers.contains("connect-src 'self' https://manage.blue-eel.jimhillr.com;"),
-        "connect-src should name only self and the management app"
+        headers.contains(
+            "connect-src 'self' https://manage.blue-eel.jimhillr.com https://dev-jdadpn4pckxevrv5.us.auth0.com;"
+        ),
+        "connect-src should name only self, the management app and the Auth0 tenant"
+    );
+    // The tenant, only for a guardian's sign-in (sparkhill decision 0006
+    // item 4), the same one the learner session signs in at.
+    assert!(
+        read("../blue_eel/src/learner_session.rs")
+            .contains(r#"AUTH0_DOMAIN: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/""#)
     );
     assert!(
         read("../blue_eel/src/share.rs")

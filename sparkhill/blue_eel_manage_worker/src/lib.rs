@@ -22,11 +22,12 @@ pub mod api;
 pub mod feedback;
 pub mod guardians;
 pub mod learners;
+pub mod sessions;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, learners};
+    use crate::{access, api, learners, sessions};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -44,6 +45,9 @@ mod worker_glue {
         let route = api::route(&method, &path);
         if route == api::Route::Guardian {
             return guardian_call(req, &env, route, &method).await;
+        }
+        if route == api::Route::LearnerSession {
+            return session_call(req, &env, route, &method).await;
         }
         if route.is_learners() {
             return learner_call(req, &env, route, &method).await;
@@ -82,15 +86,9 @@ mod worker_glue {
         respond(answer, &Headers::new())
     }
 
-    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
-    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
-    async fn learner_call(
-        mut req: Request,
-        env: &Env,
-        route: api::Route,
-        method: &str,
-    ) -> Result<Response> {
-        let headers = Headers::new();
+    /// The CORS headers for Blue Eel's origin, or the 403 for any other
+    /// site's browser. A request with no `Origin` gets neither.
+    fn cors(req: &Request, env: &Env, headers: &Headers) -> Result<Option<Response>> {
         let origin = req.headers().get("origin").ok().flatten();
         let allowed = env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string());
         match origin.as_deref() {
@@ -103,18 +101,73 @@ mod worker_glue {
                     "authorization, content-type",
                 )?;
                 headers.set("access-control-max-age", "600")?;
+                Ok(None)
             }
             // A browser on any other site: refused, and no CORS headers.
-            Some(_) => {
-                return respond(
-                    api::ApiResponse {
-                        status: 403,
-                        body: r#"{"error":"only Blue Eel may call this"}"#.into(),
-                    },
-                    &headers,
-                );
-            }
-            None => {}
+            Some(_) => respond(
+                api::ApiResponse {
+                    status: 403,
+                    body: r#"{"error":"only Blue Eel may call this"}"#.into(),
+                },
+                headers,
+            )
+            .map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// Blue Eel starting, checking or ending a timed learner session
+    /// (sparkhill decision 0006 item 4): from Blue Eel's origin, with a
+    /// guardian's Auth0 token, while `GUARDIAN_SIGN_UP` is `on`.
+    async fn session_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if let Some(refused) = cors(&req, env, &headers)? {
+            return Ok(refused);
+        }
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused a learner session call: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = sessions::route::answer_session(call, user, db.as_ref(), on).await;
+        respond(answer, &headers)
+    }
+
+    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
+    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
+    async fn learner_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if let Some(refused) = cors(&req, env, &headers)? {
+            return Ok(refused);
         }
         let sharing_on = env
             .var("LEARNER_SHARING")

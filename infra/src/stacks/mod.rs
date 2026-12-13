@@ -77,7 +77,17 @@ pub fn management_apis() -> Vec<ManagementApi> {
         // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
         ManagementApi::audience_only("blue_eel")
             .served_at("https://manage.blue-eel.jimhillr.com")
-            .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"),
+            .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev")
+            // Blue Eel itself, where a guardian signs in to start a timed
+            // learner session (sparkhill decision 0006 item 4). The app ships
+            // it switched off until the lawyer review (HUM-EQXE).
+            .product_app(
+                "Blue Eel",
+                &[
+                    "https://blue-eel.jimhillr.com",
+                    "https://jimhillr-blue-eel.pages.dev",
+                ],
+            ),
     ]
 }
 
