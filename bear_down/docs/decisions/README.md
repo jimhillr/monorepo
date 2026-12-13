@@ -23,3 +23,4 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0013](0013-uncertain-team-strength.md) | Team strength is uncertain inside a simulated season | Accepted |
 | [0014](0014-team-rallying-cries.md) | Each team's own rallying cry as the page title | Accepted |
 | [0015](0015-live-data-apart-from-the-simulation.md) | Live data apart from the simulation | Proposed |
+| [0016](0016-track-record-in-bear-downs-own-database.md) | The track record lives in Bear Down's own database | Proposed |

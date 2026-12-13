@@ -5,7 +5,7 @@ import { join } from 'node:path';
 /**
  * "How accurate is this?" (BEAR-016): the published record scored, the
  * 2005 to 2025 backtest and what the model uses and can't see. The deploy
- * writes record.json from the bear-down-record branch; the committed one is
+ * writes record.json from the live Worker's record; the committed one is
  * a sample, and these tests stub it for the empty and broken cases.
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'record.json'), 'utf8'));

@@ -8,6 +8,7 @@ pub mod backtest;
 pub mod elo;
 pub mod error;
 pub mod games;
+pub mod record;
 pub mod relevance;
 pub mod sim;
 pub mod standings;

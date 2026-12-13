@@ -1,13 +1,14 @@
-//! One line of the published record: what every guide on the live site said
+//! The published record (BEAR-016): what every guide on the live site said
 //! at one build, read back from the site itself, so the record is what fans
-//! were shown and never a rebuild.
+//! were shown and never a rebuild. The live Worker stores one [`Entry`] per
+//! build in Bear Down's own D1 database and serves them as JSON Lines
+//! (bear_down decision 0016); `bear_down record score` scores them.
 
 use std::collections::BTreeMap;
-use std::io::Write as _;
-use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, bail};
 use serde::{Deserialize, Serialize};
+
+use crate::{BEARS, Team};
 
 /// One published build.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -16,7 +17,7 @@ pub struct Entry {
     pub published_at: String,
     /// The commit the site was deployed from, from its `/version.json`.
     pub commit: Option<String>,
-    /// The model version the guides name (`bear_down_core::MODEL_VERSION`);
+    /// The model version the guides name ([`crate::MODEL_VERSION`]);
     /// `None` for guides built before they named one.
     pub model: Option<String>,
     pub season: u16,
@@ -72,7 +73,28 @@ struct Focus {
 }
 
 fn bears() -> String {
-    bear_down_core::BEARS.to_string()
+    BEARS.to_string()
+}
+
+/// The path of a team's guide on the site (decision 0011).
+pub fn guide_path(team: Team) -> String {
+    if team.abbr() == BEARS {
+        "/rooting.json".to_string()
+    } else {
+        format!("/teams/{}.json", team.abbr())
+    }
+}
+
+/// When a guide was built (its `generated_at`), or `None` if it isn't a
+/// guide. Cheap enough to check before reading the other 31.
+pub fn published_at(guide: &str) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Stamp {
+        generated_at: String,
+    }
+    serde_json::from_str::<Stamp>(guide)
+        .ok()
+        .map(|stamp| stamp.generated_at)
 }
 
 /// `/version.json`'s commit (deploy/AGENTS.md), or `None` if unreadable.
@@ -84,19 +106,27 @@ pub fn commit(version_json: &str) -> Option<String> {
     serde_json::from_str::<Version>(version_json)
         .ok()
         .map(|version| version.commit)
+        .filter(|commit| !commit.is_empty())
 }
 
 /// The entry for one build from all 32 published guides, or `None` once
-/// the season is over (no week to record). Fails unless every team has a
+/// the season is over (no week to record). Refuses unless every team has a
 /// guide and all of them come from the same build, so a half-read site is
 /// never recorded.
-pub fn from_guides(guides: &[String], commit: Option<String>) -> anyhow::Result<Option<Entry>> {
+///
+/// # Errors
+///
+/// A guide that doesn't parse, a missing team, or guides from two builds.
+pub fn from_guides(guides: &[String], commit: Option<String>) -> Result<Option<Entry>, String> {
     let mut published = Vec::with_capacity(guides.len());
     for text in guides {
-        published.push(serde_json::from_str::<Published>(text).context("a guide didn't parse")?);
+        published.push(
+            serde_json::from_str::<Published>(text)
+                .map_err(|error| format!("a guide didn't parse: {error}"))?,
+        );
     }
     let Some(first) = published.first() else {
-        bail!("no guides");
+        return Err("no guides".to_string());
     };
     let same_build = |guide: &Published| {
         guide.generated_at == first.generated_at
@@ -104,24 +134,21 @@ pub fn from_guides(guides: &[String], commit: Option<String>) -> anyhow::Result<
             && guide.week == first.week
     };
     if let Some(odd) = published.iter().find(|guide| !same_build(guide)) {
-        bail!(
+        return Err(format!(
             "{}'s guide is from another build ({}) than {}'s ({})",
-            odd.team,
-            odd.generated_at,
-            first.team,
-            first.generated_at
-        );
+            odd.team, odd.generated_at, first.team, first.generated_at
+        ));
     }
     let teams: BTreeMap<String, SeasonOdds> = published
         .iter()
         .map(|guide| (guide.team.clone(), guide.focus.odds))
         .collect();
-    let missing: Vec<&str> = bear_down_core::Team::all()
-        .map(bear_down_core::Team::abbr)
+    let missing: Vec<&str> = Team::all()
+        .map(Team::abbr)
         .filter(|abbr| !teams.contains_key(*abbr))
         .collect();
     if !missing.is_empty() {
-        bail!("no guide for {}", missing.join(", "));
+        return Err(format!("no guide for {}", missing.join(", ")));
     }
     let Some(week) = first.week else {
         return Ok(None);
@@ -138,82 +165,21 @@ pub fn from_guides(guides: &[String], commit: Option<String>) -> anyhow::Result<
     }))
 }
 
-/// The week's file in the record folder, as `2026-week-15.jsonl`.
-pub fn path(dir: &Path, season: u16, week: u8) -> PathBuf {
-    dir.join(format!("{season}-week-{week:02}.jsonl"))
-}
-
-/// Appends `entry` as one line to its week's file, unless the file's last
-/// line is already this build. Earlier lines are never rewritten. Returns
-/// whether a line was added.
-pub fn append(dir: &Path, entry: &Entry) -> anyhow::Result<bool> {
-    std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {}", dir.display()))?;
-    let file = path(dir, entry.season, entry.week);
-    let existing = match std::fs::read_to_string(&file) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => {
-            return Err(error).with_context(|| format!("couldn't read {}", file.display()));
-        }
-    };
-    let last = existing
-        .lines()
-        .rev()
-        .find(|line| !line.trim().is_empty())
-        .and_then(|line| serde_json::from_str::<Entry>(line).ok());
-    if last.is_some_and(|last| last.published_at == entry.published_at) {
-        return Ok(false);
-    }
-    let mut line = serde_json::to_string(entry)?;
-    if !existing.is_empty() && !existing.ends_with('\n') {
-        line.insert(0, '\n');
-    }
-    line.push('\n');
-    std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&file)
-        .and_then(|mut out| out.write_all(line.as_bytes()))
-        .with_context(|| format!("couldn't append to {}", file.display()))?;
-    Ok(true)
-}
-
-/// Every entry in the record folder, oldest week first and in the order
-/// each week's file lists them. A folder that doesn't exist is an empty
-/// record; a line that doesn't parse is an error, since skipping it would
-/// hide a prediction.
-pub fn read_all(dir: &Path) -> anyhow::Result<Vec<Entry>> {
-    let listing = match std::fs::read_dir(dir) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            return Err(error).with_context(|| format!("couldn't read {}", dir.display()));
-        }
-    };
-    let mut files: Vec<PathBuf> = listing
-        .filter_map(Result::ok)
-        .map(|item| item.path())
-        .filter(|file| file.extension().is_some_and(|ext| ext == "jsonl"))
-        .collect();
-    files.sort();
-    let mut entries = Vec::new();
-    for file in files {
-        let text = std::fs::read_to_string(&file)
-            .with_context(|| format!("couldn't read {}", file.display()))?;
-        for (number, line) in text.lines().enumerate() {
-            if line.trim().is_empty() {
-                continue;
-            }
-            entries.push(serde_json::from_str(line).with_context(|| {
-                format!(
-                    "{} line {} isn't a record entry",
-                    file.display(),
-                    number + 1
-                )
-            })?);
-        }
-    }
-    Ok(entries)
+/// Entries from JSON Lines, in the order given. A line that doesn't parse
+/// is an error, since skipping it would hide a prediction.
+///
+/// # Errors
+///
+/// The number and error of the first line that isn't an entry.
+pub fn parse_lines(text: &str) -> Result<Vec<Entry>, String> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| !line.trim().is_empty())
+        .map(|(number, line)| {
+            serde_json::from_str(line)
+                .map_err(|error| format!("line {} isn't a record entry: {error}", number + 1))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -236,17 +202,23 @@ pub mod tests {
         .to_string()
     }
 
+    /// Every team's guide from one build.
     pub fn site(generated_at: &str, week: Option<u8>) -> Vec<String> {
-        bear_down_core::Team::all()
+        Team::all()
             .map(|team| guide(team.abbr(), generated_at, week))
             .collect()
     }
 
+    fn entry(at: &str) -> Entry {
+        match from_guides(&site(at, Some(15)), Some("abc".into())) {
+            Ok(Some(entry)) => entry,
+            other => panic!("week 15 should be recorded: {other:?}"),
+        }
+    }
+
     #[test]
     fn an_entry_keeps_every_team_and_game() {
-        let entry = from_guides(&site("2026-12-13T06:00:00Z", Some(15)), Some("abc".into()))
-            .unwrap_or_else(|error| panic!("{error:#}"))
-            .unwrap_or_else(|| panic!("week 15 should be recorded"));
+        let entry = entry("2026-12-13T06:00:00Z");
         assert_eq!(entry.teams.len(), 32);
         assert_eq!(entry.week, 15);
         assert_eq!(entry.model.as_deref(), Some("2026-12-05"));
@@ -263,6 +235,7 @@ pub mod tests {
         guides.push(guide("WAS", "2026-12-13T07:00:00Z", Some(15)));
         assert!(from_guides(&guides, None).is_err());
         assert!(from_guides(&[], None).is_err());
+        assert!(from_guides(&["{}".to_string()], None).is_err());
     }
 
     #[test]
@@ -274,36 +247,34 @@ pub mod tests {
     }
 
     #[test]
-    fn the_commit_comes_from_version_json() {
+    fn the_stamp_commit_and_paths_are_read() {
+        let bears = guide("CHI", "2026-12-13T06:00:00Z", Some(15));
+        assert_eq!(
+            published_at(&bears).as_deref(),
+            Some("2026-12-13T06:00:00Z")
+        );
+        assert_eq!(published_at("<html>"), None);
         assert_eq!(
             commit(r#"{"project":"bear_down/cloudflare","commit":"abc","deployed_at":"x"}"#),
             Some("abc".to_string())
         );
+        assert_eq!(commit(r#"{"commit":""}"#), None);
         assert_eq!(commit("not json"), None);
+        assert_eq!(guide_path(Team::BEARS), "/rooting.json");
+        let paths: std::collections::HashSet<String> = Team::all().map(guide_path).collect();
+        assert_eq!(paths.len(), 32);
     }
 
     #[test]
-    fn append_adds_each_build_once_and_never_rewrites() {
-        let dir = std::env::temp_dir().join(format!("bear_down_record_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let entry = |at: &str| {
-            from_guides(&site(at, Some(15)), None)
-                .ok()
-                .flatten()
-                .unwrap_or_else(|| panic!("an entry"))
-        };
-        let first = entry("2026-12-13T06:00:00Z");
-        assert!(matches!(append(&dir, &first), Ok(true)));
-        assert!(matches!(append(&dir, &first), Ok(false)));
-        let second = entry("2026-12-13T21:15:00Z");
-        assert!(matches!(append(&dir, &second), Ok(true)));
-        let text = std::fs::read_to_string(path(&dir, 2026, 15)).unwrap_or_default();
-        assert_eq!(text.lines().count(), 2);
-        let all = read_all(&dir).unwrap_or_else(|error| panic!("{error:#}"));
-        assert_eq!(all, vec![first, second]);
-        std::fs::write(path(&dir, 2026, 16), "{broken\n").unwrap_or_default();
-        assert!(read_all(&dir).is_err());
-        let _ = std::fs::remove_dir_all(&dir);
-        assert!(matches!(read_all(&dir), Ok(entries) if entries.is_empty()));
+    fn entries_round_trip_through_json_lines_and_a_bad_line_is_refused() {
+        let entries = vec![entry("2026-12-13T06:00:00Z"), entry("2026-12-13T21:15:00Z")];
+        let text: String = entries
+            .iter()
+            .filter_map(|entry| serde_json::to_string(entry).ok())
+            .map(|line| line + "\n")
+            .collect();
+        assert_eq!(parse_lines(&text), Ok(entries));
+        assert_eq!(parse_lines(""), Ok(Vec::new()));
+        assert!(parse_lines("{broken\n").is_err());
     }
 }

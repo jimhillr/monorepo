@@ -34,24 +34,10 @@ run = [
   "cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams --archive web/public/archive",
   "cargo run --release -p bear_down_cli -- freshness --out web/public/watch-freshness.json",
   "cargo run --release -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html --site web/public",
-  # The published record (BEAR-016): every build the site showed, from the
-  # bear-down-record data branch the Bear Down record workflow appends to,
-  # scored into record.json for "How accurate is this?". No branch yet is
-  # an empty record; a branch that can't be read fails the build rather
-  # than show an empty one.
-  '''
-  set -eu
-  rm -rf target/record && mkdir -p target/record
-  found=0
-  git ls-remote --exit-code --heads origin bear-down-record >/dev/null || found=$?
-  if [ "$found" = 0 ]; then
-    git fetch --quiet --depth=1 origin bear-down-record
-    git archive FETCH_HEAD | tar -x -C target/record
-  elif [ "$found" != 2 ]; then
-    echo "bear_down: couldn't list the bear-down-record branch" >&2
-    exit 1
-  fi
-  ''',
-  "cargo run --release -p bear_down_cli -- record score --dir target/record/weeks --out web/public/record.json",
+  # The published record (BEAR-016, decision 0016): every build the site
+  # showed, which the live Worker keeps in Bear Down's own D1 database,
+  # scored into record.json for "How accurate is this?". When the Worker
+  # can't be read, record.json says so and the build goes on.
+  "cargo run --release -p bear_down_cli -- record score --entries https://bear-down-live.jimhillr.com/v1/record/entries.jsonl --out web/public/record.json",
   "cd web && mise run release",
 ]

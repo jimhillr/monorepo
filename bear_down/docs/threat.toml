@@ -59,6 +59,10 @@ path = "/v1/pass"
 methods = ["POST", "OPTIONS"]
 notes = "A Turnstile token from the site in, a 15-minute site pass out (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable."
 [[surface.endpoint]]
+path = "/v1/record/entries.jsonl"
+methods = ["GET", "HEAD"]
+notes = "The published record (BEAR-016, decision 0016): every build's published odds from Bear Down's own D1 database, as JSON Lines, open to anyone (only our own predictions, which the site already serves), cached at the edge for 5 minutes. Read-only; a miss also wakes the Recorder Durable Object. No fan data."
+[[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
 notes = "Also /readyz, /healthz, /startupz, /infoz and /version.json."
@@ -74,7 +78,7 @@ notes = "The live Worker above on its jimhillr.com host, the one the page reads:
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The same file and cap as on the workers.dev address. Also /v1/live/scoreboard.json and /v1/pass, as above."
+notes = "The same file and cap as on the workers.dev address. Also /v1/live/scoreboard.json, /v1/pass and /v1/record/entries.jsonl, as above."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -176,3 +180,10 @@ stride = "information-disclosure"
 what = "A script reads the live scoreboard as a free data feed, which BALLDONTLIE's terms (section 6) forbid whether or not we charge, and which would cost us the source."
 mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. Until the page moves to the pass, LEGACY_OPEN keeps the old open address answering (issues/live-scores-close-open-address.md)."
 surface = "live"
+
+[[threat]]
+id = "BEAR-T12"
+stride = "tampering"
+what = "Someone changes a published prediction after the fact, so the track record on the page looks better than what fans were actually shown."
+mitigation = "The record is kept by the live Worker's Recorder, which reads only the public site, in Bear Down's own D1 database (decision 0016). Triggers refuse every update and delete on bear_down_record; only the deploy token (D1 Write, the deploy step on main) can change the schema, and that change is a reviewed PR to live/migrations/. Every row is readable by anyone at /v1/record/entries.jsonl, so an outside copy shows any change."
+surface = "live-host"

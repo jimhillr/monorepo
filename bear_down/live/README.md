@@ -35,7 +35,17 @@ until then the file says `no_source`. What's left is in
   keeps its kickoff clock (`src/budget.rs`). Past 80% of the cap every
   page is told to ask once a minute instead of every 15 seconds.
 - **Nothing about fans.** No cookies, no identifiers, Workers Logs off,
-  and the Worker logs only a source's own failures.
+  and the Worker logs only a source's own failures and the record's (the site or the database not answering).
+- **The published record** (BEAR-016,
+  [decision 0016](../docs/decisions/0016-track-record-in-bear-downs-own-database.md)).
+  The `Recorder` Durable Object looks at the site every 15 minutes and,
+  when it shows a new build, keeps all 32 guides' odds as one row in Bear
+  Down's own D1 database (`jimhillr-bear-down`, binding `DB`), which
+  triggers keep append-only. **`GET /v1/record/entries.jsonl`** serves the
+  rows to anyone as JSON Lines, cached for five minutes; the site's build
+  scores them into `record.json` ([format](../docs/rooting-json.md#the-record)).
+  The table is `src/record.rs`, and `migrations/0001_bear_down_record.sql`
+  is its migration, which a test keeps equal and the deploy applies.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`.
 

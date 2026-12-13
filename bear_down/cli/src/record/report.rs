@@ -8,7 +8,7 @@ use bear_down_core::backtest::Forecasts;
 use bear_down_core::{GameType, Outcome, Schedule};
 use serde::{Deserialize, Serialize};
 
-use super::entry::Entry;
+use bear_down_core::record::Entry;
 
 /// The whole file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -25,6 +25,10 @@ pub struct Report {
     /// Every model version the record's predictions came from, oldest
     /// first (`unknown` for guides that didn't name one).
     pub models: Vec<String>,
+    /// Why the record couldn't be read for this build, or `None` when it
+    /// was. The page then says so rather than show an empty record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
     /// Each game's last published win chance before it was played, from
     /// the favorite's side.
     pub games: Goal,
@@ -156,8 +160,26 @@ fn known(schedule: &Schedule, season: u16) -> Known {
     }
 }
 
-/// Scores the record in `entries` (as [`super::entry::read_all`] gives
-/// them) against `schedule`.
+/// The report for a build that couldn't read the record: no scores, a
+/// reason, and the backtest.
+pub fn unavailable(backtest: Option<Backtest>, generated_at: String) -> Report {
+    let none = |edges: &[f64]| Goal::new(&Forecasts::new(), 0, edges);
+    Report {
+        generated_at,
+        model: bear_down_core::MODEL_VERSION.to_string(),
+        started: None,
+        builds: 0,
+        models: Vec::new(),
+        error: Some("the record of past predictions couldn't be read for this build".to_string()),
+        games: none(&GAME_EDGES),
+        playoffs: none(&PLAYOFF_EDGES),
+        champion: none(&CHAMPION_EDGES),
+        backtest,
+    }
+}
+
+/// Scores the record in `entries` (oldest first, as the live Worker
+/// serves them) against `schedule`.
 pub fn score(
     entries: &[Entry],
     schedule: &Schedule,
@@ -231,6 +253,7 @@ pub fn score(
         started: entries.iter().map(|entry| entry.published_at.clone()).min(),
         builds: entries.len(),
         models,
+        error: None,
         games: Goal::new(&games.favorites(), games_pending, &GAME_EDGES),
         playoffs: Goal::new(&playoffs, playoffs_pending, &PLAYOFF_EDGES),
         champion: Goal::new(&champion, champion_pending, &CHAMPION_EDGES),
@@ -240,8 +263,24 @@ pub fn score(
 
 #[cfg(test)]
 mod tests {
-    use super::super::entry::{from_guides, tests::site};
     use super::*;
+    use bear_down_core::Team;
+    use bear_down_core::record::from_guides;
+
+    /// Every team's guide from one build, as the site publishes it.
+    fn site(at: &str, week: Option<u8>) -> Vec<String> {
+        Team::all()
+            .map(|team| {
+                serde_json::json!({
+                    "generated_at": at, "season": 2026, "week": week, "model": "2026-12-05",
+                    "team": team.abbr(),
+                    "focus": { "odds": { "playoffs": 0.5, "champion": 0.03 } },
+                    "games": [{ "id": "2026_15_CHI_GB", "away": "CHI", "home": "GB", "home_win_probability": 0.6, "odds_source": "line" }]
+                })
+                .to_string()
+            })
+            .collect()
+    }
 
     fn schedule() -> Schedule {
         Schedule::parse(include_str!("../../../core/fixtures/seasons.csv"))

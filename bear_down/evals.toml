@@ -425,8 +425,8 @@ id = "record-kept-as-published"
 requirement = "BEAR-016"
 stages = ["ci"]
 kind = "cargo"
-filter = "append_adds_each_build_once_and_never_rewrites"
-description = "Each live build is appended to its week's record file once, earlier lines are never rewritten, and a half-read or mixed site is refused."
+filter = "a_half_read_or_mixed_site_is_refused"
+description = "A build is recorded only when all 32 guides come from it: a half-read or mixed site is refused. (The live Worker's own tests check each build is kept once and never changed.)"
 
 [[eval]]
 id = "record-scored"
@@ -461,3 +461,13 @@ path = "/record.json"
 deploy = "cloudflare"
 body_contains = "\"backtest\":{\"from\":2005"
 description = "The deployed site serves the scored record with the backtest beside it."
+
+[[eval]]
+id = "live-record-entries-open"
+requirement = "BEAR-016"
+stages = ["cd"]
+kind = "http"
+path = "/v1/record/entries.jsonl"
+deploy = "live"
+status = 200
+description = "The live Worker serves the published record from Bear Down's own database to anyone, and the read wakes its recorder after a deploy (decision 0016)."

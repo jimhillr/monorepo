@@ -15,6 +15,9 @@ pub struct Report {
     pub builds: usize,
     #[serde(default)]
     pub models: Vec<String>,
+    /// Why the record couldn't be read for this build, when it couldn't.
+    #[serde(default)]
+    pub error: Option<String>,
     pub games: Goal,
     pub playoffs: Goal,
     pub champion: Goal,
@@ -108,6 +111,13 @@ pub fn record_line(report: &Report) -> String {
     }
 }
 
+/// What the section says when this build couldn't read the record.
+pub fn unread_line(error: &str) -> String {
+    format!(
+        "The record of past predictions couldn't be read for this update ({error}). Nothing is lost: it is kept apart from this page and shows again with the next update."
+    )
+}
+
 /// What a Brier score means, beside the bar it has to clear.
 pub fn brier_line(what: &str, goal: &Goal) -> Option<String> {
     let brier = goal.brier?;
@@ -185,6 +195,12 @@ pub fn Accuracy() -> Element {
 fn Record(report: Report) -> Element {
     let games = report.games.clone();
     let few = games.scored < FEW_GAMES;
+    if let Some(error) = &report.error {
+        return rsx! {
+            h3 { "What we've said this season" }
+            p { class: "status", "{unread_line(error)}" }
+        };
+    }
     rsx! {
         h3 { "What we've said this season" }
         p { "{record_line(&report)}" }
@@ -362,5 +378,14 @@ mod tests {
         assert!(brier_line("x", &goal).is_some_and(|line| line.contains("no better than")));
         goal.brier = None;
         assert_eq!(brier_line("x", &goal), None);
+    }
+
+    #[test]
+    fn a_record_the_build_couldnt_read_says_so() {
+        assert_eq!(report().error, None);
+        let unread = Report::parse(r#"{"model":"m","started":null,"builds":0,"error":"HTTP 503","games":{"scored":0,"pending":0,"brier":null,"base_rate_brier":null,"bins":[]},"playoffs":{"scored":0,"pending":0,"brier":null,"base_rate_brier":null,"bins":[]},"champion":{"scored":0,"pending":0,"brier":null,"base_rate_brier":null,"bins":[]},"backtest":null}"#)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(unread.error.as_deref(), Some("HTTP 503"));
+        assert!(unread_line("HTTP 503").contains("couldn't be read for this update (HTTP 503)"));
     }
 }

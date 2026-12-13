@@ -22,6 +22,8 @@ use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
+mod recorder;
+
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
 const SECOND_AT: &str = "second_at";
@@ -201,6 +203,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             from_board(&req, &env, "/serve", Some(token), "private, max-age=5").await
         }
         Route::Pass => mint_pass(req, &env).await,
+        Route::Record => recorder::entries(&req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
             cors(&h, &req, &env)?;

@@ -245,9 +245,10 @@ file in [`../../issues/`](../../issues/).
    beat it, so we don't read those columns
    ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).
 4. **Show the track record and the method on the page.** Done
-   2026-12-13 (BEAR-016): every live build is appended to the
-   `bear-down-record` data branch as published, the deploy scores it
-   into `record.json`, and the page's "How accurate is this?" section
+   2026-12-13 (BEAR-016): the live Worker keeps every live build
+   as published in Bear Down's own D1 database
+   ([decision 0016](../decisions/0016-track-record-in-bear-downs-own-database.md)),
+   the site's build scores it into `record.json`, and the page's "How accurate is this?" section
    shows it beside the 2005 to 2025 backtest with a plain account of what
    the model knows and doesn't ([format](../rooting-json.md#the-record)).
    Follow-ups are issue files: the section in the prerendered page

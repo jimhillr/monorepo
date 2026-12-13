@@ -222,26 +222,33 @@ for one team, and about four minutes for all 32 on four cores.
 What the site published, kept so it can be checked
 ([BEAR-016](requirements.md#bear-016-the-odds-are-calibrated-and-the-record-is-shown);
 the [prediction model plan](plans/2026-12-prediction-model.md), finding 5).
-The code is in `cli/src/record/`.
+The entry code is in `core/src/record.rs`, the recorder in
+`live/src/record.rs`, the scoring in `cli/src/record/`
+([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)).
 
-- **The `bear-down-record` data branch** holds
-  `weeks/<season>-week-<nn>.jsonl`, one JSON line per build of the live
-  site that week, appended and never rewritten. The
-  [Bear Down record workflow](../../.github/workflows/bear-down-record.yml)
-  runs `bear_down record append --site https://bear-down.jimhillr.com
-  --dir weeks` after every run that can deploy bear_down: it reads all 32
-  guides from the live site (all from one build, or nothing is written)
-  and adds a line unless that build is already the week's last. A line
-  has `published_at` (the guides' `generated_at`), `commit` (from
-  `/version.json`), `model`, `season`, `week`, `round`, `teams` (each
-  team's `playoffs` and `champion` odds) and `games` (`id`, `away`,
-  `home`, `home_win_probability`, `odds_source`). Nothing is written once
-  the season is over. The branch is never merged or deleted.
+- **The `bear_down_record` table** in Bear Down's own D1 database
+  (`jimhillr-bear-down`) holds one row per build of the live site,
+  appended and never changed: triggers refuse any update or delete. The
+  live Worker's `Recorder` Durable Object looks at the site every 15
+  minutes; when `/rooting.json` names a build it hasn't kept, it reads all
+  32 guides (all from one build, or nothing is kept and it tries again)
+  and `/version.json`, and adds the row. Nothing is kept once the season
+  is over.
+- **`GET https://bear-down-live.jimhillr.com/v1/record/entries.jsonl`**
+  serves every row, oldest first, one JSON line per build, open to anyone
+  and cached for five minutes. A line has `published_at` (the guides'
+  `generated_at`), `commit` (from `/version.json`), `model`, `season`,
+  `week`, `round`, `teams` (each team's `playoffs` and `champion` odds)
+  and `games` (`id`, `away`, `home`, `home_win_probability`,
+  `odds_source`).
 - **`record.json`** on the site is that record scored by
-  `bear_down record score --dir <weeks> --out web/public/record.json`,
-  which the deploy runs after fetching the branch: `generated_at`,
+  `bear_down record score --entries <path or URL> --out
+  web/public/record.json`, which the site's build runs against the
+  address above: `generated_at`,
   `model` (this build's), `started` (the first recorded build, or null),
-  `builds`, `models` (every version in the record, oldest first), and
+  `builds`, `models` (every version in the record, oldest first),
+  `error` (only when the record couldn't be read: why, with nothing
+  scored, so the page says so rather than show an empty record), and
   `games`, `playoffs` and `champion`, each with `scored`, `pending`,
   `brier`, `base_rate_brier` (always saying how often it happened) and
   `bins` (`low`, `high`, `count`, `said`, `happened`). A game is scored on

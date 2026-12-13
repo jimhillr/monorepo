@@ -11,6 +11,10 @@ pub enum Route {
     PassedScoreboard,
     /// `POST /v1/pass`: a Turnstile token in, a 15-minute site pass out.
     Pass,
+    /// `GET /v1/record/entries.jsonl`: every build's published odds, as
+    /// JSON Lines (BEAR-016, Bear Down decision 0016). Open, like the
+    /// guides it copies, and cached for five minutes.
+    Record,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
     /// `/infoz`: what the Worker is and which seat it polls; cacheable.
@@ -29,6 +33,7 @@ pub fn route(method: &str, path: &str) -> Route {
     let known = matches!(
         path,
         "/live/scoreboard.json"
+            | "/v1/record/entries.jsonl"
             | "/v1/live/scoreboard.json"
             | "/v1/pass"
             | "/livez"
@@ -44,6 +49,7 @@ pub fn route(method: &str, path: &str) -> Route {
         }
         ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
         ("POST", "/v1/pass") => Route::Pass,
+        ("GET" | "HEAD", "/v1/record/entries.jsonl") => Route::Record,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
         ("GET" | "HEAD", "/infoz") => Route::Info,
@@ -98,6 +104,12 @@ mod tests {
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);
         assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
         assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);
+        assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::Record);
+        assert_eq!(route("HEAD", "/v1/record/entries.jsonl"), Route::Record);
+        assert_eq!(
+            route("POST", "/v1/record/entries.jsonl"),
+            Route::MethodNotAllowed
+        );
         assert_eq!(route("GET", "/"), Route::NotFound);
         assert_eq!(route("GET", "/live/scoreboard.json/x"), Route::NotFound);
     }

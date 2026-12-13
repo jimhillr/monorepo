@@ -214,8 +214,10 @@ net is, including when the net is close to zero.
   ([prediction model plan](plans/2026-12-prediction-model.md), finding 5).
 - Accept: every build the live site publishes during a season is kept as
   published (every team's playoff and Super Bowl odds and each game's win
-  chance, with the model version) on the `bear-down-record` branch, one
-  file per season and week, appended and never rewritten. The page's
+  chance, with the model version) in Bear Down's own database, one entry
+  per build that can't be changed afterward, and anyone can read them at
+  `/v1/record/entries.jsonl` on the live Worker
+  ([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)). The page's
   **How accurate is this?** section shows that record scored against
   what happened (each game on the last chance shown before it, season
   odds on the first build of each week; a Brier score beside always
