@@ -1,3 +1,0 @@
-# tenant_store: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-13"
-summary = "A Rust library. It runs inside each product's Worker and uses that product's share of the shared jimhillr-products D1 database on the Workers Free plan, which the product's own cost file counts. $0 a month."

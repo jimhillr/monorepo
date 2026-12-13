@@ -396,7 +396,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/tenant_store"
+    directory: "/product_db"
     schedule:
       interval: "weekly"
       day: "monday"

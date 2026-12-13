@@ -1,3 +1,0 @@
-[project]
-name = "tenant_store"
-description = "The tenant-scoped D1 store every product's runtime data goes through."

@@ -185,16 +185,14 @@ database, no flags Worker and no change to SPRK-006.
 
 ### 6. Where the experts' data lives
 
-- **In D1, as the `blue_eel` tenant of `jimhillr-products`**, through
-  `tenant_store`, as decision 0021 says for every product's runtime data.
-  The library is
-  [tenant_store](../../../tenant_store/README.md)
-  (user feedback phase 2); Blue Eel management phase 3c creates the
-  database. Tables:
-  `experts (tenant, sub, display_name, last_seen)`,
-  `feedback (tenant, id, set, version, letter, tags, text, author_sub, at, state, done_in, path_snapshot)`,
-  `replies (tenant, id, feedback_id, text, author_sub, at)`,
-  `tracings (tenant, id, set, version, letter, label, file, uploaded_by, at, state)`,
+- **In Blue Eel's own D1 database, `jimhillr-blue-eel`**, through
+  [product_db](../../../product_db/README.md), as decision 0021 (amended
+  2026-12-13: one database per product) says for every product's runtime
+  data. Blue Eel management phase 3c creates the database. Tables:
+  `experts (sub, display_name, last_seen)`,
+  `feedback (id, set, version, letter, tags, text, author_sub, at, state, done_in, path_snapshot)`,
+  `replies (id, feedback_id, text, author_sub, at)`,
+  `tracings (id, set, version, letter, label, file, uploaded_by, at, state)`,
   and an append-only `history` of every change, as decision 0018 asks of
   management apps.
 - **No learner data at all.** Uploaded tracings are the experts' own, or
@@ -214,7 +212,7 @@ Cookbook has in
 So the repo pulls:
 
 - A daily GitHub workflow, `sparkhill-expert-sync.yml` (listed with the
-  other scheduled processes), reads the `blue_eel` tenant's new tracings
+  other scheduled processes), reads Blue Eel's new tracings
   and open feedback with a read-only D1 token held only by that job, and
   opens one pull request with:
   - each tracing as a file in `sparkhill/tracing/tracings/`, where the
@@ -236,8 +234,8 @@ main ones: an expert's account taken over (multi-factor, short tokens,
 sign out after inactivity); someone without the role calling the API
 (the Worker's token check, tested end to end like Cookbook's); a
 tracing upload carrying a name or a huge file (format and size checks);
-a query reaching another product's tenant (`tenant_store` binds the
-tenant, decision 0021); the sync token misused (read-only, CI only, a
+a query reaching another product's data (each product has its own
+database and binding, decision 0021); the sync token misused (read-only, CI only, a
 credential under decision 0010). Nothing here touches what a learner
 draws.
 
@@ -246,7 +244,7 @@ draws.
 | # | Phase | About | Depends on |
 | --- | --- | --- | --- |
 | 1 | Move Cookbook's token check into a shared library crate; Cookbook uses it unchanged | 1 PR | |
-| 2 | `tenant_store` and `jimhillr-products` (user-feedback phase 2), if not built by then | 1 PR | |
+| 2 | `product_db` (user-feedback phase 2), if not built by then | 1 PR | |
 | 3 | Infra: the API, permission, role, multi-factor Action and app client in the auth0 stack (Jim's second approval); the Worker and its route in the cloudflare stack; the runbook and human task for giving experts the role; `standards/settings.toml` entries; `sparkhill/docs/isolation.md` for the shared tenant and Auth0 | 1 PR | 1 |
 | 4 | The app shell and Worker: sign-in, the server check, the Letters page from the bundled sets with versions; user guide for experts; evals; `docs/cost.toml` | 2 PRs | 3, lettering versions |
 | 5 | Feedback and replies, with history | 1 PR | 2, 4 |
@@ -259,7 +257,7 @@ experts' trials need it sooner.
 
 The issue files are `sparkhill/issues/blue-eel-manage-1-*` to `-7-*`, one
 for each phase but phase 2, which is the repo-wide
-[tenant_store](../../../tenant_store/README.md).
+[product_db](../../../product_db/README.md).
 
 ## Options considered
 
@@ -291,7 +289,7 @@ approval.
 ## Downsides
 
 - **Another app to keep up.** One more Worker, threat model, user guide
-  and set of evals; the shared token crate and `tenant_store` keep most
+  and set of evals; the shared token crate and `product_db` keep most
   of it common with Cookbook.
 - **Feedback reaches the agents once a day**, not at once, and only after
   the sync PR lands. Fine for letter shapes; a button Jim presses to sync
@@ -303,8 +301,8 @@ approval.
   their own device. That is harmless, since modes change only how Blue
   Eel checks and shows letters and never grant anything (decision 0018
   item 7).
-- **`tenant_store` is new.** This would be its first user, so its tests
-  for tenant isolation are written before Blue Eel's data goes in.
+- **`product_db` is new.** This would be its first user, so its tests are
+  written before Blue Eel's data goes in.
 
 ## Questions for Jim
 

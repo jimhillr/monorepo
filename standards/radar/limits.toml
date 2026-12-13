@@ -355,36 +355,20 @@ past = "Operation errors"
 source = "https://developers.cloudflare.com/d1/platform/pricing/"
 checked = "2026-11-26"
 
-# Each product's share of the shared jimhillr-products database (decision
-# 0021 item 4). tenant_store holds a tenant to the rows budget (a test keeps
-# its constants in step with these); past the storage budget the product
-# moves to its own database.
+# Each product's share of the account's D1 writes (decision 0021 item 4).
+# product_db holds a product to it (a test keeps its constant in step).
 
 [[limit]]
-key = "d1_products_rows_written_per_day"
+key = "d1_product_rows_written_per_day"
 blip = "Cloudflare D1"
-item = "Rows written by one product in jimhillr-products"
+item = "Rows written by one product's own database"
 free = 100000
 free_note = "for the whole account"
 budget = 10000
-budget_note = "per product; tenant_store refuses writes past it until midnight UTC"
+budget_note = "per product; product_db refuses writes past it until midnight UTC"
 scope = "project"
 unit = "rows a day"
 past = "Operation errors"
-source = "https://developers.cloudflare.com/d1/platform/pricing/"
-checked = "2026-12-13"
-
-[[limit]]
-key = "d1_products_storage_bytes"
-blip = "Cloudflare D1"
-item = "Storage used by one product in jimhillr-products"
-free = 524288000
-free_note = "the database's 500 MB"
-budget = 104857600
-budget_note = "per product; past it the product moves to its own D1 database"
-scope = "project"
-unit = "bytes"
-past = "Writes fail"
 source = "https://developers.cloudflare.com/d1/platform/pricing/"
 checked = "2026-12-13"
 

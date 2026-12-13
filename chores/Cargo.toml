@@ -20,7 +20,6 @@ serde_json = "1"
 toml = "1"
 design_system_favicon = { path = "../design_system/favicon" }
 auth_sdk_authz = { path = "../auth_sdk/authz", features = ["seal", "levels"] }
-tenant_store = { path = "../tenant_store" }
 getrandom = { version = "0.4", features = ["sys_rng"] }
 
 [dev-dependencies]

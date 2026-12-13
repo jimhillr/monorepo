@@ -153,7 +153,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "tenant_store",
  "toml",
 ]
 
@@ -704,10 +703,6 @@ dependencies = [
  "rustix",
  "windows-sys",
 ]
-
-[[package]]
-name = "tenant_store"
-version = "0.1.0"
 
 [[package]]
 name = "toml"
