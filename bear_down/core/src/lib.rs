@@ -8,6 +8,7 @@ pub mod backtest;
 pub mod elo;
 pub mod error;
 pub mod games;
+pub mod record;
 pub mod relevance;
 pub mod robust;
 pub mod sim;
@@ -36,6 +37,14 @@ pub const BEARS: &str = "CHI";
 
 /// The NFC North teams' abbreviations in nflverse data, Bears first.
 pub const NFC_NORTH: [&str; 4] = [BEARS, "DET", "GB", "MIN"];
+
+/// Which version of the prediction model a guide's numbers come from: the
+/// day of the last change that moves a published number (the Elo
+/// parameters, the betting line's divisor, the simulator). Every guide
+/// carries it, and the published record of past predictions keeps it with
+/// each one (BEAR-016), so a change of method is never hidden. Change it in
+/// the PR that changes the numbers.
+pub const MODEL_VERSION: &str = "2026-12-05";
 
 /// Whether `team` (an nflverse abbreviation) plays in the NFC North.
 pub fn is_nfc_north(team: &str) -> bool {

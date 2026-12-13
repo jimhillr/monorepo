@@ -418,6 +418,50 @@ deploy = "cloudflare"
 body_contains = "\"games_without_outlet\":[]"
 description = "Every regular-season game still to be played has an outlet. On a miss, the file names the games: add them to data/broadcasts/<season>.toml with a source."
 
+# BEAR-016: The odds are calibrated and the record is shown
+
+[[eval]]
+id = "record-kept-as-published"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_half_read_or_mixed_site_is_refused"
+description = "A build is recorded only when all 32 guides come from it: a half-read or mixed site is refused. (The live Worker's own tests check each build is kept once and never changed.)"
+
+[[eval]]
+id = "record-scored"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_last_chance_before_a_game_is_scored_and_each_week_once"
+description = "The record scores each game on its last published chance and season odds on each week's first build, once the outcome is known."
+
+[[eval]]
+id = "season-odds-calibrated"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "season_odds_do_not_get_worse"
+description = "The backtest's playoff odds keep a Brier score under 0.131 and the base rate's, and a calibration slope between 0.85 and 1.15."
+
+[[eval]]
+id = "accuracy-section"
+requirement = "BEAR-016"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "How accurate is this"
+description = "The page's How accurate is this? section shows the record, the 2005 to 2025 tables and what the model uses and can't see, and the footer links to it."
+
+[[eval]]
+id = "live-record-json"
+requirement = "BEAR-016"
+stages = ["cd"]
+kind = "http"
+path = "/record.json"
+deploy = "cloudflare"
+body_contains = "\"backtest\":{\"from\":2005"
+description = "The deployed site serves the scored record with the backtest beside it."
+
 # BEAR-017: A pick that rests on an assumption says so
 
 [[eval]]
