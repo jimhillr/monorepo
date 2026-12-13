@@ -109,6 +109,10 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Zone("Dynamic URL Redirects Read")],
             &[Zone("Dynamic URL Redirects Write")],
         ),
+        // Rate limiting rules are WAF rules to the API.
+        "cloudflare_ruleset" if resource["phase"] == "http_ratelimit" => {
+            need(&[Zone("Zone WAF Read")], &[Zone("Zone WAF Write")])
+        }
         _ => return None,
     })
 }

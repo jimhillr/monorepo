@@ -272,9 +272,9 @@ fn label_id(label: &str) -> String {
     }
 }
 
-/// Add every zone's records, Pages and Workers domains, redirects and TLS
-/// settings. A Worker host depends on each Access application in `guards`
-/// that covers it.
+/// Add every zone's records, Pages and Workers domains, redirects, rate
+/// limits and TLS settings. A Worker host depends on each Access
+/// application in `guards` that covers it.
 pub fn add_all(
     stack: &mut terrars::Stack,
     synth: &mut Synth,
@@ -336,6 +336,7 @@ fn add_zone(
         }
     }
     add_redirects(stack, zone);
+    super::rate_limit::add(stack, zone);
     add_web_analytics_off(stack, synth, account_id, zone);
     for (setting, value) in TLS_SETTINGS {
         BuildZoneSetting {
