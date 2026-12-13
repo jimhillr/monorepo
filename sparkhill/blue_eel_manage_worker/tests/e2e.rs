@@ -217,8 +217,9 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
     .into())
 }
 
-/// The Experts page (the admin sees the appointed expert; the expert gets
-/// a 403 that names nobody) and the static assets.
+/// Asking for access, the Experts page (the admin sees the appointed
+/// expert and the request; the expert gets a 403 that names nobody) and
+/// the static assets.
 fn experts_page(
     port: u16,
     dir: &Path,
@@ -230,11 +231,56 @@ fn experts_page(
     let mut expert = owner.clone();
     expert["sub"] = "auth0|expert".into();
     let expert = bearer(sign(dir, "tenant", "k1", &expert)?);
-    for (name, headers, want_status, want_body) in [
-        ("experts page, admin", admin, 200, "ana@example.com"),
-        ("experts page, expert", expert, 403, "error"),
+    // Someone not appointed asks: with no verified email nothing is
+    // recorded; with the claim their request reaches the admin's page.
+    let mut parent = owner.clone();
+    parent["sub"] = "auth0|parent".into();
+    let no_email = bearer(sign(dir, "tenant", "k1", &parent)?);
+    parent[auth_sdk_token_check::EMAIL_CLAIM] = "pat@example.com".into();
+    let with_email = bearer(sign(dir, "tenant", "k1", &parent)?);
+    for (name, method, path, headers, want_status, want_body) in [
+        (
+            "ask, no email",
+            "POST",
+            "/api/access/request",
+            no_email,
+            400,
+            "ask the admin directly",
+        ),
+        (
+            "ask, verified email",
+            "POST",
+            "/api/access/request",
+            with_email,
+            200,
+            "requested_at",
+        ),
+        (
+            "experts page, admin",
+            "GET",
+            "/api/access",
+            admin.clone(),
+            200,
+            "ana@example.com",
+        ),
+        (
+            "experts page, request",
+            "GET",
+            "/api/access",
+            admin,
+            200,
+            "pat@example.com",
+        ),
+        (
+            "experts page, expert",
+            "GET",
+            "/api/access",
+            expert,
+            403,
+            "error",
+        ),
     ] {
-        let (status, body) = request(port, "GET", "/api/access", &headers)?;
+        let (status, body) = request(port, method, path, &headers)?;
         if status != want_status
             || !body.contains(want_body)
             || (status == 403 && body.contains("ana@"))

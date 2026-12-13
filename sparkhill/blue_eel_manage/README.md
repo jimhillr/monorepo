@@ -33,10 +33,10 @@ when the app is built, so the app draws exactly what Blue Eel draws.
    pages; `appoint` marks the admin.
 3. Anyone else signed in sees the shared "no access" page from
    [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md) with its
-   **Request access** button, which calls `/api/access/request`. Until
-   the token carries a verified email
-   ([issue](../../auth_sdk/issues/access-ui-verified-email.md)) the
-   Worker records nothing and the page says to ask the admin directly.
+   **Request access** button, which calls `/api/access/request`. The
+   Worker records the request with the email from the token's verified
+   email claim (`auth_sdk_token_check::EMAIL_CLAIM`); a sign-in without
+   one records nothing, and the page says to ask the admin directly.
 4. The admin (`appoint`) also gets the **Experts** tab: the shared People
    and access page on `/api/access`, where they approve requests, change
    levels and remove experts. The tab and a `WaitingNotice` on the other

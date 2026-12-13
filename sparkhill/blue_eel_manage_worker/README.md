@@ -44,9 +44,12 @@ never the token or who asked.
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 
-`/api/access/request` gets no email yet, because the token has none
-([issue](../../auth_sdk/issues/access-ui-verified-email.md)), so asking
-answers `400` with "ask the admin directly" and records nothing.
+`/api/access/request` records a request with the email from the token's
+verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
+request); a token without one answers `400` with "ask the admin directly"
+and records nothing. `/api/me` also refreshes an appointee's stored email
+from that claim (`server::signed_in`), so the Experts page names people
+as they sign in now.
 
 ## Data
 

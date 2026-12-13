@@ -160,14 +160,18 @@ pub async fn answer<S: AccessStore>(
         Route::Access => server::handle(access, &user.sub, call.method, call.body, call.now)
             .await
             .into(),
-        // The token has no verified email yet
-        // (auth_sdk/issues/access-ui-verified-email.md), so the "no
-        // access" page tells people to ask the admin directly.
-        Route::AccessRequest => {
-            server::handle_request(access, &user.sub, None, call.method, call.now)
-                .await
-                .into()
-        }
+        // The email comes only from the verified token (EMAIL_CLAIM), never
+        // the request: the admin approves people by it. Without one nothing
+        // is recorded and the page says to ask the admin directly.
+        Route::AccessRequest => server::handle_request(
+            access,
+            &user.sub,
+            user.email.as_deref(),
+            call.method,
+            call.now,
+        )
+        .await
+        .into(),
         Route::Health | Route::WrongMethod | Route::NotFound => {
             ApiResponse::error(404, "no such API route")
         }
@@ -178,6 +182,12 @@ pub async fn answer<S: AccessStore>(
 /// use the app (`tune`), plus for the admin how many people are asking for
 /// access; a 403 when they may not.
 async fn me<S: AccessStore>(user: &User, access: &Access<S>, now: u64) -> ApiResponse {
+    // Keeps an appointee's row on their current verified email, so the
+    // Experts page names them as they sign in now. A store error only
+    // leaves the old email.
+    if let Some(email) = &user.email {
+        let _ = server::signed_in(access, &user.sub, email).await;
+    }
     match permissions(access, &user.sub).await {
         Permissions {
             tune: true,
@@ -205,6 +215,13 @@ mod tests {
         User {
             sub: sub.into(),
             email: None,
+        }
+    }
+
+    fn with_email(sub: &str, email: &str) -> User {
+        User {
+            sub: sub.into(),
+            email: Some(email.into()),
         }
     }
 
@@ -341,6 +358,52 @@ mod tests {
         let mine = ask(get(Route::AccessRequest), "auth0|parent", Some(&access));
         assert_eq!(mine.status, 200);
         assert_eq!(run(access.waiting("auth0|owner", NOW)).unwrap(), 0);
+    }
+
+    #[test]
+    fn someone_asks_with_their_verified_email_and_the_admin_approves() {
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let pat = || Ok(with_email("auth0|parent", "pat@example.com"));
+        let asked = run(answer(
+            call(Route::AccessRequest, "POST", ""),
+            pat(),
+            Some(&access),
+        ));
+        assert_eq!(asked.status, 200, "{}", asked.body);
+        assert!(asked.body.contains("requested_at"));
+        assert_eq!(
+            run(answer(get(Route::Me), pat(), Some(&access))).status,
+            403
+        );
+
+        let me = ask(get(Route::Me), "auth0|owner", Some(&access));
+        assert!(me.body.contains(r#""waiting":1"#), "{}", me.body);
+        let page = ask(get(Route::Access), "auth0|owner", Some(&access));
+        assert!(page.body.contains("pat@example.com"));
+
+        let approve = r#"{"action":"approve","sub":"auth0|parent","relation":"domain_expert"}"#;
+        let approved = ask(
+            call(Route::Access, "POST", approve),
+            "auth0|owner",
+            Some(&access),
+        );
+        assert_eq!(approved.status, 200, "{}", approved.body);
+        let now_in = run(answer(get(Route::Me), pat(), Some(&access)));
+        assert_eq!(now_in.status, 200, "{}", now_in.body);
+        assert!(now_in.body.contains(r#""tune":true"#));
+    }
+
+    #[test]
+    fn an_expert_who_changed_their_email_shows_the_new_one() {
+        let access = with_expert();
+        let me = run(answer(
+            get(Route::Me),
+            Ok(with_email("auth0|expert", "ana@new.example")),
+            Some(&access),
+        ));
+        assert_eq!(me.status, 200);
+        let page = ask(get(Route::Access), "auth0|owner", Some(&access));
+        assert!(page.body.contains("ana@new.example"), "{}", page.body);
     }
 
     #[test]

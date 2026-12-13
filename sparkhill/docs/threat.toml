@@ -73,7 +73,7 @@ path = "/api/access/request"
 methods = ["GET", "POST"]
 access = "auth0"
 data = "personal"
-notes = "The no-access page's Request access button (server::handle_request): any signed-in adult sees only their own request and can ask for access. Records the email only from a token the Worker verified; until the verified-email claim lands (auth_sdk/issues/access-ui-verified-email.md) it records nothing and says to ask the admin directly."
+notes = "The no-access page's Request access button (server::handle_request): any signed-in adult sees only their own request and can ask for access. Records the email only from the verified email claim of a token the Worker checked (auth_sdk_token_check EMAIL_CLAIM, set by infra's verified-email-for-managers Action), never from the request; without the claim it records nothing and says to ask the admin directly."
 [[surface.endpoint]]
 path = "/*"
 methods = ["GET", "HEAD"]
@@ -157,7 +157,7 @@ covers = ["raw-html"]
 id = "SPK-T5"
 stride = "elevation-of-privilege"
 what = "Someone appoints themselves, or gets appointed under someone else's email: a signed-in adult posts to the Experts page's routes, or asks for access with an email that isn't theirs."
-mitigation = "Only the admin's sealed grant holds appoint; the secret is refused whole if it holds anything but admin lines, so experts come only from the Experts page. /api/access answers a 403 naming nobody to anyone without appoint before reading the body. Approving needs a stored request and takes its email from it, never from the page. The request's email comes only from a verified token claim, never a request body; until that claim exists no request is recorded. Tests: blue_eel_manage_worker/src/access.rs and api.rs, auth_sdk/access_ui server tests, tests/e2e.rs (the expert's token gets a 403 on the page)."
+mitigation = "Only the admin's sealed grant holds appoint; the secret is refused whole if it holds anything but admin lines, so experts come only from the Experts page. /api/access answers a 403 naming nobody to anyone without appoint before reading the body. Approving needs a stored request and takes its email from it, never from the page. The request's email comes only from the verified email claim of the checked token, never a request body; without the claim no request is recorded. Tests: blue_eel_manage_worker/src/access.rs and api.rs, auth_sdk/access_ui server tests, tests/e2e.rs (asking with and without the claim; the expert's token gets a 403 on the page)."
 surface = "manage"
 
 [[threat]]
