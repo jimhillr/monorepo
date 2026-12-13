@@ -42,10 +42,10 @@ notes = "The same deployment on its pages.dev address, kept so old links keep wo
 name = "live"
 kind = "worker"
 url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/version.json"
-access = "public"
+access = "none"
 data = "public"
 headers = "bear_down/live/src/routes.rs"
-notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source. Not deployed until a source is signed off. No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. The live check requests GET /version.json; the root is a 404."
+notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source. Not deployed until a source is signed off. No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. It isn't on the Cloudflare account yet (checked 2026-12-13), so access = 'none' keeps the weekly live check from probing it; the PR that first deploys it sets access back to 'public', and the live check then requests GET /version.json."
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
