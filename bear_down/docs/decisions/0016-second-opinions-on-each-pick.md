@@ -19,7 +19,7 @@ for the Packers" with confidence it hadn't earned.
 
 ## Decision
 
-- Every live guide simulates the week again under three **second
+- Every guide, live and archived, simulates the week again under three **second
   opinions**, each with a fifth of the seasons (20,000 for a nightly
   build) and the same seed (`bear_down_core::robust`):
   - `elo_only`: every game played with Elo win chances, no betting lines.
@@ -40,9 +40,6 @@ for the Packers" with confidence it hadn't earned.
 - Leans are still picks: they keep their place in the ranking, their
   swing and their reasons. The second opinions inform the label, never
   the number.
-- The archive's past weeks skip second opinions for now: they would add
-  about half again to the slowest part of the data build
-  ([second-opinions-in-past-weeks](../../issues/second-opinions-in-past-weeks.md)).
 - The hot simulator is not one of the three: it changes what a forced
   game means (decision 0013) and needs a rating update per simulated game
   ([hot-simulator-second-opinion](../../issues/hot-simulator-second-opinion.md)).
@@ -67,9 +64,11 @@ all 32 teams is a lean. Scratch harness and the full list:
 
 ## Consequences
 
-- The live guides take about 55% longer to simulate: 30 s to 47 s for all
-  32 teams on 4 cores. The archive, the slowest part of the build, is
-  unchanged.
+- Each week's guides take about 55% longer to simulate: 30 s to 47 s for
+  all 32 teams on 4 cores. A full nightly rebuild of the archive (about
+  6 minutes before) grows by about the same share, to roughly 9 minutes;
+  a game-day rebuild keeps the past weeks (`--archive-keep`) and pays only
+  for the live week and the week a final completes.
 - A fan sees a few picks a week marked as leans, mostly the smallest.
 - The page and the plain HTML in `index.html` both say "Probably"; older
   guides, with no `flips_under`, show every pick as firm.
@@ -79,7 +78,7 @@ all 32 teams is a lean. Scratch harness and the full list:
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (32 team guides a night, plus game-day rebuilds) | $0 | GitHub Actions minutes, free for this public repo: about 17 s more per data build | Done in this PR |
+| Now (32 team guides a night, plus game-day rebuilds) | $0 | GitHub Actions minutes, free for this public repo: about 3 minutes more on a nightly full rebuild, under a minute on a game-day rebuild | Done in this PR |
 | 5x (five guides of this shape) | $0 | The same 55% on each guide's live simulation | A session per sport to pick its second opinions |
 | 100x | $0 while builds fit free Actions minutes | Nightly simulation time, as the archive plan notes; second opinions can drop to a tenth of the seasons | None beyond choosing settings |
 

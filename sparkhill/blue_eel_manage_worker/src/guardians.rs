@@ -240,10 +240,21 @@ async fn page<D: Db>(
             devices,
         });
     }
-    let notice = consent::Notice::committed().map_or(0, |n| n.version);
+    let (notice, notice_items) = consent::Notice::committed().map_or((0, Vec::new()), |n| {
+        let items = n
+            .item
+            .into_iter()
+            .map(|i| wire::NoticeItem {
+                level: i.level,
+                says: i.says,
+            })
+            .collect();
+        (n.version, items)
+    });
     Ok(GuardianPage {
         open,
         notice,
+        notice_items,
         adult,
         learners,
         code,

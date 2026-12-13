@@ -18,7 +18,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
-| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0016](decisions/0016-second-opinions-on-each-pick.md)): archived past weeks skip them for now, so their picks all show as firm. Missing in older files. |
+| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0016](decisions/0016-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
 | `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
@@ -61,9 +61,8 @@ A swing object has:
   standard errors) and a swing that isn't confidently under 0.05 points
   (BEAR-005).
 - `firm`: whether the pick is firm: there is one (`root_for` isn't null),
-  second opinions were run and `flips_under` is empty. False in a guide
-  that ran none (an archived week) and missing in older files; the page
-  shows their picks as firm all the same.
+  second opinions were run and `flips_under` is empty. Missing in older
+  files, which ran none; the page shows their picks as firm.
 - `flips_under`: for a swing clear of noise (more than two standard
   errors), the second opinions under which it turns around: `elo_only`
   (every game played with Elo win chances, no betting lines),
@@ -200,8 +199,10 @@ The site also serves past weeks' guides for the archive
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
-`bear_down --teams-dir web/public/teams --archive web/public/archive`
-writes them on every deploy, simulating each week once for all 32 teams:
+`bear_down --teams-dir <site>/teams --archive <site>/archive` writes them
+on every deploy, into the bundled site, simulating each week once for all
+32 teams (a game-day deploy adds `--archive-keep` and simulates only the
+weeks not there yet):
 a file for each team and each regular-season week of the latest season whose games have all
 been played, oldest first in the index. The week the live guide shows still
 has games left, so it is never there, and playoff rounds are left out.

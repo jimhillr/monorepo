@@ -14,29 +14,18 @@ use bear_down_core::{
 
 use crate::{banner, rooting};
 
-/// Whether a build asks the second opinions of decision 0016.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Opinions {
-    /// Run them, so each pick says whether it is firm: the live guides.
-    Ask,
-    /// Skip them: the archive's past weeks, where they would add about half
-    /// again to the slowest part of the data build
-    /// (`issues/second-opinions-in-past-weeks.md`).
-    Skip,
-}
-
-/// Simulates the schedule's latest season once and builds a guide for each
-/// of `teams`, in order, with or without second opinions.
+/// Simulates the schedule's latest season once, and again under each
+/// second opinion of decision 0016, and builds a guide for each of `teams`,
+/// in order.
 pub fn build_each(
     schedule: &Schedule,
     simulations: Option<u32>,
     generated_at: &str,
     teams: &[Team],
-    opinions: Opinions,
 ) -> anyhow::Result<Vec<rooting::Guide>> {
     let season = schedule.latest_season().context("games.csv has no games")?;
     let standings = Standings::from_season(&season)?;
-    let (simulated, opinions) = simulate_with_opinions(schedule, simulations, teams, opinions)?;
+    let (simulated, opinions) = simulate_with_opinions(schedule, simulations, teams)?;
     let before = Before::new(schedule, simulations, teams)?;
     Ok(simulated
         .iter()
@@ -79,24 +68,20 @@ fn simulate(
     Ok(simulate_each(&season, &ratings, &config, teams)?)
 }
 
-/// [`simulate`] with swings and, when asked, the same week under every
-/// second opinion (`bear_down_core::robust`), so each pick can say whether
-/// it is firm.
+/// [`simulate`] with swings, and the same week under every second opinion
+/// (`bear_down_core::robust`), so each pick can say whether it is firm.
 fn simulate_with_opinions(
     schedule: &Schedule,
     simulations: Option<u32>,
     teams: &[Team],
-    opinions: Opinions,
 ) -> anyhow::Result<(Vec<Simulation>, Vec<SecondOpinion>)> {
     let season = schedule.latest_season().context("games.csv has no games")?;
     let ratings = Ratings::from_schedule(schedule, EloParams::default());
     let config = config(&season, simulations, true);
-    let simulated = simulate_each(&season, &ratings, &config, teams)?;
-    let opinions = match opinions {
-        Opinions::Ask => second_opinions(&season, &ratings, &config, teams)?,
-        Opinions::Skip => Vec::new(),
-    };
-    Ok((simulated, opinions))
+    Ok((
+        simulate_each(&season, &ratings, &config, teams)?,
+        second_opinions(&season, &ratings, &config, teams)?,
+    ))
 }
 
 /// The weekly build's setup for `season`, with `simulations` seasons if
