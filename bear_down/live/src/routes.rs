@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn only_the_page_may_read_it_from_a_browser() {
-        let page = "https://jimhillr-bear-down.pages.dev";
+        let page = "https://bear-down.jimhillr.com";
         assert_eq!(allow_origin(Some(page), page), Some(page));
         assert_eq!(allow_origin(Some("https://evil.example"), page), None);
         assert_eq!(allow_origin(None, page), None);

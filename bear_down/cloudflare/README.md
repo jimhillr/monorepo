@@ -1,7 +1,7 @@
 # bear_down/cloudflare
 
 Deploys the bear_down site to Cloudflare Pages at
-<https://jimhillr-bear-down.pages.dev>.
+<https://bear-down.jimhillr.com>.
 
 - `mise run release` runs the season simulation (`bear_down_cli`, which
   downloads nflverse `games.csv`) into `../web/public/rooting.json`, then
@@ -28,5 +28,5 @@ desktop Chromium against `DEPLOY_URL`, and the `cd` evals in
 from this directory with `mise run smoke`, or from `bear_down/web`:
 
 ```bash
-BASE_URL=https://jimhillr-bear-down.pages.dev npx playwright test --grep @smoke --project chromium
+BASE_URL=https://bear-down.jimhillr.com npx playwright test --grep @smoke --project chromium
 ```

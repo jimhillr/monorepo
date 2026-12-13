@@ -18,7 +18,10 @@ use crate::synth::Synth;
 /// `wrangler.toml` and `DEPLOY_URL` in the repo.
 pub fn web_apps() -> Vec<WebApp> {
     vec![
-        WebApp::new("bear_down").web_analytics(),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
+        WebApp::new("bear_down")
+            .web_analytics()
+            .at_host("bear-down.jimhillr.com"),
         WebApp::new("cahokia")
             .sign_in(Auth0App::import(
                 "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",

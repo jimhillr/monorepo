@@ -21,7 +21,7 @@ sends it deliberately and it carries no id (Jim, 2026-12-05).
 [[surface]]
 name = "site"
 kind = "pages"
-url = "https://jimhillr-bear-down.pages.dev"
+url = "https://bear-down.jimhillr.com"
 access = "public"
 data = "public"
 previews = "public"
@@ -107,7 +107,7 @@ surface = "site"
 id = "BEAR-T7"
 stride = "denial-of-service"
 what = "Fans, or a script, call the live scoreboard so often that it spends the Cloudflare account's shared daily Workers requests and takes down the merge gate and other Workers."
-mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; a rate limiting rule once Bear Down is on its jimhillr.com subdomain (issues/jimhillr-com-phase-4-move-to-subdomain.md) closes that, and must land before or with the deploy."
+mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; a rate limiting rule once the Worker is on its jimhillr.com host (issues/workers-dev-off-live-host.md) closes that, and must land before or with the deploy."
 surface = "live"
 
 [[threat]]
