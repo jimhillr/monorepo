@@ -76,6 +76,20 @@
         "type": "CNAME",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_blue_eel": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jimhillr-blue-eel.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "blue-eel.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_me": {
         "comment": "Managed by infra (cloudflare stack)",
         "content": "jimhillr-me.pages.dev",
@@ -85,6 +99,20 @@
           "replace_triggered_by": []
         },
         "name": "me.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_sparkhill": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jimhillr-sparkhill.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "sparkhill.jimhillr.com",
         "proxied": true,
         "ttl": 1.0,
         "type": "CNAME",
@@ -106,6 +134,16 @@
       }
     },
     "cloudflare_pages_domain": {
+      "jimhillr_com_blue_eel": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "blue-eel.jimhillr.com",
+        "project_name": "jimhillr-blue-eel"
+      },
       "jimhillr_com_me": {
         "account_id": "${var.cloudflare_account_id}",
         "lifecycle": {
@@ -115,6 +153,16 @@
         },
         "name": "me.jimhillr.com",
         "project_name": "jimhillr-me"
+      },
+      "jimhillr_com_sparkhill": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "sparkhill.jimhillr.com",
+        "project_name": "jimhillr-sparkhill"
       },
       "jimhillr_com_www": {
         "account_id": "${var.cloudflare_account_id}",
@@ -283,6 +331,17 @@
           "replace_triggered_by": []
         },
         "service": "jimhillr-forge-reviewer",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
+      "jimhillr_com_manage_blue_eel": {
+        "account_id": "${var.cloudflare_account_id}",
+        "hostname": "manage.blue-eel.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jimhillr-blue-eel-manage",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
       "jimhillr_com_pane": {

@@ -112,6 +112,21 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Redirect("me"),
                 existing_record: Some("0bc4c3d292bb84179cd5bb696295b81d"),
             },
+            // sparkhill's two Pages sites and Blue Eel's management app
+            // (SUB-001), asked by Jim on 2026-12-13: "move everything",
+            // Blue Eel first (sparkhill decision 0003 for the nested host).
+            // The pages.dev and workers.dev addresses keep working.
+            Host {
+                label: "sparkhill",
+                target: Target::Pages("sparkhill"),
+                existing_record: None,
+            },
+            Host {
+                label: "blue-eel",
+                target: Target::Pages("blue_eel"),
+                existing_record: None,
+            },
+            nested_worker_host("manage.blue-eel", "blue-eel-manage"),
             // Every live Worker on its own host (Jim, 2026-12-12: move the
             // Workers to jimhillr.com, then turn workers.dev off;
             // infra/docs/plans/2026-12-workers-dev-off.md). Both addresses
@@ -135,6 +150,18 @@ const fn worker_host(name: &'static str) -> Host {
     Host {
         label: name,
         target: Target::Worker(name),
+        existing_record: None,
+    }
+}
+
+/// A Worker on a second-level host `<role>.<site>` (SUB-002, sparkhill
+/// decision 0003): `manage.blue-eel` serves `jimhillr-blue-eel-manage`. A
+/// Workers custom domain brings its own certificate, so it may nest where
+/// a Pages or redirect host may not.
+const fn nested_worker_host(label: &'static str, worker: &'static str) -> Host {
+    Host {
+        label,
+        target: Target::Worker(worker),
         existing_record: None,
     }
 }
@@ -181,12 +208,13 @@ impl Zone {
 }
 
 /// The part of an `OpenTofu` address a label gives: `apex` for `@`, and
-/// `forge_merger` for `forge-merger`.
+/// `forge_merger` for `forge-merger`, and `manage_blue_eel` for
+/// `manage.blue-eel`.
 fn label_id(label: &str) -> String {
     if label == "@" {
         "apex".to_string()
     } else {
-        label.replace('-', "_")
+        label.replace(['-', '.'], "_")
     }
 }
 
@@ -375,12 +403,40 @@ mod tests {
         for zone in zones() {
             for host in &zone.hosts {
                 let label = host.label;
+                let kebab = |part: &str| {
+                    !part.is_empty()
+                        && part
+                            .chars()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                };
+                if let Some((role, site)) = label.split_once('.') {
+                    // Only a Worker nests, as <role>.<site> serving
+                    // jimhillr-<site>-<role>, under a site the zone has.
+                    assert!(
+                        kebab(role) && kebab(site),
+                        "{label} is not two kebab-case levels"
+                    );
+                    assert!(
+                        matches!(host.target, Target::Worker(name) if name == format!("{site}-{role}")),
+                        "{label}: only a Worker named <site>-<role> may nest (SUB-002)"
+                    );
+                    assert!(
+                        zone.hosts.iter().any(|h| h.label == site),
+                        "{label} nests under {site}, which isn't a host of {}",
+                        zone.name
+                    );
+                    assert!(
+                        !NOT_A_PROJECT.contains(&role) && !NOT_A_PROJECT.contains(&site),
+                        "{label} uses a reserved label (SUB-004)"
+                    );
+                    assert_eq!(
+                        host.existing_record, None,
+                        "a Workers custom domain makes its own record"
+                    );
+                    continue;
+                }
                 assert!(
-                    label == "@"
-                        || (!label.is_empty()
-                            && label
-                                .chars()
-                                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')),
+                    label == "@" || kebab(label),
                     "{label} is not one kebab-case level"
                 );
                 assert!(
@@ -406,6 +462,35 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// sparkhill's hosts (Jim, 2026-12-13; sparkhill decision 0003): the
+    /// management app nests under Blue Eel and gets an address of its own.
+    #[test]
+    fn blue_eel_and_its_management_app_have_their_hosts() {
+        let zone = &zones()[0];
+        let host = |label| zone.hosts.iter().find(|h| h.label == label);
+        assert_eq!(
+            host("blue-eel").map(|h| h.target.clone()),
+            Some(Target::Pages("blue_eel"))
+        );
+        assert_eq!(
+            host("blue-eel")
+                .and_then(|h| zone.cname_target(h))
+                .as_deref(),
+            Some("jimhillr-blue-eel.pages.dev")
+        );
+        assert_eq!(
+            host("sparkhill").map(|h| h.target.clone()),
+            Some(Target::Pages("sparkhill"))
+        );
+        let manage = host("manage.blue-eel");
+        assert_eq!(
+            manage.map(|h| h.target.clone()),
+            Some(Target::Worker("blue-eel-manage"))
+        );
+        assert_eq!(zone.fqdn("manage.blue-eel"), "manage.blue-eel.jimhillr.com");
+        assert_eq!(label_id("manage.blue-eel"), "manage_blue_eel");
     }
 
     #[test]

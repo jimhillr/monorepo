@@ -1,5 +1,5 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-12"
+reviewed = "2026-12-13"
 summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores no data yet."
 
 [[surface]]
@@ -21,6 +21,28 @@ data = "public"
 previews = "public"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
 notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser."
+
+# jimhillr.com (infra/src/stacks/zones.rs): the two Pages sites on their
+# own hosts (SUB-002), asked by Jim on 2026-12-13. Both addresses answer.
+[[surface]]
+name = "sparkhill.jimhillr.com"
+kind = "pages"
+url = "https://sparkhill.jimhillr.com"
+access = "public"
+data = "public"
+previews = "public"
+headers = "sparkhill/website/_headers"
+notes = "The same Pages project as `website`, as its custom domain on the jimhillr.com zone: a proxied CNAME to jimhillr-sparkhill.pages.dev, TLS 1.2+, HTTPS only, ssl strict. Previews stay on jimhillr-sparkhill.pages.dev."
+
+[[surface]]
+name = "blue-eel.jimhillr.com"
+kind = "pages"
+url = "https://blue-eel.jimhillr.com"
+access = "public"
+data = "public"
+previews = "public"
+headers = "sparkhill/blue_eel_cloudflare/_headers"
+notes = "The same Pages project as `Blue Eel`, as its custom domain on the jimhillr.com zone: a proxied CNAME to jimhillr-blue-eel.pages.dev, TLS 1.2+, HTTPS only, ssl strict. Still no Web Analytics (SPRK-006). Previews stay on jimhillr-blue-eel.pages.dev."
 
 [[surface]]
 name = "manage"
@@ -55,7 +77,23 @@ url = "https://blue-eel-manage.jimhillr.com/api/me"
 access = "auth0"
 data = "public"
 headers = "sparkhill/blue_eel_manage/public/_headers"
-notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in works only on workers.dev until the Auth0 callbacks list this host (sparkhill/issues/workers-dev-off-blue-eel-manage-host.md). The live check requests the same path as on workers.dev."
+notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in never works here: the canonical host is manage.blue-eel.jimhillr.com (sparkhill decision 0003), and this first-level host is retired once that one is verified (infra/issues/nested-manage-hosts.md). The live check requests the same path as on workers.dev."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `manage` surface, with the same access and data."
+
+# manage.blue-eel.jimhillr.com (sparkhill decision 0003): the canonical
+# host of the management app, nested under Blue Eel, a Workers custom
+# domain with its own certificate. Its Auth0 client lists it first.
+[[surface]]
+name = "manage.blue-eel.jimhillr.com"
+kind = "worker"
+url = "https://manage.blue-eel.jimhillr.com/api/me"
+access = "auth0"
+data = "public"
+headers = "sparkhill/blue_eel_manage/public/_headers"
+notes = "The Worker of the `manage` surface above on its canonical host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in works here once the Auth0 change applies (callbacks, web origins and logout URLs list this host and workers.dev). The live check requests the same path as on workers.dev."
 [[surface.endpoint]]
 path = "/*"
 methods = []

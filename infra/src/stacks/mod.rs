@@ -62,7 +62,10 @@ pub fn management_apis() -> Vec<ManagementApi> {
         // sparkhill/blue_eel_manage, served by the Worker in
         // sparkhill/blue_eel_manage_worker. Who may do what is in
         // sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
+        // Canonical host first (sparkhill decision 0003); workers.dev stays
+        // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
         ManagementApi::audience_only("blue_eel")
+            .served_at("https://manage.blue-eel.jimhillr.com")
             .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"),
     ]
 }
@@ -217,9 +220,10 @@ mod tests {
             let service = access.domain.split('.').next().unwrap_or_default();
             for zone in zones::zones() {
                 for host in &zone.hosts {
-                    if format!("jimhillr-{}", host.label) != service
-                        || !matches!(host.target, zones::Target::Worker(_))
-                    {
+                    let zones::Target::Worker(name) = host.target else {
+                        continue;
+                    };
+                    if format!("jimhillr-{name}") != service {
                         continue;
                     }
                     let fqdn = zone.fqdn(host.label);
@@ -228,7 +232,7 @@ mod tests {
                         "{} must also guard {fqdn}",
                         access.name
                     );
-                    let id = format!("{}_{}", zone.tf_name(), host.label.replace('-', "_"));
+                    let id = format!("{}_{}", zone.tf_name(), host.label.replace(['-', '.'], "_"));
                     let waits_for = domains[&id]["depends_on"]
                         .as_array()
                         .cloned()
