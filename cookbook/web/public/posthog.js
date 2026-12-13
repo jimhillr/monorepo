@@ -18,7 +18,7 @@
   // https://eu-assets.i.posthog.com, here and in _headers and src/main.rs.
   var API_HOST = "https://us.i.posthog.com";
   var ASSETS_HOST = "https://us-assets.i.posthog.com";
-  var PRODUCTION_HOST = "jimhillr-cookbook.pages.dev";
+  var PRODUCTION_HOST = "cookbook.jimhillr.com";
 
   if (window.location.hostname !== PRODUCTION_HOST) return;
   if (/jimhillr-evals/i.test(navigator.userAgent) || navigator.webdriver) return;

@@ -59,7 +59,7 @@ fn support() -> Support {
 /// with about, privacy etc..").
 fn footer_links() -> Vec<FooterLink> {
     vec![
-        FooterLink::about(format!("{GUIDE}#who-its-for")),
+        FooterLink::about(),
         FooterLink::privacy(format!("{GUIDE}#privacy")),
         FooterLink::help(format!("{GUIDE}#getting-help")),
         FooterLink::source("https://github.com/jimhillr/monorepo/tree/main/bear_down"),

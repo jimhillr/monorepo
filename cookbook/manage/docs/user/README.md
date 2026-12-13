@@ -5,7 +5,7 @@
 The cookbook's two curators, Jim and his wife, who cook from the recipes,
 fix them and choose which ones go into the book. Nobody else can sign in:
 everyone else cooks from the free public site at
-<https://jimhillr-cookbook.pages.dev>.
+<https://cookbook.jimhillr.com>.
 
 ## Getting started
 

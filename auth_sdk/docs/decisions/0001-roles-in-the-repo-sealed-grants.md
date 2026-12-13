@@ -210,7 +210,7 @@ Issue files, one per phase (epic "Grants in the repo"):
 
 1. auth_sdk: schema and check (done 2026-12-08: the [`auth_sdk_authz`](../../authz/README.md) crate)
 2. auth_sdk: sealed grants (done 2026-12-08: [`seal`](../../authz/README.md#sealed-grants) and `chores authz`)
-3. [infra: mint a key per product](../../../infra/issues/authz-phase-3-mint-keys.md)
+3. infra: mint a key per product (done: the `authz-key` mint, [runbook](../../../standards/docs/runbooks/authz-keys.md); rotation is [infra/issues/authz-rotate-keys.md](../../../infra/issues/authz-rotate-keys.md))
 4. [cookbook: move to the shared access pattern](../../../cookbook/issues/authz-phase-4-cookbook-grants.md) (replaced by [decision 0002](0002-one-admin-appoints-access-levels.md): Jim is the admin grant, curators are appointed in the app)
 5. [infra: retire Auth0 roles and permissions](../../../infra/issues/authz-phase-5-retire-auth0-rbac.md)
 6. pane: grant and revoke page (dropped by [decision 0002](0002-one-admin-appoints-access-levels.md): with one sealed grant per app, `chores authz seal` covers it)

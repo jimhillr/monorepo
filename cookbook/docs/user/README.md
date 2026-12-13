@@ -12,8 +12,9 @@ need an account.
 
 ## Getting started
 
-1. Open <https://jimhillr-cookbook.pages.dev> in a browser. Nothing needs
-   installing.
+1. Open <https://cookbook.jimhillr.com> in a browser. Nothing needs
+   installing. The old address, `jimhillr-cookbook.pages.dev`, still
+   opens the same site for now.
 2. The home page has two buttons. **Browse Recipes** opens today's recipe,
    and **View Meal Plans** opens this week's plan.
 3. To come back to a page, bookmark it. Each recipe and plan has its own web
@@ -49,7 +50,7 @@ one this week's plan puts on today.
 - **The day before or after:** at the bottom of a recipe, press **← Previous
   day** or **Next day →**. After day 365 it goes round to day 1.
 - **A particular day:** change the number at the end of the address, such as
-  `https://jimhillr-cookbook.pages.dev/recipe/200`.
+  `https://cookbook.jimhillr.com/recipe/200`.
 
 There is no search yet, so to find a dish by name, look through a week's
 plan or step through the days.
@@ -125,7 +126,7 @@ screenshot before you go.
 ## How to preview and print the book
 
 The cookbook is becoming a printed book, and you can page through it
-now at `/book`, such as <https://jimhillr-cookbook.pages.dev/book>.
+now at `/book`, such as <https://cookbook.jimhillr.com/book>.
 
 - It opens at the title page, then the introduction, then one recipe a
   page in the order of the year, then an index of recipe names with their

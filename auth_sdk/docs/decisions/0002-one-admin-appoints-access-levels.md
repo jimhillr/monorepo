@@ -243,7 +243,7 @@ Auth0 claim until its new check is live.
    section for admins. Its "no access" page records a request only once
    the Worker can read a verified email
    ([issue](../../issues/access-ui-verified-email.md)).
-3. Unchanged and still needed: [a key per product](../../../infra/issues/authz-phase-3-mint-keys.md)
+3. Unchanged and still needed: a key per product (the `authz-key` mint, [runbook](../../../standards/docs/runbooks/authz-keys.md))
    (decision 0001 phase 3, a credential change for Jim), for the admin
    grant.
 
