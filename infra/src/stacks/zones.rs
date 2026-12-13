@@ -121,6 +121,14 @@ pub fn zones() -> Vec<Zone> {
             worker_host("forge-reviewer"),
             worker_host("tofu-state"),
             worker_host("pane"),
+            // cookbook's public site (SUB-001), Jim 2026-12-13: "move
+            // everything" off pages.dev and workers.dev.
+            // jimhillr-cookbook.pages.dev keeps answering too.
+            Host {
+                label: "cookbook",
+                target: Target::Pages("cookbook"),
+                existing_record: None,
+            },
             worker_host("telemetry"),
             worker_host("sponsor"),
             worker_host("blue-eel-manage"),
@@ -421,6 +429,7 @@ mod tests {
         assert_eq!(target("www"), Some(Target::Pages("www")));
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
+        assert_eq!(target("cookbook"), Some(Target::Pages("cookbook")));
         assert_eq!(
             zone.cname_target(&zone.hosts[1]).as_deref(),
             Some("jimhillr-www.pages.dev")

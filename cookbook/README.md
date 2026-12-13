@@ -4,7 +4,7 @@
 
 A Dioxus workspace for building web applications with Rust.
 
-The live site is <https://jimhillr-cookbook.pages.dev>. To learn how to use
+The live site is <https://cookbook.jimhillr.com>. To learn how to use
 it (find a recipe, follow a week's plan, use the shopping list on a phone),
 read the [user guide](docs/user/README.md).
 
