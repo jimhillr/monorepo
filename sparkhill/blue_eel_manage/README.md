@@ -1,8 +1,8 @@
 # sparkhill/blue_eel_manage
 
 Blue Eel's management app: where the domain experts review Blue Eel's
-letters at each lettering version, and later leave feedback, upload
-labeled tracings and set up learners' devices
+letters at each lettering version, leave feedback on them and set up
+learners' devices, and later upload labeled tracings
 ([plan](../docs/plans/2026-12-blue-eel-management-app.md),
 [sparkhill decision 0002](../docs/decisions/0002-blue-eel-accounts-and-roles.md)).
 A Dioxus 0.7 web app in the design system with Blue Eel's own theme,
@@ -14,7 +14,8 @@ experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
 
 | Page | What it shows |
 | --- | --- |
-| Letters | The chosen version's 52 letters; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions; every version's date and what changed |
+| Letters | The chosen version's 52 letters, each with its count of open notes; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions, with its notes and the form for a new one; every version's date and what changed |
+| Feedback | Every note on every letter, newest first, filtered by version and where it stands (open, taken up, done in a version), with replies; the admin moves notes ([`src/feedback.rs`](src/feedback.rs)) |
 | Contact sheets | A whole version on one sheet, the same SVG the repo keeps in `../docs/letters*.svg`, to review or print |
 | Learner setup | A choice for each mode Blue Eel declares, and the setup link and QR code that set them on a learner's tablet ([decision 0004](../docs/decisions/0004-learner-setup-links.md)); the link is made and drawn in the browser, so nothing about a learner is sent |
 

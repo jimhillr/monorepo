@@ -11,6 +11,7 @@
 //! openssl; `mise run ci` runs it with `cargo test --test e2e -- --ignored`
 //! (standards/tasks/cloudflare-worker-assets.toml).
 
+use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -70,6 +71,17 @@ fn free_port() -> Result<u16> {
 
 /// One HTTP/1.1 request; returns the status code and the body.
 fn request(port: u16, method: &str, path: &str, headers: &[String]) -> Result<(u16, String)> {
+    send(port, method, path, headers, "")
+}
+
+/// One HTTP/1.1 request with `body`; returns the status code and the body.
+fn send(
+    port: u16,
+    method: &str,
+    path: &str,
+    headers: &[String],
+    body: &str,
+) -> Result<(u16, String)> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     stream.set_read_timeout(Some(Duration::from_secs(20)))?;
     let mut head = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n");
@@ -77,7 +89,8 @@ fn request(port: u16, method: &str, path: &str, headers: &[String]) -> Result<(u
         head.push_str(h);
         head.push_str("\r\n");
     }
-    head.push_str("Content-Length: 0\r\n\r\n");
+    let _ = write!(head, "Content-Length: {}\r\n\r\n", body.len());
+    head.push_str(body);
     stream.write_all(head.as_bytes())?;
     let mut raw = Vec::new();
     stream.read_to_end(&mut raw)?;
@@ -297,6 +310,79 @@ fn experts_page(
     Ok(())
 }
 
+/// The experts' notes, through `product_db` on the local D1: an expert
+/// leaves one, the admin reads it, and someone not appointed can do
+/// neither.
+fn feedback(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let bearer = |token: String| vec![format!("Authorization: Bearer {token}")];
+    let admin = bearer(sign(dir, "tenant", "k1", owner)?);
+    let mut expert = owner.clone();
+    expert["sub"] = "auth0|expert".into();
+    let expert = bearer(sign(dir, "tenant", "k1", &expert)?);
+    let mut parent = owner.clone();
+    parent["sub"] = "auth0|parent".into();
+    let parent = bearer(sign(dir, "tenant", "k1", &parent)?);
+    let note = r#"{"action":"add","version":"v2","letter":"g","tags":["shape"],"text":"The tail is too short.","name":"Ana"}"#;
+    for (name, method, headers, body, want_status, want_body) in [
+        (
+            "note, expert",
+            "POST",
+            expert,
+            note,
+            200,
+            "The tail is too short.",
+        ),
+        (
+            "notes, admin",
+            "GET",
+            admin.clone(),
+            "",
+            200,
+            r#""may_set_state":true"#,
+        ),
+        (
+            "notes, admin sees it",
+            "GET",
+            admin,
+            "",
+            200,
+            r#""author":"Ana""#,
+        ),
+        (
+            "note, not appointed",
+            "POST",
+            parent.clone(),
+            note,
+            403,
+            "only Blue Eel's admin",
+        ),
+        (
+            "notes, not appointed",
+            "GET",
+            parent,
+            "",
+            403,
+            "only Blue Eel's admin",
+        ),
+    ] {
+        let (status, got) = send(port, method, "/api/feedback", &headers, body)?;
+        if status != want_status
+            || !got.contains(want_body)
+            || (status == 403 && got.contains("tail"))
+        {
+            failures.push(format!(
+                "{name}: got {status} '{got}', want {want_status} '{want_body}'"
+            ));
+        }
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "needs worker-build, wrangler and openssl; mise run ci runs it"]
 fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
@@ -394,6 +480,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
         }
     }
     experts_page(port, &dir, &owner, &mut failures)?;
+    feedback(port, &dir, &owner, &mut failures)?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",

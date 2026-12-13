@@ -15,6 +15,7 @@ use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::{Rejection, User};
 
 use crate::access::{Permissions, permissions};
+use crate::feedback::{self, Author, store::FeedbackDb};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -38,14 +39,14 @@ pub struct ApiResponse {
 }
 
 impl ApiResponse {
-    fn json(status: u16, body: &serde_json::Value) -> Self {
+    pub(crate) fn json(status: u16, body: &serde_json::Value) -> Self {
         Self {
             status,
             body: body.to_string(),
         }
     }
 
-    fn error(status: u16, message: &str) -> Self {
+    pub(crate) fn error(status: u16, message: &str) -> Self {
         Self::json(status, &serde_json::json!({ "error": message }))
     }
 
@@ -79,6 +80,9 @@ pub enum Route {
     /// `GET` or `POST` [`wire::REQUEST_PATH`]: anyone signed in, asking
     /// for access or seeing their own request.
     AccessRequest,
+    /// `GET` or `POST` [`feedback::wire::PATH`]: the notes on the letters,
+    /// for the admin and the experts (`tune`).
+    Feedback,
     /// A known path with the wrong method.
     WrongMethod,
     NotFound,
@@ -88,14 +92,17 @@ impl Route {
     /// Whether answering needs a signed-in user's token.
     #[must_use]
     pub fn needs_user(self) -> bool {
-        matches!(self, Route::Me | Route::Access | Route::AccessRequest)
+        matches!(
+            self,
+            Route::Me | Route::Access | Route::AccessRequest | Route::Feedback
+        )
     }
 
     /// Whether the route reads a request body (the Worker reads it only
     /// for these).
     #[must_use]
     pub fn takes_body(self) -> bool {
-        matches!(self, Route::Access)
+        matches!(self, Route::Access | Route::Feedback)
     }
 }
 
@@ -115,7 +122,10 @@ pub fn route(method: &str, path: &str) -> Route {
         "/api/me" if read => Route::Me,
         wire::PATH if read_or_write => Route::Access,
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
-        "/api/health" | "/api/me" | wire::PATH | wire::REQUEST_PATH => Route::WrongMethod,
+        feedback::wire::PATH if read_or_write => Route::Feedback,
+        "/api/health" | "/api/me" | wire::PATH | wire::REQUEST_PATH | feedback::wire::PATH => {
+            Route::WrongMethod
+        }
         _ => Route::NotFound,
     }
 }
@@ -134,11 +144,14 @@ pub struct Call<'a> {
 
 /// Answer `call`. For a route that needs a user, `user` is the result of
 /// checking the request's token and `access` Blue Eel's access, or `None`
-/// when it couldn't be loaded (a 503, never a quiet "no").
-pub async fn answer<S: AccessStore>(
+/// when it couldn't be loaded (a 503, never a quiet "no"). `notes` is Blue
+/// Eel's database for the feedback route, `None` for the others or when it
+/// isn't bound.
+pub async fn answer<S: AccessStore, D: FeedbackDb>(
     call: Call<'_>,
     user: Result<User, Rejection>,
     access: Option<&Access<S>>,
+    notes: Option<&D>,
 ) -> ApiResponse {
     match call.route {
         Route::Health => return ApiResponse::json(200, &serde_json::json!({ "status": "ok" })),
@@ -146,7 +159,7 @@ pub async fn answer<S: AccessStore>(
             return ApiResponse::error(405, "use GET, or POST where it changes something");
         }
         Route::NotFound => return ApiResponse::error(404, "no such API route"),
-        Route::Me | Route::Access | Route::AccessRequest => {}
+        Route::Me | Route::Access | Route::AccessRequest | Route::Feedback => {}
     }
     let user = match user {
         Ok(user) => user,
@@ -172,10 +185,32 @@ pub async fn answer<S: AccessStore>(
         )
         .await
         .into(),
+        Route::Feedback => notes_for(&user, access, notes, call).await,
         Route::Health | Route::WrongMethod | Route::NotFound => {
             ApiResponse::error(404, "no such API route")
         }
     }
+}
+
+/// The feedback route for an appointed `user`: a 403 for anyone else.
+async fn notes_for<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    notes: Option<&D>,
+    call: Call<'_>,
+) -> ApiResponse {
+    let Permissions { tune, appoint } = permissions(access, &user.sub).await;
+    if !tune {
+        return ApiResponse::error(403, NOT_APPOINTED);
+    }
+    let Some(notes) = notes else {
+        return ApiResponse::error(503, "the notes could not be read; try again in a minute");
+    };
+    let author = Author {
+        sub: &user.sub,
+        admin: appoint,
+    };
+    feedback::handle(notes, author, call.method, call.body, call.now).await
 }
 
 /// `/api/me` for a signed-in `user`: their ID and permissions when they may
@@ -210,6 +245,10 @@ mod tests {
     use super::*;
     use crate::access::load;
     use crate::access::tests::{ADMIN, NOW, run, with_expert};
+    use crate::feedback::tests::Sqlite;
+
+    /// No feedback database, for the routes that don't use one.
+    const NO_DB: Option<&Sqlite> = None;
 
     fn user(sub: &str) -> User {
         User {
@@ -239,7 +278,7 @@ mod tests {
     }
 
     fn ask(c: Call<'_>, sub: &str, access: Option<&Access<MemoryStore>>) -> ApiResponse {
-        run(answer(c, Ok(user(sub)), access))
+        run(answer(c, Ok(user(sub)), access, NO_DB))
     }
 
     #[test]
@@ -254,7 +293,16 @@ mod tests {
         assert_eq!(route("POST", "/api/access/request"), Route::AccessRequest);
         assert_eq!(route("PUT", "/api/access/request"), Route::WrongMethod);
         assert_eq!(route("GET", "/api/letters"), Route::NotFound);
-        for r in [Route::Me, Route::Access, Route::AccessRequest] {
+        assert_eq!(route("GET", "/api/feedback"), Route::Feedback);
+        assert_eq!(route("POST", "/api/feedback"), Route::Feedback);
+        assert_eq!(route("DELETE", "/api/feedback"), Route::WrongMethod);
+        assert!(Route::Feedback.takes_body());
+        for r in [
+            Route::Me,
+            Route::Access,
+            Route::AccessRequest,
+            Route::Feedback,
+        ] {
             assert!(r.needs_user(), "{r:?}");
         }
         assert!(!Route::Health.needs_user());
@@ -368,11 +416,12 @@ mod tests {
             call(Route::AccessRequest, "POST", ""),
             pat(),
             Some(&access),
+            NO_DB,
         ));
         assert_eq!(asked.status, 200, "{}", asked.body);
         assert!(asked.body.contains("requested_at"));
         assert_eq!(
-            run(answer(get(Route::Me), pat(), Some(&access))).status,
+            run(answer(get(Route::Me), pat(), Some(&access), NO_DB)).status,
             403
         );
 
@@ -388,7 +437,7 @@ mod tests {
             Some(&access),
         );
         assert_eq!(approved.status, 200, "{}", approved.body);
-        let now_in = run(answer(get(Route::Me), pat(), Some(&access)));
+        let now_in = run(answer(get(Route::Me), pat(), Some(&access), NO_DB));
         assert_eq!(now_in.status, 200, "{}", now_in.body);
         assert!(now_in.body.contains(r#""tune":true"#));
     }
@@ -400,6 +449,7 @@ mod tests {
             get(Route::Me),
             Ok(with_email("auth0|expert", "ana@new.example")),
             Some(&access),
+            NO_DB,
         ));
         assert_eq!(me.status, 200);
         let page = ask(get(Route::Access), "auth0|owner", Some(&access));
@@ -416,7 +466,7 @@ mod tests {
                 (Rejection::Expired, 401),
                 (Rejection::KeysUnavailable, 503),
             ] {
-                let response = run(answer(get(route), Err(rejection), Some(&access)));
+                let response = run(answer(get(route), Err(rejection), Some(&access), NO_DB));
                 assert_eq!(response.status, status, "{route:?} {rejection:?}");
                 assert!(response.body.contains("\"error\""));
                 assert!(!response.body.contains("sub"));
@@ -428,9 +478,60 @@ mod tests {
     #[test]
     fn health_and_errors_need_no_token() {
         let none: Option<&Access<MemoryStore>> = None;
-        let answer_of = |route| run(answer(get(route), Err(Rejection::NoToken), none)).status;
+        let answer_of =
+            |route| run(answer(get(route), Err(Rejection::NoToken), none, NO_DB)).status;
         assert_eq!(answer_of(Route::Health), 200);
         assert_eq!(answer_of(Route::WrongMethod), 405);
         assert_eq!(answer_of(Route::NotFound), 404);
+    }
+
+    #[test]
+    fn experts_and_the_admin_use_the_feedback_and_nobody_else_does() {
+        let access = with_expert();
+        let notes = Sqlite::new();
+        let note = r#"{"action":"add","version":"v2","letter":"a","text":"Too wide","name":"Ana"}"#;
+        let post = call(Route::Feedback, "POST", note);
+        let added = run(answer(
+            post,
+            Ok(user("auth0|expert")),
+            Some(&access),
+            Some(&notes),
+        ));
+        assert_eq!(added.status, 200, "{}", added.body);
+        assert!(added.body.contains(r#""may_set_state":false"#));
+        let admin = run(answer(
+            get(Route::Feedback),
+            Ok(user("auth0|owner")),
+            Some(&access),
+            Some(&notes),
+        ));
+        assert!(admin.body.contains("Too wide") && admin.body.contains(r#""may_set_state":true"#));
+
+        for refused in [post, get(Route::Feedback)] {
+            let stranger = run(answer(
+                refused,
+                Ok(user("auth0|parent")),
+                Some(&access),
+                Some(&notes),
+            ));
+            assert_eq!(stranger.status, 403);
+            assert!(!stranger.body.contains("Too wide"));
+        }
+        let expired = run(answer(
+            get(Route::Feedback),
+            Err(Rejection::Expired),
+            Some(&access),
+            Some(&notes),
+        ));
+        assert_eq!(expired.status, 401);
+        assert!(!expired.body.contains("Too wide"));
+    }
+
+    #[test]
+    fn feedback_without_its_database_is_a_503() {
+        let access = with_expert();
+        let response = ask(get(Route::Feedback), "auth0|expert", Some(&access));
+        assert_eq!(response.status, 503);
+        assert!(response.body.contains("could not be read"));
     }
 }
