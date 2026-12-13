@@ -7,7 +7,8 @@ import { join } from 'node:path';
  * The full schedule and streaming guide (BEAR-013): its own view
  * (`?view=schedule`), linked from the rooting guide, with the in-market or
  * out-of-market choice in the masthead (Jim, 2026-12-06). The fixture is the
- * Bears' `watch` section as the CLI wrote it on 2026-12-06, added to the
+ * Bears' `watch` section as the CLI wrote it on 2026-12-06, with each game's
+ * `source` and `checked` from the season file (2026-12-13), added to the
  * sample guide. The sample week has no Bears game left, so the test also
  * lists the sample's first game in both plans, as the team's own game.
  */
@@ -22,6 +23,8 @@ const teamGame = (watchOn: string) => ({
   home: first.home,
   outlets: ['FOX'],
   watch: watchOn,
+  source: null,
+  checked: null,
 });
 watch.in_market.games.unshift(teamGame('fox-one'));
 watch.out_of_market.games.unshift(teamGame('sunday-ticket-new'));
@@ -101,6 +104,73 @@ test(
     await expect(page.locator(`li.game[data-game="${first.id}"] .watch-on`)).toContainText(
       'Watch: FOX · NFL Sunday Ticket',
     );
+  },
+);
+
+test(
+  'each game names where its channel comes from',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }) => {
+    await serve(page);
+    await page.goto('/?view=schedule');
+    const game = (text: string) => section(page).locator('.watch-games li', { hasText: text });
+    // Listed in the season file: a dated source.
+    const christmas = game('Packers at Bears').locator('.watch-source');
+    await expect(christmas).toHaveText('Checked Sat, Dec 5 (source)');
+    await expect(christmas.locator('a')).toHaveAttribute('href', /^https:\/\/www\.foxsports\.com\//);
+    // Sunday afternoon: the league's rule.
+    await expect(game('Jaguars at Bears').locator('.watch-source')).toHaveText(
+      "Channel set by the league's CBS and FOX rule",
+    );
+    // Week 18 before its slots are set: nothing to cite yet.
+    await expect(game('Bears at Vikings').locator('.watch-source')).toHaveCount(0);
+    for (const href of await section(page)
+      .locator('.watch-source a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
+      expect(href).toMatch(/^https:\/\//);
+      expect(href).not.toContain('github.com');
+    }
+  },
+);
+
+test(
+  'a cheaper plan names the next one within $10, with its steps',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }) => {
+    // A made-up live TV service, so no real price is guessed.
+    const withRunnerUp = structuredClone(watch);
+    withRunnerUp.in_market.runner_up = {
+      total_cents: 4501,
+      subscriptions: [
+        { offer: 'live-tv', start: '2026-12-06', cancel_by: '2027-01-04', price_cents: 4501, games: [] },
+      ],
+      games: withRunnerUp.in_market.games,
+    };
+    withRunnerUp.offers.push({
+      id: 'live-tv',
+      name: 'A live TV service',
+      price_cents: 4501,
+      period: 'month',
+      source: 'https://example.com/live-tv',
+      vendor_page: true,
+      checked: '2026-12-05',
+      note: '',
+    });
+    await serve(page, { ...sample, watch: withRunnerUp });
+    await page.goto('/?view=schedule');
+    const runnerUp = section(page).locator('details.watch-runner-up');
+    await expect(runnerUp.locator('summary')).toHaveText(
+      'For $7.04 more: A live TV service, 1 subscription instead of 3',
+    );
+    await expect(runnerUp.locator('.runner-up-plan')).toBeHidden();
+    await runnerUp.locator('summary').click();
+    await expect(runnerUp.locator('.runner-up-plan')).toContainText('A live TV service, $45.01: cancel by');
+    await expect(runnerUp.locator('.runner-up-prices a')).toHaveAttribute('href', 'https://example.com/live-tv');
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations).toEqual([]);
+    // Out of market has none in this fixture, so no line.
+    await market(page).selectOption('out');
+    await expect(section(page).locator('details.watch-runner-up')).toHaveCount(0);
   },
 );
 
