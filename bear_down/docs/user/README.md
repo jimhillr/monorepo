@@ -11,8 +11,8 @@ other NFL team can pick theirs and get the same guide for their team.
 It works this out by playing the rest of the season and the playoffs
 100,000 times on a computer, once with each result of each game, and
 comparing how often the Bears win it all. The site is rebuilt every night,
-and every hour while games finish on game days, so the odds include the
-latest final scores.
+and every 10 minutes while games finish on game days, so the odds include
+the latest final scores.
 
 ## Getting started
 
@@ -69,8 +69,8 @@ Each game in the list shows:
   past results otherwise ("Elo estimate, no betting line yet"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
   says **Played: the guide updates soon** instead of a pick, because
-  rooting for a finished game no longer helps. The next rebuild (within
-  about an hour or two on a game day, overnight otherwise) then drops it.
+  rooting for a finished game no longer helps. The next rebuild (often within
+  an hour on a game day, overnight otherwise) then drops it.
 - **The verdict:** "Root for the Packers", for example, with how much that
   result helps, such as "+0.19% Super Bowl odds". That number is the
   difference in the Bears' chance between the two results of the game, so
@@ -312,11 +312,13 @@ page with every dollar in and out is coming soon.
 - **"Loading this week's gamesâ¦" never goes away, or the page says it
   couldn't load the rooting guide.** Reload the page. bear_down needs a
   recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
-- **The odds don't include a game that just ended.** The site rebuilds
-  every hour while games finish on game days (Sunday, and Thursday,
-  Saturday and Monday nights) and every night, from a public results file
-  that can itself run a little behind. So a final score usually shows
-  within an hour or two, and by the next morning at the latest. The footer
+- **The odds don't include a game that just ended.** The site checks for
+  new final scores every 10 minutes while games finish on game days
+  (Sunday, and Thursday, Saturday and Monday nights) and rebuilds every
+  night, from a public results file that can itself run a little behind.
+  The service that starts those checks sometimes starts them late, so a
+  final score often shows within an hour, and by the next day at the
+  latest. The footer
   says which game is the latest one included and when the guide was built.
 - **"No games this week."** There are no games left to play in the week
   the page is showing, such as between the end of the regular season and

@@ -211,24 +211,28 @@ pending redeploy (`pane-redeploy` concurrency group). Tests:
 
 ## bear-down-gameday.yml (Bear Down game day)
 
-Runs once an hour while NFL games finish, September to February: Sunday
-from 20:15 UTC to 05:15 UTC on Monday, the same early-morning hours on
-Sunday for Saturday's games, and 03:15 to 05:15 UTC after Thursday and
-Monday night games (and on `workflow_dispatch`). Its `check` job first
-runs `bear_down stale` (a minute or two): the live guide is out of date
+Runs every 10 minutes while NFL games finish, September to February: Sunday
+from 20:05 UTC to 05:55 UTC on Monday, the same early-morning hours on
+Sunday for Saturday's games, and 03:05 to 05:55 UTC after Thursday and
+Monday night games (and on `workflow_dispatch`). GitHub starts scheduled
+runs late or drops them when it is busy (1 of 10 ran on 2026-12-13, 8
+hours late), so
+[gameday-reliable-trigger](../../bear_down/issues/gameday-reliable-trigger.md)
+moves the start to a clock that keeps time. Its `check` job first
+runs `bear_down stale` (about a minute): the live guide is out of date
 only when nflverse has a final score for a game it still lists, since a
 game in progress changes nothing in it. Only then (or when the run was
 started by hand, or the live guide can't be read) it deploys
 `bear_down/cloudflare` from the latest `main` through `mise-projects.yml`,
 which reruns the season simulation with the newest results, so a final
-score reaches the rooting guide within about an hour instead of the next
-morning. It passes `reuse_release`, so the run starts from the last
+score reaches the rooting guide within minutes of a run starting instead
+of the next morning. It passes `reuse_release`, so the run starts from the last
 release of the same code and simulates only the guides and a past week a
 final just completed, about 20 seconds of data instead of 6 minutes; a
 run started by hand with `whole` builds everything again. It is phase 1 of
 [bear_down's real-time plan](../../bear_down/docs/plans/2026-12-real-time.md)
 ([decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md));
-phase 3 makes the check run more often and the rebuild faster. Runs queue
+phase 3 runs the check every 10 minutes and makes the rebuild faster. Runs queue
 one at a time and never cancel a deploy
 that is under way (`bear-down-gameday` concurrency group). Tests:
 `jimhillr/workflow_tests/tests/bear_down_gameday_workflow_tests.rs`.

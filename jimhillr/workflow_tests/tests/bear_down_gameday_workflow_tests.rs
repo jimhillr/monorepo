@@ -1,5 +1,5 @@
 //! Tests for .github/workflows/bear-down-gameday.yml, which redeploys
-//! bear_down from main every hour on NFL game days (bear_down decision 0015).
+//! bear_down from main every 10 minutes on NFL game days (bear_down decision 0015).
 
 use serde_yaml::Value;
 use std::fs;
@@ -30,7 +30,7 @@ fn test_it_deploys_only_bear_down_through_the_shared_workflow() {
 }
 
 #[test]
-fn test_it_runs_hourly_at_most_and_only_in_season() {
+fn test_it_runs_every_10_minutes_at_most_and_only_in_season() {
     let wf = workflow();
     let crons: Vec<&str> = wf["on"]["schedule"]
         .as_sequence()
@@ -42,11 +42,20 @@ fn test_it_runs_hourly_at_most_and_only_in_season() {
     for cron in crons {
         let fields: Vec<&str> = cron.split_whitespace().collect();
         assert_eq!(fields.len(), 5, "{cron} should have five fields");
+        let (range, step) = fields[0]
+            .split_once('/')
+            .expect("the minute field should be a range with a step");
+        let step: u8 = step.parse().expect("a numeric step");
         assert!(
-            fields[0].parse::<u8>().is_ok(),
-            "{cron} should name one minute, so it runs once an hour at most"
+            step >= 10,
+            "{cron} should run every 10 minutes at most, so a check never overlaps the next"
+        );
+        assert!(
+            !range.starts_with('0') && range != "*",
+            "{cron} should start off the top of the hour, GitHub's busiest time"
         );
         assert_eq!(fields[3], "9-12,1,2", "{cron} should run only in season");
+        assert_ne!(fields[1], "*", "{cron} should name its game-window hours");
         assert_ne!(fields[4], "*", "{cron} should name its game days");
     }
 }
