@@ -191,7 +191,7 @@ ships.
 | **3. Fast guide** | Picks and odds that include a final within about 5 minutes of the whistle | One simulation for all 32 teams, a data-only redeploy, started only when a game has gone final, finals taken from the live feed | Phase 2 for the trigger; the speed-up is independent |
 | **4. The live picture** | Live odds for the team, the playoff picture if scores hold, games ordered by what matters now, and "what if" taps on any game | The in-game win chance model with its scorecard, standings in the page, the estimate labels | Phase 2 |
 | **5. Push and game detail** | Scores that arrive within a second or two, scoring plays and drives, and opt-in alerts ("Packers lose: your playoff odds are up 4 points") | A WebSocket from the Durable Object (hibernating, so idle connections cost nothing), play detail in the feed, Web Push with consent | Phase 2; the alerts need phase 3 or 4 for their numbers |
-| **6. Nothing else to open** | Injuries, team stats, standings pages and the week ahead, each with its source and date | One decision on what we show and from where, then one issue per section | Jim's choices on scope |
+| **6. Nothing else to open** | Injuries, team stats, standings pages and the week ahead, each with its source and date | [Decision 0018](../decisions/0018-what-a-fan-needs-beyond-the-guide.md) on what we show and from where, then one issue per section | Jim's choices on scope |
 
 Phase 1 is deliberately plain: it changes no architecture and uses only
 what exists, so it can ship today. Its ceiling is the build time and
@@ -208,7 +208,7 @@ nflverse's lag, which is why phases 2 and 3 exist.
 | Injuries, stats, the week ahead | Phase 6 |
 | Where to watch and what it costs | Already here ([BEAR-013](../requirements.md#bear-013-the-cheapest-way-to-watch-every-game)) |
 | Video highlights, photos, team logos | Not planned: all licensed, and [decision 0012](../decisions/0012-team-colors.md) already keeps logos off the page |
-| News and columns | Not planned as our own content; phase 6 decides whether we list headlines with links |
+| News and columns | Not planned: no headlines either ([decision 0018](../decisions/0018-what-a-fan-needs-beyond-the-guide.md), Jim 2026-12-13) |
 | Chat with other fans | Not planned: moderation is a real hazard to users and nobody would run it |
 | Betting and fantasy | Not planned |
 
