@@ -734,3 +734,52 @@ fn a_renamed_permission_group_fails_with_close_matches() {
         "{err}"
     );
 }
+
+#[test]
+fn a_first_run_makes_each_authz_key_and_shows_only_its_recipient() -> anyhow::Result<()> {
+    use auth_sdk_authz::seal::OpeningKey;
+    let FirstRun {
+        gh, outcome, log, ..
+    } = first_run()?;
+    let text = gh
+        .get("production", "SPARKHILL_AUTHZ_OPEN_KEY")
+        .unwrap_or_default();
+    let key = OpeningKey::parse(text)?;
+    assert_eq!(key.product(), "sparkhill");
+    assert_eq!(gh.get("repo", "SPARKHILL_AUTHZ_OPEN_KEY"), None);
+    let recipient = key.recipient().to_text();
+    assert!(
+        outcome
+            .recipients
+            .iter()
+            .any(|(p, r)| p == "sparkhill" && *r == recipient)
+    );
+    let summary = summary(&outcome);
+    assert!(summary.contains("sparkhill/authz/recipient.pub"));
+    assert!(summary.contains(&recipient));
+    let body = text.lines().nth(1).unwrap_or_default();
+    assert!(!body.is_empty());
+    assert!(log.contains(&format!("::add-mask::{body}")));
+    let without_masks: String = log
+        .lines()
+        .filter(|l| !l.starts_with("::add-mask::"))
+        .collect();
+    assert!(!without_masks.contains(body), "the key leaked into the log");
+    assert!(!summary.contains(body), "the key leaked into the summary");
+    Ok(())
+}
+
+#[test]
+fn an_authz_key_is_never_remade_by_a_raised_generation() {
+    let old = declared();
+    let mut new = old.clone();
+    for c in &mut new.credential {
+        if c.id == "sparkhill-authz-key" {
+            c.generation += 1;
+        }
+    }
+    let err = to_remake(&new, Some(&old), false)
+        .err()
+        .map(|e| e.to_string());
+    assert!(err.is_some_and(|e| e.contains("sparkhill-authz-key")));
+}

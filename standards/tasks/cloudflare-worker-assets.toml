@@ -96,6 +96,24 @@ if [ -n "${ACCESS_TEAM:-}" ] && [ -n "${ACCESS_AUD:-}" ]; then
   vars+=(--var "ACCESS_TEAM:$ACCESS_TEAM" --var "ACCESS_AUD:$ACCESS_AUD")
 fi
 wrangler deploy "${vars[@]}"
+# A Worker that checks sealed grants (auth_sdk decision 0001 item 6) sets
+# AUTHZ_PROJECT in its mise.toml [env]: open every grant with the product's
+# AUTHZ_OPEN_KEY straight into the AUTHZ_RELATIONSHIPS secret, never a log.
+# No grants yet: leave it unset (the Worker grants nobody anything). Grants
+# but no key: fail, so a lost key shows red instead of locking people out.
+if [ -n "${AUTHZ_PROJECT:-}" ]; then
+  grants=$(find "$root/$AUTHZ_PROJECT/authz/grants" -name '*.sealed' 2>/dev/null | wc -l)
+  if [ "$grants" -eq 0 ]; then
+    echo "deploy: $AUTHZ_PROJECT has no sealed grants yet; AUTHZ_RELATIONSHIPS stays unset"
+  elif [ -z "${AUTHZ_OPEN_KEY:-}" ]; then
+    echo "deploy: $AUTHZ_PROJECT has $grants sealed grants but no AUTHZ_OPEN_KEY to open them (infra/docs/secrets.toml)"
+    exit 1
+  else
+    set -o pipefail
+    cargo run --quiet --manifest-path "$root/chores/Cargo.toml" -- --root "$root" \
+      authz open --project "$AUTHZ_PROJECT" | wrangler secret put AUTHZ_RELATIONSHIPS || exit 1
+  fi
+fi
 mise run deploy:secret-types
 '''
 

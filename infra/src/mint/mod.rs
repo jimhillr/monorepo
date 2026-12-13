@@ -21,6 +21,7 @@
 //! git, state or a file, nor seen by anyone.
 
 mod auth0;
+mod authz;
 pub mod cli;
 mod cloudflare;
 pub mod io;
@@ -96,6 +97,9 @@ pub struct Outcome {
     /// A stack's read or apply credential changed, so plans that failed
     /// for want of a scope can run again.
     pub rerun_infra: bool,
+    /// New authz recipients, `(project, recipient.pub text)`: public, to
+    /// commit by PR.
+    pub recipients: Vec<(String, String)>,
 }
 
 /// The credentials to remake even though every place has them: those
@@ -208,6 +212,7 @@ impl<'a> Minter<'a> {
             Mint::StateOrigin,
             Mint::Auth0App,
             Mint::AndroidKeystore,
+            Mint::AuthzKey,
         ];
         let due = order
             .iter()
@@ -226,6 +231,7 @@ impl<'a> Minter<'a> {
             Mint::Password => self.password(c),
             Mint::StateOrigin => self.origin(c),
             Mint::AndroidKeystore => self.android(c),
+            Mint::AuthzKey => self.authz_key(c),
             Mint::GithubApp => Ok(()),
         }
     }
@@ -412,6 +418,14 @@ pub fn summary(outcome: &Outcome) -> String {
     out.push_str("| Set | Where |\n| --- | --- |\n");
     for (name, place) in &outcome.rows {
         let _ = writeln!(out, "| `{name}` | {place} |");
+    }
+    for (project, recipient) in &outcome.recipients {
+        let _ = write!(
+            out,
+            "\n#### Commit `{project}/authz/recipient.pub`\n\n\
+             Public: it only seals grants. Commit it by PR, then seal grants with \
+             `chores authz seal --project {project}`.\n\n```text\n{recipient}```\n"
+        );
     }
     out
 }

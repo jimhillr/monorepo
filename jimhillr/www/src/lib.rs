@@ -19,10 +19,9 @@ pub const SITE_URL: &str = "https://jimhillr-www.pages.dev";
 /// The site's name, used in titles and `llms.txt`.
 pub const SITE_NAME: &str = "jimhillr";
 
-/// The sponsor portal (the `sponsor` Worker). It moves to
-/// `https://sponsor.jimhillr.com` once that is routed
-/// (`sponsor/issues/custom-domain.md`).
-pub const SPONSOR_URL: &str = "https://jimhillr-sponsor.jim-hill-r.workers.dev";
+/// The sponsor portal (the `sponsor` Worker) on its `jimhillr.com` host
+/// (`infra/docs/plans/2026-12-workers-dev-off.md`).
+pub const SPONSOR_URL: &str = "https://sponsor.jimhillr.com";
 
 /// Parts of the site that are built but not yet released, each off on the
 /// public build. `--preview on` builds them all, to check locally. Until
