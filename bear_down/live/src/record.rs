@@ -1,9 +1,9 @@
 //! The published record (BEAR-016, Bear Down decision 0016): the
 //! `Recorder` Durable Object reads what every guide on the live site says
 //! after each build and keeps it, one row a build, in Bear Down's own D1
-//! database through `product_db` (decision 0021). `GET
-//! /v1/record/entries.jsonl` hands the rows out as JSON Lines, oldest
-//! first, and the site's build scores them (`bear_down record score`).
+//! database through `product_db` (decision 0021). Nothing serves the rows:
+//! the site's deploy reads them with [`READ_SQL`] through `wrangler d1
+//! execute` and its own token, and scores them (`bear_down record score`).
 //!
 //! The table is append-only: triggers in the migration refuse any update
 //! or delete, so a published prediction can't be changed after the fact.
@@ -11,17 +11,16 @@
 //! keeps the two equal. Plain Rust, so `cargo test` checks it natively.
 
 use bear_down_core::record::Entry;
-use product_db::{Column, Index, Insert, Kind, Order, Select, Table};
+use product_db::{Column, Index, Insert, Kind, Select, Table};
 use serde::Deserialize;
 
 /// How often the recorder looks for a new build, in seconds. A build is
 /// recorded within this long of going live.
 pub const RECORD_EVERY: u64 = 15 * 60;
 
-/// The most rows `entries.jsonl` reads: about ten years of builds at a few
-/// a day. Past it the oldest are left out and the build says so
-/// ([`truncated`]).
-pub const MAX_ENTRIES: u32 = 20_000;
+/// What the site's deploy runs to read the record, oldest build first
+/// (`bear_down/cloudflare/mise.toml`, which a test keeps in step).
+pub const READ_SQL: &str = "SELECT entry FROM bear_down_record ORDER BY published_at";
 
 /// One published build.
 pub static RECORD: Table = Table {
@@ -91,41 +90,10 @@ pub fn recorded(published_at: &str) -> Select {
         .limit(1)
 }
 
-/// Every row's entry, oldest first.
-#[must_use]
-pub fn entries() -> Select {
-    Select::all(&RECORD)
-        .columns(&["entry"])
-        .order_by("published_at", Order::Asc)
-        .limit(MAX_ENTRIES)
-}
-
-/// A row of [`entries`].
-#[derive(Debug, Deserialize)]
-pub struct EntryRow {
-    pub entry: String,
-}
-
 /// A row of [`recorded`].
 #[derive(Debug, Deserialize)]
 pub struct StampRow {
     pub published_at: String,
-}
-
-/// The rows as JSON Lines, one entry a line.
-#[must_use]
-pub fn json_lines(rows: &[EntryRow]) -> String {
-    rows.iter().fold(String::new(), |mut out, row| {
-        out.push_str(row.entry.trim());
-        out.push('\n');
-        out
-    })
-}
-
-/// Whether [`entries`] hit its limit, so older builds were left out.
-#[must_use]
-pub fn truncated(rows: usize) -> bool {
-    u32::try_from(rows).map_or(true, |n| n >= MAX_ENTRIES)
 }
 
 /// What the recorder does on an alarm, given the build the site shows now

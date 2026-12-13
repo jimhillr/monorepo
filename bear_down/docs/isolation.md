@@ -102,7 +102,8 @@ fetches again at its first alarm; the record moves with the export in
 step 4 (about 1 MB a season, D1 Free holds 5 GB). Verify: `mise run
 evals` passes against the new URLs, and `/live/scoreboard.json` on the new
 host says `"format":"bear-down-live/1"`, and
-`/v1/record/entries.jsonl` there has as many lines as the old one.
+`wrangler d1 execute jimhillr-bear-down --remote --command "SELECT
+COUNT(*) FROM bear_down_record"` gives the same count on both accounts.
 
 ### Telemetry Worker (`telemetry-worker`)
 

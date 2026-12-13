@@ -45,6 +45,16 @@ fn save(db: &Connection, entry: &Entry) -> Result<(), String> {
     tx.commit().map_err(|e| e.to_string())
 }
 
+/// What the deploy reads, with [`READ_SQL`].
+fn read(db: &Connection) -> Vec<String> {
+    let mut prepared = db.prepare(READ_SQL).unwrap();
+    prepared
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
 /// The first text column of every row `query` matches.
 fn texts(db: &Connection, query: &Select) -> Vec<String> {
     let statement = Statement::select(query).unwrap();
@@ -87,7 +97,7 @@ fn the_migration_is_the_tables() {
 }
 
 #[test]
-fn builds_are_kept_once_and_served_oldest_first() {
+fn builds_are_kept_once_and_read_oldest_first() {
     let db = database();
     let late = entry("2026-12-13T21:15:00Z");
     let early = entry("2026-12-13T06:00:00Z");
@@ -100,12 +110,8 @@ fn builds_are_kept_once_and_served_oldest_first() {
         ["2026-12-13T06:00:00Z"]
     );
     assert_eq!(texts(&db, &recorded("2026-12-14T06:00:00Z")).len(), 0);
-    let rows: Vec<EntryRow> = texts(&db, &entries())
-        .into_iter()
-        .map(|entry| EntryRow { entry })
-        .collect();
-    assert!(!truncated(rows.len()));
-    assert_eq!(parse_lines(&json_lines(&rows)), Ok(vec![early, late]));
+    let lines = read(&db).join("\n");
+    assert_eq!(parse_lines(&lines), Ok(vec![early, late]));
 }
 
 #[test]
@@ -116,7 +122,7 @@ fn a_recorded_build_cant_be_changed_or_removed() {
     assert!(update.unwrap_err().to_string().contains("append-only"));
     let delete = db.execute("DELETE FROM bear_down_record", []);
     assert!(delete.unwrap_err().to_string().contains("append-only"));
-    assert_eq!(texts(&db, &entries()).len(), 1);
+    assert_eq!(read(&db).len(), 1);
 }
 
 #[test]
@@ -133,5 +139,13 @@ fn the_recorder_reads_the_site_only_for_a_new_build() {
         step(Some(&bears), Some("2026-12-12T06:00:00Z")),
         Step::New("2026-12-13T06:00:00Z".into())
     );
-    assert!(truncated(MAX_ENTRIES as usize));
+}
+
+#[test]
+fn the_deploy_reads_the_record_as_the_table_keeps_it() {
+    let release = include_str!("../../../cloudflare/mise.toml");
+    assert!(
+        release.contains(&format!("--command \"{READ_SQL}\"")),
+        "bear_down/cloudflare/mise.toml should read the record with record::READ_SQL"
+    );
 }

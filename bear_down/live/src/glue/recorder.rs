@@ -1,19 +1,19 @@
 //! The record's Workers side (BEAR-016, Bear Down decision 0016): the
 //! `Recorder` Durable Object wakes every 15 minutes, and when the site
 //! shows a build it hasn't kept yet, reads all 32 guides and adds one row
-//! to Bear Down's own D1 database. `GET /v1/record/entries.jsonl` serves
-//! the rows from the database, through the edge cache.
+//! to Bear Down's own D1 database. Nothing here serves the record: the
+//! site's deploy reads it from D1 with its own token (decision 0016).
 
 use bear_down_core::Team;
 use bear_down_core::record as published;
 use product_db::ProductDb;
 use worker::{
-    Cache, DurableObject, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result,
-    State, console_log, durable_object,
+    DurableObject, Env, Fetch, Headers, Request, RequestInit, Response, Result, State, console_log,
+    durable_object,
 };
 
-use super::{USER_AGENT, headers, text, var};
-use crate::record::{self, EntryRow, RECORD_EVERY, StampRow, Step};
+use super::{USER_AGENT, var};
+use crate::record::{self, RECORD_EVERY, StampRow, Step};
 
 /// The last build the recorder handled (recorded, or past the season).
 const LAST: &str = "last_published_at";
@@ -24,46 +24,16 @@ fn recorder_stub(env: &Env) -> Result<worker::Stub> {
         .get_stub()
 }
 
-/// `GET /v1/record/entries.jsonl`. Each miss of the edge cache also makes
-/// sure the recorder is awake, so the first read after a deploy starts it.
-pub async fn entries(req: &Request, env: &Env) -> Result<Response> {
-    let mut url = req.url()?;
-    url.set_query(None);
-    let key = url.to_string();
-    let cache = Cache::default();
-    let get = req.method() == Method::Get;
-    if get && let Some(hit) = cache.get(key.as_str(), false).await? {
-        return Ok(hit);
-    }
-    if let Err(e) = recorder_stub(env)?
-        .fetch_with_str("https://recorder/wake")
-        .await
-    {
+/// Makes sure the recorder's alarm is set: after a deploy, or a lost
+/// alarm. A failure is only logged; the next call tries again.
+pub async fn wake(env: &Env) {
+    let woken = match recorder_stub(env) {
+        Ok(stub) => stub.fetch_with_str("https://recorder/wake").await.map(drop),
+        Err(e) => Err(e),
+    };
+    if let Err(e) = woken {
         console_log!("recorder wake failed: {e}");
     }
-    let rows: Vec<EntryRow> = match ProductDb::open(env) {
-        Ok(db) => match db.all(&record::entries()).await {
-            Ok(rows) => rows,
-            Err(e) => {
-                console_log!("record read failed: {e}");
-                return text("the record can't be read right now\n", 503, "no-store");
-            }
-        },
-        Err(e) => {
-            console_log!("record database: {e}");
-            return text("the record can't be read right now\n", 503, "no-store");
-        }
-    };
-    let h = headers("application/x-ndjson; charset=utf-8", "public, max-age=300")?;
-    if record::truncated(rows.len()) {
-        h.set("X-Jimhillr-Record-Truncated", "true")?;
-    }
-    let mut res = Response::ok(record::json_lines(&rows))?.with_headers(h);
-    if get {
-        // The edge cache isn't there on workers.dev; then every read asks D1.
-        let _ = cache.put(key.as_str(), res.cloned()?).await;
-    }
-    Ok(res)
 }
 
 /// A file from the site, or why not.

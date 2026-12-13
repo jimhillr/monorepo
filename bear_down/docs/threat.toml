@@ -59,10 +59,6 @@ path = "/v1/pass"
 methods = ["POST", "OPTIONS"]
 notes = "A Turnstile token from the site in, a 15-minute site pass out (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable."
 [[surface.endpoint]]
-path = "/v1/record/entries.jsonl"
-methods = ["GET", "HEAD"]
-notes = "The published record (BEAR-016, decision 0016): every build's published odds from Bear Down's own D1 database, as JSON Lines, open to anyone (only our own predictions, which the site already serves), cached at the edge for 5 minutes. Read-only; a miss also wakes the Recorder Durable Object. No fan data."
-[[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
 notes = "Also /readyz, /healthz, /startupz, /infoz and /version.json."
@@ -78,7 +74,7 @@ notes = "The live Worker above on its jimhillr.com host, the one the page reads:
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The same file and cap as on the workers.dev address. Also /v1/live/scoreboard.json, /v1/pass and /v1/record/entries.jsonl, as above."
+notes = "The same file and cap as on the workers.dev address. Also /v1/live/scoreboard.json and /v1/pass, as above."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -185,5 +181,5 @@ surface = "live"
 id = "BEAR-T12"
 stride = "tampering"
 what = "Someone changes a published prediction after the fact, so the track record on the page looks better than what fans were actually shown."
-mitigation = "The record is kept by the live Worker's Recorder, which reads only the public site, in Bear Down's own D1 database (decision 0016). Triggers refuse every update and delete on bear_down_record; only the deploy token (D1 Write, the deploy step on main) can change the schema, and that change is a reviewed PR to live/migrations/. Every row is readable by anyone at /v1/record/entries.jsonl, so an outside copy shows any change."
+mitigation = "The record is kept by the live Worker's Recorder, which reads only the public site, in Bear Down's own D1 database (decision 0016). Triggers refuse every update and delete on bear_down_record; only the deploy token (D1 Write, the deploy step on main) can change the schema, and that change is a reviewed PR to live/migrations/. No route serves or changes the rows: only the site's deploy reads them, with its own token, and every deploy publishes the scored record.json."
 surface = "live-host"

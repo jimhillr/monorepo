@@ -5,10 +5,11 @@
 //!
 //! Usage: `bear_down record score --entries <path or URL> --out <path>
 //! [--games <path or URL>] [--backtest <path>]`. The live Worker keeps the
-//! record in Bear Down's own D1 database and serves it as JSON Lines at
-//! `/v1/record/entries.jsonl` (decision 0016). When the record can't be
-//! read, `record.json` says so instead of showing an empty record, and the
-//! build goes on, so a Worker outage never holds back the guide.
+//! record in Bear Down's own D1 database (decision 0016); the deploy reads
+//! it with `wrangler d1 execute --json`, and `--entries` takes that answer
+//! or plain JSON Lines. When the record can't be read, `record.json` says
+//! so instead of showing an empty record, and the build goes on, so a
+//! database outage never holds back the guide.
 //!
 //! Formats: `docs/rooting-json.md`, "The record".
 
@@ -67,7 +68,31 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 /// The record's entries, or why they couldn't be read.
 fn read_entries(source: &str) -> Result<Vec<Entry>, String> {
     let text = crate::read_games(source).map_err(|error| format!("{error:#}"))?;
-    parse_lines(&text)
+    parse_lines(&from_d1(&text)?)
+}
+
+/// The entries as JSON Lines: `text` as is, or, when it is what `wrangler
+/// d1 execute --json` printed for `SELECT entry FROM bear_down_record`,
+/// each row's `entry` on its own line.
+fn from_d1(text: &str) -> Result<String, String> {
+    #[derive(serde::Deserialize)]
+    struct Statement {
+        results: Vec<Row>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Row {
+        entry: String,
+    }
+    if !text.trim_start().starts_with('[') {
+        return Ok(text.to_string());
+    }
+    let statements: Vec<Statement> = serde_json::from_str(text)
+        .map_err(|error| format!("the database's answer isn't rows of entries: {error}"))?;
+    Ok(statements
+        .iter()
+        .flat_map(|statement| &statement.results)
+        .map(|row| format!("{}\n", row.entry.trim()))
+        .collect())
 }
 
 pub fn run(args: &Args) -> anyhow::Result<()> {
@@ -132,6 +157,15 @@ mod tests {
         assert!(args(&["score", "--entries", "e"]).is_err());
         assert!(args(&["append", "--entries", "e", "--out", "o"]).is_err());
         assert!(args(&["score", "--entries", "e", "--out", "o", "--week", "3"]).is_err());
+    }
+
+    #[test]
+    fn the_database_answer_becomes_json_lines() {
+        let d1 = r#"[{"results":[{"entry":"{\"a\":1}"},{"entry":"{\"a\":2}"}],"success":true,"meta":{}}]"#;
+        assert_eq!(from_d1(d1), Ok("{\"a\":1}\n{\"a\":2}\n".to_string()));
+        assert_eq!(from_d1("{\"a\":1}\n"), Ok("{\"a\":1}\n".to_string()));
+        assert_eq!(from_d1("[]"), Ok(String::new()));
+        assert!(from_d1("[{\"results\":1}]").is_err());
     }
 
     #[test]

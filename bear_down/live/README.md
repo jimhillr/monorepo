@@ -41,9 +41,10 @@ until then the file says `no_source`. What's left is in
   The `Recorder` Durable Object looks at the site every 15 minutes and,
   when it shows a new build, keeps all 32 guides' odds as one row in Bear
   Down's own D1 database (`jimhillr-bear-down`, binding `DB`), which
-  triggers keep append-only. **`GET /v1/record/entries.jsonl`** serves the
-  rows to anyone as JSON Lines, cached for five minutes; the site's build
-  scores them into `record.json` ([format](../docs/rooting-json.md#the-record)).
+  triggers keep append-only. The Worker never serves the rows: the site's
+  deploy reads them from D1 with its own token and scores them into
+  `record.json`, and `/version.json`, which the deploy reads after it
+  ships, wakes the recorder ([format](../docs/rooting-json.md#the-record)).
   The table is `src/record.rs`, and `migrations/0001_bear_down_record.sql`
   is its migration, which a test keeps equal and the deploy applies.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and

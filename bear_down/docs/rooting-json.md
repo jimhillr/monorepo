@@ -236,17 +236,17 @@ The entry code is in `core/src/record.rs`, the recorder in
   32 guides (all from one build, or nothing is kept and it tries again)
   and `/version.json`, and adds the row. Nothing is kept once the season
   is over.
-- **`GET https://bear-down-live.jimhillr.com/v1/record/entries.jsonl`**
-  serves every row, oldest first, one JSON line per build, open to anyone
-  and cached for five minutes. A line has `published_at` (the guides'
+- **Nothing serves the rows over HTTP.** The site's deploy reads them,
+  oldest first, with `wrangler d1 execute jimhillr-bear-down --remote
+  --json` and its own Cloudflare token. Each row's `entry` has `published_at` (the guides'
   `generated_at`), `commit` (from `/version.json`), `model`, `season`,
   `week`, `round`, `teams` (each team's `playoffs` and `champion` odds)
   and `games` (`id`, `away`, `home`, `home_win_probability`,
   `odds_source`).
 - **`record.json`** on the site is that record scored by
-  `bear_down record score --entries <path or URL> --out
-  web/public/record.json`, which the site's build runs against the
-  address above: `generated_at`,
+  `bear_down record score --entries <path> --out
+  web/public/record.json`, which the site's deploy runs on that answer
+  (`--entries` also takes plain JSON Lines, one entry a line): `generated_at`,
   `model` (this build's), `started` (the first recorded build, or null),
   `builds`, `models` (every version in the record, oldest first),
   `error` (only when the record couldn't be read: why, with nothing

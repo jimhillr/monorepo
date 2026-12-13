@@ -215,8 +215,7 @@ net is, including when the net is close to zero.
 - Accept: every build the live site publishes during a season is kept as
   published (every team's playoff and Super Bowl odds and each game's win
   chance, with the model version) in Bear Down's own database, one entry
-  per build that can't be changed afterward, and anyone can read them at
-  `/v1/record/entries.jsonl` on the live Worker
+  per build that can't be changed afterward
   ([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)). The page's
   **How accurate is this?** section shows that record scored against
   what happened (each game on the last chance shown before it, season

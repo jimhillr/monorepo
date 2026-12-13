@@ -28,11 +28,11 @@ balldontlie_requests_per_minute = 4
 [[service]]
 blip = "Cloudflare D1"
 plan = "free"
-why = "Bear Down's own database, jimhillr-bear-down (decision 0016): the published record, one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read by /v1/record/entries.jsonl (cached at the edge for 5 minutes) and the site's build. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
+why = "Bear Down's own database, jimhillr-bear-down (decision 0016): the published record, one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read once by each deploy of the site (wrangler d1 execute with the deploy token). One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
 [service.usage]
 d1_databases = 1
-# Each uncached read of the record reads every row: a few hundred builds a
-# season, read a few dozen times a day.
-d1_rows_read_per_day = 20000
+# Each deploy of the site reads every row: a few hundred builds a season,
+# a few dozen deploys on a game day.
+d1_rows_read_per_day = 10000
 # A row and the budget charge per build, a few builds a day.
 d1_rows_written_per_day = 20

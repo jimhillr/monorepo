@@ -56,8 +56,17 @@ cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "
 cargo run --release -p bear_down_cli -- freshness --out "$site/watch-freshness.json"
 cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
 # The published record (BEAR-016, decision 0016): every build the site
-# showed, which the live Worker keeps in Bear Down's own D1 database, scored
-# into record.json for "How accurate is this?". When the Worker can't be
-# read, record.json says so and the build goes on.
-cargo run --release -p bear_down_cli -- record score --entries https://bear-down-live.jimhillr.com/v1/record/entries.jsonl --out "$site/record.json"
+# showed, which the live Worker keeps in Bear Down's own D1 database, read
+# with the deploy's own Cloudflare token (never served to anyone) and scored
+# into record.json for "How accurate is this?". Without the token (a PR's
+# ci, a local build) or when D1 doesn't answer, record.json says so and the
+# build goes on.
+mkdir -p target
+rm -f target/record-d1.json
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  wrangler d1 execute jimhillr-bear-down --remote --json \\
+    --command "SELECT entry FROM bear_down_record ORDER BY published_at" \\
+    > target/record-d1.json || { echo "release: the record database didn't answer" >&2; rm -f target/record-d1.json; }
+fi
+cargo run --release -p bear_down_cli -- record score --entries target/record-d1.json --out "$site/record.json"
 """
