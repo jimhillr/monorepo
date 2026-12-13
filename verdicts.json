@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T01:41:32.535160031Z",
+  "generated_at": "2026-12-13T01:56:15.512156852Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
@@ -28,7 +28,7 @@
       "musts": 2,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 4,
+        "requirements": 5,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -65,7 +65,16 @@
         },
         {
           "requirement": "AUTH-004",
-          "title": "Someone without access learns their request reached the admin",
+          "title": "Someone without access can ask for it with one button",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-005",
+          "title": "The admin is told about requests inside the app",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
