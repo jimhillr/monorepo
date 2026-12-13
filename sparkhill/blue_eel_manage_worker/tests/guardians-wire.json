@@ -1,0 +1,35 @@
+{
+  "page": {
+    "open": true,
+    "notice": 1,
+    "notice_items": [
+      { "level": 0, "says": "For each learner you add: a nickname, the picture they tap to start." },
+      { "level": 2, "says": "While a learner shares: the newest 3 drawings of each letter or word." }
+    ],
+    "adult": { "guardian": true, "educator": false, "confirmed_at": 1797033600 },
+    "learners": [
+      {
+        "id": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b",
+        "nickname": "Robin",
+        "avatar": "otter",
+        "consent_level": 0,
+        "guardians": 1,
+        "devices": [
+          { "id": "a1b2c3d4", "name": "Kitchen tablet", "paired_at": 1797034000, "last_seen_day": 20800 }
+        ]
+      }
+    ],
+    "code": { "kind": "pair", "code": "K7M2QX9PWR", "expires_at": 1797034600 }
+  },
+  "actions": [
+    { "action": "confirm_adult", "role": "guardian", "birth_year": 1980, "notice": 1 },
+    { "action": "add_learner", "nickname": "Robin", "avatar": "otter" },
+    { "action": "pair_device", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "device": "Kitchen tablet" },
+    { "action": "unpair", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "device": "a1b2c3d4" },
+    { "action": "invite_guardian", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b" },
+    { "action": "accept_invite", "code": "K7M2-QX9P-WR" }
+  ],
+  "pair": { "code": "K7M2QX9PWR" },
+  "paired": { "nickname": "Robin", "avatar": "otter" },
+  "avatars": ["eel", "otter", "owl", "fox", "turtle", "bee", "cat", "dog", "frog", "whale"]
+}

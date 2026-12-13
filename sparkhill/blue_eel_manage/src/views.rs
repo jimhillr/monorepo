@@ -10,6 +10,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::access::{Access, Token};
 use crate::feedback::{NotesPage, use_notes};
+use crate::guardians::{GuardianView, use_guardian};
 use crate::learners::LearnersView;
 use crate::letters::LettersPage;
 use crate::setup::SetupPage;
@@ -27,16 +28,20 @@ pub enum Page {
     Learners,
     /// Who may use the app: the admin only (`appoint`).
     Experts,
+    /// A guardian's own learners and devices, once guardian sign-up is
+    /// switched on (sparkhill decision 0006).
+    Guardian,
 }
 
 impl Page {
-    pub const ALL: [Page; 6] = [
+    pub const ALL: [Page; 7] = [
         Page::Letters,
         Page::Feedback,
         Page::Sheets,
         Page::Setup,
         Page::Learners,
         Page::Experts,
+        Page::Guardian,
     ];
 
     /// What the tab says. The Experts tab counts the people asking for
@@ -51,14 +56,20 @@ impl Page {
             Page::Learners => "Learners".into(),
             Page::Experts if waiting == 0 => "Experts".into(),
             Page::Experts => format!("Experts ({waiting})"),
+            Page::Guardian => "My learners".into(),
         }
     }
 
-    /// Whether this person gets the tab at all. The server refuses the
-    /// Experts page to anyone else anyway.
+    /// Whether this person gets the tab at all: Experts for the admin only
+    /// (the server refuses anyone else anyway), and My learners only once
+    /// the server answers the Guardian page (`guardians`).
     #[must_use]
-    pub fn shown(self, admin: bool) -> bool {
-        admin || self != Page::Experts
+    pub fn shown(self, admin: bool, guardians: bool) -> bool {
+        match self {
+            Page::Experts => admin,
+            Page::Guardian => guardians,
+            _ => true,
+        }
     }
 }
 
@@ -93,16 +104,7 @@ pub fn Shell(
         match access {
             Access::Expert { name, admin, waiting, token } => rsx! { Workspace { name, admin, waiting, token } },
             Access::SignedOut => rsx! { main { class: "manage-main", SignIn { on_sign_in } } },
-            Access::NotAppointed { email, token } => rsx! {
-                main { class: "manage-main",
-                    NoAccess {
-                        app: "Blue Eel",
-                        email,
-                        url: crate::api_url(wire::REQUEST_PATH),
-                        token: token.0,
-                    }
-                }
-            },
+            Access::NotAppointed { email, token } => rsx! { NotAppointed { email, token } },
             Access::NotConfigured => rsx! { main { class: "manage-main", NotConfigured {} } },
             Access::Unavailable(words) => rsx! {
                 main { class: "manage-main", Notice { title: "Something went wrong", words } }
@@ -121,9 +123,12 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token) -> Ele
     use_notes(token.0.clone(), name);
     // Shared by both pages, so the version an expert picked stays picked.
     let letters = use_signal(|| Letters::of(LetterSet::LATEST));
+    // Hidden until the server answers it: off while GUARDIAN_SIGN_UP is.
+    let guardian = use_guardian(token.0.clone());
+    let guardians = crate::guardians::view::open(&guardian.read());
     rsx! {
         nav { class: "manage-nav", "aria-label": "Pages",
-            for each in Page::ALL.into_iter().filter(|p| p.shown(admin)) {
+            for each in Page::ALL.into_iter().filter(|p| p.shown(admin, guardians)) {
                 button {
                     class: "manage-tab",
                     "aria-current": if page() == each { "page" } else { "false" },
@@ -146,6 +151,29 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token) -> Ele
                     PeopleAndAccess { url: crate::api_url(wire::PATH), token: token.0.clone() }
                 },
                 Page::Experts => rsx! { LettersPage { letters } },
+                Page::Guardian => rsx! { GuardianView { token: token.0.clone(), page: guardian } },
+            }
+        }
+    }
+}
+
+/// Someone signed in whom nobody appointed: the "no access" page, where
+/// they can ask the admin for access. Once guardian sign-up is on, a
+/// parent or legal guardian gets their own learners above it.
+#[component]
+fn NotAppointed(email: Option<String>, token: Token) -> Element {
+    let guardian = use_guardian(token.0.clone());
+    let guardians = crate::guardians::view::open(&guardian.read());
+    rsx! {
+        main { class: "manage-main",
+            if guardians {
+                GuardianView { token: token.0.clone(), page: guardian }
+            }
+            NoAccess {
+                app: "Blue Eel",
+                email,
+                url: crate::api_url(wire::REQUEST_PATH),
+                token: token.0,
             }
         }
     }
@@ -255,8 +283,14 @@ mod tests {
         assert_eq!(Page::Experts.name(0), "Experts");
         assert_eq!(Page::Experts.name(1), "Experts (1)");
         assert_eq!(Page::Letters.name(4), "Letters");
-        assert!(!Page::Experts.shown(false));
-        assert!(Page::Experts.shown(true) && Page::Letters.shown(false));
+        assert!(!Page::Experts.shown(false, false));
+        assert!(Page::Experts.shown(true, false) && Page::Letters.shown(false, false));
+        assert_eq!(Page::Guardian.name(3), "My learners");
+        assert!(
+            !Page::Guardian.shown(true, false),
+            "hidden while sign-up is off"
+        );
+        assert!(Page::Guardian.shown(false, true));
     }
 
     #[test]

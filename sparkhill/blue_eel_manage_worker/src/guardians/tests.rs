@@ -483,3 +483,38 @@ fn the_history_is_append_only_for_three_years() {
         1
     );
 }
+
+/// What the management app and Blue Eel send and read, in
+/// `tests/guardians-wire.json`; the app's test reads the same file.
+#[test]
+fn the_wire_file_is_what_the_worker_reads_and_writes() {
+    #[derive(serde::Deserialize)]
+    struct Wire {
+        page: GuardianPage,
+        actions: Vec<GuardianAction>,
+        pair: PairRequest,
+        paired: Paired,
+        avatars: Vec<String>,
+    }
+    let wire: Wire = serde_json::from_str(include_str!("../../tests/guardians-wire.json")).unwrap();
+    assert_eq!(wire.page.learners[0].devices[0].id.len(), 8);
+    assert_eq!(wire.actions.len(), 6, "one of each action");
+    assert!(check::typed_code(&wire.pair.code).is_some());
+    assert!(matches!(
+        &wire.actions[5],
+        GuardianAction::AcceptInvite { code } if check::typed_code(code).is_some()
+    ));
+    assert!(check::avatar(&wire.paired.avatar).is_ok());
+    assert_eq!(wire.avatars, check::AVATARS, "the pictures Blue Eel draws");
+    // The page the Worker answers carries the committed notice's words.
+    let db = Sqlite::new();
+    let page = get(&db, PAT);
+    let notice = Notice::committed().unwrap();
+    assert_eq!(page.notice, notice.version);
+    assert_eq!(page.notice_items.len(), notice.item.len());
+    assert_eq!(page.notice_items[0].says, notice.item[0].says);
+    // Blue Eel's JavaScript pairs at this route with the learner's key.
+    let pairing = include_str!("../../../blue_eel/src/pairing.rs");
+    assert!(pairing.contains(r#""/api/learner/pair""#));
+    assert!(pairing.contains("'Learner ' + saved.key"));
+}
