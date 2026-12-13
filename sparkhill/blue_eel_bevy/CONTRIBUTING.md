@@ -28,6 +28,11 @@ zoomed in.
   `cargo test` covers them; `screen.rs` only wires them to Bevy.
 - Draw on change only: a still screen asks for no frames (`pace` in
   `screen.rs`).
+- Inside the web app, answer every call the page makes of its canvas
+  (`window.eelCanvas`, `../blue_eel/src/canvas_js.rs`), so the page
+  needs no change of its own; `../blue_eel/src/bevy_js.rs` checks the
+  list. Run the page with the build with `mise run bevy` then
+  `mise run dev` in `../blue_eel`.
 - Nothing leaves the device (SPRK-006): no requests, no analytics, no
   telemetry. `web/_headers` allows connections to the page's own origin
   only.

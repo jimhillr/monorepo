@@ -17,7 +17,15 @@ pub fn demonstration(letters: Letters, expression: &str) -> Option<Strokes> {
     if expression.is_empty() {
         return None;
     }
-    let json: Value = serde_json::from_str(&demonstration_json(letters, expression)?).ok()?;
+    strokes_from_json(&demonstration_json(letters, expression)?)
+}
+
+/// The strokes of a demonstration laid out by `sparkhill_tracing`'s
+/// `demonstration_json` (the JSON the web page hands the canvas's
+/// `drawLetter`), in line units. `None` when it isn't one.
+#[must_use]
+pub fn strokes_from_json(json: &str) -> Option<Strokes> {
+    let json: Value = serde_json::from_str(json).ok()?;
     let mut strokes: Strokes = Vec::new();
     for point in json.get("path")?.as_array()? {
         let p = Vec2::new(
@@ -29,7 +37,7 @@ pub fn demonstration(letters: Letters, expression: &str) -> Option<Strokes> {
         }
         strokes.last_mut()?.push(p);
     }
-    Some(strokes)
+    (!strokes.is_empty()).then_some(strokes)
 }
 
 /// The rightmost point of any stroke, in line units: the word's width,

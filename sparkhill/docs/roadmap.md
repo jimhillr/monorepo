@@ -61,5 +61,5 @@ the rest of its roadmap are still to be written.
   ([bevy-practice-screen-experiment](../issues/bevy-practice-screen-experiment.md)).
   Step 1 done: the letters and checks are in their own crate,
   [`tracing/`](../tracing/README.md). Step 2 done: the practice screen
-  in Bevy, [`blue_eel_bevy/`](../blue_eel_bevy/README.md), not yet
-  reachable from the app.
+  in Bevy, [`blue_eel_bevy/`](../blue_eel_bevy/README.md). Step 3 done:
+  the `practice-screen` mode's `bevy` choice loads it in the app.

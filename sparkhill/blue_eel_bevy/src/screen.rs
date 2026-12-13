@@ -7,6 +7,7 @@
     reason = "Bevy systems take Res, Query and EventWriter by value"
 )]
 
+use crate::embed::{self, Call};
 use crate::practice::{Phase, Practice};
 use crate::shapes::{Layer, layer};
 use crate::stage::Stage;
@@ -45,6 +46,10 @@ pub struct Screen {
     pub stage: Stage,
     /// Seconds left of the reward after a pass.
     pub reward: f32,
+    /// Whether the screen is inside Blue Eel's web page (`embed.rs`),
+    /// whose own buttons, Enter key and feedback stand in for the
+    /// screen's button and reward.
+    pub embedded: bool,
 }
 
 /// The reward's length, in seconds.
@@ -59,6 +64,8 @@ struct Spark(usize);
 /// Adds the practice screen for `practice` to an app.
 pub struct PracticeScreen {
     pub practice: Practice,
+    /// Inside Blue Eel's web page, driven by its calls (`embed.rs`).
+    pub embedded: bool,
 }
 
 impl Plugin for PracticeScreen {
@@ -66,17 +73,19 @@ impl Plugin for PracticeScreen {
         let stage = Stage::fit(
             crate::lesson::width(&self.practice.demonstration),
             Vec2::new(800.0, 600.0),
+            bar(self.embedded),
         );
         app.insert_resource(ClearColor(colors::PAPER))
             .insert_resource(Screen {
                 practice: self.practice.clone(),
                 stage,
                 reward: 0.0,
+                embedded: self.embedded,
             })
             .add_systems(Startup, spawn)
             .add_systems(
                 Update,
-                (fit, play, pointer, keys, redraw, reward, pace).chain(),
+                (fit, play, pointer, keys, calls, redraw, reward, pace).chain(),
             );
     }
 }
@@ -144,7 +153,9 @@ pub fn color(l: Layer, practice: Option<&Practice>) -> Color {
         Layer::Lit => colors::LIT,
         Layer::Demonstration | Layer::Pen => colors::EEL,
         Layer::Ink => match practice {
-            Some(p) if p.phase == Phase::Missed || !p.on_the_letter() => colors::OFF_LETTER,
+            Some(p) if p.phase == Phase::Missed || (p.live && !p.on_the_letter()) => {
+                colors::OFF_LETTER
+            }
             _ => colors::INK,
         },
         Layer::StartDots => colors::START,
@@ -162,7 +173,7 @@ fn fit(mut screen: ResMut<Screen>, windows: Query<&Window, With<PrimaryWindow>>)
     let size = Vec2::new(window.width(), window.height());
     if size != screen.stage.window && size.min_element() > 0.0 {
         let width = crate::lesson::width(&screen.practice.demonstration);
-        screen.stage = Stage::fit(width, size);
+        screen.stage = Stage::fit(width, size, bar(screen.embedded));
         screen.practice.changed = true;
     }
 }
@@ -231,11 +242,51 @@ fn pointer(
 
 /// Enter or Space does what the button does.
 fn keys(mut screen: ResMut<Screen>, keys: Res<ButtonInput<KeyCode>>) {
+    if screen.embedded {
+        return;
+    }
     if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space) {
         screen.practice.press_button();
         if screen.practice.phase == Phase::Passed {
             screen.reward = REWARD;
         }
+    }
+}
+
+/// The bar under the stage: none inside the web page.
+fn bar(embedded: bool) -> f32 {
+    if embedded { 0.0 } else { crate::stage::BAR }
+}
+
+/// Inside the web page: applies its calls (`embed.rs`) after the
+/// pointer's, and leaves what it reads back and the events it waits for.
+fn calls(
+    mut screen: ResMut<Screen>,
+    windows: Query<(), With<PrimaryWindow>>,
+    mut told: Local<(bool, u32)>,
+) {
+    if !screen.embedded {
+        return;
+    }
+    let (ready, demonstrated) = &mut *told;
+    if !*ready && !windows.is_empty() {
+        *ready = true;
+        embed::tell(embed::READY);
+    }
+    for call in embed::take() {
+        let flush = call == Call::Flush;
+        call.apply(&mut screen.practice);
+        if flush {
+            embed::keep_recording(&screen.practice);
+            embed::tell(embed::RECORDED);
+        }
+    }
+    if screen.practice.demonstrated != *demonstrated {
+        *demonstrated = screen.practice.demonstrated;
+        embed::tell(embed::DEMONSTRATED);
+    }
+    if screen.practice.changed {
+        embed::keep_path(&screen.practice, &screen.stage);
     }
 }
 
@@ -315,9 +366,14 @@ fn pace(screen: Res<Screen>, settings: Option<ResMut<WinitSettings>>) {
     let Some(mut settings) = settings else {
         return;
     };
+    // Inside the web page the canvas rarely has the focus (the learner
+    // taps the page's buttons), so the unfocused pace follows too.
     let want = mode(&screen);
     if settings.focused_mode != want {
         settings.focused_mode = want;
+    }
+    if screen.embedded && settings.unfocused_mode != want {
+        settings.unfocused_mode = want;
     }
 }
 
@@ -385,7 +441,10 @@ mod tests {
         .init_asset::<Mesh>()
         .init_asset::<ColorMaterial>()
         .add_event::<RequestRedraw>()
-        .add_plugins(PracticeScreen { practice });
+        .add_plugins(PracticeScreen {
+            practice,
+            embedded: false,
+        });
         app.update();
         let layers = app.world_mut().query::<&Layer>().iter(app.world()).count();
         assert_eq!(layers, Layer::ALL.len());

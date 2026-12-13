@@ -36,7 +36,17 @@ sparkhill_tracing = { path = "../tracing" }
 getrandom = { version = "0.2", features = ["js"] }
 getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
 uuid = { version = "1", features = ["js"] }
-web-sys = { version = "0.3", features = ["Window", "Location"] }
+# The page's calls into the screen (src/web.rs). The same
+# wasm-bindgen as Bevy's, which the wasm-bindgen-cli in mise.toml matches.
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = [
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Location",
+    "Window",
+] }
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]

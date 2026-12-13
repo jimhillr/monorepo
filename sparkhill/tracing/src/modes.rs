@@ -57,15 +57,36 @@ pub const LOOK: ModeDeclaration = ModeDeclaration {
     default: "classic",
 };
 
+/// The practice screen mode: the web app's canvas, or the same screen
+/// drawn with Bevy for the experts to compare (step 3 of
+/// `../issues/bevy-practice-screen-experiment.md`). The Bevy build is
+/// fetched from Blue Eel's own site only when this mode asks for it, and
+/// the canvas stands in when the device has no WebGL2 or Bevy fails to
+/// start.
+pub const PRACTICE_SCREEN: ModeDeclaration = ModeDeclaration {
+    key: "practice-screen",
+    name: "Practice screen",
+    description: "What draws the letters and the learner's ink.",
+    choices: &[
+        ("canvas", "The web page's own canvas, as today"),
+        (
+            "bevy",
+            "The same screen drawn with the Bevy game engine, to compare how it feels: a larger download the first time, and the canvas if the device can't run it",
+        ),
+    ],
+    default: "canvas",
+};
+
 /// Every mode Blue Eel declares, in the order its settings panel shows
 /// them. A new mode goes here, or no setup link can set it.
-pub const DECLARED: [&ModeDeclaration; 6] = [
+pub const DECLARED: [&ModeDeclaration; 7] = [
     &TRACING_CHECK,
     &LIVE_FEEDBACK,
     &LETTERS_FONT,
     &LETTER_SET,
     &ALIGNED,
     &LOOK,
+    &PRACTICE_SCREEN,
 ];
 
 /// The mode Blue Eel declares under `key`, if it declares one.
@@ -135,5 +156,8 @@ mod tests {
         assert_eq!(declared_choice(&LETTER_SET, "v1"), Some("v1"));
         assert_eq!(declared_choice(&LETTER_SET, "v9"), None);
         assert_eq!(declared_choice(&LOOK, "ideal"), None);
+        assert_eq!(declared(" practice-screen"), Some(&PRACTICE_SCREEN));
+        assert_eq!(declared_choice(&PRACTICE_SCREEN, "Bevy"), Some("bevy"));
+        assert_eq!(declared_choice(&PRACTICE_SCREEN, "unity"), None);
     }
 }
