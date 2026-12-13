@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::access::{Access, Token};
+use crate::feedback::{NotesPage, use_notes};
 use crate::letters::LettersPage;
 use crate::setup::SetupPage;
 use crate::sheets::SheetsPage;
@@ -17,6 +18,8 @@ use crate::sheets::SheetsPage;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Letters,
+    /// Every note on every letter.
+    Feedback,
     Sheets,
     Setup,
     /// Who may use the app: the admin only (`appoint`).
@@ -24,7 +27,13 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 4] = [Page::Letters, Page::Sheets, Page::Setup, Page::Experts];
+    pub const ALL: [Page; 5] = [
+        Page::Letters,
+        Page::Feedback,
+        Page::Sheets,
+        Page::Setup,
+        Page::Experts,
+    ];
 
     /// What the tab says. The Experts tab counts the people asking for
     /// access.
@@ -32,6 +41,7 @@ impl Page {
     pub fn name(self, waiting: usize) -> String {
         match self {
             Page::Letters => "Letters".into(),
+            Page::Feedback => "Feedback".into(),
             Page::Sheets => "Contact sheets".into(),
             Page::Setup => "Learner setup".into(),
             Page::Experts if waiting == 0 => "Experts".into(),
@@ -76,7 +86,7 @@ pub fn Shell(
             }
         }
         match access {
-            Access::Expert { admin, waiting, token, .. } => rsx! { Workspace { admin, waiting, token } },
+            Access::Expert { name, admin, waiting, token } => rsx! { Workspace { name, admin, waiting, token } },
             Access::SignedOut => rsx! { main { class: "manage-main", SignIn { on_sign_in } } },
             Access::NotAppointed { email, token } => rsx! {
                 main { class: "manage-main",
@@ -97,10 +107,13 @@ pub fn Shell(
 }
 
 /// What an expert or the admin sees: the pages and the one they are on.
-/// `waiting` is how many people are asking the admin for access.
+/// `waiting` is how many people are asking the admin for access, and
+/// `name` what their notes are signed with.
 #[component]
-pub fn Workspace(admin: bool, waiting: usize, token: Token) -> Element {
+pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token) -> Element {
     let mut page = use_signal(|| Page::Letters);
+    // Loaded once, for the Letters and Feedback pages.
+    use_notes(token.0.clone(), name);
     // Shared by both pages, so the version an expert picked stays picked.
     let letters = use_signal(|| Letters::of(LetterSet::LATEST));
     rsx! {
@@ -120,6 +133,7 @@ pub fn Workspace(admin: bool, waiting: usize, token: Token) -> Element {
             }
             match page() {
                 Page::Letters => rsx! { LettersPage { letters } },
+                Page::Feedback => rsx! { NotesPage {} },
                 Page::Sheets => rsx! { SheetsPage { letters } },
                 Page::Setup => rsx! { SetupPage {} },
                 Page::Experts if admin => rsx! {

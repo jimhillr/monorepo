@@ -19,12 +19,14 @@
 
 pub mod access;
 pub mod api;
+pub mod feedback;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::{access, api};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
+    use product_db::ProductDb;
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
     #[event(fetch)]
@@ -55,13 +57,21 @@ mod worker_glue {
             String::new()
         };
         let access = if route.needs_user() { load(&env) } else { None };
+        // Blue Eel's own database, through product_db, for the notes.
+        let notes = if route == api::Route::Feedback && user.is_ok() {
+            ProductDb::open(&env)
+                .inspect_err(|e| worker::console_log!("feedback: {e}"))
+                .ok()
+        } else {
+            None
+        };
         let call = api::Call {
             route,
             method: &method,
             body: &body,
             now: worker::Date::now().as_millis() / 1000,
         };
-        let answer = api::answer(call, user, access.as_ref()).await;
+        let answer = api::answer(call, user, access.as_ref(), notes.as_ref()).await;
         let headers = Headers::new();
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;

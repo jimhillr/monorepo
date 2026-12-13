@@ -38,9 +38,37 @@ Jim.
   you can compare them. **← All letters** goes back to the grid.
 - **Lettering versions**, at the bottom, lists every version with its
   date and what changed. A version never changes once it is made: new
-  shapes are always a new version. So when you tell Jim what to change,
-  name the version and the letter, such as "`v2 (ideal)`, capital G",
-  and it will always mean the same shapes.
+  shapes are always a new version. So a note always names the version
+  and the letter, such as "`v2 (ideal)`, capital G", and always means the
+  same shapes.
+
+## How to leave feedback on a letter
+
+1. On **Letters**, pick the version and select the letter. A count under
+   a letter in the grid, such as **2 open notes**, says others have
+   already written about it in that version.
+2. Under the drawing, **Feedback on G** lists every note on that letter,
+   in every version, newest first. A note about an older version says
+   so, such as "about `v1 (rigid)`, now `v2 (ideal)`", so you can see
+   whether the new shapes answered it.
+3. Write your note in the box, tick what it is about (shape, order,
+   direction, start point or size), and select **Send note**. If the
+   letters are aligned to the guide lines, the note says so.
+4. Tick **Don't copy this to the repo** for a note only the people using
+   this app should read. Other notes are later copied, without your name,
+   to where the letters are changed.
+5. **Reply** under any note to answer it.
+
+Everyone using the app sees every note and reply with the name you
+signed in with, straight away. Nothing is sent until you select
+**Send note** or **Reply**, and nothing about a learner is ever part of
+a note.
+
+Each note shows where it stands: **Open**, **Taken up** (copied to be
+worked on) or **Done in** the version that changed the letter.
+
+**Feedback**, at the top, lists every note on every letter. Pick a
+version, and **Open and taken up**, **Done** or **All**.
 
 ## How to see a whole version at once
 
@@ -63,9 +91,12 @@ so on the other pages.
   **Remove** to take their access away; it stops working on their next
   click.
 - **History** lists every change, newest first.
+- **On a note**, you also get **Mark taken up**, **Mark done in** the
+  newest version, and **Reopen**. Every change to a note is kept in a
+  history that can't be edited.
 
-Today there is one level, **Domain expert**: reviews the letters and,
-later, sets Blue Eel's defaults and leaves feedback.
+Today there is one level, **Domain expert**: reviews the letters and
+leaves feedback, and later sets Blue Eel's defaults.
 
 ## How to set up a learner's tablet
 
@@ -87,11 +118,9 @@ signs you out of your jimhillr account too.
 
 ## What's coming
 
-Leaving feedback on a letter in the app and uploading labeled tracings
-come in later versions (the
+Uploading labeled tracings, and notes moving to **Taken up** and
+**Done** on their own as the letters change, come in later versions (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
-Until then, send your notes to Jim with the version and letter they are
-about.
 
 ## Getting help
 
@@ -100,5 +129,8 @@ about.
   signed in with.
 - **"Something went wrong"**: check your connection and reload the page.
   If it keeps happening, tell Jim what the page says.
-- **A letter looks wrong**: that's what the app is for. Tell Jim the
-  lettering version, the letter and what you'd change.
+- **A letter looks wrong**: that's what the app is for. Open the letter
+  and leave a note.
+- **"Your note wasn't saved"**: your words are still in the box. Try
+  again in a minute; if it says to try tomorrow, the app has saved all it
+  can for today.

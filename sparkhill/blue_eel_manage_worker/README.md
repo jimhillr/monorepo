@@ -43,6 +43,7 @@ never the token or who asked.
 | `GET /api/me` | `tune` | `{"sub":"<Auth0 user ID>","tune":true,"appoint":<bool>}`, plus `"waiting":<n>` for the admin |
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
+| `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
 
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
@@ -62,6 +63,29 @@ deploy finds or creates the database within the free D1 budget, applies
 `migrations/` and deploys with its ID
 ([`cloudflare-worker-assets.toml`](../../standards/tasks/cloudflare-worker-assets.toml)).
 It moves out with the Cloudflare account ([isolation](../docs/isolation.md)).
+
+The experts' notes on the letters are three more tables there, through
+[`product_db`](../../product_db/README.md) (decision 0021): declared in
+[`src/feedback/tables.rs`](src/feedback/tables.rs), queried without raw
+SQL and charged to Blue Eel's daily row budget.
+`migrations/0002_blue_eel_feedback.sql` is their `migration()`, plus the
+triggers that keep `blue_eel_feedback_history` append-only, and a test
+keeps the two equal.
+
+- `blue_eel_feedback`: one note on one letter at one lettering version
+  (the version's key, `v2`, and whether it was aligned), its tags, text,
+  author (Auth0 subject and the display name the app sent), state (`open`,
+  `taken_up`, `done` with `done_in`) and the "don't copy to the repo" box.
+  A version never changes once made and the app bundles every one, so a
+  note keeps no copy of the letter's paths (plan section 3).
+- `blue_eel_feedback_replies`: replies, oldest first.
+- `blue_eel_feedback_history`: every add, reply and state change, with who
+  made it.
+
+The routes are tested natively in `src/feedback/tests.rs` on SQLite (the
+engine D1 runs) with the same `product_db` statements, and
+`tests/feedback-wire.json` holds the JSON the app's own copy of the types
+must read.
 
 ## Development
 

@@ -29,6 +29,10 @@ auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
 auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1"] }
 # The Experts page's routes, shared by every management app.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] }
+# The experts' notes, in Blue Eel's own D1 database (decision 0021): typed
+# queries and the daily write budget. `d1` builds nothing extra natively.
+product_db = { path = "../../product_db", features = ["d1"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
@@ -39,6 +43,9 @@ worker = "0.9"
 # tests/e2e.rs signs its own tokens.
 [dev-dependencies]
 base64 = "0.23"
+# The feedback tests run product_db's statements in SQLite, the engine D1
+# runs, as product_db's own tests do.
+rusqlite = { version = "0.43", features = ["bundled"] }
 
 [profile.release]
 opt-level = "s"

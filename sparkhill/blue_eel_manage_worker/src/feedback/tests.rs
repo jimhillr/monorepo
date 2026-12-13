@@ -1,0 +1,374 @@
+//! The feedback routes on SQLite, the engine D1 runs, through the same
+//! `product_db` statements the Worker sends.
+
+use rusqlite::types::Value as Sql;
+use rusqlite::{Connection, params_from_iter};
+use serde::de::DeserializeOwned;
+
+use product_db::{Error, Select, Statement, Value, Write, WriteBatch, budget, check_statement};
+
+use super::store::FeedbackDb;
+use super::wire::{Action, FeedbackPage, Note, Reply, State};
+use super::{Author, handle, tables};
+use crate::access::tests::{NOW, run};
+
+/// Blue Eel's database in memory, with both migrations applied.
+pub struct Sqlite {
+    db: Connection,
+    budget: u64,
+}
+
+impl Sqlite {
+    pub fn new() -> Self {
+        Self::with_budget(budget::ROWS_WRITTEN_PER_DAY)
+    }
+
+    pub fn with_budget(budget: u64) -> Self {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(include_str!("../../migrations/0001_blue_eel_access.sql"))
+            .unwrap();
+        db.execute_batch(include_str!("../../migrations/0002_blue_eel_feedback.sql"))
+            .unwrap();
+        Self { db, budget }
+    }
+
+    fn params(statement: &Statement) -> Vec<Sql> {
+        statement
+            .values()
+            .iter()
+            .map(|v| match v {
+                Value::Text(t) => Sql::Text(t.clone()),
+                Value::Int(n) => Sql::Integer(*n),
+                Value::Real(n) => Sql::Real(*n),
+                Value::Null => Sql::Null,
+            })
+            .collect()
+    }
+}
+
+fn database(e: &rusqlite::Error) -> Error {
+    Error::Database {
+        message: e.to_string(),
+    }
+}
+
+impl FeedbackDb for Sqlite {
+    #[allow(clippy::unused_async_trait_impl)] // D1's signature.
+    async fn all<T: DeserializeOwned>(&self, query: &Select) -> Result<Vec<T>, Error> {
+        let statement = Statement::select(query)?;
+        check_statement(&statement)?;
+        let mut prepared = self.db.prepare(statement.sql()).map_err(|e| database(&e))?;
+        let names: Vec<String> = prepared.column_names().map(str::to_owned).collect();
+        let rows = prepared
+            .query_map(params_from_iter(Self::params(&statement)), |row| {
+                let mut object = serde_json::Map::new();
+                for (i, name) in names.iter().enumerate() {
+                    let value = match row.get::<_, Sql>(i)? {
+                        Sql::Text(t) => serde_json::Value::from(t),
+                        Sql::Integer(n) => serde_json::Value::from(n),
+                        Sql::Real(n) => serde_json::Value::from(n),
+                        Sql::Null | Sql::Blob(_) => serde_json::Value::Null,
+                    };
+                    object.insert(name.clone(), value);
+                }
+                Ok(serde_json::Value::Object(object))
+            })
+            .map_err(|e| database(&e))?;
+        rows.map(|row| {
+            let row = row.map_err(|e| database(&e))?;
+            serde_json::from_value(row).map_err(|e| Error::Database {
+                message: e.to_string(),
+            })
+        })
+        .collect()
+    }
+
+    #[allow(clippy::unused_async_trait_impl)] // D1's signature.
+    async fn write(&self, writes: &[Write]) -> Result<(), Error> {
+        let batch = WriteBatch::new(budget::day(NOW * 1000), self.budget, writes)?;
+        let tx = self.db.unchecked_transaction().map_err(|e| database(&e))?;
+        for statement in &batch.statements {
+            check_statement(statement)?;
+            tx.execute(statement.sql(), params_from_iter(Self::params(statement)))
+                .map_err(|e| budget::refused(self.budget, &e.to_string()))?;
+        }
+        tx.commit().map_err(|e| database(&e))
+    }
+}
+
+const EXPERT: Author = Author {
+    sub: "auth0|expert",
+    admin: false,
+};
+
+const ADMIN: Author = Author {
+    sub: "auth0|owner",
+    admin: true,
+};
+
+fn get(db: &Sqlite, who: Author) -> FeedbackPage {
+    let answer = run(handle(db, who, "GET", "", NOW));
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    serde_json::from_str(&answer.body).unwrap()
+}
+
+fn post(db: &Sqlite, who: Author, action: &Action) -> (u16, String) {
+    let body = serde_json::to_string(action).unwrap();
+    let answer = run(handle(db, who, "POST", &body, NOW));
+    (answer.status, answer.body)
+}
+
+fn add(letter: &str, text: &str) -> Action {
+    Action::Add {
+        version: "v2".into(),
+        aligned: false,
+        letter: letter.into(),
+        tags: vec!["size".into(), "shape".into()],
+        text: text.into(),
+        name: "Ana".into(),
+        keep_out_of_repo: false,
+    }
+}
+
+fn first_id(db: &Sqlite) -> String {
+    get(db, EXPERT).notes[0].id.clone()
+}
+
+fn history(db: &Sqlite) -> Vec<String> {
+    let mut statement = db
+        .db
+        .prepare("SELECT change FROM blue_eel_feedback_history ORDER BY at, change")
+        .unwrap();
+    statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+#[test]
+fn the_committed_migration_is_the_tables() {
+    assert_eq!(
+        include_str!("../../migrations/0002_blue_eel_feedback.sql"),
+        tables::migration().unwrap(),
+        "regenerate migrations/0002_blue_eel_feedback.sql from feedback::tables::migration()"
+    );
+}
+
+#[test]
+fn an_expert_leaves_a_note_and_everyone_sees_it() {
+    let db = Sqlite::new();
+    assert_eq!(get(&db, EXPERT).notes.len(), 0);
+    let (status, body) = post(&db, EXPERT, &add("a", "  The tail of a is too short. "));
+    assert_eq!(status, 200, "{body}");
+    let page: FeedbackPage = serde_json::from_str(&body).unwrap();
+    assert!(!page.may_set_state);
+    let note = &page.notes[0];
+    assert_eq!(note.text, "The tail of a is too short.");
+    assert_eq!(note.letter, "a");
+    assert_eq!(note.version, "v2");
+    assert_eq!(note.tags, ["shape", "size"]);
+    assert_eq!(note.author, "Ana");
+    assert_eq!(note.state, State::Open);
+    assert_eq!(note.at, NOW);
+    assert!(!body.contains("auth0|"), "never the author's account ID");
+    let seen_by_admin = get(&db, ADMIN);
+    assert!(seen_by_admin.may_set_state);
+    assert_eq!(seen_by_admin.notes, page.notes);
+    assert_eq!(history(&db), ["added"]);
+}
+
+#[test]
+fn experts_reply_oldest_first() {
+    let db = Sqlite::new();
+    post(&db, EXPERT, &add("g", "The descender should curve left."));
+    let id = first_id(&db);
+    for (who, text, name) in [(ADMIN, "Agreed.", "Jim"), (EXPERT, "Thanks!", "Ana")] {
+        let reply = Action::Reply {
+            id: id.clone(),
+            text: text.into(),
+            name: name.into(),
+        };
+        // Different times keep the order clear.
+        let body = serde_json::to_string(&reply).unwrap();
+        let at = if name == "Jim" { NOW + 1 } else { NOW + 2 };
+        assert_eq!(run(handle(&db, who, "POST", &body, at)).status, 200);
+    }
+    let replies = &get(&db, EXPERT).notes[0].replies;
+    assert_eq!(
+        replies,
+        &[
+            Reply {
+                text: "Agreed.".into(),
+                author: "Jim".into(),
+                at: NOW + 1
+            },
+            Reply {
+                text: "Thanks!".into(),
+                author: "Ana".into(),
+                at: NOW + 2
+            },
+        ]
+    );
+    assert_eq!(history(&db), ["added", "replied", "replied"]);
+}
+
+#[test]
+fn a_reply_to_a_missing_note_is_a_404() {
+    let db = Sqlite::new();
+    let reply = Action::Reply {
+        id: "nope".into(),
+        text: "Hello".into(),
+        name: "Ana".into(),
+    };
+    assert_eq!(post(&db, EXPERT, &reply).0, 404);
+    assert_eq!(history(&db).len(), 0);
+}
+
+#[test]
+fn only_the_admin_moves_a_note_and_done_names_a_version() {
+    let db = Sqlite::new();
+    post(&db, EXPERT, &add("k", "The arm and leg should meet."));
+    let id = first_id(&db);
+    let done = |done_in: Option<&str>| Action::SetState {
+        id: id.clone(),
+        state: State::Done,
+        done_in: done_in.map(str::to_owned),
+    };
+    let (status, body) = post(&db, EXPERT, &done(Some("v3")));
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(post(&db, ADMIN, &done(None)).0, 400);
+    assert_eq!(post(&db, ADMIN, &done(Some("ideal"))).0, 400);
+    assert_eq!(post(&db, ADMIN, &done(Some("v3"))).0, 200);
+    let note = &get(&db, EXPERT).notes[0];
+    assert_eq!(note.state, State::Done);
+    assert_eq!(note.done_in.as_deref(), Some("v3"));
+
+    let reopen = Action::SetState {
+        id: id.clone(),
+        state: State::Open,
+        done_in: Some("v9".into()),
+    };
+    // Later, so the history ID differs from the first change's.
+    let body = serde_json::to_string(&reopen).unwrap();
+    assert_eq!(run(handle(&db, ADMIN, "POST", &body, NOW + 5)).status, 200);
+    let note = &get(&db, EXPERT).notes[0];
+    assert_eq!((note.state, note.done_in.as_deref()), (State::Open, None));
+    assert_eq!(history(&db), ["added", "state", "state"]);
+}
+
+#[test]
+fn bad_notes_are_refused_with_what_to_fix() {
+    let db = Sqlite::new();
+    let mut cases = vec![
+        (add("ab", "x"), "one letter"),
+        (add("a", "   "), "write something"),
+        (add("a", &"x".repeat(2001)), "2,000"),
+    ];
+    let mut bad_version = add("a", "x");
+    if let Action::Add { version, .. } = &mut bad_version {
+        *version = "v2; DROP TABLE".into();
+    }
+    cases.push((bad_version, "lettering version"));
+    let mut bad_tag = add("a", "x");
+    if let Action::Add { tags, .. } = &mut bad_tag {
+        tags.push("vibes".into());
+    }
+    cases.push((bad_tag, "a tag is"));
+    for (action, words) in cases {
+        let (status, body) = post(&db, EXPERT, &action);
+        assert_eq!(status, 400, "{action:?}");
+        assert!(body.contains(words), "{body}");
+    }
+    for junk in ["", "{}", r#"{"action":"delete","id":"x"}"#, "not json"] {
+        assert_eq!(
+            run(handle(&db, EXPERT, "POST", junk, NOW)).status,
+            400,
+            "{junk}"
+        );
+    }
+    assert_eq!(get(&db, EXPERT).notes.len(), 0);
+}
+
+#[test]
+fn the_same_note_sent_twice_in_a_second_is_kept_once() {
+    let db = Sqlite::new();
+    assert_eq!(post(&db, EXPERT, &add("a", "Same")).0, 200);
+    let (status, body) = post(&db, EXPERT, &add("a", "Same"));
+    assert_eq!(status, 503);
+    assert!(body.contains("sent it twice"), "{body}");
+    assert_eq!(get(&db, EXPERT).notes.len(), 1);
+}
+
+#[test]
+fn past_the_daily_budget_nothing_is_kept() {
+    // The charge row and the note's rows don't fit in 3.
+    let db = Sqlite::with_budget(3);
+    let (status, body) = post(&db, EXPERT, &add("a", "Too much today"));
+    assert_eq!(status, 503);
+    assert!(body.contains("try again tomorrow"), "{body}");
+    assert_eq!(get(&db, EXPERT).notes.len(), 0);
+    assert_eq!(history(&db).len(), 0);
+}
+
+#[test]
+fn the_history_is_append_only() {
+    let db = Sqlite::new();
+    post(&db, EXPERT, &add("a", "Kept"));
+    for sql in [
+        "UPDATE blue_eel_feedback_history SET change = 'x'",
+        "DELETE FROM blue_eel_feedback_history",
+    ] {
+        let refused = db.db.execute(sql, []).unwrap_err().to_string();
+        assert!(refused.contains("append-only"), "{refused}");
+    }
+}
+
+#[test]
+fn a_note_kept_out_of_the_repo_says_so() {
+    let db = Sqlite::new();
+    let mut private = add("b", "Just between us");
+    if let Action::Add {
+        keep_out_of_repo,
+        aligned,
+        tags,
+        ..
+    } = &mut private
+    {
+        *keep_out_of_repo = true;
+        *aligned = true;
+        tags.clear();
+    }
+    post(&db, EXPERT, &private);
+    let note = &get(&db, EXPERT).notes[0];
+    assert!(note.keep_out_of_repo && note.aligned);
+    assert_eq!(note.tags.len(), 0);
+}
+
+/// The page and actions the app reads, in `tests/feedback-wire.json`; the
+/// app's test reads the same file with its own copy of the types.
+#[test]
+fn the_wire_file_is_what_the_worker_sends_and_takes() {
+    #[derive(serde::Deserialize)]
+    struct Wire {
+        page: FeedbackPage,
+        actions: Vec<Action>,
+    }
+    let wire: Wire = serde_json::from_str(include_str!("../../tests/feedback-wire.json")).unwrap();
+    let db = Sqlite::new();
+    let mut at = NOW;
+    for action in &wire.actions {
+        let body = serde_json::to_string(action).unwrap();
+        let answer = run(handle(&db, ADMIN, "POST", &body, at));
+        assert_eq!(answer.status, 200, "{action:?}: {}", answer.body);
+        at += 60;
+    }
+    let mut page = get(&db, ADMIN);
+    // The IDs are hashes; the file names them for reading.
+    let ids: Vec<String> = wire.page.notes.iter().map(|n| n.id.clone()).collect();
+    for (note, id) in page.notes.iter_mut().zip(ids) {
+        note.id = id;
+    }
+    assert_eq!(page, wire.page);
+    let _: Vec<Note> = page.notes;
+}
