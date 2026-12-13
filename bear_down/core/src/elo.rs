@@ -117,6 +117,16 @@ impl Ratings {
         self.params
     }
 
+    /// The same ratings, simulated with true strength drawn `rating_sd`
+    /// Elo points around them ([`EloParams::rating_sd`]). No rating
+    /// changes.
+    #[must_use]
+    pub fn with_rating_sd(&self, rating_sd: f64) -> Self {
+        let mut ratings = self.clone();
+        ratings.params.rating_sd = rating_sd;
+        ratings
+    }
+
     /// The season the ratings are for, or `None` before any game.
     pub fn season(&self) -> Option<u16> {
         self.season

@@ -333,6 +333,14 @@ main {
   text-align: right;
 }
 .root { text-transform: uppercase; letter-spacing: 0.03em; }
+/* A lean: the pick didn't hold under every second opinion, so it reads as
+   an outline rather than a filled pill. */
+.root.lean,
+.ds-pill.root.lean[data-tone="accent"] {
+  background: transparent;
+  border: var(--ds-border-width) dashed currentColor;
+  color: var(--ds-color-accent);
+}
 .played .root,
 .neutral .root {
   background: var(--ds-color-surface-raised);

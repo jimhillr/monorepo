@@ -18,6 +18,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
+| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
 | `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
@@ -59,6 +60,21 @@ A swing object has:
   Super Bowl and playoff goals a pick needs a clear direction (more than two
   standard errors) and a swing that isn't confidently under 0.05 points
   (BEAR-005).
+- `firm`: whether the pick is firm: there is one (`root_for` isn't null),
+  second opinions were run and `flips_under` is empty. Missing in older
+  files, which ran none; the page shows their picks as firm.
+- `flips_under`: for a swing clear of noise (more than two standard
+  errors), the second opinions under which it turns around: `elo_only`
+  (every game played with Elo win chances, no betting lines),
+  `steadier_teams` (true strength drawn 50 Elo points around the ratings
+  instead of 100) or `shakier_teams` (150). A second opinion turns a swing
+  around when it points the other way by more than its own standard error
+  (`bear_down_core::turns_around`). Empty for a firm pick, for a swing
+  within noise, and in older files. A pick with any is a lean: the page
+  says "Probably the Packers" instead of "Root for the Packers", and `why`
+  starts with the line that names what it depends on, such as "A lean, not
+  a firm pick: the answer changes if teams are further from their ratings
+  than we assume." ([BEAR-017](requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)).
 - `tier`: `matters` (at least 0.05 points, with confidence), `small` (too
   close to the line to call), `negligible` (under 0.05 points, with
   confidence) or `none` (the game can't reach the Bears in any season, from
