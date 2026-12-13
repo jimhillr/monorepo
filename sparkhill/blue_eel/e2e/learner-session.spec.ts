@@ -14,8 +14,10 @@ import { expect, test, type Page } from '@playwright/test';
 const AUTH0 = 'https://dev-jdadpn4pckxevrv5.us.auth0.com';
 const WORKER = 'https://manage.blue-eel.jimhillr.com/api/learner/session';
 const START = new Date('2026-12-14T16:00:00Z');
+/** The mocks answer only this page's own origin, as Auth0 and the Worker do. */
+const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
 const CORS = {
-  'access-control-allow-origin': '*',
+  'access-control-allow-origin': ORIGIN,
   'access-control-allow-headers': 'authorization, content-type',
   'access-control-allow-methods': 'GET, POST',
 };
