@@ -46,3 +46,24 @@ class_name = "Scoreboard"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Scoreboard"]
+
+# The published record (BEAR-016, bear_down decision 0016): one
+# SQLite-backed Durable Object that looks at the site every 15 minutes and
+# keeps each new build in the database below.
+[[durable_objects.bindings]]
+name = "RECORDER"
+class_name = "Recorder"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Recorder"]
+
+# Bear Down's own D1 database (one database per product, decision 0021).
+# The deploy finds or creates it within the free D1 budget, writes its ID
+# here in a copy and applies migrations/ (free-tiers.sh d1-database, the
+# shared cloudflare-worker deploy task). The ID below is a placeholder.
+[[d1_databases]]
+binding = "DB"
+database_name = "jimhillr-bear-down"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

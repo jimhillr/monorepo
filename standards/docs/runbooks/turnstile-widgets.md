@@ -9,7 +9,7 @@
 
 ## What it's for
 
-A product's API answers its `site` endpoints only for a site pass, and
+A product's API answers its `site-only` endpoints only for a site pass, and
 mints a pass only after Cloudflare Turnstile confirms a browser on the
 product's own site
 ([cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).

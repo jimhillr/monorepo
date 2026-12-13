@@ -253,6 +253,32 @@ regular-season games at home, without an antenna.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
 
+## How to check how accurate the odds are
+
+Under the list, **How accurate is this?** (also linked from the line at
+the bottom of the guide that says how many seasons were simulated) shows
+how the odds have done:
+
+- **What we've said this season.** Since the record started, every build
+  of the page is saved exactly as it was published, never rebuilt. Each
+  game is scored on the last win chance we showed before it was played:
+  the table shows, for example, how often the favorite won when we gave
+  it 60 to 70%. Playoff odds are scored once the playoff field is set and
+  Super Bowl odds once it has been played. While there are only a few
+  results it says they are too few to judge by.
+- **Tested on 2005 to 2025.** The same model run on every past season
+  from what was known before each week, with the same tables.
+- **What the model uses and what it can't see.** A game's win chance
+  comes from the betting line when one is posted (this week's games and
+  usually next week's), and from Elo team ratings built from results
+  after that. It can't see injuries, rest or weather except as far as the
+  betting line already counts them.
+
+Every number is a chance, not a promise: a team we give 70% should still
+lose about three times in ten. The odds are good when, over many games,
+our 70% calls come true about 70% of the time, and that is what the
+tables let you check.
+
 ## How to change the colors
 
 In the top bar, **Dark** / **Light** switches between the night-stadium

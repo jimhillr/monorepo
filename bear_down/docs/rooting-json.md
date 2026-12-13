@@ -18,6 +18,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
+| `model` | string | The prediction model's version, `bear_down_core::MODEL_VERSION`: the day of the last change that moves a published number. The record keeps it with every prediction (BEAR-016). Missing in older files. |
 | `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
@@ -233,3 +234,45 @@ local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
 four times as many. A weekly build takes under a minute in a release build
 for one team, and about four minutes for all 32 on four cores.
+
+## The record
+
+What the site published, kept so it can be checked
+([BEAR-016](requirements.md#bear-016-the-odds-are-calibrated-and-the-record-is-shown);
+the [prediction model plan](plans/2026-12-prediction-model.md), finding 5).
+The entry code is in `core/src/record.rs`, the recorder in
+`live/src/record.rs`, the scoring in `cli/src/record/`
+([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)).
+
+- **The `bear_down_record` table** in Bear Down's own D1 database
+  (`jimhillr-bear-down`) holds one row per build of the live site,
+  appended and never changed: triggers refuse any update or delete. The
+  live Worker's `Recorder` Durable Object looks at the site every 15
+  minutes; when `/rooting.json` names a build it hasn't kept, it reads all
+  32 guides (all from one build, or nothing is kept and it tries again)
+  and `/version.json`, and adds the row. Nothing is kept once the season
+  is over.
+- **Nothing serves the rows over HTTP.** The site's deploy reads them,
+  oldest first, with `wrangler d1 execute jimhillr-bear-down --remote
+  --json` and its own Cloudflare token. Each row's `entry` has `published_at` (the guides'
+  `generated_at`), `commit` (from `/version.json`), `model`, `season`,
+  `week`, `round`, `teams` (each team's `playoffs` and `champion` odds)
+  and `games` (`id`, `away`, `home`, `home_win_probability`,
+  `odds_source`).
+- **`record.json`** on the site is that record scored by
+  `bear_down record score --entries <path> --out
+  web/public/record.json`, which the site's deploy runs on that answer
+  (`--entries` also takes plain JSON Lines, one entry a line): `generated_at`,
+  `model` (this build's), `started` (the first recorded build, or null),
+  `builds`, `models` (every version in the record, oldest first),
+  `error` (only when the record couldn't be read: why, with nothing
+  scored, so the page says so rather than show an empty record), and
+  `games`, `playoffs` and `champion`, each with `scored`, `pending`,
+  `brier`, `base_rate_brier` (always saying how often it happened) and
+  `bins` (`low`, `high`, `count`, `said`, `happened`). A game is scored on
+  the last chance published before it was played, from the favorite's
+  side; season odds on each week's first build, playoff odds for
+  regular-season weeks once the field is set, Super Bowl odds once it is
+  played. `backtest` holds the same scores for 2005 to 2025 from
+  [model-scorecard.json](model-scorecard.json), which `bear_down backtest`
+  writes beside [model-scorecard.md](model-scorecard.md).

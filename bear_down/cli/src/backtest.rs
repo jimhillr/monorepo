@@ -1,16 +1,20 @@
 //! `bear_down backtest`: scores the model against past seasons and writes
-//! `docs/model-scorecard.md` (`docs/plans/2026-12-prediction-model.md`).
+//! `docs/model-scorecard.md` (`docs/plans/2026-12-prediction-model.md`), and
+//! the same scores in the page's shape to `docs/model-scorecard.json`, which
+//! `bear_down record score` puts beside the published record (BEAR-016).
 //!
 //! Usage: `bear_down backtest [--games <path or URL>] [--out <path>]
-//! [--simulations <n>] [--from <year>]`, run from the `bear_down` folder.
+//! [--json <path>] [--simulations <n>] [--from <year>]`, run from the
+//! `bear_down` folder.
 
 use std::time::SystemTime;
 
 use anyhow::{Context as _, bail};
 
-use bear_down_core::backtest::{season_odds, single_games, weeks_ahead};
+use bear_down_core::backtest::{SeasonOdds, season_odds, single_games, weeks_ahead};
 use bear_down_core::{EloParams, GameType, Schedule};
 
+use crate::record::report::{self, Backtest, Goal};
 use crate::scorecard::{self, Scorecard};
 
 /// Every 2002 to 2025 game, checked in.
@@ -27,6 +31,7 @@ const DEFAULT_FROM: u16 = 2005;
 pub struct Args {
     games: String,
     out: String,
+    json: String,
     simulations: u32,
     from: u16,
 }
@@ -35,6 +40,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
     let mut parsed = Args {
         games: DEFAULT_GAMES.to_string(),
         out: DEFAULT_OUT.to_string(),
+        json: crate::record::DEFAULT_BACKTEST.to_string(),
         simulations: DEFAULT_SIMULATIONS,
         from: DEFAULT_FROM,
     };
@@ -44,6 +50,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         match arg.as_str() {
             "--games" => parsed.games = value()?,
             "--out" => parsed.out = value()?,
+            "--json" => parsed.json = value()?,
             "--simulations" => {
                 let text = value()?;
                 parsed.simulations = text
@@ -66,7 +73,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
 }
 
 fn usage() -> String {
-    "usage: bear_down backtest [--games <path or URL>] [--out <path>] [--simulations <n>] [--from <year>]"
+    "usage: bear_down backtest [--games <path or URL>] [--out <path>] [--json <path>] [--simulations <n>] [--from <year>]"
         .to_string()
 }
 
@@ -99,6 +106,21 @@ pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> anyhow::Result
     })
 }
 
+/// The scores the page shows beside the published record: the betting
+/// line from the favorite's side (the source of every win chance that has
+/// one) and the season odds over every week.
+pub fn page_scores(card: &Scorecard) -> Backtest {
+    let odds = &card.season_odds;
+    let all = |by_week: &[_]| SeasonOdds::weeks(by_week, 1..=by_week.len());
+    Backtest {
+        from: card.from,
+        to: card.to,
+        games: Goal::new(&card.games.line.favorites(), 0, &report::GAME_EDGES),
+        playoffs: Goal::new(&all(&odds.playoffs), 0, &report::PLAYOFF_EDGES),
+        champion: Goal::new(&all(&odds.champion), 0, &report::CHAMPION_EDGES),
+    }
+}
+
 pub fn run(args: &Args) -> anyhow::Result<()> {
     eprintln!("bear_down: reading {}", args.games);
     let csv = crate::read_games(&args.games)?;
@@ -107,9 +129,12 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     let date = crate::rfc3339(SystemTime::now());
     let text = scorecard::render(&card, date.get(..10).unwrap_or(&date));
     std::fs::write(&args.out, text).with_context(|| format!("couldn't write {}", args.out))?;
+    let json = serde_json::to_string_pretty(&page_scores(&card))?;
+    std::fs::write(&args.json, json + "\n")
+        .with_context(|| format!("couldn't write {}", args.json))?;
     eprintln!(
-        "bear_down: wrote {} ({} to {}, {} simulations a week)",
-        args.out, card.from, card.to, card.simulations
+        "bear_down: wrote {} and {} ({} to {}, {} simulations a week)",
+        args.out, args.json, card.from, card.to, card.simulations
     );
     Ok(())
 }
@@ -129,6 +154,7 @@ mod tests {
             Ok(Args {
                 games: "core/fixtures/seasons.csv".to_string(),
                 out: "docs/model-scorecard.md".to_string(),
+                json: "docs/model-scorecard.json".to_string(),
                 simulations: 4000,
                 from: 2005,
             })
@@ -142,6 +168,8 @@ mod tests {
             "g.csv",
             "--out",
             "o.md",
+            "--json",
+            "o.json",
             "--simulations",
             "50",
             "--from",
@@ -152,6 +180,7 @@ mod tests {
             Ok(Args {
                 games: "g.csv".to_string(),
                 out: "o.md".to_string(),
+                json: "o.json".to_string(),
                 simulations: 50,
                 from: 2019,
             })

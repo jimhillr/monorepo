@@ -104,7 +104,7 @@ pub enum ReceivedBy {
     Jim,
 }
 
-fn date<'de, D: Deserializer<'de>>(deserializer: D) -> Result<NaiveDate, D::Error> {
+pub(crate) fn date<'de, D: Deserializer<'de>>(deserializer: D) -> Result<NaiveDate, D::Error> {
     let s = String::deserialize(deserializer)?;
     NaiveDate::parse_from_str(&s, "%Y-%m-%d")
         .map_err(|_| serde::de::Error::custom(format!("`{s}` is not a date written YYYY-MM-DD")))

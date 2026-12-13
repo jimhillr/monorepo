@@ -22,6 +22,8 @@ use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 
+mod recorder;
+
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
 const SECOND_AT: &str = "second_at";
@@ -220,10 +222,15 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             .to_string(),
             "public, max-age=300",
         ),
-        Route::Version => json(
-            crate::version_json(|n| env.var(n).ok().map(|v| v.to_string())),
-            "no-store",
-        ),
+        Route::Version => {
+            // The deploy reads this right after it ships, so it also wakes
+            // the recorder (its alarm then keeps itself going).
+            recorder::wake(&env).await;
+            json(
+                crate::version_json(|n| env.var(n).ok().map(|v| v.to_string())),
+                "no-store",
+            )
+        }
         Route::MethodNotAllowed => text("method not allowed\n", 405, "no-store"),
         Route::NotFound => text("not found\n", 404, "no-store"),
     }
