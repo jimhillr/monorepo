@@ -58,8 +58,9 @@ keeps it to under a third of the account's 100,000 Worker requests a day.
 Both are served from the account's `jimhillr.com` zone (infra's
 `zones.rs`): the site at `bear-down.jimhillr.com` (a Pages custom domain)
 and the live scores at `bear-down-live.jimhillr.com` (a Workers custom
-domain); a rate limiting rule for the live host is planned
-([issue](../issues/live-zone-rate-limit.md)). The zone is
+domain), behind the zone's one free rate limiting rule (infra's
+`rate_limit.rs`: an IP that sends it more than 20 requests in 10 seconds
+is blocked for 10 seconds). The zone is
 shared with every other `*.jimhillr.com` project, and the old
 `jimhillr-bear-down.pages.dev` address still answers.
 
@@ -85,8 +86,8 @@ shared with every other `*.jimhillr.com` project, and the old
    then deploy `cloudflare`, which creates `jimhillr-bear-down` on the new
    account (rename it to the new owner's naming), and add the site's custom
    domain.
-6. Add a rate limiting rule for the new live host, as planned for
-   `bear-down-live.jimhillr.com`.
+6. Add a rate limiting rule for the new live host, like the one on
+   `bear-down-live.jimhillr.com` (20 requests per IP in 10 seconds).
 7. Update `DEPLOY_URL` in `cloudflare/mise.toml` and `live/mise.toml`, and
    the URLs in `evals.toml`.
 8. Keep redirects from `bear-down.jimhillr.com` and

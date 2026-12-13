@@ -72,6 +72,7 @@ itself.
 | --- | --- | --- | --- | --- | --- |
 | DNS records per zone (`dns_records_per_zone`) | 200 records (per Free zone created on or after 2024-09-01 (1,000 before)) | 50 records | per account | Creating a record fails | [developers.cloudflare.com](https://developers.cloudflare.com/dns/manage-dns-records/#dns-records-quota) |
 | Single Redirect rules per zone (`single_redirect_rules`) | 10 rules (per Free zone) | 5 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/rules/url-forwarding/#availability) |
+| Rate limiting rules per zone (`rate_limiting_rules`) | 1 rules (per Free zone; counted per IP over 10 seconds, with a 10-second block) | 1 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) |
 
 #### Cloudflare Pages
 

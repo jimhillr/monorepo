@@ -124,6 +124,19 @@ source = "https://developers.cloudflare.com/rules/url-forwarding/#availability"
 checked = "2026-12-12"
 
 [[limit]]
+key = "rate_limiting_rules"
+blip = "Cloudflare DNS"
+item = "Rate limiting rules per zone"
+free = 1
+free_note = "per Free zone; counted per IP over 10 seconds, with a 10-second block"
+budget = 1
+scope = "account"
+unit = "rules"
+past = "Adding a rule fails"
+source = "https://developers.cloudflare.com/waf/rate-limiting-rules/#availability"
+checked = "2026-12-13"
+
+[[limit]]
 key = "pages_custom_domains"
 blip = "Cloudflare Pages"
 item = "Custom domains per Pages project"

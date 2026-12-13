@@ -146,7 +146,7 @@ surface = "site"
 id = "BEAR-T7"
 stride = "denial-of-service"
 what = "Fans, or a script, call the live scoreboard so often that it spends the Cloudflare account's shared daily Workers requests and takes down the merge gate and other Workers."
-mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; a rate limiting rule on its jimhillr.com host, with workers.dev turned off so the rule can't be bypassed, closes that (issues/live-scores-service.md, steps 4 and 5). Until then the exposure is the same as every public Worker already on workers.dev (telemetry, sponsor)."
+mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; for that, the zone's rate limiting rule blocks an IP for 10 seconds after 20 requests in 10 seconds to its jimhillr.com host (infra's rate_limit.rs). The workers.dev address bypasses the rule until it is turned off (issues/live-off-workers-dev.md); until then that address is exposed like every public Worker still on workers.dev (telemetry, sponsor)."
 surface = "live"
 
 [[threat]]
@@ -167,7 +167,7 @@ surface = "live"
 id = "BEAR-T10"
 stride = "denial-of-service"
 what = "The live Worker's jimhillr.com host, the one the page reads, faces the same flooding, tracking and wrong-score threats as its workers.dev address (BEAR-T7 to BEAR-T9)."
-mitigation = "It is the same Worker: the same 30,000-a-day cap and slow-down, no cookies, identifiers or logs, and the same freshness and final rules. A zone rate limiting rule on this host, once workers.dev is off, is steps 4 and 5 of issues/live-scores-service.md."
+mitigation = "It is the same Worker: the same 30,000-a-day cap and slow-down, no cookies, identifiers or logs, and the same freshness and final rules. The zone's rate limiting rule (20 requests per IP in 10 seconds, then a 10-second block) covers this host; turning workers.dev off (issues/live-off-workers-dev.md) closes the way around it."
 surface = "live-host"
 
 [[threat]]

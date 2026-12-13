@@ -8,6 +8,7 @@ pub mod auth0_branding;
 pub mod auth0_mfa;
 pub mod cloudflare;
 pub mod github;
+pub mod rate_limit;
 pub mod zones;
 
 use crate::constructs::{AccessApp, Auth0App, ManagementApi, WebApp};
