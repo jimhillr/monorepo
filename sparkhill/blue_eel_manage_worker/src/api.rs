@@ -202,7 +202,10 @@ mod tests {
     use crate::access::tests::{ADMIN, NOW, run, with_expert};
 
     fn user(sub: &str) -> User {
-        User { sub: sub.into() }
+        User {
+            sub: sub.into(),
+            email: None,
+        }
     }
 
     fn call(route: Route, method: &'static str, body: &'static str) -> Call<'static> {

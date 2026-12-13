@@ -91,8 +91,9 @@ out of Auth0.
 1. Create a free Auth0 tenant for the new owner.
 2. Create an API with the management app's audience and a Single Page
    Application allowed only on the app's origin, and turn on multi-factor
-   sign-in for that audience (the `require-mfa-for-managers` Action in
-   `infra/src/stacks/auth0.rs` shows how).
+   sign-in for that audience and put the verified email in its access
+   token (the `require-mfa-for-managers` and `verified-email-for-managers`
+   Actions in `infra/src/stacks/auth0.rs` show how).
 3. Put the new tenant's domain and client ID in the app and its Worker's
    issuer and audience.
 4. Export the adults' accounts and import them into the new tenant
