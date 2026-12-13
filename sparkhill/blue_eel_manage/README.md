@@ -7,7 +7,7 @@ labeled tracings and set up learners' devices
 [sparkhill decision 0002](../docs/decisions/0002-blue-eel-accounts-and-roles.md)).
 A Dioxus 0.7 web app in the design system with Blue Eel's own theme,
 served with its Worker, [`../blue_eel_manage_worker`](../blue_eel_manage_worker/README.md),
-at <https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev>. The
+at <https://manage.blue-eel.jimhillr.com>. The
 experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
 
 ## Pages

@@ -5,7 +5,7 @@
 Dioxus build (`../blue_eel_manage/dist/public`) as Workers static assets,
 which are free and unlimited, and `run_worker_first` sends only `/api/*`
 to the Rust code. Wrangler creates the Worker on its first deploy, at
-<https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev>.
+<https://manage.blue-eel.jimhillr.com>.
 
 ## The check on every call
 

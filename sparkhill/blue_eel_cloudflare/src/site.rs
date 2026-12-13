@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 
 /// Where Blue Eel is served. It changes once, when the app moves to
 /// jimhillr.com (`../issues/jimhillr-com-phase-4-move-to-subdomain.md`).
-pub const ORIGIN: &str = "https://jimhillr-blue-eel.pages.dev";
+pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 
 /// The app's routes other than the home page, each served from its own
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
@@ -96,9 +96,9 @@ pub fn llms() -> String {
 /// The canonical link and `og:url` as `index.html` writes them, for the
 /// home page.
 const HOME_CANONICAL: &str =
-    "<link rel=\"canonical\" href=\"https://jimhillr-blue-eel.pages.dev/\">";
+    "<link rel=\"canonical\" href=\"https://blue-eel.jimhillr.com/\">";
 const HOME_OG_URL: &str =
-    "<meta property=\"og:url\" content=\"https://jimhillr-blue-eel.pages.dev/\">";
+    "<meta property=\"og:url\" content=\"https://blue-eel.jimhillr.com/\">";
 
 /// What can go wrong making the route copies.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,7 +173,7 @@ mod tests {
         let robots = robots();
         assert!(robots.contains("User-agent: GPTBot\nDisallow: /\n"));
         assert!(robots.contains("User-agent: *\nAllow: /\n"));
-        assert!(robots.ends_with("Sitemap: https://jimhillr-blue-eel.pages.dev/sitemap.xml\n"));
+        assert!(robots.ends_with("Sitemap: https://blue-eel.jimhillr.com/sitemap.xml\n"));
     }
 
     #[test]
@@ -181,7 +181,7 @@ mod tests {
         let sitemap = sitemap("2026-12-08");
         assert_eq!(sitemap.matches("<url>").count(), 4);
         assert!(sitemap.contains(
-            "<loc>https://jimhillr-blue-eel.pages.dev/</loc><lastmod>2026-12-08</lastmod>"
+            "<loc>https://blue-eel.jimhillr.com/</loc><lastmod>2026-12-08</lastmod>"
         ));
         assert!(sitemap.contains("/letter</loc>"));
         assert!(!sitemap.contains("congratulations"));
@@ -194,7 +194,7 @@ mod tests {
         assert_eq!(lines.next(), Some("# Blue Eel"));
         assert!(llms.contains("\n> Blue Eel helps children"));
         assert!(llms.contains("\n## Pages\n"));
-        assert!(llms.contains("- [Letters](https://jimhillr-blue-eel.pages.dev/letter): "));
+        assert!(llms.contains("- [Letters](https://blue-eel.jimhillr.com/letter): "));
         assert!(!llms.contains("github"), "apps never link to GitHub");
     }
 
@@ -202,8 +202,8 @@ mod tests {
     fn a_route_page_names_its_own_address() {
         let index = format!("<head>{HOME_CANONICAL}{HOME_OG_URL}</head>");
         let page = route_page(&index, "word").unwrap_or_default();
-        assert!(page.contains("href=\"https://jimhillr-blue-eel.pages.dev/word\""));
-        assert!(page.contains("content=\"https://jimhillr-blue-eel.pages.dev/word\""));
+        assert!(page.contains("href=\"https://blue-eel.jimhillr.com/word\""));
+        assert!(page.contains("content=\"https://blue-eel.jimhillr.com/word\""));
         assert!(!page.contains(HOME_CANONICAL));
         let missing = not_found_page(&index).unwrap_or_default();
         assert!(!missing.contains("rel=\"canonical\""));

@@ -8,6 +8,6 @@
 name = "Blue Eel"
 tagline = "Practice writing letters and words by tracing them. Nothing a learner draws leaves the device."
 next = "A smarter tracing check that judges stroke order, direction and shape."
-url = "https://jimhillr-blue-eel.pages.dev"
+url = "https://blue-eel.jimhillr.com"
 icon = "docs/favicon-blue_eel.svg"
 rank = 2

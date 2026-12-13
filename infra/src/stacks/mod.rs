@@ -48,10 +48,13 @@ pub fn web_apps() -> Vec<WebApp> {
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
-        WebApp::new("sparkhill").web_analytics(),
+        // Jim, 2026-12-13: "move everything", Blue Eel first.
+        WebApp::new("sparkhill")
+            .web_analytics()
+            .at_host("sparkhill.jimhillr.com"),
         // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
-        WebApp::new("blue_eel"),
+        WebApp::new("blue_eel").at_host("blue-eel.jimhillr.com"),
     ]
 }
 
