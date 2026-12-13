@@ -628,3 +628,8 @@
   font-size: 1.6rem;
   letter-spacing: 0.1em;
 }
+
+.guardian-notice h3 {
+  font-size: 1.05rem;
+  margin: var(--ds-space-3) 0 var(--ds-space-1);
+}
