@@ -5,7 +5,7 @@ summary = "Public recipe site on Pages, and the curators' management app on a Wo
 [[surface]]
 name = "site"
 kind = "pages"
-url = "https://jimhillr-cookbook.pages.dev"
+url = "https://cookbook.jimhillr.com"
 access = "public"
 data = "public"
 previews = "public"
@@ -69,7 +69,7 @@ setting = "github-secret-cloudflare-account-id"
 [auth]
 provider = "Auth0"
 flow = "authorization-code-pkce"
-callbacks = ["https://jimhillr-cookbook.pages.dev/", "https://*.jimhillr-cookbook.pages.dev/", "http://localhost:8080/"]
+callbacks = ["https://cookbook.jimhillr.com/", "https://jimhillr-cookbook.pages.dev/", "https://*.jimhillr-cookbook.pages.dev/", "http://localhost:8080/"]
 # Managed by infra (infra/out/auth0/main.tf.json), not by hand.
 
 [[threat]]

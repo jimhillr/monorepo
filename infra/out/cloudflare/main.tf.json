@@ -76,6 +76,20 @@
         "type": "CNAME",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_cookbook": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jimhillr-cookbook.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "cookbook.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_me": {
         "comment": "Managed by infra (cloudflare stack)",
         "content": "jimhillr-me.pages.dev",
@@ -106,6 +120,16 @@
       }
     },
     "cloudflare_pages_domain": {
+      "jimhillr_com_cookbook": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "cookbook.jimhillr.com",
+        "project_name": "jimhillr-cookbook"
+      },
       "jimhillr_com_me": {
         "account_id": "${var.cloudflare_account_id}",
         "lifecycle": {
