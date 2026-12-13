@@ -125,6 +125,14 @@ pub fn zones() -> Vec<Zone> {
             worker_host("sponsor"),
             worker_host("blue-eel-manage"),
             worker_host("cookbook-manage"),
+            // Bear Down (standards decision 0031, jimhillr.com phase 4;
+            // Jim, 2026-12-13: "Lets move everything"). Its pages.dev
+            // address keeps serving the same deployment.
+            Host {
+                label: "bear-down",
+                target: Target::Pages("bear_down"),
+                existing_record: None,
+            },
         ],
     }]
 }

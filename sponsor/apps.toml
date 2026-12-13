@@ -15,7 +15,7 @@
 id = "bear-down"
 name = "Bear Down"
 project = "bear_down"
-url = "https://jimhillr-bear-down.pages.dev"
+url = "https://bear-down.jimhillr.com"
 blurb = "Football picks and recommendations for fans of every team."
 theme = "bears"
 theme_css = "bear_down/web/design/theme.css"

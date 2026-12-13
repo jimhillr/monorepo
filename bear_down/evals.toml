@@ -30,6 +30,15 @@ kind = "http"
 path = "/rooting.json"
 body_contains = "\"root_for\""
 
+[[eval]]
+id = "old-address-still-answers"
+requirement = "BEAR-001"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-bear-down.pages.dev/rooting.json"
+body_contains = "\"root_for\""
+description = "The old pages.dev address still serves the guide after the move to bear-down.jimhillr.com, so old links keep working."
+
 # BEAR-002: A pick says how much it helps
 
 [[eval]]

@@ -16,7 +16,7 @@ latest final scores.
 
 ## Getting started
 
-1. Open <https://jimhillr-bear-down.pages.dev> in a browser on your phone,
+1. Open <https://bear-down.jimhillr.com> in a browser on your phone,
    tablet or computer. Nothing needs installing and there is no sign-in.
 2. The top of the page shows the Bears' record, the week and season, and
    their odds of winning the Super Bowl, making the playoffs, reaching the
