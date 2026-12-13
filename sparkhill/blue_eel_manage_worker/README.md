@@ -1,3 +1,5 @@
+| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners and devices, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes a pairing or invite code, unpairs a device or accepts an invite |
+| `GET`, `POST /api/learner/pair` | a learner's key, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | `POST` pairs the device with a guardian's code; `GET` names the learner it is paired to |
 # sparkhill/blue_eel_manage_worker
 
 `jimhillr-blue-eel-manage`: the Cloudflare Worker behind Blue Eel's
@@ -119,3 +121,38 @@ decision 0006) and a lawyer has reviewed the consent; while off, every learner r
 the management app and the Worker exchange is in
 [`tests/learners-wire.json`](tests/learners-wire.json), which every side's
 tests read.
+
+## Guardians and their learners
+
+[sparkhill decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md),
+phase 1 of the
+[plan](../docs/plans/2026-12-guardian-learner-expert-rights.md): learners
+are profiles a guardian owns, never accounts.
+[`src/guardians.rs`](src/guardians.rs) keeps six tables
+([`migrations/0004_blue_eel_guardians.sql`](migrations/0004_blue_eel_guardians.sql)
+from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
+
+- **The adult question.** Every adult answers a neutral year-of-birth
+  question before acting as a guardian or educator. Only a year at least
+  19 years back confirms an adult; a year under 18 blocks the account from
+  every adult role for good; the year itself is never kept.
+- **Learners.** A confirmed guardian adds up to 10 learners (a nickname and
+  one of Blue Eel's pictures, nothing else; unknown fields are refused)
+  and invites one more guardian with equal rights by a 14-day code.
+- **Devices.** A guardian makes a 10-minute pairing code, shown as a QR
+  code; Blue Eel sends it with the device's learner key, and the Worker
+  keeps only the key's SHA-256. A device that already shared under
+  decision 0005 pairs the same way and keeps its hash. Unpairing refuses
+  the key at once.
+- **History.** Every change goes into `blue_eel_learner_history`, which
+  triggers keep append-only for three years. It holds IDs and event names,
+  never a nickname, an email or a year.
+
+Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
+only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`
+`on` in [`wrangler.toml`](wrangler.toml), and in
+[`../authz/consent.toml`](../authz/consent.toml) `reviewed = true` and the
+request's `CF-IPCountry` listed. Today none of them holds, so every route
+answers 503. Every column is named in the learner notice,
+[`../docs/privacy/learner-notice.toml`](../docs/privacy/learner-notice.toml),
+and a test fails when one isn't.

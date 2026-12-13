@@ -16,6 +16,7 @@ use auth_sdk_token_check::{Rejection, User};
 
 use crate::access::{Permissions, permissions};
 use crate::feedback::{self, Author, store::FeedbackDb};
+use crate::guardians::wire as guardian;
 use crate::learners::{self, wire as sharing};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
@@ -93,6 +94,14 @@ pub enum Route {
     /// `POST` [`sharing::TRACINGS_PATH`]: Blue Eel, with a learner's key,
     /// sending one finished tracing.
     LearnerTracings,
+    /// `GET` or `POST` [`guardian::GUARDIAN_PATH`]: a signed-in adult's
+    /// learners, devices and the adult question (sparkhill decision 0006),
+    /// answered by [`crate::guardians::route::answer_guardian`].
+    Guardian,
+    /// `GET` or `POST` [`guardian::PAIR_PATH`]: Blue Eel, with a learner's
+    /// key, pairing with a guardian's code or asking who it is paired to,
+    /// answered by [`crate::guardians::route::answer_pair`].
+    LearnerPair,
     /// `OPTIONS` on a learner route: Blue Eel's browser asking first,
     /// because it calls from another origin.
     LearnerPreflight,
@@ -107,7 +116,12 @@ impl Route {
     pub fn needs_user(self) -> bool {
         matches!(
             self,
-            Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Learners
+            Route::Me
+                | Route::Access
+                | Route::AccessRequest
+                | Route::Feedback
+                | Route::Learners
+                | Route::Guardian
         )
     }
 
@@ -117,7 +131,10 @@ impl Route {
     pub fn is_learners(self) -> bool {
         matches!(
             self,
-            Route::LearnerGrants | Route::LearnerTracings | Route::LearnerPreflight
+            Route::LearnerGrants
+                | Route::LearnerTracings
+                | Route::LearnerPair
+                | Route::LearnerPreflight
         )
     }
 
@@ -126,7 +143,12 @@ impl Route {
     pub fn uses_db(self) -> bool {
         matches!(
             self,
-            Route::Feedback | Route::Learners | Route::LearnerGrants | Route::LearnerTracings
+            Route::Feedback
+                | Route::Learners
+                | Route::LearnerGrants
+                | Route::LearnerTracings
+                | Route::Guardian
+                | Route::LearnerPair
         )
     }
 
@@ -141,6 +163,8 @@ impl Route {
                 | Route::Learners
                 | Route::LearnerGrants
                 | Route::LearnerTracings
+                | Route::Guardian
+                | Route::LearnerPair
         )
     }
 }
@@ -163,11 +187,15 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
         sharing::LEARNERS_PATH if read_or_write => Route::Learners,
-        sharing::GRANTS_PATH | sharing::TRACINGS_PATH if method == "OPTIONS" => {
+        sharing::GRANTS_PATH | sharing::TRACINGS_PATH | guardian::PAIR_PATH
+            if method == "OPTIONS" =>
+        {
             Route::LearnerPreflight
         }
         sharing::GRANTS_PATH if read_or_write => Route::LearnerGrants,
         sharing::TRACINGS_PATH if method == "POST" => Route::LearnerTracings,
+        guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
+        guardian::PAIR_PATH if read_or_write => Route::LearnerPair,
         "/api/health"
         | "/api/me"
         | wire::PATH
@@ -175,7 +203,9 @@ pub fn route(method: &str, path: &str) -> Route {
         | feedback::wire::PATH
         | sharing::LEARNERS_PATH
         | sharing::GRANTS_PATH
-        | sharing::TRACINGS_PATH => Route::WrongMethod,
+        | sharing::TRACINGS_PATH
+        | guardian::GUARDIAN_PATH
+        | guardian::PAIR_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
 }
@@ -211,7 +241,9 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         Route::NotFound
         | Route::LearnerGrants
         | Route::LearnerTracings
-        | Route::LearnerPreflight => {
+        | Route::LearnerPreflight
+        | Route::Guardian
+        | Route::LearnerPair => {
             return ApiResponse::error(404, "no such API route");
         }
         Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Learners => {}
@@ -247,7 +279,9 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::NotFound
         | Route::LearnerGrants
         | Route::LearnerTracings
-        | Route::LearnerPreflight => ApiResponse::error(404, "no such API route"),
+        | Route::LearnerPreflight
+        | Route::Guardian
+        | Route::LearnerPair => ApiResponse::error(404, "no such API route"),
     }
 }
 
@@ -677,6 +711,19 @@ mod tests {
             assert!(r.is_learners() && !r.needs_user(), "{r:?}");
         }
         assert!(Route::Learners.needs_user() && !Route::Learners.is_learners());
+        assert_eq!(route("GET", "/api/guardian"), Route::Guardian);
+        assert_eq!(route("POST", "/api/guardian"), Route::Guardian);
+        assert_eq!(route("PUT", "/api/guardian"), Route::WrongMethod);
+        assert_eq!(route("POST", "/api/learner/pair"), Route::LearnerPair);
+        assert_eq!(
+            route("OPTIONS", "/api/learner/pair"),
+            Route::LearnerPreflight
+        );
+        assert!(Route::Guardian.needs_user() && !Route::Guardian.is_learners());
+        assert!(Route::LearnerPair.is_learners() && !Route::LearnerPair.needs_user());
+        for r in [Route::Guardian, Route::LearnerPair] {
+            assert!(r.uses_db() && r.takes_body(), "{r:?}");
+        }
         // Through the experts' door, a learner route is not found.
         let none: Option<&Access<MemoryStore>> = None;
         let through_answer = run(answer(

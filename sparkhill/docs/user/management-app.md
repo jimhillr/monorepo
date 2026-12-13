@@ -137,6 +137,26 @@ Uploading labeled tracings, and notes moving to **Taken up** and
 **Done** on their own as the letters change, come in later versions (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
 
+## How guardian accounts will work (not open yet)
+
+Parents and legal guardians will be able to sign in here to look after
+their learners. This isn't open yet: it opens only after a lawyer has
+reviewed how we ask for a parent's consent, and then country by country,
+starting with the United States. When it opens:
+
+- You answer one question first, your year of birth, to confirm you are
+  an adult. We don't keep the year.
+- You add each learner with a nickname (a first name or a made-up name,
+  never a full name) and a picture they tap to start. Learners never have
+  an account, an email or a password.
+- You pair each device a learner uses by showing a code on this app and
+  opening it in Blue Eel on that device. You can unpair a device at any
+  time.
+- You can invite one more parent or guardian, who then has the same
+  rights as you.
+
+What we keep is listed, in plain words, in Blue Eel's learner notice.
+
 ## Getting help
 
 - **"You don't have access to this app"**: select **Request access**, or
