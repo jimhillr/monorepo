@@ -21,8 +21,8 @@ pub fn demonstration(letters: Letters, expression: &str) -> Option<Strokes> {
     let mut strokes: Strokes = Vec::new();
     for point in json.get("path")?.as_array()? {
         let p = Vec2::new(
-            point.get("x")?.as_f64()? as f32,
-            point.get("y")?.as_f64()? as f32,
+            crate::num::f32_from(point.get("x")?.as_f64()?),
+            crate::num::f32_from(point.get("y")?.as_f64()?),
         );
         if point.get("type").and_then(Value::as_str) == Some("start") || strokes.is_empty() {
             strokes.push(Vec::new());
@@ -106,28 +106,34 @@ impl Pen {
     pub fn drawn(&self, strokes: &Strokes) -> (Strokes, Option<Vec2>) {
         let mut left = self.travelled;
         let mut out = Strokes::new();
-        let mut tip = None;
         for stroke in strokes {
             if left <= 0.0 {
                 break;
             }
-            let mut part = vec![stroke[0]];
-            for pair in stroke.windows(2) {
-                let step = pair[0].distance(pair[1]);
-                if left >= step {
-                    left -= step;
-                    part.push(pair[1]);
-                } else {
-                    part.push(pair[0].lerp(pair[1], left / step));
-                    left = 0.0;
-                    break;
-                }
-            }
-            tip = part.last().copied();
+            let (part, rest) = first_part(stroke, left);
+            left = rest;
             out.push(part);
         }
+        let tip = out.last().and_then(|part| part.last()).copied();
         (out, tip)
     }
+}
+
+/// The first `distance` line units of `stroke`, and how much of `distance`
+/// is left past its end.
+fn first_part(stroke: &[Vec2], distance: f32) -> (Vec<Vec2>, f32) {
+    let mut left = distance;
+    let mut part = vec![stroke[0]];
+    for pair in stroke.windows(2) {
+        let step = pair[0].distance(pair[1]);
+        if left < step {
+            part.push(pair[0].lerp(pair[1], left / step));
+            return (part, 0.0);
+        }
+        left -= step;
+        part.push(pair[1]);
+    }
+    (part, left)
 }
 
 fn length(stroke: &[Vec2]) -> f32 {
@@ -187,7 +193,9 @@ mod tests {
     #[test]
     fn the_demonstration_traced_backwards_misses_and_says_why() {
         let mut strokes = demonstration(Letters::default(), "o").unwrap_or_default();
-        strokes.iter_mut().for_each(|s| s.reverse());
+        for s in &mut strokes {
+            s.reverse();
+        }
         let verdict = judge(
             CheckMode::Curves,
             Letters::default(),
@@ -208,8 +216,7 @@ mod tests {
         let value: Value = serde_json::from_str(&json).unwrap_or_default();
         let kinds: Vec<Option<&str>> = value["path"]
             .as_array()
-            .map(|a| a.iter().map(|p| p["type"].as_str()).collect())
-            .unwrap_or_default();
+            .map_or_else(Vec::new, |a| a.iter().map(|p| p["type"].as_str()).collect());
         assert_eq!(
             kinds,
             [Some("start"), None, Some("end"), Some("start"), Some("end")]

@@ -41,7 +41,8 @@ pub fn dot(middle: Vec2, radius: f32) -> Triangles {
     let mut positions = vec![middle];
     let mut indices = Vec::new();
     for i in 0..ROUND {
-        let angle = std::f32::consts::TAU * i as f32 / ROUND as f32;
+        let angle = std::f32::consts::TAU * f32::from(u16::try_from(i).unwrap_or(0))
+            / f32::from(u16::try_from(ROUND).unwrap_or(1));
         positions.push(middle + Vec2::from_angle(angle) * radius);
         indices.extend([0, 1 + i, 1 + (i + 1) % ROUND]);
     }
@@ -87,12 +88,13 @@ pub fn smooth(points: &[Vec2]) -> Vec<Vec2> {
     if kept.len() < 3 {
         return kept;
     }
-    let at = |i: isize| kept[i.clamp(0, kept.len() as isize - 1) as usize];
+    let at = |i: isize| kept[crate::num::clamp_index(i, kept.len())];
     let mut out = Vec::with_capacity(kept.len() * STEPS);
-    for i in 0..kept.len() as isize - 1 {
+    let last = isize::try_from(kept.len()).unwrap_or(isize::MAX) - 1;
+    for i in 0..last {
         let (p0, p1, p2, p3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
         for s in 0..STEPS {
-            let t = s as f32 / STEPS as f32;
+            let t = crate::num::f32_of(s) / crate::num::f32_of(STEPS);
             let t2 = t * t;
             let t3 = t2 * t;
             out.push(
@@ -182,8 +184,11 @@ mod tests {
 
     fn valid(t: &Triangles) {
         assert_eq!(t.indices.len() % 3, 0);
-        let n = t.positions.len() as u32;
-        assert!(t.indices.iter().all(|&i| i < n), "an index past {n}");
+        let n = t.positions.len();
+        assert!(
+            t.indices.iter().all(|&i| (i as usize) < n),
+            "an index past {n}"
+        );
         assert!(t.positions.iter().all(|p| p.is_finite()));
     }
 
@@ -201,7 +206,9 @@ mod tests {
 
     #[test]
     fn a_ribbon_tapers_to_its_ends_and_is_full_width_in_the_middle() {
-        let points: Vec<Vec2> = (0..=50).map(|i| Vec2::new(i as f32 * 4.0, 0.0)).collect();
+        let points: Vec<Vec2> = (0..=50_u16)
+            .map(|i| Vec2::new(f32::from(i) * 4.0, 0.0))
+            .collect();
         let r = ribbon(&points, 10.0, 0.4);
         valid(&r);
         let widths: Vec<f32> = r
@@ -260,7 +267,7 @@ mod tests {
     #[test]
     fn extending_shifts_the_other_shapes_indices() {
         let mut t = dot(Vec2::ZERO, 1.0);
-        let before = t.positions.len() as u32;
+        let before = u32::try_from(t.positions.len()).unwrap_or(0);
         t.extend(bar(Vec2::ZERO, Vec2::X, 1.0));
         valid(&t);
         assert_eq!(

@@ -2,6 +2,10 @@
 //! rebuilt only when the practice changes, so a still screen costs
 //! nothing. The pointer (mouse, pen or finger) draws; the button under
 //! the stage, Enter or Space skips, says Done or starts again.
+#![expect(
+    clippy::needless_pass_by_value,
+    reason = "Bevy systems take Res, Query and EventWriter by value"
+)]
 
 use crate::practice::{Phase, Practice};
 use crate::shapes::{Layer, layer};
@@ -261,8 +265,7 @@ fn redraw(
 fn reward(
     time: Res<Time>,
     mut screen: ResMut<Screen>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
+    (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<ColorMaterial>>),
     mut sparks: Query<(
         &Spark,
         &Mesh2dHandle,
@@ -283,7 +286,8 @@ fn reward(
         if spark.0 == 0 {
             meshes.insert(&mesh.0, to_mesh(&crate::ink::dot(Vec2::ZERO, 6.0)));
         }
-        let angle = std::f32::consts::TAU * spark.0 as f32 / SPARKS as f32;
+        let angle =
+            std::f32::consts::TAU * crate::num::f32_of(spark.0) / crate::num::f32_of(SPARKS);
         let reach = stage.window.min_element() * 0.42 * (1.0 - (1.0 - done).powi(3));
         transform.translation = (middle + Vec2::from_angle(angle) * reach).extend(20.0);
         transform.scale = Vec3::splat(1.0 - 0.6 * done);

@@ -214,7 +214,7 @@ mod tests {
             Phase::Watching,
             "a pass plays the demonstration again"
         );
-        assert!(p.ink.is_empty());
+        assert_eq!(p.ink, Strokes::new());
     }
 
     #[test]
@@ -228,7 +228,7 @@ mod tests {
         assert_eq!(p.corridor.fraction_lit(), 0.0);
         p.done();
         assert_eq!(p.phase, Phase::Missed);
-        assert!(!p.hint.is_empty());
+        assert_ne!(p.hint, "");
         p.again();
         assert_eq!(p.phase, Phase::Drawing);
         assert!(p.ink.is_empty() && p.hint.is_empty());
@@ -247,7 +247,7 @@ mod tests {
     fn dragging_without_pressing_draws_nothing() {
         let mut p = watched("o");
         p.drag(Vec2::ONE);
-        assert!(p.ink.is_empty());
+        assert_eq!(p.ink, Strokes::new());
         p.press(Vec2::ONE);
         p.lift();
         p.drag(Vec2::new(5.0, 5.0));

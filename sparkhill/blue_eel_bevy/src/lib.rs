@@ -8,6 +8,7 @@
 pub mod corridor;
 pub mod ink;
 pub mod lesson;
+pub mod num;
 pub mod practice;
 pub mod screen;
 pub mod shapes;
@@ -51,8 +52,7 @@ fn query() -> String {
     {
         std::env::args()
             .nth(1)
-            .map(|w| format!("?practice={w}"))
-            .unwrap_or_default()
+            .map_or_default(|w| format!("?practice={w}"))
     }
 }
 

@@ -9,7 +9,10 @@ use bevy::math::Vec2;
 /// How near the pen must come to a demonstration point to light it, in
 /// line units. Half the curves check's leash (`sparkhill_tracing`'s
 /// `LEASH`), so a lit corridor means ink the check will accept.
-#[allow(clippy::cast_possible_truncation)]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the leash is 18 line units; a const can't call num::f32_from"
+)]
 pub const REACH: f32 = (sparkhill_tracing::tracing_check::LEASH / 2.0) as f32;
 
 /// The demonstration's points and which of them the pen has passed.
@@ -33,13 +36,11 @@ impl Corridor {
     /// and says whether anything new lit up.
     pub fn pass(&mut self, p: Vec2) -> bool {
         let mut changed = false;
-        for (stroke, lit) in self.strokes.iter().zip(self.lit.iter_mut()) {
-            for (point, on) in stroke.iter().zip(lit.iter_mut()) {
-                if !*on && point.distance(p) <= REACH {
-                    *on = true;
-                    changed = true;
-                }
-            }
+        let lights = self.lit.iter_mut().flatten();
+        for (point, on) in self.strokes.iter().flatten().zip(lights) {
+            let near = point.distance(p) <= REACH;
+            changed |= near && !*on;
+            *on |= near;
         }
         changed
     }
@@ -56,21 +57,11 @@ impl Corridor {
     /// The lit stretches of the demonstration, each as its run of points.
     #[must_use]
     pub fn lit_runs(&self) -> Strokes {
-        let mut runs = Strokes::new();
-        for (stroke, lit) in self.strokes.iter().zip(&self.lit) {
-            let mut run: Vec<Vec2> = Vec::new();
-            for (point, on) in stroke.iter().zip(lit) {
-                if *on {
-                    run.push(*point);
-                } else if !run.is_empty() {
-                    runs.push(std::mem::take(&mut run));
-                }
-            }
-            if !run.is_empty() {
-                runs.push(run);
-            }
-        }
-        runs
+        self.strokes
+            .iter()
+            .zip(&self.lit)
+            .flat_map(|(stroke, lit)| lit_stretches(stroke, lit))
+            .collect()
     }
 
     /// How much of the demonstration is lit, from 0 to 1.
@@ -81,7 +72,7 @@ impl Corridor {
         if total == 0 {
             0.0
         } else {
-            on as f32 / total as f32
+            crate::num::f32_of(on) / crate::num::f32_of(total)
         }
     }
 
@@ -91,12 +82,26 @@ impl Corridor {
     }
 }
 
+/// The runs of consecutive lit points in one stroke.
+fn lit_stretches(stroke: &[Vec2], lit: &[bool]) -> Strokes {
+    let points: Vec<(Vec2, bool)> = stroke.iter().copied().zip(lit.iter().copied()).collect();
+    points
+        .chunk_by(|a, b| a.1 == b.1)
+        .filter(|run| run[0].1)
+        .map(|run| run.iter().map(|(p, _)| *p).collect())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn line() -> Strokes {
-        vec![(0..=10).map(|i| Vec2::new(i as f32 * 10.0, 0.0)).collect()]
+        vec![
+            (0..=10_u16)
+                .map(|i| Vec2::new(f32::from(i) * 10.0, 0.0))
+                .collect(),
+        ]
     }
 
     #[test]

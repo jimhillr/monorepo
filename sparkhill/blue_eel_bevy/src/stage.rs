@@ -56,7 +56,7 @@ impl Stage {
         );
         Stage {
             scale: (room.x / wide).min(room.y / tall).max(0.01),
-            centre: Vec2::new(width / 2.0, (TOP + BOTTOM) / 2.0),
+            centre: Vec2::new(width / 2.0, f32::midpoint(TOP, BOTTOM)),
             lift: BAR / 2.0,
             window,
         }

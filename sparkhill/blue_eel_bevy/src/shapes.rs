@@ -48,7 +48,7 @@ impl Layer {
     /// How far forward the layer is drawn.
     #[must_use]
     pub fn z(self) -> f32 {
-        Layer::ALL.iter().position(|l| *l == self).unwrap_or(0) as f32
+        crate::num::f32_of(Layer::ALL.iter().position(|l| *l == self).unwrap_or(0))
     }
 }
 
@@ -63,91 +63,103 @@ const BEARD: f32 = 1.5;
 /// The triangles `layer` shows for `practice` on `stage`.
 #[must_use]
 pub fn layer(layer: Layer, practice: &Practice, stage: &Stage) -> Triangles {
-    let world = |strokes: &[Vec<Vec2>]| -> Vec<Vec<Vec2>> {
-        strokes
-            .iter()
-            .map(|s| s.iter().map(|p| stage.to_world(*p)).collect())
-            .collect()
-    };
-    let ink = INK * stage.scale;
-    let demonstration = DEMONSTRATION * stage.scale;
-    let mut out = Triangles::default();
+    let watching = practice.phase == Phase::Watching;
     match layer {
-        Layer::Guides => {
-            let (left, right) = stage.line_ends();
-            let line = |y: f32| {
-                (
-                    stage.to_world(Vec2::new(left, y)),
-                    stage.to_world(Vec2::new(right, y)),
-                )
-            };
-            let (a, b) = line(CAP_LINE);
-            out.extend(bar(a, b, GUIDE));
-            let (a, b) = line(MEAN_LINE);
-            out.extend(dashes(a, b, GUIDE, 12.0, 8.0));
-            let (a, b) = line(BASE_LINE);
-            out.extend(bar(a, b, GUIDE));
-            let (a, b) = line(BEARD_LINE);
-            out.extend(bar(a, b, BEARD));
-        }
-        Layer::Lit => {
-            for run in world(&practice.corridor.lit_runs()) {
-                out.extend(ribbon(&run, 2.0 * REACH * stage.scale, 1.0));
-            }
-        }
+        Layer::Guides => guides(stage),
+        Layer::Lit => ribbons(
+            stage,
+            &practice.corridor.lit_runs(),
+            2.0 * REACH * stage.scale,
+            1.0,
+        ),
         Layer::Demonstration => {
-            let shown = if practice.phase == Phase::Watching {
+            let shown = if watching {
                 practice.pen.drawn(&practice.demonstration).0
             } else {
                 practice.demonstration.clone()
             };
-            for stroke in world(&shown) {
-                out.extend(ribbon(&stroke, demonstration, 0.6));
-            }
+            ribbons(stage, &shown, DEMONSTRATION * stage.scale, 0.6)
         }
-        Layer::Ink => {
-            for stroke in world(&practice.ink) {
-                out.extend(ribbon(&stroke, ink, 0.45));
-            }
+        Layer::Ink => ribbons(stage, &practice.ink, INK * stage.scale, 0.45),
+        Layer::StartDots | Layer::EndDots if !watching => {
+            ends(stage, practice, layer == Layer::StartDots)
         }
-        Layer::StartDots | Layer::EndDots if practice.phase != Phase::Watching => {
-            for stroke in world(&practice.demonstration) {
-                let at = if layer == Layer::StartDots {
-                    stroke.first()
-                } else {
-                    stroke.last()
-                };
-                if let Some(p) = at {
-                    out.extend(dot(*p, 1.2 * ink));
-                }
-            }
-        }
-        Layer::Pen if practice.phase == Phase::Watching => {
-            if let (_, Some(tip)) = practice.pen.drawn(&practice.demonstration) {
-                out.extend(dot(stage.to_world(tip), ink));
-            }
-        }
+        Layer::Pen if watching => match practice.pen.drawn(&practice.demonstration) {
+            (_, Some(tip)) => dot(stage.to_world(tip), INK * stage.scale),
+            _ => Triangles::default(),
+        },
         Layer::Button => {
             let (middle, size) = stage.button();
-            out.extend(rounded_rect(middle, size, 8.0));
+            rounded_rect(middle, size, 8.0)
         }
-        Layer::ButtonIcon => {
-            let (middle, _) = stage.button();
-            for stroke in icon(practice.phase) {
-                let points: Vec<Vec2> = stroke
-                    .iter()
-                    .map(|(x, y)| middle + Vec2::new(x - 12.0, 12.0 - y) * ICON_SCALE)
-                    .collect();
-                for pair in points.windows(2) {
-                    out.extend(bar(pair[0], pair[1], 2.25 * ICON_SCALE));
-                    out.extend(dot(pair[1], 1.125 * ICON_SCALE));
-                }
-                if let Some(first) = points.first() {
-                    out.extend(dot(*first, 1.125 * ICON_SCALE));
-                }
-            }
+        Layer::ButtonIcon => button_icon(stage, practice.phase),
+        _ => Triangles::default(),
+    }
+}
+
+/// The cap, mean (dashed), base and beard lines across the window.
+fn guides(stage: &Stage) -> Triangles {
+    let (left, right) = stage.line_ends();
+    let line = |y: f32| {
+        (
+            stage.to_world(Vec2::new(left, y)),
+            stage.to_world(Vec2::new(right, y)),
+        )
+    };
+    let mut out = Triangles::default();
+    let (a, b) = line(CAP_LINE);
+    out.extend(bar(a, b, GUIDE));
+    let (a, b) = line(MEAN_LINE);
+    out.extend(dashes(a, b, GUIDE, 12.0, 8.0));
+    let (a, b) = line(BASE_LINE);
+    out.extend(bar(a, b, GUIDE));
+    let (a, b) = line(BEARD_LINE);
+    out.extend(bar(a, b, BEARD));
+    out
+}
+
+/// Strokes in line units drawn as pen lines `width` pixels wide.
+fn ribbons(stage: &Stage, strokes: &[Vec<Vec2>], width: f32, end: f32) -> Triangles {
+    let mut out = Triangles::default();
+    for stroke in strokes {
+        let points: Vec<Vec2> = stroke.iter().map(|p| stage.to_world(*p)).collect();
+        out.extend(ribbon(&points, width, end));
+    }
+    out
+}
+
+/// A dot where each demonstration stroke starts (or ends).
+fn ends(stage: &Stage, practice: &Practice, starts: bool) -> Triangles {
+    let mut out = Triangles::default();
+    for stroke in &practice.demonstration {
+        let at = if starts {
+            stroke.first()
+        } else {
+            stroke.last()
+        };
+        if let Some(p) = at {
+            out.extend(dot(stage.to_world(*p), 1.2 * INK * stage.scale));
         }
-        _ => {}
+    }
+    out
+}
+
+/// The phase's icon, centred on the button.
+fn button_icon(stage: &Stage, phase: Phase) -> Triangles {
+    let (middle, _) = stage.button();
+    let mut out = Triangles::default();
+    for stroke in icon(phase) {
+        let points: Vec<Vec2> = stroke
+            .iter()
+            .map(|(x, y)| middle + Vec2::new(x - 12.0, 12.0 - y) * ICON_SCALE)
+            .collect();
+        if let Some(first) = points.first() {
+            out.extend(dot(*first, 1.125 * ICON_SCALE));
+        }
+        for pair in points.windows(2) {
+            out.extend(bar(pair[0], pair[1], 2.25 * ICON_SCALE));
+            out.extend(dot(pair[1], 1.125 * ICON_SCALE));
+        }
     }
     out
 }
