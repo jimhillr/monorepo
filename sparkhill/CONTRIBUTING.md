@@ -12,6 +12,8 @@ its own `mise.toml` and CONTRIBUTING.md:
   [cloudflare](cloudflare/CONTRIBUTING.md)
 - [blue_eel](blue_eel/CONTRIBUTING.md) (Blue Eel) and its deploy project
   [blue_eel_cloudflare](blue_eel_cloudflare/CONTRIBUTING.md)
+- [blue_eel_bevy](blue_eel_bevy/CONTRIBUTING.md), the Bevy practice screen
+  experiment
 
 Install a project's tools from its folder, for example:
 

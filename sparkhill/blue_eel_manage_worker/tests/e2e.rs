@@ -2,8 +2,10 @@
 //! tokens: builds it with worker-build, serves it with `wrangler dev` over a
 //! stand-in assets folder, points it at a stand-in Auth0 tenant (a JWKS
 //! served from this test, with a key made by `openssl`), gives it the
-//! admin's and one expert's relationships, and checks that only their
-//! correctly signed tokens get past `/api/me`, each with what they may do.
+//! admin's relationship and, in a local D1 with `migrations/` applied, one
+//! appointed expert, and checks that only their correctly signed tokens get
+//! past `/api/me`, each with what they may do, and that only the admin
+//! opens the Experts page.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build, wrangler and
 //! openssl; `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -22,9 +24,13 @@ use serde_json::json;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const AUDIENCE: &str = "https://manage.e2e.example/api";
-/// The admin and one domain expert, as `chores authz open` prints them.
-const RELATIONSHIPS: &str =
-    "blue_eel:main#admin@user:auth0|owner\nblue_eel:main#domain_expert@user:auth0|expert";
+/// The admin, as `chores authz open` prints the sealed grant.
+const RELATIONSHIPS: &str = "blue_eel:main#admin@user:auth0|owner";
+
+/// One domain expert the admin appointed, as the Experts page stores them.
+const EXPERT: &str = "INSERT INTO blue_eel_appointments \
+    (sub, relation, email, appointed_by, appointed_at) \
+    VALUES ('auth0|expert', 'domain_expert', 'ana@example.com', 'auth0|owner', 1797033600)";
 
 /// Stops `wrangler dev` and removes the temporary folder, even when a
 /// check fails.
@@ -164,9 +170,28 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
     if !built.success() {
         return Err("worker-build failed".into());
     }
+    // A local D1 in the temporary folder, with the migrations the deploy
+    // applies and the one appointed expert.
+    let state = dir.join("state");
+    for args in [
+        vec!["d1", "migrations", "apply", "DB", "--local"],
+        vec!["d1", "execute", "DB", "--local", "--command", EXPERT],
+    ] {
+        let done = Command::new("wrangler")
+            .args(&args)
+            .arg("--persist-to")
+            .arg(&state)
+            .stdin(Stdio::null())
+            .status()?;
+        if !done.success() {
+            return Err(format!("wrangler {} failed", args.join(" ")).into());
+        }
+    }
     let out = std::fs::File::create(dir.join("wrangler.log"))?;
     let child = Command::new("wrangler")
         .args(["dev", "--ip", "127.0.0.1", "--port", &port.to_string()])
+        .arg("--persist-to")
+        .arg(&state)
         .arg("--assets")
         .arg(&assets)
         .arg("--env-file")
@@ -190,6 +215,40 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
         server.log()
     )
     .into())
+}
+
+/// The Experts page (the admin sees the appointed expert; the expert gets
+/// a 403 that names nobody) and the static assets.
+fn experts_page(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let bearer = |token: String| vec![format!("Authorization: Bearer {token}")];
+    let admin = bearer(sign(dir, "tenant", "k1", owner)?);
+    let mut expert = owner.clone();
+    expert["sub"] = "auth0|expert".into();
+    let expert = bearer(sign(dir, "tenant", "k1", &expert)?);
+    for (name, headers, want_status, want_body) in [
+        ("experts page, admin", admin, 200, "ana@example.com"),
+        ("experts page, expert", expert, 403, "error"),
+    ] {
+        let (status, body) = request(port, "GET", "/api/access", &headers)?;
+        if status != want_status
+            || !body.contains(want_body)
+            || (status == 403 && body.contains("ana@"))
+        {
+            failures.push(format!(
+                "{name}: got {status} '{body}', want {want_status} '{want_body}'"
+            ));
+        }
+    }
+    let (status, body) = request(port, "GET", "/", &[])?;
+    if status != 200 || !body.contains("manage e2e") {
+        failures.push(format!("assets: got {status} '{body}'"));
+    }
+    Ok(())
 }
 
 #[test]
@@ -220,7 +279,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
             "admin",
             bearer(sign(&dir, "tenant", "k1", &owner)?),
             200,
-            r#""appoint":true,"sub":"auth0|owner","tune":true"#,
+            r#""appoint":true,"sub":"auth0|owner","tune":true,"waiting":0"#,
         ),
         (
             "domain expert",
@@ -288,10 +347,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
             ));
         }
     }
-    let (status, body) = request(port, "GET", "/", &[])?;
-    if status != 200 || !body.contains("manage e2e") {
-        failures.push(format!("assets: got {status} '{body}'"));
-    }
+    experts_page(port, &dir, &owner, &mut failures)?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",

@@ -5,6 +5,7 @@
 # affected-by: ../authz
 # affected-by: ../../auth_sdk/token_check
 # affected-by: ../../auth_sdk/authz
+# affected-by: ../../auth_sdk/access_ui
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
