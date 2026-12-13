@@ -15,8 +15,8 @@ use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
     BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
     BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
-    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWorkersCustomDomain,
-    BuildZoneSetting,
+    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWebAnalyticsSite,
+    BuildWorkersCustomDomain, BuildZoneSetting,
 };
 use serde_json::json;
 use terrars::{Referable, Variable};
@@ -79,6 +79,11 @@ pub struct Zone {
     /// The zone ID (not a secret: it is in every API URL for the zone).
     pub id: &'static str,
     pub hosts: Vec<Host>,
+    /// The site tag of the zone's Cloudflare Web Analytics site, made
+    /// outside IaC, adopted so its beacon stays off (`auto_install = false`):
+    /// an automatic site injects Cloudflare's beacon into every proxied host,
+    /// including Blue Eel, which must load no analytics (SPRK-006).
+    pub web_analytics_site: Option<&'static str>,
 }
 
 /// Every zone the stack owns.
@@ -86,6 +91,10 @@ pub fn zones() -> Vec<Zone> {
     vec![Zone {
         name: "jimhillr.com",
         id: "45326438cef725f2b5eb0e816b5504a8",
+        // Made by Cloudflare on 2026-12-09 when the zone moved here, with
+        // automatic setup on every host; found on blue-eel.jimhillr.com
+        // by its privacy smoke test on 2026-12-13.
+        web_analytics_site: Some("757eb553e501446880aa4e889f60d3cc"),
         hosts: vec![
             // Jim, 2026-12-09: "jimhillr.com should permanently redirect to
             // www.jimhillr.com".
@@ -310,6 +319,7 @@ fn add_zone(
         }
     }
     add_redirects(stack, zone);
+    add_web_analytics_off(stack, synth, account_id, zone);
     for (setting, value) in TLS_SETTINGS {
         BuildZoneSetting {
             tf_id: format!("{zone_tf}_{setting}"),
@@ -346,6 +356,34 @@ fn add_worker_domain(
     for guard in guards.iter().filter(|g| g.host == hostname) {
         domain = domain.depends_on(guard);
     }
+}
+
+/// The zone's Web Analytics site, adopted with automatic setup off, so
+/// Cloudflare injects no beacon into any host of the zone. A site that
+/// wants analytics loads its own beacon with its own `pages.dev` site
+/// (the `cloudflare` stack's `web_analytics` sites).
+fn add_web_analytics_off(
+    stack: &mut terrars::Stack,
+    synth: &mut Synth,
+    account_id: &Variable<String>,
+    zone: &Zone,
+) {
+    let Some(tag) = zone.web_analytics_site else {
+        return;
+    };
+    let tf_id = format!("{}_zone", zone.tf_name());
+    BuildWebAnalyticsSite {
+        tf_id: tf_id.clone(),
+        account_id: account_id.into(),
+    }
+    .build(stack)
+    .set_zone_tag(zone.id)
+    .set_auto_install(false)
+    .set_prevent_destroy(true);
+    synth.import(
+        format!("cloudflare_web_analytics_site.{tf_id}"),
+        &format!("${{var.cloudflare_account_id}}/{tag}"),
+    );
 }
 
 /// The zone's single redirect rules, one 301 per redirecting host, keeping
@@ -522,6 +560,32 @@ mod tests {
         );
         assert_eq!(zone.fqdn("manage.blue-eel"), "manage.blue-eel.jimhillr.com");
         assert_eq!(label_id("manage.blue-eel"), "manage_blue_eel");
+    }
+
+    /// Blue Eel loads no analytics (sparkhill SPRK-006), so no zone may let
+    /// Cloudflare inject its beacon into every host.
+    #[test]
+    fn every_zone_keeps_cloudflare_from_injecting_a_beacon() -> anyhow::Result<()> {
+        let synth = crate::stacks::cloudflare::synth(&[], &[])?;
+        for zone in zones() {
+            let tag = zone
+                .web_analytics_site
+                .unwrap_or_else(|| panic!("{} has no adopted Web Analytics site", zone.name));
+            let tf_id = format!("{}_zone", zone.tf_name());
+            let site = &synth.json["resource"]["cloudflare_web_analytics_site"][&tf_id];
+            assert_eq!(site["auto_install"], false);
+            assert_eq!(site["zone_tag"], zone.id);
+            assert!(
+                synth.json["import"]
+                    .as_array()
+                    .is_some_and(|imports| imports.iter().any(|i| i["to"]
+                        == format!("cloudflare_web_analytics_site.{tf_id}")
+                        && i["id"] == format!("${{var.cloudflare_account_id}}/{tag}"))),
+                "{} must be imported",
+                zone.name
+            );
+        }
+        Ok(())
     }
 
     #[test]
