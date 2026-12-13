@@ -9,7 +9,7 @@
 //! Feedback page (every note, filtered).
 
 mod client;
-mod date;
+pub(crate) mod date;
 mod view;
 pub mod wire;
 

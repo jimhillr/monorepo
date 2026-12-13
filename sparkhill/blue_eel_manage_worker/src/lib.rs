@@ -20,10 +20,11 @@
 pub mod access;
 pub mod api;
 pub mod feedback;
+pub mod learners;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::{access, api};
+    use crate::{access, api, learners};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -39,6 +40,9 @@ mod worker_glue {
         }
         let method = req.method().to_string();
         let route = api::route(&method, &path);
+        if route.is_learners() {
+            return learner_call(req, &env, route, &method).await;
+        }
         let user = if route.needs_user() {
             check(&req, &env).await
         } else {
@@ -50,18 +54,16 @@ mod worker_glue {
             // The reason only, never the token.
             worker::console_log!("refused {path}: {}", rejection.reason());
         }
-        // Read only for the admin's page, and only once the token passed.
+        // Read only for the routes that write, and only once the token passed.
         let body = if route.takes_body() && user.is_ok() {
             req.text().await.unwrap_or_default()
         } else {
             String::new()
         };
         let access = if route.needs_user() { load(&env) } else { None };
-        // Blue Eel's own database, through product_db, for the notes.
-        let notes = if route == api::Route::Feedback && user.is_ok() {
-            ProductDb::open(&env)
-                .inspect_err(|e| worker::console_log!("feedback: {e}"))
-                .ok()
+        // Blue Eel's own database, through product_db.
+        let db = if route.uses_db() && user.is_ok() {
+            open_db(&env)
         } else {
             None
         };
@@ -71,13 +73,90 @@ mod worker_glue {
             body: &body,
             now: worker::Date::now().as_millis() / 1000,
         };
-        let answer = api::answer(call, user, access.as_ref(), notes.as_ref()).await;
+        let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
+        respond(answer, &Headers::new())
+    }
+
+    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
+    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
+    async fn learner_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
         let headers = Headers::new();
+        let origin = req.headers().get("origin").ok().flatten();
+        let allowed = env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string());
+        match origin.as_deref() {
+            Some(origin) if allowed.split_whitespace().any(|a| a == origin) => {
+                headers.set("access-control-allow-origin", origin)?;
+                headers.set("vary", "origin")?;
+                headers.set("access-control-allow-methods", "GET, POST")?;
+                headers.set(
+                    "access-control-allow-headers",
+                    "authorization, content-type",
+                )?;
+                headers.set("access-control-max-age", "600")?;
+            }
+            // A browser on any other site: refused, and no CORS headers.
+            Some(_) => {
+                return respond(
+                    api::ApiResponse {
+                        status: 403,
+                        body: r#"{"error":"only Blue Eel may call this"}"#.into(),
+                    },
+                    &headers,
+                );
+            }
+            None => {}
+        }
+        let sharing_on = env
+            .var("LEARNER_SHARING")
+            .is_ok_and(|v| v.to_string() == "on");
+        let authorization = req.headers().get("authorization").ok().flatten();
+        let learner = learners::check::learner_id(authorization.as_deref());
+        let ready = sharing_on && learner.is_some();
+        let body = if ready && route.takes_body() {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let access = if ready && route == api::Route::LearnerGrants {
+            load(env)
+        } else {
+            None
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = api::answer_learner(
+            call,
+            learner.as_deref(),
+            sharing_on,
+            access.as_ref(),
+            db.as_ref(),
+        )
+        .await;
+        respond(answer, &headers)
+    }
+
+    fn open_db(env: &Env) -> Option<ProductDb> {
+        ProductDb::open(env)
+            .inspect_err(|e| worker::console_log!("product_db: {e}"))
+            .ok()
+    }
+
+    fn respond(answer: api::ApiResponse, headers: &Headers) -> Result<Response> {
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
         Ok(Response::ok(answer.body)?
             .with_status(answer.status)
-            .with_headers(headers))
+            .with_headers(headers.clone()))
     }
 
     /// The tenant and API from `[vars]` in `wrangler.toml`. No permission:

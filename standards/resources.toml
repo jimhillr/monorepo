@@ -79,3 +79,9 @@ why = "Jim, 2026-12-06: Blue Eel moves to its own Pages project, jimhillr-blue-e
 retired = "2026-12-06"
 delete_after = "2026-12-13"
 deleted = ""
+
+[[keep]]
+kind = "pages"
+name = "jimhillr-www"
+why = "The jimhillr site moved to the Worker jimhillr-www (jimhillr/www_worker), which takes www.jimhillr.com with a Workers route (Jim, 2026-12-12). The Pages project stays until infra forgets www's CNAME and Pages domain and Auth0 branding stops linking jimhillr-www.pages.dev; then it is retired (jimhillr/issues/www-retire-pages-project.md)."
+review = "2027-01-31"

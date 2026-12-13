@@ -5,7 +5,7 @@
 use dioxus::prelude::*;
 
 use crate::catalog::{Listing, Stage};
-use crate::{Features, SITE_NAME, SITE_URL, SPONSOR_URL};
+use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
 
 /// The design system theme the site uses: the jimhillr theme, which is
 /// this site's look encoded for every app (design_system/README.md).
@@ -74,20 +74,24 @@ pub fn sponsor_home(from: &str) -> String {
 
 /// Render `page` as a complete HTML document. `favicon` is the site's
 /// icon, whose fingerprint goes in its link so browsers that keep
-/// favicons apart from the page cache fetch a changed one. `features` says
-/// which unreleased parts it shows.
+/// favicons apart from the page cache fetch a changed one.
+///
+/// The home page always carries every unreleased part, marked
+/// `data-flag="<key>"`, and the edge Worker (`../www_worker`) removes each part
+/// a visitor may not see (standards decision 0018, amendment of
+/// 2026-12-12). The 404 page has no flagged parts, because the Worker
+/// doesn't run for it.
 #[must_use]
-pub fn document(page: Page, listings: &[Listing], favicon: &str, features: Features) -> String {
-    let sponsor = features.sponsor;
+pub fn document(page: Page, listings: &[Listing], favicon: &str) -> String {
     let items = listings.to_vec();
     let (title, body) = match page {
         Page::Home => (
             TITLE.to_string(),
-            dioxus_ssr::render_element(rsx! { HomePage { listings: items, sponsor } }),
+            dioxus_ssr::render_element(rsx! { HomePage { listings: items } }),
         ),
         Page::NotFound => (
             format!("Page not found · {SITE_NAME}"),
-            dioxus_ssr::render_element(rsx! { NotFoundPage { sponsor } }),
+            dioxus_ssr::render_element(rsx! { NotFoundPage {} }),
         ),
     };
     let head = head(page, &title, listings, &fingerprint(favicon));
@@ -187,8 +191,12 @@ pub fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// The edge flag on every sponsor button and link.
+const SPONSOR_FLAG: &str = "sponsor";
+
+/// The header; `flagged` adds the flagged parts (pages the Worker runs for).
 #[component]
-fn Header(sponsor: bool) -> Element {
+fn Header(flagged: bool) -> Element {
     rsx! {
         header { class: "site-header",
             nav { "aria-label": "Site",
@@ -200,8 +208,8 @@ fn Header(sponsor: bool) -> Element {
                     a { href: "/#apps", "Apps" }
                     a { href: "/#promises", "Promises" }
                     a { href: "/#money", "Money" }
-                    if sponsor {
-                        a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor" }
+                    if flagged {
+                        a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "data-flag": SPONSOR_FLAG, "Sponsor" }
                     }
                 }
             }
@@ -209,12 +217,13 @@ fn Header(sponsor: bool) -> Element {
     }
 }
 
+/// The footer; `flagged` adds the flagged parts.
 #[component]
-fn Footer(sponsor: bool) -> Element {
+fn Footer(flagged: bool) -> Element {
     rsx! {
         footer { class: "site-footer",
-            if sponsor {
-                div { class: "footer-cta",
+            if flagged {
+                div { class: "footer-cta", "data-flag": SPONSOR_FLAG,
                     p { "Every app here is free. Sponsors are why." }
                     a { href: sponsor_home("footer"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
                 }
@@ -229,14 +238,14 @@ fn Footer(sponsor: bool) -> Element {
 }
 
 #[component]
-fn HomePage(listings: Vec<Listing>, sponsor: bool) -> Element {
+fn HomePage(listings: Vec<Listing>) -> Element {
     let live = listings
         .iter()
         .filter(|l| l.stage <= Stage::Preview)
         .count();
     let total = listings.len();
     rsx! {
-        Header { sponsor }
+        Header { flagged: true }
         main {
             section { class: "ds-sunrise",
                 div { class: "wrap",
@@ -247,9 +256,7 @@ fn HomePage(listings: Vec<Listing>, sponsor: bool) -> Element {
                     }
                     div { class: "actions",
                         a { href: "#apps", class: "ds-btn", "data-tone": "sun", "See the apps" }
-                        if sponsor {
-                            a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
-                        }
+                        a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-flag": SPONSOR_FLAG, "Sponsor an app" }
                     }
                 }
             }
@@ -260,21 +267,19 @@ fn HomePage(listings: Vec<Listing>, sponsor: bool) -> Element {
                 }
                 ul { class: "ds-grid",
                     for listing in listings.iter() {
-                        Card { key: "{listing.icon_file}", listing: listing.clone(), sponsor }
+                        Card { key: "{listing.icon_file}", listing: listing.clone() }
                     }
                 }
             }
-            if sponsor {
-                section { class: "ds-band",
-                    div { class: "wrap band-inner",
-                        div {
-                            h2 { "Sponsor the apps you use" }
-                            p {
-                                "Our apps are free for everyone. Sponsorships keep the whole suite running: hosting, upkeep and new features. Pick the app that brought you here, so we know what people find useful."
-                            }
+            section { class: "ds-band", "data-flag": SPONSOR_FLAG,
+                div { class: "wrap band-inner",
+                    div {
+                        h2 { "Sponsor the apps you use" }
+                        p {
+                            "Our apps are free for everyone. Sponsorships keep the whole suite running: hosting, upkeep and new features. Pick the app that brought you here, so we know what people find useful."
                         }
-                        a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
                     }
+                    a { href: sponsor_home("banner"), class: "ds-btn", "data-kind": "sponsor", "data-size": "lg", "Choose an app to sponsor" }
                 }
             }
             section { id: "promises", class: "page",
@@ -302,22 +307,20 @@ fn HomePage(listings: Vec<Listing>, sponsor: bool) -> Element {
                         span { class: "ds-pill", "data-tone": "neutral", "Coming soon" }
                         " Open books: what the apps cost to run and what sponsors pay, in plain numbers."
                     }
-                    if sponsor {
-                        a { href: sponsor_home("money-page"), class: "ds-btn", "data-kind": "sponsor", "Sponsor an app" }
-                    }
+                    a { href: sponsor_home("money-page"), class: "ds-btn", "data-kind": "sponsor", "data-flag": SPONSOR_FLAG, "Sponsor an app" }
                 }
             }
         }
-        Footer { sponsor }
+        Footer { flagged: true }
     }
 }
 
 #[component]
-fn Card(listing: Listing, sponsor: bool) -> Element {
+fn Card(listing: Listing) -> Element {
     let entry = &listing.entry;
     let stage = listing.stage;
     let icon = format!("/icons/{}", listing.icon_file);
-    let sponsor = listing.sponsor_link(SPONSOR_URL).filter(|_| sponsor);
+    let sponsor = listing.sponsor_link(SPONSOR_URL);
     let alt = format!("{} icon", entry.name);
     rsx! {
         li { class: "ds-card",
@@ -340,12 +343,13 @@ fn Card(listing: Listing, sponsor: bool) -> Element {
                 "{entry.next}"
             }
             if entry.url.is_some() || sponsor.is_some() {
-                div { class: "card-actions",
+                // With only a sponsor button, the row goes with it.
+                div { class: "card-actions", "data-flag": entry.url.is_none().then_some(SPONSOR_FLAG),
                     if let Some(url) = &entry.url {
                         a { href: "{url}", class: "ds-btn", "data-tone": "ghost", "data-size": "sm", "Open" }
                     }
                     if let Some(link) = &sponsor {
-                        a { href: "{link}", class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "Sponsor {entry.name}" }
+                        a { href: "{link}", class: "ds-btn", "data-kind": "sponsor", "data-size": "sm", "data-flag": SPONSOR_FLAG, "Sponsor {entry.name}" }
                     }
                 }
             }
@@ -354,20 +358,16 @@ fn Card(listing: Listing, sponsor: bool) -> Element {
 }
 
 #[component]
-fn NotFoundPage(sponsor: bool) -> Element {
+fn NotFoundPage() -> Element {
     rsx! {
-        Header { sponsor }
+        Header { flagged: false }
         main { class: "not-found",
             h1 { "That page isn't here" }
             p {
                 a { href: "/", "See every app" }
-                if sponsor {
-                    " or "
-                    a { href: sponsor_home("other"), "sponsor one" }
-                }
                 "."
             }
         }
-        Footer { sponsor }
+        Footer { flagged: false }
     }
 }

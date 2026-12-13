@@ -54,7 +54,12 @@ test('the settings panel has Student, Sequence and Technique, and no upload swit
   await expect(panel.getByLabel('Sequence')).toBeVisible();
   await expect(panel.getByLabel('Technique')).toHaveValue('Tracing');
   await expect(panel.getByText(/upload/i)).toHaveCount(0);
-  await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  // The only checkbox is the grown-up's agreement to share with an expert
+  // (sparkhill decision 0005), unticked, and Share waits for it.
+  const share = panel.getByRole('region', { name: 'Share with an expert' });
+  await expect(panel.getByRole('checkbox')).toHaveCount(1);
+  await expect(share.getByRole('checkbox')).not.toBeChecked();
+  await expect(share.getByRole('button', { name: 'Share' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
 });

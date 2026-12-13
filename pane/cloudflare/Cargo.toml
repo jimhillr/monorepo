@@ -20,7 +20,7 @@ expect_used = "warn"
 unsafe_code = "forbid"
 
 [dependencies]
-base64 = "0.23"
+auth_sdk_edge_flags = { path = "../../auth_sdk/edge_flags", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

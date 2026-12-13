@@ -1,0 +1,8 @@
+# The live scoreboard's Durable Object alarms, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004). Alarms, never a
+# Cron Trigger (bear_down decision 0015, point 2).
+
+[[alarm]]
+object = "Scoreboard"
+schedule = "every 10 s (or the source's slower pace) from 10 min before a kickoff until the game is final or 5 h old; otherwise once, 10 min before the next kickoff, at most 6 h apart"
+code = "src/schedule.rs"

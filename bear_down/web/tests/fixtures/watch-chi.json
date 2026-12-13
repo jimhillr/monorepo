@@ -48,7 +48,9 @@
         "outlets": [
           "CBS"
         ],
-        "watch": "paramount-plus-essential"
+        "watch": "paramount-plus-essential",
+        "source": null,
+        "checked": null
       },
       {
         "id": "2026_14_CHI_MIA",
@@ -59,7 +61,9 @@
         "outlets": [
           "FOX"
         ],
-        "watch": "fox-one"
+        "watch": "fox-one",
+        "source": null,
+        "checked": null
       },
       {
         "id": "2026_15_CHI_BUF",
@@ -70,7 +74,9 @@
         "outlets": [
           "CBS"
         ],
-        "watch": "paramount-plus-essential"
+        "watch": "paramount-plus-essential",
+        "source": "https://www.nfl.com/schedules/2026/by-week/week-15",
+        "checked": "2026-12-05"
       },
       {
         "id": "2026_16_GB_CHI",
@@ -82,7 +88,9 @@
           "NETFLIX",
           "LOCAL"
         ],
-        "watch": "netflix-ads"
+        "watch": "netflix-ads",
+        "source": "https://www.foxsports.com/stories/nfl/2026-nfl-christmas-games-schedule-teams-how-watch",
+        "checked": "2026-12-05"
       },
       {
         "id": "2026_17_DET_CHI",
@@ -93,7 +101,9 @@
         "outlets": [
           "FOX"
         ],
-        "watch": "fox-one"
+        "watch": "fox-one",
+        "source": null,
+        "checked": null
       },
       {
         "id": "2026_18_CHI_MIN",
@@ -102,7 +112,9 @@
         "away": "CHI",
         "home": "MIN",
         "outlets": [],
-        "watch": "unknown"
+        "watch": "unknown",
+        "source": null,
+        "checked": null
       }
     ]
   },
@@ -149,7 +161,9 @@
         "outlets": [
           "CBS"
         ],
-        "watch": "sunday-ticket-new"
+        "watch": "sunday-ticket-new",
+        "source": null,
+        "checked": null
       },
       {
         "id": "2026_14_CHI_MIA",
@@ -160,7 +174,9 @@
         "outlets": [
           "FOX"
         ],
-        "watch": "sunday-ticket-new"
+        "watch": "sunday-ticket-new",
+        "source": null,
+        "checked": null
       },
       {
         "id": "2026_15_CHI_BUF",
@@ -171,7 +187,9 @@
         "outlets": [
           "CBS"
         ],
-        "watch": "paramount-plus-essential"
+        "watch": "paramount-plus-essential",
+        "source": "https://www.nfl.com/schedules/2026/by-week/week-15",
+        "checked": "2026-12-05"
       },
       {
         "id": "2026_16_GB_CHI",
@@ -183,7 +201,9 @@
           "NETFLIX",
           "LOCAL"
         ],
-        "watch": "netflix-ads"
+        "watch": "netflix-ads",
+        "source": "https://www.foxsports.com/stories/nfl/2026-nfl-christmas-games-schedule-teams-how-watch",
+        "checked": "2026-12-05"
       },
       {
         "id": "2026_17_DET_CHI",
@@ -194,7 +214,9 @@
         "outlets": [
           "FOX"
         ],
-        "watch": "sunday-ticket-new"
+        "watch": "sunday-ticket-new",
+        "source": null,
+        "checked": null
       },
       {
         "id": "2026_18_CHI_MIN",
@@ -203,7 +225,9 @@
         "away": "CHI",
         "home": "MIN",
         "outlets": [],
-        "watch": "unknown"
+        "watch": "unknown",
+        "source": null,
+        "checked": null
       }
     ]
   },

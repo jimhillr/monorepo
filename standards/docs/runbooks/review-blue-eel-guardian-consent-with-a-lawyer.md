@@ -66,7 +66,7 @@ trust, privacy and safety first).
    8. Review the notice wording once an agent drafts it.
 4. Paste the answers (or attach the memo) in a thread and ask an agent to
    write `consent.toml`, the notice and any changes to decision 0006 in a
-   PR. Close HUM-8CPH (decision 0005's narrower review) with it.
+   PR.
 
 ## Where secrets go
 

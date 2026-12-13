@@ -11,7 +11,7 @@
 //! and the daily write budget. Nothing here is about a learner: only the
 //! experts' own words, which they send on purpose.
 
-mod check;
+pub(crate) mod check;
 mod rows;
 pub mod store;
 pub mod tables;

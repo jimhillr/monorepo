@@ -80,6 +80,11 @@ pub struct GameEntry {
     /// The offer id it is watched on, or `free`, `unavailable` (nothing
     /// this fan can buy shows it) or `unknown` (its outlet isn't set yet).
     pub watch: String,
+    /// Where its outlets were found, from the season file; null when the
+    /// Sunday afternoon rule sets them or nobody knows them yet (BEAR-013).
+    pub source: Option<String>,
+    /// When `source` was last checked, `YYYY-MM-DD`; null with it.
+    pub checked: Option<String>,
 }
 
 /// An offer a plan buys.
@@ -134,8 +139,8 @@ pub fn section(season: &Season, team: Team) -> anyhow::Result<Option<Watch>> {
             source: market.source.clone(),
             checked: market.checked.clone(),
         },
-        in_market: choices_entry(&in_market, &games, &schedule, &offers),
-        out_of_market: choices_entry(&out_of_market, &games, &schedule, &offers),
+        in_market: choices_entry(&in_market, &games, &schedule, &offers, &file),
+        out_of_market: choices_entry(&out_of_market, &games, &schedule, &offers, &file),
         offers: used
             .into_iter()
             .map(|index| offer_entry(&offers[index]))
@@ -148,17 +153,24 @@ fn choices_entry(
     games: &[WatchGame],
     schedule: &[&Game],
     offers: &[Offer],
+    file: &SeasonFile,
 ) -> PlanEntry {
     PlanEntry {
         runner_up: choices
             .runner_up
             .as_ref()
-            .map(|plan| Box::new(plan_entry(plan, games, schedule, offers))),
-        ..plan_entry(&choices.best, games, schedule, offers)
+            .map(|plan| Box::new(plan_entry(plan, games, schedule, offers, file))),
+        ..plan_entry(&choices.best, games, schedule, offers, file)
     }
 }
 
-fn plan_entry(plan: &Plan, games: &[WatchGame], schedule: &[&Game], offers: &[Offer]) -> PlanEntry {
+fn plan_entry(
+    plan: &Plan,
+    games: &[WatchGame],
+    schedule: &[&Game],
+    offers: &[Offer],
+    file: &SeasonFile,
+) -> PlanEntry {
     PlanEntry {
         runner_up: None,
         total_cents: plan.total_cents,
@@ -200,6 +212,8 @@ fn plan_entry(plan: &Plan, games: &[WatchGame], schedule: &[&Game], offers: &[Of
                     Coverage::Unavailable => "unavailable".to_owned(),
                     Coverage::Unknown => "unknown".to_owned(),
                 },
+                source: file.entry(&game.id).map(|entry| entry.source.clone()),
+                checked: file.entry(&game.id).map(|entry| entry.checked.clone()),
             })
             .collect(),
     }
@@ -297,6 +311,37 @@ mod tests {
         }
         let json = serde_json::to_string(&watch)?;
         assert_eq!(json.matches("\"runner_up\"").count(), seen);
+        Ok(())
+    }
+
+    #[test]
+    fn games_the_season_file_lists_carry_its_source_and_date() -> anyhow::Result<()> {
+        let schedule = Schedule::parse(CSV)?;
+        let season = schedule
+            .latest_season()
+            .ok_or_else(|| anyhow::anyhow!("no season"))?;
+        let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
+        let watch = section(&season, team)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+        let games = &watch.in_market.games;
+        // Christmas night is listed in the season file.
+        assert_eq!(games[1].id, "2026_16_GB_CHI");
+        assert!(
+            games[1]
+                .source
+                .as_deref()
+                .is_some_and(|s| s.starts_with("https://"))
+        );
+        assert!(games[1].checked.is_some());
+        // The Sunday afternoon rule, and week 18 before its slots are set.
+        for game in [&games[0], &games[3]] {
+            assert!(
+                game.source.is_none() && game.checked.is_none(),
+                "{}",
+                game.id
+            );
+        }
+        let json = serde_json::to_string(&watch.in_market.games[0])?;
+        assert!(json.contains("\"source\":null"), "{json}");
         Ok(())
     }
 

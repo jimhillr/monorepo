@@ -227,7 +227,13 @@ regular-season games at home, without an antenna.
    last day to cancel before it renews). A monthly plan runs 30 days from
    the day you subscribe; NFL Sunday Ticket is paid once for the rest of
    the season. Week 18's channels are set only after week 17, so its game
-   is counted once they are.
+   is counted once they are. Under each game, Bear Down says where its
+   channel comes from: the date we checked it and a link to where we found
+   it, or, for a Sunday afternoon game, the league's rule that puts it on
+   CBS or FOX.
+   When another plan costs at most $10 more (fewer subscriptions, say),
+   a line under the total names it, such as "For $7.04 more: FOX One and
+   YouTube TV, 3 subscriptions instead of 7". Tap it to see its steps.
 4. **Prices** lists each price with the date we last checked it and a link
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear

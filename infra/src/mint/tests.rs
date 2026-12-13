@@ -51,6 +51,8 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("zsw1", "Zone Settings Write", z()),
         ("rr1", "Dynamic URL Redirects Read", z()),
         ("rw1", "Dynamic URL Redirects Write", z()),
+        ("wrr1", "Workers Routes Read", z()),
+        ("wrw1", "Workers Routes Write", z()),
     ]
 }
 
@@ -369,7 +371,7 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
         policy_ids(&read),
         vec![
             vec!["r1", "acct-access-read", "pr1", "wr1"],
-            vec!["z1", "dr1", "zsr1", "rr1"]
+            vec!["z1", "dr1", "zsr1", "rr1", "wrr1"]
         ]
     );
     assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
@@ -377,7 +379,7 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
             vec!["e1", "acct-access-write", "p1", "w1"],
-            vec!["z1", "dw1", "zsw1", "rw1"]
+            vec!["z1", "dw1", "zsw1", "rw1", "wrw1"]
         ]
     );
     assert_eq!(
