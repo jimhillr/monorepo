@@ -1,0 +1,59 @@
+[package]
+name = "blue_eel_bevy"
+version = "0.1.0"
+edition = "2024"
+description = "Experiment: Blue Eel's practice screen drawn with Bevy, for the domain experts to compare with the canvas."
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# The same Bevy as controlled_chaos, so the repo builds and audits one
+# version. Only what 2D shapes and pointer input need: no audio, gamepads,
+# text, scenes, PBR or glTF, which keeps the web download small.
+bevy = { version = "0.14.2", default-features = false, features = [
+    "bevy_core_pipeline",
+    "bevy_render",
+    "bevy_sprite",
+    "bevy_winit",
+    "multi_threaded",
+    "webgl2",
+    "x11",
+] }
+serde_json = "1"
+# Blue Eel's letters, demonstration layout and checks: one copy, shared
+# with the web app.
+sparkhill_tracing = { path = "../tracing" }
+
+# The practice word comes from the page's address in the web build, and
+# Bevy's hashing (ahash) gets its seed from the browser, as in
+# controlled_chaos.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+uuid = { version = "1", features = ["js"] }
+web-sys = { version = "0.3", features = ["Window", "Location"] }
+
+# Enable a small amount of optimization in the dev profile.
+[profile.dev]
+opt-level = 1
+
+# Enable a large amount of optimization in the dev profile for dependencies.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# The web build (`mise run release:web`): small, for phones on slow
+# connections.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+strip = "debuginfo"

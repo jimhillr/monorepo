@@ -190,7 +190,7 @@ fn page<G: Html>(cx: Scope, tagline: String, home: String) -> View<G> {
 }
 
 /// Where the site is served, for the absolute URLs link previews need.
-const SITE_URL: &str = "https://jimhillr-sparkhill.pages.dev";
+const SITE_URL: &str = "https://sparkhill.jimhillr.com";
 
 /// The summary search results and link previews show.
 const DESCRIPTION: &str = "Spark Hill helps struggling readers and readers with dyslexia, \

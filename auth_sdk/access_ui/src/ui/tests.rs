@@ -3,9 +3,12 @@
 
 use dioxus::prelude::*;
 
-use super::client::read;
-use super::{NoAccess, NoAccessProps, Notice, PeopleAndAccessView, done_text};
-use crate::wire::{AccessPage, Action, HistoryLine, LevelView, PersonView, RequestView};
+use super::client::{read, read_request};
+use super::{
+    NoAccessView, Notice, PeopleAndAccessView, RequestState, WaitingNotice, WaitingNoticeProps,
+    done_text,
+};
+use crate::wire::{AccessPage, Action, HistoryLine, LevelView, MyRequest, PersonView, RequestView};
 
 const DEC_12_2026: u64 = 1_797_033_600;
 
@@ -120,7 +123,7 @@ fn auth_001_each_level_choice_is_labeled_for_screen_readers() {
 #[test]
 fn auth_003_nothing_links_to_a_forge_or_off_the_app() {
     let html = render(sample(), Some(Notice::Done("Done.".into())));
-    let none = no_access(Some("bob@example.com"));
+    let none = no_access(Some("bob@example.com"), RequestState::NotAsked);
     for page in [&html, &none] {
         assert!(!page.to_lowercase().contains("github"), "{page}");
         assert!(!page.to_lowercase().contains("gitlab"), "{page}");
@@ -187,12 +190,17 @@ fn auth_001_notices_name_the_person_and_the_level() {
     assert!(done_text(&page, &decline).starts_with("Declined bob@example.com's request."));
 }
 
-fn no_access(email: Option<&str>) -> String {
+#[component]
+fn NoAccessHarness(email: Option<String>, state: RequestState) -> Element {
+    rsx! { NoAccessView { app: "Blue Eel", email, state, on_ask: |()| {} } }
+}
+
+fn no_access(email: Option<&str>, state: RequestState) -> String {
     let mut dom = VirtualDom::new_with_props(
-        NoAccess,
-        NoAccessProps {
-            app: "Blue Eel".into(),
+        NoAccessHarness,
+        NoAccessHarnessProps {
             email: email.map(str::to_owned),
+            state,
         },
     );
     dom.rebuild_in_place();
@@ -200,20 +208,83 @@ fn no_access(email: Option<&str>) -> String {
 }
 
 #[test]
-fn auth_004_no_access_says_the_admin_will_see_the_request() {
-    let words = text(&no_access(Some("bob@example.com")));
-    assert!(words.contains("You don't have access yet"), "{words}");
+fn auth_004_no_access_says_so_generically_and_offers_a_button() {
+    let html = no_access(Some("bob@example.com"), RequestState::NotAsked);
+    let words = text(&html);
     assert!(
-        words.contains("Blue Eel's admin decides who can use this app"),
+        words.contains("You don't have access to this app"),
+        "{words}"
+    );
+    assert!(
+        words.contains("hasn't been given access to Blue Eel's management app"),
         "{words}"
     );
     assert!(words.contains("bob@example.com"), "{words}");
-    assert!(words.contains("deleted after 30 days"), "{words}");
-    let without = text(&no_access(None));
+    assert!(html.contains(">Request access</button>"), "{html}");
+    assert!(!words.contains("auth0|"), "never an account ID: {words}");
+    let without = text(&no_access(None, RequestState::NotAsked));
     assert!(
         without.contains("with the email you signed in with."),
         "{without}"
     );
+}
+
+#[test]
+fn auth_004_after_asking_they_learn_the_admin_will_see_it() {
+    let words = text(&no_access(None, RequestState::Asked(DEC_12_2026)));
+    assert!(words.contains("Request sent on Dec 12, 2026."), "{words}");
+    assert!(
+        words.contains("Blue Eel's admin will see it in the app."),
+        "{words}"
+    );
+    assert!(words.contains("reload this page"), "{words}");
+    assert!(words.contains("deleted after 30 days"), "{words}");
+    assert!(!words.contains("Request access"), "{words}");
+}
+
+#[test]
+fn auth_004_the_button_waits_while_checking_or_sending_and_retries_after_a_failure() {
+    for state in [RequestState::Checking, RequestState::Sending] {
+        let html = no_access(None, state.clone());
+        assert!(html.contains("disabled"), "{state:?}: {html}");
+        assert!(html.contains("Sending…") || html.contains(r#"aria-busy="true""#));
+    }
+    let failed = no_access(None, RequestState::Failed("Try again.".into()));
+    assert!(failed.contains(r#"role="alert""#) && failed.contains("Try again."));
+    assert!(failed.contains(">Request access</button>"), "{failed}");
+}
+
+#[test]
+fn auth_004_the_request_routes_answers_become_plain_sentences() {
+    assert_eq!(
+        read_request(200, r#"{"requested_at":5}"#),
+        Ok(MyRequest {
+            requested_at: Some(5)
+        })
+    );
+    assert_eq!(
+        read_request(409, r#"{"error":"you already have access"}"#),
+        Err("You already have access. Reload the page.".into())
+    );
+    assert_eq!(
+        read_request(400, r#"{"error":"ask the admin directly"}"#),
+        Err("Ask the admin directly.".into())
+    );
+    assert!(read_request(401, "").unwrap_err().contains("sign in again"));
+    assert!(read_request(500, "").unwrap_err().contains("Try again"));
+}
+
+#[test]
+fn auth_005_the_admin_sees_a_notice_only_while_people_are_waiting() {
+    let render_notice = |waiting| {
+        let mut dom = VirtualDom::new_with_props(WaitingNotice, WaitingNoticeProps { waiting });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    };
+    assert!(!render_notice(0).contains("asking"));
+    let two = render_notice(2);
+    assert!(two.contains("2 people are asking for access."), "{two}");
+    assert!(two.contains(r#"role="status""#), "{two}");
 }
 
 #[test]

@@ -2,7 +2,11 @@
 # Run with: mise run <task>
 # The Worker in ../blue_eel_manage_worker serves this app's release build and deploys it.
 # design/theme.css is a copy of Blue Eel's theme, kept in step by a test.
-# affected-by: ../blue_eel/design ../../design_system
+# affected-by: ../blue_eel/design
+# affected-by: ../../design_system
+# affected-by: ../tracing
+# affected-by: ../../auth_sdk
+# affected-by: ../../auth_sdk/access_ui
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

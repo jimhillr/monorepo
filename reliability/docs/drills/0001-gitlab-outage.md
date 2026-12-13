@@ -31,7 +31,7 @@ so the only traffic between the forges is the gate's.
 | Path | How the drill blocks it |
 | --- | --- |
 | Gate coordinator (merger Worker) to gitlab.com: API reads, ref advertisement, `git-receive-pack` push, catch-up fetches | `CHAOS_BLOCK` in the Worker (below) |
-| Gate Land fallback on GitLab CI, and any GitHub Actions job or `chores` command that calls GitLab | Repository variable `JIMHILLR_CHAOS_BLOCK`; a shared setup step maps gitlab.com to 0.0.0.0 while it names `gitlab` |
+| Any GitHub Actions job or `chores` command that calls GitLab | Repository variable `JIMHILLR_CHAOS_BLOCK`; a shared setup step maps gitlab.com to 0.0.0.0 while it names `gitlab` |
 | Agent sessions to gitlab.com | The drill thread pushes to GitHub only and treats a GitLab error as expected |
 | GitLab CI | Not blockable by us, but nothing is pushed there, so it runs nothing |
 
@@ -124,8 +124,9 @@ anything but the chosen site, or 90 minutes passing.
 
 1. Jim clears `CHAOS_BLOCK` (or lets it expire) and the Actions variable.
 2. If the canary landed on GitHub only and catch-up fails, re-run the
-   catch-up lease; if GitLab still refuses, a hand-approved Gate Land run
-   pushes the same stored commit bytes (decision 0007 fallback). Never
+   catch-up lease; if GitLab still refuses, follow
+   [break-glass: one forge down](../runbooks/break-glass-one-forge-down.md)
+   (Gate Land was removed, forge decision 0007 amendment). Never
    force-push either main.
 3. If the canary is open and unlanded, close it.
 4. If a main diverged, stop all landings and open a real incident; the run
@@ -135,7 +136,7 @@ anything but the chosen site, or 90 minutes passing.
 ## Later drills
 
 Lose GitHub and land through GitLab (costs GitLab CI minutes, so right after
-a monthly reset), lose Cloudflare (break-glass Gate Land), and a revoked
+a monthly reset), lose Cloudflare (landings pause; break-glass runbooks), and a revoked
 gate token.
 
 ## Cost

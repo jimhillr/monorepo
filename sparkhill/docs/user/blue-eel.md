@@ -13,13 +13,13 @@ progress is kept under their own name.
 
 ## Getting started
 
-1. Open <https://jimhillr-blue-eel.pages.dev> in a browser. Nothing
+1. Open <https://blue-eel.jimhillr.com> in a browser. Nothing
    needs installing and there is nothing to sign in to.
 2. The home page says **Blue Eel**, "Writing made simple!" and has a
    **Begin** button. Press **Begin** to start on the letters, beginning
    with **b**. A learner who has moved on to the words or capitals goes
    straight back to their level.
-3. Optional: press **⋮** at the top right and type the learner's name as
+3. Optional: press the **Settings** button (three dots) at the top right and type the learner's name as
    **Student**, then **Save**, so their progress is kept under their name
    (see [How to set up a learner](#how-to-set-up-a-learner)).
 
@@ -42,11 +42,11 @@ area:
 2. When the learner has watched it, press **I'm Ready to Try**. The top of
    the page says "Begin!", and the green start and orange end dots of each
    stroke stay on the writing area to draw between. To try the letter
-   from memory instead, press the small **Hide dots** button beside **✓**
+   from memory instead, press the small **Hide dots** button beside the **Done** button (a check mark)
    (**Show dots** brings them back). The next letter shows its dots again.
 3. The learner traces the letter with a finger, stylus or mouse, in the
    same order and direction they were shown, sitting on the same guide
-   lines. Then press **✓**.
+   lines. Then press **Done** (the check mark).
 
 Blue Eel checks the tracing:
 
@@ -63,7 +63,7 @@ different letter doesn't pass.
 
 ## How to set up a learner
 
-Press **⋮** at the top right to open **Settings**:
+Press the **Settings** button (three dots) at the top right to open **Settings**:
 
 ![The Settings panel on a phone, with Student, Sequence and Technique](blue-eel-settings-phone.png)
 
@@ -92,7 +92,7 @@ level again with them. Press outside the panel or Escape to close it
 without saving.
 
 A teacher can also share a link that practices only a few letters, such as
-`https://jimhillr-blue-eel.pages.dev/letter?practice=b,d`, or
+`https://blue-eel.jimhillr.com/letter?practice=b,d`, or
 `/word?practice=hi` or `/capital?practice=T`. A session from such a link
 never changes the learner's saved progress. Adding `&tech=Pattern` (or
 `Tracing` or `Freeform`) to a link picks the technique.
@@ -100,7 +100,7 @@ never changes the learner's saved progress. Adding `&tech=Pattern` (or
 ## How to move through the levels
 
 Blue Eel has three levels: **letters**, then **words**, then **capitals**.
-Press **☰** at the top left to jump straight to **Letter Practice**,
+Press the **Menu** button (three lines) at the top left to jump straight to **Letter Practice**,
 **Word Practice** or **Capital Practice**.
 
 - Letters come a few at a time, starting with b, c, d and f. A new group
@@ -127,9 +127,9 @@ order of the strokes and the way each one is drawn, and forgives a letter
 written a little off the lines, a little small or a little wobbly. Learners
 still get today's check. To try the new one on your own device:
 
-1. Open <https://jimhillr-blue-eel.pages.dev/letter>. The
+1. Open <https://blue-eel.jimhillr.com/letter>. The
    experts' settings are in Settings, under **For domain experts**.
-2. Press **⋮** at the top right to open **Settings**. Under **Student**, type a name of your
+2. Press the **Settings** button (three dots) at the top right to open **Settings**. Under **Student**, type a name of your
    own, so your practice is kept apart from any learner's.
 3. Under **Check** (and **While drawing**, below), choose:
    - **points**: today's check, which looks at where the ink is.
@@ -188,6 +188,17 @@ of a set at once, open its contact sheet:
 [ideal](../letters-ideal.svg) or [traced and aligned](../letters-aligned.svg); each is
 titled with its lettering version.
 
+## How to set up a learner from a link
+
+A domain expert can send you a setup link, or show you its QR code, that
+picks these choices for one learner. Open it on the learner's tablet
+(scan the code with the tablet's camera). Blue Eel lists what the link
+sets and asks **Which learner?**: pick the learner's name, or
+**Someone new** and type it, then press **Save for** their name. Press
+**Not now** to leave everything as it was. The choices are kept for that
+learner on that tablet only; the link sends nothing anywhere. You can
+see or change them later in Settings, under **For domain experts**.
+
 ## Getting help
 
 - **Drawing does nothing.** Press **Start**, watch the letter, then press
@@ -198,7 +209,7 @@ titled with its lettering version.
   sits between the dashed line and the base line). Switch **Technique** to
   **Tracing** to see the strokes again.
 - **The learner is back at the beginning.** Check the **Student** name in
-  **⋮** Settings is spelled the same as before. Progress is kept in this
+  **Settings** (three dots) is spelled the same as before. Progress is kept in this
   browser on this device only, so another device, another browser, a
   private window or clearing the browser's site data starts afresh.
 - **The same level started again.** That's expected: each level is done
@@ -213,5 +224,5 @@ titled with its lettering version.
 
 To ask a question or report a problem, use **Contact Us** on the
 [Spark Hill website](website.md#getting-help) and say which version you
-have: it is at the bottom of the **☰** menu, such as `v0.1.0`. Blue Eel
+have: it is at the bottom of the **Menu** (three lines), such as `v0.1.0`. Blue Eel
 itself sends nothing anywhere, so it has no feedback button.

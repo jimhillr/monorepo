@@ -101,12 +101,25 @@ Actions (!108), or on GitLab CI when GitHub is down. GitLab is started on
 demand, so it costs GitLab minutes only during a GitHub outage, about 1 to 2
 minutes per landing.
 
+### Amendment: the CI fallback is removed (2026-12-12)
+
+Asked for by: Jim, 2026-12-12, on PR [#1489](https://github.com/jimhillr/monorepo/pull/1489): "I don't want it building anything at runtime. Also, gate runs on cloudflare now. Are the parts we use in chores reused or can we just pull them out of chores and make them specific code paths owned by the gate?"
+
+With `COORD_LIVE` and `COORD_PUSH` on, the coordinator hands every lease to itself, so the Gate Land job above never got one, yet it kept a GitLab token that pushes main in the `gate` environment and ran a `chores` binary downloaded from a release any contents writer could replace (adversarial review AR-01). `chores land` was used only by that job; the Worker has its own landing code (`forge/merger/src/land.rs` and the `forge/commit` crate). So:
+
+1. `.github/workflows/gate-land.yml` and `chores land` are deleted. The gate's landing code lives only in `forge/merger` and `forge/commit`, which the gate owns, and nothing is built or downloaded when a change lands.
+2. A lease the Worker can't land fails with its reason and is tried again on a later run, as before. One that can never fit (a branch more than 100 commits from main, or a change too big for one Worker run) needs its branch updated onto main or split; no job takes it over. If Cloudflare itself is down, landings pause on both forges (fail closed) and the break-glass runbooks in `reliability/docs/runbooks/` apply; there is no CI path that writes main.
+3. The `gate` environment and its `GITLAB_GATE_PUSH_TOKEN` were deleted by Jim the same day (HUM-4TSB, `standards/docs/runbooks/remove-gate-environment.md`). The coordinator's `/v1/lease` and `/v1/report` endpoints and its OIDC pins for the job stay until a follow-up removes them (`forge/issues/remove-ci-lease-endpoints.md`); with no workflow in the `gate` environment on main, nothing can pass their check.
+
+Cost at scale: $0 Now, at 5x and at 100x; it removes 288 scheduled runs a day that each did nothing. Claude Code effort: this PR, and about half a session for the endpoint cleanup.
+
 ## The coordinator itself
 
 It runs on Cloudflare, which is neither forge and is our approved edge
 vendor. If Cloudflare is down, landings pause on both forges (fail closed),
-while CI, reviews and approvals keep working. Jim's break-glass is one
-hand-approved Gate Land run with a lease file. A standby coordinator on
+while CI, reviews and approvals keep working. Jim's break-glass was one
+hand-approved Gate Land run with a lease file; since the 2026-12-12
+amendment it is the runbooks in `reliability/docs/runbooks/`. A standby coordinator on
 another vendor isn't worth it yet: it needs another vendor, and a way to
 stop two coordinators writing at once.
 

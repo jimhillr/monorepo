@@ -35,6 +35,26 @@
             "version": "v3"
           }
         ]
+      },
+      "verified_email_for_managers": {
+        "code": "// Put the user's verified email in a management app's access token, so its Worker\n// can tell the admin who is asking for access (auth_sdk decision 0002, item 5).\n// An unverified email is never sent: anyone can type one.\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst EMAIL_CLAIM = \"https://jimhillr.com/email\";\n\nexports.onExecutePostLogin = async (event, api) => {\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const user = event.user || {};\n  if (MANAGEMENT_AUDIENCES.includes(audience) && user.email_verified === true && typeof user.email === \"string\" && user.email) {\n    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);\n  }\n};\n",
+        "deploy": true,
+        "dynamic": {
+          "supported_triggers": null
+        },
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "verified-email-for-managers",
+        "runtime": "node22",
+        "supported_triggers": [
+          {
+            "id": "post-login",
+            "version": "v3"
+          }
+        ]
       }
     },
     "auth0_branding": {
@@ -180,10 +200,12 @@
     "auth0_client": {
       "blue_eel_manage": {
         "allowed_logout_urls": [
+          "https://manage.blue-eel.jimhillr.com",
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://manage.blue-eel.jimhillr.com/",
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/"
         ],
         "grant_types": [
@@ -197,17 +219,20 @@
         "name": "blue-eel-manage",
         "oidc_conformant": true,
         "web_origins": [
+          "https://manage.blue-eel.jimhillr.com",
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
         ]
       },
       "cahokia": {
         "allowed_logout_urls": [
+          "https://cahokia.jimhillr.com",
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
           "http://localhost:8080"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://cahokia.jimhillr.com/",
           "https://jimhillr-cahokia.pages.dev/",
           "https://*.jimhillr-cahokia.pages.dev/",
           "http://localhost:8080/"
@@ -219,6 +244,7 @@
         },
         "name": "Cahokia",
         "web_origins": [
+          "https://cahokia.jimhillr.com",
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
           "http://localhost:8080"
@@ -226,12 +252,14 @@
       },
       "cookbook": {
         "allowed_logout_urls": [
+          "https://cookbook.jimhillr.com",
           "https://jimhillr-cookbook.pages.dev",
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://cookbook.jimhillr.com/",
           "https://jimhillr-cookbook.pages.dev/",
           "https://*.jimhillr-cookbook.pages.dev/",
           "http://localhost:8080/"
@@ -243,6 +271,7 @@
         },
         "name": "Cookbook",
         "web_origins": [
+          "https://cookbook.jimhillr.com",
           "https://jimhillr-cookbook.pages.dev",
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
@@ -372,6 +401,16 @@
       "post_login_require_mfa_for_managers": {
         "action_id": "${auth0_action.require_mfa_for_managers.id}",
         "display_name": "require-mfa-for-managers",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "trigger": "post-login"
+      },
+      "post_login_verified_email_for_managers": {
+        "action_id": "${auth0_action.verified_email_for_managers.id}",
+        "display_name": "verified-email-for-managers",
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,

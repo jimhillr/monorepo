@@ -7,7 +7,7 @@ labeled tracings and set up learners' devices
 [sparkhill decision 0002](../docs/decisions/0002-blue-eel-accounts-and-roles.md)).
 A Dioxus 0.7 web app in the design system with Blue Eel's own theme,
 served with its Worker, [`../blue_eel_manage_worker`](../blue_eel_manage_worker/README.md),
-at <https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev>. The
+at <https://manage.blue-eel.jimhillr.com>. The
 experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
 
 ## Pages
@@ -16,6 +16,7 @@ experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
 | --- | --- |
 | Letters | The chosen version's 52 letters; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions; every version's date and what changed |
 | Contact sheets | A whole version on one sheet, the same SVG the repo keeps in `../docs/letters*.svg`, to review or print |
+| Learner setup | A choice for each mode Blue Eel declares, and the setup link and QR code that set them on a learner's tablet ([decision 0004](../docs/decisions/0004-learner-setup-links.md)); the link is made and drawn in the browser, so nothing about a learner is sent |
 
 Every version can be shown as it is or aligned to the guide lines. The
 letters come from [`sparkhill_tracing`](../tracing/README.md), bundled
@@ -30,14 +31,22 @@ when the app is built, so the app draws exactly what Blue Eel draws.
    Blue Eel's schema ([`../authz/schema.zed`](../authz/schema.zed)): only
    someone with `tune` (the admin and the domain experts) sees the
    pages; `appoint` marks the admin.
-3. Anyone else signed in sees "You can't use this app yet" and their
-   account ID to send Jim.
+3. Anyone else signed in sees the shared "no access" page from
+   [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md) with its
+   **Request access** button, which calls `/api/access/request`. Until
+   the token carries a verified email
+   ([issue](../../auth_sdk/issues/access-ui-verified-email.md)) the
+   Worker records nothing and the page says to ask the admin directly.
+4. The admin (`appoint`) also gets the **Experts** tab: the shared People
+   and access page on `/api/access`, where they approve requests, change
+   levels and remove experts. The tab and a `WaitingNotice` on the other
+   pages count the people asking, from `waiting` in `/api/me`.
 
 The page shows only what the server answered; the Worker is what keeps
-everyone else out. Until the admin's sealed grant is deployed
-([phase 3b](../issues/blue-eel-manage-3b-owner-grant.md)) the Worker lets
-nobody in, and the Experts page where the admin appoints experts is
-[phase 3c](../issues/blue-eel-manage-3c-experts-page.md).
+everyone else out. The admin comes from the sealed grant
+([`../authz/grants/admin/`](../authz/grants/admin/)), the experts from
+the Experts page. The access token stays in memory only, in
+`access::Token`, whose `Debug` never shows it.
 
 ## Development
 

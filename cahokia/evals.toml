@@ -66,6 +66,15 @@ path = "/family-tree"
 asset_contains = "Thomas Reed"
 description = "The app shell loads, and the bundle it ships has the sample family."
 
+[[eval]]
+id = "family-tree-page-old-address"
+requirement = "CAHO-001"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-cahokia.pages.dev/family-tree"
+asset_contains = "Thomas Reed"
+description = "The old pages.dev address still serves the site after the move to cahokia.jimhillr.com, until it is retired."
+
 # CAHO-002: Odd or broken family data never breaks the tree
 
 [[eval]]

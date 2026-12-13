@@ -116,3 +116,12 @@
 .access-row .access-who {
   flex: 1 1 12rem;
 }
+
+.access-waiting {
+  background: var(--ds-color-accent-soft);
+  color: var(--ds-color-text);
+}
+
+.access-none .access-ask {
+  justify-self: start;
+}

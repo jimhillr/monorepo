@@ -180,7 +180,9 @@ link that sets them:
   then it can go behind `?modes` again.
 
 This is the one place the plan departs from decision 0018, and it would
-be recorded as sparkhill decision 0002 once approved. It needs no
+be recorded as sparkhill decision 0002 once approved (recorded as
+[0004](../decisions/0004-learner-setup-links.md), since 0002 became
+accounts and roles). It needs no
 database, no flags Worker and no change to SPRK-006.
 
 ### 6. Where the experts' data lives
@@ -250,7 +252,7 @@ draws.
 | 4 | The app shell and Worker: sign-in, the server check, the Letters page from the bundled sets with versions; user guide for experts; evals; `docs/cost.toml` | 2 PRs | 3, lettering versions |
 | 5 | Feedback and replies, with history | 1 PR | 2, 4 |
 | 6 | Tracing uploads | 1 PR | 5 |
-| 7 | Learner setup links and Blue Eel's `#setup` handler (sparkhill decision 0002) | 1 PR | 4 |
+| 7 | Learner setup links and Blue Eel's `#setup` handler (sparkhill decision 0004) | 1 PR | 4 |
 | 8 | The daily sync job into the repo | 1 PR | 5, 6 |
 
 Phase 7 needs no data store, so it can go first after phase 4 if the

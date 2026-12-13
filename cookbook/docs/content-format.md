@@ -98,8 +98,7 @@ author's work, so:
 - **Vary the week**: different cuisines, proteins and techniques across the
   seven days, a quick dish midweek and a slower one at the weekend, and a
   real `Theme:` for the week.
-- **One week per pull request**, the next week on the calendar that still
-  has placeholders first ([issue](../issues/real-recipes-week-by-week.md)).
+- **One week per pull request** when replacing or adding recipes.
 
 ### Status
 

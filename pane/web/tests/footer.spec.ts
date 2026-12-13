@@ -19,7 +19,9 @@ test('the footer has About, Privacy, Help and Source, and no Appearance picker',
   const footer = page.locator('footer.ds-site-footer');
   await expect(footer).toBeVisible();
   const nav = footer.getByRole('navigation', { name: 'Pane' });
-  for (const name of ['About', 'Privacy', 'Help', 'Source']) {
+  // Every app's About goes to the jimhillr site (Jim, 2026-12-13).
+  await expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('href', 'https://www.jimhillr.com');
+  for (const name of ['Privacy', 'Help', 'Source']) {
     await expect(nav.getByRole('link', { name })).toHaveAttribute(
       'href',
       /^https:\/\/github\.com\/jimhillr\/monorepo\/(blob|tree)\/main\/pane/,

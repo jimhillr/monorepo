@@ -8,7 +8,7 @@ use crate::access::Access;
 use crate::library::{BOOK_RECIPES, Library, status_label};
 
 /// The public cookbook, linked from the pages for people who aren't curators.
-pub const PUBLIC_SITE: &str = "https://jimhillr-cookbook.pages.dev";
+pub const PUBLIC_SITE: &str = "https://cookbook.jimhillr.com";
 
 /// The whole page for where the app stands with this person.
 #[component]

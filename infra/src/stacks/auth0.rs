@@ -4,7 +4,9 @@
 //! manager role for apps still on decision 0018 item 6), its own
 //! single-page application when it says where it is served, and the
 //! Post-Login Action that requires multi-factor sign-in for any sign-in to a
-//! management API and for anyone holding a manager role, and the sign-in
+//! management API and for anyone holding a manager role, the Post-Login
+//! Action that puts a verified email in a management API's access token
+//! (auth_sdk decision 0002, item 5), and the sign-in
 //! page's look and address (`auth0_branding`).
 //!
 //! Existing applications are brought in with `import` blocks. Provider
@@ -34,6 +36,42 @@ pub const TENANT_FRIENDLY_NAME: &str = "jimhillr";
 
 /// Name of the Post-Login Action that enforces MFA for app managers.
 const MFA_ACTION_NAME: &str = "require-mfa-for-managers";
+
+/// Name of the Post-Login Action that puts a verified email in a
+/// management API's access token (auth_sdk decision 0002, item 5).
+const EMAIL_ACTION_NAME: &str = "verified-email-for-managers";
+
+/// The access-token claim holding the verified email. Namespaced with a
+/// domain we own, as Auth0 asks of custom claims; `auth_sdk_token_check`
+/// reads the same name (`EMAIL_CLAIM`).
+pub const EMAIL_CLAIM: &str = "https://jimhillr.com/email";
+
+/// Build the Post-Login Action source code that adds the user's email to
+/// the access token, only for a sign-in asking for one of `audiences` and
+/// only when Auth0 says the email is verified. Other apps' tokens carry
+/// no email, so no more personal data travels than the management apps
+/// need.
+fn email_action_code(audiences: &[&str]) -> anyhow::Result<String> {
+    let audiences_json = serde_json::to_string(audiences)?;
+    let claim_json = serde_json::to_string(EMAIL_CLAIM)?;
+    let lines = [
+        "// Put the user's verified email in a management app's access token, so its Worker".to_string(),
+        "// can tell the admin who is asking for access (auth_sdk decision 0002, item 5).".to_string(),
+        "// An unverified email is never sent: anyone can type one.".to_string(),
+        format!("const MANAGEMENT_AUDIENCES = {audiences_json};"),
+        format!("const EMAIL_CLAIM = {claim_json};"),
+        String::new(),
+        "exports.onExecutePostLogin = async (event, api) => {".to_string(),
+        "  const audience = (event.resource_server && event.resource_server.identifier) || \"\";"
+            .to_string(),
+        "  const user = event.user || {};".to_string(),
+        "  if (MANAGEMENT_AUDIENCES.includes(audience) && user.email_verified === true && typeof user.email === \"string\" && user.email) {".to_string(),
+        "    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);".to_string(),
+        "  }".to_string(),
+        "};".to_string(),
+    ];
+    Ok(format!("{}\n", lines.join("\n")))
+}
 
 fn strings(values: Vec<String>) -> Vec<PrimField<String>> {
     values.into_iter().map(PrimField::from).collect()
@@ -98,6 +136,7 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
     if !management_apis.is_empty() {
         add_mfa_action(&mut stack, management_apis)?;
+        add_email_action(&mut stack, management_apis)?;
     }
 
     add_tenant(&mut stack);
@@ -178,11 +217,12 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_prevent_destroy(true);
     }
 
-    if let Some(origin) = &api.app_origin {
+    if !api.app_origins.is_empty() {
         // The management app's own sign-in: production only, so no preview
         // or local program can receive a manager's tokens. Created, not
         // imported, so applying it is a credential change (decision 0010).
-        let only_here = vec![origin.clone()];
+        let only_here = api.app_origins.clone();
+        let callbacks = only_here.iter().map(|o| format!("{o}/")).collect();
         BuildClient {
             tf_id: format!("{}_manage", api.project),
             name: api.client_name().as_str().into(),
@@ -191,7 +231,7 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_app_type("spa")
         .set_oidc_conformant(true)
         .set_grant_types(strings(vec!["authorization_code".to_string()]))
-        .set_callbacks(strings(vec![format!("{origin}/")]))
+        .set_callbacks(strings(callbacks))
         .set_web_origins(strings(only_here.clone()))
         .set_allowed_logout_urls(strings(only_here))
         .set_prevent_destroy(true);
@@ -237,6 +277,45 @@ fn add_mfa_action(
     }
     .build(stack)
     .set_display_name(MFA_ACTION_NAME)
+    .set_prevent_destroy(true);
+    Ok(())
+}
+
+/// The shared Post-Login Action that puts a verified email in every
+/// management API's access token.
+fn add_email_action(
+    stack: &mut terrars::Stack,
+    management_apis: &[ManagementApi],
+) -> anyhow::Result<()> {
+    let audiences: Vec<&str> = management_apis
+        .iter()
+        .map(|a| a.identifier.as_str())
+        .collect();
+    let code = email_action_code(&audiences)?;
+    let action = BuildAction {
+        tf_id: "verified_email_for_managers".into(),
+        name: EMAIL_ACTION_NAME.into(),
+        code: code.into(),
+    }
+    .build(stack)
+    .set_runtime("node22")
+    .set_deploy(true)
+    .set_supported_triggers(vec![
+        BuildAction_SupportedTriggers {
+            id: "post-login".into(),
+            version: "v3".into(),
+        }
+        .build(),
+    ])
+    .set_prevent_destroy(true);
+
+    BuildTriggerAction {
+        tf_id: "post_login_verified_email_for_managers".into(),
+        trigger: "post-login".into(),
+        action_id: action.id().into(),
+    }
+    .build(stack)
+    .set_display_name(EMAIL_ACTION_NAME)
     .set_prevent_destroy(true);
     Ok(())
 }
@@ -420,6 +499,28 @@ mod tests {
         Ok(())
     }
 
+    /// A management app moving hosts signs in on each, canonical first.
+    #[test]
+    fn a_management_app_on_two_hosts_signs_in_on_both() -> anyhow::Result<()> {
+        let api = blue_eel_manage().served_at("https://old.example.dev");
+        let synth = synth(&[], &[api])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_manage"];
+        assert_eq!(
+            client["callbacks"],
+            json!([
+                "https://jimhillr-blue-eel-manage.example.dev/",
+                "https://old.example.dev/"
+            ])
+        );
+        let origins = json!([
+            "https://jimhillr-blue-eel-manage.example.dev",
+            "https://old.example.dev"
+        ]);
+        assert_eq!(client["web_origins"], origins);
+        assert_eq!(client["allowed_logout_urls"], origins);
+        Ok(())
+    }
+
     #[test]
     fn a_served_management_app_gets_its_own_production_only_client() -> anyhow::Result<()> {
         let synth = synth(&[], &[blue_eel_manage()])?;
@@ -463,6 +564,48 @@ mod tests {
         ));
         assert!(code.contains("const MANAGER_ROLES = [\"cookbook-manager\"];"));
         assert!(code.contains("event.resource_server.identifier"));
+        Ok(())
+    }
+
+    #[test]
+    fn email_action_sends_only_a_verified_email_to_management_apis() -> anyhow::Result<()> {
+        let synth = synth(&[], &[cookbook_manage(), blue_eel_manage()])?;
+        let resources = &synth.json["resource"];
+        let action = &resources["auth0_action"]["verified_email_for_managers"];
+        assert_eq!(action["name"], "verified-email-for-managers");
+        assert_eq!(action["runtime"], "node22");
+        assert_eq!(action["deploy"], true);
+        assert_eq!(
+            action["supported_triggers"],
+            json!([{ "id": "post-login", "version": "v3" }])
+        );
+        assert_eq!(action["lifecycle"]["prevent_destroy"], true);
+        let code = action["code"].as_str().unwrap_or_default();
+        assert!(code.contains(
+            "const MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];"
+        ));
+        assert!(code.contains("const EMAIL_CLAIM = \"https://jimhillr.com/email\";"));
+        assert!(code.contains("user.email_verified === true"));
+        assert!(code.contains("api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email)"));
+        // Never in the ID token, and never for another app's audience.
+        assert!(!code.contains("idToken"));
+        assert!(code.contains("MANAGEMENT_AUDIENCES.includes(audience) &&"));
+
+        let trigger = &resources["auth0_trigger_action"]["post_login_verified_email_for_managers"];
+        assert_eq!(trigger["trigger"], "post-login");
+        assert_eq!(
+            trigger["action_id"],
+            "${auth0_action.verified_email_for_managers.id}"
+        );
+        assert_eq!(trigger["display_name"], "verified-email-for-managers");
+        assert_eq!(trigger["lifecycle"]["prevent_destroy"], true);
+        Ok(())
+    }
+
+    #[test]
+    fn without_management_apis_there_is_no_email_action() -> anyhow::Result<()> {
+        let synth = synth(&[cookbook()], &[])?;
+        assert!(synth.json["resource"].get("auth0_action").is_none());
         Ok(())
     }
 }

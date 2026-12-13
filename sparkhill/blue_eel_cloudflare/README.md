@@ -1,7 +1,7 @@
 # sparkhill/blue_eel_cloudflare
 
 Deploys the Blue Eel web app (`../blue_eel`) to Cloudflare Pages at
-<https://jimhillr-blue-eel.pages.dev> (Pages project
+<https://blue-eel.jimhillr.com> (Pages project
 `jimhillr-blue-eel`). It holds no application code, only the wrangler
 and mise config. The app is static files (its letter patterns are bundled),
 so it needs no Functions, Worker or outside host

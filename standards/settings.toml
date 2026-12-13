@@ -375,6 +375,14 @@ why = "Minted Cloudflare tokens expire 180 days after each mint; a missed rotati
 every = "90d"
 
 [[setting]]
+id = "authz-open-keys"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Environments > production > Environment secrets, and Settings > Secrets and variables > Actions"
+expect = "Each <PROJECT>_AUTHZ_OPEN_KEY (SPARKHILL_AUTHZ_OPEN_KEY today) is a secret of the production environment only, never a repository secret, and infra/docs/secrets.toml declares every one."
+why = "An opening key in a repository secret could be read by any branch's workflow and would open every grant of that product (standards/docs/runbooks/authz-keys.md)."
+every = "180d"
+
+[[setting]]
 id = "rotate-github-app-infra-key"
 vendor = "GitHub"
 where = "github.com/settings/apps > the infra app > Private keys"
@@ -460,14 +468,6 @@ vendor = "GitHub"
 where = "github.com > Settings > Developer settings > GitHub Apps > jimhillr-reviewer-app > Private keys and General > Webhook, and Cloudflare > Workers > jimhillr-forge-reviewer > Settings > Variables and Secrets"
 expect = "The jimhillr-reviewer-app App has exactly one private key and a webhook secret, both made within the last 365 days and held only by the Worker secrets GITHUB_APP_KEY and GITHUB_WEBHOOK_SECRET; the webhook points at https://jimhillr-forge-reviewer.jim-hill-r.workers.dev/v1/webhooks/github (forge/docs/runbooks/github-apps.md#app-3-jimhillr-reviewer)."
 why = "The reviewer approves agent and Dependabot pull requests with the key, so a leaked key approves changes the gate then lands."
-every = "365d"
-
-[[setting]]
-id = "rotate-gitlab-gate-push-token"
-vendor = "GitLab"
-where = "jim.hill.r/monorepo > Settings > Service accounts > jimhillr-gate > Manage access tokens > gate-land, and the GitHub environment gate's secret GITLAB_GATE_PUSH_TOKEN"
-expect = "jimhillr-gate has one gate-land token, made within the last 365 days with only write_repository, held only by the gate environment, which only main may use (forge/docs/runbooks/gate-land.md)."
-why = "It can push GitLab's main, so a copy that never changes stays useful to anyone who saw it."
 every = "365d"
 
 # Stripe: the sponsorship portal's first payment seat (cost decision 0001).

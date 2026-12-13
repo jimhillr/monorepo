@@ -96,7 +96,7 @@ fn test_it_rebuilds_only_when_the_check_says_the_guide_is_stale() {
     assert!(
         stale["env"]["LIVE_GUIDE"]
             .as_str()
-            .is_some_and(|url| url.starts_with("https://jimhillr-bear-down.pages.dev/")),
+            .is_some_and(|url| url.starts_with("https://bear-down.jimhillr.com/")),
         "it reads the guide the live site serves"
     );
 

@@ -5,9 +5,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use www::Features;
 use www::catalog::{self, Stage};
 use www::site::{self, Deploy, Paths};
+use www::{Features, SPONSOR_URL};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -253,13 +253,13 @@ fn public_build_has_no_sponsor_buttons() {
     for file in ["index.html", "404.html", "index.md", "llms.txt"] {
         let text = read(&out, file);
         assert!(
-            !text.contains("jimhillr-sponsor"),
+            !text.contains(SPONSOR_URL),
             "{file} links to the sponsor portal"
         );
         assert!(!text.contains(r#"data-kind="sponsor""#), "{file}");
     }
     assert!(!read(&out, "_headers").contains("X-Robots-Tag"));
     let preview = build_with("preview", Features::PREVIEW);
-    assert!(read(&preview, "llms.txt").contains("jimhillr-sponsor"));
+    assert!(read(&preview, "llms.txt").contains(SPONSOR_URL));
     assert!(read(&preview, "_headers").contains("X-Robots-Tag: noindex"));
 }

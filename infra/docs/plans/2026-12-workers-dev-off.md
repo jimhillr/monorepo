@@ -58,7 +58,7 @@ when the URL changes:
 | Worker (project) | New host | Holders that break | Jim's part |
 | --- | --- | --- | --- |
 | `jimhillr-secrets` ([secrets/broker](../../../secrets/broker/wrangler.toml)) | `secrets.jimhillr.com` | `BROKER` in [chores/src/creds.rs](../../../chores/src/creds.rs), the fallback origin in [glue_sessions.rs](../../../secrets/broker/src/glue_sessions.rs), the hand-made Access app `jimhillr-secrets admin` ([issue](../../../secrets/issues/admin-access-app-in-infra.md)), the Claude environment's network secret and allowed host, Antigravity allow-lists | Change the network secret's host ([runbook](../../../forge/docs/runbooks/jimhillr-environment.md)); approve the Access change. **Until then every agent session loses its forge tokens.** |
-| `jimhillr-forge-merger` ([forge/merger](../../../forge/merger/wrangler.toml)) | `forge-merger.jimhillr.com` | `COORDINATOR` in [gate-land.yml](../../../.github/workflows/gate-land.yml), the `jimhillr-gate` App's webhook URL ([setting](../../../standards/settings.toml), [runbook](../../../standards/docs/runbooks/gate-webhook.md)) | Change the App's webhook URL. **Until then the gate lands nothing.** |
+| `jimhillr-forge-merger` ([forge/merger](../../../forge/merger/wrangler.toml)) | `forge-merger.jimhillr.com` | the `jimhillr-gate` App's webhook URL ([setting](../../../standards/settings.toml), [runbook](../../../standards/docs/runbooks/gate-webhook.md)) | Change the App's webhook URL. **Until then the gate lands nothing.** |
 | `jimhillr-forge-reviewer` ([forge/reviewer](../../../forge/reviewer/wrangler.toml)) | `forge-reviewer.jimhillr.com` | The reviewer App's webhook URL ([runbook](../../../standards/docs/runbooks/reviewer-app-webhook.md)) | Change the App's webhook URL |
 | `jimhillr-tofu-state` ([tofu_state](../../../tofu_state/wrangler.toml)) | `tofu-state.jimhillr.com` | The `TOFU_STATE_ORIGIN` repo variable, which every infra plan and apply reads; [evals](../../../tofu_state/evals.toml), [threat model](../../../tofu_state/docs/threat.toml) | Run Infra Mint, which sets the variable |
 | `jimhillr-pane` ([pane/cloudflare](../../../pane/cloudflare/wrangler.toml)) | `pane.jimhillr.com` | The Access app and its `/version.json` bypass in [stacks/mod.rs](../../src/stacks/mod.rs), `ACCESS_DOMAIN` and `DEPLOY_URL` in [mise.toml](../../../pane/cloudflare/mise.toml), the project's `deploy_url` in [pane/model](../../../pane/model/src/lib.rs) | Approve the Access change (a credential change) |
@@ -106,7 +106,7 @@ Each phase is issue files with the `Workers off workers.dev` epic.
    [telemetry](../../../telemetry/issues/workers-dev-off-telemetry-host.md),
    [sponsor](../../../sponsor/issues/workers-dev-off-sponsor-host.md),
    [pane](../../../pane/issues/workers-dev-off-pane-host.md),
-   [Blue Eel manage](../../../sparkhill/issues/workers-dev-off-blue-eel-manage-host.md),
+   Blue Eel manage (done 2026-12-13),
    [cookbook manage](../../../cookbook/issues/workers-dev-off-cookbook-manage-host.md),
    [tofu_state](../../../tofu_state/issues/workers-dev-off-tofu-state-host.md),
    [merger and reviewer](../../../forge/issues/workers-dev-off-gate-hosts.md)

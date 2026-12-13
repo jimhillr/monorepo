@@ -20,8 +20,8 @@ A copy of this folder needs:
 3. **Path dependencies.** `blue_eel` and the website use
    `sparkhill_tracing` from `tracing/`, which moves with the folder. The
    management app (`blue_eel_manage` and `blue_eel_manage_worker`) uses
-   `auth_sdk`, `auth_sdk_token_check`, `auth_sdk_authz` and
-   `design_system_dioxus`; pin them to a published version or copy them.
+   `auth_sdk`, `auth_sdk_token_check`, `auth_sdk_authz`,
+   `auth_sdk_access_ui` and `design_system_dioxus`; pin them to a published version or copy them.
 4. **Access.** `authz/` (the schema, examples and levels, and later the
    admin's sealed grant and `recipient.pub`) moves with the folder; the
    new owner mints a new sealing key and reseals the admin grant
@@ -46,30 +46,39 @@ Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. sparkhill uses two Pages projects
 (`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, for the management app,
-the Worker `jimhillr-blue-eel-manage` on the shared
+the Worker `jimhillr-blue-eel-manage` and its own D1 database
+`jimhillr-blue-eel` (the experts, requests and history) on the shared
 `jim-hill-r.workers.dev` subdomain.
 
-The management Worker also answers on `blue-eel-manage.jimhillr.com`,
-a Workers custom domain in the account's `jimhillr.com` zone (infra's
-`zones.rs`). Moving out means pointing a domain of the new owner's at the
-new Worker and, for a while, keeping a redirect from
-`blue-eel-manage.jimhillr.com` (SUB-006 in
-[subdomains](../../standards/docs/subdomains.md)).
+The account's `jimhillr.com` zone (infra's `zones.rs`) also serves all
+three on their own hosts: `sparkhill.jimhillr.com` and
+`blue-eel.jimhillr.com` are Pages custom domains, and the management
+Worker answers on `manage.blue-eel.jimhillr.com`
+([decision 0003](decisions/0003-management-app-host.md)) and, until it is
+retired, `blue-eel-manage.jimhillr.com`, both Workers custom domains.
+Moving out means pointing a domain of the new owner's at the new sites
+and Worker and, for a while, keeping a redirect from each `jimhillr.com`
+host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
 
 #### Migration guide
 
 1. Create a free Cloudflare account for the new owner (no payment method).
-2. Create an API token with Pages:Edit and Workers Scripts:Edit for that
-   account only, and set `CLOUDFLARE_API_TOKEN` and
+2. Create an API token with Pages:Edit, Workers Scripts:Edit and D1:Edit
+   for that account only, and set `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` in the new repo.
-3. Run `mise run deploy` in each deployed folder. The Pages projects and
-   the Worker are created on the new account.
-4. Update `DEPLOY_URL` in each `mise.toml`, the management app's Auth0
+3. Export the management app's data:
+   `wrangler d1 export jimhillr-blue-eel --remote --no-schema --output blue_eel.sql`.
+4. Run `mise run deploy` in each deployed folder. The Pages projects, the
+   Worker and its D1 database (with its tables, from `migrations/`) are
+   created on the new account. Then load the rows with
+   `wrangler d1 execute jimhillr-blue-eel --remote --file blue_eel.sql`.
+5. Update `DEPLOY_URL` in each `mise.toml`, the management app's Auth0
    callback and origin URLs, and any links.
-5. Retire the old resources in `standards/resources.toml`.
+6. Retire the old resources in `standards/resources.toml`.
 
 Cost after separating: $0 (free plans). Verify: the evals pass against
-the new URLs and the management app signs in.
+the new URLs, the management app signs in, and the admin's Experts page
+shows the same experts and history.
 
 ### Auth0 tenant (`auth0-tenant`)
 
@@ -88,8 +97,9 @@ out of Auth0.
 1. Create a free Auth0 tenant for the new owner.
 2. Create an API with the management app's audience and a Single Page
    Application allowed only on the app's origin, and turn on multi-factor
-   sign-in for that audience (the `require-mfa-for-managers` Action in
-   `infra/src/stacks/auth0.rs` shows how).
+   sign-in for that audience and put the verified email in its access
+   token (the `require-mfa-for-managers` and `verified-email-for-managers`
+   Actions in `infra/src/stacks/auth0.rs` show how).
 3. Put the new tenant's domain and client ID in the app and its Worker's
    issuer and audience.
 4. Export the adults' accounts and import them into the new tenant

@@ -15,8 +15,9 @@ and keeping a signed-in family's tree private, comes next.
 
 ## Getting started
 
-1. Open <https://jimhillr-cahokia.pages.dev> in a browser on your computer,
-   tablet or phone. Nothing needs installing.
+1. Open <https://cahokia.jimhillr.com> in a browser on your computer,
+   tablet or phone. Nothing needs installing. The old address,
+   `jimhillr-cahokia.pages.dev`, still opens the same site for now.
 2. Press the menu button (☰) at the top right to open the sidebar, then
    choose **Family Tree**.
 3. Press a person's box. Cahokia highlights their parents, grandparents,

@@ -5,12 +5,24 @@ summary = "Bevy card game: a public web build on Pages and nightly macOS and And
 [[surface]]
 name = "site"
 kind = "pages"
-url = "https://jimhillr-controlled-chaos.pages.dev"
+url = "https://controlled-chaos.jimhillr.com"
 access = "public"
 data = "public"
 previews = "public"
 headers = "controlled_chaos/web/_headers"
 notes = "Static Bevy wasm build. bevy-release.sh copies web/_headers into dist/web."
+
+# The Pages project's own host, which still serves the same game after the
+# move to controlled-chaos.jimhillr.com, until it is retired.
+[[surface]]
+name = "site-pages-dev"
+kind = "pages"
+url = "https://jimhillr-controlled-chaos.pages.dev"
+access = "public"
+data = "public"
+previews = "public"
+headers = "controlled_chaos/web/_headers"
+notes = "The same Pages project as `site`, on its pages.dev host (eval live-page-old-address). Previews stay on *.jimhillr-controlled-chaos.pages.dev."
 
 [[surface]]
 name = "nightly downloads"

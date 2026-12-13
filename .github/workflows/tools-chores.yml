@@ -1,9 +1,15 @@
 # Build `chores` once for each version of chores/ that lands on main, and
-# publish it as a GitHub release asset named by that tree, so jobs such as
-# the gate (gate-land.yml) download it instead of building Rust in CI
+# publish it as a GitHub release asset named by that tree, so read-only jobs
+# (all-licenses.yml, all-free-tier-usage.yml) download it instead of building
+# Rust in CI
 # (Jim, 2026-11-29: "Standard scripts and ci operations in a rust cli should
 # be pre built once and reused every run"). It is the interim store until
 # forge decision 0006's per-forge tool store exists.
+#
+# Each build is attested (actions/attest-build-provenance), so a job that
+# downloads it runs `gh attestation verify` with this workflow on main as the
+# only signer it accepts. No job that can write main runs chores: the gate
+# lands in the merger Worker with its own code (forge decision 0007).
 #
 # The release tag is `chores-<tree>`, where <tree> is `git rev-parse
 # HEAD:chores`, so any commit with the same chores/ finds the same binary.
@@ -19,7 +25,9 @@ name: Tools Chores
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write  # the release
+  id-token: write  # the Sigstore certificate for the attestation
+  attestations: write  # store the attestation on GitHub
 
 concurrency:
   group: tools-chores
@@ -27,6 +35,9 @@ concurrency:
 
 jobs:
   build:
+    # Only main's code is ever attested by main's identity; a dispatch on
+    # another branch does nothing.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -52,6 +63,14 @@ jobs:
           mkdir -p out
           cp chores/target/release/chores out/chores-x86_64-linux
           (cd out && sha256sum chores-x86_64-linux > chores-x86_64-linux.sha256)
+      # The attestation, not the .sha256 beside it, is what a job checks: it
+      # proves this workflow on main built these exact bytes, which a
+      # replaced release asset can't (forge decision 0006 amendment).
+      - name: Attest
+        if: steps.tree.outputs.have != '1'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/chores-x86_64-linux
       - name: Publish
         if: steps.tree.outputs.have != '1'
         env:

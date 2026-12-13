@@ -26,7 +26,7 @@ mod scheme;
 pub use account::{
     ACCOUNT_HINT, AccountButton, AccountState, SIGN_IN_LABEL, SIGN_OUT_LABEL, SIGNED_IN_TITLE,
 };
-pub use footer::{FooterLink, OPERATOR, SiteFooter};
+pub use footer::{ABOUT_URL, FooterLink, OPERATOR, SiteFooter};
 pub use icons::{Icon, IconName};
 pub use scheme::SchemeToggle;
 mod support;

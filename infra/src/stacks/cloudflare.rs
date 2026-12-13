@@ -48,7 +48,9 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
             account_id: (&account_id).into(),
         }
         .build(&mut stack)
-        .set_host(app.production_host())
+        // The `pages.dev` host, even after the site moves to its own
+        // host: changing a site's host replaces it and its beacon token.
+        .set_host(app.pages_host())
         // Off: Cloudflare injects the beacon itself only on hostnames
         // proxied through a zone in the account, and refuses
         // `auto_install` (`autoInstallInvalid`) for a bare `*.pages.dev`

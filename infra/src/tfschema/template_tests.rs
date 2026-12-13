@@ -219,7 +219,7 @@ mod cloudflare {
 
         web_analytics_site: "cloudflare_web_analytics_site", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildWebAnalyticsSite { tf_id: id.into(), account_id: "a".into() }.build(s),
-        prim: [account_id, auto_install, host],
+        prim: [account_id, auto_install, enabled, host, zone_tag],
         other: [];
 
         workers_custom_domain: "cloudflare_workers_custom_domain", BuildProviderCloudflare,
