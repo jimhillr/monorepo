@@ -14,6 +14,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "auth_sdk_edge_flags"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "worker",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -334,7 +348,7 @@ dependencies = [
 name = "pane_cloudflare"
 version = "0.1.0"
 dependencies = [
- "base64",
+ "auth_sdk_edge_flags",
  "serde",
  "serde_json",
  "toml",

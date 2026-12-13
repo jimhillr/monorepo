@@ -9,8 +9,8 @@ use dioxus::prelude::*;
 use crate::kickoff;
 use crate::teams;
 use crate::watch::{
-    Market, Offer, Watch, dollars, game_line, plan, price, save_in_market, schedule_in_query, step,
-    with_schedule,
+    ChannelSource, Market, Offer, Watch, channel_source, dollars, game_line, plan, price,
+    runner_up_line, save_in_market, schedule_in_query, step, with_schedule,
 };
 
 /// The page-wide choices the schedule needs, shared from `App`.
@@ -148,6 +148,22 @@ pub fn ScheduleView(
         .filter(|offer| plan.subscriptions.iter().any(|s| s.offer == offer.id))
         .cloned()
         .collect();
+    let runner_up = plan.runner_up.as_deref().cloned();
+    let runner_up_text = runner_up_line(&plan, &offers);
+    // Prices the runner-up buys that the plan above doesn't list.
+    let runner_up_prices: Vec<Offer> = runner_up
+        .as_ref()
+        .map(|other| {
+            offers
+                .iter()
+                .filter(|offer| {
+                    other.subscriptions.iter().any(|s| s.offer == offer.id)
+                        && !used.iter().any(|u| u.id == offer.id)
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
     let place = if inside {
         format!("in the {} home market", watch.market.name)
     } else {
@@ -170,6 +186,30 @@ pub fn ScheduleView(
                     span { class: "ds-num ds-stat", "{dollars(plan.total_cents)}" }
                     " for {counted} of {plan.games.len()} games"
                 }
+                if let (Some(other), Some(text)) = (runner_up, runner_up_text) {
+                    details { class: "watch-runner-up",
+                        summary { "{text}" }
+                        ol { class: "watch-plan runner-up-plan",
+                            for subscription in other.subscriptions.iter() {
+                                li { key: "{subscription.offer}-{subscription.start}",
+                                    strong { "{kickoff::label(&subscription.start, None)}: " }
+                                    "{step(subscription, &offers)}"
+                                }
+                            }
+                        }
+                        if !runner_up_prices.is_empty() {
+                            ul { class: "watch-prices runner-up-prices",
+                                for offer in runner_up_prices.iter() {
+                                    li { key: "{offer.id}",
+                                        "{offer.name}: {price(offer)}, checked {kickoff::label(&offer.checked, None)} ("
+                                        a { href: "{offer.source}", rel: "noopener", "source" }
+                                        ")"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 div { class: "watch-columns",
                     div { class: "watch-schedule",
                         h3 { "Game by game" }
@@ -179,6 +219,22 @@ pub fn ScheduleView(
                                     span { class: "watch-when", "{kickoff::label(&game.gameday, game.gametime.as_deref())}" }
                                     span { class: "teams", "{teams::nickname(&game.away)} at {teams::nickname(&game.home)}" }
                                     span { class: "meta", "{game_line(game, inside, &offers)}" }
+                                    match channel_source(game) {
+                                        Some(ChannelSource::Checked { text, url: Some(url) }) => rsx! {
+                                            span { class: "watch-source",
+                                                "{text} ("
+                                                a { href: "{url}", rel: "noopener", "source" }
+                                                ")"
+                                            }
+                                        },
+                                        Some(ChannelSource::Checked { text, url: None }) => rsx! {
+                                            span { class: "watch-source", "{text}" }
+                                        },
+                                        Some(ChannelSource::Rule) => rsx! {
+                                            span { class: "watch-source", "Channel set by the league's CBS and FOX rule" }
+                                        },
+                                        None => rsx! {},
+                                    }
                                 }
                             }
                         }
