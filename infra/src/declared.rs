@@ -40,6 +40,11 @@ pub enum Mint {
     /// A product's authz key pair (`auth_sdk` decision 0001 item 5): the
     /// opening key as a secret, the public recipient in the job summary.
     AuthzKey,
+    /// A Cloudflare Turnstile widget (cost decision 0005):
+    /// its secret key as the one secret, its public sitekey in the job
+    /// summary to commit. Made with a short-lived token holding only
+    /// `scopes.account`, deleted after use.
+    TurnstileWidget,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
 }
@@ -118,6 +123,10 @@ pub struct Credential {
     /// as `sparkhill`.
     #[serde(default)]
     pub project: Option<String>,
+    /// The hostnames a Turnstile widget answers for, such as
+    /// `bear-down.jimhillr.com`.
+    #[serde(default)]
+    pub domains: Vec<String>,
 }
 
 impl Credential {
@@ -244,8 +253,19 @@ impl Credential {
                 "a read or apply credential names the one stack it serves",
             ),
             (
-                self.redeploys.as_deref().is_some_and(|r| r != "tofu_state"),
-                "redeploys: only tofu_state is known",
+                self.redeploys.as_deref().is_some_and(|r| {
+                    r != "tofu_state"
+                        && r.strip_prefix("project:").is_none_or(|p| {
+                            p.is_empty()
+                                || !p.chars().all(|c| {
+                                    c.is_ascii_lowercase()
+                                        || c.is_ascii_digit()
+                                        || c == '_'
+                                        || c == '/'
+                                })
+                        })
+                }),
+                "redeploys: tofu_state, or project:<path> (a project Push Main CI/CD deploys, such as bear_down/live)",
             ),
         ];
         let mut out: Vec<String> = rules
@@ -314,17 +334,50 @@ impl Credential {
                 "the state origin is exactly one variable",
             )],
             Mint::AuthzKey => self.authz_rules(one_secret),
+            Mint::TurnstileWidget => self.turnstile_rules(one_secret),
         };
         let vendor = matches!(
             self.mint,
-            Mint::CloudflareToken | Mint::Auth0App | Mint::GithubApp
+            Mint::CloudflareToken | Mint::Auth0App | Mint::GithubApp | Mint::TurnstileWidget
         );
         let scoped = self.scopes != Scopes::default();
+        let domained = self.mint != Mint::TurnstileWidget && !self.domains.is_empty();
         rules
             .into_iter()
             .chain([(!vendor && scoped, "only vendor tokens have scopes")])
+            .chain([(domained, "only a Turnstile widget has domains")])
             .filter_map(|(bad, why)| bad.then_some(why))
             .collect()
+    }
+
+    fn turnstile_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "a Turnstile widget needs its vendor_name, the widget's name",
+            ),
+            (
+                !one_secret || !self.secrets[0].ends_with("_TURNSTILE_SECRET_KEY"),
+                "a Turnstile widget is exactly one secret, <PRODUCT>_TURNSTILE_SECRET_KEY",
+            ),
+            (
+                self.domains.is_empty()
+                    || self.domains.iter().any(|d| d.is_empty() || d.contains('/')),
+                "a Turnstile widget lists its domains, bare hostnames",
+            ),
+            (
+                s.account != ["Turnstile Sites Write"]
+                    || !s.zone.is_empty()
+                    || !s.auth0.is_empty()
+                    || !s.github.is_empty(),
+                "a Turnstile widget's scopes are exactly account = [\"Turnstile Sites Write\"], for the short-lived token that makes it",
+            ),
+            (
+                self.targets.iter().any(|t| t == "repo"),
+                "a Turnstile secret never goes in a repository secret, which every branch can read",
+            ),
+        ]
     }
 
     fn authz_rules(&self, one_secret: bool) -> Vec<(bool, &'static str)> {

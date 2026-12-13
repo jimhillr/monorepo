@@ -139,8 +139,10 @@ fn mint(secrets: &Path, old: Option<&Path>, scheduled: bool) -> anyhow::Result<i
     append(
         "GITHUB_OUTPUT",
         &format!(
-            "deploy={}\nrerun_infra={}\n",
-            outcome.redeploy_state, outcome.rerun_infra
+            "deploy={}\nrerun_infra={}\nprojects={}\n",
+            outcome.redeploy_state,
+            outcome.rerun_infra,
+            outcome.redeploy_projects.join(" ")
         ),
     )?;
     Ok(0)

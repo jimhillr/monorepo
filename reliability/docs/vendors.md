@@ -33,6 +33,7 @@ How to read it:
 | 18 | Just-in-time access to live systems | risk (secrets builds it) | B, and A for anything that guards users' data | A signed, short-lived identity token (OIDC/JWT) checked by `secrets_access` | Cloudflare Access: `on` for pane and the broker's admin pages | Tailscale or Pomerium Zero: `named` | Pomerium Core on FluxCloud: `named` | Accept any |
 | 19 | Authorization (who may do what in an app) | `auth_sdk` | A | A SpiceDB schema and relationships, and `check(subject, permission, resource)` in `auth_sdk_authz` | AuthZed Cloud (managed SpiceDB): `named` | Permit.io: `named` | Our `auth_sdk_authz` engine in each product's Worker: `designed` (auth_sdk decisions 0001 and 0002); SpiceDB on FluxCloud: `named` | One decides, all carry |
 | 20 | Live NFL scores for Bear Down | bear_down | A while games are on | The `Source` trait and the `bear-down-live/1` file ([bear_down/live](../../bear_down/live/README.md)) | BALLDONTLIE, free plan: `designed` (signed off by Jim 2026-12-12; [bear_down decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md)) | TheSportsDB Small Business, $20 a month: `named` | Finals from nflverse in the build and the kickoff clock in the page: `on` | One shown, the page falls back |
+| 21 | Browser check before a product API gives a site pass | each product with an API ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)) | A while scores are shown | `siteverify` in `pay_gate::turnstile`: a token in, a yes for the site and action out | Cloudflare Turnstile, free: `designed` for Bear Down (widget by Infra Mint) | hCaptcha or Friendly Captcha free plans: `named` (unverified) | A sign-in pass (`auth_sdk` token) for products with sign-in: `named`; for an anonymous page, the page shows no live data | One decides, the page falls back |
 
 ## Notes on each
 
@@ -149,6 +150,12 @@ Auth0 (row 7) says who someone is; this row says what they may do. [auth_sdk dec
 ### 20. Live NFL scores for Bear Down
 
 Chosen from a first-hand read of each vendor's own terms on 2026-12-12 (the survey is in Bear Down's [real-time plan](../../bear_down/docs/plans/2026-12-real-time.md#live-score-sources)). ESPN and NFL.com are not seats: their terms forbid automated collection and commercial use. One Durable Object polls the shown seat, so its cost doesn't grow with fans: $0 now, at 5x and at 100x on BALLDONTLIE's free plan, or $9.99 a month for its 60-a-minute plan if ever needed. TheSportsDB (Small Business, $20 a month) is the named second seat. The self-hosted seat is what the page always does without a live feed.
+
+### 21. Browser check before a site pass
+
+- **SaaS A:** Cloudflare Turnstile, on the account we already have. Free: 20 widgets, 10 hostnames each, unlimited checks; -e now and at 5x (one widget covers up to 10 product hosts), Enterprise is quoted at 100x ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md), Cost at scale).
+- **SaaS B:** hCaptcha or Friendly Captcha on a free plan (unverified), behind the same `siteverify`-shaped check; neither is approved.
+- **Self-hosted:** none can tell a browser from a script without a vendor; a product with sign-in mints the pass from its own `auth_sdk` token instead, and an anonymous page without a check shows no live data.
 
 ## What turning seats on would cost
 

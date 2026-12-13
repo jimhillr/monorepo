@@ -194,6 +194,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       SPARKHILL_AUTHZ_OPEN_KEY: ${{ secrets.SPARKHILL_AUTHZ_OPEN_KEY }}
+      BEAR_DOWN_TURNSTILE_SECRET_KEY: ${{ secrets.BEAR_DOWN_TURNSTILE_SECRET_KEY }}
 
   # Commit the eval results to the evals-results branch, even when a
   # project failed, so failing evals are kept too.
