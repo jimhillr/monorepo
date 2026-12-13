@@ -9,6 +9,7 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 
 const BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-size: 1rem; cursor: pointer;";
+const WAITING_BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-size: 1rem; opacity: 0.5; cursor: not-allowed;";
 const QUIET_BUTTON_STYLE: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;";
 
 /// The panel for `learner`, the student the settings panel names.
@@ -113,7 +114,7 @@ pub fn SharePanel(learner: String) -> Element {
                 }
                 button {
                     r#type: "submit",
-                    style: BUTTON_STYLE,
+                    style: if busy() || !agreed() || email().trim().is_empty() { WAITING_BUTTON_STYLE } else { BUTTON_STYLE },
                     disabled: busy() || !agreed() || email().trim().is_empty(),
                     "Share"
                 }
