@@ -41,7 +41,9 @@ odds, plus each of this week's games' swing on the Bears' playoff and Super
 Bowl odds and on the NFC North divisional-round goal. The `bear_down` CLI downloads
 the nflverse schedule, runs the simulation and writes `rooting.json`
 ([format](docs/rooting-json.md)), and with `--teams-dir` every other
-team's guide as `teams/<team>.json` for the page's team picker.
+team's guide as `teams/<team>.json` for the page's team picker, all 32 from
+one simulation (`bear_down_core::simulate_each`: the seasons are shared and
+only what is read from them differs by team).
 In a playoff week it measures that round's games instead, on the team's
 Super Bowl odds and, in the wild card round, the NFC North goal.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from

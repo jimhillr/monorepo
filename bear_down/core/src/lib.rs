@@ -19,7 +19,8 @@ pub use games::{Date, Game, GameType, Kickoff, Outcome, Schedule, Score, Season,
 pub use relevance::{Link, Relevance, relevance};
 pub use sim::{
     Cause, Channel, ChannelImpact, Contribution, GameImpact, NEGLIGIBLE_SWING, SimConfig,
-    Simulation, Swing, TeamOdds, Tier, simulate, spread_win_probability, tier_against,
+    Simulation, Swing, TeamOdds, Tier, simulate, simulate_each, spread_win_probability,
+    tier_against,
 };
 pub use standings::{
     Conference, Division, Procedure, Record, Region, Standings, Step, Team, Tiebreak,
