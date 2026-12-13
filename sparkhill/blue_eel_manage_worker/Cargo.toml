@@ -23,9 +23,12 @@ unsafe_code = "forbid"
 # Who the user is: the token rules and the WebCrypto signature check,
 # shared with every management app Worker.
 auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
-# What they may do: ../authz/schema.zed and the admin's sealed grant
-# (sparkhill decision 0002). No features, so no dependencies.
-auth_sdk_authz = { path = "../../auth_sdk/authz" }
+# What they may do: ../authz/schema.zed, the admin's sealed grant and the
+# experts the admin appointed (sparkhill decision 0002, auth_sdk decision
+# 0002). `d1` keeps the appointments in D1; it builds nothing extra natively.
+auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1"] }
+# The Experts page's routes, shared by every management app.
+auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] }
 serde_json = "1"
 
 # The Worker glue only builds for wasm, so `cargo test` checks the routes

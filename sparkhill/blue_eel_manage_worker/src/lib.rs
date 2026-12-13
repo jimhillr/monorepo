@@ -8,8 +8,10 @@
 //!    tenant's published keys, the issuer, the audience and its lifetime.
 //!    Blue Eel keeps no role or permission in Auth0, so the policy names
 //!    none.
-//! 2. **What they may do:** [`access`], from `../authz/schema.zed` and the
-//!    relationships the Worker holds (sparkhill decision 0002).
+//! 2. **What they may do:** [`access`], from `../authz/schema.zed`, the
+//!    admin's sealed grant and the domain experts the admin appointed on
+//!    the Experts page, kept in the `jimhillr-products` D1 database
+//!    (sparkhill decision 0002, `auth_sdk` decision 0002).
 //!
 //! This check, not the app's pages, is what keeps everyone else out. The
 //! routes are in [`api`], plain Rust; this file only connects them to the
@@ -20,20 +22,21 @@ pub mod api;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::access::Access;
-    use crate::api;
+    use crate::{access, api};
+    use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
     #[event(fetch)]
-    async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
         if !api::is_api(&path) {
             // Only reached if run_worker_first changes: hand the request to
             // the static assets as Cloudflare would.
             return env.assets("ASSETS")?.fetch_request(req).await;
         }
-        let route = api::route(req.method().as_ref(), &path);
+        let method = req.method().to_string();
+        let route = api::route(&method, &path);
         let user = if route.needs_user() {
             check(&req, &env).await
         } else {
@@ -45,11 +48,20 @@ mod worker_glue {
             // The reason only, never the token.
             worker::console_log!("refused {path}: {}", rejection.reason());
         }
-        let access = access(&env);
-        if !access.is_loaded() {
-            worker::console_log!("AUTHZ_RELATIONSHIPS doesn't match ../authz/schema.zed");
-        }
-        let answer = api::answer(route, user, &access);
+        // Read only for the admin's page, and only once the token passed.
+        let body = if route.takes_body() && user.is_ok() {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let access = if route.needs_user() { load(&env) } else { None };
+        let call = api::Call {
+            route,
+            method: &method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = api::answer(call, user, access.as_ref()).await;
         let headers = Headers::new();
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
@@ -68,13 +80,26 @@ mod worker_glue {
         })
     }
 
-    /// The relationships from the `AUTHZ_RELATIONSHIPS` secret; none until
-    /// the admin's grant is deployed, which lets nobody in.
-    fn access(env: &Env) -> Access {
+    /// The admin from the `AUTHZ_RELATIONSHIPS` secret (none until the
+    /// grant is deployed, which lets nobody in) and the appointed experts
+    /// from the `DB` binding, Blue Eel's tenant in `jimhillr-products`.
+    fn load(env: &Env) -> Option<Access<D1Store>> {
         let relationships = env
             .secret("AUTHZ_RELATIONSHIPS")
             .map_or_default(|s| s.to_string());
-        Access::load(&relationships)
+        let store = env
+            .d1("DB")
+            .ok()
+            .and_then(|db| D1Store::new(db, access::TENANT).ok());
+        let Some(store) = store else {
+            worker::console_log!("the DB binding is missing");
+            return None;
+        };
+        let loaded = access::load(&relationships, store);
+        if loaded.is_none() {
+            worker::console_log!("AUTHZ_RELATIONSHIPS doesn't match ../authz/schema.zed");
+        }
+        loaded
     }
 
     async fn check(req: &Request, env: &Env) -> std::result::Result<User, Rejection> {

@@ -20,8 +20,8 @@ A copy of this folder needs:
 3. **Path dependencies.** `blue_eel` and the website use
    `sparkhill_tracing` from `tracing/`, which moves with the folder. The
    management app (`blue_eel_manage` and `blue_eel_manage_worker`) uses
-   `auth_sdk`, `auth_sdk_token_check`, `auth_sdk_authz` and
-   `design_system_dioxus`; pin them to a published version or copy them.
+   `auth_sdk`, `auth_sdk_token_check`, `auth_sdk_authz`,
+   `auth_sdk_access_ui` and `design_system_dioxus`; pin them to a published version or copy them.
 4. **Access.** `authz/` (the schema, examples and levels, and later the
    admin's sealed grant and `recipient.pub`) moves with the folder; the
    new owner mints a new sealing key and reseals the admin grant
@@ -103,3 +103,36 @@ out of Auth0.
 
 Cost after separating: $0 (free plan). Verify: the admin and an expert
 sign in, are asked for a second factor, and see their pages.
+
+### Shared product database (`products-d1`)
+
+#### Why it is shared
+
+The management Worker keeps who the admin appointed (the domain experts,
+the requests for access and the hash-chained history) in Blue Eel's own
+`blue_eel_*` tables of the `jimhillr-products` D1 database
+([decision 0021](../../standards/docs/decisions/0021-tenant-scoped-product-data.md),
+[auth_sdk decision 0002](../../auth_sdk/docs/decisions/0002-one-admin-appoints-access-levels.md)
+item 5), so the products share one of the account's ten free D1
+databases. Every table name carries the tenant, the Worker binds only
+this database, and its migrations
+(`blue_eel_manage_worker/migrations/`) are tracked in their own
+`blue_eel_d1_migrations` table, so no other product's tables or
+migrations are touched. The deploy creates the database if it is missing.
+
+#### Migration guide
+
+1. Export Blue Eel's rows:
+   `wrangler d1 export jimhillr-products --remote --table blue_eel_appointments --table blue_eel_access_requests --table blue_eel_access_history --output blue_eel.sql`.
+2. On the new owner's account, create a D1 database (any name), set
+   `database_name` in `blue_eel_manage_worker/wrangler.toml` to it, and run
+   `mise run deploy` there: it creates the tables from `migrations/`.
+3. Import the rows with `wrangler d1 execute <name> --remote --file blue_eel.sql`
+   (drop its `CREATE` lines first; the migration made the tables), and
+   check the history chain with the admin's People and access page, which
+   shows every change.
+4. Once the new app works, delete the three `blue_eel_*` tables and the
+   `blue_eel_d1_migrations` table from `jimhillr-products`.
+
+Cost after separating: $0 (D1 free plan). Verify: the admin sees the same
+experts and history on the new app, and an expert still gets in.

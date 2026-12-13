@@ -10,8 +10,9 @@
 # from the GitHub deployment). Keep the Worker's logic in modules that build
 # natively, so `cargo test` checks it, and gate the workers-rs glue behind
 # cfg(target_arch = "wasm32"). deploy needs CLOUDFLARE_API_TOKEN (with
-# Workers Scripts Write) and CLOUDFLARE_ACCOUNT_ID, and creates the Worker
-# only while the account stays inside its Workers budget
+# Workers Scripts Write, and D1 Edit for a Worker with a D1 database) and
+# CLOUDFLARE_ACCOUNT_ID, and creates the Worker and its D1 database only
+# while the account stays inside their free budgets
 # (standards/docs/free-tiers.md). ci also runs the ignored tests/e2e.rs when
 # the project has one (pane/cloudflare's serves the Worker with wrangler dev).
 # Needs in [tools]: rust with the wasm32-unknown-unknown target, node,
@@ -95,7 +96,21 @@ fi
 if [ -n "${ACCESS_TEAM:-}" ] && [ -n "${ACCESS_AUD:-}" ]; then
   vars+=(--var "ACCESS_TEAM:$ACCESS_TEAM" --var "ACCESS_AUD:$ACCESS_AUD")
 fi
-wrangler deploy "${vars[@]}"
+# A Worker with a D1 database (one [[d1_databases]] entry, placeholder ID):
+# find or create it within the free D1 budget, write its ID into a copy of
+# wrangler.toml beside it (so relative paths still hold), apply the
+# project's migrations, then deploy with that copy (as tofu_state does).
+config=()
+d1_names=$(sed -n 's/^database_name *= *"\(.*\)"/\1/p' wrangler.toml)
+if [ -n "$d1_names" ]; then
+  [ "$(grep -c . <<<"$d1_names")" -eq 1 ] || { echo "deploy: one D1 database per Worker, found: $d1_names"; exit 1; }
+  d1_id=$(bash "$root/standards/scripts/free-tiers.sh" d1-database "$d1_names") || exit 1
+  sed "s/^database_id = .*/database_id = \"$d1_id\"/" wrangler.toml > .wrangler.deploy.toml
+  config=(-c .wrangler.deploy.toml)
+  d1_binding=$(sed -n 's/^binding *= *"\(.*\)"/\1/p' wrangler.toml | grep -vx ASSETS | head -n 1)
+  wrangler d1 migrations apply "$d1_binding" --remote "${config[@]}" || exit 1
+fi
+wrangler deploy "${config[@]}" "${vars[@]}"
 # A Worker that checks sealed grants (auth_sdk decision 0001 item 6) sets
 # AUTHZ_PROJECT in its mise.toml [env]: open every grant with the product's
 # AUTHZ_OPEN_KEY straight into the AUTHZ_RELATIONSHIPS secret, never a log.

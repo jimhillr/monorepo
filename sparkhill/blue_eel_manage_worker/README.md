@@ -26,8 +26,10 @@ Every `/api` route but `/api/health` checks two things
    opens from the admin's sealed grant
    ([`../authz/grants/`](../authz/grants/), [runbook](../../standards/docs/runbooks/authz-keys.md)). With no
    secret nobody gets in; a secret that doesn't match the schema answers
-   `503`, never a quiet yes. Appointed experts come from D1 with the
-   Experts page ([phase 3c](../issues/blue-eel-manage-3c-experts-page.md)).
+   `503`, never a quiet yes. The secret holds only the admin; the
+   domain experts the admin appoints on the Experts page come from D1
+   (below), merged with the admin by `auth_sdk_authz::access::Access`. A
+   row it can't read counts as no row, so only the admin is left.
 
 A token problem answers `401` (sign in again), someone not appointed
 `403`, and keys or relationships it can't read `503`. It logs the reason,
@@ -38,7 +40,26 @@ never the token or who asked.
 | Route | Needs | Answers |
 | --- | --- | --- |
 | `GET /api/health` | nothing | `{"status":"ok"}` |
-| `GET /api/me` | `tune` | `{"sub":"<Auth0 user ID>","tune":true,"appoint":<bool>}` |
+| `GET /api/me` | `tune` | `{"sub":"<Auth0 user ID>","tune":true,"appoint":<bool>}`, plus `"waiting":<n>` for the admin |
+| `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
+| `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
+
+`/api/access/request` gets no email yet, because the token has none
+([issue](../../auth_sdk/issues/access-ui-verified-email.md)), so asking
+answers `400` with "ask the admin directly" and records nothing.
+
+## Data
+
+The experts, requests and history are Blue Eel's `blue_eel_*` tables in
+the shared `jimhillr-products` D1 database (binding `DB`,
+[decision 0021](../../standards/docs/decisions/0021-tenant-scoped-product-data.md)).
+`migrations/0001_blue_eel_access.sql` is `auth_sdk_authz`'s
+`Sql::new("blue_eel").migration()`, and a test keeps the two equal. The
+deploy finds or creates the database within the free D1 budget, applies
+`migrations/` (tracked in `blue_eel_d1_migrations`, so other tenants keep
+their own list) and deploys with its ID
+([`cloudflare-worker-assets.toml`](../../standards/tasks/cloudflare-worker-assets.toml)).
+How it moves out: [isolation](../docs/isolation.md#shared-product-database-products-d1).
 
 ## Development
 
@@ -49,7 +70,8 @@ mise run deploy    # builds ../blue_eel_manage, then wrangler deploy
 
 `tests/e2e.rs` builds the Worker with worker-build and runs it under
 `wrangler dev` against a stand-in tenant (a JWKS served by the test, with
-keys made by `openssl`) and stand-in relationships for an admin and an
-expert. It checks that only their correctly signed, unexpired tokens for
-the right API get a `200`, each with what they may do, and that a
-signed-in adult nobody appointed gets a `403`.
+keys made by `openssl`), the admin's relationship, and a local D1 with
+`migrations/` applied and one appointed expert. It checks that only their
+correctly signed, unexpired tokens for the right API get a `200`, each
+with what they may do, that a signed-in adult nobody appointed gets a
+`403`, and that only the admin opens the Experts page.
