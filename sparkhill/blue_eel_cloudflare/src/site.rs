@@ -95,10 +95,8 @@ pub fn llms() -> String {
 
 /// The canonical link and `og:url` as `index.html` writes them, for the
 /// home page.
-const HOME_CANONICAL: &str =
-    "<link rel=\"canonical\" href=\"https://blue-eel.jimhillr.com/\">";
-const HOME_OG_URL: &str =
-    "<meta property=\"og:url\" content=\"https://blue-eel.jimhillr.com/\">";
+const HOME_CANONICAL: &str = "<link rel=\"canonical\" href=\"https://blue-eel.jimhillr.com/\">";
+const HOME_OG_URL: &str = "<meta property=\"og:url\" content=\"https://blue-eel.jimhillr.com/\">";
 
 /// What can go wrong making the route copies.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -180,9 +178,10 @@ mod tests {
     fn sitemap_lists_home_and_practice_pages_only() {
         let sitemap = sitemap("2026-12-08");
         assert_eq!(sitemap.matches("<url>").count(), 4);
-        assert!(sitemap.contains(
-            "<loc>https://blue-eel.jimhillr.com/</loc><lastmod>2026-12-08</lastmod>"
-        ));
+        assert!(
+            sitemap
+                .contains("<loc>https://blue-eel.jimhillr.com/</loc><lastmod>2026-12-08</lastmod>")
+        );
         assert!(sitemap.contains("/letter</loc>"));
         assert!(!sitemap.contains("congratulations"));
     }
