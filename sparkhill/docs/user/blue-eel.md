@@ -188,6 +188,17 @@ of a set at once, open its contact sheet:
 [ideal](../letters-ideal.svg) or [traced and aligned](../letters-aligned.svg); each is
 titled with its lettering version.
 
+## How to set up a learner from a link
+
+A domain expert can send you a setup link, or show you its QR code, that
+picks these choices for one learner. Open it on the learner's tablet
+(scan the code with the tablet's camera). Blue Eel lists what the link
+sets and asks **Which learner?**: pick the learner's name, or
+**Someone new** and type it, then press **Save for** their name. Press
+**Not now** to leave everything as it was. The choices are kept for that
+learner on that tablet only; the link sends nothing anywhere. You can
+see or change them later in Settings, under **For domain experts**.
+
 ## Getting help
 
 - **Drawing does nothing.** Press **Start**, watch the letter, then press

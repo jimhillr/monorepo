@@ -20,6 +20,8 @@ dioxus = { version = "0.7.2", features = ["web"] }
 design_system_dioxus = { path = "../../design_system/dioxus" }
 # The letters exactly as Blue Eel draws them, at each lettering version.
 sparkhill_tracing = { path = "../tracing" }
+# Draws the setup links' QR codes here, so no QR service sees a link.
+qrcodegen = "1.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

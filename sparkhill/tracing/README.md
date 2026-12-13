@@ -77,6 +77,10 @@ nothing about how a page looks.
   (`src/check_mode.rs`).
 - `src/labelled.rs` and `tracings/`: the experts' labelled tracings
   ([README](tracings/README.md)).
+- `src/modes.rs`: every mode Blue Eel declares (`DECLARED`), and
+  `src/setup_link.rs`: the learner setup links the management app writes
+  and Blue Eel reads
+  ([decision 0004](../docs/decisions/0004-learner-setup-links.md)).
 - `src/tracing_scorecard/` (tests only): scores each check (the `curves`
   check once per letter set) on made-up
   tracings and the labelled ones, and fails when
