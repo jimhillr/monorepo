@@ -38,10 +38,9 @@ paid for by Jim until sponsors cover it. Two things can stop an app:
 2. **Money.** The ledger's `runway.json` says how many months the money
    lasts. While Jim pays for everything its status is `out` as soon as
    any spend is booked, because the project owes him more than it has
-   ([money.md](../../../cost/docs/money.md#runway)). Shown as-is, that
-   bar would be red every day from now on, and a red that is always red
-   stops meaning anything (the reason cost 0002 replaced the old billing
-   check).
+   ([money.md](../../../cost/docs/money.md#runway)). Jim chose to show
+   that as-is (below), so the bar is red today and the design keeps that
+   red from slowing anyone down.
 
 Today we have pieces but no whole: `FundingBanner` shows a long banner
 for `low`, `out` or the daily limit, but nothing ships it real data
@@ -80,19 +79,21 @@ Option 3.
    (green, yellow, red), plus `unknown` when no data shipped. It is the
    worse of two signals:
    - **Money, for the whole suite** (sponsorships fund the suite, so one
-     money signal for all): months of runway from `runway.json`,
-     counting money Jim has committed to cover (point 2). `good` at
-     `low_months` (3) or more, `watch` from 1 to 3, `critical` under 1.
+     money signal for all): months of runway from `runway.json`, counting
+     only money in hand (point 2). `good` at `low_months` (3) or more,
+     `watch` from 1 to 3, `critical` under 1 or when the status is `out`.
    - **Capacity, for this product**: each free limit and vendor budget
      the product draws on, as the share used **projected to the end of
      its window** at today's pace. `good` under 70%, `watch` from 70%,
      `critical` from 90% or once any cap is hit.
-2. **Money Jim covers counts as funding while he commits it** (to
-   confirm with Jim; the open question below). `runway.toml` gains
-   `covered_cents_per_month`, which only Jim sets, in a PR. Covered
-   spend lowers the burn, so the bar is honest: green today because Jim
-   pays, yellow or red as soon as he lowers it or costs outgrow it. The
-   explainer says so in plain words ("covered by its maker for now").
+2. **Only money in hand counts** (Jim, 2026-12-13, on a decision card:
+   "No, only money in hand"). Money Jim fronts is owed back to him, so
+   it is not funding. While he pays for everything, the money signal is
+   `critical` and every app's bar is red, until sponsors cover the
+   costs. The explainer says which half made it red: "costs more to run
+   than sponsors give, and its maker pays the difference for now" for
+   money, "may stop soon" for capacity. The bar tells the truth about
+   money; it does not by itself slow anything (point 5).
 3. **The runway bar.** `design_system_dioxus::RunwayBar` (and a no-JS
    HTML and CSS version for non-Dioxus apps) is a 4-pixel strip across
    the top of the app header, 6 pixels with a text label in accessible
@@ -112,9 +113,12 @@ Option 3.
    it happens without anything phoning home.
 5. **Graceful degradation is declared per feature.** Each app lists its
    features in `docs/degradation.toml` as `essential`, `standard` or
-   `optional`, with what each does in each mode:
+   `optional`, with what each does in each mode. The mode follows the
+   product's **capacity** level (or a manual level from Jim), not the
+   money level, so a bar that is red only because Jim fronts the costs
+   slows nothing:
 
-   | Level | Mode | What happens |
+   | Capacity level | Mode | What happens |
    | --- | --- | --- |
    | `good` | normal | Everything runs. |
    | `watch` | conserve | `optional` features slow or stop (poll less often, no prefetch, lighter images, fewer scheduled runs). Nobody is refused. |
@@ -155,17 +159,26 @@ Option 3.
     are the DEG rules in [degradation.md](../degradation.md). `Runway`
     and `FundingBanner` move onto it and are retired.
 
-## Open question for Jim
+## Jim's answer: only money in hand
 
-Does money Jim fronts count as funding on the bar? Recommended: yes, up
-to a monthly amount he sets (`covered_cents_per_month`), so the bar is
-green while he covers costs and goes yellow or red only when capacity
-runs short or he lowers it. The alternatives: count only money in hand
-(the bar is red in every app today and stays red until sponsors cover
-the costs), or leave money off the bar until sponsorship is live and show
-capacity only. All three cost $0. This also answers the question money.md
-left for revenue phase 2 (whether money owed to Jim counts as `out`), and
-the sponsorship portal plan's "402 while the ledger says `out`".
+Asked on a card (2026-12-13) whether money Jim fronts counts as funding,
+with three options at $0 each (count it up to a monthly amount, count
+only money in hand, or capacity only), Jim chose **only money in hand**.
+So the bar is red in every app today and stays red until sponsors cover
+the costs. This also answers the question money.md left for revenue
+phase 2: money owed to Jim counts toward `out`.
+
+Two things follow, so that an honest red bar doesn't hurt the people
+using the apps (user-trust.md):
+
+- **Degradation modes follow capacity, not money** (point 5). Shedding
+  every app today because Jim pays its bills would slow everyone for no
+  saving. Jim can still turn on conserve or shed for money reasons with
+  a manual level (point 9), and the sponsorship portal plan's "402 while
+  the ledger says `out`" should be read the same way: it waits for Jim
+  to turn it on, rather than firing on the raw status.
+- **The explainer names the cause**, so a red that means "funded by its
+  maker" doesn't read as "about to go down".
 
 ## Cost at scale
 
@@ -200,8 +213,8 @@ per-isolate token bucket at $0 if it is.
   daily rebuild; the in-response `x-jimhillr-health` header and the cap
   detection in the browser cover that until phase 4's hourly snapshot.
 - **The bar can scare people.** Yellow or red with no context reads like
-  a broken app. The explainer says what it means and that the app stays
-  free; Jim reviews the words and the look before any app ships it.
+  a broken app, and with money in hand only, every bar starts red. The
+  explainer names the cause and says the app stays free; Jim reviews the words and the look before any app ships it.
 - **Thresholds are guesses.** 70% and 90% are starting points; the
   evals in the plan check that no product reached a cap without first
   spending time in `watch`.

@@ -329,7 +329,8 @@ source holds the full rule. Terms are in alphabetical order.
 ## Graceful degradation
 
 - **Means:** an app slowing its optional parts, then rate-limiting, as
-  its [runway bar](#runway-bar) level falls, so it never meets a free
+  its capacity level on the [runway bar](#runway-bar) falls (not its
+  money level), so it never meets a free
   limit or budget cap first, while its essentials (sign-in, data
   deletion and export, privacy, safety, the money page, saving your own
   work) never stop. The same for everyone: never keyed on sponsorship or

@@ -9,7 +9,7 @@ Started 2026-12-13 from Jim's request (quoted in full in
 > systems and when someone gets throttled or blocked we inform them of
 > the situation and link to sponsorship or money pages.
 
-Status: **proposed**, for Jim's review with the decision. The rules are
+Status: **proposed**, for Jim's review with the decision. Jim answered its money question on 2026-12-13: only money in hand counts, so every bar is red today, and degradation modes follow capacity (see the decision). The rules are
 in [degradation.md](../degradation.md). The work is one issue file per
 phase, under the epic "Runway bar", in the folders named below.
 
@@ -29,7 +29,7 @@ phase, under the epic "Runway bar", in the folders named below.
 flowchart LR
   subgraph repo["Repo files"]
     actuals["standards/money/actuals.toml"]
-    runwayToml["standards/money/runway.toml<br/>(low_months, covered_cents_per_month)"]
+    runwayToml["standards/money/runway.toml<br/>(low_months)"]
     override["standards/money/health.toml<br/>(Jim's manual levels)"]
     deg["&lt;product&gt;/docs/degradation.toml"]
   end
@@ -53,8 +53,9 @@ flowchart LR
 ```json
 {
   "product": "bear_down",
-  "level": "watch",
-  "money": { "level": "good", "months": null, "covered": true },
+  "level": "critical",
+  "mode": "conserve",
+  "money": { "level": "critical", "status": "out", "months": 0 },
   "capacity": [
     { "meter": "workers_requests_day", "used_pct": 58, "projected_pct": 74, "level": "watch" }
   ],
@@ -63,7 +64,7 @@ flowchart LR
 }
 ```
 
-The bar uses only `level`, `money.covered` and `as_of`; the rest is for
+The bar uses `level`, which half made it (`money.level` or the capacity meters) and `as_of`; servers use `mode`, which follows capacity only; the rest is for
 pane and the evals. Nothing in it is about a person.
 
 ## What a person sees
@@ -82,9 +83,10 @@ stateDiagram-v2
 
 | Level | Bar | Explainer opens with | Mode |
 | --- | --- | --- | --- |
-| `good` | Green strip | "Bear Down is running well and paid for, for now." | normal |
+| `good` | Green strip | "Bear Down is running well and sponsors cover its costs." | normal |
 | `watch` | Yellow strip | "Bear Down is running low on its free hosting or its money, so a few extras run less often." | conserve |
-| `critical` | Red strip | "Bear Down may stop for a while soon. It keeps your account and your data safe either way." | shed |
+| `critical` (money) | Red strip | "Bear Down costs more to run than sponsors give, and its maker pays the difference for now. It stays free." | by capacity |
+| `critical` (capacity) | Red strip | "Bear Down may stop for a while soon. It keeps your account and your data safe either way." | shed |
 | `unknown` | Neutral strip | "Bear Down is free and stays free." | normal |
 | paused | Red strip and a notice in the page | "Bear Down reached today's free hosting limit. It's back at 00:00 UTC." | paused |
 
@@ -102,14 +104,14 @@ sequenceDiagram
   participant A as api.<product>.jimhillr.com Worker
   participant K as Product KV (hourly level, phase 4)
   P->>A: GET /live-scores
-  A->>K: level (cached 60 s in the isolate)
-  alt good or watch, or feature essential
+  A->>K: mode (cached 60 s in the isolate)
+  alt normal or conserve mode, or feature essential
     A-->>P: 200, x-jimhillr-health: watch
     Note over P: bar turns yellow, page polls less often
-  else critical and feature standard, route bucket empty
+  else shed mode and feature standard, route bucket empty
     A-->>P: 429, Retry-After: 60, shared body
     Note over P: notice with /money and sponsor links
-  else critical and feature optional
+  else shed mode and feature optional
     A-->>P: 503, Retry-After, shared body
   end
   Note over P,A: Paid x402 calls skip the runway check (DEG-101)
@@ -123,7 +125,7 @@ otherwise, and lands in its own PR.
 | Phase | Issue | What | Effort |
 | --- | --- | --- | --- |
 | 1 | [design_system](../../issues/runway-bar-phase-1-health-crate.md) | `design_system_health` crate: levels, thresholds, modes, the `health.json` reader and the response body helpers (reusing `pay402`'s type once it exists), with tests | 1 session |
-| 2 | [cost](../../../cost/issues/runway-bar-phase-2-cost-health.md) | `cost health`: `covered_cents_per_month` in `runway.toml` (per Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, `health.json` per product | 1 to 2 sessions |
+| 2 | [cost](../../../cost/issues/runway-bar-phase-2-cost-health.md) | `cost health`: money in hand only (Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, `health.json` per product | 1 to 2 sessions |
 | 3 | [design_system](../../issues/runway-bar-phase-3-bar-component.md) | `RunwayBar`, the explainer, health tokens in every theme, the no-JS CSS version, the preview sheet with screenshots for Jim; `Runway` and `FundingBanner` move onto it | 1 session |
 | 4 | [deploy](../../../deploy/issues/runway-bar-phase-4-ship-health-json.md) | Ship `health.json` in every app build and rebuild each app daily from main, so the level is at most a day old | Half a session |
 | 5 | [design_system](../../issues/runway-bar-phase-5-degradation-check.md) | `docs/degradation.toml` format and a `chores degradation` check for DEG-102, DEG-103 and DEG-106 | 1 session |

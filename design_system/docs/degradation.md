@@ -9,14 +9,14 @@ once its phase lands; until then, reviewers do.
 
 ## Levels and modes
 
-| Level | Colour token | Mode | Shown when |
+| Level | Colour token | Mode (from capacity) | Shown when |
 | --- | --- | --- | --- |
 | `good` | `--ds-health-good` | normal | Money for `low_months` or more, and every capacity meter under 70% projected |
 | `watch` | `--ds-health-watch` | conserve | Money for 1 to `low_months`, or a meter at 70% projected |
 | `critical` | `--ds-health-critical` | shed | Money for under a month, a meter at 90% projected, or a cap hit |
 | `unknown` | `--ds-health-unknown` | normal | No `health.json` shipped, or one older than 3 days |
 
-The level is the worse of the suite's money and the product's capacity.
+The bar's level is the worse of the suite's money (money in hand only, Jim 2026-12-13) and the product's capacity. The mode follows the capacity level alone, or a manual level from Jim, so a bar that is red only for money slows nothing.
 "Paused" is not a level we choose: it is what happens when a vendor cap
 stops our code, and the app shell says so.
 
