@@ -9,10 +9,10 @@ node = "24"
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]
 
-# Not deployed yet: the deploy PR adds the load eval, isolation guide and
-# schedule entry first (issues/live-scores-service.md, step 3), and a
-# Worker without its key would only spend a slot of the Workers budget.
-# That PR removes this override and sets DEPLOY_URL.
-[tasks.deploy]
-description = "Not deployed yet (issues/live-scores-service.md, step 3)"
-run = "echo 'bear_down/live is not deployed yet (bear_down/issues/live-scores-service.md, step 3)'"
+[env]
+# Production URL: CI checks /version.json here after each deploy. The page
+# reads https://bear-down-live.jimhillr.com, a Workers custom domain in the
+# jimhillr.com zone (infra zones.rs) that infra's apply adds once this
+# Worker exists; DEPLOY_URL moves there, and workers.dev goes off, in the
+# workers.dev move (infra/docs/plans/2026-12-workers-dev-off.md).
+DEPLOY_URL = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev"

@@ -61,6 +61,7 @@ state").
 | `STRIPE_LEDGER_READ_KEY` (Stripe restricted key: Charges, Balance, Disputes and Invoices read), once made | the money run's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` (Stripe restricted keys: Products and Prices read, and write), once made | the `stripe` stack's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
+| `BALLDONTLIE_API_KEY` (BALLDONTLIE free plan, Bear Down's live scores) | Worker secret on `jimhillr-bear-down-live` | Jim, [add-balldontlie-key.md](runbooks/add-balldontlie-key.md) | 365 days | settings check `balldontlie-api-key` |
 
 These aren't secrets, or aren't ours to rotate:
 
