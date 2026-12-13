@@ -5,6 +5,7 @@
 mod calendar;
 mod choices;
 mod cover;
+mod freshness;
 mod markets;
 mod offers;
 mod outlet;
@@ -12,9 +13,10 @@ mod season_file;
 mod solver;
 mod team_games;
 
-pub use calendar::{add_days, day_number};
+pub use calendar::{add_days, day_number, from_day_number};
 pub use choices::{Choices, MAX_OFFERS, RUNNER_UP_WITHIN_CENTS, choices};
 pub use cover::{FanMarket, is_free, shows};
+pub use freshness::{Freshness, MAX_PRICE_AGE_DAYS, PRESEASON_DAYS, StaleOffer, freshness};
 pub use markets::{Market, parse_markets};
 pub use offers::{Offer, Period, parse_offers};
 pub use outlet::{

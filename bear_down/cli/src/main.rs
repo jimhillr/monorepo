@@ -5,7 +5,8 @@
 //! `bear_down backtest` scores the model against past seasons instead; see
 //! `backtest.rs`. `bear_down page` writes a guide into `index.html` as plain
 //! HTML; see `page.rs`. `bear_down stale` says whether the live guide is
-//! out of date; see `stale.rs`.
+//! out of date; see `stale.rs`. `bear_down freshness` writes what in
+//! the watch data is out of date; see `freshness.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -27,6 +28,7 @@ use bear_down_core::{Schedule, Team};
 mod archive;
 mod backtest;
 mod banner;
+mod freshness;
 mod guides;
 mod money;
 mod page;
@@ -138,6 +140,9 @@ fn main() -> ExitCode {
         }
         Some("page") => page::parse_args(args.skip(1)).and_then(|args| page::run(&args)),
         Some("stale") => stale::parse_args(args.skip(1)).and_then(|args| stale::run(&args)),
+        Some("freshness") => {
+            freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
+        }
         _ => parse_args(args).and_then(|args| run(&args)),
     };
     match result {

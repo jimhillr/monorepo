@@ -11,7 +11,8 @@
 # regional = true marks a Sunday afternoon game cross-flexed to the other
 # network.
 # A source that names a window (Thursday or Sunday night) was set from
-# that window's package; the ESPN cross-check (phase 4) confirms it.
+# that window's package. No automated cross-check confirms it: ESPN was
+# dropped (decision 0015), see issues/watch-broadcast-cross-check.md.
 
 season = 2026
 
