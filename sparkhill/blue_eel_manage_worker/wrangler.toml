@@ -33,19 +33,16 @@ AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
 AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
 
 # The domain experts the admin appoints, with their requests and the
-# history: Blue Eel's `blue_eel_*` tables in the shared product database
-# (standards decision 0021, auth_sdk decision 0002 item 5). The deploy finds
-# or creates `jimhillr-products` within the free D1 budget, writes its ID
+# history: Blue Eel's own D1 database (one database per product, Jim
+# 2026-12-13; auth_sdk decision 0002 item 5), its tables named `blue_eel_*`.
+# The deploy finds or creates it within the free D1 budget, writes its ID
 # here in a copy and applies migrations/ (free-tiers.sh d1-database, like
-# tofu_state). Its own migrations table, so another product's tenant in the
-# same database keeps its own list. Under `wrangler dev` this is a local
-# SQLite file.
+# tofu_state). Under `wrangler dev` this is a local SQLite file.
 [[d1_databases]]
 binding = "DB"
-database_name = "jimhillr-products"
+database_name = "jimhillr-blue-eel"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
-migrations_table = "blue_eel_d1_migrations"
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker logs
 # why it refused a call, never the token or who made it.

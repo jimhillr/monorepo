@@ -11,8 +11,8 @@
 //!   `blue_eel:main#admin@user:...` lines; anything else fails the whole
 //!   list, so a mistaken secret answers 503 rather than letting anyone in.
 //! - **The domain experts** the admin appoints on the Experts page, from
-//!   the `blue_eel` tenant's tables in the shared `jimhillr-products` D1
-//!   database ([`TENANT`], `../migrations/`). A row that can't be read
+//!   Blue Eel's own `jimhillr-blue-eel` D1 database, one per product
+//!   (Jim, 2026-12-13) ([`TENANT`], `../migrations/`). A row that can't be read
 //!   counts as no row, so only the admin is left.
 
 use auth_sdk_authz::access::{Access, AccessStore};
@@ -26,8 +26,8 @@ pub const SCHEMA: &str = include_str!("../../authz/schema.zed");
 /// The levels the admin can give, compiled in for the same reason.
 pub const LEVELS: &str = include_str!("../../authz/levels.toml");
 
-/// Blue Eel's tenant in `jimhillr-products` (standards decision 0021):
-/// every access table is named `blue_eel_...`.
+/// The prefix of Blue Eel's access tables (`blue_eel_...`), so the names
+/// say whose they are in any export.
 pub const TENANT: &str = "blue_eel";
 
 /// The permission to use the app at all: the admin and the domain experts.

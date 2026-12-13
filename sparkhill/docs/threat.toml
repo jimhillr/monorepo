@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-13"
-summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email) and the change history in Blue Eel's tables of the shared jimhillr-products D1 database."
+summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email) and the change history in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -163,7 +163,7 @@ surface = "manage"
 [[threat]]
 id = "SPK-T6"
 stride = "tampering"
-what = "Another product, or a broken migration, changes Blue Eel's appointments in the shared jimhillr-products database, or someone rewrites the history to hide a change."
-mitigation = "Every table name carries the blue_eel tenant (standards decision 0021) and Blue Eel's migrations use their own blue_eel_d1_migrations table. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. A test keeps the committed migration equal to auth_sdk_authz's Sql::new(\"blue_eel\").migration()."
+what = "A broken migration or another Worker changes Blue Eel's appointments, or someone rewrites the history to hide a change."
+mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. A test keeps the committed migration equal to auth_sdk_authz's Sql::new(\"blue_eel\").migration()."
 surface = "manage"
 covers = ["cloudflare-d1"]

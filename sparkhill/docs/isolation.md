@@ -46,7 +46,8 @@ Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. sparkhill uses two Pages projects
 (`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, for the management app,
-the Worker `jimhillr-blue-eel-manage` on the shared
+the Worker `jimhillr-blue-eel-manage` and its own D1 database
+`jimhillr-blue-eel` (the experts, requests and history) on the shared
 `jim-hill-r.workers.dev` subdomain.
 
 The account's `jimhillr.com` zone (infra's `zones.rs`) also serves all
@@ -62,17 +63,22 @@ host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
 #### Migration guide
 
 1. Create a free Cloudflare account for the new owner (no payment method).
-2. Create an API token with Pages:Edit and Workers Scripts:Edit for that
-   account only, and set `CLOUDFLARE_API_TOKEN` and
+2. Create an API token with Pages:Edit, Workers Scripts:Edit and D1:Edit
+   for that account only, and set `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` in the new repo.
-3. Run `mise run deploy` in each deployed folder. The Pages projects and
-   the Worker are created on the new account.
-4. Update `DEPLOY_URL` in each `mise.toml`, the management app's Auth0
+3. Export the management app's data:
+   `wrangler d1 export jimhillr-blue-eel --remote --no-schema --output blue_eel.sql`.
+4. Run `mise run deploy` in each deployed folder. The Pages projects, the
+   Worker and its D1 database (with its tables, from `migrations/`) are
+   created on the new account. Then load the rows with
+   `wrangler d1 execute jimhillr-blue-eel --remote --file blue_eel.sql`.
+5. Update `DEPLOY_URL` in each `mise.toml`, the management app's Auth0
    callback and origin URLs, and any links.
-5. Retire the old resources in `standards/resources.toml`.
+6. Retire the old resources in `standards/resources.toml`.
 
 Cost after separating: $0 (free plans). Verify: the evals pass against
-the new URLs and the management app signs in.
+the new URLs, the management app signs in, and the admin's Experts page
+shows the same experts and history.
 
 ### Auth0 tenant (`auth0-tenant`)
 
@@ -104,36 +110,3 @@ out of Auth0.
 
 Cost after separating: $0 (free plan). Verify: the admin and an expert
 sign in, are asked for a second factor, and see their pages.
-
-### Shared product database (`products-d1`)
-
-#### Why it is shared
-
-The management Worker keeps who the admin appointed (the domain experts,
-the requests for access and the hash-chained history) in Blue Eel's own
-`blue_eel_*` tables of the `jimhillr-products` D1 database
-([decision 0021](../../standards/docs/decisions/0021-tenant-scoped-product-data.md),
-[auth_sdk decision 0002](../../auth_sdk/docs/decisions/0002-one-admin-appoints-access-levels.md)
-item 5), so the products share one of the account's ten free D1
-databases. Every table name carries the tenant, the Worker binds only
-this database, and its migrations
-(`blue_eel_manage_worker/migrations/`) are tracked in their own
-`blue_eel_d1_migrations` table, so no other product's tables or
-migrations are touched. The deploy creates the database if it is missing.
-
-#### Migration guide
-
-1. Export Blue Eel's rows:
-   `wrangler d1 export jimhillr-products --remote --table blue_eel_appointments --table blue_eel_access_requests --table blue_eel_access_history --output blue_eel.sql`.
-2. On the new owner's account, create a D1 database (any name), set
-   `database_name` in `blue_eel_manage_worker/wrangler.toml` to it, and run
-   `mise run deploy` there: it creates the tables from `migrations/`.
-3. Import the rows with `wrangler d1 execute <name> --remote --file blue_eel.sql`
-   (drop its `CREATE` lines first; the migration made the tables), and
-   check the history chain with the admin's People and access page, which
-   shows every change.
-4. Once the new app works, delete the three `blue_eel_*` tables and the
-   `blue_eel_d1_migrations` table from `jimhillr-products`.
-
-Cost after separating: $0 (D1 free plan). Verify: the admin sees the same
-experts and history on the new app, and an expert still gets in.

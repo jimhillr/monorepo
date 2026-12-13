@@ -50,16 +50,15 @@ answers `400` with "ask the admin directly" and records nothing.
 
 ## Data
 
-The experts, requests and history are Blue Eel's `blue_eel_*` tables in
-the shared `jimhillr-products` D1 database (binding `DB`,
-[decision 0021](../../standards/docs/decisions/0021-tenant-scoped-product-data.md)).
+The experts, requests and history are the `blue_eel_*` tables in Blue
+Eel's own `jimhillr-blue-eel` D1 database (binding `DB`; one database per
+product, Jim 2026-12-13).
 `migrations/0001_blue_eel_access.sql` is `auth_sdk_authz`'s
 `Sql::new("blue_eel").migration()`, and a test keeps the two equal. The
 deploy finds or creates the database within the free D1 budget, applies
-`migrations/` (tracked in `blue_eel_d1_migrations`, so other tenants keep
-their own list) and deploys with its ID
+`migrations/` and deploys with its ID
 ([`cloudflare-worker-assets.toml`](../../standards/tasks/cloudflare-worker-assets.toml)).
-How it moves out: [isolation](../docs/isolation.md#shared-product-database-products-d1).
+It moves out with the Cloudflare account ([isolation](../docs/isolation.md)).
 
 ## Development
 

@@ -10,7 +10,7 @@
 //!    none.
 //! 2. **What they may do:** [`access`], from `../authz/schema.zed`, the
 //!    admin's sealed grant and the domain experts the admin appointed on
-//!    the Experts page, kept in the `jimhillr-products` D1 database
+//!    the Experts page, kept in Blue Eel's own D1 database, `jimhillr-blue-eel`
 //!    (sparkhill decision 0002, `auth_sdk` decision 0002).
 //!
 //! This check, not the app's pages, is what keeps everyone else out. The
@@ -82,7 +82,7 @@ mod worker_glue {
 
     /// The admin from the `AUTHZ_RELATIONSHIPS` secret (none until the
     /// grant is deployed, which lets nobody in) and the appointed experts
-    /// from the `DB` binding, Blue Eel's tenant in `jimhillr-products`.
+    /// from the `DB` binding, Blue Eel's own `jimhillr-blue-eel`.
     fn load(env: &Env) -> Option<Access<D1Store>> {
         let relationships = env
             .secret("AUTHZ_RELATIONSHIPS")
