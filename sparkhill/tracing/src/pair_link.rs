@@ -75,7 +75,7 @@ mod tests {
     fn a_link_carries_the_code_after_the_hash() {
         let link = link("https://blue-eel.jimhillr.com/", "K7M2QX9PWR");
         assert_eq!(link, "https://blue-eel.jimhillr.com/#pair=v1;K7M2QX9PWR");
-        let fragment = link.split_once('#').map(|(_, f)| f).unwrap_or_default();
+        let fragment = link.split_once('#').map_or("", |(_, f)| f);
         assert_eq!(parse(fragment).as_deref(), Some("K7M2QX9PWR"));
         assert_eq!(
             parse(&format!("#{fragment}")).as_deref(),
