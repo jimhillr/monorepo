@@ -29,8 +29,10 @@ mod test_targets;
 use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use components::focus_trap;
+use components::icon::Icon;
 use components::settings_panel::SettingsPanel;
 use components::setup_prompt::SetupPrompt;
+use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use pages::{
@@ -214,7 +216,7 @@ fn Shell() -> Element {
                     style: HEADER_BUTTON,
                     onmounted: move |e| menu_button.set(Some(e.data())),
                     onclick: move |_| menu_open.toggle(),
-                    "☰"
+                    Icon { name: IconName::Menu }
                 }
                 Link {
                     to: Route::Home {},
@@ -231,7 +233,7 @@ fn Shell() -> Element {
                     style: HEADER_BUTTON,
                     onmounted: move |e| settings_button.set(Some(e.data())),
                     onclick: move |_| settings_open.toggle(),
-                    "⋮"
+                    Icon { name: IconName::More }
                 }
             }
 

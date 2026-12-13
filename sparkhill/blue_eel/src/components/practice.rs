@@ -1,6 +1,7 @@
 use crate::Route;
 use crate::SettingsSaved;
 use crate::canvas_js::CANVAS_JS;
+use crate::components::icon::Icon;
 use crate::labelled::{self, Label, LabelledTracing};
 use crate::letters::Letters;
 use crate::modes::{self, CheckMode};
@@ -11,6 +12,7 @@ use crate::settings::{self, Settings};
 use crate::state::{AppState, PracticePhase, next_level, practice_from_query};
 use crate::technique::Technique;
 use crate::tracing_check::{self, Verdict};
+use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
@@ -392,7 +394,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
                         aria_label: "Done",
                         onclick: on_done,
-                        "✓"
+                        Icon { name: IconName::Check }
                     }
                 } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
                     button {
@@ -457,7 +459,7 @@ pub(crate) fn ComparePanel(
             aria_label: "Both checks",
             p { class: "lettering-version", style: "margin: 0 0 6px; color: #555;", "Lettering version {lettering}" }
             if compared.is_empty() {
-                p { style: "margin: 0;", "Press ✓ to see both checks' verdicts." }
+                p { style: "margin: 0;", "Press " Icon { name: IconName::Check } " to see both checks' verdicts." }
             }
             for (name, verdict) in compared {
                 p {

@@ -178,6 +178,7 @@ dependencies = [
 name = "blue_eel"
 version = "0.1.0"
 dependencies = [
+ "design_system_icons",
  "dioxus",
  "dioxus-html",
  "dioxus-ssr",
@@ -559,6 +560,10 @@ dependencies = [
  "syn 2.0.119",
  "unicode-xid",
 ]
+
+[[package]]
+name = "design_system_icons"
+version = "0.1.0"
 
 [[package]]
 name = "digest"
