@@ -29,7 +29,10 @@ pub fn web_apps() -> Vec<WebApp> {
             ))
             .web_analytics()
             .at_host("cahokia.jimhillr.com"),
-        WebApp::new("controlled_chaos").web_analytics(),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
+        WebApp::new("controlled_chaos")
+            .web_analytics()
+            .at_host("controlled-chaos.jimhillr.com"),
         // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
         WebApp::new("cookbook")
             .sign_in(Auth0App::import(
@@ -48,10 +51,13 @@ pub fn web_apps() -> Vec<WebApp> {
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
-        WebApp::new("sparkhill").web_analytics(),
+        // Jim, 2026-12-13: "move everything", Blue Eel first.
+        WebApp::new("sparkhill")
+            .web_analytics()
+            .at_host("sparkhill.jimhillr.com"),
         // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
-        WebApp::new("blue_eel"),
+        WebApp::new("blue_eel").at_host("blue-eel.jimhillr.com"),
     ]
 }
 
@@ -68,7 +74,10 @@ pub fn management_apis() -> Vec<ManagementApi> {
         // sparkhill/blue_eel_manage, served by the Worker in
         // sparkhill/blue_eel_manage_worker. Who may do what is in
         // sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
+        // Canonical host first (sparkhill decision 0003); workers.dev stays
+        // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
         ManagementApi::audience_only("blue_eel")
+            .served_at("https://manage.blue-eel.jimhillr.com")
             .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"),
     ]
 }
@@ -224,9 +233,10 @@ mod tests {
             let service = access.domain.split('.').next().unwrap_or_default();
             for zone in zones::zones() {
                 for host in &zone.hosts {
-                    if format!("jimhillr-{}", host.label) != service
-                        || !matches!(host.target, zones::Target::Worker(_))
-                    {
+                    let zones::Target::Worker(name) = host.target else {
+                        continue;
+                    };
+                    if format!("jimhillr-{name}") != service {
                         continue;
                     }
                     let fqdn = zone.fqdn(host.label);
@@ -235,7 +245,7 @@ mod tests {
                         "{} must also guard {fqdn}",
                         access.name
                     );
-                    let id = format!("{}_{}", zone.tf_name(), host.label.replace('-', "_"));
+                    let id = format!("{}_{}", zone.tf_name(), host.label.replace(['-', '.'], "_"));
                     let waits_for = domains[&id]["depends_on"]
                         .as_array()
                         .cloned()

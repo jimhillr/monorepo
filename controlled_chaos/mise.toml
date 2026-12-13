@@ -14,7 +14,7 @@ node = "24"
 [env]
 GAME_TITLE = "Controlled Chaos"
 # Web build for playtesting. CI shows it on the GitHub deployment and in the job summary.
-DEPLOY_URL = "https://jimhillr-controlled-chaos.pages.dev"
+DEPLOY_URL = "https://controlled-chaos.jimhillr.com"
 # GitHub Release that nightly-downloads.yml publishes the macOS and Android builds to.
 RELEASE_TAG = "controlled_chaos-nightly"
 

@@ -106,7 +106,7 @@ Each phase is issue files with the `Workers off workers.dev` epic.
    [telemetry](../../../telemetry/issues/workers-dev-off-telemetry-host.md),
    [sponsor](../../../sponsor/issues/workers-dev-off-sponsor-host.md),
    [pane](../../../pane/issues/workers-dev-off-pane-host.md),
-   [Blue Eel manage](../../../sparkhill/issues/workers-dev-off-blue-eel-manage-host.md),
+   Blue Eel manage (done 2026-12-13),
    [cookbook manage](../../../cookbook/issues/workers-dev-off-cookbook-manage-host.md),
    [tofu_state](../../../tofu_state/issues/workers-dev-off-tofu-state-host.md),
    [merger and reviewer](../../../forge/issues/workers-dev-off-gate-hosts.md)

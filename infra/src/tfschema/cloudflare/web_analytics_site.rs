@@ -21,6 +21,8 @@ struct WebAnalyticsSiteData_ {
     auto_install: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     host: std::option::Option<terrars::PrimField<std::string::String>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    zone_tag: std::option::Option<terrars::PrimField<std::string::String>>,
 }
 
 struct WebAnalyticsSite_ {
@@ -159,6 +161,15 @@ impl WebAnalyticsSite {
         self
     }
 
+    #[doc = "Set the field `zone_tag`.\nThe zone identifier."]
+    pub fn set_zone_tag(
+        self,
+        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
+    ) -> Self {
+        self.0.data.borrow_mut().zone_tag = std::option::Option::Some(v.into());
+        self
+    }
+
     #[doc = "Get a reference to the value of field `account_id` after provisioning.\nIdentifier."]
     pub fn account_id(&self) -> terrars::PrimExpr<std::string::String> {
         terrars::PrimExpr::new(
@@ -180,6 +191,14 @@ impl WebAnalyticsSite {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.host", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `zone_tag` after provisioning.\nThe zone identifier."]
+    pub fn zone_tag(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.zone_tag", self.extract_ref()),
         )
     }
 }
@@ -239,6 +258,7 @@ impl BuildWebAnalyticsSite {
                 account_id: self.account_id,
                 auto_install: core::default::Default::default(),
                 host: core::default::Default::default(),
+                zone_tag: core::default::Default::default(),
             }),
         }));
         stack.add_resource(out.0.clone());
@@ -290,6 +310,14 @@ impl WebAnalyticsSiteRef {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.host", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `zone_tag` after provisioning.\nThe zone identifier."]
+    pub fn zone_tag(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.zone_tag", self.extract_ref()),
         )
     }
 }

@@ -1,35 +1,57 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-12"
+reviewed = "2026-12-13"
 summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores no data yet."
 
 [[surface]]
 name = "website"
+kind = "pages"
+url = "https://sparkhill.jimhillr.com"
+access = "public"
+data = "public"
+previews = "public"
+headers = "sparkhill/website/_headers"
+notes = "Perseus export (sparkhill/website), on its custom domain in the jimhillr.com zone: a proxied CNAME to jimhillr-sparkhill.pages.dev, TLS 1.2+, HTTPS only, ssl strict."
+
+[[surface]]
+name = "Blue Eel"
+kind = "pages"
+url = "https://blue-eel.jimhillr.com"
+access = "public"
+data = "public"
+previews = "public"
+headers = "sparkhill/blue_eel_cloudflare/_headers"
+notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser. Served on its custom domain in the jimhillr.com zone (a proxied CNAME to jimhillr-blue-eel.pages.dev, TLS 1.2+, HTTPS only, ssl strict)."
+
+# The Pages projects' own hosts, which still serve the same sites after
+# the move to jimhillr.com (Jim, 2026-12-13), until they are retired.
+[[surface]]
+name = "website-pages-dev"
 kind = "pages"
 url = "https://jimhillr-sparkhill.pages.dev"
 access = "public"
 data = "public"
 previews = "public"
 headers = "sparkhill/website/_headers"
-notes = "Perseus export (sparkhill/website)."
+notes = "The same Pages project as `website`, on its pages.dev host. Previews stay on *.jimhillr-sparkhill.pages.dev."
 
 [[surface]]
-name = "Blue Eel"
+name = "Blue Eel pages-dev"
 kind = "pages"
 url = "https://jimhillr-blue-eel.pages.dev"
 access = "public"
 data = "public"
 previews = "public"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
-notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser."
+notes = "The same Pages project as `Blue Eel`, on its pages.dev host. Still no Web Analytics (SPRK-006). Previews stay on *.jimhillr-blue-eel.pages.dev."
 
 [[surface]]
 name = "manage"
 kind = "worker"
-url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
+url = "https://manage.blue-eel.jimhillr.com/api/me"
 access = "auth0"
 data = "public"
 headers = "sparkhill/blue_eel_manage/public/_headers"
-notes = "Blue Eel's management app (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
+notes = "Blue Eel's management app, on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only) (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
@@ -55,7 +77,22 @@ url = "https://blue-eel-manage.jimhillr.com/api/me"
 access = "auth0"
 data = "public"
 headers = "sparkhill/blue_eel_manage/public/_headers"
-notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in works only on workers.dev until the Auth0 callbacks list this host (sparkhill/issues/workers-dev-off-blue-eel-manage-host.md). The live check requests the same path as on workers.dev."
+notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in never works here: the canonical host is manage.blue-eel.jimhillr.com (sparkhill decision 0003), and this first-level host is retired once that one is verified (infra/issues/nested-manage-hosts.md). The live check requests the same path as on the canonical host."
+[[surface.endpoint]]
+path = "/*"
+methods = []
+notes = "Every route of the `manage` surface, with the same access and data."
+
+# The Worker's workers.dev address, which still answers (and Auth0 still
+# allows) until workers.dev is turned off (infra/docs/plans/2026-12-workers-dev-off.md).
+[[surface]]
+name = "manage-workers-dev"
+kind = "worker"
+url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
+access = "auth0"
+data = "public"
+headers = "sparkhill/blue_eel_manage/public/_headers"
+notes = "The Worker of the `manage` surface above on its workers.dev address: same routes and same checks, and sign-in still works here (its Auth0 client lists this origin second). preview_urls = false."
 [[surface.endpoint]]
 path = "/*"
 methods = []

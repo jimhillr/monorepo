@@ -9,7 +9,7 @@ stays free, with no account.
 
 ## Getting started
 
-1. Open <https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/> on a
+1. Open <https://manage.blue-eel.jimhillr.com/> on a
    computer or tablet. A bigger screen shows the letters best.
 2. Select **Sign in with jimhillr** and sign in with your jimhillr
    account. You are also asked for a second factor, such as a code from

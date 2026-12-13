@@ -7,10 +7,10 @@ holds no code, only the shared decisions and issues.
 | Project | Does |
 | --- | --- |
 | [`website/`](website/README.md) | The Sparkhill website, a static Perseus export. |
-| [`cloudflare/`](cloudflare/README.md) | Deploys the website to <https://jimhillr-sparkhill.pages.dev>. |
+| [`cloudflare/`](cloudflare/README.md) | Deploys the website to <https://sparkhill.jimhillr.com>. |
 | [`blue_eel/`](blue_eel/README.md) | Blue Eel, a Dioxus app for letter and word tracing practice. |
 | [`tracing/`](tracing/README.md) | Blue Eel's letters and tracing checks, with no user interface, used by the app. |
-| [`blue_eel_cloudflare/`](blue_eel_cloudflare/README.md) | Deploys Blue Eel to <https://jimhillr-blue-eel.pages.dev>. |
+| [`blue_eel_cloudflare/`](blue_eel_cloudflare/README.md) | Deploys Blue Eel to <https://blue-eel.jimhillr.com>. |
 | [`blue_eel_manage/`](blue_eel_manage/README.md) | Blue Eel's management app, where the domain experts review the letters at each lettering version. |
 | [`blue_eel_manage_worker/`](blue_eel_manage_worker/README.md) | The management app's Worker: serves it and checks every `/api` call. |
 

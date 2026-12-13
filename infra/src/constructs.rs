@@ -156,11 +156,13 @@ pub struct ManagementApi {
     /// The API's Auth0 permission and manager role, if the app still uses
     /// Auth0 roles. `None` for an audience-only API.
     pub role: Option<ManagerRole>,
-    /// The origin the management app is served from, such as
-    /// `https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev`. When set,
-    /// the `auth0` stack makes the app's own single-page application,
-    /// signing in only there: no preview wildcard and no localhost.
-    pub app_origin: Option<String>,
+    /// The origins the management app is served from, such as
+    /// `https://manage.blue-eel.jimhillr.com`, the canonical one first. When
+    /// any is set, the `auth0` stack makes the app's own single-page
+    /// application, signing in only there: no preview wildcard and no
+    /// localhost. A second origin is a host the app is moving from, kept
+    /// until nothing uses it (infra/docs/plans/2026-12-workers-dev-off.md).
+    pub app_origins: Vec<String>,
 }
 
 /// An Auth0 permission on a management API and the role that holds it
@@ -204,14 +206,16 @@ impl ManagementApi {
             api_name: format!("{slug}-manage"),
             identifier: format!("https://jimhillr-{slug}-manage.pages.dev/api"),
             role: None,
-            app_origin: None,
+            app_origins: Vec::new(),
         }
     }
 
     /// Serve the management app from `origin` (no trailing slash), which
-    /// gives it its own Auth0 application.
+    /// gives it its own Auth0 application. Call it again for each more
+    /// origin the app answers on, canonical first.
     pub fn served_at(mut self, origin: &str) -> Self {
-        self.app_origin = Some(origin.trim_end_matches('/').to_string());
+        self.app_origins
+            .push(origin.trim_end_matches('/').to_string());
         self
     }
 
@@ -423,13 +427,13 @@ mod tests {
             "https://jimhillr-blue-eel-manage.pages.dev/api"
         );
         assert_eq!(api.role, None);
-        assert_eq!(api.app_origin, None);
+        assert!(api.app_origins.is_empty());
     }
 
     #[test]
     fn served_at_drops_a_trailing_slash() {
         let api = ManagementApi::audience_only("blue_eel").served_at("https://example.dev/");
-        assert_eq!(api.app_origin.as_deref(), Some("https://example.dev"));
+        assert_eq!(api.app_origins, ["https://example.dev"]);
         assert_eq!(api.client_name(), "blue-eel-manage");
     }
 

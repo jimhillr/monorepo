@@ -49,12 +49,15 @@ budgets to guard. sparkhill uses two Pages projects
 the Worker `jimhillr-blue-eel-manage` on the shared
 `jim-hill-r.workers.dev` subdomain.
 
-The management Worker also answers on `blue-eel-manage.jimhillr.com`,
-a Workers custom domain in the account's `jimhillr.com` zone (infra's
-`zones.rs`). Moving out means pointing a domain of the new owner's at the
-new Worker and, for a while, keeping a redirect from
-`blue-eel-manage.jimhillr.com` (SUB-006 in
-[subdomains](../../standards/docs/subdomains.md)).
+The account's `jimhillr.com` zone (infra's `zones.rs`) also serves all
+three on their own hosts: `sparkhill.jimhillr.com` and
+`blue-eel.jimhillr.com` are Pages custom domains, and the management
+Worker answers on `manage.blue-eel.jimhillr.com`
+([decision 0003](decisions/0003-management-app-host.md)) and, until it is
+retired, `blue-eel-manage.jimhillr.com`, both Workers custom domains.
+Moving out means pointing a domain of the new owner's at the new sites
+and Worker and, for a while, keeping a redirect from each `jimhillr.com`
+host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
 
 #### Migration guide
 

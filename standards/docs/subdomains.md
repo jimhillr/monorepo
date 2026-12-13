@@ -51,8 +51,8 @@ deleted. Removing or renaming a host retires it in
    a record made by hand before the zone was code, so leave it `None`.
 
    A management app's Worker takes the nested `manage.<site>` label
-   (SUB-002); until `zones.rs` can tell a label from its Worker's name,
-   see [infra/issues/nested-manage-hosts.md](../../infra/issues/nested-manage-hosts.md).
+   (SUB-002) with `nested_worker_host("manage.<site>", "<site>-manage")`,
+   after the `<site>` host itself; a test fails any other nesting.
 
    For a Worker, add `worker_host("<name>")` instead: a `Target::Worker`
    that makes a Workers custom domain for `jimhillr-<name>`, which brings

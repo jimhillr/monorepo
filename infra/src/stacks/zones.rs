@@ -15,8 +15,8 @@ use crate::synth::Synth;
 use crate::tfschema::cloudflare::{
     BuildDnsRecord, BuildPagesDomain, BuildRuleset, BuildRuleset_Rules,
     BuildRuleset_Rules_ActionParameters, BuildRuleset_Rules_ActionParameters_FromValue,
-    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWorkersCustomDomain,
-    BuildZoneSetting,
+    BuildRuleset_Rules_ActionParameters_FromValue_TargetUrl, BuildWebAnalyticsSite,
+    BuildWorkersCustomDomain, BuildZoneSetting,
 };
 use serde_json::json;
 use terrars::{Referable, Variable};
@@ -79,6 +79,11 @@ pub struct Zone {
     /// The zone ID (not a secret: it is in every API URL for the zone).
     pub id: &'static str,
     pub hosts: Vec<Host>,
+    /// The site tag of the zone's Cloudflare Web Analytics site, made
+    /// outside IaC, adopted so its beacon stays off (`auto_install = false`):
+    /// an automatic site injects Cloudflare's beacon into every proxied host,
+    /// including Blue Eel, which must load no analytics (SPRK-006).
+    pub web_analytics_site: Option<&'static str>,
 }
 
 /// Every zone the stack owns.
@@ -86,6 +91,10 @@ pub fn zones() -> Vec<Zone> {
     vec![Zone {
         name: "jimhillr.com",
         id: "45326438cef725f2b5eb0e816b5504a8",
+        // Made by Cloudflare on 2026-12-09 when the zone moved here, with
+        // automatic setup on every host; found on blue-eel.jimhillr.com
+        // by its privacy smoke test on 2026-12-13.
+        web_analytics_site: Some("757eb553e501446880aa4e889f60d3cc"),
         hosts: vec![
             // Jim, 2026-12-09: "jimhillr.com should permanently redirect to
             // www.jimhillr.com".
@@ -112,6 +121,21 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Redirect("me"),
                 existing_record: Some("0bc4c3d292bb84179cd5bb696295b81d"),
             },
+            // sparkhill's two Pages sites and Blue Eel's management app
+            // (SUB-001), asked by Jim on 2026-12-13: "move everything",
+            // Blue Eel first (sparkhill decision 0003 for the nested host).
+            // The pages.dev and workers.dev addresses keep working.
+            Host {
+                label: "sparkhill",
+                target: Target::Pages("sparkhill"),
+                existing_record: None,
+            },
+            Host {
+                label: "blue-eel",
+                target: Target::Pages("blue_eel"),
+                existing_record: None,
+            },
+            nested_worker_host("manage.blue-eel", "blue-eel-manage"),
             // Every live Worker on its own host (Jim, 2026-12-12: move the
             // Workers to jimhillr.com, then turn workers.dev off;
             // infra/docs/plans/2026-12-workers-dev-off.md). Both addresses
@@ -148,6 +172,14 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("bear_down"),
                 existing_record: None,
             },
+            // Controlled Chaos (SUB-001), Jim 2026-12-13: "move everything"
+            // off pages.dev. jimhillr-controlled-chaos.pages.dev keeps
+            // answering too.
+            Host {
+                label: "controlled-chaos",
+                target: Target::Pages("controlled_chaos"),
+                existing_record: None,
+            },
         ],
     }]
 }
@@ -158,6 +190,18 @@ const fn worker_host(name: &'static str) -> Host {
     Host {
         label: name,
         target: Target::Worker(name),
+        existing_record: None,
+    }
+}
+
+/// A Worker on a second-level host `<role>.<site>` (SUB-002, sparkhill
+/// decision 0003): `manage.blue-eel` serves `jimhillr-blue-eel-manage`. A
+/// Workers custom domain brings its own certificate, so it may nest where
+/// a Pages or redirect host may not.
+const fn nested_worker_host(label: &'static str, worker: &'static str) -> Host {
+    Host {
+        label,
+        target: Target::Worker(worker),
         existing_record: None,
     }
 }
@@ -204,12 +248,13 @@ impl Zone {
 }
 
 /// The part of an `OpenTofu` address a label gives: `apex` for `@`, and
-/// `forge_merger` for `forge-merger`.
+/// `forge_merger` for `forge-merger`, and `manage_blue_eel` for
+/// `manage.blue-eel`.
 fn label_id(label: &str) -> String {
     if label == "@" {
         "apex".to_string()
     } else {
-        label.replace('-', "_")
+        label.replace(['-', '.'], "_")
     }
 }
 
@@ -274,6 +319,7 @@ fn add_zone(
         }
     }
     add_redirects(stack, zone);
+    add_web_analytics_off(stack, synth, account_id, zone);
     for (setting, value) in TLS_SETTINGS {
         BuildZoneSetting {
             tf_id: format!("{zone_tf}_{setting}"),
@@ -310,6 +356,34 @@ fn add_worker_domain(
     for guard in guards.iter().filter(|g| g.host == hostname) {
         domain = domain.depends_on(guard);
     }
+}
+
+/// The zone's Web Analytics site, adopted with automatic setup off, so
+/// Cloudflare injects no beacon into any host of the zone. A site that
+/// wants analytics loads its own beacon with its own `pages.dev` site
+/// (the `cloudflare` stack's `web_analytics` sites).
+fn add_web_analytics_off(
+    stack: &mut terrars::Stack,
+    synth: &mut Synth,
+    account_id: &Variable<String>,
+    zone: &Zone,
+) {
+    let Some(tag) = zone.web_analytics_site else {
+        return;
+    };
+    let tf_id = format!("{}_zone", zone.tf_name());
+    BuildWebAnalyticsSite {
+        tf_id: tf_id.clone(),
+        account_id: account_id.into(),
+    }
+    .build(stack)
+    .set_zone_tag(zone.id)
+    .set_auto_install(false)
+    .set_prevent_destroy(true);
+    synth.import(
+        format!("cloudflare_web_analytics_site.{tf_id}"),
+        &format!("${{var.cloudflare_account_id}}/{tag}"),
+    );
 }
 
 /// The zone's single redirect rules, one 301 per redirecting host, keeping
@@ -398,12 +472,40 @@ mod tests {
         for zone in zones() {
             for host in &zone.hosts {
                 let label = host.label;
+                let kebab = |part: &str| {
+                    !part.is_empty()
+                        && part
+                            .chars()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                };
+                if let Some((role, site)) = label.split_once('.') {
+                    // Only a Worker nests, as <role>.<site> serving
+                    // jimhillr-<site>-<role>, under a site the zone has.
+                    assert!(
+                        kebab(role) && kebab(site),
+                        "{label} is not two kebab-case levels"
+                    );
+                    assert!(
+                        matches!(host.target, Target::Worker(name) if name == format!("{site}-{role}")),
+                        "{label}: only a Worker named <site>-<role> may nest (SUB-002)"
+                    );
+                    assert!(
+                        zone.hosts.iter().any(|h| h.label == site),
+                        "{label} nests under {site}, which isn't a host of {}",
+                        zone.name
+                    );
+                    assert!(
+                        !NOT_A_PROJECT.contains(&role) && !NOT_A_PROJECT.contains(&site),
+                        "{label} uses a reserved label (SUB-004)"
+                    );
+                    assert_eq!(
+                        host.existing_record, None,
+                        "a Workers custom domain makes its own record"
+                    );
+                    continue;
+                }
                 assert!(
-                    label == "@"
-                        || (!label.is_empty()
-                            && label
-                                .chars()
-                                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')),
+                    label == "@" || kebab(label),
                     "{label} is not one kebab-case level"
                 );
                 assert!(
@@ -429,6 +531,61 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// sparkhill's hosts (Jim, 2026-12-13; sparkhill decision 0003): the
+    /// management app nests under Blue Eel and gets an address of its own.
+    #[test]
+    fn blue_eel_and_its_management_app_have_their_hosts() {
+        let zone = &zones()[0];
+        let host = |label| zone.hosts.iter().find(|h| h.label == label);
+        assert_eq!(
+            host("blue-eel").map(|h| h.target.clone()),
+            Some(Target::Pages("blue_eel"))
+        );
+        assert_eq!(
+            host("blue-eel")
+                .and_then(|h| zone.cname_target(h))
+                .as_deref(),
+            Some("jimhillr-blue-eel.pages.dev")
+        );
+        assert_eq!(
+            host("sparkhill").map(|h| h.target.clone()),
+            Some(Target::Pages("sparkhill"))
+        );
+        let manage = host("manage.blue-eel");
+        assert_eq!(
+            manage.map(|h| h.target.clone()),
+            Some(Target::Worker("blue-eel-manage"))
+        );
+        assert_eq!(zone.fqdn("manage.blue-eel"), "manage.blue-eel.jimhillr.com");
+        assert_eq!(label_id("manage.blue-eel"), "manage_blue_eel");
+    }
+
+    /// Blue Eel loads no analytics (sparkhill SPRK-006), so no zone may let
+    /// Cloudflare inject its beacon into every host.
+    #[test]
+    fn every_zone_keeps_cloudflare_from_injecting_a_beacon() -> anyhow::Result<()> {
+        let synth = crate::stacks::cloudflare::synth(&[], &[])?;
+        for zone in zones() {
+            let tag = zone
+                .web_analytics_site
+                .unwrap_or_else(|| panic!("{} has no adopted Web Analytics site", zone.name));
+            let tf_id = format!("{}_zone", zone.tf_name());
+            let site = &synth.json["resource"]["cloudflare_web_analytics_site"][&tf_id];
+            assert_eq!(site["auto_install"], false);
+            assert_eq!(site["zone_tag"], zone.id);
+            assert!(
+                synth.json["import"]
+                    .as_array()
+                    .is_some_and(|imports| imports.iter().any(|i| i["to"]
+                        == format!("cloudflare_web_analytics_site.{tf_id}")
+                        && i["id"] == format!("${{var.cloudflare_account_id}}/{tag}"))),
+                "{} must be imported",
+                zone.name
+            );
+        }
+        Ok(())
     }
 
     #[test]
