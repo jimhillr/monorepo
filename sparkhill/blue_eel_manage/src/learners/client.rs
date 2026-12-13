@@ -1,4 +1,4 @@
-//! Calls to the Worker's learners route. In the browser it uses reqwest
+//! Calls to the Worker's learners and guardian routes. In the browser it uses reqwest
 //! (fetch); natively there is no Worker to call, so the page says why.
 
 use serde::de::DeserializeOwned;
@@ -66,5 +66,5 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::unused_async)] // The same signature as in the browser.
 async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
-    Err("The Learners page works only in a browser.".to_owned())
+    Err("This page works only in a browser.".to_owned())
 }
