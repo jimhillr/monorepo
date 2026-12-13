@@ -16,7 +16,7 @@ Deployed (2026-12-13), with its `bear-down-live.jimhillr.com` host in infra's `z
 1. [live-recorded-balldontlie-reply](live-recorded-balldontlie-reply.md): prove the adapter against a real game-day reply.
 2. [live-load-eval](live-load-eval.md): `load` evals with oha, once the performance domain has the `load` kind.
 3. Isolation and schedules: done 2026-12-13 ([docs/isolation.md](../docs/isolation.md); the Durable Object's alarms are in `live/alarms.toml`, listed by `chores schedules`).
-4. [live-zone-rate-limit](live-zone-rate-limit.md): a zone rate limiting rule for the live host (step 4 in the risk model).
+4. Zone rate limiting rule for the live host: done 2026-12-13 (infra's `rate_limit.rs`, step 4 in the risk model).
 5. [live-off-workers-dev](live-off-workers-dev.md): move off `workers.dev` (step 5 in the risk model).
 
 The site pass is separate work (the `live-scores-*` pass issues).

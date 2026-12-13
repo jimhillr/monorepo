@@ -282,6 +282,36 @@
       }
     },
     "cloudflare_ruleset": {
+      "jimhillr_com_rate_limit": {
+        "description": "Rate limiting, managed by infra (cloudflare stack)",
+        "kind": "zone",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com rate limits",
+        "phase": "http_ratelimit",
+        "rules": [
+          {
+            "action": "block",
+            "description": "Block an IP for 10s after 20 requests in 10s to bear-down-live",
+            "enabled": true,
+            "expression": "(http.host in {\"bear-down-live.jimhillr.com\"})",
+            "ratelimit": {
+              "characteristics": [
+                "cf.colo.id",
+                "ip.src"
+              ],
+              "mitigation_timeout": 10.0,
+              "period": 10.0,
+              "requests_per_period": 20.0
+            },
+            "ref": "rate_limit_per_ip"
+          }
+        ],
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_redirects": {
         "description": "Single Redirects, managed by infra (cloudflare stack)",
         "kind": "zone",
