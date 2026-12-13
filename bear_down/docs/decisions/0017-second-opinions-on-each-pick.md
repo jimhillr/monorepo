@@ -1,4 +1,4 @@
-# 0016. A pick is firm only when second opinions agree
+# 0017. A pick is firm only when second opinions agree
 
 - Status: Proposed
 - Date: 2026-12-13
@@ -6,7 +6,7 @@
   [0013](0013-uncertain-team-strength.md) (how wide team strength is drawn)
 - Plan: [2026-12-prediction-model.md](../plans/2026-12-prediction-model.md),
   finding 4 and step 5
-- Requirement: [BEAR-016](../requirements.md#bear-016-a-pick-that-rests-on-an-assumption-says-so)
+- Requirement: [BEAR-017](../requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)
 
 ## Context
 

@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * BEAR-016: a pick whose direction didn't hold under every second opinion
+ * BEAR-017: a pick whose direction didn't hold under every second opinion
  * is a lean, not a firm pick. In the committed week the Steelers pick turns
  * around if teams are further from their ratings than the model assumes, so
  * its card says "Probably" and its first reason says why; firm picks keep
  * "Root for".
  */
-test('a lean says it is a lean and why', { tag: '@req:BEAR-016' }, async ({ page }) => {
+test('a lean says it is a lean and why', { tag: '@req:BEAR-017' }, async ({ page }) => {
   // Before the week's kickoffs, so every game still shows its pick.
   await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
   await page.goto('/?arm=a');

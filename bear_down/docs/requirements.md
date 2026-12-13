@@ -203,16 +203,16 @@ net is, including when the net is close to zero.
   visible and the fan is online, at the interval the file names, with no
   cookies or identifiers.
 
-## BEAR-016: A pick that rests on an assumption says so
+## BEAR-017: A pick that rests on an assumption says so
 
 - Priority: should
 - Why: a pick is clear when its swing beats the simulation's noise, which
   says nothing about whether the model is right, and a firm "root for"
   that flips under a reasonable change of assumptions costs trust
   ([prediction model plan](plans/2026-12-prediction-model.md), finding 4;
-  [decision 0016](decisions/0016-second-opinions-on-each-pick.md)).
+  [decision 0017](decisions/0017-second-opinions-on-each-pick.md)).
 - Accept: every guide measures each game again under the second opinions
-  in decision 0016 and writes, for every swing clear of noise, the ones it
+  in decision 0017 and writes, for every swing clear of noise, the ones it
   doesn't hold under (`flips_under` in [rooting.json](rooting-json.md)).
   A pick is firm only when that list is empty; otherwise the page shows
   "Probably the <team>" instead of "Root for the <team>", and its first

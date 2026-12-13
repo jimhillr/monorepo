@@ -18,7 +18,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
-| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0016](decisions/0016-second-opinions-on-each-pick.md)). Missing in older files. |
+| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
 | `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
@@ -74,7 +74,7 @@ A swing object has:
   says "Probably the Packers" instead of "Root for the Packers", and `why`
   starts with the line that names what it depends on, such as "A lean, not
   a firm pick: the answer changes if teams are further from their ratings
-  than we assume." ([BEAR-016](requirements.md#bear-016-a-pick-that-rests-on-an-assumption-says-so)).
+  than we assume." ([BEAR-017](requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)).
 - `tier`: `matters` (at least 0.05 points, with confidence), `small` (too
   close to the line to call), `negligible` (under 0.05 points, with
   confidence) or `none` (the game can't reach the Bears in any season, from

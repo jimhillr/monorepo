@@ -15,7 +15,7 @@ use bear_down_core::{
 use crate::{banner, rooting};
 
 /// Simulates the schedule's latest season once, and again under each
-/// second opinion of decision 0016, and builds a guide for each of `teams`,
+/// second opinion of decision 0017, and builds a guide for each of `teams`,
 /// in order.
 pub fn build_each(
     schedule: &Schedule,
