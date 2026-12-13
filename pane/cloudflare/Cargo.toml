@@ -1,6 +1,6 @@
 [package]
 name = "pane_cloudflare"
-description = "pane's Cloudflare Worker: serves the Dioxus build as static assets and runs only for /api/*"
+description = "pane's Cloudflare Worker: gates static assets and /api/* behind Cloudflare Access"
 version = "0.1.0"
 edition = "2024"
 publish = false

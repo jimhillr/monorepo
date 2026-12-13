@@ -1,8 +1,10 @@
 //! End-to-end check of pane's Worker: builds it with worker-build, serves it
 //! with `wrangler dev` over a stand-in assets folder (the real Dioxus build
-//! takes minutes and is checked by pane/web's own CI), and checks that pages
-//! and data come from the assets, client-side routes get index.html, and
-//! every `/api/*` route fails closed without a verified Cloudflare Access JWT.
+//! takes minutes and is checked by pane/web's own CI), and checks that
+//! `GET /version.json` bypasses Access while pages, static assets, client-side
+//! routes, and `/api/*` fail closed (`503` without Access vars; `302` login
+//! redirects on page/asset requests and `401` on API/callback requests when
+//! configured without a valid Access JWT).
 //!
 //! Ignored by plain `cargo test` because it needs worker-build and wrangler;
 //! `mise run ci` runs it with `cargo test --test e2e -- --ignored`
@@ -50,6 +52,21 @@ impl Drop for Server {
     }
 }
 
+struct HttpResponse {
+    status: u16,
+    headers: Vec<(String, String)>,
+    body: String,
+}
+
+impl HttpResponse {
+    fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+}
+
 /// A port nothing is listening on right now.
 fn free_port() -> Result<u16> {
     Ok(std::net::TcpListener::bind(("127.0.0.1", 0))?
@@ -57,8 +74,8 @@ fn free_port() -> Result<u16> {
         .port())
 }
 
-/// One HTTP/1.1 request; returns the status code and the body.
-fn request(port: u16, method: &str, path: &str, headers: &[&str]) -> Result<(u16, String)> {
+/// One HTTP/1.1 request; returns status, parsed headers, and body.
+fn request_full(port: u16, method: &str, path: &str, headers: &[&str]) -> Result<HttpResponse> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     stream.set_read_timeout(Some(Duration::from_secs(20)))?;
     let mut head = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n");
@@ -71,13 +88,25 @@ fn request(port: u16, method: &str, path: &str, headers: &[&str]) -> Result<(u16
     let mut raw = Vec::new();
     stream.read_to_end(&mut raw)?;
     let text = String::from_utf8_lossy(&raw).into_owned();
-    let status = text
+    let (raw_head, body) = text.split_once("\r\n\r\n").unwrap_or((text.as_str(), ""));
+    let mut lines = raw_head.lines();
+    let status_line = lines.next().ok_or("no status line")?;
+    let status = status_line
         .split_whitespace()
         .nth(1)
         .and_then(|s| s.parse().ok())
-        .ok_or("no status line")?;
-    let body = text.split_once("\r\n\r\n").map(|(_, b)| b).unwrap_or("");
-    Ok((status, body.to_owned()))
+        .ok_or("no status code")?;
+    let parsed_headers = lines
+        .filter_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            Some((name.trim().to_ascii_lowercase(), value.trim().to_string()))
+        })
+        .collect();
+    Ok(HttpResponse {
+        status,
+        headers: parsed_headers,
+        body: body.to_owned(),
+    })
 }
 
 /// Starts `wrangler dev` on a free port and returns it with the port. A port
@@ -132,7 +161,10 @@ fn start_on(port: u16, tag: &str, vars: &[(&str, &str)]) -> Result<Server> {
 
     let deadline = Instant::now() + Duration::from_secs(90);
     while Instant::now() < deadline {
-        if matches!(request(port, "GET", "/", &[]), Ok((200, _))) {
+        if matches!(
+            request_full(port, "GET", "/version.json", &[]),
+            Ok(ref r) if r.status == 200
+        ) {
             return Ok(server);
         }
         // wrangler exits at once when it can't listen; don't wait out the 90s.
@@ -151,10 +183,11 @@ fn start_on(port: u16, tag: &str, vars: &[(&str, &str)]) -> Result<Server> {
 fn check_cases(port: u16, cases: &[(&str, &str, &[&str], u16, &str)]) -> Result<()> {
     let mut failures = Vec::new();
     for &(method, path, headers, want_status, want_body) in cases {
-        let (status, body) = request(port, method, path, headers)?;
-        if status != want_status || !body.contains(want_body) {
+        let resp = request_full(port, method, path, headers)?;
+        if resp.status != want_status || !resp.body.contains(want_body) {
             failures.push(format!(
-                "{method} {path}: got {status} '{body}', want {want_status} '{want_body}'"
+                "{method} {path}: got {} '{}', want {want_status} '{want_body}'",
+                resp.status, resp.body
             ));
         }
     }
@@ -162,89 +195,173 @@ fn check_cases(port: u16, cases: &[(&str, &str, &[&str], u16, &str)]) -> Result<
     Ok(())
 }
 
+fn check_redirects(port: u16, cases: &[(&str, &str, &[&str], &[&str])]) -> Result<()> {
+    let login_prefix = "https://example.cloudflareaccess.com/cdn-cgi/access/login/";
+    let mut failures = Vec::new();
+    for &(method, path, headers, want_location_parts) in cases {
+        let resp = request_full(port, method, path, headers)?;
+        let loc = resp.header("location").unwrap_or("");
+        let missing: Vec<&str> = want_location_parts
+            .iter()
+            .copied()
+            .filter(|part| !loc.contains(part))
+            .collect();
+        if resp.status != 302 || !loc.starts_with(login_prefix) || !missing.is_empty() {
+            failures.push(format!(
+                "{method} {path}: got {} location='{loc}' (missing {missing:?})",
+                resp.status
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    Ok(())
+}
+
+fn check_unconfigured(port: u16) -> Result<()> {
+    let ver = request_full(port, "GET", "/version.json", &[])?;
+    assert_eq!(ver.status, 200);
+    assert_eq!(ver.header("cache-control"), Some("no-store"));
+    check_cases(
+        port,
+        &[
+            ("GET", "/version.json", &[], 200, "pane/cloudflare"),
+            ("GET", "/", &[], 503, "Cloudflare Access is not configured"),
+            (
+                "GET",
+                "/data/snapshot.json",
+                &[],
+                503,
+                "Cloudflare Access is not configured",
+            ),
+            (
+                "GET",
+                "/projects/pane",
+                &["Sec-Fetch-Mode: navigate"],
+                503,
+                "Cloudflare Access is not configured",
+            ),
+            (
+                "GET",
+                "/api/health",
+                &[],
+                503,
+                "Cloudflare Access is not configured",
+            ),
+            (
+                "POST",
+                "/api/health",
+                &[],
+                503,
+                "Cloudflare Access is not configured",
+            ),
+            (
+                "GET",
+                "/api/nope",
+                &[],
+                503,
+                "Cloudflare Access is not configured",
+            ),
+        ],
+    )
+}
+
+fn check_configured_api(port: u16) -> Result<()> {
+    check_cases(
+        port,
+        &[
+            ("GET", "/version.json", &[], 200, "pane/cloudflare"),
+            (
+                "GET",
+                "/cdn-cgi/access/authorized?token=not-a-jwt&redirect_url=/approve",
+                &[],
+                401,
+                "missing JWT payload",
+            ),
+            (
+                "GET",
+                "/api/health",
+                &[],
+                401,
+                "missing Cloudflare Access JWT",
+            ),
+            (
+                "GET",
+                "/api/health",
+                &["Cf-Access-Jwt-Assertion: not-a-jwt"],
+                401,
+                "missing JWT payload",
+            ),
+            (
+                "POST",
+                "/api/health",
+                &[],
+                401,
+                "missing Cloudflare Access JWT",
+            ),
+            (
+                "GET",
+                "/api/nope",
+                &[],
+                401,
+                "missing Cloudflare Access JWT",
+            ),
+        ],
+    )
+}
+
+fn check_configured_redirects(port: u16) -> Result<()> {
+    check_redirects(
+        port,
+        &[
+            ("GET", "/", &[], &["kid=test-aud", "redirect_url=%2F"]),
+            (
+                "GET",
+                "/data/snapshot.json",
+                &[],
+                &["kid=test-aud", "redirect_url=%2Fdata%2Fsnapshot.json"],
+            ),
+            (
+                "GET",
+                "/projects/pane",
+                &["Sec-Fetch-Mode: navigate"],
+                &["kid=test-aud", "redirect_url=%2Fprojects%2Fpane"],
+            ),
+            (
+                "GET",
+                "/",
+                &["Cf-Access-Jwt-Assertion: not-a-jwt"],
+                &["kid=test-aud", "redirect_url=%2F"],
+            ),
+            (
+                "GET",
+                "/",
+                &["Cookie: CF_Authorization=not-a-jwt"],
+                &["kid=test-aud", "redirect_url=%2F"],
+            ),
+        ],
+    )
+}
+
 #[test]
 #[ignore = "needs worker-build and wrangler; mise run ci runs it"]
 fn worker_serves_assets_and_api_fails_closed_without_access() -> Result<()> {
-    // 1. Without ACCESS_TEAM / ACCESS_AUD, every /api/* route fails closed 503.
+    // 1. Without ACCESS_TEAM / ACCESS_AUD, only GET/HEAD /version.json succeeds;
+    //    every asset, SPA route, and /api/* route fails closed 503.
     {
         let (_server, port) = start("unconfigured", &[])?;
-        check_cases(
-            port,
-            &[
-                ("GET", "/", &[], 200, "pane e2e"),
-                ("GET", "/data/snapshot.json", &[], 200, "\"e2e\":true"),
-                ("GET", "/version.json", &[], 200, "pane/cloudflare"),
-                (
-                    "GET",
-                    "/projects/pane",
-                    &["Sec-Fetch-Mode: navigate"],
-                    200,
-                    "pane e2e",
-                ),
-                (
-                    "GET",
-                    "/api/health",
-                    &[],
-                    503,
-                    "Cloudflare Access is not configured",
-                ),
-                (
-                    "POST",
-                    "/api/health",
-                    &[],
-                    503,
-                    "Cloudflare Access is not configured",
-                ),
-                (
-                    "GET",
-                    "/api/nope",
-                    &[],
-                    503,
-                    "Cloudflare Access is not configured",
-                ),
-            ],
-        )?;
+        check_unconfigured(port)?;
     }
 
-    // 2. With ACCESS_TEAM / ACCESS_AUD set, missing or invalid assertions fail closed 401.
+    // 2. With ACCESS_TEAM / ACCESS_AUD set, GET/HEAD /version.json succeeds,
+    //    unauthenticated GET pages/assets redirect 302 to Access login, and
+    //    /api/* and callback failures return 401.
     {
         let (_server, port2) = start(
             "configured",
             &[("ACCESS_TEAM", "example"), ("ACCESS_AUD", "test-aud")],
         )?;
-        check_cases(
-            port2,
-            &[
-                (
-                    "GET",
-                    "/api/health",
-                    &[],
-                    401,
-                    "missing Cloudflare Access JWT",
-                ),
-                (
-                    "GET",
-                    "/api/health",
-                    &["Cf-Access-Jwt-Assertion: not-a-jwt"],
-                    401,
-                    "missing JWT payload",
-                ),
-                (
-                    "POST",
-                    "/api/health",
-                    &[],
-                    401,
-                    "missing Cloudflare Access JWT",
-                ),
-                (
-                    "GET",
-                    "/api/nope",
-                    &[],
-                    401,
-                    "missing Cloudflare Access JWT",
-                ),
-            ],
-        )?;
+        check_configured_api(port2)?;
+        check_configured_redirects(port2)?;
     }
 
     Ok(())

@@ -3,23 +3,28 @@
 Pane's Cloudflare Worker, `jimhillr-pane`, live at
 <https://jimhillr-pane.jim-hill-r.workers.dev>. It serves the Dioxus build of
 [`../web`](../web) as [Workers static
-assets](https://developers.cloudflare.com/workers/static-assets/) and runs
-Rust code (workers-rs) only for `/api/*`. Until Phase 3 of the [review
-dashboard plan](../docs/plans/2026-11-review-dashboard.md) pane was a
-Cloudflare Pages project; the Worker replaces it so pane can have server
-routes in Rust.
+assets](https://developers.cloudflare.com/workers/static-assets/) and runs Rust
+code (`workers-rs`) first on every request (`run_worker_first = true`) to
+enforce fail-closed Cloudflare Access verification across static assets and
+`/api/*`. Until Phase 3 of the [review dashboard
+plan](../docs/plans/2026-11-review-dashboard.md) pane was a Cloudflare Pages
+project; the Worker replaces it so pane can enforce Access in Rust and host
+server routes.
 
 ## How requests are served
 
 | Path | Served by | Counts against the free plan |
 | --- | --- | --- |
-| `/api/*` | The Worker (`run_worker_first = ["/api/*"]` in `wrangler.toml`) | Yes, 100,000 requests a day |
-| Files in the build (`/`, `/data/snapshot.json`, `/reviews/...`) | Static assets | No, free and unlimited |
-| Any other path (`/projects/pane`) | `index.html` (`not_found_handling = "single-page-application"`), so the Dioxus router handles it | No |
+| `GET`/`HEAD` `/version.json` | Worker bypasses Access and serves `version.json` from `ASSETS` with `Cache-Control: no-store` | Yes, 100,000 requests a day |
+| `/api/*` | Worker verifies Access JWT and routes to [`src/api.rs`](src/api.rs) | Yes, 100,000 requests a day |
+| Files in the build (`/`, `/data/snapshot.json`, `/reviews/...`) | Worker verifies Access, then serves from `ASSETS` with `Cache-Control: private, no-store` | Yes (~500/day total, <0.5% of limit) |
+| Any other path (`/projects/pane`) | Worker verifies Access, then `ASSETS` serves `index.html` (`not_found_handling = "single-page-application"`) with `Cache-Control: private, no-store` | Yes |
 
-The routes live in [`src/api.rs`](src/api.rs), free of the Workers runtime so
-`cargo test` checks them natively. The Cloudflare Access JWT checks (policy,
-claims, and the WebCrypto RS256 check against the team's keys) are shared with
+The routes live in [`src/api.rs`](src/api.rs) and the bypass, cookie
+fallback, and login-redirect helpers live in [`src/redirect.rs`](src/redirect.rs),
+free of the Workers runtime so `cargo test` checks them natively. The
+Cloudflare Access JWT checks (policy, claims, 10-minute in-isolate JWKS
+caching, and the WebCrypto RS256 check against the team's keys) are shared with
 the sites' edge Workers in
 [`auth_sdk/edge_flags`](../../auth_sdk/edge_flags/README.md);
 [`src/lib.rs`](src/lib.rs) connects them to the runtime. Every `/api/*`
@@ -39,16 +44,26 @@ introspection stays green ([deploy decision 0002](../../deploy/docs/decisions/00
 The Access application, policies, and runtime variables are managed in
 [`infra`](../../infra/README.md) IaC (never by hand in the dashboard).
 
-As defense in depth, every `/api/*` route verifies `Cf-Access-Jwt-Assertion`
-against `https://<ACCESS_TEAM>.cloudflareaccess.com/cdn-cgi/access/certs`
+As defense in depth, every request except `GET`/`HEAD` `/version.json` verifies
+the `Cf-Access-Jwt-Assertion` header (falling back to the `CF_Authorization`
+cookie) against `https://<ACCESS_TEAM>.cloudflareaccess.com/cdn-cgi/access/certs`
 (RS256) and fails closed:
 
 - `503` when `ACCESS_TEAM` or `ACCESS_AUD` is missing, empty, or invalid
-- `401` when `Cf-Access-Jwt-Assertion` is missing, malformed, expired,
-  not-yet-valid, has the wrong `iss`/`aud`, or fails RS256 JWKS verification
+- `302` redirect to `https://<ACCESS_TEAM>.cloudflareaccess.com/cdn-cgi/access/login/<host>`
+  on unauthenticated (`401`) `GET`/`HEAD` page and asset requests (outside
+  `/api/*` and `/cdn-cgi/access/authorized`)
+- `GET`/`HEAD` `/cdn-cgi/access/authorized` verifies the callback `token`
+  against JWKS, sets `CF_Authorization` (`HttpOnly; Secure; SameSite=Lax`), and
+  redirects to a sanitized relative `redirect_url`
+- `401` when an assertion is missing, malformed, expired, not-yet-valid, has
+  the wrong `iss`/`aud`, or fails RS256 JWKS verification on `/api/*`, non-GET/HEAD
+  requests, or invalid `/cdn-cgi/access/authorized` callbacks
 - `403` when optional `ACCESS_ALLOWED_EMAILS` (comma-separated) is set and the
   JWT's `email` is not in the list
 - `502` when the Access certs endpoint cannot be reached
+- Authenticated static assets and SPA routes are served with
+  `Cache-Control: private, no-store` and `Vary: Cookie`
 
 `wrangler.toml` sets `keep_vars = true` so `ACCESS_TEAM`, `ACCESS_AUD`, and
 `ACCESS_ALLOWED_EMAILS` managed outside `wrangler.toml` are preserved across
@@ -74,14 +89,16 @@ which writes `build/worker/`). Both outputs are gitignored.
 ## Testing
 
 `mise run ci` runs the format check, clippy natively and for wasm, the wasm
-build, `cargo test` (the routes, Access JWT parsing and claim validation, and
-`tests/integration_tests.rs`, which checks `wrangler.toml` stays a free-plan
-Worker with static assets and `keep_vars = true`) and [`tests/e2e.rs`](tests/e2e.rs).
-The end-to-end test builds the Worker, serves it with `wrangler dev` over a
-stand-in assets folder, and checks that pages, data, `/version.json`, and
-client-side routes come from the assets while every `/api/*` route fails closed
-(`503` without Access vars and `401` when configured without a valid Access
-JWT).
+build, `cargo test` (the routes, Access JWT parsing and claim validation,
+redirect/cookie/bypass rules, and `tests/integration_tests.rs`, which checks
+`wrangler.toml` stays a free-plan Worker with `run_worker_first = true` and
+`keep_vars = true`) and [`tests/e2e.rs`](tests/e2e.rs). The end-to-end test
+builds the Worker, serves it with `wrangler dev` over a stand-in assets folder,
+and checks that `GET /version.json` bypasses Access while unconfigured runs fail
+closed `503` across pages, `/data/snapshot.json`, client-side routes, and
+`/api/*`, and configured runs redirect unauthenticated page/asset requests
+(`302` to Cloudflare Access login) while `/api/*` and `/cdn-cgi/access/authorized`
+fail closed (`401`).
 
 ## Deploying
 
