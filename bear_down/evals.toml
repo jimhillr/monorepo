@@ -417,3 +417,36 @@ path = "/watch-freshness.json"
 deploy = "cloudflare"
 body_contains = "\"games_without_outlet\":[]"
 description = "Every regular-season game still to be played has an outlet. On a miss, the file names the games: add them to data/broadcasts/<season>.toml with a source."
+
+# BEAR-016: A pick that rests on an assumption says so
+
+[[eval]]
+id = "flipped-direction-is-never-firm"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_direction_that_differs_between_settings_is_never_firm"
+
+[[eval]]
+id = "guide-never-calls-a-flipped-pick-firm"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_pick_that_flips_under_a_second_opinion_is_never_firm"
+
+[[eval]]
+id = "page-shows-leans"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "playwright"
+grep = "a lean says it is a lean and why"
+description = "A pick whose direction didn't hold under every second opinion reads \"Probably the ...\" with the reason first; firm picks keep \"Root for\"."
+
+[[eval]]
+id = "live-guide-has-second-opinions"
+requirement = "BEAR-016"
+stages = ["cd"]
+kind = "http"
+path = "/rooting.json"
+deploy = "cloudflare"
+body_contains = "\"flips_under\""

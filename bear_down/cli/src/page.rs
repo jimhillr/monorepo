@@ -256,9 +256,16 @@ fn item(game: &GameEntry, nick: &str) -> String {
         None => game.gameday.clone(),
     };
     let swing = &game.champion;
+    // A lean (its direction didn't hold under every second opinion) says
+    // so, as the page does.
     let verdict = match &swing.root_for {
         Some(team) => format!(
-            "Root for the {}: +{} on the {nick}' Super Bowl chance.",
+            "{} the {}: +{} on the {nick}' Super Bowl chance.",
+            if swing.flips_under.is_empty() {
+                "Root for"
+            } else {
+                "Probably"
+            },
             nickname(team),
             percent(swing.swing.abs()),
         ),

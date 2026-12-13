@@ -8,26 +8,44 @@ use std::collections::BTreeMap;
 use anyhow::Context as _;
 
 use bear_down_core::{
-    EloParams, Ratings, Schedule, SimConfig, Simulation, Standings, Team, TeamOdds, simulate_each,
+    EloParams, Ratings, Schedule, SecondOpinion, SimConfig, Simulation, Standings, Team, TeamOdds,
+    second_opinions, simulate_each,
 };
 
 use crate::{banner, rooting};
 
+/// Whether a build asks the second opinions of decision 0016.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opinions {
+    /// Run them, so each pick says whether it is firm: the live guides.
+    Ask,
+    /// Skip them: the archive's past weeks, where they would add about half
+    /// again to the slowest part of the data build
+    /// (`issues/second-opinions-in-past-weeks.md`).
+    Skip,
+}
+
 /// Simulates the schedule's latest season once and builds a guide for each
-/// of `teams`, in order.
+/// of `teams`, in order, with or without second opinions.
 pub fn build_each(
     schedule: &Schedule,
     simulations: Option<u32>,
     generated_at: &str,
     teams: &[Team],
+    opinions: Opinions,
 ) -> anyhow::Result<Vec<rooting::Guide>> {
     let season = schedule.latest_season().context("games.csv has no games")?;
     let standings = Standings::from_season(&season)?;
-    let simulated = simulate(schedule, simulations, teams, true)?;
+    let (simulated, opinions) = simulate_with_opinions(schedule, simulations, teams, opinions)?;
     let before = Before::new(schedule, simulations, teams)?;
     Ok(simulated
         .iter()
-        .map(|simulation| {
+        .enumerate()
+        .map(|(index, simulation)| {
+            let others: Vec<_> = opinions
+                .iter()
+                .filter_map(|opinion| Some((opinion.setting, opinion.simulations.get(index)?)))
+                .collect();
             let banner = banner::banner(&banner::Context {
                 season: &season,
                 standings: &standings,
@@ -37,6 +55,7 @@ pub fn build_each(
             });
             rooting::Guide::new(
                 simulation,
+                &others,
                 &standings,
                 season.latest_played(),
                 banner,
@@ -56,13 +75,44 @@ fn simulate(
 ) -> anyhow::Result<Vec<Simulation>> {
     let season = schedule.latest_season().context("games.csv has no games")?;
     let ratings = Ratings::from_schedule(schedule, EloParams::default());
+    let config = config(&season, simulations, swings);
+    Ok(simulate_each(&season, &ratings, &config, teams)?)
+}
+
+/// [`simulate`] with swings and, when asked, the same week under every
+/// second opinion (`bear_down_core::robust`), so each pick can say whether
+/// it is firm.
+fn simulate_with_opinions(
+    schedule: &Schedule,
+    simulations: Option<u32>,
+    teams: &[Team],
+    opinions: Opinions,
+) -> anyhow::Result<(Vec<Simulation>, Vec<SecondOpinion>)> {
+    let season = schedule.latest_season().context("games.csv has no games")?;
+    let ratings = Ratings::from_schedule(schedule, EloParams::default());
+    let config = config(&season, simulations, true);
+    let simulated = simulate_each(&season, &ratings, &config, teams)?;
+    let opinions = match opinions {
+        Opinions::Ask => second_opinions(&season, &ratings, &config, teams)?,
+        Opinions::Skip => Vec::new(),
+    };
+    Ok((simulated, opinions))
+}
+
+/// The weekly build's setup for `season`, with `simulations` seasons if
+/// given and swings measured if `swings`.
+fn config(
+    season: &bear_down_core::Season<'_>,
+    simulations: Option<u32>,
+    swings: bool,
+) -> SimConfig {
     let week = season.current_week().map_or(0, |week| week.number);
     let mut config = SimConfig::weekly(season.year, week);
     config.swings = swings;
     if let Some(simulations) = simulations {
         config.simulations = simulations;
     }
-    Ok(simulate_each(&season, &ratings, &config, teams)?)
+    config
 }
 
 /// Each team's odds just before the week of its latest regular-season game,

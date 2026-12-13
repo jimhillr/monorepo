@@ -15,8 +15,8 @@ mod teams;
 mod watch;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, signed_percent,
-    swing_for, swing_percent, timestamp,
+    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
+    signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
     Choice, FooterLink, FundingBanner, Runway, SiteFooter, Stylesheets, Support, SupportNote,
@@ -865,17 +865,25 @@ fn GameRow(
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
+    // A pick whose direction didn't hold under every second opinion is a
+    // lean (`docs/rooting-json.md`); the CLI already put the reason first in
+    // a published pick's `why`.
+    let lean = root.as_ref().and_then(|_| s.lean());
     let why = match root.as_deref() {
-        Some(team) if s.root_for.as_deref() != Some(team) => {
-            vec![small_edge(team, s.swing, s.std_error, goal, arm)]
-        }
+        Some(team) if s.root_for.as_deref() != Some(team) => lean
+            .clone()
+            .into_iter()
+            .chain([small_edge(team, s.swing, s.std_error, goal, arm)])
+            .collect(),
         _ => s.why.clone(),
     };
-    let pick = root.as_deref().map(teams::name);
+    let pick = root
+        .as_deref()
+        .map(|team| pick_label(teams::name(team), lean.is_some()));
     // Offered whatever Do Not Track or Global Privacy Control say: nothing
     // is sent until the fan writes a reason and taps Send.
-    let shown = match pick {
-        Some(name) => format!("Root for the {name}"),
+    let shown = match &pick {
+        Some(label) => label.clone(),
         None => no_pick_label(tier).to_string(),
     };
     let assessment = week.map(|week| Assessment {
@@ -947,8 +955,8 @@ fn GameRow(
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {
-                        Some(team) => rsx! {
-                            span { class: "ds-pill root", "data-tone": "accent", "Root for the {team}" }
+                        Some(label) => rsx! {
+                            span { class: if lean.is_some() { "ds-pill root lean" } else { "ds-pill root" }, "data-tone": "accent", "{label}" }
                             span { class: "ds-num impact", "{impact}" }
                             if let Some(p) = playoffs {
                                 span { class: "ds-num impact secondary", "{p}" }
