@@ -16,7 +16,7 @@ fn page(path: &str) -> String {
     app_at(path, &[]).html()
 }
 
-/// The settings panel, as the header's ⋮ button opens it.
+/// The settings panel, as the header's Settings button opens it.
 fn settings_panel() -> String {
     #[component]
     fn Open() -> Element {
@@ -184,7 +184,8 @@ fn the_compare_panel_asks_for_a_tracing_until_there_is_one() {
         &[
             "aria-label=\"Both checks\"",
             "Lettering version v2 (latest)",
-            "Press ✓ to see both checks&#39; verdicts.",
+            "Press <span class=\"eel-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-check\"",
+            " to see both checks&#39; verdicts.",
         ],
     );
     assert!(!html.contains("Save this tracing"), "{html}");

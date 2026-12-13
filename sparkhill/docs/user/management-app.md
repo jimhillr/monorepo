@@ -67,6 +67,19 @@ so on the other pages.
 Today there is one level, **Domain expert**: reviews the letters and,
 later, sets Blue Eel's defaults and leaves feedback.
 
+## How to set up a learner's tablet
+
+Select **Learner setup** at the top. Pick a choice for each mode (the
+check, feedback while drawing, the font, the lettering version, aligned
+letters and the look); each starts on what learners get today. The page
+makes a link and a QR code from your choices. Scan the code with the
+learner's tablet, or send the link to whoever has the tablet, and open
+it there: Blue Eel asks which learner the choices are for and keeps them
+on that tablet only. Nothing about the learner is sent to the management
+app or anywhere else. Anyone with the link can set the same choices on
+their own device, which only changes how Blue Eel checks and shows
+letters.
+
 ## How to sign out
 
 Select **Sign out** at the top right. Do this on a shared computer: it
@@ -74,8 +87,8 @@ signs you out of your jimhillr account too.
 
 ## What's coming
 
-Leaving feedback on a letter in the app, uploading labeled tracings and
-setting up a learner's tablet with a link come in later versions (the
+Leaving feedback on a letter in the app and uploading labeled tracings
+come in later versions (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
 Until then, send your notes to Jim with the version and letter they are
 about.

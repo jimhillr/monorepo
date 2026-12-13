@@ -12,6 +12,7 @@
 mod access;
 mod glyph;
 mod letters;
+mod setup;
 mod sheets;
 mod views;
 

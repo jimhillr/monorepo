@@ -23,6 +23,8 @@ sparkhill_tracing = { path = "../tracing" }
 # The Experts page and the "no access" page with its Request access button,
 # shared by every management app (auth_sdk decision 0002 item 4).
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["ui"] }
+# Draws the setup links' QR codes here, so no QR service sees a link.
+qrcodegen = "1.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

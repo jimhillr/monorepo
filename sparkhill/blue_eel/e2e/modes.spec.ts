@@ -26,7 +26,8 @@ test('compare shows both checks\' verdicts and today\'s check decides @req:SPRK-
   await saveSettings(page, { student: 'Expert', sequence: 'o', check: 'compare' });
   await page.getByRole('button', { name: 'Start' }).click();
   const both = page.getByRole('region', { name: 'Both checks' });
-  await expect(both).toContainText("Press ✓ to see both checks' verdicts.");
+  await expect(both).toContainText(/Press\s+to see both checks' verdicts\./);
+  await expect(both.locator('svg.ds-icon-check')).toBeVisible();
 
   // An o drawn the wrong way round: today's check passes it, the new one
   // names the stroke.

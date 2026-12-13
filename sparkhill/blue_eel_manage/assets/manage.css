@@ -324,3 +324,59 @@
     display: none;
   }
 }
+
+/* Learner setup (src/setup.rs): one row per mode, then the QR code and
+   the link side by side, stacked on a narrow screen. */
+
+.setup-modes {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin: var(--ds-space-5) 0;
+}
+
+.setup-mode {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.setup-mode-name {
+  font-weight: var(--ds-weight-strong);
+}
+
+.setup-mode-what {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.setup-mode select {
+  min-height: var(--ds-target-min);
+  max-width: 100%;
+}
+
+.setup-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-5);
+  align-items: flex-start;
+  padding: var(--ds-space-5);
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+}
+
+/* The SVG draws its own white square and margin, so the code reads in
+   dark mode too. */
+.setup-qr {
+  width: 14rem;
+  max-width: 100%;
+  height: auto;
+}
+
+.setup-link-words {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.setup-link-text {
+  overflow-wrap: anywhere;
+}

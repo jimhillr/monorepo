@@ -18,23 +18,12 @@
 //! light paper (`canvas_js.rs`), so dark pages wait until its colors come
 //! from tokens too (`../issues/blue-eel-design-system-dark-pages.md`).
 
-use crate::modes::ModeDeclaration;
 use crate::progress::js_string;
 
-/// The look mode's declaration, shown with the other experts' modes.
-pub const LOOK: ModeDeclaration = ModeDeclaration {
-    key: "look",
-    name: "Look",
-    description: "How Blue Eel's pages look; a new choice shows at once.",
-    choices: &[
-        ("classic", "Blue Eel's own colors and shapes, as today"),
-        (
-            "design-system",
-            "The jimhillr design system in Blue Eel's teal: its type, spacing, buttons and accessible mode, for experts to try before it becomes the default",
-        ),
-    ],
-    default: "classic",
-};
+/// The look mode's declaration, shown with the other experts' modes. It
+/// lives with the others in `sparkhill_tracing::modes`, so the management
+/// app's setup links can set it.
+pub use sparkhill_tracing::modes::LOOK;
 
 /// The design system's theme name for Blue Eel (`design/theme.toml`).
 pub const THEME: &str = "blueeel";

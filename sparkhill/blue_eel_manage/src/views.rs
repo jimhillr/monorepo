@@ -10,6 +10,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::access::{Access, Token};
 use crate::letters::LettersPage;
+use crate::setup::SetupPage;
 use crate::sheets::SheetsPage;
 
 /// The pages an expert can open, and the admin's Experts page.
@@ -17,12 +18,13 @@ use crate::sheets::SheetsPage;
 pub enum Page {
     Letters,
     Sheets,
+    Setup,
     /// Who may use the app: the admin only (`appoint`).
     Experts,
 }
 
 impl Page {
-    pub const ALL: [Page; 3] = [Page::Letters, Page::Sheets, Page::Experts];
+    pub const ALL: [Page; 4] = [Page::Letters, Page::Sheets, Page::Setup, Page::Experts];
 
     /// What the tab says. The Experts tab counts the people asking for
     /// access.
@@ -31,6 +33,7 @@ impl Page {
         match self {
             Page::Letters => "Letters".into(),
             Page::Sheets => "Contact sheets".into(),
+            Page::Setup => "Learner setup".into(),
             Page::Experts if waiting == 0 => "Experts".into(),
             Page::Experts => format!("Experts ({waiting})"),
         }
@@ -118,6 +121,7 @@ pub fn Workspace(admin: bool, waiting: usize, token: Token) -> Element {
             match page() {
                 Page::Letters => rsx! { LettersPage { letters } },
                 Page::Sheets => rsx! { SheetsPage { letters } },
+                Page::Setup => rsx! { SetupPage {} },
                 Page::Experts if admin => rsx! {
                     PeopleAndAccess { url: crate::api_url(wire::PATH), token: token.0.clone() }
                 },
