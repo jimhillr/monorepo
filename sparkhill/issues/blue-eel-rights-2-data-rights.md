@@ -1,0 +1,10 @@
+---
+kind: todo
+priority: backlog
+tags: [agent-generated]
+epic: "Blue Eel learner rights / Phase 2: data rights"
+order: 20
+added: 2026-12-13
+---
+
+Build phase 2 of the [learner rights plan](../docs/plans/2026-12-guardian-learner-expert-rights.md), [decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md) item 7: the guardian's Data page per learner (everything kept, paired devices, grants, history), Export as a zip of JSON and SVG drawings built by the management Worker (per learner and per account), correct the nickname and avatar, pause, delete a learner in one `product_db` batch, delete the account (learners shared with a second guardian stay), and a step in the D1 restore runbook that replays deletes from the history before the Worker serves again. E2e tests: a deleted learner's key and grants stop working at once. Needs [phase 1](blue-eel-rights-1-adults-and-learners.md).

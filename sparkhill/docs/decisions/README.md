@@ -6,3 +6,4 @@
 | [0002](0002-blue-eel-accounts-and-roles.md) | Blue Eel accounts and roles: adults in Auth0, learners without accounts | Proposed |
 | [0003](0003-management-app-host.md) | The management app is served at `manage.blue-eel.jimhillr.com` | Accepted |
 | [0004](0004-learner-setup-links.md) | Learners' modes are set by setup links, not by signing learners in | Accepted |
+| [0006](0006-guardian-learner-expert-rights.md) | Guardians own learners: consent, grants and data rights | Proposed |
