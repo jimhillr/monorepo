@@ -32,6 +32,7 @@ description = "Run the simulation and build the web app this project deploys"
 dir = "{{config_root}}/.."
 run = [
   "cargo run --release -p bear_down_cli -- --out web/public/rooting.json --teams-dir web/public/teams --archive web/public/archive",
+  "cargo run --release -p bear_down_cli -- freshness --out web/public/watch-freshness.json",
   "cargo run --release -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html --site web/public",
   "cd web && mise run release",
 ]
