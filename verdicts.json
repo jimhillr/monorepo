@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T05:39:20.968201615Z",
+  "generated_at": "2026-12-13T06:36:31.814983583Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
@@ -1636,9 +1636,9 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "no-request-leaves-the-site failed in cd at 2026-12-13 04:40:53.156297208 UTC"
+            "no-request-leaves-the-site failed 2 of its last 7 cd runs"
           ]
         },
         {
