@@ -49,8 +49,9 @@ Super Bowl odds and, in the wild card round, the NFC North goal.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from
 the results before it, and `--archive <dir>` rebuilds every past week of the
 season into `<dir>` with its `index.json`, for the
-[archive](docs/plans/2026-11-archive.md). The deploy builds it into
-`web/public/archive/`.
+[archive](docs/plans/2026-11-archive.md); with `--teams-dir` it also writes
+every other team's past weeks into `<dir>/teams/<team>/`, from the same
+simulation of each week. The deploy builds it into `web/public/archive/`.
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).
 

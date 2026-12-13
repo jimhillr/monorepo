@@ -21,8 +21,9 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 
 # Simulate the season (the CLI downloads nflverse games.csv itself) for the
 # Bears into rooting.json and for every other team into teams/<team>.json
-# (decision 0011), rebuild every past week into archive/ (the archive plan's
-# phase 3), write the Bears' guide into index.html as plain HTML with
+# (decision 0011), rebuild every past week for every team into archive/
+# (the archive plan's phase 3, decision 0011), write the Bears' guide
+# into index.html as plain HTML with
 # robots.txt, sitemap.xml, llms.txt and the /money page (`bear_down page`,
 # WEB-201), then
 # bundle the web app, which serves them from public/.

@@ -14,7 +14,8 @@
 //! folder, for the archive (`docs/plans/2026-11-archive.md`). `--team` writes
 //! the guide for another team than the Bears, and `--teams-dir` also writes every other
 //! team's guide to `<dir>/<team>.json`, for the team picker
-//! (`docs/decisions/0011-any-team.md`).
+//! (`docs/decisions/0011-any-team.md`); with `--archive` too, their past
+//! weeks go to `<archive>/teams/<team>/`.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -179,15 +180,19 @@ fn run(args: &Args) -> anyhow::Result<()> {
         write_guide(&schedule, guide, team, &out)?;
     }
     if let Some(dir) = &args.archive {
-        let weeks = archive::write(Path::new(dir), &schedule, |before| {
-            to_json(&build(
-                before,
-                args.simulations,
-                generated_at.clone(),
-                args.team,
-            )?)
+        // Every team's past weeks with `--teams-dir`, each week simulated
+        // once for all of them.
+        let weeks = archive::write(Path::new(dir), &schedule, &teams, |before| {
+            guides::build_each(before, args.simulations, &generated_at, &teams)?
+                .iter()
+                .map(to_json)
+                .collect()
         })?;
-        eprintln!("bear_down: wrote {} past weeks to {dir}", weeks.len());
+        eprintln!(
+            "bear_down: wrote {} past weeks for {} teams to {dir}",
+            weeks.len(),
+            teams.len()
+        );
     }
     Ok(())
 }
@@ -249,6 +254,7 @@ fn as_of(schedule: &Schedule, season: Option<u16>, week: u8) -> anyhow::Result<S
 }
 
 /// Simulates the schedule's latest season and builds `team`'s guide.
+#[cfg(test)]
 fn build(
     schedule: &Schedule,
     simulations: Option<u32>,
