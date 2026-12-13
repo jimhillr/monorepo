@@ -1,13 +1,15 @@
 # cost 0005. Product APIs on `api.<product>.jimhillr.com`, open only to the product's site or by HTTP 402, with revenue booked per endpoint
 
 - Status: Accepted (Jim, 2026-12-13 16:37 UTC, on a decision card: "Accept as written")
-- Amended: 2026-12-13, point 2 (two named access categories, checked by
+- Amended: 2026-12-13, point 2 (named access categories, checked by
   `cost api-check`). Asked by Jim (project thread, 2026-12-13 23:07 UTC:
   "So to clarify our API rules we should probably have two clear
   categories: 1) host restricted and 2) monetized or something so that we
   can clearly define for each endpoint what access is allowed."). The
   classes were `site` and `site-or-402`; the rules behind them are
-  unchanged.
+  unchanged. Jim added a third, `flags` (2026-12-13 23:21 UTC: "Also, we
+  can just have flags behind the standard API design and create a third
+  option which is flags").
 - Decided by: Jim
 - Date: 2026-12-13
 - Asked by: Jim (project thread, 2026-12-13 16:17 UTC: "So bear-down-live
@@ -71,7 +73,7 @@ record.
    into more Workers behind service bindings only when one outgrows the
    Worker size limit. `api` stays reserved as a first-level label
    (SUB-004). A promoted product takes `api.<its domain>` the same way.
-2. **Every endpoint declares exactly one of two access categories**, as
+2. **Every endpoint declares exactly one of three access categories**, as
    `access` in the product's `docs/api.toml` ([format and rules](../api.md)):
    - **`site-only`** (host-restricted): answered only for a valid **site
      pass** from the product's own site. Anything else gets `403` with a
@@ -82,10 +84,17 @@ record.
      (points 5 to 7). Anything else gets the shared 402 body
      ([cost 0001](0001-sponsorship-portal-and-payments.md), point 6).
      Third parties pay from the first call: no free allowance.
+   - **`flags`**: the one endpoint, `/v1/flags`, that answers the
+     caller's feature flag states and nothing else, for the product's own
+     site only (its edge Worker over a service binding, or its pages with
+     a site pass or the product's own sign-in token); `preview` states
+     only for a verified previewer. Anything else gets `403`, never 402;
+     no sources and no money fields
+     ([standards 0018](../../../standards/docs/decisions/0018-feature-flags.md)).
    - `cost api-check` fails the audit on an endpoint with no category or
      any other value, a `monetized` endpoint that serves a source whose
      terms forbid it or lacks a price or its own `pay_to`, and a
-     `site-only` endpoint with money fields (API-001 to API-008).
+     `site-only` or `flags` endpoint with money fields (API-001 to API-009).
    - There is no open (free to anyone) category. Adding one is Jim's
      call; a source with `api_resale = false` could never use it.
    - Operational paths (`/livez`, `/readyz`, `/startupz`, `/healthz`,

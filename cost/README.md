@@ -13,7 +13,7 @@ are in the [cost check plan](docs/plans/2026-11-cost-check.md).
 
 | Crate | Job |
 | --- | --- |
-| `model` (`cost_model`) | Serde types for `docs/cost.toml`, `limits.toml`, `detectors.toml` and the radar's vendor blips; the rules (COST-001 to COST-010), each product API's `docs/api.toml` and its rules (API-001 to API-008, [api.md](docs/api.md)), the detectors, the PR summary, the renewals list, and the financial ledger and runway ([money.md](docs/money.md)) as pure functions. No I/O, so pane and the eval engine can use the same rules and money maths. |
+| `model` (`cost_model`) | Serde types for `docs/cost.toml`, `limits.toml`, `detectors.toml` and the radar's vendor blips; the rules (COST-001 to COST-010), each product API's `docs/api.toml` and its rules (API-001 to API-009, [api.md](docs/api.md)), the detectors, the PR summary, the renewals list, and the financial ledger and runway ([money.md](docs/money.md)) as pure functions. No I/O, so pane and the eval engine can use the same rules and money maths. |
 | `cli` (`cost_cli`) | The `cost` binary. It reads files through git (tracked files only), and at a commit through one `git cat-file --batch`. |
 
 ## Commands
@@ -22,7 +22,7 @@ are in the [cost check plan](docs/plans/2026-11-cost-check.md).
 # Check every project's docs/cost.toml. Warnings, exit 0.
 cargo run -p cost_cli -- check
 # Check every product API's docs/api.toml: one access category per
-# endpoint, site-only or monetized (API-001 to API-008). Exit 1 on any.
+# endpoint, site-only, monetized or flags (API-001 to API-009). Exit 1 on any.
 cargo run -p cost_cli -- api-check
 # Only report per-project findings for some projects; account-wide totals
 # (COST-005, COST-006) still read every project.

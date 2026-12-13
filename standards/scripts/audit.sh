@@ -144,9 +144,9 @@ fi
 # COST-*: per-project cost analyses against the budgets. Warnings only.
 bash standards/scripts/cost-check.sh
 
-# API-001 to API-008: each product API endpoint declares one access
-# category, site-only or monetized, that agrees with its sources and money
-# fields (cost/docs/api.md, cost decision 0005).
+# API-001 to API-009: each product API endpoint declares one access
+# category, site-only, monetized or flags, that agrees with its sources
+# and money fields (cost/docs/api.md, cost decision 0005).
 if command -v cargo >/dev/null 2>&1; then
   cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- api-check --root . || errors=$((errors + 1))
 fi

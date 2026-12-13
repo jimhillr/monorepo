@@ -1,4 +1,4 @@
-//! The API rules (API-001 to API-008) for `docs/api.toml`
+//! The API rules (API-001 to API-009) for `docs/api.toml`
 //! ([cost/docs/api.md](../../docs/api.md)). Each endpoint declares exactly
 //! one access category; the rules hold the category to its sources and
 //! its money fields.
@@ -51,6 +51,9 @@ pub enum ApiCode {
     Api007,
     /// Shares over 100%, or a share of 0% or with no `why`.
     Api008,
+    /// A `flags` endpoint that names a source, carries money fields or
+    /// isn't at `/v1/flags`, or a second `flags` endpoint.
+    Api009,
 }
 
 impl ApiCode {
@@ -64,6 +67,7 @@ impl ApiCode {
             ApiCode::Api006 => "API-006",
             ApiCode::Api007 => "API-007",
             ApiCode::Api008 => "API-008",
+            ApiCode::Api009 => "API-009",
         }
     }
 }
@@ -100,7 +104,7 @@ pub fn check_api_files(files: &[(String, String)], today: NaiveDate) -> Vec<ApiF
                 code: ApiCode::Api001,
                 path,
                 message: format!(
-                    "{e} (every [[endpoint]] needs access = \"site-only\" or \"monetized\")"
+                    "{e} (every [[endpoint]] needs access = \"site-only\", \"monetized\" or \"flags\")"
                 ),
             }),
             Ok(file) => {
@@ -153,6 +157,17 @@ fn check_file(file: &ApiFile, today: NaiveDate, add: &mut impl FnMut(ApiCode, St
     }
     let resale = check_sources(file, today, add);
     let mut paths = BTreeSet::new();
+    let flags = file
+        .endpoint
+        .iter()
+        .filter(|e| e.access == Access::Flags)
+        .count();
+    if flags > 1 {
+        add(
+            ApiCode::Api009,
+            format!("{flags} flags endpoints; a product has at most one"),
+        );
+    }
     for endpoint in &file.endpoint {
         let path = &endpoint.path;
         if !path.starts_with('/') {
@@ -186,6 +201,7 @@ fn check_file(file: &ApiFile, today: NaiveDate, add: &mut impl FnMut(ApiCode, St
         match endpoint.access {
             Access::Monetized => check_monetized(endpoint, add),
             Access::SiteOnly => check_site_only(endpoint, add),
+            Access::Flags => check_flags(endpoint, add),
         }
     }
 }
@@ -258,6 +274,34 @@ fn check_monetized(endpoint: &Endpoint, add: &mut impl FnMut(ApiCode, String)) {
         add(
             ApiCode::Api008,
             format!("{path} shares add to {total}%, over 100%"),
+        );
+    }
+}
+
+/// The one path a `flags` endpoint uses.
+pub const FLAGS_PATH: &str = "/v1/flags";
+
+fn check_flags(endpoint: &Endpoint, add: &mut impl FnMut(ApiCode, String)) {
+    let path = &endpoint.path;
+    if path != FLAGS_PATH {
+        add(
+            ApiCode::Api009,
+            format!("{path} is a flags endpoint, so its path is {FLAGS_PATH}"),
+        );
+    }
+    if !endpoint.sources.is_empty() {
+        add(
+            ApiCode::Api009,
+            format!(
+                "{path} is a flags endpoint, so it serves only flag states and names no source"
+            ),
+        );
+    }
+    if endpoint.price_micro_usd.is_some() || endpoint.pay_to.is_some() || !endpoint.share.is_empty()
+    {
+        add(
+            ApiCode::Api009,
+            format!("{path} is a flags endpoint, so it takes no price, pay_to or shares"),
         );
     }
 }
@@ -423,5 +467,37 @@ mod tests {
              [[endpoint.share]]\npayee = \"q\"\npercent = 30\nwhy = \" \"\n"
         );
         assert_eq!(codes(&body), vec![ApiCode::Api008, ApiCode::Api008]);
+    }
+
+    #[test]
+    fn test_flags_endpoint() {
+        assert_eq!(
+            codes("[[endpoint]]\npath = \"/v1/flags\"\naccess = \"flags\"\n"),
+            vec![]
+        );
+        assert_eq!(
+            codes("[[endpoint]]\npath = \"/v1/flags/www\"\naccess = \"flags\"\n"),
+            vec![ApiCode::Api009]
+        );
+        assert_eq!(
+            codes("[[endpoint]]\npath = \"/v1/flagsx\"\naccess = \"flags\"\n"),
+            vec![ApiCode::Api009]
+        );
+        assert_eq!(
+            codes("[[endpoint]]\npath = \"/v1/flags\"\naccess = \"flags\"\nsources = [\"open\"]\n"),
+            vec![ApiCode::Api009]
+        );
+        assert_eq!(
+            codes(&format!(
+                "[[endpoint]]\npath = \"/v1/flags\"\naccess = \"flags\"\n{PAID}"
+            )),
+            vec![ApiCode::Api009]
+        );
+        assert_eq!(
+            codes(
+                "[[endpoint]]\npath = \"/v1/flags\"\naccess = \"flags\"\n[[endpoint]]\npath = \"/v1/flags/b\"\naccess = \"flags\"\n"
+            ),
+            vec![ApiCode::Api009, ApiCode::Api009]
+        );
     }
 }

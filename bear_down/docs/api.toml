@@ -1,6 +1,6 @@
 # Bear Down's API endpoints, each with exactly one access category
 # (cost decision 0005, cost/docs/api.md). Checked by `cost api-check` in
-# the audit (API-001 to API-008).
+# the audit (API-001 to API-009).
 #
 # The Worker still answers at bear-down-live.jimhillr.com until
 # issues/live-scores-api-host.md moves it to the host below.

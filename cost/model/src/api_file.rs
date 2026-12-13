@@ -60,6 +60,12 @@ pub enum Access {
     /// The product's site with a site pass (free, shadow-billed), or anyone
     /// who pays for the call by HTTP 402, booked to this endpoint.
     Monetized,
+    /// The caller's feature flag states and nothing else, at `/v1/flags`,
+    /// for the product's own site only: its edge Worker over a service
+    /// binding, or its pages with a site pass or the product's own sign-in
+    /// token. Preview states only for a verified previewer. Anything else
+    /// gets `403`; never 402, never product data (standards decision 0018).
+    Flags,
 }
 
 impl Access {
@@ -67,6 +73,7 @@ impl Access {
         match self {
             Access::SiteOnly => "site-only",
             Access::Monetized => "monetized",
+            Access::Flags => "flags",
         }
     }
 }
@@ -121,14 +128,16 @@ mod tests {
     const BASE: &str = "host = \"api.x.jimhillr.com\"\nsite = \"x.jimhillr.com\"\n";
 
     #[test]
-    fn test_parses_both_categories() {
+    fn test_parses_all_three_categories() {
         let text = format!(
             "{BASE}[[endpoint]]\npath = \"/v1/a\"\naccess = \"site-only\"\n\
-             [[endpoint]]\npath = \"/v1/b\"\naccess = \"monetized\"\nprice_micro_usd = 1000\npay_to = \"0x1\"\n"
+             [[endpoint]]\npath = \"/v1/b\"\naccess = \"monetized\"\nprice_micro_usd = 1000\npay_to = \"0x1\"\n\
+             [[endpoint]]\npath = \"/v1/flags\"\naccess = \"flags\"\n"
         );
         let file = parse_api_file(&text).expect("parses");
         assert_eq!(file.endpoint[0].access, Access::SiteOnly);
         assert_eq!(file.endpoint[1].access, Access::Monetized);
+        assert_eq!(file.endpoint[2].access, Access::Flags);
     }
 
     #[test]

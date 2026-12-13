@@ -1,7 +1,7 @@
 //! The cost model: the `docs/cost.toml` each project keeps, the free limits
 //! in `standards/radar/limits.toml`, the vendor blips in
 //! `standards/radar/radar.json`, the detectors in `standards/radar/detectors.toml`, and the rules
-//! (COST-001 to COST-010) that hold them together, each product API's `docs/api.toml` and its rules (API-001 to API-008), plus the per-PR summary, the renewals list,
+//! (COST-001 to COST-010) that hold them together, each product API's `docs/api.toml` and its rules (API-001 to API-009), plus the per-PR summary, the renewals list,
 //! and the financial ledger and runway (`money`).
 //! The convention is in `standards/docs/cost.md`.
 //!

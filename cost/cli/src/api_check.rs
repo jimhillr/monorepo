@@ -1,5 +1,5 @@
 //! `cost api-check`: reads every top-level project's `docs/api.toml` and
-//! runs the API rules (API-001 to API-008) in `cost_model`.
+//! runs the API rules (API-001 to API-009) in `cost_model`.
 
 use std::fs;
 use std::path::Path;
