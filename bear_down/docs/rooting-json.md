@@ -87,9 +87,10 @@ A swing object has:
 `watch` answers [BEAR-013](requirements.md#bear-013-the-cheapest-way-to-watch-every-game)
 for both answers to the page's one question, so nothing is worked out in
 the browser ([plan](plans/2026-12-cheapest-way-to-watch.md)). No antenna
-is counted. The solver is `bear_down_core::watch::cheapest`: exact, over
+is counted. The solver is `bear_down_core::watch::choices`: exact, over
 30-day monthly passes that start on a game day and season passes, with ties
-to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
+to fewer subscriptions, then fewer services, then the services listed
+first. The Rust types are in `cli/src/watch.rs`.
 
 - `market`: the team's home TV market from `data/watch/markets.toml`:
   `name`, `description` (plain words for the page), `source`, `checked`.
@@ -107,7 +108,13 @@ to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
     id it is watched on, `free`, `unavailable` (nothing this fan can buy
     shows it) or `unknown` (its outlet isn't set yet, as for week 18 until
     the season file lists it). Those three are left out of the total.
-- `offers`: every offer either plan buys, from `data/watch/services.toml`,
+  - `runner_up`: the next cheapest plan whose services aren't all in
+    the cheapest one, when it costs at most $10 more, so a fan can pay a
+    little for convenience (one live-TV service instead of several
+    streamers, say). Same shape, without a `runner_up` of its own, and it
+    shows the same games. Missing when there is none, and in files written
+    before it was added.
+- `offers`: every offer any of the plans buys, from `data/watch/services.toml`,
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.
