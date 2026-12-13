@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T04:37:02.749997104Z",
+  "generated_at": "2026-12-13T04:41:51.457272423Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
@@ -1638,7 +1638,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "no-request-leaves-the-site failed in cd at 2026-12-13 04:03:58.071601236 UTC"
+            "no-request-leaves-the-site failed in cd at 2026-12-13 04:40:53.156297208 UTC"
           ]
         },
         {
