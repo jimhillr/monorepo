@@ -16,7 +16,8 @@ test.describe('Before the app runs', () => {
     await page.goto('/');
     const guide = page.locator('#prerender');
     await expect(guide.getByRole('heading', { level: 1, name: 'Bear Down' })).toBeVisible();
-    await expect(guide.getByRole('heading', { level: 2 })).toContainText('games to root for');
+    // The guide also has a "Watch every game" heading, so find this week's by name.
+    await expect(guide.getByRole('heading', { level: 2, name: /games to root for/ })).toBeVisible();
     await expect(guide.locator('li')).not.toHaveCount(0);
     await expect(guide).toContainText(/Chance to make the playoffs: \d/);
   });

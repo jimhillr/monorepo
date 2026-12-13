@@ -14,7 +14,23 @@ async function stubTelemetry(page: Page): Promise<void> {
 
 const game = (page: Page, matchup: string) => page.locator('li.game', { hasText: matchup });
 
-test('games show their kickoff in Eastern time', { tag: '@smoke' }, async ({ page }) => {
+/** "Sun, Dec 6 · 1:00 PM ET · ", or "Sun, Dec 6 · " when nflverse has no time yet. */
+const kickoff =
+  /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}( · \d{1,2}:\d{2} (AM|PM) ET)? · /;
+
+test('every game on the page shows its kickoff in Eastern time', { tag: '@smoke' }, async ({ page }) => {
+  // Runs against whatever week the deployed guide lists, so it names no game.
+  await stubTelemetry(page);
+  await page.goto('/');
+  const metas = page.locator('li.game .meta');
+  await expect(metas.first()).toBeVisible();
+  for (const meta of await metas.all()) {
+    await expect(meta).toHaveText(kickoff);
+  }
+});
+
+test('games show their kickoff in Eastern time', async ({ page }) => {
+  // The committed sample guide only: these games aren't on the live site.
   // Before the week starts: nothing has kicked off.
   await page.clock.setFixedTime(new Date('2026-11-24T12:00:00-05:00'));
   await stubTelemetry(page);
