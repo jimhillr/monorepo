@@ -18,18 +18,16 @@
 
 use std::path::Path;
 use std::process::ExitCode;
-use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, bail};
 
-use bear_down_core::{
-    EloParams, Ratings, Schedule, SimConfig, Simulation, Standings, Team, TeamOdds, simulate,
-};
+use bear_down_core::{Schedule, Team};
 
 mod archive;
 mod backtest;
 mod banner;
+mod guides;
 mod money;
 mod page;
 mod rooting;
@@ -160,26 +158,25 @@ fn run(args: &Args) -> anyhow::Result<()> {
         None => schedule,
     };
     let generated_at = rfc3339(SystemTime::now());
-    write_guide(
-        &schedule,
-        args.simulations,
-        &generated_at,
-        args.team,
-        &args.out,
-    )?;
+    // The guide at `out` first, then every other team's into `teams_dir`,
+    // all from one simulation.
+    let mut teams = vec![args.team];
+    if args.teams_dir.is_some() {
+        teams.extend(Team::all().filter(|&team| team != args.team));
+    }
+    let guides = guides::build_each(&schedule, args.simulations, &generated_at, &teams)?;
     if let Some(dir) = &args.teams_dir {
         std::fs::create_dir_all(dir).with_context(|| format!("couldn't create {dir}"))?;
-        let others: Vec<Team> = Team::all().filter(|&team| team != args.team).collect();
-        for_each_in_parallel(&others, |team| {
-            let out = Path::new(dir).join(format!("{}.json", team.abbr()));
-            write_guide(
-                &schedule,
-                args.simulations,
-                &generated_at,
-                team,
-                &out.to_string_lossy(),
-            )
-        })?;
+    }
+    for (&team, guide) in teams.iter().zip(guides) {
+        let out = match &args.teams_dir {
+            Some(dir) if team != args.team => Path::new(dir)
+                .join(format!("{}.json", team.abbr()))
+                .to_string_lossy()
+                .into_owned(),
+            _ => args.out.clone(),
+        };
+        write_guide(&schedule, guide, team, &out)?;
     }
     if let Some(dir) = &args.archive {
         let weeks = archive::write(Path::new(dir), &schedule, |before| {
@@ -200,15 +197,13 @@ fn to_json(guide: &rooting::Guide) -> anyhow::Result<String> {
     Ok(serde_json::to_string_pretty(guide)? + "\n")
 }
 
-/// Builds `team`'s guide from `schedule` and writes it to `out`.
+/// Adds `team`'s watch section to its `guide` and writes it to `out`.
 fn write_guide(
     schedule: &Schedule,
-    simulations: Option<u32>,
-    generated_at: &str,
+    mut guide: rooting::Guide,
     team: Team,
     out: &str,
 ) -> anyhow::Result<()> {
-    let mut guide = build(schedule, simulations, generated_at.to_string(), team)?;
     if let Some(season) = schedule.latest_season() {
         guide.watch = watch::section(&season, team)?;
     }
@@ -224,37 +219,6 @@ fn write_guide(
         guide.simulations
     );
     Ok(())
-}
-
-/// Runs `job` for every team, on as many threads as the machine has cores,
-/// and returns the first error.
-fn for_each_in_parallel(
-    teams: &[Team],
-    job: impl Fn(Team) -> anyhow::Result<()> + Sync,
-) -> anyhow::Result<()> {
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let queue = Mutex::new(teams.iter().copied());
-    let errors = Mutex::new(Vec::new());
-    std::thread::scope(|scope| {
-        for _ in 0..threads.min(teams.len()) {
-            scope.spawn(|| {
-                loop {
-                    let next = queue.lock().map_or(None, |mut teams| teams.next());
-                    let Some(team) = next else { break };
-                    if let Err(error) = job(team)
-                        && let Ok(mut errors) = errors.lock()
-                    {
-                        errors.push(error.context(team.to_string()));
-                    }
-                }
-            });
-        }
-    });
-    let errors = errors.into_inner().unwrap_or_default();
-    match errors.into_iter().next() {
-        Some(error) => Err(error),
-        None => Ok(()),
-    }
 }
 
 fn read_games(source: &str) -> anyhow::Result<String> {
@@ -291,59 +255,9 @@ fn build(
     generated_at: String,
     team: Team,
 ) -> anyhow::Result<rooting::Guide> {
-    let season = schedule.latest_season().context("games.csv has no games")?;
-    let simulation = run_simulation(schedule, simulations, team)?;
-    let standings = Standings::from_season(&season)?;
-    let banner = banner::banner(&banner::Context {
-        season: &season,
-        standings: &standings,
-        focus: simulation.focus,
-        odds: simulation.odds(simulation.focus),
-        odds_before: odds_before(schedule, simulations, team),
-    });
-    Ok(rooting::Guide::new(
-        &simulation,
-        &standings,
-        season.latest_played(),
-        banner,
-        generated_at,
-    ))
-}
-
-/// Simulates the rest of the schedule's latest season, measuring each
-/// game's swing on `team`.
-fn run_simulation(
-    schedule: &Schedule,
-    simulations: Option<u32>,
-    team: Team,
-) -> anyhow::Result<Simulation> {
-    let season = schedule.latest_season().context("games.csv has no games")?;
-    let ratings = Ratings::from_schedule(schedule, EloParams::default());
-    let week = season.current_week().map_or(0, |week| week.number);
-    let mut config = SimConfig::weekly(season.year, week);
-    config.focus = team;
-    if let Some(simulations) = simulations {
-        config.simulations = simulations;
-    }
-    Ok(simulate(&season, &ratings, &config)?)
-}
-
-/// `team`'s odds just before the week of its latest regular-season game,
-/// for the banner's "odds up from" line: a second simulation of the
-/// schedule as it stood then. `None` when there is no such game, it was a
-/// playoff game or it wasn't a win (the banner only follows a win).
-fn odds_before(schedule: &Schedule, simulations: Option<u32>, team: Team) -> Option<TeamOdds> {
-    let season = schedule.latest_season()?;
-    let game = banner::latest_game(&season, team)?;
-    if game.winner() != Some(team.abbr()) {
-        return None;
-    }
-    if game.game_type.is_playoff() {
-        return None;
-    }
-    let before = schedule.as_of(season.year, game.week).ok()?;
-    let simulation = run_simulation(&before, simulations, team).ok()?;
-    Some(simulation.odds(simulation.focus))
+    guides::build_each(schedule, simulations, &generated_at, &[team])?
+        .pop()
+        .context("no guide was built")
 }
 
 /// Formats `time` as an RFC 3339 UTC timestamp to the second.

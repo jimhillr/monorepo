@@ -22,8 +22,13 @@
 //! too close to the "doesn't matter" line ([`NEGLIGIBLE_SWING`]) to call
 //! gets more pairs, and a game the relevance pass shows can't reach the focus
 //! team isn't simulated at all; [`GameImpact::tier`] sorts the result.
+//!
+//! [`simulate_each`] measures many focus teams from the same seasons: a pair
+//! of seasons doesn't depend on the team, only what is read from it does, so
+//! all 32 teams' guides cost about one simulation (`issues/fast-guide-refresh.md`).
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::elo::{Ratings, win_probability};
 use crate::games::Outcome;
@@ -490,17 +495,18 @@ struct Postseason {
     reached: [u8; 32],
 }
 
-/// One simulated season, as far as the focus team's channels need it.
+/// One simulated season, as far as the measured teams' channels need it.
+/// One season serves every measured team: only what is read from it
+/// depends on the team.
 struct Played {
     postseason: Postseason,
     /// Both conferences' seeds, AFC first.
     seeds: [Vec<Team>; 2],
-    /// The focus team's seed index, if it made the playoffs.
-    focus_seed: Option<usize>,
-    /// The focus team's final regular-season record.
-    focus_record: Record,
-    /// The first tiebreaks the focus team was in, in order.
-    ties: FocusTies,
+    /// The final regular-season standings.
+    standings: Standings,
+    /// The first tiebreaks each measured team was in, in order, indexed by
+    /// [`Team::index`]; empty for the teams not measured.
+    ties: [FocusTies; 32],
 }
 
 /// The tiebreaks one team was in during seeding, in order: each step (`None`
@@ -539,6 +545,23 @@ impl FocusTies {
 }
 
 impl Played {
+    /// `team`'s seed index, if it made the playoffs.
+    fn seed(&self, team: Team) -> Option<usize> {
+        self.seeds[team.conference() as usize]
+            .iter()
+            .position(|&seeded| seeded == team)
+    }
+
+    /// `team`'s final regular-season record.
+    fn record(&self, team: Team) -> Record {
+        self.standings.record(team)
+    }
+
+    /// The first tiebreaks `team` was in, in order.
+    fn ties(&self, team: Team) -> &FocusTies {
+        &self.ties[team.index()]
+    }
+
     /// The champion of `conference`, if the bracket got that far.
     fn conference_champion(&self, conference: Conference) -> Option<Team> {
         self.seeds[conference as usize]
@@ -553,27 +576,28 @@ impl Played {
 /// `None` when the two seasons don't differ in any way the focus team sees.
 fn classify(home: &Played, away: &Played, focus: Team) -> Option<(Channel, Option<Cause>, bool)> {
     let conference = focus.conference() as usize;
-    // A lower seed index is better; missing the playoffs is worst.
-    let rank = |played: &Played| played.focus_seed.unwrap_or(usize::MAX);
-    if home.focus_seed != away.focus_seed {
-        let home_better = rank(home) < rank(away);
+    let (home_seed, away_seed) = (home.seed(focus), away.seed(focus));
+    if home_seed != away_seed {
+        // A lower seed index is better; missing the playoffs is worst.
+        let rank = |seed: Option<usize>| seed.unwrap_or(usize::MAX);
+        let home_better = rank(home_seed) < rank(away_seed);
         let (better, worse) = if home_better {
             (home, away)
         } else {
             (away, home)
         };
-        let division = |played: &Played| played.focus_seed.is_some_and(|seed| seed < 4);
-        let channel = if division(home) != division(away) {
+        let division = |seed: Option<usize>| seed.is_some_and(|seed| seed < 4);
+        let channel = if division(home_seed) != division(away_seed) {
             Channel::DivisionTitle
-        } else if home.focus_seed.is_none() || away.focus_seed.is_none() {
+        } else if home_seed.is_none() || away_seed.is_none() {
             Channel::WildCard
         } else {
             Channel::Seed
         };
-        let cause = if home.focus_record != away.focus_record {
+        let cause = if home.record(focus) != away.record(focus) {
             Cause::Record
         } else {
-            match worse.ties.first_difference(&better.ties) {
+            match worse.ties(focus).first_difference(better.ties(focus)) {
                 Some(Some(step)) => Cause::Tiebreaker(step),
                 Some(None) => Cause::CoinFlip,
                 None => Cause::Record,
@@ -632,6 +656,32 @@ pub fn simulate(
     ratings: &Ratings,
     config: &SimConfig,
 ) -> Result<Simulation, Error> {
+    simulate_each(season, ratings, config, &[config.focus])?
+        .pop()
+        .ok_or(Error::NoTeams)
+}
+
+/// Simulates the rest of `season` once and measures this week's games on
+/// each of `teams`: one [`Simulation`] per team, in order, each the same as
+/// [`simulate`] gives with that team as `config.focus` (`config.focus`
+/// itself is ignored). The seasons are shared, so this costs about as much
+/// as one team's run instead of one run per team.
+///
+/// Fails for seasons before today's divisions, for unknown teams and for an
+/// empty `teams`.
+pub fn simulate_each(
+    season: &Season<'_>,
+    ratings: &Ratings,
+    config: &SimConfig,
+    teams: &[Team],
+) -> Result<Vec<Simulation>, Error> {
+    if teams.is_empty() {
+        return Err(Error::NoTeams);
+    }
+    let mut measured = [false; 32];
+    for team in teams {
+        measured[team.index()] = true;
+    }
     let base = Standings::from_season(season)?;
     let team = |game: &Game, abbr: &str| {
         Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
@@ -751,10 +801,12 @@ pub fn simulate(
             standings.add_result(game.home, game.away, outcome);
         }
         let mut coin = |tied: usize| rng.below(tied);
-        let mut ties = FocusTies::default();
+        let mut ties = [FocusTies::default(); 32];
         let mut trace = |_: Procedure, step: Option<Step>, group: &[Team], kept: &[Team]| {
-            if group.contains(&config.focus) {
-                ties.push(step, kept.contains(&config.focus));
+            for &team in group {
+                if measured[team.index()] {
+                    ties[team.index()].push(step, kept.contains(&team));
+                }
             }
         };
         let seeds = Conference::ALL.map(|conference| {
@@ -783,34 +835,13 @@ pub fn simulate(
             let guest = if host == home { away } else { home };
             if host_wins { host } else { guest }
         };
-        let focus_seed = seeds[config.focus.conference() as usize]
-            .iter()
-            .position(|&team| team == config.focus);
         let postseason = play_postseason(&seeds, &mut play);
         Played {
             postseason,
             seeds,
-            focus_seed,
-            focus_record: standings.record(config.focus),
+            standings,
             ties,
         }
-    };
-    // The goals each game's swing is measured on: the focus team's playoffs,
-    // title, division title and top seed, and all four NFC North teams in
-    // the divisional round.
-    let goals = |played: &Played| {
-        let (postseason, focus_seed) = (&played.postseason, &played.focus_seed);
-        let focus = postseason.reached[config.focus.index()];
-        let all_north = north
-            .iter()
-            .all(|&team| postseason.reached[team] >= DIVISIONAL);
-        [
-            focus >= PLAYOFFS,
-            focus >= CHAMPION,
-            all_north,
-            focus_seed.is_some_and(|seed| seed < 4),
-            *focus_seed == Some(0),
-        ]
     };
     let run_seed =
         |run: u32| Rng::new(config.seed ^ (u64::from(run) << 32 | u64::from(run))).next_u64();
@@ -834,135 +865,55 @@ pub fn simulate(
     // Each game's swing: every season is played twice, once with each
     // result, from the same seed (common random numbers). The difference
     // then comes from this game alone, which makes even small swings clear.
-    // Games whose Super Bowl swing is too close to the "doesn't matter" line
-    // to call get more pairs, a batch at a time, up to a cap.
+    // One pair of seasons serves every measured team. A team whose Super
+    // Bowl swing is too close to the "doesn't matter" line to call gets
+    // more pairs, a batch at a time, up to a cap; the games run in parallel.
     let runs = config.simulations;
     let pair_cap = runs.saturating_mul(MAX_PAIR_FACTOR);
-    let links = relevance(season, &base, config.focus)?;
-    let games = tracked
+    let links = teams
         .iter()
-        .map(|tracked| -> Result<GameImpact, Error> {
-            let game = tracked.game;
-            let (home_team, away_team) = (tracked.home, tracked.away);
-            let Some(relevance) = links
-                .iter()
-                .find(|relevance| relevance.home == home_team && relevance.away == away_team)
-                .cloned()
-            else {
-                return Err(Error::MissingRelevance {
-                    game: game.id.clone(),
-                });
-            };
-            let mut pairs = [PairedCounts::default(); 5];
-            let mut channels: Vec<ChannelCounts> = Vec::new();
-            // A game that can't reach the focus team in any season can't
-            // move anyone's seeding, so its swings are exactly zero.
-            let mut target = if relevance.can_matter() { runs } else { 0 };
-            let mut done = 0;
-            while done < target {
-                for run in done..target {
-                    let seed = run_seed(run);
-                    let home_played = play_season(seed, Some((tracked.fixed, true)));
-                    let away_played = play_season(seed, Some((tracked.fixed, false)));
-                    let home = goals(&home_played);
-                    let away = goals(&away_played);
-                    for ((counts, home), away) in pairs.iter_mut().zip(home).zip(away) {
-                        counts.add(home, away);
-                    }
-                    let Some((channel, cause, home_better)) =
-                        classify(&home_played, &away_played, config.focus)
-                    else {
-                        continue;
-                    };
-                    let position = channels
-                        .iter()
-                        .position(|counts| counts.channel == channel && counts.cause == cause);
-                    let counts = match position {
-                        Some(position) => &mut channels[position],
-                        None => {
-                            channels.push(ChannelCounts {
-                                channel,
-                                cause,
-                                pairs: 0,
-                                home_better: 0,
-                                away_better: 0,
-                                playoffs: PairedCounts::default(),
-                                champion: PairedCounts::default(),
-                            });
-                            let last = channels.len() - 1;
-                            &mut channels[last]
-                        }
-                    };
-                    counts.pairs += 1;
-                    if channel.is_seeding() {
-                        counts.home_better += u32::from(home_better);
-                        counts.away_better += u32::from(!home_better);
-                    }
-                    counts.playoffs.add(home[0], away[0]);
-                    counts.champion.add(home[1], away[1]);
-                }
-                done = target;
-                if near_the_line(&pairs[1].swing(done)) {
-                    target = done.saturating_add(runs).min(pair_cap);
+        .map(|&focus| relevance(season, &base, focus))
+        .collect::<Result<Vec<_>, Error>>()?;
+    let measure = |tracked: &Tracked<'_>| -> Result<Vec<GameImpact>, Error> {
+        let mut counts = teams
+            .iter()
+            .zip(&links)
+            .map(|(&focus, links)| TeamCounts::new(focus, links, tracked, runs))
+            .collect::<Result<Vec<_>, Error>>()?;
+        let mut start = 0;
+        while let Some(end) = counts
+            .iter()
+            .filter(|counts| counts.target > start)
+            .map(|counts| counts.target)
+            .min()
+        {
+            for run in start..end {
+                let seed = run_seed(run);
+                let home = play_season(seed, Some((tracked.fixed, true)));
+                let away = play_season(seed, Some((tracked.fixed, false)));
+                for counts in counts.iter_mut().filter(|counts| counts.target > start) {
+                    counts.add(&home, &away, &north);
                 }
             }
-            let runs = done;
-            let exact = |counts: PairedCounts| {
-                if runs == 0 {
-                    Swing::none()
-                } else {
-                    counts.swing(runs)
+            for counts in counts.iter_mut().filter(|counts| counts.target > start) {
+                counts.done = end;
+                if counts.done == counts.target && near_the_line(&counts.pairs[1].swing(end)) {
+                    counts.target = end.saturating_add(runs).min(pair_cap);
                 }
-            };
-            let [playoffs, champion, nfc_north, division, top_seed] = pairs.map(exact);
-            let mut channels: Vec<ChannelImpact> = channels
-                .into_iter()
-                .map(|counts| ChannelImpact {
-                    channel: counts.channel,
-                    cause: counts.cause,
-                    pairs: counts.pairs,
-                    home_better: counts.home_better,
-                    away_better: counts.away_better,
-                    playoffs: Contribution::from_pairs(
-                        counts.playoffs.home_only,
-                        counts.playoffs.away_only,
-                        runs,
-                    ),
-                    champion: Contribution::from_pairs(
-                        counts.champion.home_only,
-                        counts.champion.away_only,
-                        runs,
-                    ),
-                })
-                .collect();
-            channels.sort_by(|a, b| {
-                b.champion
-                    .swing
-                    .abs()
-                    .total_cmp(&a.champion.swing.abs())
-                    .then(b.playoffs.swing.abs().total_cmp(&a.playoffs.swing.abs()))
-                    .then(a.channel.cmp(&b.channel))
-                    .then(b.pairs.cmp(&a.pairs))
-            });
-            Ok(GameImpact {
-                game_id: game.id.clone(),
-                gameday: game.gameday,
-                gametime: game.gametime,
-                home: tracked.home,
-                away: tracked.away,
-                home_win_probability: tracked.home_win_probability,
-                from_betting_line: game.spread_line.is_some(),
-                playoffs,
-                champion,
-                nfc_north,
-                division,
-                top_seed,
-                channels,
-                pairs: runs,
-                relevance,
-            })
-        })
-        .collect::<Result<Vec<_>, Error>>()?;
+            }
+            start = end;
+        }
+        Ok(counts
+            .into_iter()
+            .map(|counts| counts.impact(tracked))
+            .collect())
+    };
+    let mut games: Vec<Vec<GameImpact>> = vec![Vec::new(); teams.len()];
+    for impacts in map_in_parallel(&tracked, measure) {
+        for (games, impact) in games.iter_mut().zip(impacts?) {
+            games.push(impact);
+        }
+    }
 
     let share = |count: u32| {
         if runs == 0 {
@@ -984,16 +935,223 @@ pub fn simulate(
             .map(|game| game.game_type)
             .find(|game_type| game_type.is_playoff())
     });
-    Ok(Simulation {
-        season: season.year,
-        week: week_number,
-        round,
-        simulations: runs,
-        focus: config.focus,
-        odds,
-        nfc_north: share(nfc_north_count),
-        games,
-    })
+    let nfc_north = share(nfc_north_count);
+    Ok(teams
+        .iter()
+        .zip(games)
+        .map(|(&focus, games)| Simulation {
+            season: season.year,
+            week: week_number,
+            round,
+            simulations: runs,
+            focus,
+            odds,
+            nfc_north,
+            games,
+        })
+        .collect())
+}
+
+/// The goals a game's swing on `focus` is measured on: its playoffs, title,
+/// division title and top seed, and all four NFC North teams (`north`, by
+/// [`Team::index`]) in the divisional round.
+fn goals(played: &Played, focus: Team, north: &[usize]) -> [bool; 5] {
+    let postseason = &played.postseason;
+    let seed = played.seed(focus);
+    let reached = postseason.reached[focus.index()];
+    let all_north = north
+        .iter()
+        .all(|&team| postseason.reached[team] >= DIVISIONAL);
+    [
+        reached >= PLAYOFFS,
+        reached >= CHAMPION,
+        all_north,
+        seed.is_some_and(|seed| seed < 4),
+        seed == Some(0),
+    ]
+}
+
+/// One measured team's counts over one game's pairs of seasons.
+struct TeamCounts {
+    focus: Team,
+    relevance: Relevance,
+    /// The goals' counts, in [`goals`]' order.
+    pairs: [PairedCounts; 5],
+    channels: Vec<ChannelCounts>,
+    /// How many pairs the team needs so far: none for a game that can't
+    /// reach it, more for a close call.
+    target: u32,
+    /// How many pairs have been counted.
+    done: u32,
+}
+
+impl TeamCounts {
+    /// `focus`'s empty counts for `tracked`, with its link from `links`
+    /// (the relevance pass for `focus`) and `runs` pairs to start.
+    fn new(
+        focus: Team,
+        links: &[Relevance],
+        tracked: &Tracked<'_>,
+        runs: u32,
+    ) -> Result<Self, Error> {
+        let relevance = links
+            .iter()
+            .find(|relevance| relevance.home == tracked.home && relevance.away == tracked.away)
+            .cloned()
+            .ok_or_else(|| Error::MissingRelevance {
+                game: tracked.game.id.clone(),
+            })?;
+        // A game that can't reach the team in any season can't move its
+        // seeding, so its swings are exactly zero.
+        let target = if relevance.can_matter() { runs } else { 0 };
+        Ok(TeamCounts {
+            focus,
+            relevance,
+            pairs: [PairedCounts::default(); 5],
+            channels: Vec::new(),
+            target,
+            done: 0,
+        })
+    }
+
+    /// Counts one pair of seasons that differ only in the game.
+    fn add(&mut self, home: &Played, away: &Played, north: &[usize]) {
+        let home_goals = goals(home, self.focus, north);
+        let away_goals = goals(away, self.focus, north);
+        for ((counts, home), away) in self.pairs.iter_mut().zip(home_goals).zip(away_goals) {
+            counts.add(home, away);
+        }
+        let Some((channel, cause, home_better)) = classify(home, away, self.focus) else {
+            return;
+        };
+        let position = self
+            .channels
+            .iter()
+            .position(|counts| counts.channel == channel && counts.cause == cause);
+        let counts = match position {
+            Some(position) => &mut self.channels[position],
+            None => {
+                self.channels.push(ChannelCounts {
+                    channel,
+                    cause,
+                    pairs: 0,
+                    home_better: 0,
+                    away_better: 0,
+                    playoffs: PairedCounts::default(),
+                    champion: PairedCounts::default(),
+                });
+                let last = self.channels.len() - 1;
+                &mut self.channels[last]
+            }
+        };
+        counts.pairs += 1;
+        if channel.is_seeding() {
+            counts.home_better += u32::from(home_better);
+            counts.away_better += u32::from(!home_better);
+        }
+        counts.playoffs.add(home_goals[0], away_goals[0]);
+        counts.champion.add(home_goals[1], away_goals[1]);
+    }
+
+    /// The game's impact on the team, from the pairs counted.
+    fn impact(self, tracked: &Tracked<'_>) -> GameImpact {
+        let runs = self.done;
+        let exact = |counts: PairedCounts| {
+            if runs == 0 {
+                Swing::none()
+            } else {
+                counts.swing(runs)
+            }
+        };
+        let [playoffs, champion, nfc_north, division, top_seed] = self.pairs.map(exact);
+        let mut channels: Vec<ChannelImpact> = self
+            .channels
+            .into_iter()
+            .map(|counts| ChannelImpact {
+                channel: counts.channel,
+                cause: counts.cause,
+                pairs: counts.pairs,
+                home_better: counts.home_better,
+                away_better: counts.away_better,
+                playoffs: Contribution::from_pairs(
+                    counts.playoffs.home_only,
+                    counts.playoffs.away_only,
+                    runs,
+                ),
+                champion: Contribution::from_pairs(
+                    counts.champion.home_only,
+                    counts.champion.away_only,
+                    runs,
+                ),
+            })
+            .collect();
+        channels.sort_by(|a, b| {
+            b.champion
+                .swing
+                .abs()
+                .total_cmp(&a.champion.swing.abs())
+                .then(b.playoffs.swing.abs().total_cmp(&a.playoffs.swing.abs()))
+                .then(a.channel.cmp(&b.channel))
+                .then(b.pairs.cmp(&a.pairs))
+        });
+        let game = tracked.game;
+        GameImpact {
+            game_id: game.id.clone(),
+            gameday: game.gameday,
+            gametime: game.gametime,
+            home: tracked.home,
+            away: tracked.away,
+            home_win_probability: tracked.home_win_probability,
+            from_betting_line: game.spread_line.is_some(),
+            playoffs,
+            champion,
+            nfc_north,
+            division,
+            top_seed,
+            channels,
+            pairs: runs,
+            relevance: self.relevance,
+        }
+    }
+}
+
+/// `job` applied to every item, in order, on as many threads as the machine
+/// has cores (one, without spawning, where it has no threads).
+fn map_in_parallel<T: Sync, R: Send>(items: &[T], job: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(items.len());
+    if threads <= 1 {
+        return items.iter().map(job).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let mut results: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(index) else {
+                            break;
+                        };
+                        mine.push((index, job(item)));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| {
+                worker
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    });
+    results.sort_by_key(|&(index, _)| index);
+    results.into_iter().map(|(_, result)| result).collect()
 }
 
 /// The divisor that turns a betting line into a win probability, in points.
@@ -1493,6 +1651,60 @@ mod tests {
             ..config(500, "GB")
         };
         assert_ne!(first, run(&schedule, 2023, &other));
+    }
+
+    /// `simulate_each` for `abbrs` at once, checked against one `simulate`
+    /// per team.
+    fn each_matches_one_at_a_time(
+        schedule: &Schedule,
+        year: u16,
+        simulations: u32,
+        abbrs: &[&str],
+    ) {
+        let Some(season) = schedule.season(year) else {
+            panic!("schedule should have {year}");
+        };
+        let ratings = Ratings::from_schedule(schedule, EloParams::default());
+        let teams = teams(abbrs);
+        let together = match simulate_each(&season, &ratings, &config(simulations, "CHI"), &teams) {
+            Ok(together) => together,
+            Err(error) => panic!("{year} should simulate: {error}"),
+        };
+        assert_eq!(together.len(), teams.len());
+        for (simulation, abbr) in together.iter().zip(abbrs) {
+            assert_eq!(
+                simulation,
+                &run(schedule, year, &config(simulations, abbr)),
+                "{abbr}"
+            );
+        }
+    }
+
+    #[test]
+    fn one_simulation_for_many_teams_matches_one_per_team() {
+        // Week 18 of 2023: contenders, close calls that get more pairs, and
+        // the eliminated Panthers, whose games aren't simulated at all.
+        each_matches_one_at_a_time(
+            &schedule(2023, before_week_18),
+            2023,
+            1_000,
+            &["GB", "CHI", "CAR", "PIT", "SEA", "TB"],
+        );
+        // A playoff round, with the Bears' own game in it.
+        each_matches_one_at_a_time(&as_of(2020, 18), 2020, 500, &["CHI", "NO", "BUF"]);
+    }
+
+    #[test]
+    fn simulating_for_no_teams_is_an_error() {
+        let schedule = schedule(2023, before_week_18);
+        let Some(season) = schedule.season(2023) else {
+            panic!("schedule should have 2023");
+        };
+        let ratings = Ratings::from_schedule(&schedule, EloParams::default());
+        assert!(matches!(
+            simulate_each(&season, &ratings, &config(10, "CHI"), &[]),
+            Err(Error::NoTeams)
+        ));
     }
 
     #[test]
