@@ -116,8 +116,8 @@ fn App() -> Element {
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
-    // The picked team's guide for that week, so switching teams while
-    // looking at a past week shows the new team's guide for it.
+    // The picked team's guide for that week. Picking a team goes back to
+    // this week (`TeamPicker`), so the two always match.
     let past = use_resource(move || async move {
         let team = team();
         match showing() {

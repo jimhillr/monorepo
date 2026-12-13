@@ -148,9 +148,11 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.getByRole('note')).toContainText("You're looking at Week 11, 2026 season");
     await expect(page.locator('.bears h2')).toContainText('Green Bay Packers');
     await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
-    // Switching team on a past week shows that team's guide for the week.
+    // Picking a team goes back to this week; the Bears' past week is theirs.
     await picker(page).selectOption({ label: 'Chicago Bears' });
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
+    await expect(page.getByRole('note')).toHaveCount(0);
+    await weeks.selectOption({ label: 'Week 11, 2026 season' });
     await expect(page.locator('.bears .week')).toHaveText('Week 11, 2026 season');
     expect(pastFetched).toEqual(['GB', 'CHI']);
   });
