@@ -80,7 +80,7 @@ pub struct Zone {
     pub id: &'static str,
     pub hosts: Vec<Host>,
     /// The site tag of the zone's Cloudflare Web Analytics site, made
-    /// outside IaC, adopted so its beacon stays off (`auto_install = false`):
+    /// outside IaC, adopted so its beacon stays off (`enabled = false`):
     /// an automatic site injects Cloudflare's beacon into every proxied host,
     /// including Blue Eel, which must load no analytics (SPRK-006).
     pub web_analytics_site: Option<&'static str>,
@@ -358,8 +358,11 @@ fn add_worker_domain(
     }
 }
 
-/// The zone's Web Analytics site, adopted with automatic setup off, so
-/// Cloudflare injects no beacon into any host of the zone. A site that
+/// The zone's Web Analytics site, adopted with RUM turned off, so
+/// Cloudflare injects no beacon into any host of the zone. `auto_install =
+/// false` alone left the zone's RUM on and the beacon injected (Blue Eel's
+/// smoke test, 2026-12-13 04:40 UTC); Cloudflare takes `enabled` only with
+/// `auto_install = true`, and `enabled = false` turns RUM off for the zone. A site that
 /// wants analytics loads its own beacon with its own `pages.dev` site
 /// (the `cloudflare` stack's `web_analytics` sites).
 fn add_web_analytics_off(
@@ -378,7 +381,8 @@ fn add_web_analytics_off(
     }
     .build(stack)
     .set_zone_tag(zone.id)
-    .set_auto_install(false)
+    .set_auto_install(true)
+    .set_enabled(false)
     .set_prevent_destroy(true);
     synth.import(
         format!("cloudflare_web_analytics_site.{tf_id}"),
@@ -573,7 +577,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{} has no adopted Web Analytics site", zone.name));
             let tf_id = format!("{}_zone", zone.tf_name());
             let site = &synth.json["resource"]["cloudflare_web_analytics_site"][&tf_id];
-            assert_eq!(site["auto_install"], false);
+            assert_eq!(site["enabled"], false, "RUM stays off for {}", zone.name);
             assert_eq!(site["zone_tag"], zone.id);
             assert!(
                 synth.json["import"]
