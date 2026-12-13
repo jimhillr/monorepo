@@ -1,6 +1,7 @@
 # Bear Down's live scoreboard (README.md, bear_down decision 0015). Free plan
 # only: no usage_model, no [limits] (standards/docs/free-tiers.md, FT-005).
-# Not deployed yet: mise.toml's deploy task says why.
+# Deployed by Push Main CI/CD (bear_down decision 0015); the page reads it
+# on bear-down-live.jimhillr.com (infra zones.rs).
 
 name = "jimhillr-bear-down-live"
 main = "build/worker/shim.mjs"

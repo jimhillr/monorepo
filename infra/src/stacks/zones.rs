@@ -172,6 +172,10 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("bear_down"),
                 existing_record: None,
             },
+            // Bear Down's live scoreboard Worker (bear_down/live, decision
+            // 0015), which the page reads; added with its first deploy
+            // (bear_down/issues/live-scores-service.md).
+            worker_host("bear-down-live"),
             // Controlled Chaos (SUB-001), Jim 2026-12-13: "move everything"
             // off pages.dev. jimhillr-controlled-chaos.pages.dev keeps
             // answering too.

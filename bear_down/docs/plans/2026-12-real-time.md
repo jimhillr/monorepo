@@ -318,8 +318,9 @@ Nothing here is booked in the financial ledger: these are estimates.
   30,000 cap protects the other Workers from Bear Down's own fans, not
   from abuse. A free rate limiting rule can stop that only once Bear
   Down's live Worker is on `bear-down-live.jimhillr.com`
-  ([issue](../../issues/workers-dev-off-live-host.md)), so
-  that move should land before or with phase 2.
+  and off `workers.dev` (the host landed with the deploy on 2026-12-13;
+  the rule and the `workers.dev` switch-off are steps 4 and 5 of
+  [live-scores-service](../../issues/live-scores-service.md)).
 - **Estimates can be wrong in public.** A live odds number that the next
   simulation contradicts costs trust. It is labeled, scored against
   past seasons before it ships, and never changes a pick.

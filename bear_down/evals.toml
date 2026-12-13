@@ -331,3 +331,29 @@ path = "/archive/index.json"
 # Minified by `dx bundle`, so no space after the colon. Before week 2 of a
 # season no week has been played, and this eval fails until one has.
 body_contains = "\"weeks\":[{\"season\":"
+
+# BEAR-015: Live scores say how old they are
+
+[[eval]]
+id = "live-score-freshness-rules"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "past_2_minutes_live_scores_come_down_but_finals_stay"
+description = "The page's trust rules for live scores: age and source, Delayed past 30 seconds, taken down past 2 minutes, finals and disputed finals, paused and no source."
+
+[[eval]]
+id = "live-scores-on-the-cards"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "playwright"
+description = "Against a stubbed live Worker, the game cards show score, quarter and clock, and the Delayed, taken-down, disputed, paused and no-source states."
+
+[[eval]]
+id = "live-scoreboard-answers"
+requirement = "BEAR-015"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/live/scoreboard.json"
+body_contains = "\"format\":\"bear-down-live/1\""
+description = "The deployed live Worker serves its file (with no key yet it says no_source)."
