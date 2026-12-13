@@ -22,10 +22,18 @@ A Worker names its tenant, API and permission in a `Policy` and calls
    0002, such as Blue Eel's management app) sets `permission: None`, so
    Auth0 only says who the user is and the Worker checks the schema next.
 
-It answers the `User` (the Auth0 user ID) or a `Rejection`: a token
+It answers the `User` (the Auth0 user ID, and `email` when the token
+carries one) or a `Rejection`: a token
 problem is `401` (sign in again), a missing permission `403`, and keys it
 can't fetch `503`. `Rejection::reason()` never echoes the token; a Worker
 may word `NoPermission` for its own users, as Cookbook's does.
+
+`User.email` comes only from the namespaced `EMAIL_CLAIM`
+(`https://jimhillr.com/email`), which the `verified-email-for-managers`
+Post-Login Action in `infra`'s auth0 stack sets for a management API's
+audience and only when Auth0 says the email is verified (auth_sdk
+decision 0002, item 5). A plain `email` claim is ignored, a blank one is
+`None`, and a Worker never takes an email from a request body instead.
 
 `src/token.rs` holds every rule with no Workers code, so `cargo test`
 checks each one natively. `src/webcrypto.rs` (wasm only) fetches the keys

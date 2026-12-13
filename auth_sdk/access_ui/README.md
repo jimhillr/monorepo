@@ -70,10 +70,11 @@ if path == PATH {
   access already gets a 409, and a sign-in with no verified email a 400
   that records nothing.
 - **The email must come from a token the Worker verified,** never from
-  a request body: the admin approves by it. Today `auth_sdk_token_check`
-  returns only the `sub`, so the email claim comes first
-  ([issue](../issues/access-ui-verified-email.md)); until then pass
-  `None` and the page tells people to ask the admin directly.
+  a request body: the admin approves by it. Pass `user.email` from
+  `auth_sdk_token_check`, which reads it from the `EMAIL_CLAIM` that
+  `infra`'s `verified-email-for-managers` Action sets only for a verified
+  email; when it is `None` the page tells people to ask the admin
+  directly.
 - Put `server::waiting(&access, &user.sub, now)` in the admin's `/api/me`
   answer: it is `None` for anyone but the admin. The app shows it with
   `ui::WaitingNotice` and names the tab with `wire::people_tab`.
