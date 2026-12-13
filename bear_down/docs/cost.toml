@@ -24,3 +24,8 @@ plan = "free"
 why = "Live NFL scores for the live scoreboard Worker (decision 0015, signed off by Jim 2026-12-12): one poller every 15 seconds in game windows, whatever the number of fans. No card on file; the key is a Worker secret, set once the Worker is deployed."
 [service.usage]
 balldontlie_requests_per_minute = 4
+
+[[service]]
+blip = "Cloudflare Turnstile"
+plan = "free"
+why = "The invisible `jimhillr-bear-down` widget the page runs before it reads live scores, so only this site gets a site pass (cost decision 0005). Free plan: unlimited checks, 20 widgets an account; this uses one."
