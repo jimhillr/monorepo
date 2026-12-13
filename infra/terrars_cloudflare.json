@@ -16,6 +16,7 @@
   "fields": {
     "web_analytics_site": [
       "auto_install",
+      "enabled",
       "host",
       "zone_tag"
     ],

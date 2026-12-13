@@ -20,6 +20,8 @@ struct WebAnalyticsSiteData_ {
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     auto_install: std::option::Option<terrars::PrimField<bool>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    enabled: std::option::Option<terrars::PrimField<bool>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     host: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
     zone_tag: std::option::Option<terrars::PrimField<std::string::String>>,
@@ -152,6 +154,12 @@ impl WebAnalyticsSite {
         self
     }
 
+    #[doc = "Set the field `enabled`.\nEnables or disables RUM. This option can be used only when auto_install is set to true."]
+    pub fn set_enabled(self, v: impl std::convert::Into<terrars::PrimField<bool>>) -> Self {
+        self.0.data.borrow_mut().enabled = std::option::Option::Some(v.into());
+        self
+    }
+
     #[doc = "Set the field `host`.\nThe hostname to use for gray-clouded sites."]
     pub fn set_host(
         self,
@@ -183,6 +191,14 @@ impl WebAnalyticsSite {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.auto_install", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables or disables RUM. This option can be used only when auto_install is set to true."]
+    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.enabled", self.extract_ref()),
         )
     }
 
@@ -257,6 +273,7 @@ impl BuildWebAnalyticsSite {
                 provisioner: core::default::Default::default(),
                 account_id: self.account_id,
                 auto_install: core::default::Default::default(),
+                enabled: core::default::Default::default(),
                 host: core::default::Default::default(),
                 zone_tag: core::default::Default::default(),
             }),
@@ -302,6 +319,14 @@ impl WebAnalyticsSiteRef {
         terrars::PrimExpr::new(
             self.shared().clone(),
             format!("{}.auto_install", self.extract_ref()),
+        )
+    }
+
+    #[doc = "Get a reference to the value of field `enabled` after provisioning.\nEnables or disables RUM. This option can be used only when auto_install is set to true."]
+    pub fn enabled(&self) -> terrars::PrimExpr<bool> {
+        terrars::PrimExpr::new(
+            self.shared().clone(),
+            format!("{}.enabled", self.extract_ref()),
         )
     }
 

@@ -376,7 +376,8 @@
       },
       "jimhillr_com_zone": {
         "account_id": "${var.cloudflare_account_id}",
-        "auto_install": false,
+        "auto_install": true,
+        "enabled": false,
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,
