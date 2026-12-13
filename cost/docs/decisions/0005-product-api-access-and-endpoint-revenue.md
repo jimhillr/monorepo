@@ -1,7 +1,7 @@
 # cost 0005. Product APIs on `api.<product>.jimhillr.com`, open only to the product's site or by HTTP 402, with revenue booked per endpoint
 
-- Status: Proposed
-- Decided by: Jim (on merging the pull request that adds this record)
+- Status: Accepted (Jim, 2026-12-13 16:37 UTC, on a decision card: "Accept as written")
+- Decided by: Jim
 - Date: 2026-12-13
 - Asked by: Jim (project thread, 2026-12-13 16:17 UTC: "So bear-down-live
   is our first API. No need to change anything yet since I want this to

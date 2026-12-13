@@ -13,7 +13,7 @@ Started 2026-12-13 from Jim's request in the project thread (16:17 UTC):
 > their data so those payments should funnel back up to them.
 
 Decision: [cost 0005](../decisions/0005-product-api-access-and-endpoint-revenue.md)
-(proposed). Not legal or tax advice.
+(accepted 2026-12-13). Not legal or tax advice.
 
 It builds on, and doesn't repeat: the [revenue plan](2026-11-revenue-402.md)
 (financial ledger, `meter`, shadow billing, x402 phases and their gates),
