@@ -12,3 +12,5 @@ order: 30
 - Plan: [2026-11-secrets-vision.md](../plans/2026-11-secrets-vision.md)
 
 Broker mints apply and deploy tokens for deploy's compute only. Passkey approval records on pane for the `credential` and `minting` levels. Infra Mint writes roots into Secrets Store. Retire the GitHub environments. Replaces forge phase 4's broker item.
+
+The approvals, Infra Mint and `infra-credentials` parts are now phases 2 and 4 of the [mint and approve in pane plan](../plans/2026-12-mint-and-approvals-in-pane.md).

@@ -1,6 +1,11 @@
 # sparkhill/blue_eel_manage_worker: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# affected-by: ../blue_eel_manage ../tracing ../authz ../../auth_sdk/token_check ../../auth_sdk/authz
+# affected-by: ../blue_eel_manage
+# affected-by: ../tracing
+# affected-by: ../authz
+# affected-by: ../../auth_sdk/token_check
+# affected-by: ../../auth_sdk/authz
+# affected-by: ../../auth_sdk/access_ui
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
@@ -10,7 +15,10 @@ node = "24"
 
 [env]
 # Production URL. CI shows it on the deployment and in the job summary.
-DEPLOY_URL = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
+DEPLOY_URL = "https://manage.blue-eel.jimhillr.com"
+# The deploy opens ../authz/grants/ into the AUTHZ_RELATIONSHIPS secret
+# (standards/tasks/cloudflare-worker-assets.toml).
+AUTHZ_PROJECT = "sparkhill"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

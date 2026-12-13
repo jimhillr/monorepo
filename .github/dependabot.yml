@@ -670,6 +670,24 @@ updates:
       - "dependencies"
       - "rust"
 
+  # The Bevy practice screen experiment. Bevy moves only together with
+  # controlled_chaos's (sparkhill/blue_eel_bevy/CONTRIBUTING.md).
+  - package-ecosystem: "cargo"
+    directory: "/sparkhill/blue_eel_bevy"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "bevy"
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
   - package-ecosystem: "cargo"
     directory: "/sparkhill/website"
     schedule:

@@ -9,8 +9,9 @@ branding, prompt text and connections.
 ## What is shared
 
 - The tenant `dev-jdadpn4pckxevrv5.us.auth0.com`, with its users, its
-  connections (the password database and any social sign-in) and its
-  single sign-on session.
+  connections (the password database only: Jim deleted the Google and
+  Apple connections, which were on Auth0 developer keys, on 2026-12-12)
+  and its single sign-on session.
 - Its hosted sign-in page, branded as the jimhillr account in the look of
   the public jimhillr site (the design system's jimhillr theme), served at
   our own `account.jimhillr.com` once its DNS is in
@@ -33,8 +34,9 @@ one sign-up, single sign-on between products, and one free plan.
 
 | Product | Application | Since |
 | --- | --- | --- |
-| cookbook (web) | `cookbook` | before 2026-11-26 |
-| cahokia (web, desktop, mobile) | `cahokia` and its native app | before 2026-11-26 |
+| cookbook (web, management app) | `Cookbook`, plus the `cookbook-manage` API and `cookbook-manager` role | before 2026-11-26 |
+| cahokia (web, desktop, mobile) | `Cahokia` (its native app is planned) | before 2026-11-26 |
+| Blue Eel management app (sparkhill) | `blue-eel-manage` and its API audience | 2026-12-12 |
 
 A product that adds sign-in adds its row here, and its own
 `docs/isolation.md` section for `auth0-tenant`, in the same PR.

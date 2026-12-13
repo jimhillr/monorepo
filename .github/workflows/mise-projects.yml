@@ -55,11 +55,20 @@ name: mise projects
         description: Git ref to check out. Empty checks out the triggering commit.
         type: string
         default: ''
-    # The deploy token (CLOUDFLARE_API_TOKEN) is not passed in: it is a
-    # secret of the `production` environment, which the project job reads
-    # directly.
+    # CLOUDFLARE_API_TOKEN is a secret of the `production` environment only.
+    # A reusable workflow sees a secret only if it is declared here and the
+    # caller passes it (2026-12-12: without that the deploy steps got an
+    # empty token); the caller's value is empty, and GitHub hands the
+    # project job the `production` value instead, on main only.
     secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
       CLOUDFLARE_ACCOUNT_ID:
+        required: false
+      # Blue Eel's authz opening key (auth_sdk decision 0001 item 5), a
+      # secret of `production` that Infra Mint makes; empty from the caller
+      # like the token. Only sparkhill's deploy steps get it.
+      SPARKHILL_AUTHZ_OPEN_KEY:
         required: false
 
 permissions:
@@ -257,6 +266,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # The deploy opens the product's sealed grants into the Worker's
+          # AUTHZ_RELATIONSHIPS secret (AUTHZ_PROJECT in its mise.toml). Each
+          # product's key reaches only its own projects' deploys; once
+          # sparkhill deploys from `deploy-sparkhill` (iam decision 0002)
+          # the key moves there and this becomes secrets.AUTHZ_OPEN_KEY.
+          AUTHZ_OPEN_KEY: ${{ startsWith(matrix.project, 'sparkhill/') && secrets.SPARKHILL_AUTHZ_OPEN_KEY || '' }}
           PROJECT: ${{ matrix.project }}
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
           ROLLBACK_REF: ${{ inputs.ref }}

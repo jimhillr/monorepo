@@ -27,7 +27,7 @@ enabled = false
 # once Jim signs it off and its own terms allow our use.
 SOURCE = "balldontlie"
 # The page's origin, the only one allowed to read the file from a browser.
-ALLOWED_ORIGIN = "https://jimhillr-bear-down.pages.dev"
+ALLOWED_ORIGIN = "https://bear-down.jimhillr.com"
 
 # The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
 [[durable_objects.bindings]]

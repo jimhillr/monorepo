@@ -27,9 +27,12 @@
 //! - [`calendar`]: Which recipe falls on which date, from the weekly plans
 //! - [`markdown`]: A small Markdown parser for prose such as the home page intro
 //! - [`shopping`]: Sums a week's ingredients into a shopping list, with staples apart
+//! - [`safety`]: Allergens, diet tags and safe temperatures from a recipe's own text
 
+pub mod book;
 pub mod calendar;
 pub mod markdown;
+pub mod safety;
 pub mod shopping;
 
 use std::fmt;
@@ -207,6 +210,8 @@ pub struct Recipe {
     pub yields: Option<String>,
     /// Who or where the recipe came from, credited in the book
     pub source: Option<String>,
+    /// How hot the inside of its raw meat must get, such as "165°F (74°C) for the chicken"
+    pub safe_temperature: Option<String>,
     /// Tools the recipe needs beyond a basic kitchen (e.g., "stand mixer")
     pub equipment: Vec<String>,
 }
@@ -228,6 +233,7 @@ impl Recipe {
             status: RecipeStatus::default(),
             yields: None,
             source: None,
+            safe_temperature: None,
             equipment: Vec::new(),
         }
     }
@@ -248,6 +254,7 @@ impl Recipe {
             status: RecipeStatus::default(),
             yields: None,
             source: None,
+            safe_temperature: None,
             equipment: Vec::new(),
         }
     }

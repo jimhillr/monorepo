@@ -43,10 +43,12 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
+    "auth0_guardian",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role",
     "auth0_role_permission",
+    "auth0_tenant",
     "auth0_trigger_action",
     "cloudflare_dns_record",
     "cloudflare_pages_domain",
@@ -246,6 +248,31 @@ fn is_unknown(value: Option<&Value>) -> bool {
     }
 }
 
+/// Whether any value under the `mask` (the plan's `after_sensitive` for one
+/// attribute) is set or unknown. Only the sensitive leaves count, so a block
+/// with one sensitive field (the guardian's `duo.secret_key`) passes while
+/// that field is empty, even though the block itself is present.
+fn sensitive_held(after: Option<&Value>, mask: &Value, unknown: Option<&Value>) -> bool {
+    match mask {
+        Value::Bool(true) => is_set(after) || is_unknown(unknown),
+        Value::Array(masks) => masks.iter().enumerate().any(|(i, m)| {
+            sensitive_held(
+                after.and_then(|a| a.get(i)),
+                m,
+                unknown.and_then(|u| u.get(i)),
+            )
+        }),
+        Value::Object(masks) => masks.iter().any(|(k, m)| {
+            sensitive_held(
+                after.and_then(|a| a.get(k)),
+                m,
+                unknown.and_then(|u| u.get(k)),
+            )
+        }),
+        _ => false,
+    }
+}
+
 /// IAC-002: no secret value in state, ever, even encrypted (Jim,
 /// 2026-11-26). Fails on any attribute the provider marks sensitive that
 /// holds a value, or will once applied (a token or client secret the vendor
@@ -271,8 +298,11 @@ fn no_sensitive_values(plan: &Value) -> Vec<Finding> {
             {
                 continue;
             }
-            let held =
-                is_set(after.get(attribute)) || is_unknown(unknown.and_then(|u| u.get(attribute)));
+            let held = sensitive_held(
+                after.get(attribute),
+                &sensitive[attribute],
+                unknown.and_then(|u| u.get(attribute)),
+            );
             if held {
                 findings.push(finding(
                     "IAC-002",
@@ -404,7 +434,11 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_resource_server",
     "auth0_connection",
     "auth0_custom_domain",
+    // How people prove who they are: the second factors and the MFA policy.
+    "auth0_guardian",
     "auth0_role",
+    // The tenant's settings hold session lifetimes and sign-in flags.
+    "auth0_tenant",
     "auth0_trigger_action",
     "auth0_user_permission",
     "auth0_user_role",
@@ -756,6 +790,43 @@ mod tests {
                 .any(|f| f.message.contains("`client_secret`"))
         );
         Ok(())
+    }
+
+    fn guardian_plan(secret_key: &str) -> Value {
+        serde_json::json!({
+            "resource_changes": [{
+                "address": "auth0_guardian.jimhillr",
+                "type": "auth0_guardian",
+                "change": {
+                    "actions": ["no-op"],
+                    "after": {
+                        "duo": [{
+                            "enabled": false,
+                            "hostname": "",
+                            "integration_key": "",
+                            "secret_key": secret_key,
+                        }],
+                        "otp": true,
+                    },
+                    "after_sensitive": { "duo": [{ "secret_key": true }] },
+                    "after_unknown": {},
+                },
+            }]
+        })
+    }
+
+    #[test]
+    fn a_block_whose_sensitive_field_is_empty_passes() {
+        // The provider reads back a disabled Duo block with an empty
+        // `secret_key` once the guardian exists (2026-12-12).
+        assert!(no_sensitive_values(&guardian_plan("")).is_empty());
+    }
+
+    #[test]
+    fn a_block_whose_sensitive_field_holds_a_value_fails() {
+        let findings = no_sensitive_values(&guardian_plan("s3cret"));
+        assert_eq!(ids(&findings), ["IAC-002"]);
+        assert!(findings[0].message.contains("`duo`"));
     }
 
     #[test]

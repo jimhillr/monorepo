@@ -16,7 +16,7 @@ code ([zones.rs](../../infra/src/stacks/zones.rs), PR
 | ID | Rule |
 | --- | --- |
 | SUB-001 | **Any deployed app may have one.** A project whose `mise run deploy` publishes a Cloudflare Pages site or a Worker may add its host without asking Jim; the PR that adds it is reviewed like any infra change. Nothing that isn't deployed from `main` gets a record. |
-| SUB-002 | **The label is the deploy name without `jimhillr-`.** `jimhillr-cookbook` is `cookbook.jimhillr.com`, the Worker `jimhillr-forge-merger` is `forge-merger.jimhillr.com`, `jimhillr-bear-down` is `bear-down.jimhillr.com` and `jimhillr-blue-eel` (sparkhill's second site, see [naming](naming.md#cloudflare-pages-projects)) is `blue-eel.jimhillr.com`. Labels are kebab-case and one level deep: `a.b.jimhillr.com` isn't covered by the zone's free certificate. |
+| SUB-002 | **The label is the deploy name without `jimhillr-`.** `jimhillr-cookbook` is `cookbook.jimhillr.com`, the Worker `jimhillr-forge-merger` is `forge-merger.jimhillr.com`, `jimhillr-bear-down` is `bear-down.jimhillr.com` and `jimhillr-blue-eel` (sparkhill's second site, see [naming](naming.md#cloudflare-pages-projects)) is `blue-eel.jimhillr.com`. Labels are kebab-case and one level deep, with one exception: a Worker may take `<role>.<site>.jimhillr.com`, where `<site>` is a label the same project owns and the Worker is `jimhillr-<site>-<role>`, so `jimhillr-blue-eel-manage` is `manage.blue-eel.jimhillr.com` (Jim, 2026-12-12, [sparkhill decision 0003](../../sparkhill/docs/decisions/0003-management-app-host.md)). Only a Worker may nest: a Workers custom domain gets its own free certificate at any depth, but a Pages or redirect host is a proxied record under the zone's free Universal SSL certificate, which covers only `*.jimhillr.com`, so nesting one would need Advanced Certificate Manager (from $10 a month, Jim's call). |
 | SUB-003 | **DNS is code only.** The host is a `Host` entry in `zones()` in [infra/src/stacks/zones.rs](../../infra/src/stacks/zones.rs), applied by the infra workflow. Nobody adds, edits or deletes a record in the Cloudflare dashboard, with `wrangler` or through the API ("Just-in-time zero trust access" in `AGENTS.md`). |
 | SUB-004 | **Reserved labels.** The apex, `www`, `me` and `app` are the jimhillr site's and Jim's (decided by Jim on 2026-12-09 and 2026-12-12). A project never takes a label that names something other than itself, such as `mail`, `api`, `auth`, `login`, `admin` or `status`, and a label is never reused for another project. |
 | SUB-005 | **Each host is its own origin.** No cookie, storage or sign-in is ever scoped to `.jimhillr.com`, so products stay separate companies ([decision 0021](decisions/0021-tenant-scoped-product-data.md)). The app links to its own pages, never to GitHub. |
@@ -49,6 +49,10 @@ deleted. Removing or renaming a host retires it in
    Pages custom domain. `Target::Redirect("<label>")` makes a host that
    301s to another host of the zone instead. `existing_record` is only for
    a record made by hand before the zone was code, so leave it `None`.
+
+   A management app's Worker takes the nested `manage.<site>` label
+   (SUB-002) with `nested_worker_host("manage.<site>", "<site>-manage")`,
+   after the `<site>` host itself; a test fails any other nesting.
 
    For a Worker, add `worker_host("<name>")` instead: a `Target::Worker`
    that makes a Workers custom domain for `jimhillr-<name>`, which brings

@@ -37,9 +37,9 @@ Most of the review's quick fixes have landed since 2026-11-25:
 | Today's recipe disagreed with the plan | Fixed (#919) |
 | User guide | Added (#917) |
 | Sign-in code left in the URL | Fixed in `auth_sdk` |
-| **All 365 recipes are generated placeholders** | Marked `Status: placeholder` ([content format](content-format.md)); being replaced one week per PR with sourced recipes, week 50 first ([issue](../issues/real-recipes-week-by-week.md)); until then the site marks each one "Not a real recipe yet" and leaves it off the shopping list |
+| All 365 recipes were generated placeholders | Fixed (December 2026): every day now has a real, sourced recipe in `draft`; the site still marks any placeholder "Not a real recipe yet" and leaves it off the shopping list |
 | **Sign-in with no purpose** (`todo!()` in `auth_sdk/src/web.rs`) | Open: given a purpose by the management app, then removed from the public site |
-| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan has a `## Staples` list, shown once on the plan page with the amounts its recipes use; its `Theme:` is still a placeholder, which the page leaves off until the curators set one |
+| Weekly themes and staples (COOK-008) | Added ([content format](content-format.md)): each plan has a `## Staples` list, shown once on the plan page with the amounts its recipes use; every week has a real `Theme:`; a theme marked placeholder is still left off the page |
 | Rearranging plans (COOK-009) | Open |
 | 2,100-line `web/src/main.rs` | Fixed: split into modules, calendar moved into `core` (#923) |
 | 404 page prints a debug dump; emoji-only labels | Open, backlog |
@@ -139,6 +139,10 @@ The book (epic "Book").
    the intro, themes, staples and sources, ready for a publisher or a
    print-on-demand tool. The tool for EPUB or PDF is chosen then, free and
    approved vendors first.
+3. **Book preview** (COOK-014, 2026-12-12): `/book` in the
+   public app lays the written recipes out as the printed book (title,
+   intro, one recipe a 7 x 10 inch page, index) and prints the same pages
+   from the browser. PDF export and print-on-demand are issue files.
 
 Reader features the review listed but that wait until the content is real:
 search and tags, favorites (without accounts, kept in the browser), tick

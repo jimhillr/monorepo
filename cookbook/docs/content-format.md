@@ -63,6 +63,7 @@ in any order. Anything else there is the description.
 | `Servings:` | no | a whole number | How many people it feeds. |
 | `Yield:` | no | text | What it makes, in words, when servings don't say it: `24 cookies`, `one 9-inch loaf`, `1 quart`. |
 | `Source:` | no | text | Who or where the recipe came from, credited in the book. Name the person and, for a published recipe, the book or page and a link. |
+| `Safe Temperature:` | yes for raw meat or fish | text naming `<n>°F` | The USDA safe internal temperature for the recipe's raw meat or fish, such as `165°F (74°C) for the chicken`. Required by the safety checks below. |
 | `Tags:` | no | comma-separated | Meal, cuisine and diet, plus the `day-<n>` tag of the day it holds. |
 
 ### Sections
@@ -90,13 +91,14 @@ author's work, so:
   <recipe title> (<link>); written in our own words, not yet
   kitchen-tested`. The credit stays when a curator tests the recipe.
 - **Mark it `draft`**, never `tested`: only a curator who cooked it sets that.
+- **Pass the safety checks** below: a `Safe Temperature:` line for raw
+  meat or fish, and only the diet tags the ingredients allow.
 - **Everyday ingredients only**, the kind a typical American supermarket
   carries, with the quantity first so the shopping list adds them up.
 - **Vary the week**: different cuisines, proteins and techniques across the
   seven days, a quick dish midweek and a slower one at the weekend, and a
   real `Theme:` for the week.
-- **One week per pull request**, the next week on the calendar that still
-  has placeholders first ([issue](../issues/real-recipes-week-by-week.md)).
+- **One week per pull request** when replacing or adding recipes.
 
 ### Status
 
@@ -122,6 +124,42 @@ COOK-007 (`test_duplicate_recipe_titles_do_not_increase` in
 adding a duplicate title fails CI, and replacing duplicate placeholder
 recipes requires lowering `DUPLICATE_TITLE_BASELINE` so the count strictly
 shrinks to zero.
+
+## Safety checks
+
+Every recipe that isn't a `placeholder` passes three checks, in
+`cookbook_core::safety` ([`core/src/safety/`](../core/src/safety/)), run by
+`test_every_recipe_passes_the_safety_checks` in `data_md`, so a failing
+recipe fails CI (COOK-016 in [requirements.md](requirements.md)):
+
+- **Diet tags match the ingredients.** `gluten-free`, `dairy-free`,
+  `egg-free`, `nut-free`, `vegetarian`, `vegan` and `pescatarian` each rule
+  out a list of foods, and no ingredient line may name one. Both sides of
+  an "or" count, so "corn or flour tortillas" isn't gluten-free. Name a
+  substitute outright to keep the tag: "gluten-free soy sauce or tamari",
+  "vegetarian Worcestershire sauce".
+- **Raw meat and fish state a safe temperature.** A recipe with raw
+  poultry, ground meat or fresh sausage, pork, beef, lamb, veal or fish
+  has a `Safe Temperature:` line whose hottest `°F` reaches the USDA
+  minimum ([chart](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)):
+  165°F (74°C) for poultry, 160°F (71°C) for ground meat and fresh
+  sausage, 145°F (63°C) for pork, beef, lamb and veal (then rest 3
+  minutes) and for fish. Broth, canned, cooked, cured and smoked meat
+  don't count. Write each meat, hottest first:
+  `165°F (74°C) for the chicken; 145°F (63°C) for the pork, then rest 3 minutes`.
+- **Allergens come from the ingredients.** The nine major US allergens
+  (milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame)
+  are worked out from the ingredient lines, never typed by hand, and shown
+  as "Contains: ..." on the recipe page and its book page. There is no
+  `Allergens:` field to fall out of date.
+
+The word lists are for everyday supermarket ingredients. When a check
+misses a food or flags one wrongly, fix the list in `core/src/safety/` with
+a test, not the recipe.
+
+The recipe page shows the temperature and allergens above the
+ingredients, says they are a guide to check against labels, and marks a
+`draft` "not yet kitchen-tested".
 
 ## Plan files
 

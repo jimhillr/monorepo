@@ -1,0 +1,3 @@
+[project]
+name = "iam"
+description = "The IAM domain: the scopes, roles and Access policies of every token and account, their approval gate in pane and their regular reviews."

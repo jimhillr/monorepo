@@ -11,6 +11,12 @@ use serde::{Deserialize, Serialize};
 /// The one route the page calls, on the app's own origin.
 pub const PATH: &str = "/api/access";
 
+/// The route the "no access" page calls, on the app's own origin: `GET`
+/// answers the caller's own [`MyRequest`], `POST` (no body) asks for
+/// access. Any signed-in person may call it; it never tells them about
+/// anyone else.
+pub const REQUEST_PATH: &str = "/api/access/request";
+
 /// The page's heading.
 pub const TITLE: &str = "People and access";
 
@@ -118,6 +124,40 @@ impl Action {
     }
 }
 
+/// What the "no access" page knows about the caller's own request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MyRequest {
+    /// When they last asked (seconds since the Unix epoch), while their
+    /// request is waiting; `None` when they haven't, or it went (declined
+    /// or more than 30 days old).
+    pub requested_at: Option<u64>,
+}
+
+/// The name of the admin's People and access tab, with how many people
+/// are waiting, so the admin sees a request wherever they are in the app.
+#[must_use]
+pub fn people_tab(waiting: usize) -> String {
+    match waiting {
+        0 => TITLE.to_owned(),
+        n => format!("{TITLE} ({n})"),
+    }
+}
+
+/// The notice the admin sees in the app while anyone is asking for
+/// access, or `None` when nobody is.
+#[must_use]
+pub fn waiting_text(waiting: usize) -> Option<String> {
+    match waiting {
+        0 => None,
+        1 => Some(format!(
+            "1 person is asking for access. Answer them on {TITLE}."
+        )),
+        n => Some(format!(
+            "{n} people are asking for access. Answer them on {TITLE}."
+        )),
+    }
+}
+
 /// An error answer: what went wrong, for the admin to read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ErrorBody {
@@ -221,6 +261,33 @@ mod tests {
             .is_err()
         );
         assert!(serde_json::from_str::<Action>(r#"{"action":"make_admin","sub":"a"}"#).is_err());
+    }
+
+    #[test]
+    fn auth_005_the_admin_is_told_how_many_are_asking() {
+        assert_eq!(people_tab(0), "People and access");
+        assert_eq!(people_tab(2), "People and access (2)");
+        assert_eq!(waiting_text(0), None);
+        assert_eq!(
+            waiting_text(1).as_deref(),
+            Some("1 person is asking for access. Answer them on People and access.")
+        );
+        assert!(waiting_text(3).is_some_and(|t| t.starts_with("3 people are asking")));
+    }
+
+    #[test]
+    fn my_request_is_plain_json() {
+        let asked = MyRequest {
+            requested_at: Some(5),
+        };
+        assert_eq!(
+            serde_json::to_string(&asked).unwrap(),
+            r#"{"requested_at":5}"#
+        );
+        assert_eq!(
+            serde_json::from_str::<MyRequest>(r#"{"requested_at":null}"#).unwrap(),
+            MyRequest { requested_at: None }
+        );
     }
 
     #[test]

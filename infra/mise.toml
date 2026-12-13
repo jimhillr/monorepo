@@ -3,6 +3,7 @@
 #
 # Infrastructure as code (decision 0007): `cargo run -- synth` writes
 # out/<stack>/main.tf.json, and OpenTofu plans and applies those files.
+# affected-by: ../auth_sdk/authz
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
@@ -28,7 +29,7 @@ run = [
   "cargo build",
   "cargo test",
   "bash tests/tofu_sh.test.sh",
-  "bash tests/mint_sh.test.sh",
+  "cargo run --quiet -- scopes --check",
   "bash tests/env_gate_sh.test.sh",
   "cargo run --quiet -- synth --check",
   "mise run bindings:check",

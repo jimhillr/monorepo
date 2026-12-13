@@ -3,7 +3,7 @@
 #
 # The cargo and playwright evals read the reports of the blue_eel and
 # blue_eel_cloudflare jobs (each reports its share, --partial). The cd evals run
-# against https://jimhillr-blue-eel.pages.dev after blue_eel_cloudflare
+# against https://blue-eel.jimhillr.com after blue_eel_cloudflare
 # deploys: the http evals (each says `deploy = "blue_eel_cloudflare"`, so
 # the website job, whose DEPLOY_URL is another site, skips them), and the
 # playwright evals with stage cd, which read
@@ -33,6 +33,15 @@ deploy = "blue_eel_cloudflare"
 path = "/"
 body_contains = "apple-mobile-web-app-title\" content=\"Blue Eel\""
 max_ms = 1000
+
+[[eval]]
+id = "home-page-old-address"
+requirement = "SPRK-001"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-blue-eel.pages.dev/"
+body_contains = "apple-mobile-web-app-title\" content=\"Blue Eel\""
+description = "The old pages.dev address still serves Blue Eel after the move to blue-eel.jimhillr.com, until it is retired."
 
 [[eval]]
 id = "first-session-judged"

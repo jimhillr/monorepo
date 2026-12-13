@@ -12,8 +12,9 @@ need an account.
 
 ## Getting started
 
-1. Open <https://jimhillr-cookbook.pages.dev> in a browser. Nothing needs
-   installing.
+1. Open <https://cookbook.jimhillr.com> in a browser. Nothing needs
+   installing. The old address, `jimhillr-cookbook.pages.dev`, still
+   opens the same site for now.
 2. The home page has two buttons. **Browse Recipes** opens today's recipe,
    and **View Meal Plans** opens this week's plan.
 3. To come back to a page, bookmark it. Each recipe and plan has its own web
@@ -49,7 +50,7 @@ one this week's plan puts on today.
 - **The day before or after:** at the bottom of a recipe, press **← Previous
   day** or **Next day →**. After day 365 it goes round to day 1.
 - **A particular day:** change the number at the end of the address, such as
-  `https://jimhillr-cookbook.pages.dev/recipe/200`.
+  `https://cookbook.jimhillr.com/recipe/200`.
 
 There is no search yet, so to find a dish by name, look through a week's
 plan or step through the days.
@@ -59,6 +60,24 @@ week's plan and shopping list, so a recipe someone shares with you leads to
 the rest of the week. Then it shows its prep and cook times and how many it
 serves, the **Ingredients** and numbered **Instructions**, and tags such as
 the meal and the cuisine at the end.
+
+Above the ingredients, a box gives the safety facts:
+
+- **Safe internal temperature**, for any recipe with raw meat or fish:
+  how hot the thickest part must get on an instant-read thermometer
+  before it's safe to eat, from the USDA (165°F for chicken and turkey,
+  160°F for ground meat and sausage, 145°F for pork, beef, lamb and fish).
+- **Contains**, the major allergens in the ingredients: milk, eggs, fish,
+  shellfish, tree nuts, peanuts, wheat, soy and sesame. When a line gives
+  a choice, such as "butter or olive oil", both count.
+- **Not yet kitchen-tested**, on recipes we've written but not cooked from
+  this page yet.
+
+The allergens and diet tags such as `gluten-free` and `vegan` are worked
+out from the ingredient list, so treat them as a guide: brands differ, so
+check the label of everything you buy if you or a guest has an allergy.
+The printed book has the same allergens and temperature under each
+recipe's title.
 
 ![A recipe on a phone: its times, servings and ingredients](phone-recipe.png)
 
@@ -103,6 +122,26 @@ the list handy in a shop with a weak signal, keep the page open or take a
 screenshot before you go.
 
 ![Week 48's shopping list on a phone](phone-shopping-list.png)
+
+## How to preview and print the book
+
+The cookbook is becoming a printed book, and you can page through it
+now at `/book`, such as <https://cookbook.jimhillr.com/book>.
+
+- It opens at the title page, then the introduction, then one recipe a
+  page in the order of the year, then an index of recipe names with their
+  page numbers.
+- Press **Next ›** and **‹ Previous**, or the arrow keys, to turn pages.
+  **Intro** and **Index** jump there, and a name in the index opens its
+  recipe.
+- Each page is shown at the shape it prints, 7 by 10 inches, shrunk to
+  fit your screen. On a tablet held upright a whole page fits without
+  scrolling.
+- **Print** opens your browser's print dialog with every page at 7 by 10
+  inches. Choose **Save as PDF** to keep a copy.
+
+Only recipes that are written are in the book; days still waiting for a
+real recipe are left out, so the book grows as the year fills in.
 
 ## How to change how it looks
 

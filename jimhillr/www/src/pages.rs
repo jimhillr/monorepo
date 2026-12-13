@@ -12,7 +12,7 @@ use crate::{SITE_NAME, SITE_URL, SPONSOR_URL};
 pub const THEME: &str = "jimhillr";
 
 /// Jim's own site (the `me` product), linked from the footer.
-pub const ME_URL: &str = "https://jimhillr-me.pages.dev";
+pub const ME_URL: &str = "https://me.jimhillr.com";
 
 /// The page's title and description, also used by `llms.txt`.
 pub const TITLE: &str = "jimhillr: free, honest apps, built to stay that way";

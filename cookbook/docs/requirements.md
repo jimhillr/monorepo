@@ -117,3 +117,36 @@ they are.
 - Accept: the management app shows how many recipes have each status, how
   many of the 365 are book-ready, which weeks are complete, and lists the
   recipes of any one status.
+
+## COOK-014: The book previews exactly as it prints
+
+- Priority: should
+- Why: The content will become a printed book, and Jim wants to see it
+  page by page before it goes to print (Jim, 2026-12-12: "one recipe per
+  page with an intro and index ... an interactive viewer in the app so I
+  can preview exactly what I would look like when printed. Each recipe
+  should fit cleanly on a medium sized tablet without scrolling").
+- Accept: `/book` shows a title page, the intro, one page per written
+  recipe in day order and an alphabetical index, one 7 x 10 inch page at a
+  time scaled to the window, and printing gives the same pages at trim
+  size. A recipe page fills a 10 to 11 inch tablet held upright without
+  scrolling, and a page whose content runs past its edge fails CI.
+
+## COOK-016: The recipes are safe to cook from
+
+- Priority: must
+- Why: A reader with celiac disease or an allergy trusts the tags, and
+  undercooked chicken or pork makes people ill. The 2026-12-12 adversarial
+  review (AR-04, AR-05) found `gluten-free` on recipes with soy sauce and
+  flour tortillas, 33 meat recipes with no safe temperature, and no
+  allergens anywhere.
+- Accept: no recipe that isn't a `placeholder` carries a diet tag
+  (`gluten-free`, `dairy-free`, `egg-free`, `nut-free`, `vegetarian`,
+  `vegan`, `pescatarian`) that one of its ingredients contradicts, either
+  side of an "or" counting; every one with raw poultry, ground meat, pork,
+  beef, lamb, veal or fish states the USDA safe internal temperature in a
+  `Safe Temperature:` line; the recipe page and the book page list the
+  major allergens worked out from the ingredients; the recipe page says
+  they are a guide and says when a recipe is not yet kitchen-tested. CI
+  fails a recipe that breaks a rule ("Safety checks" in
+  [content-format.md](content-format.md)).

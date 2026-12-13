@@ -53,7 +53,7 @@ test.describe('Page head and accessibility', () => {
     );
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
       'content',
-      'https://jimhillr-bear-down.pages.dev/',
+      'https://bear-down.jimhillr.com/',
     );
   });
 

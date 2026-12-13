@@ -40,17 +40,21 @@ You decide who can use your app, and at what level. Each app names its
 own levels, such as "Domain expert", and the page says what each one can
 do under **What each level can do**.
 
-1. **Ask them to sign in.** Send them the app's address. When they sign
-   in, they see "You don't have access yet", and their request shows on
-   your page under **Asking for access**, with the email they signed in
-   with and the day they asked. You never need their account ID.
+1. **Ask them to sign in and press Request access.** Send them the
+   app's address. When they sign in, they see "You don't have access to
+   this app" and a **Request access** button. Once they press it, the
+   app tells you wherever you are in it ("1 person is asking for
+   access"), the People and access tab shows how many are waiting, and
+   their request shows on that page under **Asking for access**, with the
+   email they signed in with and the day they asked. You never need
+   their account ID.
 2. **Check it's them.** Approve only an email you recognize. If you're
    not sure, ask them before you approve.
 3. **Approve.** Pick a level next to their email and press **Approve**.
    They can use the app the next time they do anything there, usually
    after reloading the page.
 4. **Or decline.** **Decline** removes the request. They aren't told;
-   they can ask again by signing in again. A request nobody answers is
+   they can press **Request access** again. A request nobody answers is
    deleted after 30 days.
 
 To **change someone's level**, pick a new one next to their email under
@@ -74,10 +78,13 @@ page.
    ([appointed access levels](../../authz/README.md#appointed-access-levels)).
 2. In the Worker, turn on `auth_sdk_authz`'s `levels` and `d1` features,
    commit `access::Sql::new("<tenant>").migration()` as a D1 migration,
-   and route `/api/access` to `auth_sdk_access_ui::server::handle`
+   route `/api/access` to `auth_sdk_access_ui::server::handle` and
+   `/api/access/request` to `server::handle_request`, and put
+   `server::waiting` in the admin's "who am I" answer
    ([how](../../access_ui/README.md#in-the-worker)).
 3. In the app, mount `PeopleAndAccess` for someone with `appoint`, and
-   `NoAccess` for someone the Worker answered with "no access"
+   `NoAccess` for someone the Worker answered with "no access", and
+   `WaitingNotice` on the admin's main page
    ([how](../../access_ui/README.md#in-the-app)).
 
 ## Getting help
@@ -87,13 +94,16 @@ page.
   account.
 - **"Your sign-in has run out."** Reload the page and sign in again.
 - **"There's no request from them to approve."** They were approved or
-  declined already, or asked more than 30 days ago. Ask them to sign in
-  again.
+  declined already, or asked more than 30 days ago. Ask them to press
+  **Request access** again.
 - **"The access list couldn't be read or changed."** The app's database
   didn't answer, and nothing was changed. Try again in a minute. You can
   still sign in, because the admin doesn't come from that list.
-- **Someone you approved still sees "You don't have access yet".** Ask
-  them to reload the page.
+- **Someone you approved still sees "You don't have access to this
+  app".** Ask them to reload the page.
+- **"Your sign-in has no verified email."** (Someone asking for access
+  sees this.) The admin approves people by their email, so a request
+  needs one. Verify the email on the account, or ask the admin directly.
 - **Lost the admin's account?** Nobody can appoint until a new admin is
   set in the repo; ask the people who run the app.
 

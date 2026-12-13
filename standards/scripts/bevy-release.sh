@@ -22,6 +22,9 @@
 #
 # GAME_TITLE (from the game's mise.toml [env]) names the app and the page;
 # it defaults to the Cargo package name.
+# DEPLOY_URL (also from mise.toml) is the page's rel="canonical" address, so
+# a site that answers on more than one host (such as its own jimhillr.com host
+# and its pages.dev host) names one of them (SUB-006, standards/docs/web.md).
 set -euo pipefail
 
 die() { echo "bevy-release: $*" >&2; exit 1; }
@@ -31,6 +34,10 @@ PAGES_MAX_FILE_BYTES=$((25 * 1024 * 1024))
 
 name=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')
 title=${GAME_TITLE:-$name}
+canonical=""
+if [ -n "${DEPLOY_URL:-}" ]; then
+  canonical="  <link rel=\"canonical\" href=\"${DEPLOY_URL%/}/\">"
+fi
 
 web() {
   grep -q '^\[profile\.web\]' Cargo.toml ||
@@ -48,6 +55,7 @@ web() {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>$title</title>
+$canonical
   <style>
     html, body { margin: 0; height: 100%; background: #111; color: #ddd; font-family: system-ui, sans-serif; }
     canvas { display: block; width: 100%; height: 100%; outline: none; }

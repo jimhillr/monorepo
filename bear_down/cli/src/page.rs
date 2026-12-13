@@ -22,7 +22,7 @@ pub const START: &str = "<!-- prerender:start -->";
 pub const END: &str = "<!-- prerender:end -->";
 
 /// Where the site is served (`DEPLOY_URL` in `cloudflare/mise.toml`).
-pub const SITE_URL: &str = "https://jimhillr-bear-down.pages.dev";
+pub const SITE_URL: &str = "https://bear-down.jimhillr.com";
 
 /// Crawlers that collect training data, blocked in `robots.txt` (WEB-206:
 /// Jim, 2026-11-28, "Agents yes, training no"). Move to

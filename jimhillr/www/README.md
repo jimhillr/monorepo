@@ -51,7 +51,7 @@ list.
 name = "Bear Down"                    # up to 40 characters
 tagline = "Which games to root for..." # up to 110: what it does, for a visitor
 next = "Live scores and..."           # up to 110: the roadmap, in one line
-url = "https://jimhillr-bear-down.pages.dev"  # optional; https, never a forge
+url = "https://bear-down.jimhillr.com"  # optional; https, never a forge
 icon = "docs/favicon.svg"             # optional; an .svg inside the project
 rank = 1                              # optional; lower first, then by stage and name
 ```

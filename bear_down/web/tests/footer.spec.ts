@@ -9,7 +9,9 @@ test.describe('site footer', () => {
     const footer = page.locator('footer.ds-site-footer');
     await expect(footer).toBeVisible();
     const nav = footer.getByRole('navigation', { name: 'Bear Down' });
-    for (const name of ['About', 'Privacy', 'Help', 'Source']) {
+    // Every app's About goes to the jimhillr site (Jim, 2026-12-13).
+    await expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('href', 'https://www.jimhillr.com');
+    for (const name of ['Privacy', 'Help', 'Source']) {
       await expect(nav.getByRole('link', { name })).toHaveAttribute('href', /^https:\/\/github\.com\/jimhillr\/monorepo\//);
     }
     await expect(nav.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', /#privacy$/);

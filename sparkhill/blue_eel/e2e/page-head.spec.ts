@@ -37,7 +37,8 @@ test('the practice page names its Done button and writing area @req:SPRK-007 @ev
   await page.goto('/letter?practice=b');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
-  await expect(page.getByRole('button', { name: 'Done' })).toHaveText('✓');
+  // The jimhillr check icon, not a Unicode ✓ that every device draws its own way.
+  await expect(page.getByRole('button', { name: 'Done' }).locator('svg.ds-icon-check')).toBeVisible();
   await expect(page.getByLabel('Writing area')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Try b');
 });

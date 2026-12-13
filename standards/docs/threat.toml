@@ -17,6 +17,20 @@ scope = "jimhillr-deploy: Pages, Workers Scripts and D1 Write, Account Analytics
 setting = "cloudflare-api-token-scopes"
 
 [[secret]]
+name = "SPARKHILL_AUTHZ_OPEN_KEY"
+where = "github"
+used_by = ["mise-projects.yml deploy step, sparkhill projects only (as AUTHZ_OPEN_KEY)", "push-main.yml", "nightly-cd.yml"]
+scope = "Opens Blue Eel's sealed grants and nothing else; production environment only, minted by Infra Mint (standards/docs/runbooks/authz-keys.md)"
+setting = "authz-open-keys"
+
+[[secret]]
+name = "AUTHZ_RELATIONSHIPS"
+where = "worker"
+used_by = ["standards/tasks/cloudflare-worker-assets.toml deploy, for a Worker that sets AUTHZ_PROJECT"]
+scope = "The opened grants (role and Auth0 sub) of one product, written to that product's Worker only, never logged"
+setting = "authz-open-keys"
+
+[[secret]]
 name = "CLOUDFLARE_ACCOUNT_ID"
 where = "github"
 used_by = ["push-main.yml", "nightly-cd.yml", "all-free-tier-usage.yml", "all-security-scans.yml"]

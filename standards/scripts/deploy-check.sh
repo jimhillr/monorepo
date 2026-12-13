@@ -14,7 +14,11 @@
 #   other  error
 #
 # "Affects" is decided by affected.sh, run at main's tip against HEAD, so
-# path dependencies and `# affected-by:` lines count too.
+# path dependencies and `# affected-by:` lines count too. It runs with the
+# same flags as the push run's plan (push-main.yml: --changed-only and
+# --deploy), so a project is skipped only when the newer commit's own run
+# will deploy it: a change to standards/scripts/ alone no longer skips every
+# deploy that its run then leaves out (Blue Eel, 2026-12-13).
 set -euo pipefail
 
 project=${1:?usage: deploy-check.sh PROJECT}
@@ -43,7 +47,8 @@ fi
 worktree=$(mktemp -d)
 trap 'git worktree remove --force "$worktree" >/dev/null 2>&1 || rm -rf "$worktree"' EXIT
 git worktree add --quiet --detach "$worktree" "$tip"
-affected=$(cd "$worktree" && bash standards/scripts/affected.sh "$head")
+affected=$(cd "$worktree" && AFFECTED_CHANGED_ONLY=1 AFFECTED_DEPLOY=1 \
+  bash standards/scripts/affected.sh "$head")
 
 if jq -e --arg p "$project" 'index($p)' <<<"$affected" >/dev/null; then
   echo "skip: main moved to $tip, which changes $project; that commit's run deploys it"

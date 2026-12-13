@@ -1,0 +1,12 @@
+# iam's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "a key with a check mark"
+sky = "#1e3a8a"
+accent = "#f59e0b"
+art = '''
+<circle cx="12" cy="16" r="5.5" fill="{ink}"/>
+<rect x="16" y="14.5" width="10" height="3" rx="1" fill="{ink}"/>
+<rect x="22" y="17" width="2.5" height="3.5" rx="0.5" fill="{ink}"/>
+<path d="M9.6 16.1L11.4 17.9L14.6 14.4" stroke="{accent}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+'''

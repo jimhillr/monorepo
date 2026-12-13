@@ -20,6 +20,7 @@ const SIDEBAR_CSS: Asset = asset!("/assets/styling/sidebar.css");
 const HOME_CSS: Asset = asset!("/assets/styling/home.css");
 const RECIPE_CSS: Asset = asset!("/assets/styling/recipe.css");
 const PLAN_CSS: Asset = asset!("/assets/styling/plan.css");
+const BOOK_CSS: Asset = asset!("/assets/styling/book.css");
 
 /// The design system theme the cookbook uses until the reader picks another.
 const DEFAULT_THEME: &str = "earthy";
@@ -110,6 +111,7 @@ fn App() -> Element {
         document::Link { rel: "stylesheet", href: HOME_CSS }
         document::Link { rel: "stylesheet", href: RECIPE_CSS }
         document::Link { rel: "stylesheet", href: PLAN_CSS }
+        document::Link { rel: "stylesheet", href: BOOK_CSS }
         Router::<Route> {}
     }
 }
@@ -123,11 +125,21 @@ fn App() -> Element {
 // in its own module.
 mod route {
     #![allow(unreachable_code)]
-    use crate::components::{Header, Home, PageNotFound, Plan, Recipe};
+    use crate::Canonical;
+    use crate::components::{Book, BookStart, Header, Home, PageNotFound, Plan, Recipe};
     use dioxus::prelude::*;
 
     #[derive(Clone, Routable, Debug, PartialEq)]
     pub enum Route {
+        // Every page names its address on the canonical host.
+        #[layout(Canonical)]
+        // The book viewer fills the window, outside the header layout.
+        #[route("/book")]
+        BookStart {},
+
+        #[route("/book/:page")]
+        Book { page: usize },
+
         #[layout(Header)]
         #[route("/")]
         Home {},
@@ -143,6 +155,29 @@ mod route {
     }
 }
 use route::Route;
+
+/// The site's canonical origin, `DEPLOY_URL` in `cloudflare/mise.toml`.
+/// `jimhillr-cookbook.pages.dev` serves the same pages, so each one names
+/// its address here (SUB-006, WEB rules in standards/docs/web.md).
+pub const CANONICAL_ORIGIN: &str = "https://cookbook.jimhillr.com";
+
+/// The canonical URL of a page: the canonical origin and its path.
+fn canonical_url(route: &Route) -> String {
+    format!("{CANONICAL_ORIGIN}{route}")
+}
+
+/// The layout around every page: a `rel="canonical"` link for the page,
+/// except the not-found page, which has no address of its own.
+#[component]
+fn Canonical() -> Element {
+    let route = use_route::<Route>();
+    rsx! {
+        if !matches!(route, Route::PageNotFound { .. }) {
+            document::Link { rel: "canonical", href: canonical_url(&route) }
+        }
+        Outlet::<Route> {}
+    }
+}
 
 /// The route to send the user back to after a sign-in redirect, from the
 /// same-origin path they clicked Login on. `None` for the home page, where
@@ -163,13 +198,28 @@ mod tests {
         // Auth0's Allowed Callback URLs (infra's WebApp::callback_urls) are
         // the origins with a trailing slash; the app must send exactly that.
         assert_eq!(
-            auth_sdk::redirect::redirect_url_for_origin("https://jimhillr-cookbook.pages.dev"),
-            "https://jimhillr-cookbook.pages.dev/"
+            auth_sdk::redirect::redirect_url_for_origin("https://cookbook.jimhillr.com"),
+            "https://cookbook.jimhillr.com/"
         );
         assert_eq!(
             auth_sdk::redirect::redirect_url_for_origin("http://localhost:8080"),
             "http://localhost:8080/"
         );
+    }
+
+    #[test]
+    fn test_canonical_url_is_the_page_on_the_deploy_url() {
+        assert_eq!(
+            super::canonical_url(&super::Route::Recipe { day: 200 }),
+            "https://cookbook.jimhillr.com/recipe/200"
+        );
+        assert_eq!(
+            super::canonical_url(&super::Route::Home {}),
+            "https://cookbook.jimhillr.com/"
+        );
+        let mise = include_str!("../../cloudflare/mise.toml");
+        let deploy = format!("DEPLOY_URL = \"{}\"", super::CANONICAL_ORIGIN);
+        assert!(mise.lines().any(|l| l.trim() == deploy), "{deploy}");
     }
 
     #[test]
@@ -274,7 +324,7 @@ mod tests {
 
     #[test]
     fn posthog_loads_only_on_production_for_real_visitors_with_inputs_masked() {
-        assert!(POSTHOG_JS.contains(r#"PRODUCTION_HOST = "jimhillr-cookbook.pages.dev""#));
+        assert!(POSTHOG_JS.contains(r#"PRODUCTION_HOST = "cookbook.jimhillr.com""#));
         assert!(POSTHOG_JS.contains("window.location.hostname !== PRODUCTION_HOST"));
         assert!(POSTHOG_JS.contains("jimhillr-evals"));
         assert!(POSTHOG_JS.contains("doNotTrack"));

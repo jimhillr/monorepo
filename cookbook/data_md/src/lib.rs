@@ -252,6 +252,9 @@ impl MarkdownRecipeStore {
         if let Some(source) = &recipe.source {
             content.push_str(&format!("Source: {}\n", source));
         }
+        if let Some(temperature) = &recipe.safe_temperature {
+            content.push_str(&format!("Safe Temperature: {}\n", temperature));
+        }
         if !recipe.tags.is_empty() {
             content.push_str(&format!("Tags: {}\n", recipe.tags.join(", ")));
         }
@@ -1268,6 +1271,7 @@ Tags: test
         recipe.status = cookbook_core::RecipeStatus::BookReady;
         recipe.yields = Some("one 9-inch loaf".to_string());
         recipe.source = Some("Grandma Hill, 1972".to_string());
+        recipe.safe_temperature = Some("145°F (63°C) for the pork".to_string());
         recipe.equipment = vec!["Dutch oven".to_string(), "bench scraper".to_string()];
         recipe.ingredients = vec!["500 g flour".to_string()];
         recipe.instructions = vec!["Bake.".to_string()];
@@ -1277,6 +1281,7 @@ Tags: test
         assert!(written.contains("Status: book-ready\n"));
         assert!(written.contains("Yield: one 9-inch loaf\n"));
         assert!(written.contains("Source: Grandma Hill, 1972\n"));
+        assert!(written.contains("Safe Temperature: 145°F (63°C) for the pork\n"));
         assert!(written.contains("## Equipment\n\n- Dutch oven\n- bench scraper\n"));
 
         let store = MarkdownRecipeStore::new(&temp_dir).unwrap();

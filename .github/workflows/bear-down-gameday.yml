@@ -61,7 +61,7 @@ jobs:
         id: stale
         working-directory: bear_down
         env:
-          LIVE_GUIDE: https://jimhillr-bear-down.pages.dev/rooting.json
+          LIVE_GUIDE: https://bear-down.jimhillr.com/rooting.json
         run: cargo run --quiet -p bear_down_cli -- stale --live "$LIVE_GUIDE" >> "$GITHUB_OUTPUT"
 
   redeploy:
@@ -73,4 +73,6 @@ jobs:
       project: bear_down/cloudflare
       deploy: true
     secrets:
+      # Empty here: the job reads the production environment's value.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

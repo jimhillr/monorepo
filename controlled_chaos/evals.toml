@@ -37,6 +37,24 @@ body_contains = "<title>Controlled Chaos</title>"
 max_ms = 3000
 
 [[eval]]
+id = "live-page-old-address"
+requirement = "CHAOS-001"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-controlled-chaos.pages.dev/"
+body_contains = "<title>Controlled Chaos</title>"
+description = "The old pages.dev address still serves the game after the move to controlled-chaos.jimhillr.com, until it is retired."
+
+[[eval]]
+id = "live-page-canonical"
+requirement = "CHAOS-001"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "<link rel=\"canonical\" href=\"https://controlled-chaos.jimhillr.com/\">"
+description = "The page names controlled-chaos.jimhillr.com as its address, so the pages.dev copy isn't indexed as a second site."
+
+[[eval]]
 id = "live-start-up-script"
 requirement = "CHAOS-001"
 stages = ["cd"]

@@ -19,7 +19,11 @@ workflow, once built, rotates the ones it made in a run you approve
 ([Approve a credential change run](approve-credential-run.md)).
 
 The schedule for each secret, and which ones Infra Mint rotates for you
-every quarter, is in [the rotation plan](../secret-rotation.md).
+every quarter, is in [the rotation plan](../secret-rotation.md). For a
+secret Infra Mint makes (declared in `infra/docs/secrets.toml`), an agent
+raises its `generation` in a PR; once it lands, approve the Infra Mint run
+and it makes and stores the new value. Revoking a leaked one at the vendor
+(step 1) is still yours.
 
 ## Before you start
 

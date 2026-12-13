@@ -5,14 +5,19 @@
 //!   `appoint`; the Worker refuses everyone else anyway.
 //! - [`PeopleAndAccessView`] draws an [`AccessPage`], with no I/O, so it is
 //!   tested with server-side rendering.
-//! - [`NoAccess`] is what someone signed in without access sees.
+//! - [`NoAccess`] is what someone signed in without access sees, with a
+//!   **Request access** button; [`NoAccessView`] draws it with no I/O.
+//! - [`WaitingNotice`] tells the admin, anywhere in the app, that people
+//!   are asking for access.
 //!
 //! Every word is for a non-engineer: emails and level names, never
 //! account IDs or relation names. Nothing links off the app's own origin.
 
 use dioxus::prelude::*;
 
-use crate::wire::{AccessPage, Action, PersonView, RequestView, TITLE, day};
+use crate::wire::{
+    AccessPage, Action, MyRequest, PersonView, RequestView, TITLE, day, waiting_text,
+};
 
 mod client;
 #[cfg(test)]
@@ -283,23 +288,128 @@ pub fn done_text(before: &AccessPage, action: &Action) -> String {
     }
 }
 
-/// What someone signed in without access sees. The app's Worker has
-/// already recorded their request (`server::signed_in`) when it answered
-/// them with "no access". `app` is the app's name, `email` the address
-/// they signed in with, when the app knows it.
+/// Where the "no access" page stands with the person's request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RequestState {
+    /// Asking the Worker whether they asked already.
+    Checking,
+    /// They haven't asked, or their request went (declined or stale).
+    NotAsked,
+    /// Their request is on its way.
+    Sending,
+    /// Their request is waiting for the admin; when they asked, in
+    /// seconds since the Unix epoch.
+    Asked(u64),
+    /// The last call failed; the words say what to do.
+    Failed(String),
+}
+
+impl RequestState {
+    fn from_answer(answer: Result<MyRequest, String>) -> Self {
+        match answer {
+            Ok(MyRequest {
+                requested_at: Some(at),
+            }) => Self::Asked(at),
+            Ok(MyRequest { requested_at: None }) => Self::NotAsked,
+            Err(error) => Self::Failed(error),
+        }
+    }
+}
+
+/// What someone signed in without access sees, wired to the app's
+/// Worker: `url` is the full address of
+/// [`REQUEST_PATH`](crate::wire::REQUEST_PATH) on the app's own origin
+/// and `token` their access token for the app's API. Nothing is recorded
+/// until they press **Request access**; then the admin sees the request
+/// on People and access, with the email they signed in with.
 #[component]
-pub fn NoAccess(app: String, email: Option<String>) -> Element {
+pub fn NoAccess(app: String, email: Option<String>, url: String, token: String) -> Element {
+    let mut state = use_signal(|| RequestState::Checking);
+
+    let (load_url, load_token) = (url.clone(), token.clone());
+    use_future(move || {
+        let (url, token) = (load_url.clone(), load_token.clone());
+        async move {
+            state.set(RequestState::from_answer(
+                client::call_request(&url, &token, false).await,
+            ));
+        }
+    });
+
+    let on_ask = move |()| {
+        let (url, token) = (url.clone(), token.clone());
+        spawn(async move {
+            state.set(RequestState::Sending);
+            state.set(RequestState::from_answer(
+                client::call_request(&url, &token, true).await,
+            ));
+        });
+    };
+
+    rsx! { NoAccessView { app, email, state: state(), on_ask } }
+}
+
+/// The "no access" page for `state`, with no I/O. `on_ask` is called when
+/// they press **Request access**.
+#[component]
+pub fn NoAccessView(
+    app: String,
+    email: Option<String>,
+    state: RequestState,
+    on_ask: EventHandler<()>,
+) -> Element {
+    let busy = matches!(state, RequestState::Checking | RequestState::Sending);
     rsx! {
         document::Link { rel: "stylesheet", href: ACCESS_CSS }
-        section { class: "access access-none",
-            h1 { "You don't have access yet" }
-            p { "{app}'s admin decides who can use this app, and we've passed your request on." }
-            match email {
-                Some(email) => rsx! { p { "They'll see it the next time they open {TITLE}, with the email you signed in with: " strong { "{email}" } "." } },
-                None => rsx! { p { "They'll see it the next time they open {TITLE}, with the email you signed in with." } },
+        section { class: "access access-none", aria_busy: if busy { "true" } else { "false" },
+            h1 { "You don't have access to this app" }
+            p { "This account hasn't been given access to {app}'s management app." }
+            match state {
+                RequestState::Asked(at) => rsx! {
+                    p { class: "access-notice access-done", role: "status",
+                        "Request sent on {day(at)}. {app}'s admin will see it in the app."
+                    }
+                    p { "Once they approve it, reload this page. A request nobody answers is deleted after 30 days; you can ask again then." }
+                },
+                RequestState::Failed(error) => rsx! {
+                    p { class: "access-notice access-failed", role: "alert", "{error}" }
+                    AskButton { email, busy, on_ask }
+                },
+                RequestState::Checking | RequestState::NotAsked | RequestState::Sending => rsx! {
+                    AskButton { email, busy, on_ask }
+                },
             }
-            p { "Once they say yes, reload this page. A request nobody answers is deleted after 30 days; sign in again to ask again." }
             p { class: "access-note", "If you signed in with the wrong account, sign out and sign in with the right one." }
+        }
+    }
+}
+
+#[component]
+fn AskButton(email: Option<String>, busy: bool, on_ask: EventHandler<()>) -> Element {
+    rsx! {
+        match email {
+            Some(email) => rsx! { p { "If you need it, ask for access. The admin will see your request with the email you signed in with: " strong { "{email}" } "." } },
+            None => rsx! { p { "If you need it, ask for access. The admin will see your request with the email you signed in with." } },
+        }
+        button {
+            class: "access-approve access-ask",
+            disabled: busy,
+            onclick: move |_| on_ask.call(()),
+            if busy { "Sending…" } else { "Request access" }
+        }
+    }
+}
+
+/// What the admin sees in the app while anyone is asking for access:
+/// mount it on the app's main page with the count from
+/// `server::waiting` (the app's "who am I"
+/// answer). Shows nothing when nobody is waiting.
+#[component]
+pub fn WaitingNotice(waiting: usize) -> Element {
+    rsx! {
+        if let Some(text) = waiting_text(waiting) {
+            document::Link { rel: "stylesheet", href: ACCESS_CSS }
+            p { class: "access-notice access-waiting", role: "status", "{text}" }
         }
     }
 }

@@ -28,7 +28,13 @@ stages = ["ci"]
 kind = "cargo"
 
 [[eval]]
-id = "no-access-explains-the-request"
+id = "no-access-offers-request-button"
 requirement = "AUTH-004"
+stages = ["ci"]
+kind = "cargo"
+
+[[eval]]
+id = "admin-told-of-requests"
+requirement = "AUTH-005"
 stages = ["ci"]
 kind = "cargo"

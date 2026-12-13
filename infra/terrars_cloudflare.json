@@ -17,7 +17,9 @@
   "fields": {
     "web_analytics_site": [
       "auto_install",
-      "host"
+      "enabled",
+      "host",
+      "zone_tag"
     ],
     "zero_trust_access_application": [
       "account_id",

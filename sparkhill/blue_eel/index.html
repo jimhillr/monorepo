@@ -10,13 +10,13 @@
          page's; release (../blue_eel_cloudflare, src/site.rs) writes each
          route's copy with its own canonical link and og:url, and 404.html
          with none. ../blue_eel_cloudflare/tests/config.rs checks them. -->
-    <link rel="canonical" href="https://jimhillr-blue-eel.pages.dev/">
+    <link rel="canonical" href="https://blue-eel.jimhillr.com/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Blue Eel">
     <meta property="og:title" content="Blue Eel · Learn to write by tracing">
     <meta property="og:description" content="Children learn to write letters and words by tracing them on a phone, tablet or computer. Free, no sign-in, nothing sent anywhere.">
-    <meta property="og:url" content="https://jimhillr-blue-eel.pages.dev/">
-    <meta property="og:image" content="https://jimhillr-blue-eel.pages.dev/assets/icons/share-card.png">
+    <meta property="og:url" content="https://blue-eel.jimhillr.com/">
+    <meta property="og:image" content="https://blue-eel.jimhillr.com/assets/icons/share-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="The Blue Eel icon, a traced e on guide lines, beside the words: Blue Eel. Learn to write letters and words by tracing them.">
@@ -26,11 +26,11 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "Blue Eel",
-      "url": "https://jimhillr-blue-eel.pages.dev/",
+      "url": "https://blue-eel.jimhillr.com/",
       "description": "Blue Eel helps children learn to write letters and words by tracing them on a phone, tablet or computer, with no sign-in and nothing sent anywhere.",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Any, in a web browser",
-      "image": "https://jimhillr-blue-eel.pages.dev/assets/icons/share-card.png",
+      "image": "https://blue-eel.jimhillr.com/assets/icons/share-card.png",
       "inLanguage": "en-US",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -48,6 +48,11 @@
          nothing into #main. */
       #first-paint { display: none; }
       #main:empty + #first-paint { display: block; }
+      /* The jimhillr icons (src/components/icon.rs): sized and colored
+         with the text around them, sitting on its middle. The design
+         system look's own .ds-icon rules agree. */
+      .eel-icon { display: inline-flex; vertical-align: middle; }
+      .eel-icon .ds-icon { width: 1.25em; height: 1.25em; }
       /* Blue Eel's letters fonts, one per letter set, built from the letter
          files (src/font.rs). The browser fetches one only when the font and
          letters modes (src/modes.rs) put it in use, and draws anything but
@@ -106,10 +111,10 @@
          tests/first_paint.rs keeps it in step with the Rust markup. -->
     <div id="first-paint" style="font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; background-color: #f9f9f9;">
         <header style="background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;">
-            <button type="button" disabled aria-hidden="true" tabindex="-1" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;">☰</button>
+            <button type="button" disabled aria-hidden="true" tabindex="-1" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;"><span class="eel-icon"><svg xmlns="http://www.w3.org/2000/svg" class="ds-icon ds-icon-menu" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7H20M4 12H20M4 17H13"/></svg></span></button>
             <a href="/" style="color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700;">Blue Eel</a>
             <div style="flex: 1;"></div>
-            <button type="button" disabled aria-hidden="true" tabindex="-1" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;">⋮</button>
+            <button type="button" disabled aria-hidden="true" tabindex="-1" style="background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;"><span class="eel-icon"><svg xmlns="http://www.w3.org/2000/svg" class="ds-icon ds-icon-more" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></svg></span></button>
         </header>
         <main style="padding: 16px;">
             <div id="first-paint-home" class="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; gap: 24px;">

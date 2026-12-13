@@ -2,7 +2,7 @@
 
 The Sparkhill website, built with Perseus and Rust as a static export and
 deployed to Cloudflare Pages by [`../cloudflare`](../cloudflare) at
-<https://jimhillr-sparkhill.pages.dev>. It has no server: the Perseus engine
+<https://sparkhill.jimhillr.com>. It has no server: the Perseus engine
 only runs at build time
 ([decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md)).
 

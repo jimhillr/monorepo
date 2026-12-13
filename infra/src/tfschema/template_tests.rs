@@ -156,6 +156,16 @@ mod auth0 {
         prim: [permission, resource_server_identifier, role_id],
         other: [];
 
+        tenant: "auth0_tenant", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildTenant { tf_id: id.into() }.build(s),
+        prim: [friendly_name, picture_url],
+        other: [];
+
+        guardian: "auth0_guardian", BuildProviderAuth0,
+        |s: &mut Stack, id: &str| BuildGuardian { tf_id: id.into(), policy: "p".into() }.build(s),
+        prim: [otp, policy, recovery_code],
+        other: [webauthn_platform, webauthn_roaming];
+
         trigger_action: "auth0_trigger_action", BuildProviderAuth0,
         |s: &mut Stack, id: &str| BuildTriggerAction {
             tf_id: id.into(),
@@ -209,7 +219,7 @@ mod cloudflare {
 
         web_analytics_site: "cloudflare_web_analytics_site", BuildProviderCloudflare,
         |s: &mut Stack, id: &str| BuildWebAnalyticsSite { tf_id: id.into(), account_id: "a".into() }.build(s),
-        prim: [account_id, auto_install, host],
+        prim: [account_id, auto_install, enabled, host, zone_tag],
         other: [];
 
         workers_custom_domain: "cloudflare_workers_custom_domain", BuildProviderCloudflare,

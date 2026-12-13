@@ -2,6 +2,7 @@
 
 use chrono::Local;
 use cookbook_core::calendar::adjacent_recipe_days;
+use cookbook_core::safety::allergen_line;
 use cookbook_core::{RecipeReader, RecipeStatus};
 use cookbook_data_md::embedded::EmbeddedRecipeStore;
 use dioxus::prelude::*;
@@ -69,6 +70,34 @@ pub fn Recipe(day: u32) -> Element {
                             }
                             if let Some(servings) = recipe.servings {
                                 span { class: "metadata-item", "🍽️ Servings: {servings}" }
+                            }
+                        }
+
+                        // Safety facts for a real recipe: allergens worked out
+                        // from the ingredients and the USDA safe temperature.
+                        if recipe.status != RecipeStatus::Placeholder {
+                            div {
+                                class: "recipe-safety",
+                                if let Some(temperature) = &recipe.safe_temperature {
+                                    p {
+                                        class: "recipe-safe-temperature",
+                                        strong { "Safe internal temperature: " }
+                                        "{temperature}, checked with an instant-read thermometer."
+                                    }
+                                }
+                                if let Some(allergens) = allergen_line(&recipe) {
+                                    p { class: "recipe-allergens", strong { "{allergens}" } }
+                                }
+                                p {
+                                    class: "recipe-safety-caveat",
+                                    "Allergens and diet tags are worked out from the ingredient list, so treat them as a guide and check the labels on what you buy."
+                                }
+                                if recipe.status == RecipeStatus::Draft {
+                                    p {
+                                        class: "recipe-draft-note",
+                                        "Not yet kitchen-tested: we haven't cooked this one from this page yet."
+                                    }
+                                }
                             }
                         }
 

@@ -21,7 +21,7 @@ const synthetic = (device: (typeof devices)[string]) => ({
  * server, and every test records its video, screenshot and trace. Only
  * signed-out tests are tagged `@smoke`, since production has no test
  * account. Run them against production by hand with:
- *   BASE_URL=https://jimhillr-cahokia.pages.dev npx playwright test --grep @smoke --project chromium
+ *   BASE_URL=https://cahokia.jimhillr.com npx playwright test --grep @smoke --project chromium
  *
  * @see https://playwright.dev/docs/test-configuration
  */

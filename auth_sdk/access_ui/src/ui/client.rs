@@ -1,21 +1,48 @@
 //! Calls to the app's Worker. In the browser it uses reqwest (fetch);
 //! natively there is no Worker to call, so the page shows why.
 
-use crate::wire::{AccessPage, Action, ErrorBody};
+use serde::de::DeserializeOwned;
+
+use crate::wire::{AccessPage, Action, ErrorBody, MyRequest};
 
 /// `GET` the page, or `POST` `action` and get the page after it. The error
 /// is a sentence for the admin.
 pub async fn call(url: &str, token: &str, action: Option<&Action>) -> Result<AccessPage, String> {
-    let (status, body) = send(url, token, action).await?;
+    let body = match action {
+        Some(action) => Some(serde_json::to_string(action).map_err(|_| UNEXPECTED.to_owned())?),
+        None => None,
+    };
+    let (status, body) = send(url, token, body).await?;
     read(status, &body)
 }
 
-/// What the Worker's answer means.
+/// `GET` the caller's own request, or `POST` to ask for access (`ask`).
+/// The error is a sentence for the person on the "no access" page.
+pub async fn call_request(url: &str, token: &str, ask: bool) -> Result<MyRequest, String> {
+    let (status, body) = send(url, token, ask.then(String::new)).await?;
+    read_request(status, &body)
+}
+
+/// What the Worker's answer to the access route means.
 pub fn read(status: u16, body: &str) -> Result<AccessPage, String> {
+    match status {
+        403 => Err("Only the admin can see who has access.".to_owned()),
+        _ => read_any(status, body),
+    }
+}
+
+/// What the Worker's answer to the request route means.
+pub fn read_request(status: u16, body: &str) -> Result<MyRequest, String> {
+    match status {
+        409 => Err("You already have access. Reload the page.".to_owned()),
+        _ => read_any(status, body),
+    }
+}
+
+fn read_any<T: DeserializeOwned>(status: u16, body: &str) -> Result<T, String> {
     match status {
         200 => serde_json::from_str(body).map_err(|_| UNEXPECTED.to_owned()),
         401 => Err("Your sign-in has run out. Reload the page to sign in again.".to_owned()),
-        403 => Err("Only the admin can see who has access.".to_owned()),
         400 | 503 => Err(serde_json::from_str::<ErrorBody>(body)
             .map_or_else(|_| UNEXPECTED.to_owned(), |e| capitalized(&e.error))),
         _ => Err(UNEXPECTED.to_owned()),
@@ -34,15 +61,16 @@ fn capitalized(text: &str) -> String {
     out
 }
 
+/// `GET` without a body, `POST` with one (empty for asking for access).
 #[cfg(target_arch = "wasm32")]
-async fn send(url: &str, token: &str, action: Option<&Action>) -> Result<(u16, String), String> {
+async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, String), String> {
     let client = reqwest::Client::new();
-    let request = match action {
+    let request = match body {
         None => client.get(url),
-        Some(action) => client
+        Some(body) => client
             .post(url)
             .header("content-type", "application/json")
-            .body(serde_json::to_string(action).map_err(|_| UNEXPECTED.to_owned())?),
+            .body(body),
     };
     let response = request
         .bearer_auth(token)
@@ -56,6 +84,6 @@ async fn send(url: &str, token: &str, action: Option<&Action>) -> Result<(u16, S
 
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::unused_async)] // The same signature as in the browser.
-async fn send(_url: &str, _token: &str, _action: Option<&Action>) -> Result<(u16, String), String> {
+async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
     Err("This page talks to the app's server only in a browser.".to_owned())
 }

@@ -20,6 +20,10 @@ pub struct WebApp {
     pub sign_in: Option<Auth0App>,
     /// Whether Cloudflare Web Analytics is on for the production site.
     pub web_analytics: bool,
+    /// The site's own `jimhillr.com` host (a Pages host in `zones.rs`),
+    /// such as `cookbook.jimhillr.com`, once it has moved there. Its
+    /// `pages.dev` address keeps working beside it.
+    pub custom_host: Option<String>,
 }
 
 impl WebApp {
@@ -30,6 +34,7 @@ impl WebApp {
             pages_project: format!("jimhillr-{}", project.replace('_', "-")),
             sign_in: None,
             web_analytics: false,
+            custom_host: None,
         }
     }
 
@@ -39,9 +44,26 @@ impl WebApp {
         self
     }
 
-    /// The production host, `<pages host>.pages.dev`.
-    pub fn production_host(&self) -> String {
+    /// Serve the site at its own host, such as `cookbook.jimhillr.com`
+    /// (SUB-002 in standards/docs/subdomains.md), which then is its
+    /// production host.
+    pub fn at_host(mut self, host: &str) -> Self {
+        self.custom_host = Some(host.to_string());
+        self
+    }
+
+    /// The Pages project's own host, `<pages project>.pages.dev`, which
+    /// keeps answering after the site moves to its own host.
+    pub fn pages_host(&self) -> String {
         format!("{}.pages.dev", self.pages_project)
+    }
+
+    /// The production host: the site's own host once it has one, else
+    /// its `pages.dev` host.
+    pub fn production_host(&self) -> String {
+        self.custom_host
+            .clone()
+            .unwrap_or_else(|| self.pages_host())
     }
 
     /// Sign in with an Auth0 application.
@@ -50,7 +72,7 @@ impl WebApp {
         self
     }
 
-    /// The production origin, `https://<pages host>.pages.dev`.
+    /// The production origin, `https://<production host>`.
     pub fn production_origin(&self) -> String {
         format!("https://{}", self.production_host())
     }
@@ -59,7 +81,7 @@ impl WebApp {
     /// `<branch or hash>.<pages host>.pages.dev`, one level under the
     /// project, which is the one left-most wildcard level Auth0 allows.
     pub fn preview_origin(&self) -> String {
-        format!("https://*.{}", self.production_host())
+        format!("https://*.{}", self.pages_host())
     }
 
     /// The origin `dx serve` uses.
@@ -67,13 +89,16 @@ impl WebApp {
         format!("http://localhost:{DEV_PORT}")
     }
 
-    /// Production, previews and localhost, in that order.
+    /// Production, the `pages.dev` origin while a moved site still answers
+    /// there, previews and localhost, in that order.
     pub fn origins(&self) -> Vec<String> {
-        vec![
-            self.production_origin(),
-            self.preview_origin(),
-            self.dev_origin(),
-        ]
+        let mut origins = vec![self.production_origin()];
+        if self.custom_host.is_some() {
+            origins.push(format!("https://{}", self.pages_host()));
+        }
+        origins.push(self.preview_origin());
+        origins.push(self.dev_origin());
+        origins
     }
 
     /// The OAuth callback URLs: each origin plus `/`, which is what
@@ -91,7 +116,9 @@ impl WebApp {
 pub struct Auth0App {
     /// The client ID, which is also the import ID.
     pub client_id: String,
-    /// The application's name in the Auth0 dashboard.
+    /// The application's name in Auth0, which the sign-in page shows as
+    /// `${clientName}` ("Continue to Cookbook"), so it is the product's own
+    /// name as people know it. Renaming it keeps the client ID.
     pub name: String,
 }
 
@@ -129,11 +156,13 @@ pub struct ManagementApi {
     /// The API's Auth0 permission and manager role, if the app still uses
     /// Auth0 roles. `None` for an audience-only API.
     pub role: Option<ManagerRole>,
-    /// The origin the management app is served from, such as
-    /// `https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev`. When set,
-    /// the `auth0` stack makes the app's own single-page application,
-    /// signing in only there: no preview wildcard and no localhost.
-    pub app_origin: Option<String>,
+    /// The origins the management app is served from, such as
+    /// `https://manage.blue-eel.jimhillr.com`, the canonical one first. When
+    /// any is set, the `auth0` stack makes the app's own single-page
+    /// application, signing in only there: no preview wildcard and no
+    /// localhost. A second origin is a host the app is moving from, kept
+    /// until nothing uses it (infra/docs/plans/2026-12-workers-dev-off.md).
+    pub app_origins: Vec<String>,
 }
 
 /// An Auth0 permission on a management API and the role that holds it
@@ -177,14 +206,16 @@ impl ManagementApi {
             api_name: format!("{slug}-manage"),
             identifier: format!("https://jimhillr-{slug}-manage.pages.dev/api"),
             role: None,
-            app_origin: None,
+            app_origins: Vec::new(),
         }
     }
 
     /// Serve the management app from `origin` (no trailing slash), which
-    /// gives it its own Auth0 application.
+    /// gives it its own Auth0 application. Call it again for each more
+    /// origin the app answers on, canonical first.
     pub fn served_at(mut self, origin: &str) -> Self {
-        self.app_origin = Some(origin.trim_end_matches('/').to_string());
+        self.app_origins
+            .push(origin.trim_end_matches('/').to_string());
         self
     }
 
@@ -337,6 +368,22 @@ mod tests {
     }
 
     #[test]
+    fn a_moved_site_keeps_its_pages_dev_origin() {
+        let app = WebApp::new("cookbook").at_host("cookbook.jimhillr.com");
+        assert_eq!(app.production_host(), "cookbook.jimhillr.com");
+        assert_eq!(app.pages_host(), "jimhillr-cookbook.pages.dev");
+        assert_eq!(
+            app.origins(),
+            vec![
+                "https://cookbook.jimhillr.com",
+                "https://jimhillr-cookbook.pages.dev",
+                "https://*.jimhillr-cookbook.pages.dev",
+                "http://localhost:8080",
+            ]
+        );
+    }
+
+    #[test]
     fn preview_wildcard_is_one_left_most_level() {
         let preview = WebApp::new("cookbook").preview_origin();
         let host = preview.trim_start_matches("https://");
@@ -380,13 +427,13 @@ mod tests {
             "https://jimhillr-blue-eel-manage.pages.dev/api"
         );
         assert_eq!(api.role, None);
-        assert_eq!(api.app_origin, None);
+        assert!(api.app_origins.is_empty());
     }
 
     #[test]
     fn served_at_drops_a_trailing_slash() {
         let api = ManagementApi::audience_only("blue_eel").served_at("https://example.dev/");
-        assert_eq!(api.app_origin.as_deref(), Some("https://example.dev"));
+        assert_eq!(api.app_origins, ["https://example.dev"]);
         assert_eq!(api.client_name(), "blue-eel-manage");
     }
 

@@ -7,11 +7,11 @@ A Dioxus web app replicating the functionality of the [blue.eel.education](https
 Blue Eel is a letter/word tracing practice tool designed to help learners develop handwriting skills, with particular support for those with dyslexia or other reading difficulties. This Dioxus/Rust implementation replicates the core application:
 
 - **Home page**: "Blue Eel" title, "Writing made simple!" subtitle, Begin button
-- **Practice menu**: the ☰ button at the top left opens Letter Practice,
+- **Practice menu**: the Menu button (three lines) at the top left opens Letter Practice,
   Word Practice and Capital Practice, as the live app's left menu does
   (it has no capitals). Its foot shows the app's version (`Cargo.toml`'s)
   and "© 2020", as the live app's does
-- **Settings panel**: the ⋮ button at the top right opens Student (the
+- **Settings panel**: the Settings button (three dots) at the top right opens Student (the
   learner's name), Sequence (the letters or words to practice) and
   Technique, as on the live app (`src/settings.rs`,
   `src/components/settings_panel.rs`). Save keeps them in `localStorage`
@@ -63,7 +63,7 @@ The canvas component faithfully replicates blue.eel.education's `EelCanvas`:
 
 ### Checking a tracing
 
-When the learner presses ✓, the canvas hands its recording (the strokes in
+When the learner presses Done (the check mark), the canvas hands its recording (the strokes in
 canvas pixels and where its guide lines are) to `../tracing/src/tracing_check/`, which
 checks it against the letter's pattern. Both are scaled so the cap line to
 the base line is 100 units and moved to the left edge, so a letter can be
@@ -220,7 +220,7 @@ the tests start no dev server and record a video, screenshot and trace of
 each test. To run them against production by hand:
 
 ```bash
-BASE_URL=https://jimhillr-blue-eel.pages.dev npx playwright test --grep @smoke --project chromium
+BASE_URL=https://blue-eel.jimhillr.com npx playwright test --grep @smoke --project chromium
 ```
 
 To run all CI checks (formatting, linting, build, and tests):
@@ -233,7 +233,7 @@ mise run ci
 
 `mise run release` bundles the app into `dist/public`, and
 `../blue_eel_cloudflare` uploads that to Cloudflare Pages at
-<https://jimhillr-blue-eel.pages.dev> on every push to `main` that
+<https://blue-eel.jimhillr.com> on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
 title, description, theme color and no-zoom viewport, and link the web app
 manifest and icons in `public/assets/` (dx 0.7 copies `public/` to the
@@ -256,7 +256,7 @@ they match, and `e2e/first-paint.spec.ts` checks it shows and goes.
 SPRK-013 holds Blue Eel's speed: `e2e/speed.spec.ts` times the first
 paint on a throttled phone, the first visit's download, and a tracing's
 answer, from the app's own `performance.mark`s (`eel-check-tapped` when
-✓ is tapped, `eel-check-answered` once the answer is painted, measured as
+Done is tapped, `eel-check-answered` once the answer is painted, measured as
 `eel-check`, in `src/components/practice.rs`).
 
 ## License
