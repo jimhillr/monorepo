@@ -29,6 +29,16 @@ headers = "bear_down/web/public/_headers"
 notes = "Static Dioxus build from public nflverse data."
 
 [[surface]]
+name = "site-old-address"
+kind = "pages"
+url = "https://jimhillr-bear-down.pages.dev"
+access = "public"
+data = "public"
+previews = "public"
+headers = "bear_down/web/public/_headers"
+notes = "The same deployment on its pages.dev address, kept so old links keep working after the move to bear-down.jimhillr.com (eval old-address-still-answers)."
+
+[[surface]]
 name = "live"
 kind = "worker"
 url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/"
