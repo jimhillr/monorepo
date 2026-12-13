@@ -85,11 +85,15 @@ path that works without accounts.
    `https://manage.blue-eel.jimhillr.com` and nothing else. The
    management app reads `/api/learners` with the expert's Auth0 token.
    All of it goes through `product_db` (no raw SQL, the daily row budget).
-8. **Off until the consent review.** `LEARNER_SHARING = "off"` in the
-   Worker's `wrangler.toml`: until Jim turns it on, every learner route
-   answers 503 and nothing about a learner is kept. Turning it on is a
-   one-line PR after the consent review human task
-   ([HUM task](../../../issues/human/review-blue-eel-learner-sharing-consent.md)).
+8. **Off until a guardian approves each share.** `LEARNER_SHARING = "off"`
+   in the Worker's `wrangler.toml`: until Jim turns it on, every learner
+   route answers 503 and nothing about a learner is kept. A tick box on a
+   device is not a verifiable consent method under COPPA, so sharing stays
+   off until a signed-in, verified guardian approves each share (decision
+   0006, guardian, learner and expert rights, its grants phase) and the
+   lawyer's consent review that decision asks for is done. Then the device
+   tick box becomes a share request, and turning sharing on is a one-line
+   PR.
 
 ## Options considered
 
@@ -117,13 +121,14 @@ typically 5 to 10 KB (a few hundred points), at most about 160 KB.
 
 - **Children's data leaves the device for the first time.** Drawings and
   counts, tied to a random key, are personal information under COPPA in
-  the US and GDPR-K in the EU and UK. The grown-up's ticked agreement is
-  the consent step; whether it is enough is a legal question, so sharing
-  ships off and Jim turns it on after the consent review.
+  the US and GDPR-K in the EU and UK. The device tick box alone is not
+  verifiable consent, so sharing ships off and turns on only after a
+  verified guardian approves each share (decision 0006) and a lawyer
+  reviews the consent.
 - **The tick box doesn't prove who ticked it.** Anyone holding the
   device can share. It can share only with an appointed expert, who
-  Blue Eel vetted, so the harm is bounded; guardian accounts (decision
-  0002) close it later.
+  Blue Eel vetted, so the harm is bounded, and it stays off until guardian
+  approval (decision 0006) closes it.
 - **The learner routes have no Auth0 token.** Anyone can make keys. Caps
   (5 experts a learner, 3 drawings a letter, 200 learners an expert) and
   Blue Eel's own row budget bound the damage; a rate limit and a way for
@@ -144,7 +149,8 @@ typically 5 to 10 KB (a few hundred points), at most about 160 KB.
 
 ## Follow-up
 
-- Human task: [review consent for sharing a learner with an expert](../../../issues/human/review-blue-eel-learner-sharing-consent.md),
-  then a PR setting `LEARNER_SHARING = "on"`.
+- Guardian approval of shares and the lawyer's consent review (decision
+  0006 and its issue files and human task), then a PR setting
+  `LEARNER_SHARING = "on"`.
 - Issue files: [abuse limits](../../issues/blue-eel-learner-sharing-abuse.md),
   [an end-to-end test of sharing](../../issues/blue-eel-learner-sharing-e2e.md).

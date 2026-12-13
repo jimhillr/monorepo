@@ -114,8 +114,8 @@ a random key Blue Eel keeps on the device; the Worker keeps that hash,
 never the key or a name, in four tables of Blue Eel's own database
 ([`migrations/0003_blue_eel_learner_sharing.sql`](migrations/0003_blue_eel_learner_sharing.sql)
 from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
-in [`wrangler.toml`](wrangler.toml) is `off` until Jim's consent review
-(HUM-8CPH); while off, every learner route answers 503. The JSON Blue Eel,
+in [`wrangler.toml`](wrangler.toml) is `off` until a verified guardian approves each share (sparkhill
+decision 0006) and a lawyer has reviewed the consent; while off, every learner route answers 503. The JSON Blue Eel,
 the management app and the Worker exchange is in
 [`tests/learners-wire.json`](tests/learners-wire.json), which every side's
 tests read.
