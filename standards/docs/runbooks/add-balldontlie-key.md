@@ -1,7 +1,7 @@
 # Add the BALLDONTLIE key to Bear Down's live Worker
 
 - **Kind:** one-time, then on demand (rotate when the key may have leaked)
-- **Status:** open (issues/human/add-balldontlie-key.md)
+- **Status:** done 2026-12-13 (Jim added the key; the Worker served live scores that afternoon)
 - **Time:** about 5 minutes
 - **Cost:** $0. BALLDONTLIE's free plan (signed off by Jim on 2026-12-12,
   [bear_down decision 0015](../../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md)).

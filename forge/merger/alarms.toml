@@ -1,0 +1,7 @@
+# The merger's Durable Object alarms, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "Coordinator"
+schedule = "right away when a lease it lands itself is ready, chained while the queue has work; the 2-minute cron is the backstop"
+code = "src/coord_glue.rs"

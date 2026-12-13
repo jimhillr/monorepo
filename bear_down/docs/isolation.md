@@ -1,0 +1,122 @@
+# bear_down: isolation
+
+How Bear Down would work outside this repository, and what it shares with
+other projects ([project isolation](../../standards/docs/project-isolation.md)).
+
+## Moving out
+
+Bear Down is a Rust workspace (`core`, `cli`), a Dioxus web app (`web`)
+deployed as a Cloudflare Pages site (`cloudflare`), and the live scoreboard
+Worker (`live`). A copy of this folder needs:
+
+1. **Tasks.** Each `mise.toml` includes a shared task file:
+   `standards/tasks/rust.toml` (this folder), `dioxus-web.toml` (`web`),
+   `cloudflare-pages.toml` (`cloudflare`) and `cloudflare-worker.toml`
+   (`live`). Copy those files into the new repo, or inline their tasks, along
+   with the scripts they call from `standards/scripts/` (the free-tier guard
+   before each deploy and `evals.sh` for the smoke tests).
+2. **Path dependencies.** `web` uses `design_system_dioxus` and `cli` uses
+   `design_system_privacy` by path (`../../design_system/...`). Copy those
+   crates alongside, or depend on a published or git-pinned version.
+3. **Workflows.** CI and deploys run from the shared
+   `.github/workflows/pull-request-ci.yml`, `push-main.yml` and Nightly CD,
+   so a new repo needs one workflow that runs `mise run ci` on pull requests
+   and `mise run deploy` on `main` for each of `bear_down`, `web`,
+   `cloudflare` and `live`, plus a nightly deploy of `cloudflare` (the guide
+   is rebuilt from new results each night). Two workflows belong to Bear
+   Down and move with it: `bear-down-gameday.yml` (hourly game-day rebuilds,
+   [decision 0015](decisions/0015-live-data-apart-from-the-simulation.md))
+   and `telemetry-feedback-export.yml` with `standards/scripts/feedback.sh`
+   (the weekly export of fan feedback to the `feedback-data` branch).
+4. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the new
+   repo (see the Cloudflare account below). The live Worker's
+   `BALLDONTLIE_API_KEY` is a Worker secret, not a repo secret: the key's
+   owner pastes it again on the new account
+   ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md)).
+5. **Badges, data and evals.** The README's eval coverage badge points at
+   this repo's `evals-results` branch; remove it or point it at the new
+   repo's own results. `evals.toml` needs the `evals` CLI. Game data comes
+   from nflverse's public releases, downloaded by the CLI, so nothing moves.
+
+Nothing else in this repo depends on Bear Down's code.
+
+## Shared resources
+
+### Cloudflare account (`cloudflare-account`)
+
+#### Why it is shared
+
+Every project's Workers and Pages run in one free Cloudflare account, so
+there is one deploy token to mint and rotate and one set of free-tier
+budgets to guard. Bear Down owns the Pages project `jimhillr-bear-down`
+and the Worker `jimhillr-bear-down-live` with its `Scoreboard` Durable
+Object, all on the free plan. The live Worker's daily cap (30,000 requests)
+keeps it to under a third of the account's 100,000 Worker requests a day.
+
+Both are served from the account's `jimhillr.com` zone (infra's
+`zones.rs`): the site at `bear-down.jimhillr.com` (a Pages custom domain)
+and the live scores at `bear-down-live.jimhillr.com` (a Workers custom
+domain); a rate limiting rule for the live host is planned
+([issue](../issues/live-zone-rate-limit.md)). The zone is
+shared with every other `*.jimhillr.com` project, and the old
+`jimhillr-bear-down.pages.dev` address still answers.
+
+#### Migration guide
+
+1. Create a free Cloudflare account for the new owner (no payment method),
+   and add the new owner's domain to it as a zone.
+2. Create an API token for that account only, with Pages:Edit and Workers
+   Scripts:Edit (and Zone DNS:Edit on the new zone for the custom domains).
+3. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets in the
+   new repo.
+4. Deploy `live` first (`mise run deploy` in `live`; the Durable Object is
+   created by the `v1` migration), have the key's owner add
+   `BALLDONTLIE_API_KEY`, and point a host on the new domain at it. Change
+   `ALLOWED_ORIGIN` in `live/wrangler.toml` to the new site's origin.
+5. Point the page's live scores URL (`web/src/live.rs`) at the new host,
+   then deploy `cloudflare`, which creates `jimhillr-bear-down` on the new
+   account (rename it to the new owner's naming), and add the site's custom
+   domain.
+6. Add a rate limiting rule for the new live host, as planned for
+   `bear-down-live.jimhillr.com`.
+7. Update `DEPLOY_URL` in `cloudflare/mise.toml` and `live/mise.toml`, and
+   the URLs in `evals.toml`.
+8. Keep redirects from `bear-down.jimhillr.com` and
+   `bear-down-live.jimhillr.com` for a while (SUB-006 in
+   [subdomains](../../standards/docs/subdomains.md)), then retire the old
+   Pages project, Worker and hosts in `standards/resources.toml`.
+
+Cost after separating: $0 (Pages Free: 500 builds a month, but deploys are
+direct uploads; Workers Free: 100,000 requests a day; one SQLite Durable
+Object on the free plan; a zone's first rate limiting rule is free). Data:
+the scoreboard keeps only the current week's scores, which the new Worker
+fetches again at its first alarm, so nothing moves. Verify: `mise run
+evals` passes against the new URLs, and `/live/scoreboard.json` on the new
+host says `"format":"bear-down-live/1"`.
+
+### Telemetry Worker (`telemetry-worker`)
+
+#### Why it is shared
+
+Fan feedback ("Disagree? Tell us why") and the page's few usage events go
+to the `jimhillr-telemetry` Worker (`web/src/feedback.rs`), which keeps
+them in its `telemetry` Analytics Engine dataset keyed by `project`, and a
+weekly export copies Bear Down's to the `feedback-data` branch. One Worker
+for every project's events is free and saves a deploy and a token per
+project.
+
+#### Migration guide
+
+1. Deploy a copy of the `telemetry` project on the new account under a new
+   name (its own [isolation guide](../../telemetry/docs/isolation.md) has
+   the steps), or drop events and the feedback form.
+2. Point `web/src/feedback.rs` at the new Worker's URL, and the
+   `live-telemetry-takes-votes` eval in `evals.toml`.
+3. Copy Bear Down's rows from the `feedback-data` branch into the new repo;
+   events still in the old dataset (kept 3 months) stay behind unless
+   exported first with `telemetry-feedback-export.yml`.
+4. Move `telemetry-feedback-export.yml` and point it at the new dataset.
+
+Cost after separating: $0 (Workers Free and Analytics Engine's free 100,000
+data points a day). Verify: sending feedback from the page answers 202,
+and the export finds the new event.
