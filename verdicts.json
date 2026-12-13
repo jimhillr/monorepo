@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-13T21:00:56.787906025Z",
+  "generated_at": "2026-12-13T21:04:50.112664623Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 10.2,
-    "musts_percent": 19.6,
-    "judged_percent": 9.4,
+    "percent": 11.6,
+    "musts_percent": 26.1,
+    "judged_percent": 12.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -89,57 +89,42 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 15,
-        "met": 2,
-        "percent": 13.3,
-        "musts_met": 0,
-        "musts_percent": 0.0,
-        "warning": true
+        "met": 10,
+        "percent": 66.7,
+        "musts_met": 6,
+        "musts_percent": 100.0,
+        "warning": false
       },
       "requirements": [
         {
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-has-verdicts failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-has-swings failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-003",
           "title": "Every game explains how it reaches the Bears",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-has-channels failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-004",
           "title": "Conflicting effects are named and netted",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-has-explanations failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-005",
           "title": "\"Doesn't matter\" is earned and explained",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-has-tiers failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-006",
@@ -160,10 +145,7 @@
           "requirement": "BEAR-008",
           "title": "The page says how fresh it is",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-says-when failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-009",
@@ -193,10 +175,7 @@
           "requirement": "BEAR-012",
           "title": "A fan can pick any team",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-for-another-team failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-013",
@@ -212,10 +191,7 @@
           "requirement": "BEAR-014",
           "title": "A fan can look back at past weeks",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-archive-index failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-015",
