@@ -6,7 +6,7 @@
 //! in Blue Eel's settings; removing the expert there takes them off at
 //! once.
 
-mod client;
+pub(crate) mod client;
 pub mod drawing;
 mod view;
 pub mod wire;

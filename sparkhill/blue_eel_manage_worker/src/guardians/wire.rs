@@ -73,6 +73,10 @@ pub struct GuardianPage {
     /// The learner notice version the app must show before the adult
     /// question.
     pub notice: u32,
+    /// That notice's items, from `docs/privacy/learner-notice.toml`, so
+    /// the app shows the very words the Worker holds the adult to.
+    #[serde(default)]
+    pub notice_items: Vec<NoticeItem>,
     /// `None` until they answer the adult question.
     pub adult: Option<Adult>,
     pub learners: Vec<LearnerProfile>,
@@ -135,4 +139,13 @@ pub struct PairRequest {
 pub struct Paired {
     pub nickname: String,
     pub avatar: String,
+}
+
+/// One item of the learner notice, as the app shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NoticeItem {
+    /// The consent level it is kept at: 0 for guardians' own records, 2
+    /// only while a learner shares.
+    pub level: u8,
+    pub says: String,
 }
