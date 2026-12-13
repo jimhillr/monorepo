@@ -28,6 +28,7 @@ requirement = "BEAR-001"
 stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
+deploy = "cloudflare"
 body_contains = "\"root_for\""
 
 [[eval]]
@@ -54,6 +55,7 @@ requirement = "BEAR-002"
 stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
+deploy = "cloudflare"
 body_contains = "\"swing\""
 
 [[eval]]
@@ -87,6 +89,7 @@ requirement = "BEAR-003"
 stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
+deploy = "cloudflare"
 body_contains = "\"channels\""
 
 # BEAR-004: Conflicting effects are named and netted
@@ -104,6 +107,7 @@ requirement = "BEAR-004"
 stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
+deploy = "cloudflare"
 body_contains = "\"why\""
 
 # BEAR-005: "Doesn't matter" is earned and explained
@@ -135,6 +139,7 @@ requirement = "BEAR-005"
 stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
+deploy = "cloudflare"
 body_contains = "\"tier\""
 
 # BEAR-006: Tiebreaker claims are exact
@@ -200,6 +205,7 @@ requirement = "BEAR-008"
 stages = ["cd"]
 kind = "http"
 path = "/rooting.json"
+deploy = "cloudflare"
 body_contains = "\"generated_at\""
 
 # BEAR-010: Fans can say when a verdict looks wrong
@@ -291,6 +297,7 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "http"
 path = "/teams/KC.json"
+deploy = "cloudflare"
 # The CLI writes pretty JSON, but `dx bundle` minifies JSON assets, so the
 # live file has `"team":"KC"` with no space (28,099 bytes live; the
 # committed rooting.json shrinks from 42,239 to 30,280 bytes minified).
@@ -328,6 +335,7 @@ requirement = "BEAR-014"
 stages = ["cd"]
 kind = "http"
 path = "/archive/index.json"
+deploy = "cloudflare"
 # Minified by `dx bundle`, so no space after the colon. Before week 2 of a
 # season no week has been played, and this eval fails until one has.
 body_contains = "\"weeks\":[{\"season\":"
