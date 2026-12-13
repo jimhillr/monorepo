@@ -148,7 +148,11 @@ fn WebNavbar() -> Element {
         }
     });
 
+    let route = use_route::<Route>();
+
     rsx! {
+        // Every page names its address on the canonical host.
+        document::Link { rel: "canonical", href: canonical_url(&route.to_string()) }
         // Header bar with Cahokia title and navigation links
         div {
             id: "header",
@@ -231,6 +235,19 @@ fn account_state(auth: Option<&Result<WebAuthProvider, AuthError>>) -> AccountSt
             _ => AccountState::SignedOut,
         },
     }
+}
+
+/// The site's canonical origin, `DEPLOY_URL` in `cloudflare/mise.toml`.
+/// `jimhillr-cahokia.pages.dev` serves the same pages, so each one names its
+/// address here (SUB-006 in standards/docs/subdomains.md, WEB rules in
+/// standards/docs/web.md).
+#[cfg(any(target_arch = "wasm32", test))]
+const CANONICAL_ORIGIN: &str = "https://cahokia.jimhillr.com";
+
+/// The canonical URL of a page: the canonical origin and its path.
+#[cfg(any(target_arch = "wasm32", test))]
+fn canonical_url(path: &str) -> String {
+    format!("{CANONICAL_ORIGIN}{path}")
 }
 
 /// The route for a sign-in return path, or `None` when it is unknown or is
@@ -353,10 +370,27 @@ mod tests {
     }
 
     #[test]
+    fn test_canonical_url_is_the_page_on_the_deploy_url() {
+        assert_eq!(
+            super::canonical_url("/family-tree"),
+            "https://cahokia.jimhillr.com/family-tree"
+        );
+        assert_eq!(super::canonical_url("/"), "https://cahokia.jimhillr.com/");
+        let mise = include_str!("../../cloudflare/mise.toml");
+        let deploy = format!("DEPLOY_URL = \"{}\"", super::CANONICAL_ORIGIN);
+        assert!(mise.lines().any(|l| l.trim() == deploy), "{deploy}");
+    }
+
+    #[test]
     fn test_redirect_url_matches_auth0_callback_urls() {
         // These must stay in Auth0's Allowed Callback URLs (issues/human/):
         // the redirect URI is the site root from every page, never the
         // current page URL.
+        assert_eq!(
+            redirect_url_for_origin("https://cahokia.jimhillr.com"),
+            "https://cahokia.jimhillr.com/"
+        );
+        // The old pages.dev host still serves the site until it is retired.
         assert_eq!(
             redirect_url_for_origin("https://jimhillr-cahokia.pages.dev"),
             "https://jimhillr-cahokia.pages.dev/"
