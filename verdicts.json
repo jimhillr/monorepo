@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T23:26:22.284000586Z",
+  "generated_at": "2026-12-13T23:48:58.341037185Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -88,9 +88,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 16,
+        "requirements": 17,
         "met": 8,
-        "percent": 50.0,
+        "percent": 47.1,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -207,6 +207,15 @@
           "reasons": [
             "live-score-freshness-rules has no ci results yet",
             "live-scores-on-the-cards has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "BEAR-016",
+          "title": "The odds are calibrated and the record is shown",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         },
         {
