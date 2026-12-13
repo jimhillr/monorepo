@@ -8,11 +8,13 @@ kind `library`.
 | Crate | What it is |
 | --- | --- |
 | [`pay_core`](core/) | The `Seat` port, `Money` in integer cents, `Attribution { app, placement }` with a closed `Placement` list, validated `CheckoutRequest`, settled `Receipt`s, a `Transport` the caller implements, and `FakeSeat` for tests. No I/O. |
+| [`pay_gate`](gate/) | Who may call a product API ([cost decision 0005](../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)): the site pass, `v1.<payload>.<tag>` with an HMAC-SHA-256 tag and a 15-minute expiry, checked against the current and previous key in constant time; the Turnstile `siteverify` body and the checks on its answer (success, the site's hostname, the `api-pass` action); the `site_only` 403 body. No I/O: the caller's Worker brings the clock, the random bytes and the fetch. Bear Down's live Worker is the first user. |
 | [`pay_stripe`](stripe/) | The Stripe seat: creates a hosted Checkout Session with the attribution on the session, the payment and the subscription, and reads settled balance transactions (gross, fee, net) with their attribution. A thin hand-written client, pinned to Stripe API version 2024-06-20; no SDK, no JavaScript. |
 
-Both build for `wasm32-unknown-unknown`, so the portal's Worker can use
-them, and neither depends on a runtime: requests go through the caller's
-`Transport` (the Worker `fetch` in the portal, canned fixtures in tests).
+All three build for `wasm32-unknown-unknown`, so a Worker can use them,
+and none depends on a runtime: requests go through the caller's
+`Transport` (the Worker `fetch` in the portal, canned fixtures in tests),
+or the caller makes them itself (`pay_gate`).
 
 ## Develop
 

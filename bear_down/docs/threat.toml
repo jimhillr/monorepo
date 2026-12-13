@@ -49,7 +49,15 @@ notes = "Live scores in our own bear-down-live/1 format (decision 0015), from on
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+notes = "The old open address: answers without a pass only while LEGACY_OPEN is true, during the move to the site pass, then 403 site_only (cost decision 0005). Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+[[surface.endpoint]]
+path = "/v1/live/scoreboard.json"
+methods = ["GET", "HEAD", "OPTIONS"]
+notes = "The same file for a valid site pass (Authorization: Bearer) only, else 403 site_only; 12 calls a minute per pass, then 429. A refused call costs no budget."
+[[surface.endpoint]]
+path = "/v1/pass"
+methods = ["POST", "OPTIONS"]
+notes = "A Turnstile token from the site in, a 15-minute site pass out (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable."
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
@@ -66,7 +74,7 @@ notes = "The live Worker above on its jimhillr.com host, the one the page reads:
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The same file and cap as on the workers.dev address."
+notes = "The same file and cap as on the workers.dev address. Also /v1/live/scoreboard.json and /v1/pass, as above."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -161,3 +169,10 @@ stride = "denial-of-service"
 what = "The live Worker's jimhillr.com host, the one the page reads, faces the same flooding, tracking and wrong-score threats as its workers.dev address (BEAR-T7 to BEAR-T9)."
 mitigation = "It is the same Worker: the same 30,000-a-day cap and slow-down, no cookies, identifiers or logs, and the same freshness and final rules. A zone rate limiting rule on this host, once workers.dev is off, is steps 4 and 5 of issues/live-scores-service.md."
 surface = "live-host"
+
+[[threat]]
+id = "BEAR-T11"
+stride = "information-disclosure"
+what = "A script reads the live scoreboard as a free data feed, which BALLDONTLIE's terms (section 6) forbid whether or not we charge, and which would cost us the source."
+mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. Until the page moves to the pass, LEGACY_OPEN keeps the old open address answering (issues/live-scores-close-open-address.md)."
+surface = "live"
