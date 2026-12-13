@@ -84,7 +84,7 @@ them by hand from this directory with `mise run smoke`, or from
 `cahokia/web`:
 
 ```bash
-BASE_URL=https://jimhillr-cahokia.pages.dev npx playwright test --grep @smoke --project chromium
+BASE_URL=https://cahokia.jimhillr.com npx playwright test --grep @smoke --project chromium
 ```
 
 ## Project Structure

@@ -202,12 +202,14 @@
       },
       "cahokia": {
         "allowed_logout_urls": [
+          "https://cahokia.jimhillr.com",
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
           "http://localhost:8080"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://cahokia.jimhillr.com/",
           "https://jimhillr-cahokia.pages.dev/",
           "https://*.jimhillr-cahokia.pages.dev/",
           "http://localhost:8080/"
@@ -219,6 +221,7 @@
         },
         "name": "Cahokia",
         "web_origins": [
+          "https://cahokia.jimhillr.com",
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
           "http://localhost:8080"
