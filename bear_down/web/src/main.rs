@@ -1106,7 +1106,7 @@ mod tests {
         );
         assert_eq!(
             meta_content(INDEX_HTML, r#"property="og:url""#),
-            Some("https://jimhillr-bear-down.pages.dev/")
+            Some("https://bear-down.jimhillr.com/")
         );
         assert!(INDEX_HTML.contains(r#"<div id="main"></div>"#));
     }

@@ -317,8 +317,8 @@ Nothing here is booked in the financial ledger: these are estimates.
   Worker uses the account's allowance even when we answer "paused". The
   30,000 cap protects the other Workers from Bear Down's own fans, not
   from abuse. A free rate limiting rule can stop that only once Bear
-  Down is on `bear-down.jimhillr.com`
-  ([issue](../../issues/jimhillr-com-phase-4-move-to-subdomain.md)), so
+  Down's live Worker is on `bear-down-live.jimhillr.com`
+  ([issue](../../issues/workers-dev-off-live-host.md)), so
   that move should land before or with phase 2.
 - **Estimates can be wrong in public.** A live odds number that the next
   simulation contradicts costs trust. It is labeled, scored against
