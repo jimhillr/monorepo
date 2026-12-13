@@ -173,16 +173,20 @@ The site also serves past weeks' guides for the archive
 ([plan](plans/2026-11-archive.md)), each in this same format:
 
 - `archive/<season>-week-<nn>.json`, such as `archive/2026-week-07.json`:
-  the guide `bear_down --week <n> --season <year>` writes, so its `week` is
-  that week.
+  the Bears' guide `bear_down --week <n> --season <year>` writes, so its
+  `week` is that week.
+- `archive/teams/<team>/<season>-week-<nn>.json`, such as
+  `archive/teams/DET/2026-week-07.json`: every other team's guide for that
+  week, which `--team <team>` would write.
 - `archive/index.json`: the weeks there are, as
   `{"weeks": [{"season": 2026, "week": 7}, ...]}`. Order doesn't matter.
   The page reads it (`ArchiveIndex` in `web/src/data.rs`), lists the weeks
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
-`bear_down --archive web/public/archive` writes both on every deploy: one
-file for each regular-season week of the latest season whose games have all
+`bear_down --teams-dir web/public/teams --archive web/public/archive`
+writes them on every deploy, simulating each week once for all 32 teams:
+a file for each team and each regular-season week of the latest season whose games have all
 been played, oldest first in the index. The week the live guide shows still
 has games left, so it is never there, and playoff rounds are left out.
 

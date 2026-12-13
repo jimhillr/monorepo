@@ -391,9 +391,16 @@ impl ArchiveIndex {
 }
 
 impl ArchiveWeek {
-    /// The week's guide, as in `/archive/2026-week-07.json`.
-    pub fn path(self) -> String {
-        format!("/archive/{}-week-{:02}.json", self.season, self.week)
+    /// `team`'s guide for the week: `/archive/2026-week-07.json` for the
+    /// Bears, as before every team had one, and
+    /// `/archive/teams/DET/2026-week-07.json` for every other team.
+    pub fn path(self, team: &str) -> String {
+        let file = format!("{}-week-{:02}.json", self.season, self.week);
+        if team == bear_down_core::BEARS {
+            format!("/archive/{file}")
+        } else {
+            format!("/archive/teams/{team}/{file}")
+        }
     }
 
     /// The picker's value for the week, as in `2026-07`.
@@ -736,7 +743,8 @@ mod tests {
             season: 2026,
             week: 7,
         };
-        assert_eq!(week.path(), "/archive/2026-week-07.json");
+        assert_eq!(week.path("CHI"), "/archive/2026-week-07.json");
+        assert_eq!(week.path("DET"), "/archive/teams/DET/2026-week-07.json");
         assert_eq!(week.value(), "2026-07");
         assert_eq!(week.label(), "Week 7, 2026 season");
         assert_eq!(ArchiveWeek::from_value("2026-07"), Some(week));

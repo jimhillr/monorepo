@@ -1,4 +1,4 @@
-# Plan: guardian, learner and expert rights in Blue Eel
+history table; all behind the `guardian-sign-up` mode (`GUARDIAN_SIGN_UP` in the Worker's `wrangler.toml`), off. Worker side built (migration 0004, which adds `blue_eel_learner_codes` for one-time pairing and invite codes); the app pages and Blue Eel's pairing remain |# Plan: guardian, learner and expert rights in Blue Eel
 
 - Status: accepted (2026-12-13): Jim chose "Approve with recommendations"
   on a decision card, answering all three questions below as recommended;

@@ -32,7 +32,12 @@ pub fn ok((status, text): (u16, String), what: &str) -> anyhow::Result<Value> {
     Ok(body)
 }
 
-fn call(m: &mut Minter, method: &str, path: &str, body: Option<&Value>) -> anyhow::Result<Value> {
+pub(super) fn call(
+    m: &mut Minter,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> anyhow::Result<Value> {
     let url = format!(
         "{}/accounts/{}{path}",
         m.settings.cf_api, m.settings.cf_account
@@ -100,7 +105,7 @@ fn group_ids(m: &mut Minter, scope: &str, names: &[String]) -> anyhow::Result<Ve
 
 /// The policies a credential declares: one on the account, and with zone
 /// permissions a second on every zone in it.
-fn policies(m: &mut Minter, c: &Credential) -> anyhow::Result<Value> {
+pub(super) fn policies(m: &mut Minter, c: &Credential) -> anyhow::Result<Value> {
     let acct = format!("{ACCOUNT}.{}", m.settings.cf_account);
     let ids = group_ids(m, ACCOUNT, &c.scopes.account)?;
     let mut out = vec![json!({

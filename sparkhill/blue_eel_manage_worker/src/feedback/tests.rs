@@ -12,7 +12,7 @@ use super::wire::{Action, FeedbackPage, Note, Reply, State};
 use super::{Author, handle, tables};
 use crate::access::tests::{NOW, run};
 
-/// Blue Eel's database in memory, with both migrations applied.
+/// Blue Eel's database in memory, with every migration applied.
 pub struct Sqlite {
     db: Connection,
     budget: u64,
@@ -33,6 +33,8 @@ impl Sqlite {
             "../../migrations/0003_blue_eel_learner_sharing.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!("../../migrations/0004_blue_eel_guardians.sql"))
+            .unwrap();
         Self { db, budget }
     }
 
@@ -41,6 +43,36 @@ impl Sqlite {
         self.db
             .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
             .unwrap()
+    }
+
+    /// Every row of `table` as text, to check what is never kept.
+    pub fn dump(&self, table: &str) -> String {
+        use std::fmt::Write as _;
+        let mut statement = self.db.prepare(&format!("SELECT * FROM {table}")).unwrap();
+        let columns = statement.column_count();
+        let mut out = String::new();
+        let mut rows = statement.query([]).unwrap();
+        while let Some(row) = rows.next().unwrap() {
+            for i in 0..columns {
+                let value: Sql = row.get(i).unwrap();
+                let _ = write!(out, "{value:?} ");
+            }
+            out.push('\n');
+        }
+        out
+    }
+
+    /// The guardian history's events, oldest first.
+    pub fn events(&self) -> Vec<String> {
+        let mut statement = self
+            .db
+            .prepare("SELECT event FROM blue_eel_learner_history ORDER BY at, rowid")
+            .unwrap();
+        statement
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
     }
 
     /// The learner grant history's changes, oldest first.

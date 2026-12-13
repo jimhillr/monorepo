@@ -117,11 +117,14 @@ fn App() -> Element {
     let archive = use_resource(load_archive);
     // The past week being shown, or `None` for this week's guide.
     let mut showing = use_signal(|| None::<ArchiveWeek>);
+    // The picked team's guide for that week. Picking a team goes back to
+    // this week (`TeamPicker`), so the two always match.
     let past = use_resource(move || async move {
+        let team = team();
         match showing() {
             Some(week) => Some((
                 week,
-                fetch_text(&week.path())
+                fetch_text(&week.path(&team))
                     .await
                     .and_then(|t| Rooting::parse(&t)),
             )),
@@ -133,12 +136,12 @@ fn App() -> Element {
         .as_ref()
         .and_then(|r| r.as_ref().ok())
         .and_then(Rooting::archive_week);
-    // The archive holds only the Bears' past guides (decision 0011).
+    // Every team's past guides are in the archive, for the same weeks
+    // (decision 0011).
     let weeks = archive
         .read()
         .as_ref()
         .and_then(|index| index.as_ref().ok())
-        .filter(|_| team() == bear_down_core::BEARS)
         .map(|index| index.newest_first(current))
         .unwrap_or_default();
     let fans = teams::nickname(&team()).to_string();
@@ -171,7 +174,7 @@ fn App() -> Element {
             let label = week.label();
             let guide = match &*past.read() {
                 Some(Some((loaded, Ok(r)))) if *loaded == week => {
-                    rsx! { Guide { rooting: r.clone(), archived: true, prefs, live_feed, clock } }
+                    rsx! { Guide { key: "{r.team}-{label}", rooting: r.clone(), archived: true, prefs, live_feed, clock } }
                 }
                 Some(Some((loaded, Err(e)))) if *loaded == week => rsx! {
                     p { class: "status error", "Couldn't load the guide for {label}. {e}" }

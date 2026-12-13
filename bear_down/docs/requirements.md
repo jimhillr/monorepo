@@ -177,12 +177,13 @@ net is, including when the net is close to zero.
 - Why: a fan wants to check what the page said about a week that's been
   played, and how the picks look with today's model
   ([archive plan](plans/2026-11-archive.md)).
-- Accept: the Bears' guide offers **Past weeks**, listing every played
+- Accept: every team's guide offers **Past weeks** (the Bears' only until
+  2026-12-13, [decision 0011](decisions/0011-any-team.md)), listing every played
   regular-season week of the current season, newest first. Picking one
   shows that week's guide, rebuilt from the results known before it,
   with a note that says so and a way back to this week; a past week sends
   no votes or telemetry. The deployed site serves `/archive/index.json`
-  naming those weeks and a guide file for each.
+  naming those weeks and a guide file for each week and team.
 
 ## BEAR-015: Live scores say how old they are
 

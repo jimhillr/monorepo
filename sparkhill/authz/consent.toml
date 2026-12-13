@@ -1,0 +1,45 @@
+# Which verified parental consent each consent level needs, and where
+# guardian sign-up is open (sparkhill decision 0006, items 3, 11 and 12).
+# The management Worker compiles this file in and refuses what it doesn't
+# allow. The lawyer review (issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md,
+# HUM-EQXE) sets every value; until then nothing opens.
+#
+# Opening sign-up takes all three: `reviewed = true` naming the review,
+# a country below, and GUARDIAN_SIGN_UP = "on" in the Worker's
+# wrangler.toml. Each is a one-line PR labeled needs-human.
+
+# The consent rules' version. A guardian who consented under an older one
+# is asked again before anything new is kept.
+version = 1
+
+# true once the lawyer's answers are written here.
+reviewed = false
+
+# Where the review says the lawyer's answers come from (a date and the
+# human task's ID), empty until then.
+review = ""
+
+# ISO 3166-1 alpha-2 codes, as Cloudflare's CF-IPCountry header sends
+# them, where guardian and educator sign-up is offered. Recommended first:
+# "US" (Jim, 2026-12-13), once the review says so.
+countries = []
+
+# Level 0 needs nothing: practice stays on the device (SPRK-006).
+[[level]]
+level = 0
+name = "Device only"
+methods = []
+
+# Progress (and drawings, if the guardian picks them) kept for the
+# guardians only. Candidate method: "email-plus" (the FTC's email plus,
+# for collection with no disclosure).
+[[level]]
+level = 1
+name = "Family"
+methods = []
+
+# A grant to an expert or educator. The method is the review's answer.
+[[level]]
+level = 2
+name = "Share"
+methods = []

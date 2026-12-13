@@ -8,19 +8,29 @@ deny blue_eel:main#appoint@user:expert-1
 allow blue_eel:main#tune@user:expert-1
 deny blue_eel:main#tune@user:parent-1
 
-// A parent manages their learner; a linked educator assigns programs and
-// sees progress but can't manage the learner.
+// A guardian manages their learner and approves grants; an educator the
+// guardian granted progress and programs sees progress and assigns
+// programs but can't manage the learner, approve grants or see drawings;
+// an expert granted drawings sees only drawings.
 learner:l1#guardian@user:parent-1
-learner:l1#educator@user:teacher-1
-learner:l1#school@school:s1
+learner:l1#progress_viewer@user:teacher-1
+learner:l1#program_setter@user:teacher-1
+learner:l1#drawing_viewer@user:expert-1
 school:s1#educator@user:teacher-1
 
 allow learner:l1#manage@user:parent-1
+allow learner:l1#approve_grant@user:parent-1
 allow learner:l1#assign_program@user:parent-1
 allow learner:l1#view_progress@user:parent-1
+allow learner:l1#view_drawings@user:parent-1
 deny learner:l1#manage@user:teacher-1
+deny learner:l1#approve_grant@user:teacher-1
 allow learner:l1#assign_program@user:teacher-1
 allow learner:l1#view_progress@user:teacher-1
+deny learner:l1#view_drawings@user:teacher-1
+allow learner:l1#view_drawings@user:expert-1
+deny learner:l1#view_progress@user:expert-1
+deny learner:l1#approve_grant@user:expert-1
 
 // Another parent's learner is out of reach, and so is the admin's: being
 // the Blue Eel admin grants nothing on learners.

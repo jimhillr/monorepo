@@ -289,7 +289,7 @@ requirement = "BEAR-012"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Any team"
-description = "Picking a team shows its guide, puts it in the link, opens on the starred team or the Bears without one, and keeps the archive to the Bears."
+description = "Picking a team shows its guide, puts it in the link, and opens on the starred team or the Bears without one."
 
 [[eval]]
 id = "live-guide-for-another-team"
@@ -309,7 +309,7 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "playwright"
 grep = "Generated files on the deployed site"
-description = "The deployed site serves a guide for every team and an archive; the Chiefs' guide and the newest past week open on the page, unstubbed."
+description = "The deployed site serves a guide for every team and an archive with every team's past weeks; the Chiefs' guide and the newest past week open on the page, unstubbed."
 
 # BEAR-014: A fan can look back at past weeks
 
@@ -319,7 +319,7 @@ requirement = "BEAR-014"
 stages = ["ci"]
 kind = "cargo"
 filter = "writes_each_past_week_and_the_index"
-description = "The archive writes a guide for each played week, from the schedule as it stood before it, and an index naming them."
+description = "The archive writes every team's guide for each played week, from the schedule as it stood before it, and an index naming them."
 
 [[eval]]
 id = "past-weeks-page"
@@ -376,6 +376,47 @@ deploy = "live"
 status = 403
 body_contains = "\"error\":\"site_only\""
 description = "A script without a site pass gets 403 site_only from the live Worker's gated address (cost decision 0005): the feed is never open."
+
+# BEAR-013: The cheapest way to watch every game (freshness, phase 4 of
+# docs/plans/2026-12-cheapest-way-to-watch.md). `bear_down freshness`
+# writes /watch-freshness.json in each build (docs/watch-freshness-json.md);
+# Nightly CD rebuilds with that day's schedule, so these fail within a day.
+
+[[eval]]
+id = "watch-price-age-rule"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "freshness_flags_prices_over_45_days_in_season"
+description = "In season (from two weeks before the first game), an offer whose price was checked over 45 days ago is flagged; out of season nothing is."
+
+[[eval]]
+id = "watch-outlet-rule"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "freshness_flags_games_without_an_outlet"
+description = "A regular-season game still to be played that neither the season file nor the Sunday afternoon rule gives an outlet is flagged; week 18 counts once week 17 is played."
+
+[[eval]]
+id = "live-watch-prices-fresh"
+requirement = "BEAR-013"
+stages = ["cd"]
+kind = "http"
+path = "/watch-freshness.json"
+deploy = "cloudflare"
+body_contains = "\"stale_offers\":[]"
+description = "No price in data/watch/services.toml is over 45 days old in season. On a miss, the file names the offers: recheck each on its source and update `checked`."
+
+[[eval]]
+id = "live-watch-games-have-outlets"
+requirement = "BEAR-013"
+stages = ["cd"]
+kind = "http"
+path = "/watch-freshness.json"
+deploy = "cloudflare"
+body_contains = "\"games_without_outlet\":[]"
+description = "Every regular-season game still to be played has an outlet. On a miss, the file names the games: add them to data/broadcasts/<season>.toml with a source."
 
 # BEAR-016: The odds are calibrated and the record is shown
 
