@@ -1,7 +1,7 @@
 # sparkhill/cloudflare
 
 Deploys the sparkhill website (`../website`) to Cloudflare Pages at
-<https://jimhillr-sparkhill.pages.dev> (Pages project `jimhillr-sparkhill`).
+<https://sparkhill.jimhillr.com> (Pages project `jimhillr-sparkhill`).
 It holds no application code, only the wrangler and mise config. Why the
 site is static: [decision 0001](../docs/decisions/0001-static-site-on-cloudflare-pages.md).
 
@@ -21,4 +21,4 @@ website (`# affected-by: ../website` in `mise.toml`), and Nightly CD
 rebuilds it every night, like the other `cloudflare` projects.
 
 The Blue Eel web app (`../blue_eel`) deploys separately, from
-`../blue_eel_cloudflare`, to <https://jimhillr-blue-eel.pages.dev>.
+`../blue_eel_cloudflare`, to <https://blue-eel.jimhillr.com>.

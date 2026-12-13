@@ -15,7 +15,7 @@ fn pages_project_follows_the_naming_rule() {
     // jimhillr-sparkhill already hosts the website (Jim, 2026-12-06).
     let wrangler = read("wrangler.toml");
     assert!(wrangler.contains("name = \"jimhillr-blue-eel\""));
-    assert!(read("mise.toml").contains("DEPLOY_URL = \"https://jimhillr-blue-eel.pages.dev\""));
+    assert!(read("mise.toml").contains("DEPLOY_URL = \"https://blue-eel.jimhillr.com\""));
 }
 
 #[test]

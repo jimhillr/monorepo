@@ -220,7 +220,7 @@ the tests start no dev server and record a video, screenshot and trace of
 each test. To run them against production by hand:
 
 ```bash
-BASE_URL=https://jimhillr-blue-eel.pages.dev npx playwright test --grep @smoke --project chromium
+BASE_URL=https://blue-eel.jimhillr.com npx playwright test --grep @smoke --project chromium
 ```
 
 To run all CI checks (formatting, linting, build, and tests):
@@ -233,7 +233,7 @@ mise run ci
 
 `mise run release` bundles the app into `dist/public`, and
 `../blue_eel_cloudflare` uploads that to Cloudflare Pages at
-<https://jimhillr-blue-eel.pages.dev> on every push to `main` that
+<https://blue-eel.jimhillr.com> on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
 title, description, theme color and no-zoom viewport, and link the web app
 manifest and icons in `public/assets/` (dx 0.7 copies `public/` to the
