@@ -1,4 +1,4 @@
-# Plan: product API hosts, site-or-402 access and revenue per endpoint
+# Plan: product API hosts, site-only or monetized access and revenue per endpoint
 
 Started 2026-12-13 from Jim's request in the project thread (16:17 UTC):
 
@@ -29,16 +29,16 @@ the [sponsorship portal plan](2026-12-sponsorship-portal.md#http-402-the-technic
   `jimhillr-<product>-api`, as a Workers custom domain, which gets its own
   free certificate at the second level (a Pages host there would need
   Advanced Certificate Manager).
-- **Access.** Each endpoint is `site` (only the product's own pages) or
-  `site-or-402` (the product's pages, or anyone who pays for the call).
+- **Access.** Each endpoint is `site-only` (only the product's own pages) or
+  `monetized` (the product's pages, or anyone who pays for the call).
   The product's pages prove themselves with a **site pass**: a 15-minute
   token the API Worker signs after a Cloudflare Turnstile check.
 - **Vendor terms first.** A source whose terms forbid serving its data as
-  an API makes every endpoint that carries it `site`, checked in the
+  an API makes every endpoint that carries it `site-only`, checked in the
   audit. That is BALLDONTLIE today: its terms forbid a substitute data
   feed "whether you charge for access or provide it for free", so sending
   402 money back to them doesn't make it allowed. Bear Down's live
-  scoreboard is `site` for good.
+  scoreboard is `site-only` for good.
 - **Money per endpoint.** Each paid endpoint has its own x402 receiving
   address, so the chain records which endpoint each payment was for; a
   daily workflow reconciles every payment three ways, and the month's
@@ -68,7 +68,7 @@ licensed feed), priced in its own decision.
 
 Other sources: nflverse's data releases are CC-BY-4.0 (commercial use
 with credit), so an endpoint serving our own predictions built on them
-can be `site-or-402` with credit in its docs, once each dataset it uses
+can be `monetized` with credit in its docs, once each dataset it uses
 is checked (some nflverse datasets come from other sources).
 
 ## Hosts
@@ -148,9 +148,9 @@ sequenceDiagram
   pages and first-party CLIs.
 - **Children's apps:** Blue Eel has no API today. If it gets one, it uses
   the sign-in pass or stays off until Jim decides on Turnstile there.
-- **Answers:** a `site` endpoint without a valid pass answers `403`
+- **Answers:** a `site-only` endpoint without a valid pass answers `403`
   `{"error":"site_only","docs":"https://<product>.jimhillr.com/api"}`; a
-  `site-or-402` endpoint answers the shared 402 body from the
+  `monetized` endpoint answers the shared 402 body from the
   [portal plan](2026-12-sponsorship-portal.md#one-402-for-every-api),
   without the `free_allowance` field.
 - **CORS:** only the site's origin, `Authorization` allowed,
@@ -188,13 +188,13 @@ credit = "Data: nflverse (CC-BY-4.0)"
 
 [[endpoint]]
 path = "/v1/live/scoreboard.json"
-access = "site"
+access = "site-only"
 sources = ["balldontlie"]
 
 # Later, only past the revenue plan's phase 5 gates:
 # [[endpoint]]
 # path = "/v1/predictions/{team}.json"
-# access = "site-or-402"
+# access = "monetized"
 # sources = ["nflverse"]
 # price_micro_usd = 1000           # $0.001, the floor
 # pay_to = "0x..."                 # this endpoint's own address
@@ -206,9 +206,9 @@ sources = ["balldontlie"]
 
 `cost api-check` (in the audit) fails when:
 
-- a `site-or-402` endpoint lists a source with `api_resale = false`;
+- a `monetized` endpoint lists a source with `api_resale = false`;
 - a source has no `terms` or a `read` date older than a year;
-- a `site-or-402` endpoint has no `price_micro_usd` (at least 1,000) or
+- a `monetized` endpoint has no `price_micro_usd` (at least 1,000) or
   no `pay_to`, or two endpoints share a `pay_to`;
 - shares add to more than 100%, or a share has no `why`;
 - a route in the Worker isn't in the file, or the reverse (from a
@@ -277,11 +277,11 @@ counts of that plan's calls, the same largest-remainder rule.
 
 | Phase | What | Needs first | Money | Effort |
 | --- | --- | --- | --- | --- |
-| 1 | `pay_gate` crate in `pay`: pass mint and check, two-key rotation, Turnstile port with a fake, `site` and `site-or-402` answers, endpoint registry types; fuzz the pass parser | Nothing | $0 | 2 sessions |
-| 2 | `docs/api.toml` format and `cost api-check` in the audit; Bear Down's file with BALLDONTLIE as `api_resale = false` | Phase 1 types | $0 | 1 session |
+| 1 | `pay_gate` crate in `pay`: pass mint and check, two-key rotation, Turnstile port with a fake, `site-only` and `monetized` answers, endpoint registry types; fuzz the pass parser | Nothing | $0 | 2 sessions |
+| 2 | `docs/api.toml` format and `cost api-check` in the audit; Bear Down's file with BALLDONTLIE as `api_resale = false` | Phase 1 types | $0 | 1 session. Done 2026-12-13 ([api.md](../api.md)), but for matching Worker routes ([issue](../../issues/api-routes-match-registry.md)) |
 | 3 | Bear Down: `api.bear-down.jimhillr.com` (SUB-002 helper, Turnstile widget and pass keys in `infra`), Worker renamed `jimhillr-bear-down-api` behind the site pass, page moves, privacy page line, old host retired with Jim's approval | PR 1536 landed and deployed | $0 | 2 to 3 sessions |
 | 4 | Reconcile and books: `cost reconcile-402`, the daily workflow, the month files, the new accounts in `cost money`, the ledger page per endpoint; tested on Base Sepolia with the `pay402` pilot | The `pay402` pilot ([issue](../../issues/sponsor-portal-phase-5-pay402-pilot.md)) | $0 | 2 sessions |
-| 5 | First `site-or-402` endpoint on mainnet, with its `pay_to` from Jim's wallet (a human task with a runbook then) | Revenue plan phase 5 gates: outside demand, Coinbase CDP signed off, an offline wallet, a tax view | Fees only out of money received | 1 session |
+| 5 | First `monetized` endpoint on mainnet, with its `pay_to` from Jim's wallet (a human task with a runbook then) | Revenue plan phase 5 gates: outside demand, Coinbase CDP signed off, an offline wallet, a tax view | Fees only out of money received | 1 session |
 
 Each phase is an issue file in its owning project; phase 5 is the
 existing gated work, not a new issue.
