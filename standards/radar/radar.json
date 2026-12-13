@@ -755,6 +755,31 @@
     }
   },
   {
+    "name": "Cloudflare Turnstile",
+    "ring": "Trial",
+    "quadrant": "Platforms",
+    "isNew": "TRUE",
+    "kind": "vendor",
+    "description": "Part of the approved Cloudflare account, free plan (20 widgets, unlimited checks). First used by Bear Down (cost decision 0005): an invisible widget proves a browser on the product's own site before its API Worker mints a 15-minute site pass (pay_gate). Widgets are made by Infra Mint (turnstile-widget), never OpenTofu, so the secret stays out of state. No ephemeral IDs, and siteverify is sent no IP address.",
+    "exemplars": [
+      "bear_down/live",
+      "pay/gate"
+    ],
+    "sources": [
+      "cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md",
+      "standards/docs/runbooks/turnstile-widgets.md"
+    ],
+    "claude": "Cloudflare MCP servers and the Cloudflare Claude Code plugin (turnstile-spin skill).",
+    "budget": 0,
+    "billing": {
+      "api": [
+        "cloudflare"
+      ],
+      "human": "cloudflare-billing",
+      "note": "Same account as Pages and Workers; Turnstile's free plan has no charge. The check fails on any Cloudflare charge."
+    }
+  },
+  {
     "name": "Cloudflare D1",
     "ring": "Trial",
     "quadrant": "Platforms",

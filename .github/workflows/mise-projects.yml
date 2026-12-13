@@ -70,6 +70,10 @@ name: mise projects
       # like the token. Only sparkhill's deploy steps get it.
       SPARKHILL_AUTHZ_OPEN_KEY:
         required: false
+      # Bear Down's Turnstile secret (cost decision 0005), a secret of
+      # `production` that Infra Mint makes; only bear_down/live's deploy gets it.
+      BEAR_DOWN_TURNSTILE_SECRET_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -272,6 +276,8 @@ jobs:
           # sparkhill deploys from `deploy-sparkhill` (iam decision 0002)
           # the key moves there and this becomes secrets.AUTHZ_OPEN_KEY.
           AUTHZ_OPEN_KEY: ${{ startsWith(matrix.project, 'sparkhill/') && secrets.SPARKHILL_AUTHZ_OPEN_KEY || '' }}
+          # bear_down/live's deploy puts it into its TURNSTILE_SECRET_KEY.
+          TURNSTILE_SECRET_KEY: ${{ matrix.project == 'bear_down/live' && secrets.BEAR_DOWN_TURNSTILE_SECRET_KEY || '' }}
           PROJECT: ${{ matrix.project }}
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}
           ROLLBACK_REF: ${{ inputs.ref }}
