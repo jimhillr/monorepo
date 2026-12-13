@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-13T01:56:15.512156852Z",
+  "generated_at": "2026-12-13T01:59:50.058350865Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
-    "percent": 11.5,
-    "musts_percent": 24.2,
-    "judged_percent": 11.8,
+    "percent": 11.8,
+    "musts_percent": 26.4,
+    "judged_percent": 12.4,
     "warn_below": 80.0,
     "warning": true
   },
@@ -28,7 +28,7 @@
       "musts": 2,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 5,
+        "requirements": 4,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -65,16 +65,7 @@
         },
         {
           "requirement": "AUTH-004",
-          "title": "Someone without access can ask for it with one button",
-          "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "AUTH-005",
-          "title": "The admin is told about requests inside the app",
+          "title": "Someone without access learns their request reached the admin",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
@@ -1586,10 +1577,10 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 15,
-        "met": 8,
-        "percent": 53.3,
-        "musts_met": 2,
-        "musts_percent": 25.0,
+        "met": 10,
+        "percent": 66.7,
+        "musts_met": 4,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -1690,22 +1681,13 @@
           "requirement": "SPRK-015",
           "title": "Only Blue Eel's admin and its domain experts can use the management app",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "manage-only-experts-see-letters has no ci results yet",
-            "manage-server-answer-lets-only-experts-in has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-016",
           "title": "Experts see every letter at its lettering version",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "manage-contact-sheets-match-the-repo has no ci results yet",
-            "manage-every-letter-of-every-version-draws has no ci results yet",
-            "manage-letters-page-names-the-version has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
