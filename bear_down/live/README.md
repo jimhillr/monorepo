@@ -22,9 +22,11 @@ until then the file says `no_source`. What's left is in
   [`bear-down-live/1`](../docs/live-format.md) file, so the page never sees
   a vendor's format and swapping sources changes one adapter
   (`src/source.rs`).
-- **`GET /live/scoreboard.json`** serves that file with when it was
-  fetched, from which source, and `next_poll_seconds`. Only the page's
-  origin (`ALLOWED_ORIGIN`) may read it from a browser.
+- **`GET /v1/live/scoreboard.json`** serves that file with when it was
+  fetched, from which source, and `next_poll_seconds`, to Bear Down's own
+  page only (see [Who may read it](#who-may-read-it)).
+- **`GET /live/scoreboard.json`**, the old open address, serves the same
+  file without a pass only while `LEGACY_OPEN` is `true`.
 - **Finals are cross-checked.** With a `SECOND_SOURCE` set, a final is
   asked of the second source (at most once a minute) and marked
   `confirmed` or `disputed` (`src/crosscheck.rs`).
@@ -36,6 +38,32 @@ until then the file says `no_source`. What's left is in
   and the Worker logs only a source's own failures.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`.
+
+## Who may read it
+
+BALLDONTLIE's [terms](https://www.balldontlie.io/terms) (section 6) forbid
+turning their data into a feed others can call, paid or free, so the scores
+are for Bear Down's page only, never sold by 402
+([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)):
+
+1. The page runs an invisible Cloudflare Turnstile widget (action
+   `api-pass`) and posts its token to **`POST /v1/pass`**.
+2. The Worker checks `Origin` (a first filter only), asks Turnstile's
+   `siteverify` with the `TURNSTILE_SECRET_KEY` Worker secret and no IP
+   address, and requires the site's hostname and the action.
+3. The Durable Object mints a **site pass** (`pay_gate`): `v1.<payload>.<tag>`,
+   HMAC-SHA-256 over `{v, aud, scope, exp, id}`, 15 minutes, with a key it
+   made itself and keeps (a new one daily, the old one kept a day), so the
+   keys are no credential anyone holds.
+4. The page sends the pass as `Authorization: Bearer`; the object checks
+   it in constant time and allows 12 calls a minute per pass. Anything else
+   gets `403 {"error":"site_only"}` and costs no budget.
+
+Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
+and the page keeps reading the old address while `LEGACY_OPEN` is `true`.
+The steps left (widget, page, closing the old address, the
+`api.bear-down.jimhillr.com` host) are the "Live scores site pass" issues
+in [../issues/](../issues/).
 
 ## Sources
 
