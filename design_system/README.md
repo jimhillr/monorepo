@@ -202,6 +202,17 @@ IconName::Menu }` from `design_system_dioxus`; static sites use the
 dependency-free `design_system_icons` crate. The rules, accessible names
 and how to add an icon are in [docs/icons.md](docs/icons.md).
 
+## Runway bar and graceful degradation
+
+Planned ([design_system 0004](docs/decisions/0004-runway-bar-and-graceful-degradation.md),
+proposed): a tiny strip at the top of every app header shows the app's
+health (green, yellow or red, from the money runway and the app's own
+free limits) and opens a short explainer that links to the app's money
+page and the sponsor portal. The same level drives graceful degradation:
+optional features slow down first, then routes are rate-limited, and
+essentials never stop. The rules (DEG IDs) are in
+[docs/degradation.md](docs/degradation.md).
+
 ## Favicons
 
 Every project's icon comes from the jimhillr favicon system: the same
