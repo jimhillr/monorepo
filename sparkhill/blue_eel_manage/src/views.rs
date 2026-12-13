@@ -8,6 +8,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::access::Access;
 use crate::letters::LettersPage;
+use crate::setup::SetupPage;
 use crate::sheets::SheetsPage;
 
 /// The pages an expert can open.
@@ -15,16 +16,18 @@ use crate::sheets::SheetsPage;
 pub enum Page {
     Letters,
     Sheets,
+    Setup,
 }
 
 impl Page {
-    pub const ALL: [Page; 2] = [Page::Letters, Page::Sheets];
+    pub const ALL: [Page; 3] = [Page::Letters, Page::Sheets, Page::Setup];
 
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Page::Letters => "Letters",
             Page::Sheets => "Contact sheets",
+            Page::Setup => "Learner setup",
         }
     }
 }
@@ -95,6 +98,7 @@ pub fn Workspace(admin: bool) -> Element {
             match page() {
                 Page::Letters => rsx! { LettersPage { letters } },
                 Page::Sheets => rsx! { SheetsPage { letters } },
+                Page::Setup => rsx! { SetupPage {} },
             }
         }
     }

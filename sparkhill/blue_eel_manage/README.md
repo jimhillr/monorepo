@@ -16,6 +16,7 @@ experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
 | --- | --- |
 | Letters | The chosen version's 52 letters; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions; every version's date and what changed |
 | Contact sheets | A whole version on one sheet, the same SVG the repo keeps in `../docs/letters*.svg`, to review or print |
+| Learner setup | A choice for each mode Blue Eel declares, and the setup link and QR code that set them on a learner's tablet ([decision 0004](../docs/decisions/0004-learner-setup-links.md)); the link is made and drawn in the browser, so nothing about a learner is sent |
 
 Every version can be shown as it is or aligned to the guide lines. The
 letters come from [`sparkhill_tracing`](../tracing/README.md), bundled

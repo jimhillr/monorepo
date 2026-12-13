@@ -14,6 +14,9 @@ mod query_history;
 #[cfg(test)]
 mod render_tests;
 mod settings;
+mod setup;
+#[cfg(test)]
+mod setup_flow_tests;
 mod state;
 mod technique;
 #[cfg(test)]
@@ -27,6 +30,7 @@ use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use components::focus_trap;
 use components::settings_panel::SettingsPanel;
+use components::setup_prompt::SetupPrompt;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use pages::{
@@ -277,6 +281,9 @@ fn Shell() -> Element {
             if settings_open() {
                 SettingsPanel { on_close: move |()| close_settings() }
             }
+
+            // A domain expert's setup link (src/setup.rs), if the address has one.
+            SetupPrompt {}
 
             // Page content
             main {
