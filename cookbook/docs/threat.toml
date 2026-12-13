@@ -12,6 +12,18 @@ previews = "public"
 headers = "cookbook/web/public/_headers"
 notes = "Static Dioxus build. Sign-in happens in the browser only; nothing is sent to our own server."
 
+# The Pages project's own host, which still serves the same site after the
+# move to cookbook.jimhillr.com, until it is retired.
+[[surface]]
+name = "site-pages-dev"
+kind = "pages"
+url = "https://jimhillr-cookbook.pages.dev"
+access = "public"
+data = "public"
+previews = "public"
+headers = "cookbook/web/public/_headers"
+notes = "The same Pages project as `site`, on its pages.dev host; Auth0 still allows this origin. Previews stay on *.jimhillr-cookbook.pages.dev."
+
 [[surface]]
 name = "manage"
 kind = "worker"
