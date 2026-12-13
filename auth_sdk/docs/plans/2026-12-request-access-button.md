@@ -71,9 +71,8 @@ sequenceDiagram
 - **Abuse.** Any jimhillr account can ask. One request per account
   (asking again refreshes it), requests expire after 30 days, the admin
   sees only an email, and nothing is granted without the admin pressing
-  Approve. An email to the admin outside the app would let a stranger
-  reach Jim's inbox, so it waits for Jim
-  ([issue](../issues/request-access-email-the-admin.md)).
+  Approve. No email goes to the admin: it would let a stranger reach
+  Jim's inbox, and Jim chose the in-app notice alone (2026-12-13).
 
 ## Phases
 
@@ -87,9 +86,6 @@ sequenceDiagram
    needs once to seal himself as admin.
 3. **Cookbook:** in its move to the shared pattern
    ([issue](../../../cookbook/issues/authz-phase-4-cookbook-grants.md)).
-4. **Maybe:** an email to the admin
-   ([issue](../issues/request-access-email-the-admin.md)), only if Jim
-   wants it.
 
 ## Cost at scale
 
@@ -112,9 +108,8 @@ Cookbook).
   presses the button is invisible to the admin. That is the point, but
   the admin's guide now says "ask them to press Request access".
 
-## Questions for Jim
+## Decisions
 
-- Is the in-app notice enough, or should a request also email you (one
-  a day per requester, free through Cloudflare Email Routing)? The
-  [issue](../issues/request-access-email-the-admin.md) waits for your
-  answer.
+- Jim, 2026-12-13, on the decision card "Is the in-app notice enough,
+  or should each access request also email you?": "In-app notice is
+  enough". No email to the admin.
