@@ -1,0 +1,45 @@
+# The jimhillr site's edge Worker (README.md): the prerendered site as
+# Workers static assets, with the Worker in front of the home page only.
+# Free plan only: no usage_model, no [limits], no logpush
+# (standards/docs/free-tiers.md, FT-005).
+
+name = "jimhillr-www"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+# Served on www.jimhillr.com by a route in infra's cloudflare stack. The
+# workers.dev address stays on only until that route has applied, so the
+# deploy's version check has a live address; then it goes off
+# (jimhillr/issues/www-retire-pages-project.md).
+workers_dev = true
+preview_urls = false
+# ACCESS_TEAM and ACCESS_AUD come from the deploy (the /preview Access
+# application's AUD, looked up from ACCESS_DOMAIN), not from this file.
+keep_vars = true
+
+[build]
+command = "worker-build --release"
+
+# The prerendered site, made by `mise run release` in ../www.
+# Asset requests are free and unlimited; only the paths below run the
+# Worker and count against the free plan's 100,000 requests a day.
+[assets]
+directory = "../www/dist"
+binding = "ASSETS"
+not_found_handling = "404-page"
+# The home page is the only page with flagged parts (the 404 page has
+# none, so a missing path never needs the Worker), and /preview is the
+# Access-guarded sign-in path.
+run_worker_first = ["/", "/index.html", "/preview", "/preview/*"]
+
+# Workers Logs for errors, but no invocation logs: they would keep
+# visitors' IP addresses (the same choice as the sponsor Worker).
+[observability]
+enabled = true
+
+  [observability.logs]
+  invocation_logs = false
+
+# No KV binding yet: nothing writes flag states until pane's flag page
+# (standards/issues/edge-flags-3-pane-switches.md), which adds the
+# jimhillr-www-flags namespace in infra and binds it here as FLAGS. Until
+# then every flag takes its code default.

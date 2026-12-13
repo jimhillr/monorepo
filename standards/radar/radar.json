@@ -999,14 +999,14 @@
     "quadrant": "Techniques",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "How we turn an unreleased feature on for Jim alone on a live site, then for everyone, with no git (Jim chose it 2026-12-12). A Rust Worker in front of a prerendered site reads each flag (off, preview, on) from the site's Workers KV namespace and removes flagged parts of the page unless the flag is on, or preview and the visitor is signed in through Cloudflare Access. Until it ships, the sites leave unreleased parts out of the public build. Per-user modes for signed-in apps still follow decision 0018's flags Worker.",
+    "description": "How we turn an unreleased feature on for Jim alone on a live site, then for everyone, with no git (Jim chose it 2026-12-12). A Rust Worker in front of a prerendered site reads each flag (off, preview, on) from the site's Workers KV namespace and removes flagged parts of the page unless the flag is on, or preview and the visitor is signed in through Cloudflare Access. The shared crate is auth_sdk/edge_flags; the jimhillr site (jimhillr/www_worker) uses it first, and Jim's personal site still leaves unreleased parts out of its public build until it moves too. Per-user modes for signed-in apps still follow decision 0018's flags Worker.",
     "exemplars": [
-      "me",
-      "jimhillr"
+      "jimhillr",
+      "auth_sdk"
     ],
     "sources": [
       "standards/docs/decisions/0018-feature-flags.md",
-      "standards/issues/edge-flags-1-shared-crate-and-www.md"
+      "auth_sdk/edge_flags/README.md"
     ],
     "claude": "Cloudflare plugin (workers-best-practices and wrangler skills).",
     "budget": 0
