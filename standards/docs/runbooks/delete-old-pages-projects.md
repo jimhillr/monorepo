@@ -16,9 +16,9 @@ project budget. Every project is now named `jimhillr-<project>`
 
 ## Why a person
 
-It deletes something, and IaC never deletes
-([decision 0007](../decisions/0007-infrastructure-as-code.md), item 8).
-Agents also have no Cloudflare write token for it.
+Pages projects aren't in IaC (wrangler creates them), so there is no
+plan to delete them through, and agents have no Cloudflare write token
+for it.
 
 ## Before you start
 

@@ -50,7 +50,7 @@ case "\$1" in
   guard)
     report=""
     while [ \$# -gt 0 ]; do [ "\$1" = "--report" ] && report=\$2; shift; done
-    echo "{\"credential_change\": \${STUB_CREDENTIAL:-false}, \"changes\": []}" >"\$report"
+    echo "{\"credential_change\": \${STUB_CREDENTIAL:-false}, \"changes\": [], \"delete\": \${STUB_DELETE:-false}, \"deletes\": [{\"address\": \"auth0_client.old\", \"verb\": \"deletes\"}]}" >"\$report"
     echo "guard: ok"
     exit "\${STUB_GUARD_EXIT:-0}" ;;
 esac
@@ -131,6 +131,11 @@ grep -q "Plan SHA-256" "$work/summary.md" && ok "summary has the plan hash" || f
 # A credential change is flagged.
 base_env STUB_CREDENTIAL=true bash "$script" plan auth0 read "$work/cred" >/dev/null 2>&1 || fail "credential plan"
 grep -q "credential_change=yes" "$work/cred/result" && grep -q "Credential change" "$work/summary.md" && ok "credential changes are flagged" || fail "credential flag"
+
+# A delete is flagged and listed, so the PR says what goes down (infra decision 0003).
+base_env STUB_DELETE=true bash "$script" plan auth0 read "$work/del" >/dev/null 2>&1 || fail "delete plan"
+grep -q "delete=yes" "$work/del/result" && grep -q "auth0_client.old" "$work/summary.md" && ok "deletes are flagged" || fail "delete flag: $(cat "$work/del/result")"
+grep -q "delete=no" "$work/plan/result" && ok "no delete, no flag" || fail "delete=no missing"
 
 # Failing guards fail the plan.
 code=0

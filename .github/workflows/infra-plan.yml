@@ -4,7 +4,9 @@
 # password, without locking, run the plan guards (IAC-001 to IAC-006), and
 # write the plan, its hash and any credential change to the job summary. A
 # credential change gets the `credential-change` label, so Jim knows its
-# apply will wait for his second approval.
+# apply will wait for his second approval, and a delete or replace the
+# guards let through gets `iac-delete`, so he reads its downtime (infra
+# decision 0003).
 #
 # Until the Infra Mint workflow has made the secrets (it needs
 # standards/docs/runbooks/infra-credentials-environment.md first) a stack is skipped
@@ -123,7 +125,7 @@ jobs:
         with:
           pattern: result-*
           path: results
-      - name: Label credential changes
+      - name: Label credential changes and deletes
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -133,4 +135,11 @@ jobs:
             gh label create credential-change --repo "$REPO" --color B60205 \
               --description "Applies only after Jim's second approval (decision 0010)" 2>/dev/null || true
             gh pr edit "$PR" --repo "$REPO" --add-label credential-change
+          fi
+          # A delete of a resource that holds no data passes the guards; the
+          # label tells Jim to read the downtime in Attention (infra decision 0003).
+          if grep -qs '^delete=yes' results/*/result; then
+            gh label create iac-delete --repo "$REPO" --color D93F0B \
+              --description "The infra plan deletes or replaces a resource (infra decision 0003)" 2>/dev/null || true
+            gh pr edit "$PR" --repo "$REPO" --add-label iac-delete
           fi

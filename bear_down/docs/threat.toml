@@ -41,11 +41,11 @@ notes = "The same deployment on its pages.dev address, kept so old links keep wo
 [[surface]]
 name = "live"
 kind = "worker"
-url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/"
+url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/version.json"
 access = "public"
 data = "public"
 headers = "bear_down/live/src/routes.rs"
-notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source (BALLDONTLIE, signed off by Jim on 2026-12-12). No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. The page reads it on bear-down-live.jimhillr.com (the live-host surface below); this address goes off in the workers.dev move."
+notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source (BALLDONTLIE, signed off by Jim on 2026-12-12). No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. The page reads it on bear-down-live.jimhillr.com (the live-host surface below); this address goes off in the workers.dev move. The live check requests GET /version.json; the root is a 404."
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
@@ -58,11 +58,11 @@ notes = "Also /readyz, /healthz, /startupz, /infoz and /version.json."
 [[surface]]
 name = "live-host"
 kind = "worker"
-url = "https://bear-down-live.jimhillr.com/"
+url = "https://bear-down-live.jimhillr.com/version.json"
 access = "public"
 data = "public"
 headers = "bear_down/live/src/routes.rs"
-notes = "The live Worker above on its jimhillr.com host, the one the page reads: a Workers custom domain in the jimhillr.com zone (infra zones.rs; TLS 1.2+, HTTPS only), same routes, same daily cap and same headers."
+notes = "The live Worker above on its jimhillr.com host, the one the page reads: a Workers custom domain in the jimhillr.com zone (infra zones.rs; TLS 1.2+, HTTPS only), same routes, same daily cap and same headers. The live check requests GET /version.json; the root is a 404."
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]

@@ -62,9 +62,9 @@ or OpenTofu state.
 ## Undo or rotate
 
 Remove the card in **Settings > Subscription > Payment method**. First
-remove the custom domain from the auth0 stack (a `needs-human` PR, since
-IaC never deletes) and delete it in **Branding > Custom Domains**, and
 move products back to the tenant's own domain, or sign-in on
-`account.jimhillr.com` stops working. Set
-[cost/budgets/auth0.toml](../../../cost/budgets/auth0.toml) back to
+`account.jimhillr.com` stops working. Then remove the custom domain from
+the auth0 stack, and its apply deletes it (a `needs-human` PR that says
+in Attention whether anything still signs in there, infra decision 0003).
+Set [cost/budgets/auth0.toml](../../../cost/budgets/auth0.toml) back to
 `mode = "free"` in the same PR.
