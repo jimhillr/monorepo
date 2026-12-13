@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-13T23:13:01.760064986Z",
+  "generated_at": "2026-12-13T23:26:22.284000586Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.2,
+    "percent": 11.1,
     "musts_percent": 26.1,
     "judged_percent": 12.0,
     "warn_below": 80.0,
@@ -88,9 +88,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 15,
+        "requirements": 16,
         "met": 8,
-        "percent": 53.3,
+        "percent": 50.0,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -177,7 +177,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-13 21:55:55.013916065 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-13 23:25:00.464630994 UTC"
           ]
         },
         {
@@ -196,7 +196,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-13 21:55:55.013916065 UTC"
+            "live-archive-index failed in cd at 2026-12-13 23:25:00.464630994 UTC"
           ]
         },
         {
@@ -207,6 +207,17 @@
           "reasons": [
             "live-score-freshness-rules has no ci results yet",
             "live-scores-on-the-cards has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "BEAR-017",
+          "title": "A pick that rests on an assumption says so",
+          "priority": "should",
+          "verdict": "at-risk",
+          "reasons": [
+            "flipped-direction-is-never-firm has no ci results yet",
+            "guide-never-calls-a-flipped-pick-firm has no ci results yet",
+            "page-shows-leans has no ci results yet"
           ]
         }
       ]
