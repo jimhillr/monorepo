@@ -83,6 +83,7 @@ config_roots = [
   "standards",
   "starcraft",
   "telemetry",
+  "tenant_store",
   "threat",
   "tofu_state",
 ]

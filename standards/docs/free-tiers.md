@@ -106,6 +106,8 @@ itself.
 | D1 storage (`d1_storage_bytes`) | 5 GB | - | per account | Writes fail | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 | D1 rows read (`d1_rows_read_per_day`) | 5,000,000 rows a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 | D1 rows written (`d1_rows_written_per_day`) | 100,000 rows a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
+| Rows written by one product in jimhillr-products (`d1_products_rows_written_per_day`) | 100,000 rows a day (for the whole account) | 10,000 rows a day (per product; tenant_store refuses writes past it until midnight UTC) | per project | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
+| Storage used by one product in jimhillr-products (`d1_products_storage_bytes`) | 500 MB (the database's 500 MB) | 100 MB (per product; past it the product moves to its own D1 database) | per project | Writes fail | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 
 #### Cloudflare R2
 

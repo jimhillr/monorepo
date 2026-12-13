@@ -1,0 +1,9 @@
+# Project metadata (decision 0022). Field names copied from pay/docs/project.toml.
+name = "tenant_store"
+tier = "technical-platform"
+# Glossary planes and kinds (2026-11-28). The tier line goes once the planes rename lands.
+plane = "shared"
+kind = "library"
+mission = "Every product keeps its runtime data in one shared D1 database without ever seeing another product's rows or spending its share, and can move out with one export."
+owner = "jimhillr"
+status = "phase-1"

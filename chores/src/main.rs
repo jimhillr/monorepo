@@ -36,6 +36,7 @@ mod screenshots;
 mod shell_scripts;
 mod spelling;
 mod sweep;
+mod tenant_export;
 mod tiers;
 mod user_docs;
 mod wrapped_checks;
@@ -183,6 +184,9 @@ enum Command {
     /// any other unless it is an approved break-glass. Prints the record for
     /// the job summary; exits 1 when it refuses.
     DeployRef(deploy_ref::Args),
+    /// One product's tables and rows out of a dump of jimhillr-products, as
+    /// a .sql file that builds them in a new database (decision 0021).
+    TenantExport(tenant_export::Args),
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
@@ -926,6 +930,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
+        Command::TenantExport(args) => tenant_export::run(&args)?,
         Command::RetireTemporary { live, json, today } => {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;
             print!("{}", retire::render(&plan));

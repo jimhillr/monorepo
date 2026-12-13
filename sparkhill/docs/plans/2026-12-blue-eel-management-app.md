@@ -187,9 +187,10 @@ database, no flags Worker and no change to SPRK-006.
 
 - **In D1, as the `blue_eel` tenant of `jimhillr-products`**, through
   `tenant_store`, as decision 0021 says for every product's runtime data.
-  Neither exists yet: building them is
-  [user-feedback phase 2](../../../issues/user-feedback-phase-2-tenant-store.md),
-  and this plan does it first if nothing else has (one PR). Tables:
+  The library is
+  [tenant_store](../../../tenant_store/README.md)
+  (user feedback phase 2); Blue Eel management phase 3c creates the
+  database. Tables:
   `experts (tenant, sub, display_name, last_seen)`,
   `feedback (tenant, id, set, version, letter, tags, text, author_sub, at, state, done_in, path_snapshot)`,
   `replies (tenant, id, feedback_id, text, author_sub, at)`,
@@ -258,7 +259,7 @@ experts' trials need it sooner.
 
 The issue files are `sparkhill/issues/blue-eel-manage-1-*` to `-7-*`, one
 for each phase but phase 2, which is the repo-wide
-[user-feedback-phase-2-tenant-store](../../../issues/user-feedback-phase-2-tenant-store.md).
+[tenant_store](../../../tenant_store/README.md).
 
 ## Options considered
 
