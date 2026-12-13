@@ -1,10 +1,11 @@
 //! Modes: switches a domain expert sets for one learner, with no git
-//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares six,
+//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares seven,
 //! all listed in `sparkhill_tracing::modes::DECLARED`: `tracing-check` and
 //! `live-feedback` from the tracing accuracy plan
 //! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
 //! `letters` (the lettering version, `v0`, `v1` or `v2`), `aligned` (the
-//! letters stretched onto the guide lines) and `look` (`look.rs`).
+//! letters stretched onto the guide lines), `look` (`look.rs`) and
+//! `practice-screen` (the canvas or the Bevy screen, `bevy_js.rs`).
 //!
 //! Learners never sign in, so a mode is set on the device: the settings
 //! panel shows every mode under "For domain experts", and a setup link from
@@ -16,7 +17,7 @@ use crate::progress::js_string;
 
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
 pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
-pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK};
+pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
 
 /// The letters font's family name for `set`, as `index.html`'s
 /// `@font-face` rules name them.

@@ -171,6 +171,14 @@ still get today's check. To try the new one on your own device:
    letter turn orange and thin, and ink going the wrong way along the
    letter turn purple and dashed, as it is drawn; tell us whether it
    helps a young learner or gets in the way.
+   Under **Practice screen**, choose **bevy** to draw on the same screen
+   built with a game engine instead of the web page's canvas: smoother
+   ink that tapers like a pen, and the letter lighting up where you have
+   traced it. The buttons and words around it stay the same. It is a
+   larger download the first time you press **Start** (a few seconds on
+   a slow connection), and if the device can't run it the usual screen
+   appears instead. Tell us which one feels better to write on, and on
+   which device.
    Tell us whether the words a miss shows are the right ones for a
    young learner.
 

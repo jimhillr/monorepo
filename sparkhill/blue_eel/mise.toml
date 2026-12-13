@@ -15,3 +15,13 @@ PLAYWRIGHT_BROWSERS = "chromium"
 
 [task_config]
 includes = ["../../standards/tasks/dioxus-web.toml"]
+
+# The practice-screen mode's Bevy screen (src/bevy_js.rs) for `mise run dev`
+# and the Playwright tests: its web build in public/bevy, which git ignores.
+# The deployed site gets it from ../blue_eel_cloudflare's release.
+[tasks.bevy]
+description = "Put the Bevy practice screen's web build in public/bevy"
+run = [
+  "cd ../blue_eel_bevy && mise run release:web",
+  "mkdir -p public/bevy && cp ../blue_eel_bevy/dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm public/bevy/",
+]

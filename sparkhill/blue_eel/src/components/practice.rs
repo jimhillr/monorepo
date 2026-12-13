@@ -1,5 +1,6 @@
 use crate::Route;
 use crate::SettingsSaved;
+use crate::bevy_js;
 use crate::canvas_js::CANVAS_JS;
 use crate::components::icon::Icon;
 use crate::labelled::{self, Label, LabelledTracing};
@@ -133,6 +134,16 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         .join::<String>()
         .await
         .unwrap_or_default();
+        // The canvas, or the Bevy screen for the experts to compare
+        // (`bevy_js.rs`), in place before the calls below reach it.
+        let screen = eval(&modes::load_choice_js(
+            &modes::PRACTICE_SCREEN,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        eval(&bevy_js::use_js(&screen));
         eval(&format!(
             "window.eelCanvas.setLive({}, {});",
             modes::live_on(&live),

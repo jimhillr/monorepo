@@ -55,3 +55,9 @@
 
 /assets/icons/*
   Cache-Control: public, max-age=86400
+
+# The practice-screen mode's Bevy build (../blue_eel/src/bevy_js.rs): its
+# names stay the same across builds, and its JavaScript and wasm must match
+# each other, so checked on every load like the pages.
+/bevy/*
+  Cache-Control: public, max-age=0, must-revalidate

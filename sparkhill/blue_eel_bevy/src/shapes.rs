@@ -4,7 +4,7 @@
 
 use crate::corridor::REACH;
 use crate::ink::{Triangles, bar, dashes, dot, ribbon, rounded_rect};
-use crate::practice::{Phase, Practice};
+use crate::practice::{Phase, Practice, View};
 use crate::stage::{BASE_LINE, BEARD_LINE, CAP_LINE, MEAN_LINE, Stage};
 use bevy::math::Vec2;
 
@@ -64,15 +64,22 @@ const BEARD: f32 = 1.5;
 #[must_use]
 pub fn layer(layer: Layer, practice: &Practice, stage: &Stage) -> Triangles {
     let watching = practice.phase == Phase::Watching;
+    let demonstrating = practice.view == View::Demonstration;
+    let dots = match practice.view {
+        View::Demonstration => !watching,
+        View::Marks => true,
+        View::Blank => false,
+    };
     match layer {
         Layer::Guides => guides(stage),
-        Layer::Lit => ribbons(
+        // Freeform keeps the letter hidden, so nothing lights up.
+        Layer::Lit if practice.view != View::Blank => ribbons(
             stage,
             &practice.corridor.lit_runs(),
             2.0 * REACH * stage.scale,
             1.0,
         ),
-        Layer::Demonstration => {
+        Layer::Demonstration if demonstrating => {
             let shown = if watching {
                 practice.pen.drawn(&practice.demonstration).0
             } else {
@@ -81,18 +88,21 @@ pub fn layer(layer: Layer, practice: &Practice, stage: &Stage) -> Triangles {
             ribbons(stage, &shown, DEMONSTRATION * stage.scale, 0.6)
         }
         Layer::Ink => ribbons(stage, &practice.ink, INK * stage.scale, 0.45),
-        Layer::StartDots | Layer::EndDots if !watching => {
+        Layer::StartDots | Layer::EndDots if dots => {
             ends(stage, practice, layer == Layer::StartDots)
         }
-        Layer::Pen if watching => match practice.pen.drawn(&practice.demonstration) {
-            (_, Some(tip)) => dot(stage.to_world(tip), INK * stage.scale),
-            _ => Triangles::default(),
-        },
-        Layer::Button => {
+        Layer::Pen if watching && demonstrating => {
+            match practice.pen.drawn(&practice.demonstration) {
+                (_, Some(tip)) => dot(stage.to_world(tip), INK * stage.scale),
+                _ => Triangles::default(),
+            }
+        }
+        // Inside the web page its own buttons stand in for this one.
+        Layer::Button if stage.bar > 0.0 => {
             let (middle, size) = stage.button();
             rounded_rect(middle, size, 8.0)
         }
-        Layer::ButtonIcon => button_icon(stage, practice.phase),
+        Layer::ButtonIcon if stage.bar > 0.0 => button_icon(stage, practice.phase),
         _ => Triangles::default(),
     }
 }
@@ -204,6 +214,7 @@ mod tests {
         Stage::fit(
             crate::lesson::width(&p.demonstration),
             Vec2::new(390.0, 844.0),
+            crate::stage::BAR,
         )
     }
 
@@ -268,6 +279,31 @@ mod tests {
             assert!(drawn(Layer::ButtonIcon, &p) > 0);
             p.press_button();
         }
+    }
+
+    #[test]
+    fn each_view_shows_only_its_own_layers() {
+        let mut p = practice("i");
+        p.skip();
+        p.show_marks();
+        assert_eq!(drawn(Layer::Demonstration, &p), 0);
+        assert!(drawn(Layer::StartDots, &p) > 0);
+        p.clear();
+        assert_eq!(drawn(Layer::StartDots, &p), 0);
+        let stem = p.demonstration[0].clone();
+        p.press(stem[0]);
+        p.drag(stem[1]);
+        assert!(drawn(Layer::Ink, &p) > 0);
+        assert_eq!(drawn(Layer::Lit, &p), 0, "freeform keeps the letter hidden");
+    }
+
+    #[test]
+    fn inside_the_web_page_the_screen_draws_no_button() {
+        let p = practice("b");
+        let stage = Stage::fit(100.0, Vec2::new(390.0, 844.0), 0.0);
+        assert_eq!(layer(Layer::Button, &p, &stage).count(), 0);
+        assert_eq!(layer(Layer::ButtonIcon, &p, &stage).count(), 0);
+        assert!(layer(Layer::Guides, &p, &stage).count() > 0);
     }
 
     #[test]
