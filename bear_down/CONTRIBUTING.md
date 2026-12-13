@@ -15,6 +15,14 @@ tooling for the web app. Both include a task file from `standards/tasks/`.
 When you change the `dioxus` version in `Cargo.lock`, change
 `cargo:dioxus-cli` in `web/mise.toml` to match.
 
+When a change moves a published number (the Elo parameters, the betting
+line's divisor, the simulator), set `MODEL_VERSION` in `core/src/lib.rs` to
+that day and rerun `bear_down backtest` (from this folder: `cargo run
+--release -p bear_down_cli -- backtest`), which rewrites
+`docs/model-scorecard.md` and `docs/model-scorecard.json`. The published
+record keeps the version with every prediction (BEAR-016), so a change of
+method is never hidden.
+
 See "Dev commands" in the root `AGENTS.md` for the current task runner.
 
 ## Recording decisions

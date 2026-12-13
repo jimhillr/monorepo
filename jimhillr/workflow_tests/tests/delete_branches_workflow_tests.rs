@@ -73,6 +73,10 @@ fn test_protects_default_branch_and_open_prs() {
         content.contains(r#"if [ "$branch" = evals-results ]"#),
         "Must never delete the evals-results data branch"
     );
+    assert!(
+        content.contains(r#"if [ "$branch" = bear-down-record ]"#),
+        "Must never delete Bear Down's published record (BEAR-016)"
+    );
 }
 
 #[test]

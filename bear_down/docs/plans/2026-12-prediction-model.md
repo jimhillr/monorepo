@@ -244,11 +244,16 @@ file in [`../../issues/`](../../issues/).
    (slope 1.03, from 1.21). The moneyline was scored too and did not
    beat it, so we don't read those columns
    ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).
-4. **Show the track record and the method on the page**
-   ([model-track-record-page](../../issues/model-track-record-page.md)).
-   Save what we publish each week as a file, score it when results come
-   in, and show "when we said 70%, it happened N% of the time" with a
-   plain account of what the model knows and doesn't.
+4. **Show the track record and the method on the page.** Done
+   2026-12-13 (BEAR-016): every live build is appended to the
+   `bear-down-record` data branch as published, the deploy scores it
+   into `record.json`, and the page's "How accurate is this?" section
+   shows it beside the 2005 to 2025 backtest with a plain account of what
+   the model knows and doesn't ([format](../rooting-json.md#the-record)).
+   Follow-ups are issue files: the section in the prerendered page
+   (`record-in-prerender`), the published odds on past weeks
+   (`archive-shows-published-odds`) and a check that no build goes
+   unrecorded (`record-health-check`).
 5. **Only call a pick firm when it survives a second opinion**
    ([pick-robustness-across-models](../../issues/pick-robustness-across-models.md)).
    Run the swing under alternative settings and mark a pick that flips as

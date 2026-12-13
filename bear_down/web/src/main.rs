@@ -4,6 +4,7 @@
 //! the `cli`) and ranks the week's games by their swing on the selected goal
 //! (decisions 0002, 0007 and 0011).
 
+mod accuracy;
 mod cries;
 mod data;
 mod feedback;
@@ -242,6 +243,7 @@ fn App() -> Element {
             if !weeks.is_empty() {
                 WeekPicker { weeks, showing }
             }
+            accuracy::Accuracy {}
             SiteFooter { app: "Bear Down", links: footer_links(),
                 SupportNote { support: support() }
             }
@@ -799,6 +801,8 @@ fn Guide(
                 p {
                     if archived { "Rebuilt " } else { "Updated " }
                     "{timestamp(&rooting.generated_at)} from {rooting.simulations} simulated seasons."
+                    " "
+                    a { href: "#accuracy", "How accurate is this?" }
                 }
                 if let Some(g) = &rooting.latest_game {
                     p {

@@ -18,6 +18,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
+| `model` | string | The prediction model's version, `bear_down_core::MODEL_VERSION`: the day of the last change that moves a published number. The record keeps it with every prediction (BEAR-016). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
 | `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
@@ -211,3 +212,38 @@ local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
 four times as many. A weekly build takes under a minute in a release build
 for one team, and about four minutes for all 32 on four cores.
+
+## The record
+
+What the site published, kept so it can be checked
+([BEAR-016](requirements.md#bear-016-the-odds-are-calibrated-and-the-record-is-shown);
+the [prediction model plan](plans/2026-12-prediction-model.md), finding 5).
+The code is in `cli/src/record/`.
+
+- **The `bear-down-record` data branch** holds
+  `weeks/<season>-week-<nn>.jsonl`, one JSON line per build of the live
+  site that week, appended and never rewritten. The
+  [Bear Down record workflow](../../.github/workflows/bear-down-record.yml)
+  runs `bear_down record append --site https://bear-down.jimhillr.com
+  --dir weeks` after every run that can deploy bear_down: it reads all 32
+  guides from the live site (all from one build, or nothing is written)
+  and adds a line unless that build is already the week's last. A line
+  has `published_at` (the guides' `generated_at`), `commit` (from
+  `/version.json`), `model`, `season`, `week`, `round`, `teams` (each
+  team's `playoffs` and `champion` odds) and `games` (`id`, `away`,
+  `home`, `home_win_probability`, `odds_source`). Nothing is written once
+  the season is over. The branch is never merged or deleted.
+- **`record.json`** on the site is that record scored by
+  `bear_down record score --dir <weeks> --out web/public/record.json`,
+  which the deploy runs after fetching the branch: `generated_at`,
+  `model` (this build's), `started` (the first recorded build, or null),
+  `builds`, `models` (every version in the record, oldest first), and
+  `games`, `playoffs` and `champion`, each with `scored`, `pending`,
+  `brier`, `base_rate_brier` (always saying how often it happened) and
+  `bins` (`low`, `high`, `count`, `said`, `happened`). A game is scored on
+  the last chance published before it was played, from the favorite's
+  side; season odds on each week's first build, playoff odds for
+  regular-season weeks once the field is set, Super Bowl odds once it is
+  played. `backtest` holds the same scores for 2005 to 2025 from
+  [model-scorecard.json](model-scorecard.json), which `bear_down backtest`
+  writes beside [model-scorecard.md](model-scorecard.md).

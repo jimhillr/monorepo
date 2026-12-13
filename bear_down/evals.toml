@@ -376,3 +376,47 @@ deploy = "live"
 status = 403
 body_contains = "\"error\":\"site_only\""
 description = "A script without a site pass gets 403 site_only from the live Worker's gated address (cost decision 0005): the feed is never open."
+
+# BEAR-016: The odds are calibrated and the record is shown
+
+[[eval]]
+id = "record-kept-as-published"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "append_adds_each_build_once_and_never_rewrites"
+description = "Each live build is appended to its week's record file once, earlier lines are never rewritten, and a half-read or mixed site is refused."
+
+[[eval]]
+id = "record-scored"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_last_chance_before_a_game_is_scored_and_each_week_once"
+description = "The record scores each game on its last published chance and season odds on each week's first build, once the outcome is known."
+
+[[eval]]
+id = "season-odds-calibrated"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "season_odds_do_not_get_worse"
+description = "The backtest's playoff odds keep a Brier score under 0.131 and the base rate's, and a calibration slope between 0.85 and 1.15."
+
+[[eval]]
+id = "accuracy-section"
+requirement = "BEAR-016"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "How accurate is this"
+description = "The page's How accurate is this? section shows the record, the 2005 to 2025 tables and what the model uses and can't see, and the footer links to it."
+
+[[eval]]
+id = "live-record-json"
+requirement = "BEAR-016"
+stages = ["cd"]
+kind = "http"
+path = "/record.json"
+deploy = "cloudflare"
+body_contains = "\"backtest\":{\"from\":2005"
+description = "The deployed site serves the scored record with the backtest beside it."

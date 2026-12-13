@@ -223,6 +223,21 @@ one at a time and never cancel a deploy
 that is under way (`bear-down-gameday` concurrency group). Tests:
 `jimhillr/workflow_tests/tests/bear_down_gameday_workflow_tests.rs`.
 
+## bear-down-record.yml (Bear Down record)
+
+Runs after every Push Main CI/CD, Nightly CD and Bear Down game day run on
+`main` that wasn't cancelled (and on `workflow_dispatch`). It reads all 32
+guides the live Bear Down site serves with `bear_down record append` and
+appends one line for that build to `weeks/<season>-week-<nn>.jsonl` on the
+`bear-down-record` data branch, unless the build is already recorded, so
+the record of past predictions is what fans were shown, never a rebuild
+([BEAR-016](../../bear_down/docs/requirements.md#bear-016-the-odds-are-calibrated-and-the-record-is-shown),
+format in [rooting-json.md](../../bear_down/docs/rooting-json.md#the-record)).
+Its one job has `contents: write` and pushes only to that branch, never
+forced; the deploy reads the branch to score `record.json`. Runs queue one
+at a time (`bear-down-record` concurrency group). Tests:
+`jimhillr/workflow_tests/tests/bear_down_record_workflow_tests.rs`.
+
 ## pull-request-review-decks.yml (Review decks)
 
 Runs on pull requests that touch `docs/reviews/` (and on `workflow_dispatch`).
