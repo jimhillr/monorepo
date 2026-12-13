@@ -28,8 +28,8 @@ account, which the free-tiers rule rules out).
 ## Steps
 
 1. **Browser:** open the `DEPLOY_URL` in `controlled_chaos/mise.toml`
-   (`https://jimhillr-controlled-chaos.pages.dev` once the jimhillr- rename
-   is live). Click the page once so it gets the keyboard, then play a round.
+   (`https://controlled-chaos.jimhillr.com`; the old
+   `jimhillr-controlled-chaos.pages.dev` still serves the same build). Click the page once so it gets the keyboard, then play a round.
    Try it on the phone's browser too.
 2. **macOS:** download
    [controlled_chaos-macos.zip](https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-macos.zip),
