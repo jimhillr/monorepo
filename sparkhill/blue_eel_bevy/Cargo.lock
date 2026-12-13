@@ -967,6 +967,7 @@ dependencies = [
  "serde_json",
  "sparkhill_tracing",
  "uuid",
+ "wasm-bindgen",
  "web-sys",
 ]
 

@@ -89,8 +89,9 @@ path that works without accounts.
    in the Worker's `wrangler.toml`: until Jim turns it on, every learner
    route answers 503 and nothing about a learner is kept. A tick box on a
    device is not a verifiable consent method under COPPA, so sharing stays
-   off until a signed-in, verified guardian approves each share (decision
-   0006, guardian, learner and expert rights, its grants phase) and the
+   off until a signed-in, verified guardian approves each share
+   ([decision 0006](0006-guardian-learner-expert-rights.md), its grants
+   phase) and the
    lawyer's consent review that decision asks for is done. Then the device
    tick box becomes a share request, and turning sharing on is a one-line
    PR.

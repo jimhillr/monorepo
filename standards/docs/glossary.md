@@ -326,6 +326,20 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** Jim, 2026-12-02; [genai/AGENTS.md](../../genai/AGENTS.md),
   [genai/docs/orchestration.md](../../genai/docs/orchestration.md).
 
+## Graceful degradation
+
+- **Means:** an app slowing its optional parts, then rate-limiting, as
+  its capacity level on the [runway bar](#runway-bar) falls (not its
+  money level), so it never meets a free
+  limit or budget cap first, while its essentials (sign-in, data
+  deletion and export, privacy, safety, the money page, saving your own
+  work) never stop. The same for everyone: never keyed on sponsorship or
+  IP address.
+- **Not:** blocking people who don't pay, or an outage.
+- **Source:** Jim, 2026-12-13,
+  [design_system 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md),
+  rules in [degradation.md](../../design_system/docs/degradation.md).
+
 ## Human review
 
 - **Means:** a PR with a red attention tag or a cost change waits, labelled
@@ -653,6 +667,18 @@ source holds the full rule. Terms are in alphabetical order.
   outlive their tasks.
 - **Not:** a plan or an agent skill.
 - **Source:** [runbooks/README.md](runbooks/README.md).
+
+## Runway bar
+
+- **Means:** the thin strip at the top of every app header showing the
+  app's health level (`good` green, `watch` yellow, `critical` red), the
+  worse of the suite's money runway and the app's own capacity, which
+  opens an explainer linking to the app's money page and the sponsor
+  portal. It tracks no one.
+- **Not:** the financial ledger's `runway.json` alone, which is only the
+  money half.
+- **Source:** Jim, 2026-12-13,
+  [design_system 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md).
 
 ## Seat
 

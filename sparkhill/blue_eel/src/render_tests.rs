@@ -152,7 +152,8 @@ fn the_experts_settings_show_each_mode_on_todays_choice() {
         &html,
         &[
             ">For domain experts</legend>",
-            // Check, While drawing, Letters, Aligned letters, Font, Look.
+            // Check, While drawing, Letters, Aligned letters, Font, Look,
+            // Practice screen.
             "<select name=\"tracing-check\"",
             "<option value=\"points\" selected=true>points</option>",
             "<option value=\"compare\">compare</option>",
@@ -165,11 +166,14 @@ fn the_experts_settings_show_each_mode_on_todays_choice() {
             "<option value=\"system\" selected=true>system</option>",
             "<select name=\"look\"",
             "<option value=\"classic\" selected=true>classic</option>",
+            "<select name=\"practice-screen\"",
+            "<option value=\"canvas\" selected=true>canvas</option>",
+            "<option value=\"bevy\">bevy</option>",
             // The version to quote in feedback about the shapes.
             "Lettering version v0 (traced). Please name it",
         ],
     );
-    assert_eq!(html.matches("as today.").count(), 5, "{html}");
+    assert_eq!(html.matches("as today.").count(), 6, "{html}");
 }
 
 #[test]

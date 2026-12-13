@@ -1,3 +1,4 @@
+mod bevy_js;
 mod canvas_js;
 mod components;
 #[cfg(test)]

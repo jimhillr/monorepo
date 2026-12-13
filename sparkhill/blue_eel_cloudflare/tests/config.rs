@@ -194,6 +194,11 @@ fn pages_and_bundle_are_cached_by_web_305() {
             "{page} should revalidate"
         );
     }
+    assert_eq!(
+        rule_headers(&headers, "/bevy/*", "Cache-Control"),
+        [REVALIDATE],
+        "the Bevy build keeps its names across builds"
+    );
     for folder in ["/assets/fonts/*", "/assets/icons/*"] {
         assert_eq!(
             rule_headers(&headers, folder, "Cache-Control"),
@@ -244,4 +249,20 @@ fn the_share_card_is_a_1200_by_630_png() {
     assert!(card.starts_with(b"\x89PNG\r\n\x1a\n"));
     let size = |at: usize| u32::from_be_bytes([card[at], card[at + 1], card[at + 2], card[at + 3]]);
     assert_eq!((size(16), size(20)), (1200, 630));
+}
+
+#[test]
+fn the_bevy_screen_ships_under_bevy_from_its_own_build() {
+    // ../blue_eel/src/bevy_js.rs fetches /bevy/game.js, which fetches
+    // /bevy/game_bg.wasm beside it.
+    let mise = read("mise.toml");
+    assert!(mise.contains("cd ../blue_eel_bevy && mise run release:web"));
+    assert!(
+        mise.contains("dist/web/game.js ../blue_eel_bevy/dist/web/game_bg.wasm dist/public/bevy/")
+    );
+    assert!(read("../blue_eel/src/bevy_js.rs").contains("pub const BEVY_DIR: &str = \"/bevy/\";"));
+    assert!(
+        read("../../standards/scripts/bevy-release.sh").contains("--out-name game"),
+        "the Bevy build names its files game.js and game_bg.wasm"
+    );
 }

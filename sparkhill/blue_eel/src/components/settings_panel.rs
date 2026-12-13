@@ -2,7 +2,7 @@ use crate::SettingsSaved;
 use crate::components::focus_trap;
 use crate::modes::{
     self, ALIGNED, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, LetterSet, Letters,
-    ModeDeclaration, TRACING_CHECK,
+    ModeDeclaration, PRACTICE_SCREEN, TRACING_CHECK,
 };
 use crate::place;
 use crate::settings::{self, Settings};
@@ -32,6 +32,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut font_choice = use_signal(|| LETTERS_FONT.default.to_string());
     let mut letters_choice = use_signal(|| LETTER_SET.default.to_string());
     let mut aligned_choice = use_signal(|| ALIGNED.default.to_string());
+    let mut screen_choice = use_signal(|| PRACTICE_SCREEN.default.to_string());
     let mut saved = use_context::<SettingsSaved>().0;
     // The learner the saved settings name, once loaded.
     let mut saved_learner = use_signal(|| None::<String>);
@@ -72,6 +73,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 .await
                 .unwrap_or_default();
             aligned_choice.set(modes::chosen(&ALIGNED, &aligned).to_string());
+            let screen = eval(&modes::load_choice_js(&PRACTICE_SCREEN, &learner))
+                .join::<String>()
+                .await
+                .unwrap_or_default();
+            screen_choice.set(modes::chosen(&PRACTICE_SCREEN, &screen).to_string());
             let mode = CheckMode::parse(&mode);
             check_mode.set(mode);
             live_choice.set(live.to_string());
@@ -108,6 +114,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             &ALIGNED,
             &learner,
             &aligned_choice(),
+        ));
+        eval(&modes::save_choice_js(
+            &PRACTICE_SCREEN,
+            &learner,
+            &screen_choice(),
         ));
         // A new technique applies now, in place of the learner's round.
         if chosen.technique != was() {
@@ -194,7 +205,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                 fieldset {
                     style: "border: 2px solid #0E7A80; border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 18px;",
                     legend { style: "padding: 0 6px; color: #0E7A80; font-weight: bold;", "For domain experts" }
-                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing, its lettering versions, aligned letters and its own font. Each choice is kept on this device for this student." }
+                    span { style: HINT_STYLE, "Try Blue Eel's new tracing check, feedback while drawing, its lettering versions, aligned letters, its own font and its practice screen drawn by a game engine. Each choice is kept on this device for this student." }
                     label {
                         style: LABEL_STYLE,
                         "{TRACING_CHECK.name}"
@@ -227,6 +238,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                     // The design system look (src/look.rs), applied as it
                     // changes.
                     super::look_select::LookSelect {}
+                    ModeSelect { mode: &PRACTICE_SCREEN, choice: screen_choice }
                 }
                 button {
                     r#type: "submit",
