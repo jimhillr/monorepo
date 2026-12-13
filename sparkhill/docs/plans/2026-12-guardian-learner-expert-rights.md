@@ -1,6 +1,8 @@
 # Plan: guardian, learner and expert rights in Blue Eel
 
-- Status: proposed (2026-12-13), with
+- Status: accepted (2026-12-13): Jim chose "Approve with recommendations"
+  on a decision card, answering all three questions below as recommended;
+  with
   [sparkhill decision 0006](../decisions/0006-guardian-learner-expert-rights.md)
 - Asked for by Jim, 2026-12-13: "We need to build out the entire guardian
   to learner to expert permission, approval and data rights design", "the
@@ -137,6 +139,10 @@ card (2026-12-12); legal fees are a rough range, unverified.
   notice must say so, and the restore runbook must replay deletes.
 
 ## Questions for Jim
+
+Answered (Jim, 2026-12-13, "Approve with recommendations"): yes to a
+lawyer and the United States first, Cloudflare Email Sending when phase 4
+starts, and `LEARNER_SHARING` stays off until phase 3.
 
 1. Engage a lawyer for the children's privacy review (the human task),
    and in which countries to open first. Recommended: yes, United States

@@ -1,7 +1,9 @@
 # 0006. Guardians own learners: consent, grants and data rights
 
-- Status: Proposed (Jim's ask in the project thread, 2026-12-13; accepted
-  when he approves its PR)
+- Status: Proposed (Jim chose "Approve with recommendations" on a
+  decision card, 2026-12-13: a lawyer reviews consent, the United States
+  opens first, Cloudflare Email Sending at phase 4, and decision 0005's
+  sharing stays off until guardian grants; accepted when its PR lands)
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
