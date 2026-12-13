@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-13T04:04:31.861111026Z",
+  "generated_at": "2026-12-13T04:04:47.391443544Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
-    "percent": 12.1,
-    "musts_percent": 26.4,
-    "judged_percent": 12.4,
+    "percent": 11.9,
+    "musts_percent": 25.3,
+    "judged_percent": 12.1,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1583,10 +1583,10 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 15,
-        "met": 10,
-        "percent": 66.7,
-        "musts_met": 4,
-        "musts_percent": 50.0,
+        "met": 9,
+        "percent": 60.0,
+        "musts_met": 3,
+        "musts_percent": 37.5,
         "warning": true
       },
       "requirements": [
@@ -1636,7 +1636,10 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "no-request-leaves-the-site failed in cd at 2026-12-13 04:03:58.071601236 UTC"
+          ]
         },
         {
           "requirement": "SPRK-007",
