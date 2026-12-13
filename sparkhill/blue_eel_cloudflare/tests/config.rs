@@ -37,6 +37,22 @@ fn blue_eel_needs_no_outside_host() {
 }
 
 #[test]
+fn connects_only_to_itself_and_the_experts_worker() {
+    // SPRK-006 and sparkhill decision 0005: the page may call its own
+    // site, and the management app's Worker only when an adult shares a
+    // learner with an expert (../blue_eel/src/share.rs). Nothing else.
+    let headers = read("_headers");
+    assert!(
+        headers.contains("connect-src 'self' https://manage.blue-eel.jimhillr.com;"),
+        "connect-src should name only self and the management app"
+    );
+    assert!(
+        read("../blue_eel/src/share.rs")
+            .contains(r#"MANAGE_ORIGIN: &str = "https://manage.blue-eel.jimhillr.com""#)
+    );
+}
+
+#[test]
 fn free_plan_settings_only() {
     // Pages Functions would count against the Workers free quota; this
     // site is static. Paid-only settings are also refused by FT-005.

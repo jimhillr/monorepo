@@ -233,3 +233,31 @@ fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
     // Nothing is saved until the expert presses Save.
     assert!(!html.contains("role=\"status\""), "{html}");
 }
+
+#[test]
+fn the_share_panel_says_what_is_shared_before_anything_is() {
+    use crate::components::share_panel::{SharePanel, SharePanelProps};
+    let html = Screen::new(
+        SharePanel,
+        SharePanelProps {
+            learner: "Ada".into(),
+        },
+        &[],
+    )
+    .html();
+    assert_has(
+        &html,
+        &[
+            "Share with an expert",
+            "Nothing is shared until you do",
+            "What is shared",
+            "Never shared",
+            "the drawing",
+            "parent, guardian or teacher, and I agree",
+            "type=\"email\"",
+        ],
+    );
+    // Share waits for the box to be ticked; no list before sharing.
+    assert!(html.contains(">Share</button>") && html.contains("disabled=true>Share"));
+    assert!(!html.contains(">Remove</button>"));
+}

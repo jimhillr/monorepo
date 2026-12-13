@@ -44,6 +44,9 @@ never the token or who asked.
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
 | `GET`, `POST /api/feedback` | `tune` (moving a note: `appoint`) | The experts' notes on the letters, [`src/feedback.rs`](src/feedback.rs): every note with its replies; `POST` adds a note or reply, or moves a note |
+| `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings |
+| `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on` | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
+| `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
 
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
@@ -101,3 +104,18 @@ keys made by `openssl`), the admin's relationship, and a local D1 with
 correctly signed, unexpired tokens for the right API get a `200`, each
 with what they may do, that a signed-in adult nobody appointed gets a
 `403`, and that only the admin opens the Experts page.
+
+## Learners sharing with experts
+
+[sparkhill decision 0005](../docs/decisions/0005-learners-share-with-experts.md):
+a grown-up on a learner's device shares that learner's practice with an
+appointed expert from Blue Eel's settings. The learner is the SHA-256 of
+a random key Blue Eel keeps on the device; the Worker keeps that hash,
+never the key or a name, in four tables of Blue Eel's own database
+([`migrations/0003_blue_eel_learner_sharing.sql`](migrations/0003_blue_eel_learner_sharing.sql)
+from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
+in [`wrangler.toml`](wrangler.toml) is `off` until Jim's consent review
+(HUM-8CPH); while off, every learner route answers 503. The JSON Blue Eel,
+the management app and the Worker exchange is in
+[`tests/learners-wire.json`](tests/learners-wire.json), which every side's
+tests read.

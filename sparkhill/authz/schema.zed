@@ -16,13 +16,17 @@ definition school {
   permission create_learner = educator
 }
 
+// A learner who shares with an expert (decision 0005) is a grant in Blue
+// Eel's own database, `blue_eel_learner_grants`, written from the learner's
+// device; `expert` names it here so the schema says who may see what.
 definition learner {
   relation guardian: user
   relation educator: user
+  relation expert: user
   relation school: school
   permission manage = guardian
   permission assign_program = guardian + educator
-  permission view_progress = guardian + educator
+  permission view_progress = guardian + educator + expert
 }
 
 definition program {

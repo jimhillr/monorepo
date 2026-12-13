@@ -199,6 +199,29 @@ sets and asks **Which learner?**: pick the learner's name, or
 learner on that tablet only; the link sends nothing anywhere. You can
 see or change them later in Settings, under **For domain experts**.
 
+## How to share a learner's practice with an expert
+
+Blue Eel keeps everything on your device. If one of Blue Eel's experts
+asks to see a learner's practice, a grown-up can choose to share it:
+
+1. Open **Settings** (top right) on the learner's device, with the
+   learner's name under **Student** saved.
+2. Under **Share with an expert**, read what is shared: from now on,
+   each letter and word the learner finishes, whether Blue Eel's check
+   passed it, and the drawing (the newest 3 of each are kept). The
+   learner's name, anything typed and anything from before are never
+   shared.
+3. Type the email the expert signs in with, tick that you are the
+   learner's parent, guardian or teacher and agree, and press **Share**.
+   Only Blue Eel's own experts can be added; any other email is refused.
+4. The expert sees the learner as a code (shown in the panel), never a
+   name.
+
+To stop, press **Remove** beside the expert. When the last expert is
+removed, or you press **Stop sharing and delete what was shared**,
+everything shared is deleted. Sharing is not open yet: until it is, Share
+says so and nothing is sent.
+
 ## Getting help
 
 - **Drawing does nothing.** Press **Start**, watch the letter, then press

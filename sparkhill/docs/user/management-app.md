@@ -111,6 +111,21 @@ app or anywhere else. Anyone with the link can set the same choices on
 their own device, which only changes how Blue Eel checks and shows
 letters.
 
+## How to see learners who shared with you
+
+Open **Learners**. It lists only the learners whose parent, guardian or
+teacher shared their practice with you, each as a code such as
+`9f86-d081`, never a name. To be added, ask the grown-up to open Blue
+Eel's **Settings**, choose **Share with an expert** and type the email you
+sign in with here; you must already be one of Blue Eel's domain experts.
+
+Each learner shows the letters and words they finished since sharing,
+with tries, passes and the day last practiced. **Show drawings** shows
+the newest 3 drawings of each, with the guide lines. A learner disappears
+as soon as the grown-up removes you, and everything they shared is
+deleted when they remove their last expert. If the admin removes you as
+an expert, the page closes for you at once.
+
 ## How to sign out
 
 Select **Sign out** at the top right. Do this on a shared computer: it

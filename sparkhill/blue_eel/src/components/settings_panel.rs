@@ -33,12 +33,15 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut letters_choice = use_signal(|| LETTER_SET.default.to_string());
     let mut aligned_choice = use_signal(|| ALIGNED.default.to_string());
     let mut saved = use_context::<SettingsSaved>().0;
+    // The learner the saved settings name, once loaded.
+    let mut saved_learner = use_signal(|| None::<String>);
 
     // Fill in what was saved last time on this device.
     use_future(move || async move {
         if let Ok(loaded) = eval(&settings::load_js()).join::<String>().await {
             let loaded = Settings::parse(&loaded);
             let learner = settings::learner(&loaded);
+            saved_learner.set(Some(learner.clone()));
             student.set(loaded.student);
             sequence.set(loaded.sequence);
             technique.set(loaded.technique);
@@ -230,6 +233,11 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
                     style: "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
                     "Save"
                 }
+            }
+            // Sharing with an expert, for the learner as saved (a new
+            // Student name is shared after Save).
+            if let Some(learner) = saved_learner() {
+                super::share_panel::SharePanel { key: "{learner}", learner }
             }
         }
     }

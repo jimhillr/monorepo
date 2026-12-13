@@ -16,6 +16,7 @@ use auth_sdk_token_check::{Rejection, User};
 
 use crate::access::{Permissions, permissions};
 use crate::feedback::{self, Author, store::FeedbackDb};
+use crate::learners::{self, wire as sharing};
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -83,6 +84,18 @@ pub enum Route {
     /// `GET` or `POST` [`feedback::wire::PATH`]: the notes on the letters,
     /// for the admin and the experts (`tune`).
     Feedback,
+    /// `GET` or `POST` [`sharing::LEARNERS_PATH`]: the learners who share
+    /// with this expert (`tune`), and one learner's drawings.
+    Learners,
+    /// `GET` or `POST` [`sharing::GRANTS_PATH`]: Blue Eel, with a learner's
+    /// key, sharing with an expert or stopping.
+    LearnerGrants,
+    /// `POST` [`sharing::TRACINGS_PATH`]: Blue Eel, with a learner's key,
+    /// sending one finished tracing.
+    LearnerTracings,
+    /// `OPTIONS` on a learner route: Blue Eel's browser asking first,
+    /// because it calls from another origin.
+    LearnerPreflight,
     /// A known path with the wrong method.
     WrongMethod,
     NotFound,
@@ -94,7 +107,26 @@ impl Route {
     pub fn needs_user(self) -> bool {
         matches!(
             self,
-            Route::Me | Route::Access | Route::AccessRequest | Route::Feedback
+            Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Learners
+        )
+    }
+
+    /// Whether the route is Blue Eel's, called with a learner's key from
+    /// Blue Eel's origin rather than an Auth0 token.
+    #[must_use]
+    pub fn is_learners(self) -> bool {
+        matches!(
+            self,
+            Route::LearnerGrants | Route::LearnerTracings | Route::LearnerPreflight
+        )
+    }
+
+    /// Whether the route uses Blue Eel's own database.
+    #[must_use]
+    pub fn uses_db(self) -> bool {
+        matches!(
+            self,
+            Route::Feedback | Route::Learners | Route::LearnerGrants | Route::LearnerTracings
         )
     }
 
@@ -102,7 +134,14 @@ impl Route {
     /// for these).
     #[must_use]
     pub fn takes_body(self) -> bool {
-        matches!(self, Route::Access | Route::Feedback)
+        matches!(
+            self,
+            Route::Access
+                | Route::Feedback
+                | Route::Learners
+                | Route::LearnerGrants
+                | Route::LearnerTracings
+        )
     }
 }
 
@@ -123,9 +162,20 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::PATH if read_or_write => Route::Access,
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
-        "/api/health" | "/api/me" | wire::PATH | wire::REQUEST_PATH | feedback::wire::PATH => {
-            Route::WrongMethod
+        sharing::LEARNERS_PATH if read_or_write => Route::Learners,
+        sharing::GRANTS_PATH | sharing::TRACINGS_PATH if method == "OPTIONS" => {
+            Route::LearnerPreflight
         }
+        sharing::GRANTS_PATH if read_or_write => Route::LearnerGrants,
+        sharing::TRACINGS_PATH if method == "POST" => Route::LearnerTracings,
+        "/api/health"
+        | "/api/me"
+        | wire::PATH
+        | wire::REQUEST_PATH
+        | feedback::wire::PATH
+        | sharing::LEARNERS_PATH
+        | sharing::GRANTS_PATH
+        | sharing::TRACINGS_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
 }
@@ -158,8 +208,13 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         Route::WrongMethod => {
             return ApiResponse::error(405, "use GET, or POST where it changes something");
         }
-        Route::NotFound => return ApiResponse::error(404, "no such API route"),
-        Route::Me | Route::Access | Route::AccessRequest | Route::Feedback => {}
+        Route::NotFound
+        | Route::LearnerGrants
+        | Route::LearnerTracings
+        | Route::LearnerPreflight => {
+            return ApiResponse::error(404, "no such API route");
+        }
+        Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Learners => {}
     }
     let user = match user {
         Ok(user) => user,
@@ -186,10 +241,74 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         .await
         .into(),
         Route::Feedback => notes_for(&user, access, notes, call).await,
-        Route::Health | Route::WrongMethod | Route::NotFound => {
-            ApiResponse::error(404, "no such API route")
-        }
+        Route::Learners => learners_for(&user, access, notes, call).await,
+        Route::Health
+        | Route::WrongMethod
+        | Route::NotFound
+        | Route::LearnerGrants
+        | Route::LearnerTracings
+        | Route::LearnerPreflight => ApiResponse::error(404, "no such API route"),
     }
+}
+
+/// What Blue Eel is told while sharing with experts is switched off
+/// (`LEARNER_SHARING` in `wrangler.toml`).
+pub const SHARING_OFF: &str = "sharing with experts isn't open yet";
+
+/// Answer one of Blue Eel's calls ([`Route::is_learners`]). `learner` is
+/// the hash of the key in its `Authorization` header, `None` when there
+/// was none or it was malformed; `sharing_on` is the `LEARNER_SHARING`
+/// switch. The Worker adds the CORS headers.
+pub async fn answer_learner<S: AccessStore, D: FeedbackDb>(
+    call: Call<'_>,
+    learner: Option<&str>,
+    sharing_on: bool,
+    access: Option<&Access<S>>,
+    db: Option<&D>,
+) -> ApiResponse {
+    if call.route == Route::LearnerPreflight {
+        return ApiResponse {
+            status: 204,
+            body: String::new(),
+        };
+    }
+    if !sharing_on {
+        return ApiResponse::error(503, SHARING_OFF);
+    }
+    let Some(learner) = learner else {
+        return ApiResponse::error(401, "this device's learner key is missing or malformed");
+    };
+    let Some(db) = db else {
+        return ApiResponse::error(503, "sharing could not be read; try again in a minute");
+    };
+    match call.route {
+        Route::LearnerGrants => {
+            let Some(access) = access else {
+                return ApiResponse::error(503, UNREADABLE);
+            };
+            learners::grants(db, access, learner, call.method, call.body, call.now).await
+        }
+        Route::LearnerTracings => learners::tracing(db, learner, call.body, call.now).await,
+        _ => ApiResponse::error(404, "no such API route"),
+    }
+}
+
+/// The Learners page for a signed-in expert: a 403 for anyone who may not
+/// `tune`. Being the admin isn't enough: a learner shares with one expert
+/// by name, and nobody else sees them.
+async fn learners_for<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    db: Option<&D>,
+    call: Call<'_>,
+) -> ApiResponse {
+    if !permissions(access, &user.sub).await.tune {
+        return ApiResponse::error(403, NOT_APPOINTED);
+    }
+    let Some(db) = db else {
+        return ApiResponse::error(503, "sharing could not be read; try again in a minute");
+    };
+    learners::for_expert(db, &user.sub, call.method, call.body).await
 }
 
 /// The feedback route for an appointed `user`: a 403 for anyone else.
@@ -533,5 +652,82 @@ mod tests {
         let response = ask(get(Route::Feedback), "auth0|expert", Some(&access));
         assert_eq!(response.status, 503);
         assert!(response.body.contains("could not be read"));
+    }
+
+    #[test]
+    fn learner_routes_are_blue_eels_and_need_no_token() {
+        assert_eq!(route("GET", "/api/learner/grants"), Route::LearnerGrants);
+        assert_eq!(route("POST", "/api/learner/grants"), Route::LearnerGrants);
+        assert_eq!(
+            route("OPTIONS", "/api/learner/grants"),
+            Route::LearnerPreflight
+        );
+        assert_eq!(
+            route("POST", "/api/learner/tracings"),
+            Route::LearnerTracings
+        );
+        assert_eq!(route("GET", "/api/learner/tracings"), Route::WrongMethod);
+        assert_eq!(route("GET", "/api/learners"), Route::Learners);
+        assert_eq!(route("DELETE", "/api/learners"), Route::WrongMethod);
+        for r in [
+            Route::LearnerGrants,
+            Route::LearnerTracings,
+            Route::LearnerPreflight,
+        ] {
+            assert!(r.is_learners() && !r.needs_user(), "{r:?}");
+        }
+        assert!(Route::Learners.needs_user() && !Route::Learners.is_learners());
+        // Through the experts' door, a learner route is not found.
+        let none: Option<&Access<MemoryStore>> = None;
+        let through_answer = run(answer(
+            get(Route::LearnerGrants),
+            Ok(user("auth0|owner")),
+            none,
+            NO_DB,
+        ));
+        assert_eq!(through_answer.status, 404);
+    }
+
+    #[test]
+    fn learner_calls_wait_for_the_switch_and_a_key() {
+        let access = with_expert();
+        let db = Sqlite::new();
+        let ask = |route, learner: Option<&str>, on| {
+            run(answer_learner(
+                get(route),
+                learner,
+                on,
+                Some(&access),
+                Some(&db),
+            ))
+        };
+        assert_eq!(ask(Route::LearnerPreflight, None, false).status, 204);
+        let off = ask(Route::LearnerGrants, Some("x"), false);
+        assert_eq!(off.status, 503);
+        assert!(off.body.contains(SHARING_OFF));
+        assert_eq!(ask(Route::LearnerGrants, None, true).status, 401);
+        let mine = ask(Route::LearnerGrants, Some("abc"), true);
+        assert_eq!(mine.status, 200, "{}", mine.body);
+        assert!(mine.body.contains(r#""experts":[]"#));
+    }
+
+    #[test]
+    fn only_experts_open_the_learners_page() {
+        let access = with_expert();
+        let db = Sqlite::new();
+        let page = |sub| {
+            run(answer(
+                get(Route::Learners),
+                Ok(user(sub)),
+                Some(&access),
+                Some(&db),
+            ))
+        };
+        assert_eq!(page("auth0|expert").status, 200);
+        assert_eq!(page("auth0|parent").status, 403);
+        assert_eq!(
+            ask(get(Route::Learners), "auth0|expert", Some(&access)).status,
+            503
+        );
     }
 }
