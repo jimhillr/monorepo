@@ -289,7 +289,7 @@ requirement = "BEAR-012"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Any team"
-description = "Picking a team shows its guide, puts it in the link, opens on the starred team or the Bears without one, and keeps the archive to the Bears."
+description = "Picking a team shows its guide, puts it in the link, and opens on the starred team or the Bears without one."
 
 [[eval]]
 id = "live-guide-for-another-team"
@@ -309,7 +309,7 @@ requirement = "BEAR-012"
 stages = ["cd"]
 kind = "playwright"
 grep = "Generated files on the deployed site"
-description = "The deployed site serves a guide for every team and an archive; the Chiefs' guide and the newest past week open on the page, unstubbed."
+description = "The deployed site serves a guide for every team and an archive with every team's past weeks; the Chiefs' guide and the newest past week open on the page, unstubbed."
 
 # BEAR-014: A fan can look back at past weeks
 
@@ -319,7 +319,7 @@ requirement = "BEAR-014"
 stages = ["ci"]
 kind = "cargo"
 filter = "writes_each_past_week_and_the_index"
-description = "The archive writes a guide for each played week, from the schedule as it stood before it, and an index naming them."
+description = "The archive writes every team's guide for each played week, from the schedule as it stood before it, and an index naming them."
 
 [[eval]]
 id = "past-weeks-page"

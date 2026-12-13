@@ -56,7 +56,7 @@ with every explanation written for that team.
   different, tell us (see "Getting help").
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- **Past weeks** is on the Bears' guide only for now; the "I disagree" button is on every team's.
+- **Past weeks** and the "I disagree" button are on every team's guide.
 
 ## How to read this week's rooting list
 
@@ -198,7 +198,8 @@ and no id, only a plain request for the scoreboard.
 Under the list, **Past weeks** lets you pick an earlier week of the season
 (it appears once the site has some to show). Choose one and the page shows
 that week's guide in the same layout, from the results known before that
-week: the Bears' odds then and which games to root for. A note at the top
+week: your team's odds then and which games to root for. Picking another
+team goes back to this week, with that team's past weeks in the picker. A note at the top
 says which week you're looking at, and **Back to this week** (or **This
 week** in the picker) returns to the current guide.
 
