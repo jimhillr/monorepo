@@ -58,11 +58,10 @@ sequenceDiagram
   after a reload; `POST` asks. Someone with access gets a 409, a store
   outage a 503 that changes nothing.
 - **The email comes only from a verified token**, never the request,
-  because the admin approves by it. Until
-  [the email claim](../../issues/access-ui-verified-email.md) lands, a
-  Worker passes `None`; then nothing is recorded and the page says to ask
-  the admin directly. That issue is now on the critical path for the
-  button to work in Blue Eel.
+  because the admin approves by it. A Worker
+  passes `user.email` from `auth_sdk_token_check` (the verified email
+  claim, built 2026-12-13); when it is `None`, nothing is recorded and
+  the page says to ask the admin directly.
 - **The notification lives in the app.** `server::waiting` (the admin
   only; `None` for anyone else or when the store is down) goes in the
   app's own `/api/me` answer; `ui::WaitingNotice` shows it and

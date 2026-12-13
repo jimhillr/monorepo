@@ -121,7 +121,10 @@ mod tests {
     const OWNER: &str = "blue_eel:main#admin@user:auth0|owner";
 
     fn user(sub: &str) -> User {
-        User { sub: sub.into() }
+        User {
+            sub: sub.into(),
+            email: None,
+        }
     }
 
     #[test]

@@ -15,7 +15,7 @@ pub mod token;
 #[cfg(target_arch = "wasm32")]
 pub mod webcrypto;
 
-pub use token::{LEEWAY_SECONDS, Policy, Rejection, User};
+pub use token::{EMAIL_CLAIM, LEEWAY_SECONDS, Policy, Rejection, User};
 
 #[cfg(target_arch = "wasm32")]
 pub use webcrypto::check;
