@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-13T19:54:02.227505493Z",
+  "generated_at": "2026-12-13T20:00:03.404480484Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 10.1,
-    "musts_percent": 18.7,
-    "judged_percent": 9.2,
+    "percent": 10.2,
+    "musts_percent": 19.6,
+    "judged_percent": 9.4,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1626,14 +1626,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 8,
+      "musts": 9,
       "musts_in_production": 8,
       "coverage": {
-        "requirements": 15,
-        "met": 9,
-        "percent": 60.0,
-        "musts_met": 3,
-        "musts_percent": 37.5,
+        "requirements": 16,
+        "met": 10,
+        "percent": 62.5,
+        "musts_met": 4,
+        "musts_percent": 44.4,
         "warning": true
       },
       "requirements": [
@@ -1681,12 +1681,9 @@
         },
         {
           "requirement": "SPRK-006",
-          "title": "Nothing a learner types or draws leaves their device",
+          "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no-request-leaves-the-site failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-007",
@@ -1744,6 +1741,15 @@
           "title": "Experts see every letter at its lettering version",
           "priority": "must",
           "verdict": "met"
+        },
+        {
+          "requirement": "SPRK-017",
+          "title": "A grown-up chooses which expert sees a learner's practice",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
         }
       ]
     },
