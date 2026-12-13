@@ -1,8 +1,0 @@
-holder = "agent-antigravity-pane-zt"
-kind = "agent"
-label = "antigravity: enforce Worker Cloudflare Access across pane static assets"
-link = ""
-project = "pane/cloudflare"
-item = ""
-claimed_at = 1797197926
-expires_at = 1797205126
