@@ -32,6 +32,15 @@ impl WebAuthProvider {
         let client = flow::discover(&config).await?;
         let issuer_url = config.issuer_url.clone().unwrap_or_default();
 
+        // The provider refused the sign-in (the person cancelled, a
+        // multi-factor step failed, an Action denied it): say so, rather
+        // than land on the signed-out page as if nothing had happened.
+        if let Some(refusal) = fetch_error_from_browser() {
+            clear_authorization_response_from_browser();
+            remove_app_state_from_browser();
+            return Err(refusal);
+        }
+
         let (access_token, id_token_claims, return_to) =
             if let Ok((authorization_code, state)) = fetch_code_and_state_from_browser() {
                 let result = handle_redirect(&client, authorization_code, state).await;
@@ -194,6 +203,23 @@ fn remove_app_state_from_browser() {
     if let Some(Ok(Some(storage))) = web_sys::window().map(|w| w.session_storage()) {
         let _ = storage.remove_item(DEFAULT_APP_STATE_STORAGE_KEY);
     }
+}
+
+/// The `error` of an authorization response in the page URL, as
+/// [`AuthError::AuthorizationDenied`] with its `error_description`. Only
+/// with a `state` too, as the provider sends it, so a page's own `error`
+/// parameter is never mistaken for one.
+fn fetch_error_from_browser() -> Option<AuthError> {
+    let search = web_sys::window()?.location().search().ok()?;
+    let params = UrlSearchParams::new_with_str(&search).ok()?;
+    params.get("state")?;
+    let error = params.get("error")?;
+    Some(AuthError::AuthorizationDenied(
+        match params.get("error_description") {
+            Some(description) => format!("{error}: {description}"),
+            None => error,
+        },
+    ))
 }
 
 fn fetch_code_and_state_from_browser() -> Result<(String, CsrfTokenState), AuthError> {

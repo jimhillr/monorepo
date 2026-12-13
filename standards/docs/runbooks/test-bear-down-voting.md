@@ -38,12 +38,12 @@ an agent or a test sends (`jimhillr-evals` user agent, or the
   button should show either way. The button is near the bottom of each
   game card; scroll past "Why it matters".
 - The change you are testing is deployed: open
-  <https://jimhillr-bear-down.pages.dev/version.json> and check its
+  <https://bear-down.jimhillr.com/version.json> and check its
   `commit` is on `main` at or after that change.
 
 ## Steps
 
-1. Open <https://jimhillr-bear-down.pages.dev/>. If the team picker
+1. Open <https://bear-down.jimhillr.com/>. If the team picker
    doesn't say Chicago Bears, pick it.
 2. Under the first game, find **Disagree? Tell us why**. There is no
    note saying feedback is off.

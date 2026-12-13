@@ -41,7 +41,7 @@ Your judgment:
 ## A task only a person can do
 
 Only for a dashboard, an account, a first secret, billing or a sign-off.
-A credential automation could make belongs in `infra/scripts/mint.sh`
+A credential automation could make belongs in `infra/docs/secrets.toml`
 instead (AGENTS.md).
 
 ```bash

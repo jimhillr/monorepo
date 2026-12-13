@@ -17,7 +17,6 @@ mod gate;
 mod human_id;
 mod isolation;
 mod issues;
-mod land;
 mod licenses;
 mod main_deploy;
 mod memory;
@@ -202,14 +201,6 @@ enum Command {
     /// which deploying projects skip ci because their PR's checks passed on
     /// the same inputs. Prints the record for the job summary.
     MainDeploy(main_deploy::Args),
-    Land {
-        /// The lease from the coordinator, as a JSON file.
-        #[arg(long)]
-        lease: PathBuf,
-        /// Make the commit but push nothing.
-        #[arg(long)]
-        dry_run: bool,
-    },
     /// The `human-review` label (PR-004): a PR with a red attention tag or a
     /// cost change, from its diff, its description or the `cost` label,
     /// passes only once a human (not an `-agt` account, the reviewer account
@@ -935,16 +926,6 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
-        Command::Land { lease, dry_run } => {
-            let text = std::fs::read_to_string(&lease)
-                .with_context(|| format!("reading {}", lease.display()))?;
-            let lease: land::Lease = serde_json::from_str(&text).context("reading the lease")?;
-            let report = land::land(&root, &lease, dry_run)?;
-            println!("{}", serde_json::to_string_pretty(&report)?);
-            if report.error.is_some() {
-                return Ok(ExitCode::FAILURE);
-            }
-        }
         Command::RetireTemporary { live, json, today } => {
             let plan = retire::run(&live, today.as_deref(), json.as_deref())?;
             print!("{}", retire::render(&plan));

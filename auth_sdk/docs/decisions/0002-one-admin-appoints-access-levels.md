@@ -143,8 +143,9 @@ app, but are stored and checked as authorization.
    prefixed with the app's tenant (decision 0021) so one export moves an
    app out:
    - `<tenant>_access_requests (sub, email, requested_at)`: written when
-     a signed-in person without access opens the management app (the
-     "no access" page, as sparkhill decision 0002 item 10). The email
+     a signed-in person without access presses **Request access** on the
+     "no access" page (amended 2026-12-12 at Jim's ask, from "opens the
+     management app": [plan](../plans/2026-12-request-access-button.md)). The email
      comes from their ID token and is only there so the admin can tell
      who is asking. A declined or stale (30 days) request is deleted.
    - `<tenant>_appointments (sub, relation, email, appointed_by,
@@ -242,8 +243,8 @@ Auth0 claim until its new check is live.
    `auth_sdk/access_ui`, with its threat model, evals and a user guide
    section for admins. Its "no access" page records a request only once
    the Worker can read a verified email
-   ([issue](../../issues/access-ui-verified-email.md)).
-3. Unchanged and still needed: [a key per product](../../../infra/issues/authz-phase-3-mint-keys.md)
+   (`auth_sdk_token_check`'s `User.email`, built 2026-12-13).
+3. Unchanged and still needed: a key per product (the `authz-key` mint, [runbook](../../../standards/docs/runbooks/authz-keys.md))
    (decision 0001 phase 3, a credential change for Jim), for the admin
    grant.
 

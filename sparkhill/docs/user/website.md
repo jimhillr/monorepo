@@ -11,7 +11,7 @@ touch.
 
 ## Getting started
 
-Open <https://jimhillr-sparkhill.pages.dev> in any browser. The site is one
+Open <https://sparkhill.jimhillr.com> in any browser. The site is one
 page in English (its address ends in `/en-US/`), and there is nothing to
 sign in to.
 
@@ -26,7 +26,7 @@ The page has four sections, in this order as you scroll: **What we do**,
 - **On a phone**, those links are hidden to save space: scroll down to the
   section instead.
 - **To share a section**, copy its link, such as
-  `https://jimhillr-sparkhill.pages.dev/en-US/#how-we-do-it`. It opens the
+  `https://sparkhill.jimhillr.com/en-US/#how-we-do-it`. It opens the
   page at that section.
 - **To get in touch**, press **Contact Us** at the top or at the bottom of
   the page. It opens Spark Hill's Nextdoor page in a new tab, where you can
@@ -46,7 +46,7 @@ The page has four sections, in this order as you scroll: **What we do**,
   your browser didn't block it, or go to Nextdoor and search for "Private
   Reading Tutor Oceanside CA".
 - **A page says it can't be found.** The site has only its home page;
-  press **Spark Hill** or open <https://jimhillr-sparkhill.pages.dev>.
+  press **Spark Hill** or open <https://sparkhill.jimhillr.com>.
 
 To ask a question or report a problem with the site, send a message through
 **Contact Us**. Say what you pressed and what happened.

@@ -1,0 +1,3 @@
+[project]
+name = "blue_eel_bevy"
+description = "An experiment: Blue Eel's practice screen drawn with Bevy, for its domain experts to compare with the web app's canvas."

@@ -21,7 +21,7 @@ const synthetic = (device: (typeof devices)[string]) => ({
  * see standards/docs/evals.md), they run against that site instead: no dev
  * server, and every test records its video, screenshot and trace. Run the
  * `@smoke` tests against production by hand with:
- *   BASE_URL=https://jimhillr-bear-down.pages.dev npx playwright test --grep @smoke --project chromium
+ *   BASE_URL=https://bear-down.jimhillr.com npx playwright test --grep @smoke --project chromium
  */
 const liveURL = process.env.BASE_URL;
 

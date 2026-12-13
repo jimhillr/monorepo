@@ -129,6 +129,17 @@ fn test_skips_when_a_newer_commit_changes_the_project() {
     assert!(out.contains("skip:"), "{out}");
 }
 
+/// A newer commit that only changes a shared script doesn't deploy `site`
+/// (its push run lists changed projects only), so this run must deploy it.
+#[test]
+fn test_deploys_when_a_newer_commit_only_changes_a_shared_script() {
+    let (work, first) = setup();
+    push_change(&work, "standards/scripts/other-release.sh", &first);
+    let (code, out) = check(&work, "site");
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("nothing newer changes site"), "{out}");
+}
+
 #[test]
 fn test_skips_when_a_newer_commit_changes_what_the_project_deploys() {
     let (work, first) = setup();

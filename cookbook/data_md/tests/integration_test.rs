@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 ///
 /// This baseline may only decrease. Lower it whenever replacing placeholder recipes
 /// removes duplicate titles, until it reaches 0.
-const DUPLICATE_TITLE_BASELINE: usize = 48;
+const DUPLICATE_TITLE_BASELINE: usize = 0;
 
 struct DuplicateTitleReport {
     /// Extra recipe entries beyond one per distinct normalized title (`total - distinct`).
@@ -87,7 +87,7 @@ fn test_load_example_recipes() {
         !day_1.id.starts_with("day-"),
         "ID should be UUID, not day-based"
     );
-    assert!(day_1.title.contains("Pancakes"));
+    assert!(day_1.title.contains("Hoppin' John"));
     assert!(!day_1.ingredients.is_empty(), "Should have ingredients");
     assert!(!day_1.instructions.is_empty(), "Should have instructions");
     // Verify the recipe still has the day-1 tag
@@ -306,5 +306,33 @@ fn test_count_duplicate_titles_normalizes_case_and_whitespace() {
             ("crispy zucchini bites".to_string(), 3),
             ("tomato soup".to_string(), 2),
         ]
+    );
+}
+
+/// Every real recipe's safety information agrees with its ingredients: no diet
+/// tag an ingredient contradicts, and a USDA safe temperature for raw meat
+/// (rules in `cookbook_core::safety` and "Safety checks" in
+/// `docs/content-format.md`).
+#[test]
+fn test_every_recipe_passes_the_safety_checks() {
+    let recipes =
+        MarkdownRecipeStore::new("../content").and_then(|store| RecipeReader::get_all(&store));
+    let Ok(mut recipes) = recipes else {
+        panic!("Should read every recipe: {recipes:?}");
+    };
+    recipes.sort_by(|a, b| a.id.cmp(&b.id));
+    let failures: Vec<String> = recipes
+        .iter()
+        .flat_map(|recipe| {
+            cookbook_core::safety::problems(recipe)
+                .into_iter()
+                .map(move |problem| format!("{} ({}): {problem}", recipe.title, recipe.uuid))
+        })
+        .collect();
+    assert!(
+        failures.is_empty(),
+        "{} safety problems in content/:\n{}",
+        failures.len(),
+        failures.join("\n")
     );
 }

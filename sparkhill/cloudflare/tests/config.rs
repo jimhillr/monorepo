@@ -12,7 +12,7 @@ fn pages_project_follows_the_naming_rule() {
     // standards/docs/naming.md: every Pages project is jimhillr-<project>.
     let wrangler = read("wrangler.toml");
     assert!(wrangler.contains("name = \"jimhillr-sparkhill\""));
-    assert!(read("mise.toml").contains("DEPLOY_URL = \"https://jimhillr-sparkhill.pages.dev\""));
+    assert!(read("mise.toml").contains("DEPLOY_URL = \"https://sparkhill.jimhillr.com\""));
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # 0004. Mint, write and approve every secret through the broker and pane, not GitHub
 
-- Status: Proposed (Jim accepts it by approving its PR)
+- Status: Accepted (Jim, approving PR 1477, 2026-12-12 19:02 UTC)
 - Date: 2026-12-12
 - Deciders: Jim
 - Asked by: Jim, 2026-12-12: "As a part of our long term goal of making
@@ -89,6 +89,11 @@ Adopt **C**, in the plan's phases, each one issue file under the epic
    he says otherwise on the PR: self-written values are still approved as
    a separate step; routine rotations with unchanged scopes batch into one
    card a week; phase 0 starts now.
+7. **Permissions belong to the IAM domain** (amended 2026-12-12,
+   [iam decision 0001](../../../iam/docs/decisions/0001-iam-domain.md)):
+   this decision covers values; IAM gates and reviews what tokens and
+   accounts may do, on the same cards, passkey records, change log and
+   daily cron, so a change to a value and its scopes is one card.
 
 ## Consequences
 

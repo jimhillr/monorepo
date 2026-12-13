@@ -20,9 +20,10 @@ describes.
 
 Pick where to play:
 
-- **In a browser:** open <https://jimhillr-controlled-chaos.pages.dev>.
+- **In a browser:** open <https://controlled-chaos.jimhillr.com>.
   Nothing needs installing. On a computer, click the page once so the game
-  hears your keyboard.
+  hears your keyboard. The old address,
+  `jimhillr-controlled-chaos.pages.dev`, still opens the same game for now.
 - **On a Mac:** download
   [controlled_chaos-macos.zip](https://github.com/jimhillr/monorepo/releases/download/controlled_chaos-nightly/controlled_chaos-macos.zip),
   unzip it and open **Controlled Chaos**. The first time, macOS refuses to

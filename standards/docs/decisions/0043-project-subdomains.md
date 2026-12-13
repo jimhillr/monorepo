@@ -27,7 +27,10 @@ else the PR must change.
 1. Any app deployed from `main` may add `<project>.jimhillr.com`
    without asking Jim first; the PR is reviewed like any infra change.
 2. The label is the deploy name without `jimhillr-`, kebab-case and one
-   level deep (the free certificate covers `*.jimhillr.com` only).
+   level deep (the free certificate covers `*.jimhillr.com` only). Amended
+   2026-12-12 by [sparkhill decision 0003](../../../sparkhill/docs/decisions/0003-management-app-host.md):
+   a Worker `jimhillr-<site>-<role>` may take `<role>.<site>.jimhillr.com`,
+   since a Workers custom domain brings its own certificate at any depth.
 3. The record exists only as a `Host` in `zones()`; nobody edits the zone
    by hand.
 4. The apex, `www`, `me` and `app` stay reserved for the jimhillr site,

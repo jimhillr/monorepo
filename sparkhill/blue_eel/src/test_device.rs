@@ -134,6 +134,12 @@ impl Screen {
         self.fire("change", name, Box::new(data));
     }
 
+    /// Types `value` into the field named `name`.
+    pub fn type_in(&mut self, name: &str, value: &str) {
+        let data = SerializedFormData::new(value.to_string(), Vec::new());
+        self.fire("input", name, Box::new(data));
+    }
+
     /// The screen as HTML.
     pub fn html(&self) -> String {
         dioxus_ssr::render(&self.dom)

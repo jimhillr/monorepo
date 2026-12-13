@@ -114,29 +114,79 @@ impl<S: AccessStore> Access<S> {
     }
 
     /// Called when a signed-in person opens the management app: refreshes
-    /// an appointee's email, or records a request from someone without
-    /// access (the "no access" page). Does nothing for the admin.
+    /// an appointee's email. It records nothing for anyone else: someone
+    /// without access asks with [`Access::ask`], by pressing "Request
+    /// access", so the app keeps no email of people who only looked.
     ///
     /// # Errors
     ///
     /// [`AccessError::Store`].
-    pub async fn signed_in(&self, sub: &str, email: &str, now: u64) -> Result<(), AccessError> {
-        if self.is_admin(sub) {
-            return Ok(());
-        }
-        if self.store.appointment(sub).await?.is_some() {
+    pub async fn signed_in(&self, sub: &str, email: &str) -> Result<(), AccessError> {
+        if !self.is_admin(sub) && self.store.appointment(sub).await?.is_some() {
             self.store.refresh_email(sub, email).await?;
-        } else {
-            subject(sub)?;
-            self.store
-                .put_request(&AccessRequest {
-                    sub: sub.to_owned(),
-                    email: email.to_owned(),
-                    requested_at: now,
-                })
-                .await?;
         }
         Ok(())
+    }
+
+    /// `sub` pressed "Request access": records their request, with the
+    /// email from their verified token, for the admin's People and access
+    /// page. Asking again refreshes it (and its 30 days).
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::IsAdmin`] or [`AccessError::AlreadyAppointed`] for
+    /// someone who has access already, [`AccessError::BadSubject`], or
+    /// [`AccessError::Store`].
+    pub async fn ask(&self, sub: &str, email: &str, now: u64) -> Result<(), AccessError> {
+        if self.is_admin(sub) {
+            return Err(AccessError::IsAdmin);
+        }
+        subject(sub)?;
+        if self.store.appointment(sub).await?.is_some() {
+            return Err(AccessError::AlreadyAppointed);
+        }
+        self.store
+            .put_request(&AccessRequest {
+                sub: sub.to_owned(),
+                email: email.to_owned(),
+                requested_at: now,
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// When `sub` last asked for access, if their request is still
+    /// waiting: what their own "no access" page shows. It tells them
+    /// nothing about anyone else.
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::Store`].
+    pub async fn my_request(&self, sub: &str, now: u64) -> Result<Option<u64>, AccessError> {
+        let cutoff = now.saturating_sub(STALE_REQUEST_SECS);
+        Ok(self
+            .store
+            .requests()
+            .await?
+            .into_iter()
+            .find(|r| r.sub == sub && r.requested_at >= cutoff)
+            .map(|r| r.requested_at))
+    }
+
+    /// How many requests are waiting, for the admin's notice in the app.
+    /// Stale ones (older than 30 days) don't count.
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::Forbidden`] or [`AccessError::Store`].
+    pub async fn waiting(&self, actor: &str, now: u64) -> Result<usize, AccessError> {
+        let cutoff = now.saturating_sub(STALE_REQUEST_SECS);
+        Ok(self
+            .requests(actor)
+            .await?
+            .iter()
+            .filter(|r| r.requested_at >= cutoff)
+            .count())
     }
 
     /// Gives `sub` the level `relation`. Their request, if any, goes.

@@ -8,7 +8,9 @@
 pub mod check_mode;
 pub mod labelled;
 pub mod letters;
+pub mod modes;
 pub mod patterns;
+pub mod setup_link;
 pub mod tracing_check;
 #[cfg(test)]
 mod tracing_scorecard;

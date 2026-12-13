@@ -9,7 +9,7 @@ node = "24"
 
 [env]
 # Production URL. CI shows it on the GitHub deployment and in the job summary.
-DEPLOY_URL = "https://jimhillr-blue-eel.pages.dev"
+DEPLOY_URL = "https://blue-eel.jimhillr.com"
 # The deploy job runs this Playwright project's @smoke tests against
 # DEPLOY_URL (standards/scripts/evals.sh smoke).
 SMOKE_DIR = "../blue_eel"

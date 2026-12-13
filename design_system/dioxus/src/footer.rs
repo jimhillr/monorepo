@@ -10,7 +10,7 @@
 //!     SiteFooter {
 //!         app: "Bear Down",
 //!         links: vec![
-//!             FooterLink::about("https://example.com/about"),
+//!             FooterLink::about(),
 //!             FooterLink::privacy("/privacy"),
 //!         ],
 //!     }
@@ -25,6 +25,11 @@ use dioxus::prelude::*;
 
 /// Who runs every jimhillr app, as the footer names it.
 pub const OPERATOR: &str = "jimhillr";
+
+/// Where every app's "About" goes: the jimhillr site, which says who we
+/// are and lists the whole app suite (Jim, 2026-12-13: "All the about
+/// links in every apps footer should link to www.jimhillr.com").
+pub const ABOUT_URL: &str = "https://www.jimhillr.com";
 
 /// One link in the footer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,10 +50,10 @@ impl FooterLink {
         }
     }
 
-    /// "About": what the app is and who it's for.
+    /// "About": the jimhillr site ([`ABOUT_URL`]), the same for every app.
     #[must_use]
-    pub fn about(href: impl Into<String>) -> Self {
-        FooterLink::new("About", href)
+    pub fn about() -> Self {
+        FooterLink::new("About", ABOUT_URL)
     }
 
     /// "Privacy": what the app stores and sends, and why. Every app has one
@@ -112,15 +117,20 @@ mod tests {
 
     #[test]
     fn standard_links_have_standard_labels() {
-        assert_eq!(FooterLink::about("/a").label, "About");
+        assert_eq!(FooterLink::about().label, "About");
         assert_eq!(FooterLink::privacy("/privacy").label, "Privacy");
         assert_eq!(FooterLink::help("/h").label, "Help");
         assert_eq!(FooterLink::source("/s").label, "Source");
     }
 
     #[test]
+    fn about_goes_to_the_jimhillr_site() {
+        assert_eq!(FooterLink::about().href, "https://www.jimhillr.com");
+    }
+
+    #[test]
     fn only_links_off_the_site_are_external() {
-        assert!(FooterLink::about("https://github.com/x").external());
+        assert!(FooterLink::about().external());
         assert!(!FooterLink::privacy("/privacy").external());
     }
 }

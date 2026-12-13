@@ -54,6 +54,7 @@ name: All Licenses
 
 permissions:
   contents: read
+  attestations: read  # the prebuilt chores release's provenance
 
 concurrency:
   group: licenses-${{ github.event.pull_request.number || github.ref }}
@@ -81,13 +82,21 @@ jobs:
       - name: Get chores, prebuilt or built
         env:
           GH_TOKEN: ${{ github.token }}
+          CHORES_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-chores.yml@refs/heads/main
         run: |
           set -euo pipefail
           tag="chores-$(git rev-parse HEAD:chores)"
-          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores" 2>/dev/null; then
-            (cd "$RUNNER_TEMP/chores" && sha256sum -c chores-x86_64-linux.sha256)
+          # Run a release only when its attestation says tools-chores.yml on
+          # main built those bytes; the .sha256 in the same release proves
+          # nothing (forge decision 0006 amendment). Otherwise build it.
+          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores" \
+              --pattern chores-x86_64-linux 2>/dev/null \
+            && gh attestation verify "$RUNNER_TEMP/chores/chores-x86_64-linux" \
+              --repo "$GITHUB_REPOSITORY" --cert-identity "$CHORES_SIGNER" \
+              --source-ref refs/heads/main --deny-self-hosted-runners; then
             mv "$RUNNER_TEMP/chores/chores-x86_64-linux" "$RUNNER_TEMP/chores/chores"
           else
+            rm -f "$RUNNER_TEMP/chores/chores-x86_64-linux"
             cargo build --release --locked --manifest-path chores/Cargo.toml
             mkdir -p "$RUNNER_TEMP/chores"
             cp chores/target/release/chores "$RUNNER_TEMP/chores/chores"

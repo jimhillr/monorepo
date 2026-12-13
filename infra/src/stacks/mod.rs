@@ -5,6 +5,7 @@
 
 pub mod auth0;
 pub mod auth0_branding;
+pub mod auth0_mfa;
 pub mod cloudflare;
 pub mod github;
 pub mod zones;
@@ -17,20 +18,29 @@ use crate::synth::Synth;
 /// `wrangler.toml` and `DEPLOY_URL` in the repo.
 pub fn web_apps() -> Vec<WebApp> {
     vec![
-        WebApp::new("bear_down").web_analytics(),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
+        WebApp::new("bear_down")
+            .web_analytics()
+            .at_host("bear-down.jimhillr.com"),
         WebApp::new("cahokia")
             .sign_in(Auth0App::import(
                 "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
-                "cahokia",
+                "Cahokia",
             ))
-            .web_analytics(),
-        WebApp::new("controlled_chaos").web_analytics(),
+            .web_analytics()
+            .at_host("cahokia.jimhillr.com"),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
+        WebApp::new("controlled_chaos")
+            .web_analytics()
+            .at_host("controlled-chaos.jimhillr.com"),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
         WebApp::new("cookbook")
             .sign_in(Auth0App::import(
                 "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
-                "cookbook",
+                "Cookbook",
             ))
-            .web_analytics(),
+            .web_analytics()
+            .at_host("cookbook.jimhillr.com"),
         WebApp::new("design_system").web_analytics(),
         // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
         WebApp::new("me"),
@@ -41,10 +51,13 @@ pub fn web_apps() -> Vec<WebApp> {
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
-        WebApp::new("sparkhill").web_analytics(),
+        // Jim, 2026-12-13: "move everything", Blue Eel first.
+        WebApp::new("sparkhill")
+            .web_analytics()
+            .at_host("sparkhill.jimhillr.com"),
         // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
         // Analytics on for it, as Pages would inject Cloudflare's beacon.
-        WebApp::new("blue_eel"),
+        WebApp::new("blue_eel").at_host("blue-eel.jimhillr.com"),
     ]
 }
 
@@ -61,7 +74,10 @@ pub fn management_apis() -> Vec<ManagementApi> {
         // sparkhill/blue_eel_manage, served by the Worker in
         // sparkhill/blue_eel_manage_worker. Who may do what is in
         // sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
+        // Canonical host first (sparkhill decision 0003); workers.dev stays
+        // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
         ManagementApi::audience_only("blue_eel")
+            .served_at("https://manage.blue-eel.jimhillr.com")
             .served_at("https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"),
     ]
 }
@@ -160,7 +176,8 @@ mod tests {
     }
 
     /// `(pages project, DEPLOY_URL host)` for every `wrangler.toml` in the
-    /// repo that deploys a Pages project.
+    /// repo that deploys a Pages project, such as
+    /// `("jimhillr-www", "jimhillr-www.pages.dev")`.
     fn pages_projects_in_repo() -> anyhow::Result<Vec<(String, String)>> {
         let mut found = Vec::new();
         for (path, wrangler) in wranglers_in_repo()? {
@@ -173,7 +190,7 @@ mod tests {
             let host = mise
                 .lines()
                 .find_map(|l| l.trim().strip_prefix("DEPLOY_URL = \"https://"))
-                .and_then(|l| l.strip_suffix(".pages.dev\""))
+                .and_then(|l| l.strip_suffix('"'))
                 .unwrap_or_default()
                 .to_string();
             found.push((project, host));
@@ -216,9 +233,10 @@ mod tests {
             let service = access.domain.split('.').next().unwrap_or_default();
             for zone in zones::zones() {
                 for host in &zone.hosts {
-                    if format!("jimhillr-{}", host.label) != service
-                        || !matches!(host.target, zones::Target::Worker(_))
-                    {
+                    let zones::Target::Worker(name) = host.target else {
+                        continue;
+                    };
+                    if format!("jimhillr-{name}") != service {
                         continue;
                     }
                     let fqdn = zone.fqdn(host.label);
@@ -227,7 +245,7 @@ mod tests {
                         "{} must also guard {fqdn}",
                         access.name
                     );
-                    let id = format!("{}_{}", zone.tf_name(), host.label.replace('-', "_"));
+                    let id = format!("{}_{}", zone.tf_name(), host.label.replace(['-', '.'], "_"));
                     let waits_for = domains[&id]["depends_on"]
                         .as_array()
                         .cloned()
@@ -250,11 +268,34 @@ mod tests {
     fn web_apps_match_the_pages_projects_in_the_repo() -> anyhow::Result<()> {
         let mut ours: Vec<(String, String)> = web_apps()
             .into_iter()
-            .map(|a| (a.pages_project.clone(), a.pages_project))
+            .map(|a| (a.pages_project.clone(), a.production_host()))
             .collect();
         ours.sort();
         assert_eq!(ours, pages_projects_in_repo()?);
         Ok(())
+    }
+
+    /// A site at its own host is served there: the host is a Pages host of
+    /// a zone, serving the same Pages project.
+    #[test]
+    fn each_custom_host_is_a_pages_host_for_its_app() {
+        for app in web_apps() {
+            let Some(custom) = app.custom_host.as_deref() else {
+                continue;
+            };
+            let served = zones::zones().iter().any(|zone| {
+                zone.hosts.iter().any(|host| {
+                    zone.fqdn(host.label) == custom
+                        && matches!(host.target, zones::Target::Pages(p)
+                            if format!("jimhillr-{}", p.replace('_', "-")) == app.pages_project)
+                })
+            });
+            assert!(
+                served,
+                "{custom} is not a Pages host serving {}",
+                app.pages_project
+            );
+        }
     }
 
     /// Blue Eel is analytics-free (sparkhill/docs/requirements.md, SPRK-006):

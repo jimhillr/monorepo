@@ -5,12 +5,24 @@ summary = "Dioxus app: a public web build on Pages with Auth0 sign-in in the bro
 [[surface]]
 name = "site"
 kind = "pages"
-url = "https://jimhillr-cahokia.pages.dev"
+url = "https://cahokia.jimhillr.com"
 access = "public"
 data = "public"
 previews = "public"
 headers = "cahokia/web/public/_headers"
 notes = "Static Dioxus build. web/public/_headers sends the <meta> CSP from web/src/main.rs plus frame-ancestors; web/tests/headers.rs keeps the two in step."
+
+# The Pages project's own host, which still serves the same site after the
+# move to cahokia.jimhillr.com, until it is retired.
+[[surface]]
+name = "site-pages-dev"
+kind = "pages"
+url = "https://jimhillr-cahokia.pages.dev"
+access = "public"
+data = "public"
+previews = "public"
+headers = "cahokia/web/public/_headers"
+notes = "The same Pages project as `site`, on its pages.dev host; Auth0 still allows this origin. Previews stay on *.jimhillr-cahokia.pages.dev."
 
 [[surface]]
 name = "desktop and mobile apps"
@@ -37,7 +49,7 @@ setting = "github-secret-cloudflare-account-id"
 [auth]
 provider = "Auth0"
 flow = "authorization-code-pkce"
-callbacks = ["https://jimhillr-cahokia.pages.dev/", "https://*.jimhillr-cahokia.pages.dev/", "http://localhost:8080/"]
+callbacks = ["https://cahokia.jimhillr.com/", "https://jimhillr-cahokia.pages.dev/", "https://*.jimhillr-cahokia.pages.dev/", "http://localhost:8080/"]
 setting = "auth0-cahokia-app"
 
 [[threat]]
@@ -58,7 +70,7 @@ surface = "site"
 id = "CAH-T3"
 stride = "spoofing"
 what = "An attacker's site receives a sign-in code by posing as cahokia."
-mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to our own Pages hosts and localhost (tested in web/src/main.rs)."
+mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to cahokia.jimhillr.com, our own Pages hosts and localhost (tested in web/src/main.rs)."
 
 # Family data threats, written ahead of storing families' own trees
 # (CAHO-010 to CAHO-013). They cover every surface, as no surface stores
