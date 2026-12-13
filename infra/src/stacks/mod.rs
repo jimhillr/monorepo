@@ -24,7 +24,8 @@ pub fn web_apps() -> Vec<WebApp> {
                 "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
                 "Cahokia",
             ))
-            .web_analytics(),
+            .web_analytics()
+            .at_host("cahokia.jimhillr.com"),
         WebApp::new("controlled_chaos").web_analytics(),
         // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
         WebApp::new("cookbook")

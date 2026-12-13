@@ -131,6 +131,13 @@ pub fn zones() -> Vec<Zone> {
             },
             worker_host("telemetry"),
             worker_host("sponsor"),
+            // Cahokia's site (SUB-001), Jim 2026-12-13: "move everything"
+            // off pages.dev. jimhillr-cahokia.pages.dev keeps answering too.
+            Host {
+                label: "cahokia",
+                target: Target::Pages("cahokia"),
+                existing_record: None,
+            },
             worker_host("blue-eel-manage"),
             worker_host("cookbook-manage"),
         ],
@@ -430,6 +437,7 @@ mod tests {
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
         assert_eq!(target("cookbook"), Some(Target::Pages("cookbook")));
+        assert_eq!(target("cahokia"), Some(Target::Pages("cahokia")));
         assert_eq!(
             zone.cname_target(&zone.hosts[1]).as_deref(),
             Some("jimhillr-www.pages.dev")
