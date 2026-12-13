@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-13T16:10:24.461649434Z",
+  "generated_at": "2026-12-13T16:23:56.722638793Z",
   "coverage": {
-    "projects": 38,
+    "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.9,
+    "percent": 11.6,
     "musts_percent": 25.3,
-    "judged_percent": 12.1,
+    "judged_percent": 11.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1380,6 +1380,19 @@
     },
     {
       "project": "performance",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
+    {
+      "project": "product_db",
       "musts": 0,
       "musts_in_production": 0,
       "coverage": {
