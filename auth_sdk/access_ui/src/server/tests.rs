@@ -10,8 +10,8 @@ use auth_sdk_authz::access::{Access, MemoryStore};
 use auth_sdk_authz::levels::Levels;
 use auth_sdk_authz::{Relationship, Schema};
 
-use super::{NO_REQUEST, Reply, handle, signed_in};
-use crate::wire::{AccessPage, ErrorBody};
+use super::{HAS_ACCESS, NO_EMAIL, NO_REQUEST, Reply, handle, handle_request, signed_in, waiting};
+use crate::wire::{AccessPage, ErrorBody, MyRequest};
 
 const SCHEMA: &str = "definition user {}
     definition blue_eel {
@@ -80,7 +80,13 @@ fn error(reply: &Reply) -> String {
 }
 
 fn ask(access: &Access<MemoryStore>, sub: &str, email: &str) {
-    run(signed_in(access, sub, email, NOW)).unwrap();
+    let reply = run(handle_request(access, sub, Some(email), "POST", NOW));
+    assert_eq!(reply.status, 200, "{}", reply.body);
+}
+
+fn mine(reply: &Reply) -> MyRequest {
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    serde_json::from_str(&reply.body).unwrap()
 }
 
 #[test]
@@ -239,7 +245,7 @@ fn auth_002_a_store_outage_is_a_503_that_names_nothing() {
 #[test]
 fn stale_requests_are_dropped_when_the_page_loads() {
     let access = access();
-    run(signed_in(&access, ANN, "ann@example.com", NOW - 31 * DAY)).unwrap();
+    run(access.ask(ANN, "ann@example.com", NOW - 31 * DAY)).unwrap();
     ask(&access, BOB, "bob@example.com");
     let page = page(&get(&access, JIM));
     assert_eq!(page.requests.len(), 1);
@@ -257,4 +263,124 @@ fn wrong_methods_and_bodies_are_refused() {
 /// The memory store behind `access`, to make it fail.
 fn access_store(access: &Access<MemoryStore>) -> &MemoryStore {
     access.store()
+}
+
+#[test]
+fn auth_004_nothing_is_recorded_until_they_press_request_access() {
+    let access = access();
+    run(signed_in(&access, ANN, "ann@example.com")).unwrap();
+    let before = run(handle_request(
+        &access,
+        ANN,
+        Some("ann@example.com"),
+        "GET",
+        NOW,
+    ));
+    assert_eq!(mine(&before), MyRequest { requested_at: None });
+    assert!(
+        page(&get(&access, JIM)).requests.is_empty(),
+        "looking records nothing"
+    );
+
+    let asked = run(handle_request(
+        &access,
+        ANN,
+        Some("ann@example.com"),
+        "POST",
+        NOW,
+    ));
+    assert_eq!(
+        mine(&asked),
+        MyRequest {
+            requested_at: Some(NOW)
+        }
+    );
+    let later = run(handle_request(&access, ANN, None, "GET", NOW + DAY));
+    assert_eq!(
+        mine(&later).requested_at,
+        Some(NOW),
+        "they see their request on reload"
+    );
+
+    let page = page(&get(&access, JIM));
+    assert_eq!(page.requests.len(), 1);
+    assert_eq!(page.requests[0].email, "ann@example.com");
+}
+
+#[test]
+fn auth_004_a_request_needs_a_verified_email_and_no_access_yet() {
+    let access = access();
+    let reply = run(handle_request(&access, BOB, None, "POST", NOW));
+    assert_eq!(reply.status, 400);
+    assert_eq!(error(&reply), NO_EMAIL);
+    assert!(
+        page(&get(&access, JIM)).requests.is_empty(),
+        "no email, no request"
+    );
+
+    let admin = run(handle_request(
+        &access,
+        JIM,
+        Some("jim@example.com"),
+        "POST",
+        NOW,
+    ));
+    assert_eq!(admin.status, 409);
+    assert_eq!(error(&admin), HAS_ACCESS);
+
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    page(&post(&access, JIM, &approve));
+    let again = run(handle_request(
+        &access,
+        ANN,
+        Some("ann@example.com"),
+        "POST",
+        NOW,
+    ));
+    assert_eq!(again.status, 409);
+    assert_eq!(
+        run(handle_request(&access, ANN, None, "DELETE", NOW)).status,
+        405
+    );
+}
+
+#[test]
+fn auth_004_a_declined_request_shows_as_not_asked() {
+    let access = access();
+    ask(&access, BOB, "bob@example.com");
+    page(&post(
+        &access,
+        JIM,
+        &format!(r#"{{"action":"decline","sub":"{BOB}"}}"#),
+    ));
+    let reply = run(handle_request(&access, BOB, None, "GET", NOW));
+    assert_eq!(mine(&reply).requested_at, None);
+}
+
+#[test]
+fn auth_005_only_the_admin_learns_how_many_are_asking() {
+    let access = access();
+    assert_eq!(run(waiting(&access, JIM, NOW)), Some(0));
+    ask(&access, ANN, "ann@example.com");
+    ask(&access, BOB, "bob@example.com");
+    assert_eq!(run(waiting(&access, JIM, NOW)), Some(2));
+    assert_eq!(run(waiting(&access, ANN, NOW)), None);
+    access_store(&access).fail(true);
+    assert_eq!(run(waiting(&access, JIM, NOW)), None);
+}
+
+#[test]
+fn a_store_outage_on_the_request_route_is_a_503() {
+    let access = access();
+    access_store(&access).fail(true);
+    let reply = run(handle_request(
+        &access,
+        ANN,
+        Some("ann@example.com"),
+        "POST",
+        NOW,
+    ));
+    assert_eq!(reply.status, 503);
+    assert!(error(&reply).contains("nothing was changed"));
 }

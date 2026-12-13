@@ -64,7 +64,12 @@ fn appoint_change_remove<S: AccessStore>(store: S) -> Access<S> {
     let a = access(store);
     run(async {
         assert!(!a.check(ANN, "tune").await.unwrap());
-        a.signed_in(ANN, "ann@example.com", NOW).await.unwrap();
+        a.signed_in(ANN, "ann@example.com").await.unwrap();
+        assert!(
+            a.requests(JIM).await.unwrap().is_empty(),
+            "signing in asks for nothing"
+        );
+        a.ask(ANN, "ann@example.com", NOW).await.unwrap();
         assert_eq!(a.requests(JIM).await.unwrap().len(), 1);
 
         a.appoint(
@@ -84,8 +89,12 @@ fn appoint_change_remove<S: AccessStore>(store: S) -> Access<S> {
             a.requests(JIM).await.unwrap().is_empty(),
             "the request goes"
         );
+        assert_eq!(
+            a.ask(ANN, "ann@example.com", NOW + 1).await,
+            Err(AccessError::AlreadyAppointed)
+        );
 
-        a.signed_in(ANN, "ann@new.example", NOW + 2).await.unwrap();
+        a.signed_in(ANN, "ann@new.example").await.unwrap();
         assert_eq!(
             a.appointments(JIM).await.unwrap()[0].email,
             "ann@new.example"
@@ -260,12 +269,31 @@ fn a_taken_history_id_changes_nothing() {
 fn stale_and_declined_requests_go() {
     let a = access(MemoryStore::new());
     run(async {
-        a.signed_in(ANN, "a@example.com", NOW).await.unwrap();
-        a.signed_in(BOB, "b@example.com", NOW + STALE_REQUEST_SECS)
+        a.ask(ANN, "a@example.com", NOW).await.unwrap();
+        a.ask(BOB, "b@example.com", NOW + STALE_REQUEST_SECS)
             .await
             .unwrap();
-        a.signed_in(JIM, "jim@example.com", NOW).await.unwrap();
+        assert_eq!(
+            a.ask(JIM, "jim@example.com", NOW).await,
+            Err(AccessError::IsAdmin)
+        );
         assert_eq!(a.requests(JIM).await.unwrap().len(), 2, "never the admin");
+        assert_eq!(
+            a.waiting(JIM, NOW + STALE_REQUEST_SECS + 1).await.unwrap(),
+            1,
+            "stale ones don't count"
+        );
+        assert_eq!(
+            a.my_request(BOB, NOW + STALE_REQUEST_SECS).await.unwrap(),
+            Some(NOW + STALE_REQUEST_SECS)
+        );
+        assert_eq!(
+            a.my_request(ANN, NOW + STALE_REQUEST_SECS + 1)
+                .await
+                .unwrap(),
+            None
+        );
+        assert_eq!(a.waiting(ANN, NOW).await, Err(AccessError::Forbidden));
         a.prune_requests(NOW + STALE_REQUEST_SECS + 1)
             .await
             .unwrap();
