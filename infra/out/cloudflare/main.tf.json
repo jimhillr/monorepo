@@ -90,6 +90,20 @@
         "type": "CNAME",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_controlled_chaos": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jimhillr-controlled-chaos.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "controlled-chaos.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_cookbook": {
         "comment": "Managed by infra (cloudflare stack)",
         "content": "jimhillr-cookbook.pages.dev",
@@ -143,6 +157,16 @@
         },
         "name": "bear-down.jimhillr.com",
         "project_name": "jimhillr-bear-down"
+      },
+      "jimhillr_com_controlled_chaos": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "controlled-chaos.jimhillr.com",
+        "project_name": "jimhillr-controlled-chaos"
       },
       "jimhillr_com_cookbook": {
         "account_id": "${var.cloudflare_account_id}",

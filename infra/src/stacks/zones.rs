@@ -141,6 +141,14 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("bear_down"),
                 existing_record: None,
             },
+            // Controlled Chaos (SUB-001), Jim 2026-12-13: "move everything"
+            // off pages.dev. jimhillr-controlled-chaos.pages.dev keeps
+            // answering too.
+            Host {
+                label: "controlled-chaos",
+                target: Target::Pages("controlled_chaos"),
+                existing_record: None,
+            },
         ],
     }]
 }

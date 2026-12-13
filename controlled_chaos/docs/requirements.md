@@ -20,7 +20,7 @@ plays the smoke script against the released build (eval engine phase 2).
 - Priority: must
 - Why: The browser build is how Jim and playtesters try the game; a link
   must be enough.
-- Accept: <https://jimhillr-controlled-chaos.pages.dev> loads the game's
+- Accept: <https://controlled-chaos.jimhillr.com> loads the game's
   page, start-up script and WebAssembly; from the start screen, Start Game
   begins a game against the CPU, and a player can draw, attack and defend
   through full rounds; if the game fails to start, the page says so instead
