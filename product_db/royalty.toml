@@ -1,0 +1,3 @@
+[project]
+name = "product_db"
+description = "The library each product's Worker uses for its own D1 database."

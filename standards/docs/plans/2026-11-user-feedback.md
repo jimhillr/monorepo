@@ -154,9 +154,9 @@ Perseus sites.
 | `feedback/help` | Browser | In-app user guides (below). Usable on its own. |
 | `feedback/widget` | Browser | Form state, the exact preview, one send per 30 seconds, `web-sys` `fetch` to a same-origin path, and the support request link kept in `localStorage`. |
 | `feedback/dioxus` | Browser | `HelpPanel`, `HelpLink`, `SupportForm`, `SupportThread`, `FeedbackForm`, `QuickVote`. A feature per Dioxus line (`dioxus06`, `dioxus07`). Styled only with design_system custom properties. |
-| `feedback/worker` | Server | A `workers-rs` handler a product mounts at `/api/feedback` and `/api/support`: validates with `feedback/model`, rate-limits with the product's own rate-limit binding, drops synthetic traffic, and writes through `tenant_store`. |
+| `feedback/worker` | Server | A `workers-rs` handler a product mounts at `/api/feedback` and `/api/support`: validates with `feedback/model`, rate-limits with the product's own rate-limit binding, drops synthetic traffic, and writes through `product_db`. |
 | `feedback/manage` | Server and browser | The Feedback and Support inbox pages for the management app component of decision 0018: list, filter, reply, close, and export. |
-| `tenant_store` | Server | The tenant-scoped D1 library from [decision 0021](../decisions/0021-tenant-scoped-product-data.md). A separate technical-platform project, since every product's runtime data uses it, not only feedback. |
+| `product_db` | Server | The library for a product's own D1 database from [decision 0021](../decisions/0021-tenant-scoped-product-data.md) (amended 2026-12-13). A separate technical-platform project, since every product's runtime data uses it, not only feedback. |
 
 ### In-app user guides
 
@@ -266,27 +266,24 @@ inbox. **E** is a good extra for developer-facing projects.
 
 Answer 3 is about more than feedback: every product that stores runtime
 data (feedback, support, feature flags, future accounts) needs a rule that
-keeps products generic and separate without paying for a database each.
+keeps products generic and separate.
 That rule is [decision 0021](../decisions/0021-tenant-scoped-product-data.md),
-summarised here:
+summarised here as amended on 2026-12-13 (Jim: "No product should ever
+share a table", and "If the cost is the same, let's do one DB per
+product"):
 
-- **One shared D1 database, `jimhillr-products`**, holds every product's
-  runtime data. Every table has `tenant` (the product's id) as the first
-  column of its primary key and of every index.
-- **Only `tenant_store` talks to it.** A product's Worker opens a
-  `TenantStore` for its own tenant, which is fixed at deploy time from the
-  Worker's configuration; every query the library sends is scoped to that
-  tenant, and a test fails any query string without the tenant
-  condition. Products never write raw SQL against the shared database.
-- **Per-tenant budgets.** Each tenant has a daily write budget and a
-  storage budget in `standards/radar/limits.toml` (a share of D1's 100,000
-  rows a day and 5 GB), enforced by `tenant_store`: past the budget it
-  refuses writes politely, it never asks for more.
-- **Moving out is one command.** `chores tenant-export <tenant>` dumps one
-  tenant's rows as a `.sql` file that builds the same tables in a new
-  database; switching the product's binding moves it. A product moves out
-  when it passes 100 MB, needs its own backups or region, or is handed to
-  another owner.
+- **Each product has its own D1 database**, `jimhillr-<product>`, bound
+  as `DB` in its Worker only. The binding is the isolation: no product can
+  name another's tables.
+- **Only `product_db` talks to it.** Products write no raw SQL: queries
+  are built against declared tables with bound values, and anything but
+  one plain statement on one table is refused.
+- **Per-product budgets.** D1's 100,000 rows written a day are counted
+  over the whole account, so each product has a daily write budget in
+  `standards/radar/limits.toml`, enforced by `product_db`: past it, it
+  refuses writes politely and never asks for more.
+- **Moving out needs no export step**: the database is already the
+  product's, and moves with `wrangler d1 export` and import.
 - **Warehouse later, files now.** Cross-product reporting reads the
   weekly aggregate files on the `feedback-data` branch. A real warehouse
   (Cloudflare's Basin Catalog, the R2 Iceberg tables) needs a payment
@@ -298,7 +295,7 @@ summarised here:
 - Each product's Worker has its own rate-limit binding (10 requests per
   10 seconds per IP, as telemetry uses), a 4 KB body cap for feedback and
   8 KB for support, and the widget's one send per 30 seconds.
-- `tenant_store`'s per-tenant write budget caps the worst case at that
+- `product_db`'s per-product write budget caps the worst case at that
   product's share, so one spammed product can't use another's quota.
 - No CAPTCHA: Turnstile loads a script from another site, which SPRK-006
   forbids. If spam appears: a honeypot field, then a lower budget, then a
@@ -352,10 +349,9 @@ approve (prefix `FDBK`):
   app appear there; without the link no one can read the request.
 - **FDBK-011: One product can never read or fill another's data.** Must.
   Why: products are designed as separate companies (Jim, 2026-11-28).
-  Accept: every `tenant_store` query is scoped to the caller's tenant
-  (a test checks each query), a tenant past its write budget is refused
-  without affecting others, and `tenant-export` of one tenant contains
-  no other tenant's rows.
+  Accept: each product binds only its own D1 database, its queries go
+  through `product_db` (no raw SQL, a test checks each query shape), and
+  a product past its write budget is refused without affecting others.
 
 And for Blue Eel, in Phase 6's requirement PR (Help alone may ship in
 Phase 3):
@@ -375,7 +371,7 @@ All $0 on approved vendors (Cloudflare, GitHub) and free plans
 | Piece | Free limit | Expected use |
 | --- | --- | --- |
 | A Worker per product that embeds it (Blue Eel first) | 25 Workers budgeted; 100,000 requests a day, shared | 1 Worker for Blue Eel; static assets don't count as requests |
-| D1 `jimhillr-products` | 10 databases (1 used here); 5 GB; 100,000 rows written and 5,000,000 read a day | Tens of rows a week; per-tenant budgets cap the worst case |
+| D1, one database per product | 10 databases (1 used on 2026-12-13; Workers Paid at $5 a month past that); 5 GB; 100,000 rows written and 5,000,000 read a day | Tens of rows a week; per-product budgets cap the worst case |
 | Rate-limit bindings | Free | One per product Worker |
 | Weekly aggregate export (GitHub Actions) | Free on a public repo | About a minute a week |
 | Browser extension (Phase 8) | Unpacked from a GitHub release: free | Avoids the Chrome Web Store's $5 fee |
@@ -392,10 +388,9 @@ Each phase is one PR and one issue file (`epic: User feedback`).
    CONTRIBUTING, user guide, cost and threat files, FDBK-001 to 011,
    evals.toml) and `feedback/model`, with telemetry's scrubbing moved in.
    Replaces the eval engine's `eval-engine-phase-6-app-feedback` issue.
-2. **Tenant store.** Decision 0021's `tenant_store` project, the
-   `jimhillr-products` D1 database in the `infra` cloudflare stack, the
-   per-tenant budgets in `limits.toml` and `free-tiers.sh`, and
-   `chores tenant-export`.
+2. **Product databases.** Decision 0021's `product_db` project (as
+   amended 2026-12-13) and the per-product write budget in `limits.toml`;
+   each product's deploy creates its own database.
 3. **In-app user guides.** `feedback/help`, `HelpPanel` and `HelpLink`;
    then Blue Eel's Help page. Sends nothing, so it ships first.
 4. **Feedback widget and worker.** `feedback/widget`, `FeedbackForm` and
