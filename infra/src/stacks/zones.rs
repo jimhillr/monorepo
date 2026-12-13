@@ -136,10 +136,33 @@ pub fn zones() -> Vec<Zone> {
             worker_host("forge-reviewer"),
             worker_host("tofu-state"),
             worker_host("pane"),
+            // cookbook's public site (SUB-001), Jim 2026-12-13: "move
+            // everything" off pages.dev and workers.dev.
+            // jimhillr-cookbook.pages.dev keeps answering too.
+            Host {
+                label: "cookbook",
+                target: Target::Pages("cookbook"),
+                existing_record: None,
+            },
             worker_host("telemetry"),
             worker_host("sponsor"),
+            // Cahokia's site (SUB-001), Jim 2026-12-13: "move everything"
+            // off pages.dev. jimhillr-cahokia.pages.dev keeps answering too.
+            Host {
+                label: "cahokia",
+                target: Target::Pages("cahokia"),
+                existing_record: None,
+            },
             worker_host("blue-eel-manage"),
             worker_host("cookbook-manage"),
+            // Bear Down (standards decision 0031, jimhillr.com phase 4;
+            // Jim, 2026-12-13: "Lets move everything"). Its pages.dev
+            // address keeps serving the same deployment.
+            Host {
+                label: "bear-down",
+                target: Target::Pages("bear_down"),
+                existing_record: None,
+            },
         ],
     }]
 }
@@ -506,6 +529,8 @@ mod tests {
         assert_eq!(target("www"), Some(Target::Pages("www")));
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
+        assert_eq!(target("cookbook"), Some(Target::Pages("cookbook")));
+        assert_eq!(target("cahokia"), Some(Target::Pages("cahokia")));
         assert_eq!(
             zone.cname_target(&zone.hosts[1]).as_deref(),
             Some("jimhillr-www.pages.dev")

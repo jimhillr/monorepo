@@ -39,6 +39,15 @@ path = "/recipe/1"
 asset_contains = "Hoppin' John with Collard Greens"
 description = "The app shell loads, and the bundle it ships has day 1's recipe."
 
+[[eval]]
+id = "recipe-page-old-address"
+requirement = "COOK-001"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr-cookbook.pages.dev/recipe/1"
+asset_contains = "Hoppin' John with Collard Greens"
+description = "The old pages.dev address still serves the site after the move to cookbook.jimhillr.com, until it is retired."
+
 # COOK-002: Every week has a meal plan with a shopping list
 
 [[eval]]

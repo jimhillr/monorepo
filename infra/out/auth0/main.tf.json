@@ -205,12 +205,14 @@
       },
       "cahokia": {
         "allowed_logout_urls": [
+          "https://cahokia.jimhillr.com",
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
           "http://localhost:8080"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://cahokia.jimhillr.com/",
           "https://jimhillr-cahokia.pages.dev/",
           "https://*.jimhillr-cahokia.pages.dev/",
           "http://localhost:8080/"
@@ -222,6 +224,7 @@
         },
         "name": "Cahokia",
         "web_origins": [
+          "https://cahokia.jimhillr.com",
           "https://jimhillr-cahokia.pages.dev",
           "https://*.jimhillr-cahokia.pages.dev",
           "http://localhost:8080"
@@ -229,12 +232,14 @@
       },
       "cookbook": {
         "allowed_logout_urls": [
+          "https://cookbook.jimhillr.com",
           "https://jimhillr-cookbook.pages.dev",
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"
         ],
         "app_type": "spa",
         "callbacks": [
+          "https://cookbook.jimhillr.com/",
           "https://jimhillr-cookbook.pages.dev/",
           "https://*.jimhillr-cookbook.pages.dev/",
           "http://localhost:8080/"
@@ -246,6 +251,7 @@
         },
         "name": "Cookbook",
         "web_origins": [
+          "https://cookbook.jimhillr.com",
           "https://jimhillr-cookbook.pages.dev",
           "https://*.jimhillr-cookbook.pages.dev",
           "http://localhost:8080"

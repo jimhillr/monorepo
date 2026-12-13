@@ -20,6 +20,10 @@ pub struct WebApp {
     pub sign_in: Option<Auth0App>,
     /// Whether Cloudflare Web Analytics is on for the production site.
     pub web_analytics: bool,
+    /// The site's own `jimhillr.com` host (a Pages host in `zones.rs`),
+    /// such as `cookbook.jimhillr.com`, once it has moved there. Its
+    /// `pages.dev` address keeps working beside it.
+    pub custom_host: Option<String>,
 }
 
 impl WebApp {
@@ -30,6 +34,7 @@ impl WebApp {
             pages_project: format!("jimhillr-{}", project.replace('_', "-")),
             sign_in: None,
             web_analytics: false,
+            custom_host: None,
         }
     }
 
@@ -39,9 +44,26 @@ impl WebApp {
         self
     }
 
-    /// The production host, `<pages host>.pages.dev`.
-    pub fn production_host(&self) -> String {
+    /// Serve the site at its own host, such as `cookbook.jimhillr.com`
+    /// (SUB-002 in standards/docs/subdomains.md), which then is its
+    /// production host.
+    pub fn at_host(mut self, host: &str) -> Self {
+        self.custom_host = Some(host.to_string());
+        self
+    }
+
+    /// The Pages project's own host, `<pages project>.pages.dev`, which
+    /// keeps answering after the site moves to its own host.
+    pub fn pages_host(&self) -> String {
         format!("{}.pages.dev", self.pages_project)
+    }
+
+    /// The production host: the site's own host once it has one, else
+    /// its `pages.dev` host.
+    pub fn production_host(&self) -> String {
+        self.custom_host
+            .clone()
+            .unwrap_or_else(|| self.pages_host())
     }
 
     /// Sign in with an Auth0 application.
@@ -50,7 +72,7 @@ impl WebApp {
         self
     }
 
-    /// The production origin, `https://<pages host>.pages.dev`.
+    /// The production origin, `https://<production host>`.
     pub fn production_origin(&self) -> String {
         format!("https://{}", self.production_host())
     }
@@ -59,7 +81,7 @@ impl WebApp {
     /// `<branch or hash>.<pages host>.pages.dev`, one level under the
     /// project, which is the one left-most wildcard level Auth0 allows.
     pub fn preview_origin(&self) -> String {
-        format!("https://*.{}", self.production_host())
+        format!("https://*.{}", self.pages_host())
     }
 
     /// The origin `dx serve` uses.
@@ -67,13 +89,16 @@ impl WebApp {
         format!("http://localhost:{DEV_PORT}")
     }
 
-    /// Production, previews and localhost, in that order.
+    /// Production, the `pages.dev` origin while a moved site still answers
+    /// there, previews and localhost, in that order.
     pub fn origins(&self) -> Vec<String> {
-        vec![
-            self.production_origin(),
-            self.preview_origin(),
-            self.dev_origin(),
-        ]
+        let mut origins = vec![self.production_origin()];
+        if self.custom_host.is_some() {
+            origins.push(format!("https://{}", self.pages_host()));
+        }
+        origins.push(self.preview_origin());
+        origins.push(self.dev_origin());
+        origins
     }
 
     /// The OAuth callback URLs: each origin plus `/`, which is what
@@ -338,6 +363,22 @@ mod tests {
                 "https://jimhillr-cookbook.pages.dev/",
                 "https://*.jimhillr-cookbook.pages.dev/",
                 "http://localhost:8080/",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_moved_site_keeps_its_pages_dev_origin() {
+        let app = WebApp::new("cookbook").at_host("cookbook.jimhillr.com");
+        assert_eq!(app.production_host(), "cookbook.jimhillr.com");
+        assert_eq!(app.pages_host(), "jimhillr-cookbook.pages.dev");
+        assert_eq!(
+            app.origins(),
+            vec![
+                "https://cookbook.jimhillr.com",
+                "https://jimhillr-cookbook.pages.dev",
+                "https://*.jimhillr-cookbook.pages.dev",
+                "http://localhost:8080",
             ]
         );
     }

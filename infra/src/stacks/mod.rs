@@ -18,20 +18,26 @@ use crate::synth::Synth;
 /// `wrangler.toml` and `DEPLOY_URL` in the repo.
 pub fn web_apps() -> Vec<WebApp> {
     vec![
-        WebApp::new("bear_down").web_analytics(),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
+        WebApp::new("bear_down")
+            .web_analytics()
+            .at_host("bear-down.jimhillr.com"),
         WebApp::new("cahokia")
             .sign_in(Auth0App::import(
                 "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
                 "Cahokia",
             ))
-            .web_analytics(),
+            .web_analytics()
+            .at_host("cahokia.jimhillr.com"),
         WebApp::new("controlled_chaos").web_analytics(),
+        // Jim, 2026-12-13: "move everything" to `<name>.jimhillr.com`.
         WebApp::new("cookbook")
             .sign_in(Auth0App::import(
                 "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
                 "Cookbook",
             ))
-            .web_analytics(),
+            .web_analytics()
+            .at_host("cookbook.jimhillr.com"),
         WebApp::new("design_system").web_analytics(),
         // Jim's personal site collects nothing: no Web Analytics (me/docs/threat.toml).
         WebApp::new("me"),
@@ -164,7 +170,8 @@ mod tests {
     }
 
     /// `(pages project, DEPLOY_URL host)` for every `wrangler.toml` in the
-    /// repo that deploys a Pages project.
+    /// repo that deploys a Pages project, such as
+    /// `("jimhillr-www", "jimhillr-www.pages.dev")`.
     fn pages_projects_in_repo() -> anyhow::Result<Vec<(String, String)>> {
         let mut found = Vec::new();
         for (path, wrangler) in wranglers_in_repo()? {
@@ -177,7 +184,7 @@ mod tests {
             let host = mise
                 .lines()
                 .find_map(|l| l.trim().strip_prefix("DEPLOY_URL = \"https://"))
-                .and_then(|l| l.strip_suffix(".pages.dev\""))
+                .and_then(|l| l.strip_suffix('"'))
                 .unwrap_or_default()
                 .to_string();
             found.push((project, host));
@@ -255,11 +262,34 @@ mod tests {
     fn web_apps_match_the_pages_projects_in_the_repo() -> anyhow::Result<()> {
         let mut ours: Vec<(String, String)> = web_apps()
             .into_iter()
-            .map(|a| (a.pages_project.clone(), a.pages_project))
+            .map(|a| (a.pages_project.clone(), a.production_host()))
             .collect();
         ours.sort();
         assert_eq!(ours, pages_projects_in_repo()?);
         Ok(())
+    }
+
+    /// A site at its own host is served there: the host is a Pages host of
+    /// a zone, serving the same Pages project.
+    #[test]
+    fn each_custom_host_is_a_pages_host_for_its_app() {
+        for app in web_apps() {
+            let Some(custom) = app.custom_host.as_deref() else {
+                continue;
+            };
+            let served = zones::zones().iter().any(|zone| {
+                zone.hosts.iter().any(|host| {
+                    zone.fqdn(host.label) == custom
+                        && matches!(host.target, zones::Target::Pages(p)
+                            if format!("jimhillr-{}", p.replace('_', "-")) == app.pages_project)
+                })
+            });
+            assert!(
+                served,
+                "{custom} is not a Pages host serving {}",
+                app.pages_project
+            );
+        }
     }
 
     /// Blue Eel is analytics-free (sparkhill/docs/requirements.md, SPRK-006):
