@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-13T16:23:56.722638793Z",
+  "generated_at": "2026-12-13T16:49:16.076084073Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.6,
+    "percent": 11.5,
     "musts_percent": 25.3,
     "judged_percent": 11.8,
     "warn_below": 80.0,
@@ -88,9 +88,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 14,
+        "requirements": 15,
         "met": 10,
-        "percent": 71.4,
+        "percent": 66.7,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -191,6 +191,15 @@
           "title": "A fan can look back at past weeks",
           "priority": "should",
           "verdict": "met"
+        },
+        {
+          "requirement": "BEAR-015",
+          "title": "Live scores say how old they are",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
         }
       ]
     },
