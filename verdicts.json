@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T20:00:03.404480484Z",
+  "generated_at": "2026-12-13T20:02:36.211838768Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -1627,7 +1627,7 @@
     {
       "project": "sparkhill",
       "musts": 9,
-      "musts_in_production": 8,
+      "musts_in_production": 9,
       "coverage": {
         "requirements": 16,
         "met": 10,
@@ -1746,9 +1746,10 @@
           "requirement": "SPRK-017",
           "title": "A grown-up chooses which expert sees a learner's practice",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "sharing-plain-list-before-share has no ci results yet",
+            "sharing-sends-no-name has no ci results yet"
           ]
         }
       ]
