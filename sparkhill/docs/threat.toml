@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-13"
-summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores no data yet."
+summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email) and the change history in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -49,22 +49,36 @@ name = "manage"
 kind = "worker"
 url = "https://manage.blue-eel.jimhillr.com/api/me"
 access = "auth0"
-data = "public"
+data = "personal"
 headers = "sparkhill/blue_eel_manage/public/_headers"
 notes = "Blue Eel's management app, on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only) (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
 access = "public"
+data = "public"
 [[surface.endpoint]]
 path = "/api/me"
 methods = ["GET", "HEAD"]
 data = "personal"
-notes = "The expert's Auth0 subject and whether they may tune and appoint."
+notes = "The expert's Auth0 subject and whether they may tune and appoint; for the admin only, how many people are asking for access."
+[[surface.endpoint]]
+path = "/api/access"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The Experts page (auth_sdk_access_ui server::handle): the admin only (appoint), everyone else gets a 403 that names nobody, before the body is read. Lists the requests and appointed experts by email and the history; POST approves, declines, changes a level or removes, one action a time. Approving takes the email from the stored request, never from the page."
+[[surface.endpoint]]
+path = "/api/access/request"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The no-access page's Request access button (server::handle_request): any signed-in adult sees only their own request and can ask for access. Records the email only from a token the Worker verified; until the verified-email claim lands (auth_sdk/issues/access-ui-verified-email.md) it records nothing and says to ask the admin directly."
 [[surface.endpoint]]
 path = "/*"
 methods = ["GET", "HEAD"]
 access = "public"
+data = "public"
 notes = "The management app's static files."
 
 # jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
@@ -75,7 +89,7 @@ name = "blue-eel-manage.jimhillr.com"
 kind = "worker"
 url = "https://blue-eel-manage.jimhillr.com/api/me"
 access = "auth0"
-data = "public"
+data = "personal"
 headers = "sparkhill/blue_eel_manage/public/_headers"
 notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in never works here: the canonical host is manage.blue-eel.jimhillr.com (sparkhill decision 0003), and this first-level host is retired once that one is verified (infra/issues/nested-manage-hosts.md). The live check requests the same path as on the canonical host."
 [[surface.endpoint]]
@@ -90,7 +104,7 @@ name = "manage-workers-dev"
 kind = "worker"
 url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
 access = "auth0"
-data = "public"
+data = "personal"
 headers = "sparkhill/blue_eel_manage/public/_headers"
 notes = "The Worker of the `manage` surface above on its workers.dev address: same routes and same checks, and sign-in still works here (its Auth0 client lists this origin second). preview_urls = false."
 [[surface.endpoint]]
@@ -138,3 +152,18 @@ what = "An expert's access token leaks from the management app, through injected
 mitigation = "A strict CSP (scripts and styles from self only, connect-src self and the Auth0 tenant, no analytics or other third party), frame-ancestors 'none', no-referrer and noindex, the token kept in memory only, and the Worker never logs or echoes it or the user's ID. The contact sheets are the one raw-HTML spot (src/sheets.rs): SVG that sparkhill_tracing renders from the repo's own letter files, never from anything a user or the server sends, and a test checks every sheet holds no script, style, link or event handler."
 surface = "manage"
 covers = ["raw-html"]
+
+[[threat]]
+id = "SPK-T5"
+stride = "elevation-of-privilege"
+what = "Someone appoints themselves, or gets appointed under someone else's email: a signed-in adult posts to the Experts page's routes, or asks for access with an email that isn't theirs."
+mitigation = "Only the admin's sealed grant holds appoint; the secret is refused whole if it holds anything but admin lines, so experts come only from the Experts page. /api/access answers a 403 naming nobody to anyone without appoint before reading the body. Approving needs a stored request and takes its email from it, never from the page. The request's email comes only from a verified token claim, never a request body; until that claim exists no request is recorded. Tests: blue_eel_manage_worker/src/access.rs and api.rs, auth_sdk/access_ui server tests, tests/e2e.rs (the expert's token gets a 403 on the page)."
+surface = "manage"
+
+[[threat]]
+id = "SPK-T6"
+stride = "tampering"
+what = "A broken migration or another Worker changes Blue Eel's appointments, or someone rewrites the history to hide a change."
+mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. A test keeps the committed migration equal to auth_sdk_authz's Sql::new(\"blue_eel\").migration()."
+surface = "manage"
+covers = ["cloudflare-d1"]

@@ -79,10 +79,9 @@ sequenceDiagram
    `waiting`; `auth_sdk_access_ui` route, page, notice), requirements
    AUTH-004 and AUTH-005 and their evals, guides.
 2. **Blue Eel:** mounted with the Experts page in
-   [sparkhill phase 3c](../../../sparkhill/issues/blue-eel-manage-3c-experts-page.md),
-   after the verified email and the admin's sealed grant (phase 3b).
-   Until then Blue Eel's page keeps showing the account ID, which Jim
-   needs once to seal himself as admin.
+   [Blue Eel's management app](../../../sparkhill/blue_eel_manage/README.md)
+   (sparkhill phase 3c, done 2026-12-13), after the admin's sealed grant
+   (phase 3b). Requests are recorded once the verified email lands.
 3. **Cookbook:** in its move to the shared pattern
    ([issue](../../../cookbook/issues/authz-phase-4-cookbook-grants.md)).
 

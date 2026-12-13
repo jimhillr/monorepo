@@ -62,6 +62,22 @@ fn main() {
     dioxus::launch(App);
 }
 
+/// The full address of `path` on the app's own origin, where its Worker
+/// answers (`connect-src 'self'`).
+#[cfg(target_arch = "wasm32")]
+#[must_use]
+pub fn api_url(path: &str) -> String {
+    let origin = auth_sdk::web::fetch_origin_from_browser().unwrap_or_default();
+    format!("{origin}{path}")
+}
+
+/// Natively (tests, SSR) there is no origin: the path itself.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn api_url(path: &str) -> String {
+    path.to_owned()
+}
+
 #[component]
 fn App() -> Element {
     #[cfg(target_arch = "wasm32")]

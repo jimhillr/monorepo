@@ -3,32 +3,47 @@
 //! pages only render what they are given, so the SSR tests below check
 //! them natively.
 
+use auth_sdk_access_ui::ui::{NoAccess, PeopleAndAccess, WaitingNotice};
+use auth_sdk_access_ui::wire;
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
-use crate::access::Access;
+use crate::access::{Access, Token};
 use crate::letters::LettersPage;
 use crate::setup::SetupPage;
 use crate::sheets::SheetsPage;
 
-/// The pages an expert can open.
+/// The pages an expert can open, and the admin's Experts page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Letters,
     Sheets,
     Setup,
+    /// Who may use the app: the admin only (`appoint`).
+    Experts,
 }
 
 impl Page {
-    pub const ALL: [Page; 3] = [Page::Letters, Page::Sheets, Page::Setup];
+    pub const ALL: [Page; 4] = [Page::Letters, Page::Sheets, Page::Setup, Page::Experts];
 
+    /// What the tab says. The Experts tab counts the people asking for
+    /// access.
     #[must_use]
-    pub fn name(self) -> &'static str {
+    pub fn name(self, waiting: usize) -> String {
         match self {
-            Page::Letters => "Letters",
-            Page::Sheets => "Contact sheets",
-            Page::Setup => "Learner setup",
+            Page::Letters => "Letters".into(),
+            Page::Sheets => "Contact sheets".into(),
+            Page::Setup => "Learner setup".into(),
+            Page::Experts if waiting == 0 => "Experts".into(),
+            Page::Experts => format!("Experts ({waiting})"),
         }
+    }
+
+    /// Whether this person gets the tab at all. The server refuses the
+    /// Experts page to anyone else anyway.
+    #[must_use]
+    pub fn shown(self, admin: bool) -> bool {
+        admin || self != Page::Experts
     }
 }
 
@@ -46,7 +61,7 @@ pub fn Shell(
         header { class: "manage-header",
             p { class: "manage-title", "Blue Eel" }
             p { class: "manage-subtitle", "Management app" }
-            if let Access::Expert { name, admin } = &access {
+            if let Access::Expert { name, admin, .. } = &access {
                 p { class: "manage-user",
                     "Signed in as {name}"
                     if *admin { " (admin)" }
@@ -61,9 +76,18 @@ pub fn Shell(
             }
         }
         match access {
-            Access::Expert { admin, .. } => rsx! { Workspace { admin } },
+            Access::Expert { admin, waiting, token, .. } => rsx! { Workspace { admin, waiting, token } },
             Access::SignedOut => rsx! { main { class: "manage-main", SignIn { on_sign_in } } },
-            Access::NotAppointed { sub } => rsx! { main { class: "manage-main", NotAppointed { sub } } },
+            Access::NotAppointed { email, token } => rsx! {
+                main { class: "manage-main",
+                    NoAccess {
+                        app: "Blue Eel",
+                        email,
+                        url: crate::api_url(wire::REQUEST_PATH),
+                        token: token.0,
+                    }
+                }
+            },
             Access::NotConfigured => rsx! { main { class: "manage-main", NotConfigured {} } },
             Access::Unavailable(words) => rsx! {
                 main { class: "manage-main", Notice { title: "Something went wrong", words } }
@@ -73,32 +97,35 @@ pub fn Shell(
 }
 
 /// What an expert or the admin sees: the pages and the one they are on.
+/// `waiting` is how many people are asking the admin for access.
 #[component]
-pub fn Workspace(admin: bool) -> Element {
+pub fn Workspace(admin: bool, waiting: usize, token: Token) -> Element {
     let mut page = use_signal(|| Page::Letters);
     // Shared by both pages, so the version an expert picked stays picked.
     let letters = use_signal(|| Letters::of(LetterSet::LATEST));
     rsx! {
         nav { class: "manage-nav", "aria-label": "Pages",
-            for each in Page::ALL {
+            for each in Page::ALL.into_iter().filter(|p| p.shown(admin)) {
                 button {
                     class: "manage-tab",
                     "aria-current": if page() == each { "page" } else { "false" },
                     onclick: move |_| page.set(each),
-                    "{each.name()}"
+                    "{each.name(waiting)}"
                 }
             }
         }
         main { class: "manage-main",
-            if admin {
-                p { class: "manage-note",
-                    "You are Blue Eel's admin. Appointing domain experts from this app comes next; until then Jim adds them."
-                }
+            if admin && page() != Page::Experts {
+                WaitingNotice { waiting }
             }
             match page() {
                 Page::Letters => rsx! { LettersPage { letters } },
                 Page::Sheets => rsx! { SheetsPage { letters } },
                 Page::Setup => rsx! { SetupPage {} },
+                Page::Experts if admin => rsx! {
+                    PeopleAndAccess { url: crate::api_url(wire::PATH), token: token.0.clone() }
+                },
+                Page::Experts => rsx! { LettersPage { letters } },
             }
         }
     }
@@ -111,20 +138,6 @@ fn SignIn(on_sign_in: EventHandler<()>) -> Element {
             h1 { "Sign in" }
             p { "This is where Blue Eel's domain experts review the letters, version by version." }
             button { class: "manage-button", onclick: move |_| on_sign_in.call(()), "Sign in with jimhillr" }
-        }
-    }
-}
-
-#[component]
-fn NotAppointed(sub: String) -> Element {
-    rsx! {
-        section { class: "manage-card",
-            h1 { "You can't use this app yet" }
-            p { "The management app is for Blue Eel's domain experts, and this account hasn't been given access." }
-            p {
-                "If Jim asked you to review the letters, send him this account ID so he can add you: "
-                code { class: "manage-account-id", "{sub}" }
-            }
         }
     }
 }
@@ -152,6 +165,7 @@ fn Notice(title: String, words: String) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::access::tests::token;
 
     #[component]
     fn Harness(access: Access) -> Element {
@@ -164,16 +178,25 @@ mod tests {
         dioxus_ssr::render(&dom).replace("&#39;", "'")
     }
 
-    fn expert(admin: bool) -> Access {
+    fn expert(admin: bool, waiting: usize) -> Access {
         Access::Expert {
             name: "Ana".into(),
             admin,
+            waiting,
+            token: token(),
+        }
+    }
+
+    fn stranger() -> Access {
+        Access::NotAppointed {
+            email: Some("pat@example.com".into()),
+            token: token(),
         }
     }
 
     #[test]
     fn an_expert_sees_the_latest_letters_and_the_change_log() {
-        let html = render(expert(false));
+        let html = render(expert(false, 0));
         assert!(html.contains("Signed in as Ana"));
         assert!(!html.contains("(admin)"));
         assert!(html.contains(&format!(
@@ -190,19 +213,37 @@ mod tests {
     }
 
     #[test]
-    fn the_admin_is_marked_and_told_what_comes_next() {
-        let html = render(expert(true));
+    fn only_the_admin_gets_the_experts_tab() {
+        assert!(!render(expert(false, 0)).contains(">Experts"));
+        let html = render(expert(true, 0));
         assert!(html.contains("Signed in as Ana (admin)"));
-        assert!(html.contains("Appointing domain experts"));
+        assert!(html.contains(">Experts</button>"));
+        assert!(!html.contains("asking for access"));
+    }
+
+    #[test]
+    fn the_admin_is_told_when_people_are_asking() {
+        let html = render(expert(true, 2));
+        assert!(html.contains(">Experts (2)</button>"));
+        assert!(html.contains("2 people are asking for access"));
+        // An expert never sees a count, even if one slipped through.
+        assert!(!render(expert(false, 2)).contains("asking for access"));
+    }
+
+    #[test]
+    fn the_tabs_name_the_waiting_count_only_on_experts() {
+        assert_eq!(Page::Experts.name(0), "Experts");
+        assert_eq!(Page::Experts.name(1), "Experts (1)");
+        assert_eq!(Page::Letters.name(4), "Letters");
+        assert!(!Page::Experts.shown(false));
+        assert!(Page::Experts.shown(true) && Page::Letters.shown(false));
     }
 
     #[test]
     fn nobody_else_sees_any_letters() {
         for access in [
             Access::SignedOut,
-            Access::NotAppointed {
-                sub: "auth0|x".into(),
-            },
+            stranger(),
             Access::NotConfigured,
             Access::Unavailable("down".into()),
         ] {
@@ -215,11 +256,15 @@ mod tests {
     #[test]
     fn each_state_says_what_it_is() {
         assert!(render(Access::SignedOut).contains("Sign in with jimhillr"));
-        let stranger = render(Access::NotAppointed {
-            sub: "auth0|x".into(),
-        });
-        assert!(stranger.contains("You can't use this app yet"));
-        assert!(stranger.contains("auth0|x"), "they can send Jim their ID");
+        let stranger = render(stranger());
+        assert!(stranger.contains("You don't have access to this app"));
+        assert!(stranger.contains("Blue Eel's management app"));
+        assert!(stranger.contains(">Request access</button>") || stranger.contains("Sending"));
+        assert!(stranger.contains("pat@example.com"));
+        assert!(
+            !stranger.contains("auth0|"),
+            "no account ID to copy any more"
+        );
         let not_configured = render(Access::NotConfigured);
         assert!(not_configured.contains("Sign-in isn't set up yet"));
         assert!(!not_configured.contains("infra"));
@@ -227,13 +272,8 @@ mod tests {
 
     #[test]
     fn anyone_signed_in_can_sign_out() {
-        assert!(render(expert(false)).contains(">Sign out</button>"));
-        assert!(
-            render(Access::NotAppointed {
-                sub: "auth0|x".into()
-            })
-            .contains(">Sign out</button>")
-        );
+        assert!(render(expert(false, 0)).contains(">Sign out</button>"));
+        assert!(render(stranger()).contains(">Sign out</button>"));
         for access in [
             Access::SignedOut,
             Access::NotConfigured,
@@ -245,7 +285,7 @@ mod tests {
 
     #[test]
     fn no_page_links_to_a_forge() {
-        for access in [expert(true), Access::SignedOut] {
+        for access in [expert(true, 1), Access::SignedOut, stranger()] {
             let html = render(access);
             assert!(!html.contains("github"));
             assert!(!html.contains("gitlab"));

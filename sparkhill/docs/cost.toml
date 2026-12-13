@@ -1,7 +1,7 @@
 # sparkhill: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-12"
-summary = "The Perseus website and the Blue Eel Dioxus web app are static sites on Cloudflare Pages; the web app calls no outside service (its letter patterns are bundled). Blue Eel's management app is one Worker on the free plan and signs in through the shared Auth0 tenant. $0 a month."
-notes = "Blue Eel and the website have no server, Worker or database (docs/decisions/0001-static-site-on-cloudflare-pages.md). The management app's Worker stores nothing yet; the experts' feedback will use a share of one D1 database (management app plan, section 6)."
+reviewed = "2026-12-13"
+summary = "The Perseus website and the Blue Eel Dioxus web app are static sites on Cloudflare Pages; the web app calls no outside service (its letter patterns are bundled). Blue Eel's management app is one Worker on the free plan, keeps who the admin appointed in its own D1 database and signs in through the shared Auth0 tenant. $0 a month."
+notes = "Blue Eel and the website have no server, Worker or database (docs/decisions/0001-static-site-on-cloudflare-pages.md). The management app's Worker keeps the experts' appointments, access requests and history in its own D1 database, jimhillr-blue-eel (one database per product, Jim 2026-12-13; auth_sdk decision 0002); the experts' feedback will use the same database (management app plan, section 6)."
 
 [[service]]
 blip = "Cloudflare Pages"
@@ -19,6 +19,16 @@ workers = 1
 # One admin and one domain expert for now: a few dozen API calls a day,
 # under 0.1% of the free 100,000.
 workers_requests_per_day = 50
+
+[[service]]
+blip = "Cloudflare D1"
+plan = "free"
+why = "Blue Eel's own database, jimhillr-blue-eel: a few appointment, request and history rows, read once or twice per API call. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
+[service.usage]
+d1_databases = 1
+# Two or three reads per API call (the caller's row, the admin's page).
+d1_rows_read_per_day = 200
+d1_rows_written_per_day = 5
 
 [[service]]
 blip = "Auth0"
