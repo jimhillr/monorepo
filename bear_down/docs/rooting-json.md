@@ -183,8 +183,10 @@ The site also serves past weeks' guides for the archive
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
-`bear_down --teams-dir web/public/teams --archive web/public/archive`
-writes them on every deploy, simulating each week once for all 32 teams:
+`bear_down --teams-dir <site>/teams --archive <site>/archive` writes them
+on every deploy, into the bundled site, simulating each week once for all
+32 teams (a game-day deploy adds `--archive-keep` and simulates only the
+weeks not there yet):
 a file for each team and each regular-season week of the latest season whose games have all
 been played, oldest first in the index. The week the live guide shows still
 has games left, so it is never there, and playoff rounds are left out.

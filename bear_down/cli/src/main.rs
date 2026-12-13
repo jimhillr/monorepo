@@ -10,13 +10,14 @@
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
-//! [--archive <dir>]`. `--week` rebuilds a past week's guide from the results
+//! [--archive <dir> [--archive-keep]]`. `--week` rebuilds a past week's guide from the results
 //! before it, and `--archive` rebuilds every past week of the season into a
 //! folder, for the archive (`docs/plans/2026-11-archive.md`). `--team` writes
 //! the guide for another team than the Bears, and `--teams-dir` also writes every other
 //! team's guide to `<dir>/<team>.json`, for the team picker
 //! (`docs/decisions/0011-any-team.md`); with `--archive` too, their past
-//! weeks go to `<archive>/teams/<team>/`.
+//! weeks go to `<archive>/teams/<team>/`. `--archive-keep` leaves the past
+//! weeks already in the archive folder and rebuilds only the missing ones.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -63,6 +64,8 @@ struct Args {
     teams_dir: Option<String>,
     /// Also rebuild every past week into this folder, with `index.json`.
     archive: Option<String>,
+    /// Keep the past weeks already in `archive`, rebuilding only the others.
+    archive_keep: bool,
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
@@ -75,6 +78,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
         team: Team::BEARS,
         teams_dir: None,
         archive: None,
+        archive_keep: false,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -115,6 +119,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
             }
             "--teams-dir" => parsed.teams_dir = Some(value()?),
             "--archive" => parsed.archive = Some(value()?),
+            "--archive-keep" => parsed.archive_keep = true,
             "--help" | "-h" => bail!(usage()),
             other => bail!("unknown argument {other:?}\n{}", usage()),
         }
@@ -125,11 +130,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     if parsed.archive.is_some() && parsed.week.is_some() {
         bail!("--archive rebuilds every past week, so it can't take --week");
     }
+    if parsed.archive_keep && parsed.archive.is_none() {
+        bail!("--archive-keep needs --archive");
+    }
     Ok(parsed)
 }
 
 fn usage() -> String {
-    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>] [--archive <dir>]"
+    "usage: bear_down [--games <path or URL>] [--out <path>] [--simulations <n>] [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>] [--archive <dir> [--archive-keep]]"
         .to_string()
 }
 
@@ -187,14 +195,20 @@ fn run(args: &Args) -> anyhow::Result<()> {
     if let Some(dir) = &args.archive {
         // Every team's past weeks with `--teams-dir`, each week simulated
         // once for all of them.
-        let weeks = archive::write(Path::new(dir), &schedule, &teams, |before| {
-            guides::build_each(before, args.simulations, &generated_at, &teams)?
-                .iter()
-                .map(to_json)
-                .collect()
-        })?;
+        let weeks = archive::write(
+            Path::new(dir),
+            &schedule,
+            &teams,
+            args.archive_keep,
+            |before| {
+                guides::build_each(before, args.simulations, &generated_at, &teams)?
+                    .iter()
+                    .map(to_json)
+                    .collect()
+            },
+        )?;
         eprintln!(
-            "bear_down: wrote {} past weeks for {} teams to {dir}",
+            "bear_down: {} past weeks for {} teams to {dir}",
             weeks.len(),
             teams.len()
         );
@@ -323,6 +337,7 @@ mod tests {
                 team: Team::BEARS,
                 teams_dir: None,
                 archive: None,
+                archive_keep: false,
             })
         );
     }
@@ -347,6 +362,7 @@ mod tests {
                 team: Team::BEARS,
                 teams_dir: None,
                 archive: None,
+                archive_keep: false,
             })
         );
         assert_eq!(
@@ -356,6 +372,10 @@ mod tests {
         assert_eq!(
             args(&["--archive", "web/public/archive"]).map(|a| a.archive),
             Ok(Some("web/public/archive".to_string()))
+        );
+        assert_eq!(
+            args(&["--archive", "a", "--archive-keep"]).map(|a| a.archive_keep),
+            Ok(true)
         );
     }
 
@@ -371,6 +391,7 @@ mod tests {
         assert!(args(&["--week", "3", "--season", "last"]).is_err());
         assert!(args(&["--archive"]).is_err());
         assert!(args(&["--archive", "a", "--week", "3"]).is_err());
+        assert!(args(&["--archive-keep"]).is_err());
     }
 
     #[test]
