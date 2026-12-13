@@ -1,6 +1,13 @@
 # cost 0005. Product APIs on `api.<product>.jimhillr.com`, open only to the product's site or by HTTP 402, with revenue booked per endpoint
 
 - Status: Accepted (Jim, 2026-12-13 16:37 UTC, on a decision card: "Accept as written")
+- Amended: 2026-12-13, point 2 (two named access categories, checked by
+  `cost api-check`). Asked by Jim (project thread, 2026-12-13 23:07 UTC:
+  "So to clarify our API rules we should probably have two clear
+  categories: 1) host restricted and 2) monetized or something so that we
+  can clearly define for each endpoint what access is allowed."). The
+  classes were `site` and `site-or-402`; the rules behind them are
+  unchanged.
 - Decided by: Jim
 - Date: 2026-12-13
 - Asked by: Jim (project thread, 2026-12-13 16:17 UTC: "So bear-down-live
@@ -64,17 +71,26 @@ record.
    into more Workers behind service bindings only when one outgrows the
    Worker size limit. `api` stays reserved as a first-level label
    (SUB-004). A promoted product takes `api.<its domain>` the same way.
-2. **Every endpoint has one access class**, declared in the product's
-   `docs/api.toml`:
-   - `site`: answered only for a valid **site pass** from the product's
-     own site. Anything else gets `403` with a JSON body saying why. Never
-     402.
-   - `site-or-402`: a site pass, or a settled HTTP 402 payment for that
-     call. Anything else gets the shared 402 body
+2. **Every endpoint declares exactly one of two access categories**, as
+   `access` in the product's `docs/api.toml` ([format and rules](../api.md)):
+   - **`site-only`** (host-restricted): answered only for a valid **site
+     pass** from the product's own site. Anything else gets `403` with a
+     JSON body saying why. Never 402: no one can buy it, and it carries no
+     price, `pay_to` or shares.
+   - **`monetized`**: a site pass (free to us, shadow-billed), or a
+     settled HTTP 402 payment for that call, booked to this endpoint
+     (points 5 to 7). Anything else gets the shared 402 body
      ([cost 0001](0001-sponsorship-portal-and-payments.md), point 6).
      Third parties pay from the first call: no free allowance.
+   - `cost api-check` fails the audit on an endpoint with no category or
+     any other value, a `monetized` endpoint that serves a source whose
+     terms forbid it or lacks a price or its own `pay_to`, and a
+     `site-only` endpoint with money fields (API-001 to API-008).
+   - There is no open (free to anyone) category. Adding one is Jim's
+     call; a source with `api_resale = false` could never use it.
    - Operational paths (`/livez`, `/readyz`, `/startupz`, `/healthz`,
-     `/infoz`, `/version.json`) stay open and serve no product data.
+     `/infoz`, `/version.json`) and the pass mint (`POST /v1/pass`) stay
+     open, serve no product data and are not listed.
 3. **The site pass is a short-lived signed token that the API Worker
    mints after a Cloudflare Turnstile check** (option C in the plan):
    1. The product's page runs an invisible Turnstile widget for its own
@@ -101,14 +117,14 @@ record.
 4. **A source's terms decide what may be sold.** Every endpoint lists the
    data sources it serves, and each source records its terms (URL, date
    read, `api_resale = true` or `false`). A check (`cost api-check`, in
-   the audit) fails any `site-or-402` endpoint that serves a source whose
+   the audit) fails any `monetized` endpoint that serves a source whose
    terms forbid it. **BALLDONTLIE is `api_resale = false`, so every
-   endpoint carrying its data is `site`, forever, unless Jim signs a
-   written agreement with them.** Bear Down's live scoreboard is `site`.
+   endpoint carrying its data is `site-only`, forever, unless Jim signs a
+   written agreement with them.** Bear Down's live scoreboard is `site-only`.
    A future paid predictions API may sell our own predictions but must
    never carry a BALLDONTLIE score.
 5. **Every 402 payment is attributable to its endpoint without a database
-   of ours.** On x402, each `site-or-402` endpoint has its own receiving
+   of ours.** On x402, each `monetized` endpoint has its own receiving
    address (`pay_to`, public in `docs/api.toml`), derived from Jim's
    offline wallet, so the chain itself records which endpoint each
    payment was for. Any card rail added later (API plans) carries

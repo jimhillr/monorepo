@@ -1,0 +1,27 @@
+# Bear Down's API endpoints, each with exactly one access category
+# (cost decision 0005, cost/docs/api.md). Checked by `cost api-check` in
+# the audit (API-001 to API-008).
+#
+# The Worker still answers at bear-down-live.jimhillr.com until
+# issues/live-scores-api-host.md moves it to the host below.
+host = "api.bear-down.jimhillr.com"
+site = "bear-down.jimhillr.com"
+
+[[source]]
+name = "balldontlie"
+terms = "https://www.balldontlie.io/terms"
+terms_updated = "2026-10-20"
+read = "2026-12-13"
+api_resale = false
+notes = "Section 6: no substitute sports-data API or feed, whether paid or free. Every endpoint carrying it stays site-only unless Jim signs a written agreement with them."
+
+[[endpoint]]
+path = "/v1/live/scoreboard.json"
+access = "site-only"
+sources = ["balldontlie"]
+
+[[endpoint]]
+path = "/live/scoreboard.json"
+access = "site-only"
+sources = ["balldontlie"]
+notes = "Legacy path. Still open to anyone while LEGACY_OPEN is true; issues/live-scores-close-open-address.md closes it, then it answers 403 site_only like the /v1 path."

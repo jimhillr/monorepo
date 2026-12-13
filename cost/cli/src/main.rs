@@ -1,5 +1,6 @@
 //! The `cost` command. See `cost/README.md`.
 
+mod api_check;
 mod check;
 mod evals;
 mod git;
@@ -99,6 +100,19 @@ enum Command {
         /// Where to write. The monthly statement PR uses standards/money.
         #[arg(long, default_value = "target/money")]
         out: PathBuf,
+    },
+    /// Check every product's docs/api.toml (API-001 to API-008): each
+    /// endpoint declares one access category, `site-only` or `monetized`,
+    /// and the category agrees with its sources and money fields. Exits 1
+    /// on any finding (cost/docs/api.md).
+    ApiCheck {
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+        /// The date to check terms against, YYYY-MM-DD. Defaults to today
+        /// (UTC).
+        #[arg(long)]
+        today: Option<NaiveDate>,
     },
     /// Rewrite the limit tables in standards/docs/free-tiers.md from
     /// standards/radar/limits.toml.
@@ -218,6 +232,23 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 r.burn_cents
             );
             Ok(ExitCode::SUCCESS)
+        }
+        Command::ApiCheck { root, today } => {
+            let root = find_root(root)?;
+            let today = today.unwrap_or_else(|| chrono::Utc::now().date_naive());
+            let (files, findings) = api_check::api_check(&root, today)?;
+            for finding in &findings {
+                println!("{finding}");
+            }
+            println!(
+                "cost api-check: {} finding(s) in {files} API file(s)",
+                findings.len()
+            );
+            Ok(if findings.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
         }
         Command::Render { root, check } => {
             let root = find_root(root)?;

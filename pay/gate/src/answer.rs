@@ -2,7 +2,7 @@
 
 use crate::pass::Pass;
 
-/// The `403` body for a `site` endpoint called without a valid pass. The
+/// The `403` body for a `site-only` endpoint called without a valid pass. The
 /// same for every reason, so a caller learns nothing from it but where the
 /// docs are.
 #[must_use]

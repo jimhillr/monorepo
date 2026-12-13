@@ -1,13 +1,15 @@
 //! The cost model: the `docs/cost.toml` each project keeps, the free limits
 //! in `standards/radar/limits.toml`, the vendor blips in
 //! `standards/radar/radar.json`, the detectors in `standards/radar/detectors.toml`, and the rules
-//! (COST-001 to COST-010) that hold them together, plus the per-PR summary, the renewals list,
+//! (COST-001 to COST-010) that hold them together, each product API's `docs/api.toml` and its rules (API-001 to API-008), plus the per-PR summary, the renewals list,
 //! and the financial ledger and runway (`money`).
 //! The convention is in `standards/docs/cost.md`.
 //!
 //! No I/O: callers read the files and pass their text in, so pane and the
 //! eval engine can use the same rules.
 
+mod api_file;
+mod api_rules;
 mod cost_file;
 mod detectors;
 mod finding;
@@ -19,6 +21,10 @@ mod render;
 mod rules;
 mod summary;
 
+pub use api_file::{API_FILE, Access, ApiFile, Endpoint, Share, Source, parse_api_file};
+pub use api_rules::{
+    ApiCode, ApiFinding, MIN_PRICE_MICRO_USD, NOT_ENDPOINTS, TERMS_MAX_DAYS, check_api_files,
+};
 pub use cost_file::{Cost, CostFile, Every, Plan, ReceivedBy, Revenue, Service, parse_cost_file};
 pub use detectors::{
     Allow, Detection, Detector, Detectors, DetectorsFile, Exempt, Hit, Scan, SourceFile,
