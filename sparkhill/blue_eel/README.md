@@ -243,15 +243,29 @@ one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
 [`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
 `design_system` after changing it).
 
-`index.html` also paints the page before the 1 MB wasm has downloaded and
-run (WEB-306): a static copy of the header and of the first page (the
-home page, or a practice page's Welcome card and Start button), with the
-app's own inline styles, so nothing moves when the app takes over. It
-shows only while `#main` is empty and is removed once the app draws. On a
-throttled phone the largest paint of `/` and `/letter` fell from about
-5.9 s to 0.26 s. When you change the header, the home page or the
-practice card, change the copy too: `tests/first_paint.rs` fails until
-they match, and `e2e/first-paint.spec.ts` checks it shows and goes.
+Release prerenders every page (WEB-101, WEB-201, WEB-306,
+SPRK-017): `cargo run -- prerender dist/public` (`src/prerender.rs`)
+renders the header and each route's page from the app's own components
+with `dioxus-ssr`, the renderer Dioxus 0.7's static generation uses, into
+`index.html`'s empty `#first-paint`, and sets the route's own title,
+description and Open Graph title and description. Search engines and
+agents read each page's words with no script, and a learner sees the page
+before the 1 MB wasm has downloaded and run (on a throttled phone the
+largest paint of `/` and `/letter` fell from about 5.9 s to 0.26 s with
+the hand copy this replaced). Its buttons are disabled and it has no
+element ids; it shows only while `#main` is empty and
+`public/assets/first-paint.js` removes it once the app draws. It runs
+only on the build machine, so `dioxus-ssr` is not in the wasm. `dx serve`
+leaves it empty, so `e2e/first-paint.spec.ts` runs against a built site
+(`BASE_URL`), and `src/prerender.rs`'s tests check the markup in CI. To
+try it, run `mise run release` in `../blue_eel_cloudflare` and serve
+`dist/public`.
+
+Why not Dioxus's own static generation (`dx bundle --ssg`): it needs the
+fullstack server build and hydration, which would change how the app
+starts and add a server feature to a client-only app; rendering the same
+components with `dioxus-ssr` at release gives the same HTML with none of
+that.
 
 SPRK-013 holds Blue Eel's speed: `e2e/speed.spec.ts` times the first
 paint on a throttled phone, the first visit's download, and a tracing's

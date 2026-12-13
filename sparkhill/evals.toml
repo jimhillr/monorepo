@@ -616,10 +616,10 @@ description = "With live feedback on, a stroke drawn far below an o is marked as
 [[eval]]
 id = "first-paint-in-time"
 requirement = "SPRK-013"
-stages = ["ci", "cd"]
+stages = ["cd"]
 kind = "playwright"
 grep = "@eval:first-paint-in-time"
-description = "On a throttled phone (4x CPU, 1.6 Mbps, 150 ms), the home page and the letter page show their content within 2.5 s (largest contentful paint). Warns until 2026-12-15, then fails (PERF-603)."
+description = "On a throttled phone (4x CPU, 1.6 Mbps, 150 ms), the home page and the letter page show their content within 2.5 s (largest contentful paint). Only release prerenders the page (src/prerender.rs), so CI, on the dev server, skips it; the prerender tests check the markup there. Warns until 2026-12-15, then fails (PERF-603)."
 
 [[eval]]
 id = "first-load-weight"
@@ -743,3 +743,69 @@ deploy = "blue_eel_manage_worker"
 path = "/"
 asset_contains = "fnv1a64:930e79340e08aec1"
 description = "The live management app's bundle carries v2 (ideal)'s lettering.json, so the deployed app has the letters it names."
+
+# SPRK-017: Search engines and agents can read every page
+
+[[eval]]
+id = "pages-prerendered-in-ci"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_route_and_the_wrong_page_is_prerendered"
+description = "Each route and the wrong page render from the app's own components with the header, their own words and one h1."
+
+[[eval]]
+id = "page-heads-prerendered"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_page_gets_its_own_head_and_body"
+description = "Each page of the bundle gets its own title, description and Open Graph title and description, and its prerendered page."
+
+[[eval]]
+id = "pages-prerendered"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "playwright"
+grep = "@eval:pages-prerendered"
+description = "The HTML each live address answers holds its own title, one h1 and its words, before any script runs."
+
+[[eval]]
+id = "letter-page-prerendered-live"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/letter"
+body_contains = "<title>Letter practice · Blue Eel</title>"
+description = "The live letter page carries its own title in its HTML, so release prerendered it."
+
+[[eval]]
+id = "robots-txt-live"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/robots.txt"
+body_contains = "Sitemap: https://blue-eel.jimhillr.com/sitemap.xml"
+description = "The live robots.txt answers 200 and names the sitemap."
+
+[[eval]]
+id = "sitemap-xml-live"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/sitemap.xml"
+body_contains = "<loc>https://blue-eel.jimhillr.com/letter</loc>"
+description = "The live sitemap.xml answers 200 and lists the practice pages."
+
+[[eval]]
+id = "llms-txt-live"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_cloudflare"
+path = "/llms.txt"
+body_contains = "# Blue Eel"
+description = "The live llms.txt answers 200 with Blue Eel's summary."

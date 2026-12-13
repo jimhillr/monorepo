@@ -130,6 +130,24 @@ fn every_route_loads_and_other_addresses_are_404() {
         copies, routes,
         "release's copies should match the app's routes"
     );
+    // Then the app prerenders each copy, 404.html and index.html: the
+    // route's own title, description and page (../blue_eel/src/prerender.rs).
+    let release = read("mise.toml");
+    let site_files = release.find("--bin site_files").unwrap_or(usize::MAX);
+    let prerender = release
+        .find("\"cargo run --quiet -- prerender dist/public\"")
+        .unwrap_or_else(|| panic!("release should prerender the pages"));
+    assert!(
+        site_files < prerender,
+        "prerender runs on site_files' copies"
+    );
+    let pages = read("../blue_eel/src/prerender.rs");
+    for page in copies.iter().copied().chain(["index", "404"]) {
+        assert!(
+            pages.contains(&format!("\"{page}.html\"")),
+            "../blue_eel/src/prerender.rs should prerender {page}.html"
+        );
+    }
 }
 
 /// Every value `_headers` sets for `name` in the rule for exactly `path`.

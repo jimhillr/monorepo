@@ -34,6 +34,9 @@ async function slowPhone(page: Page) {
 
 for (const path of ['/', '/letter']) {
   test(`${path} paints its content within 2.5 s on a slow phone @perf @smoke @req:SPRK-013 @eval:first-paint-in-time`, async ({ page }, info) => {
+    // The first paint is prerendered at release (src/prerender.rs); `dx
+    // serve` has none, so only a built site (BASE_URL) is timed.
+    test.skip(!process.env.BASE_URL, 'times the prerendered, deployed build only');
     await slowPhone(page);
     await page.addInitScript(() => {
       (window as any).__lcp = 0;
@@ -41,9 +44,8 @@ for (const path of ['/', '/letter']) {
         for (const entry of list.getEntries()) (window as any).__lcp = entry.startTime;
       }).observe({ type: 'largest-contentful-paint', buffered: true });
     });
-    // Not waiting for load: under the dev server the wasm is unoptimized
-    // and takes minutes on a slow network, and the first paint (WEB-306)
-    // doesn't wait for it.
+    // Not waiting for load: the first paint (WEB-306) doesn't wait for
+    // the wasm.
     await page.goto(path, { waitUntil: 'commit' });
     await expect(page.locator('#first-paint header, #main header').first()).toBeVisible({ timeout: 30_000 });
     // The app's own page is no larger than the first paint's copy, so the
