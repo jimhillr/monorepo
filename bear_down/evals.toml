@@ -461,3 +461,36 @@ path = "/record.json"
 deploy = "cloudflare"
 body_contains = "\"backtest\":{\"from\":2005"
 description = "The deployed site serves the scored record with the backtest beside it."
+
+# BEAR-017: A pick that rests on an assumption says so
+
+[[eval]]
+id = "flipped-direction-is-never-firm"
+requirement = "BEAR-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_direction_that_differs_between_settings_is_never_firm"
+
+[[eval]]
+id = "guide-never-calls-a-flipped-pick-firm"
+requirement = "BEAR-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_pick_that_flips_under_a_second_opinion_is_never_firm"
+
+[[eval]]
+id = "page-shows-leans"
+requirement = "BEAR-017"
+stages = ["ci"]
+kind = "playwright"
+grep = "a lean says it is a lean and why"
+description = "A pick whose direction didn't hold under every second opinion reads \"Probably the ...\" with the reason first; firm picks keep \"Root for\"."
+
+[[eval]]
+id = "live-guide-has-second-opinions"
+requirement = "BEAR-017"
+stages = ["cd"]
+kind = "http"
+path = "/rooting.json"
+deploy = "cloudflare"
+body_contains = "\"flips_under\""

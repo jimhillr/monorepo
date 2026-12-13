@@ -24,3 +24,4 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0014](0014-team-rallying-cries.md) | Each team's own rallying cry as the page title | Accepted |
 | [0015](0015-live-data-apart-from-the-simulation.md) | Live data apart from the simulation | Proposed |
 | [0016](0016-track-record-in-bear-downs-own-database.md) | The track record lives in Bear Down's own database | Proposed |
+| [0017](0017-second-opinions-on-each-pick.md) | A pick is firm only when second opinions agree | Proposed |

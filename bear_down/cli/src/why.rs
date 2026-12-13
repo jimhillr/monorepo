@@ -24,6 +24,15 @@ pub enum Goal {
 }
 
 impl Goal {
+    /// The goal's swing in `impact`.
+    pub fn swing(self, impact: &GameImpact) -> &Swing {
+        match self {
+            Goal::Champion => &impact.champion,
+            Goal::Playoffs => &impact.playoffs,
+            Goal::NfcNorth => &impact.nfc_north,
+        }
+    }
+
     /// The unit a swing on this goal is told in, as in "1.2 Super Bowl
     /// points".
     fn unit(self) -> &'static str {

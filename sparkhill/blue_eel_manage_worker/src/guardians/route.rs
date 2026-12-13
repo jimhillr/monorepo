@@ -1,6 +1,5 @@
-//! The two guardian routes' gates, before [`super::handle`] and
-//! [`super::device`]: the `GUARDIAN_SIGN_UP` switch, the token or the
-//! learner key, and the database. Kept here so `api.rs` only names them.
+//! The guardian route's gates, before [`super::handle`]: the
+//! `GUARDIAN_SIGN_UP` switch, the token, and the database. Kept here so `api.rs` only names them.
 
 use auth_sdk_token_check::{Rejection, User};
 
@@ -55,26 +54,6 @@ pub async fn answer_guardian<D: Db>(
     super::handle(db, consent, request).await
 }
 
-/// `GET` or `POST` [`super::wire::PAIR_PATH`] from Blue Eel: a 503 while
-/// the switch is off, a 401 without a well-formed learner key.
-pub async fn answer_pair<D: Db>(
-    call: Call<'_>,
-    key_hash: Option<&str>,
-    on: bool,
-    db: Option<&D>,
-) -> ApiResponse {
-    if !on {
-        return ApiResponse::error(503, SIGN_UP_OFF);
-    }
-    let Some(key_hash) = key_hash else {
-        return ApiResponse::error(401, "this device's learner key is missing or malformed");
-    };
-    let Some(db) = db else {
-        return ApiResponse::error(503, "pairing could not be read; try again in a minute");
-    };
-    super::device(db, key_hash, call.method, call.body, call.now).await
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,18 +103,11 @@ mod tests {
             assert_eq!(off.status, 503);
             assert!(off.body.contains(SIGN_UP_OFF));
         }
-        let pair = run(answer_pair(
-            call("POST", "{}"),
-            Some("abc"),
-            false,
-            Some(&db),
-        ));
-        assert_eq!(pair.status, 503);
         assert_eq!(db.count("blue_eel_adults"), 0);
     }
 
     #[test]
-    fn when_on_a_token_and_a_key_are_needed() {
+    fn when_on_a_token_is_needed() {
         let db = Sqlite::new();
         let consent = Consent::committed().unwrap();
         let refused = run(answer_guardian(
@@ -167,14 +139,6 @@ mod tests {
             ))
             .status,
             503
-        );
-        assert_eq!(
-            run(answer_pair(call("GET", ""), None, true, Some(&db))).status,
-            401
-        );
-        assert_eq!(
-            run(answer_pair(call("GET", ""), Some("abc"), true, Some(&db))).status,
-            404
         );
     }
 }

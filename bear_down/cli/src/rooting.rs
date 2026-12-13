@@ -2,8 +2,8 @@
 //! `docs/rooting-json.md`; change both together.
 
 use bear_down_core::{
-    Cause, Channel, Game, GameImpact, GameType, Record, Simulation, Standings, Swing, Team,
-    TeamOdds,
+    Cause, Channel, Game, GameImpact, GameType, Record, Setting, Simulation, Standings, Swing,
+    Team, TeamOdds, flips_under, lean_line,
 };
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +29,10 @@ pub struct Guide {
     /// Missing in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// How many seasons each second opinion simulated (`flips_under`), or
+    /// 0 when none was run. Missing in older files.
+    #[serde(default)]
+    pub second_opinion_simulations: u32,
     /// The most recent game with a final score, to show how fresh the data is.
     pub latest_game: Option<LatestGame>,
     /// The team the guide is for, as an nflverse abbreviation: `CHI` for
@@ -142,6 +146,16 @@ pub struct SwingEntry {
     pub std_error: f64,
     /// The team to root for, or `None` for "doesn't matter".
     pub root_for: Option<String>,
+    /// Whether the pick is firm: there is one, and its direction held under
+    /// every second opinion. A pick that isn't firm is a lean. Missing in
+    /// older files, which ran no second opinions.
+    #[serde(default)]
+    pub firm: bool,
+    /// For a swing clear of noise, the second opinions (`elo_only`,
+    /// `steadier_teams`, `shakier_teams`) under which it doesn't point the
+    /// same way. Empty otherwise, and in older files.
+    #[serde(default)]
+    pub flips_under: Vec<String>,
     /// How much the game matters: `matters`, `small`, `negligible` or
     /// `none` (it can't reach the team).
     pub tier: String,
@@ -173,10 +187,12 @@ pub struct ChannelEntry {
 }
 
 impl Guide {
-    /// Builds the guide from a simulation, the season's current standings and
-    /// its latest played game.
+    /// Builds the guide from a simulation, the same week simulated under
+    /// each second opinion (`others`, none to skip them), the season's
+    /// current standings and its latest played game.
     pub fn new(
         simulation: &Simulation,
+        others: &[(Setting, &Simulation)],
         standings: &Standings,
         latest: Option<&Game>,
         banner: Option<Banner>,
@@ -190,6 +206,7 @@ impl Guide {
             round: simulation.round.and_then(round_name).map(String::from),
             simulations: simulation.simulations,
             model: Some(bear_down_core::MODEL_VERSION.to_string()),
+            second_opinion_simulations: others.first().map_or(0, |(_, other)| other.simulations),
             latest_game: latest.and_then(LatestGame::new),
             team: team(focus),
             focus: Focus {
@@ -204,7 +221,13 @@ impl Guide {
                 .games
                 .iter()
                 .map(|impact| {
-                    GameEntry::new(focus, impact, standings, &|team| {
+                    let others: Vec<(Setting, &GameImpact)> = others
+                        .iter()
+                        .filter_map(|&(setting, other)| {
+                            Some((setting, same_game(other, &impact.game_id)?))
+                        })
+                        .collect();
+                    GameEntry::new(focus, impact, &others, standings, &|team| {
                         simulation.odds(team).playoffs
                     })
                 })
@@ -229,22 +252,37 @@ impl LatestGame {
 }
 
 impl GameEntry {
+    /// The entry for one game, `others` being the same game under each
+    /// second opinion.
     fn new(
         focus: Team,
         impact: &GameImpact,
+        others: &[(Setting, &GameImpact)],
         standings: &Standings,
         playoff_odds: &dyn Fn(Team) -> f64,
     ) -> Self {
         let swing = |swing: &Swing, goal: Goal| {
             let (root, tier) = why::verdict(impact, goal, swing);
+            let flips = flips(impact, swing, goal, others);
+            let mut why = why::reasons(focus, impact, goal, swing, standings, playoff_odds);
+            if root.is_some()
+                && let Some(lean) = lean_line(&flips)
+            {
+                why.insert(0, lean);
+            }
             SwingEntry {
                 if_home_wins: swing.if_home_wins,
                 if_away_wins: swing.if_away_wins,
                 swing: swing.swing(),
                 std_error: swing.std_error,
                 root_for: root.map(team),
+                firm: root.is_some() && !others.is_empty() && flips.is_empty(),
+                flips_under: flips
+                    .iter()
+                    .map(|setting| setting.name().to_string())
+                    .collect(),
                 tier: tier.name().to_string(),
-                why: why::reasons(focus, impact, goal, swing, standings, playoff_odds),
+                why,
                 channels: why::shown_channels(impact, goal)
                     .into_iter()
                     .filter_map(|channel| {
@@ -286,6 +324,30 @@ impl GameEntry {
             nfc_north: swing(&impact.nfc_north, Goal::NfcNorth),
         }
     }
+}
+
+/// `simulation`'s game with id `id`, if it measured one.
+fn same_game<'s>(simulation: &'s Simulation, id: &str) -> Option<&'s GameImpact> {
+    simulation.games.iter().find(|game| game.game_id == id)
+}
+
+/// The second opinions under which `swing`, `goal`'s swing in `impact`,
+/// doesn't point the same way: none unless it is clear of noise and can
+/// reach the team.
+fn flips(
+    impact: &GameImpact,
+    swing: &Swing,
+    goal: Goal,
+    others: &[(Setting, &GameImpact)],
+) -> Vec<Setting> {
+    if !impact.relevance.can_matter() || !swing.matters() {
+        return Vec::new();
+    }
+    let others: Vec<(Setting, Swing)> = others
+        .iter()
+        .map(|&(setting, other)| (setting, *goal.swing(other)))
+        .collect();
+    flips_under(swing, &others)
 }
 
 /// A playoff round's name in `rooting.json`; `None` for the regular season.

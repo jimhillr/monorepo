@@ -209,8 +209,13 @@
         "swing": 0.0004924999999999929,
         "std_error": 0.00011387775730745228,
         "root_for": "PIT",
+        "firm": false,
+        "flips_under": [
+          "shakier_teams"
+        ],
         "tier": "small",
         "why": [
+          "A lean, not a firm pick: the answer changes if teams are further from their ratings than we assume.",
           "An AFC game, so it reaches the Bears mostly through the Super Bowl opponent and the tiebreakers of teams on their schedule.",
           "A small edge: a Steelers win is better by 0.049 give or take 0.011 Super Bowl points, close to the 0.05-point line.",
           "Super Bowl opponent (who wins the AFC): a Steelers win helps the Bears by 0.035 Super Bowl points.",

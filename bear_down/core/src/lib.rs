@@ -10,6 +10,7 @@ pub mod error;
 pub mod games;
 pub mod record;
 pub mod relevance;
+pub mod robust;
 pub mod sim;
 pub mod standings;
 pub mod watch;
@@ -18,6 +19,10 @@ pub use elo::{EloParams, Ratings};
 pub use error::Error;
 pub use games::{Date, Game, GameType, Kickoff, Outcome, Schedule, Score, Season, Week};
 pub use relevance::{Link, Relevance, relevance};
+pub use robust::{
+    SECOND_OPINION_DIVISOR, SecondOpinion, Setting, flips_under, lean_line, second_opinions,
+    turns_around,
+};
 pub use sim::{
     Cause, Channel, ChannelImpact, Contribution, GameImpact, NEGLIGIBLE_SWING, SimConfig,
     Simulation, Swing, TeamOdds, Tier, simulate, simulate_each, spread_win_probability,

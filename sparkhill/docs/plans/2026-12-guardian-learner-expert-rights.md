@@ -1,4 +1,4 @@
-history table; all behind the `guardian-sign-up` mode (`GUARDIAN_SIGN_UP` in the Worker's `wrangler.toml`), off. Worker side built (migration 0004, which adds `blue_eel_learner_codes` for one-time pairing and invite codes); the app pages and Blue Eel's pairing remain |# Plan: guardian, learner and expert rights in Blue Eel
+# Plan: guardian, learner and expert rights in Blue Eel
 
 - Status: accepted (2026-12-13): Jim chose "Approve with recommendations"
   on a decision card, answering all three questions below as recommended;
@@ -31,19 +31,20 @@ Six phases, each an issue file under the epic "Blue Eel learner rights".
 
 One sentence first: everything about learners lives in Blue Eel's own D1
 database behind the management Worker, and Blue Eel itself only talks to
-that Worker with a learner key.
+that Worker, with the token of a guardian who started a learner session
+on the tablet (decision 0006 item 4, amended 2026-12-13: no device keys).
 
 ```mermaid
 flowchart LR
   accTitle: Where learner data lives
-  accDescr: Blue Eel on a paired device sends progress with a learner key to the management Worker. Guardians, experts and educators use the management app, which calls the same Worker with their Auth0 token. The Worker keeps everything in Blue Eel's own D1 database.
-  app["Blue Eel (learner's device)"]
+  accDescr: Blue Eel, in a learner session a guardian started, sends progress with the guardian's token to the management Worker. Guardians, experts and educators use the management app, which calls the same Worker with their Auth0 token. The Worker keeps everything in Blue Eel's own D1 database.
+  app["Blue Eel (learner session)"]
   manage["Management app (adults)"]
   auth0["Auth0 (who an adult is)"]
   worker["Management Worker (checks every call)"]
   db["D1 jimhillr-blue-eel"]
   files["Repo: schema.zed, consent.toml, learner-notice.toml"]
-  app -->|"learner key"| worker
+  app -->|"guardian token + learner ID"| worker
   manage -->|"Auth0 token"| worker
   manage -->|"sign in"| auth0
   worker --> db
@@ -57,15 +58,14 @@ New tables (declared `product_db` tables, one migration per phase):
 | `blue_eel_learners` | Learner ID, nickname, avatar, consent level, created by |
 | `blue_eel_guardians` | Learner ID, guardian `sub`, since |
 | `blue_eel_adults` | `sub`, roles confirmed (adult, guardian, educator), notice version, consent method and time |
-| `blue_eel_learner_devices` | Learner ID, SHA-256 of the learner key, device name, paired by, last seen day |
 | `blue_eel_grants` | Learner ID, grantee `sub`, kind, scopes, state, approved by, approved at, expires at |
 | `blue_eel_learner_progress` | Learner ID, letter or word, level, tries, passes, last day (from decision 0005's counts) |
 | `blue_eel_learner_drawings` | Learner ID, letter or word, lettering version, points, kept until (decision 0005's drawings) |
 | `blue_eel_learner_history` | Append-only events (decision 0006 item 9) |
 
-Decision 0005's `learner_id` (SHA-256 of the device key) becomes a row
-in `blue_eel_learner_devices`, so a device that already shares can be
-claimed by a guardian without losing anything.
+Decision 0005's device key goes: once its Share panel becomes a request
+(phase 3), sharing runs under a guardian's learner session too, so
+nothing about learners is keyed to a device.
 
 ## How a guardian approves a grant
 
@@ -92,7 +92,7 @@ sequenceDiagram
 | # | Issue file | What | Needs first |
 | --- | --- | --- | --- |
 | 0 | [Human task](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md) | A lawyer reviews consent levels, methods, notice, countries, school terms, expert agreement, retention | Nothing; can start now |
-| 1 | [blue-eel-rights-1-adults-and-learners](../../issues/blue-eel-rights-1-adults-and-learners.md) | Adult confirmation, guardian accounts, learner profiles, device pairing (claims decision 0005 keys), `consent.toml` and `learner-notice.toml`, history table; all behind the `guardian-sign-up` mode, off | auth_sdk access pattern (landed) |
+| 1 | [blue-eel-rights-1-adults-and-learners](../../issues/blue-eel-rights-1-adults-and-learners.md) | Adult confirmation, guardian accounts, learner profiles, invites, `consent.toml` and `learner-notice.toml`, history table; all behind the `guardian-sign-up` mode, off | auth_sdk access pattern (landed) |
 | 2 | [blue-eel-rights-2-data-rights](../../issues/blue-eel-rights-2-data-rights.md) | Data page, export zip, correct, pause, delete learner, delete account, restore replay | Phase 1 |
 | 3 | [blue-eel-rights-3-grants](../../issues/blue-eel-rights-3-grants.md) | Requests, approve, decline, renew, expiry, revoke, grantee views logged; decision 0005's Share panel becomes a request; then `LEARNER_SHARING` can turn on | Phases 1 and 2 |
 | 4 | [blue-eel-rights-4-retention](../../issues/blue-eel-rights-4-retention.md) | The daily cron: drawings at 12 months, requests at 14 days, inactive guardians at 21 and 24 months, history at 3 years; guardian emails | Phase 3, plan question 2 |

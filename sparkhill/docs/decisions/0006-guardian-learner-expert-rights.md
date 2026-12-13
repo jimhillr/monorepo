@@ -4,6 +4,10 @@
   decision card, 2026-12-13: a lawyer reviews consent, the United States
   opens first, Cloudflare Email Sending at phase 4, and decision 0005's
   sharing stays off until guardian grants; accepted when its PR lands)
+- Amended: 2026-12-13, item 4: no device pairing, keys or locks; a
+  guardian signs in on the tablet and starts a timed learner session
+  (Jim chose "Guardian signs in on the tablet" on a decision card, then
+  described the session)
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
@@ -68,20 +72,20 @@ reaches a learner only through a grant the guardian approved.
 ```mermaid
 flowchart LR
   accTitle: Who can reach a learner in Blue Eel
-  accDescr: The admin appoints experts. A guardian owns learners, pairs devices and approves grants to experts and educators. A grant gives one scope for a set time.
+  accDescr: The admin appoints experts. A guardian owns learners, signs in on the tablet to pick one, and approves grants to experts and educators. A grant gives one scope for a set time.
   admin["Admin (sealed grant)"]
   expert["Domain expert"]
   guardian["Guardian (verified adult)"]
   coguardian["Second guardian"]
   learner["Learner profile (no account)"]
-  device["Paired device (learner key)"]
+  tablet["Blue Eel, guardian signed in"]
   educator["Educator"]
   grant["Grant: scope + expiry"]
   admin -->|"appoints"| expert
   guardian -->|"creates and owns"| learner
   guardian -->|"invites"| coguardian
-  guardian -->|"pairs"| device
-  device -->|"practises as"| learner
+  guardian -->|"signs in on"| tablet
+  tablet -->|"practices as"| learner
   guardian -->|"approves"| grant
   grant -->|"lets see"| learner
   expert -->|"holds"| grant
@@ -99,9 +103,9 @@ flowchart LR
    password, birth date or Auth0 user. Learners may be children, so Blue
    Eel treats every learner as a child under 13 and never asks a
    learner's age. An adult who wants to practise is their own guardian
-   and creates a learner for themselves. A learner "signs in" only on a
-   device a guardian paired (item 4), by tapping their avatar, with an
-   optional three-picture code the guardian can turn on. Handing a
+   and creates a learner for themselves. A learner reaches their profile only
+   while one of their guardians is signed in to Blue Eel on the tablet
+   (item 4), by tapping their avatar. Handing a
    profile over to a learner who grows up is a later decision.
 
 2. **Every role but learner is an adult, and says so before acting.**
@@ -141,15 +145,37 @@ flowchart LR
    consent doesn't meet it. A stronger method later means a file change
    and re-consent, not new code.
 
-4. **The device key from decision 0005 becomes the learner key.** A
-   guardian pairs a device by scanning a QR code in the management app
-   (or a device that already has a decision 0005 key asks to be claimed,
-   and the guardian approves it). The Worker stores only the key's
-   SHA-256 against the learner. A learner key can fetch that learner's
-   program and send only what the learner's consent level and scopes
-   allow; it can't read anything back but the program. The guardian sees
-   every paired device by the name they gave it and can unpair it, which
-   refuses the key at once.
+4. **No devices in the access model: a guardian signs in on the tablet.**
+   Jim, 2026-12-13: "I don't think we need anything related to device
+   in our auth model." So nothing is paired, locked or keyed to a device,
+   and the Worker keeps no device rows. Jim, 2026-12-13: "A guardian
+   should sign in and then approve learners access for a set amount of
+   time in which that session is approved for that amount of time. Any
+   guardian specific features are disabled (maybe we have a button for
+   renabling guardian features gated on reentering a password), for the
+   time allotted at which time the whole session would end and log out
+   automatically." So:
+
+   - **A guardian starts a learner session.** They sign in to Blue Eel on
+     the tablet with their own jimhillr account, pick which of their
+     learners is practicing and for how long (a set of lengths up to a
+     few hours), and the learner taps their picture.
+   - **Guardian features are off for that time.** While the session
+     runs, Blue Eel shows only practice for that learner: no other
+     learners, no settings that change consent, sharing or data, and
+     nothing from the management app. A **Guardian** button turns them
+     back on only after the guardian signs in again (Auth0 asks for the
+     password or passkey afresh; Blue Eel never stores one).
+   - **It ends by itself.** When the time is up, the session ends and
+     Blue Eel signs the guardian out; the token lasts no longer than the
+     session. The guardian can end it sooner.
+   - **Every call is the guardian's.** Blue Eel calls the Worker with
+     the session's token and the learner's ID, so every read and write
+     is checked against a guardian who owns the learner and their
+     consent level, and removing the learner ends the session at once.
+ Without a signed-in guardian, Blue Eel works as today, device
+   only (level 0). Decision 0005's device key goes the same way when its
+   Share panel becomes a request (phase 3).
 
 5. **Every grant is approved by a guardian, scoped and expires.** A grant
    is a row: learner, grantee `sub`, kind (`expert` or `educator`),
@@ -213,11 +239,11 @@ flowchart LR
 
    | Right | What the guardian does | What happens |
    | --- | --- | --- |
-   | See | Open the learner's Data page | Everything kept about the learner, every paired device, every grant and request, and the history (item 9), including each time a grantee looked |
+   | See | Open the learner's Data page | Everything kept about the learner, every grant and request, and the history (item 9), including each time a grantee looked |
    | Export | Tap Export | A zip with the learner's data as JSON and the drawings as SVG, built by the Worker from the learner's rows; the same for the whole account |
    | Correct | Edit the nickname or avatar | Changed at once |
    | Stop | Lower the consent level or pause | Nothing more is sent; kept data stays until deleted |
-   | Delete a learner | Tap Delete | Every row about the learner is deleted in one D1 batch, every grant and device key ends, grantees lose access at once |
+   | Delete a learner | Tap Delete | Every row about the learner is deleted in one D1 batch, every grant ends, grantees lose access at once |
    | Delete the account | Tap Delete account | Every learner only this guardian owns is deleted as above; shared learners stay with the other guardian |
 
    D1 Time Travel can restore the database to any point in the last 30
@@ -246,7 +272,7 @@ flowchart LR
    table, `blue_eel_learner_history`, with triggers that refuse updates
    and deletes except the 3-year expiry: learner created and deleted,
    consent given, changed and withdrawn (with the notice version and the
-   consent method), device paired and unpaired, grant requested,
+   consent method), grant requested,
    approved, declined, renewed, expired and revoked, export, and every
    time a grantee opened the learner. It stores the learner's ID, `sub`s
    and event names, never an email, a nickname or data. The guardian

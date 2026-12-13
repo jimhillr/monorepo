@@ -1,5 +1,5 @@
-//! The JSON the management app, Blue Eel and the Worker exchange about
-//! guardians, their learners and paired devices (sparkhill decision 0006,
+//! The JSON the management app and the Worker exchange about guardians
+//! and their learners (sparkhill decision 0006,
 //! phase 1). Nothing here is reachable while `GUARDIAN_SIGN_UP` is off.
 
 use serde::{Deserialize, Serialize};
@@ -9,23 +9,12 @@ use serde::{Deserialize, Serialize};
 /// [`GuardianAction`].
 pub const GUARDIAN_PATH: &str = "/api/guardian";
 
-/// Blue Eel's route, with the device's learner key: `POST` a
-/// [`PairRequest`] to pair, `GET` the learner the device is paired to
-/// ([`Paired`]).
-pub const PAIR_PATH: &str = "/api/learner/pair";
-
 /// The most learners one guardian adds.
 pub const MAX_LEARNERS: usize = 10;
 
 /// The most guardians one learner has: the one who added them and one
 /// they invite.
 pub const MAX_GUARDIANS: usize = 2;
-
-/// The most devices paired to one learner.
-pub const MAX_DEVICES: usize = 5;
-
-/// How long a pairing code works.
-pub const PAIR_SECONDS: u64 = 10 * 60;
 
 /// How long an invite to a second guardian works.
 pub const INVITE_SECONDS: u64 = 14 * 24 * 60 * 60;
@@ -55,10 +44,6 @@ pub enum GuardianAction {
     },
     /// Add a learner the guardian looks after.
     AddLearner { nickname: String, avatar: String },
-    /// A pairing code for one of their learners, to show as a QR code.
-    PairDevice { learner: String, device: String },
-    /// Unpair a device: its key is refused at once.
-    Unpair { learner: String, device: String },
     /// An invite code for a second guardian.
     InviteGuardian { learner: String },
     /// Become a learner's second guardian with an invite code.
@@ -80,8 +65,8 @@ pub struct GuardianPage {
     /// `None` until they answer the adult question.
     pub adult: Option<Adult>,
     pub learners: Vec<LearnerProfile>,
-    /// A code just made by [`GuardianAction::PairDevice`] or
-    /// [`GuardianAction::InviteGuardian`], shown once.
+    /// An invite code just made by [`GuardianAction::InviteGuardian`],
+    /// shown once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<Code>,
 }
@@ -104,41 +89,16 @@ pub struct LearnerProfile {
     pub consent_level: u8,
     /// How many guardians they have, this one included.
     pub guardians: u8,
-    pub devices: Vec<Device>,
-}
-
-/// One paired device.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Device {
-    /// The first 8 hex digits of its key's hash: enough to unpair it.
-    pub id: String,
-    pub name: String,
-    pub paired_at: u64,
-    /// Days since the Unix epoch.
-    pub last_seen_day: u64,
 }
 
 /// A one-time code.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Code {
-    /// `pair` or `invite`.
+    /// `invite`.
     pub kind: String,
     /// Ten letters and digits, without look-alikes.
     pub code: String,
     pub expires_at: u64,
-}
-
-/// What Blue Eel sends to pair, with the device's learner key.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PairRequest {
-    pub code: String,
-}
-
-/// The learner a device is paired to, for the avatar to tap.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Paired {
-    pub nickname: String,
-    pub avatar: String,
 }
 
 /// One item of the learner notice, as the app shows it.

@@ -80,6 +80,13 @@ Each game in the list shows:
   to feel. Now and then the two goals disagree: a pick that helps the Super
   Bowl chance can cost playoff odds, and then that number has a minus sign,
   such as "−1.4% playoff odds".
+- **Probably the Packers** instead of "Root for the Packers" marks a lean:
+  the pick holds with the model as it is, but turns the other way under a
+  reasonable change to its assumptions, such as the betting line being off
+  or teams being further from their ratings than we think. The first
+  reason under it says which. Treat a lean as a gentle nudge, not a sure
+  thing. Every pick is checked this way, so one that still says "Root for"
+  held up under all of them.
 - **Why it matters**, open on the top two games and one tap away on the rest: how the game reaches the Bears (a division
   rival, the wild-card race, a tiebreaker such as strength of victory, or
   who the Bears might meet in the Super Bowl), which way each effect pulls

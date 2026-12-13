@@ -43,10 +43,6 @@ pub enum GuardianAction {
     },
     /// Add a learner the guardian looks after.
     AddLearner { nickname: String, avatar: String },
-    /// A pairing code for one of their learners, to show as a QR code.
-    PairDevice { learner: String, device: String },
-    /// Unpair a device: its key is refused at once.
-    Unpair { learner: String, device: String },
     /// An invite code for a second guardian.
     InviteGuardian { learner: String },
     /// Become a learner's second guardian with an invite code.
@@ -68,8 +64,8 @@ pub struct GuardianPage {
     /// `None` until they answer the adult question.
     pub adult: Option<Adult>,
     pub learners: Vec<LearnerProfile>,
-    /// A code just made by [`GuardianAction::PairDevice`] or
-    /// [`GuardianAction::InviteGuardian`], shown once.
+    /// An invite code just made by [`GuardianAction::InviteGuardian`],
+    /// shown once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<Code>,
 }
@@ -92,25 +88,13 @@ pub struct LearnerProfile {
     pub consent_level: u8,
     /// How many guardians they have, this one included.
     pub guardians: u8,
-    pub devices: Vec<Device>,
-}
-
-/// One paired device.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Device {
-    /// The first 8 hex digits of its key's hash: enough to unpair it.
-    pub id: String,
-    pub name: String,
-    pub paired_at: u64,
-    /// Days since the Unix epoch.
-    pub last_seen_day: u64,
 }
 
 /// A one-time code.
 #[allow(clippy::struct_field_names)] // `code` is the wire's name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Code {
-    /// `pair` or `invite`.
+    /// `invite`.
     pub kind: String,
     /// Ten letters and digits, without look-alikes.
     pub code: String,

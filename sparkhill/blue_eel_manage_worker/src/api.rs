@@ -95,13 +95,9 @@ pub enum Route {
     /// sending one finished tracing.
     LearnerTracings,
     /// `GET` or `POST` [`guardian::GUARDIAN_PATH`]: a signed-in adult's
-    /// learners, devices and the adult question (sparkhill decision 0006),
+    /// learners, invites and the adult question (sparkhill decision 0006),
     /// answered by [`crate::guardians::route::answer_guardian`].
     Guardian,
-    /// `GET` or `POST` [`guardian::PAIR_PATH`]: Blue Eel, with a learner's
-    /// key, pairing with a guardian's code or asking who it is paired to,
-    /// answered by [`crate::guardians::route::answer_pair`].
-    LearnerPair,
     /// `OPTIONS` on a learner route: Blue Eel's browser asking first,
     /// because it calls from another origin.
     LearnerPreflight,
@@ -131,10 +127,7 @@ impl Route {
     pub fn is_learners(self) -> bool {
         matches!(
             self,
-            Route::LearnerGrants
-                | Route::LearnerTracings
-                | Route::LearnerPair
-                | Route::LearnerPreflight
+            Route::LearnerGrants | Route::LearnerTracings | Route::LearnerPreflight
         )
     }
 
@@ -148,7 +141,6 @@ impl Route {
                 | Route::LearnerGrants
                 | Route::LearnerTracings
                 | Route::Guardian
-                | Route::LearnerPair
         )
     }
 
@@ -164,7 +156,6 @@ impl Route {
                 | Route::LearnerGrants
                 | Route::LearnerTracings
                 | Route::Guardian
-                | Route::LearnerPair
         )
     }
 }
@@ -187,15 +178,12 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
         sharing::LEARNERS_PATH if read_or_write => Route::Learners,
-        sharing::GRANTS_PATH | sharing::TRACINGS_PATH | guardian::PAIR_PATH
-            if method == "OPTIONS" =>
-        {
+        sharing::GRANTS_PATH | sharing::TRACINGS_PATH if method == "OPTIONS" => {
             Route::LearnerPreflight
         }
         sharing::GRANTS_PATH if read_or_write => Route::LearnerGrants,
         sharing::TRACINGS_PATH if method == "POST" => Route::LearnerTracings,
         guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
-        guardian::PAIR_PATH if read_or_write => Route::LearnerPair,
         "/api/health"
         | "/api/me"
         | wire::PATH
@@ -204,8 +192,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | sharing::LEARNERS_PATH
         | sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
-        | guardian::GUARDIAN_PATH
-        | guardian::PAIR_PATH => Route::WrongMethod,
+        | guardian::GUARDIAN_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
 }
@@ -242,8 +229,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerGrants
         | Route::LearnerTracings
         | Route::LearnerPreflight
-        | Route::Guardian
-        | Route::LearnerPair => {
+        | Route::Guardian => {
             return ApiResponse::error(404, "no such API route");
         }
         Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Learners => {}
@@ -280,8 +266,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerGrants
         | Route::LearnerTracings
         | Route::LearnerPreflight
-        | Route::Guardian
-        | Route::LearnerPair => ApiResponse::error(404, "no such API route"),
+        | Route::Guardian => ApiResponse::error(404, "no such API route"),
     }
 }
 
@@ -714,16 +699,10 @@ mod tests {
         assert_eq!(route("GET", "/api/guardian"), Route::Guardian);
         assert_eq!(route("POST", "/api/guardian"), Route::Guardian);
         assert_eq!(route("PUT", "/api/guardian"), Route::WrongMethod);
-        assert_eq!(route("POST", "/api/learner/pair"), Route::LearnerPair);
-        assert_eq!(
-            route("OPTIONS", "/api/learner/pair"),
-            Route::LearnerPreflight
-        );
+        // No device pairing (sparkhill decision 0006 item 4, 2026-12-13).
+        assert_eq!(route("POST", "/api/learner/pair"), Route::NotFound);
         assert!(Route::Guardian.needs_user() && !Route::Guardian.is_learners());
-        assert!(Route::LearnerPair.is_learners() && !Route::LearnerPair.needs_user());
-        for r in [Route::Guardian, Route::LearnerPair] {
-            assert!(r.uses_db() && r.takes_body(), "{r:?}");
-        }
+        assert!(Route::Guardian.uses_db() && Route::Guardian.takes_body());
         // Through the experts' door, a learner route is not found.
         let none: Option<&Access<MemoryStore>> = None;
         let through_answer = run(answer(

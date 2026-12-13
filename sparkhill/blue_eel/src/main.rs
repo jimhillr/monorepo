@@ -8,7 +8,6 @@ mod font;
 mod look;
 mod modes;
 mod pages;
-mod pairing;
 mod patterns;
 mod place;
 mod progress;
@@ -33,7 +32,6 @@ use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use components::focus_trap;
 use components::icon::Icon;
-use components::pair_prompt::PairPrompt;
 use components::settings_panel::SettingsPanel;
 use components::setup_prompt::SetupPrompt;
 use design_system_icons::IconName;
@@ -290,9 +288,6 @@ fn Shell() -> Element {
 
             // A domain expert's setup link (src/setup.rs), if the address has one.
             SetupPrompt {}
-
-            // A guardian's pairing link (src/pairing.rs), if the address has one.
-            PairPrompt {}
 
             // Page content
             main {

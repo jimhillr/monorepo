@@ -149,11 +149,11 @@ starting with the United States. When it opens:
 - You add each learner with a nickname (a first name or a made-up name,
   never a full name) and a picture they tap to start. Learners never have
   an account, an email or a password.
-- You pair each device a learner uses: under **My learners**, name the
-  device and select **Make a pairing code**, then scan the QR code with
-  that device (or open the link on it). Blue Eel asks which learner on the
-  device it is for, then shows your learner's picture to tap. A code works
-  once, for 10 minutes. You can unpair a device at any time.
+- To let a learner practice, you sign in to Blue Eel on their tablet,
+  pick the learner and how long they may practice, and they tap their
+  picture. Your own features stay locked for that time unless you sign
+  in again, and when the time is up Blue Eel signs you out by itself.
+  Nothing is paired or tied to the tablet.
 - You can invite one more parent or guardian, who then has the same
   rights as you: select **Invite another guardian** and give them the
   code. They sign in with their own account and type it under **Join as

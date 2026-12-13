@@ -255,10 +255,12 @@ file in [`../../issues/`](../../issues/).
    (`record-in-prerender`), the published odds on past weeks
    (`archive-shows-published-odds`) and a check that no build goes
    unrecorded (`record-health-check`).
-5. **Only call a pick firm when it survives a second opinion**
-   ([pick-robustness-across-models](../../issues/pick-robustness-across-models.md)).
-   Run the swing under alternative settings and mark a pick that flips as
-   a lean, not a pick.
+5. **Only call a pick firm when it survives a second opinion.** Done
+   2026-12-13 ([decision 0017](../decisions/0017-second-opinions-on-each-pick.md),
+   [BEAR-017](../requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)):
+   every guide runs the week again with Elo alone and with team strength
+   drawn 50 and 150 points wide, and a pick that turns around under any
+   of them shows as "Probably the ..." with what it depends on.
 6. **Retune Elo for the job it does now, and let it learn from lines**
    ([elo-tuned-for-its-horizon](../../issues/elo-tuned-for-its-horizon.md),
    [market-informed-ratings](../../issues/market-informed-ratings.md)).

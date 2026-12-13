@@ -1,12 +1,11 @@
-//! Guardians, learners and paired devices on `SQLite` (the engine D1
+//! Guardians and their learners on `SQLite` (the engine D1
 //! runs), through the same `product_db` statements the Worker sends.
 
 use super::consent::{Consent, Notice};
-use super::wire::{GuardianPage, Paired};
+use super::wire::GuardianPage;
 use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
-use crate::learners::check::tests::KEY;
 
 const PAT: &str = "auth0|pat";
 const SAM: &str = "auth0|sam";
@@ -90,23 +89,17 @@ fn code_of(body: &str) -> String {
     page.code.unwrap().code
 }
 
-fn key_hash() -> String {
-    crate::learners::check::learner_id(Some(&format!("Learner {KEY}"))).unwrap()
-}
-
-fn pair(db: &Sqlite, code: &str) -> (u16, String) {
-    let body = format!(r#"{{"code":"{code}"}}"#);
-    let answer = run(device(db, &key_hash(), "POST", &body, NOW));
-    (answer.status, answer.body)
-}
-
 #[test]
-fn the_committed_migration_is_the_tables() {
-    assert_eq!(
-        include_str!("../../migrations/0004_blue_eel_guardians.sql"),
-        tables::migration().unwrap(),
-        "regenerate migrations/0004_blue_eel_guardians.sql from guardians::tables::migration()"
-    );
+fn the_committed_migrations_make_the_tables() {
+    // 0004 is as it landed (migrations never change once applied); 0005
+    // took device pairing out (decision 0006 item 4).
+    let db = Sqlite::new();
+    for table in tables::ALL {
+        let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
+        assert_eq!(db.columns(table.name), named, "{}", table.name);
+    }
+    assert_eq!(db.columns("blue_eel_learner_devices"), Vec::<String>::new());
+    assert!(tables::migration().is_ok());
 }
 
 #[test]
@@ -267,16 +260,11 @@ fn a_guardian_adds_learners_and_sees_only_their_own() {
     assert_eq!(robin.len(), 32);
     assert_eq!(confirm(&db, SAM, "guardian", 1980).0, 200);
     assert_eq!(get(&db, SAM).learners, []);
-    // Sam can't pair, invite or unpair Pat's learner: the same 404 as none.
-    for action in [
-        format!(r#"{{"action":"pair_device","learner":"{robin}","device":"Tablet"}}"#),
-        format!(r#"{{"action":"invite_guardian","learner":"{robin}"}}"#),
-        format!(r#"{{"action":"unpair","learner":"{robin}","device":"abcd1234"}}"#),
-    ] {
-        let (status, body) = post(&db, SAM, &action);
-        assert_eq!(status, 404, "{action}");
-        assert!(!body.contains("Robin"));
-    }
+    // Sam can't invite to Pat's learner: the same 404 as none.
+    let invite = format!(r#"{{"action":"invite_guardian","learner":"{robin}"}}"#);
+    let (status, body) = post(&db, SAM, &invite);
+    assert_eq!(status, 404);
+    assert!(!body.contains("Robin"));
     for bad in [
         r#"{"action":"add_learner","nickname":"","avatar":"otter"}"#,
         r#"{"action":"add_learner","nickname":"Robin Alexander Featherstonehaugh","avatar":"otter"}"#,
@@ -316,114 +304,6 @@ fn a_guardian_has_at_most_ten_learners() {
 }
 
 #[test]
-fn a_device_pairs_with_a_code_once_and_the_guardian_unpairs_it() {
-    let db = Sqlite::new();
-    let robin = guardian_with_learner(&db, PAT);
-    let (status, body) = post(
-        &db,
-        PAT,
-        &format!(r#"{{"action":"pair_device","learner":"{robin}","device":"Kitchen tablet"}}"#),
-    );
-    assert_eq!(status, 200, "{body}");
-    let code = code_of(&body);
-    assert_eq!(code.len(), check::CODE_LENGTH);
-    assert!(!db.dump("blue_eel_learner_codes").contains(&code));
-
-    // Not paired yet.
-    assert_eq!(run(device(&db, &key_hash(), "GET", "", NOW)).status, 404);
-    assert_eq!(pair(&db, "WRONGCODE2").0, 404);
-    let typed = format!("{}-{}", &code[..5], code[5..].to_lowercase());
-    let (status, body) = pair(&db, &typed);
-    assert_eq!(status, 200, "{body}");
-    let paired: Paired = serde_json::from_str(&body).unwrap();
-    assert_eq!(paired.nickname, "Robin");
-    // A used code is gone.
-    assert_eq!(db.count("blue_eel_learner_codes"), 0);
-    assert_eq!(pair(&db, &code).0, 404);
-    let seen = run(device(&db, &key_hash(), "GET", "", NOW + 3 * 86_400));
-    assert_eq!(seen.status, 200);
-
-    let page = get(&db, PAT);
-    let devices = &page.learners[0].devices;
-    assert_eq!(devices.len(), 1);
-    assert_eq!(devices[0].name, "Kitchen tablet");
-    assert_eq!(devices[0].last_seen_day, (NOW + 3 * 86_400) / 86_400);
-    assert!(!db.dump("blue_eel_learner_devices").contains(KEY));
-
-    let id = devices[0].id.clone();
-    let (status, body) = post(
-        &db,
-        PAT,
-        &format!(r#"{{"action":"unpair","learner":"{robin}","device":"{id}"}}"#),
-    );
-    assert_eq!(status, 200, "{body}");
-    assert_eq!(run(device(&db, &key_hash(), "GET", "", NOW)).status, 404);
-    assert_eq!(
-        db.events(),
-        [
-            "adult_confirmed",
-            "learner_created",
-            "pair_code_made",
-            "device_paired",
-            "device_unpaired"
-        ]
-    );
-}
-
-#[test]
-fn a_pairing_code_expires_and_a_paired_device_cant_move_learners() {
-    let db = Sqlite::new();
-    let robin = guardian_with_learner(&db, PAT);
-    let make = |random: &[u8; 32]| {
-        let (status, body) = post_with(
-            &db,
-            &open(),
-            PAT,
-            &format!(r#"{{"action":"pair_device","learner":"{robin}","device":"Tablet"}}"#),
-            random,
-        );
-        assert_eq!(status, 200, "{body}");
-        code_of(&body)
-    };
-    let late = make(&random(1));
-    let body = format!(r#"{{"code":"{late}"}}"#);
-    let expired = run(device(
-        &db,
-        &key_hash(),
-        "POST",
-        &body,
-        NOW + PAIR_SECONDS + 1,
-    ));
-    assert_eq!(expired.status, 404);
-
-    assert_eq!(pair(&db, &late).0, 200);
-    // A second learner's code can't take the device over.
-    let (status, body) = post_with(
-        &db,
-        &open(),
-        PAT,
-        r#"{"action":"add_learner","nickname":"Kit","avatar":"fox"}"#,
-        &random(2),
-    );
-    assert_eq!(status, 200, "{body}");
-    let kit = get(&db, PAT)
-        .learners
-        .into_iter()
-        .find(|l| l.nickname == "Kit")
-        .unwrap()
-        .id;
-    let (status, body) = post_with(
-        &db,
-        &open(),
-        PAT,
-        &format!(r#"{{"action":"pair_device","learner":"{kit}","device":"Tablet"}}"#),
-        &random(3),
-    );
-    assert_eq!(status, 200);
-    assert_eq!(pair(&db, &code_of(&body)).0, 409);
-}
-
-#[test]
 fn a_second_guardian_joins_by_invite_and_a_third_cant() {
     let db = Sqlite::new();
     let robin = guardian_with_learner(&db, PAT);
@@ -443,13 +323,22 @@ fn a_second_guardian_joins_by_invite_and_a_third_cant() {
     let sams = get(&db, SAM);
     assert_eq!(sams.learners.len(), 1);
     assert_eq!(sams.learners[0].guardians, 2);
-    // Sam has equal rights: they can pair a device.
+    assert!(
+        db.events().ends_with(&[
+            "invite_made".to_owned(),
+            "adult_confirmed".to_owned(),
+            "guardian_added".to_owned()
+        ]),
+        "{:?}",
+        db.events()
+    );
+    // No device actions: pairing is gone (decision 0006 item 4).
     let (status, _) = post(
         &db,
         SAM,
         &format!(r#"{{"action":"pair_device","learner":"{robin}","device":"Phone"}}"#),
     );
-    assert_eq!(status, 200);
+    assert_eq!(status, 400);
     let (status, body) = post(
         &db,
         PAT,
@@ -484,7 +373,7 @@ fn the_history_is_append_only_for_three_years() {
     );
 }
 
-/// What the management app and Blue Eel send and read, in
+/// What the management app sends and reads, in
 /// `tests/guardians-wire.json`; the app's test reads the same file.
 #[test]
 fn the_wire_file_is_what_the_worker_reads_and_writes() {
@@ -492,19 +381,15 @@ fn the_wire_file_is_what_the_worker_reads_and_writes() {
     struct Wire {
         page: GuardianPage,
         actions: Vec<GuardianAction>,
-        pair: PairRequest,
-        paired: Paired,
         avatars: Vec<String>,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/guardians-wire.json")).unwrap();
-    assert_eq!(wire.page.learners[0].devices[0].id.len(), 8);
-    assert_eq!(wire.actions.len(), 6, "one of each action");
-    assert!(check::typed_code(&wire.pair.code).is_some());
+    assert_eq!(wire.page.learners[0].guardians, 1);
+    assert_eq!(wire.actions.len(), 4, "one of each action");
     assert!(matches!(
-        &wire.actions[5],
+        &wire.actions[3],
         GuardianAction::AcceptInvite { code } if check::typed_code(code).is_some()
     ));
-    assert!(check::avatar(&wire.paired.avatar).is_ok());
     assert_eq!(wire.avatars, check::AVATARS, "the pictures Blue Eel draws");
     // The page the Worker answers carries the committed notice's words.
     let db = Sqlite::new();
@@ -513,8 +398,4 @@ fn the_wire_file_is_what_the_worker_reads_and_writes() {
     assert_eq!(page.notice, notice.version);
     assert_eq!(page.notice_items.len(), notice.item.len());
     assert_eq!(page.notice_items[0].says, notice.item[0].says);
-    // Blue Eel's JavaScript pairs at this route with the learner's key.
-    let pairing = include_str!("../../../blue_eel/src/pairing.rs");
-    assert!(pairing.contains(r#""/api/learner/pair""#));
-    assert!(pairing.contains("'Learner ' + saved.key"));
 }

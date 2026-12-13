@@ -61,18 +61,6 @@ The canvas component faithfully replicates blue.eel.education's `EelCanvas`:
 - Color scheme: `#178CA4` user strokes, `#F9F7F0` background
 - Letter and word demonstration animations drawn from the letter files bundled from `../tracing/letters/` (see "Letters as curves")
 
-### Pairing with a guardian (off)
-
-A guardian pairs a tablet from the management app with a pairing link,
-`#pair=v1;<code>` ([decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md) item 4,
-[`sparkhill_tracing::pair_link`](../tracing/src/pair_link.rs)). Blue Eel
-takes the code off the address, asks which learner on this tablet it is
-for, and only on **Pair** sends the code with that learner's key
-([`src/pairing.rs`](src/pairing.rs), the key decision 0005's sharing
-makes). The Worker answers the learner's nickname and picture, which the
-tablet keeps and shows to tap. The Worker refuses every pairing while
-`GUARDIAN_SIGN_UP` is off, and the management app shows no code then.
-
 ### Checking a tracing
 
 When the learner presses Done (the check mark), the canvas hands its recording (the strokes in
