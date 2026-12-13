@@ -18,6 +18,7 @@ mod settings;
 mod setup;
 #[cfg(test)]
 mod setup_flow_tests;
+mod share;
 mod state;
 mod technique;
 #[cfg(test)]

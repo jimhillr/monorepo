@@ -34,6 +34,9 @@ auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] 
 product_db = { path = "../../product_db", features = ["d1"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# A learner is the SHA-256 of the random key on their device (sparkhill
+# decision 0005): the Worker never keeps the key itself.
+sha2 = "0.11"
 
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
 # natively without it.

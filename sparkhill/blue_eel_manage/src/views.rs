@@ -10,6 +10,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::access::{Access, Token};
 use crate::feedback::{NotesPage, use_notes};
+use crate::learners::LearnersView;
 use crate::letters::LettersPage;
 use crate::setup::SetupPage;
 use crate::sheets::SheetsPage;
@@ -22,16 +23,19 @@ pub enum Page {
     Feedback,
     Sheets,
     Setup,
+    /// The learners who shared their practice with this expert.
+    Learners,
     /// Who may use the app: the admin only (`appoint`).
     Experts,
 }
 
 impl Page {
-    pub const ALL: [Page; 5] = [
+    pub const ALL: [Page; 6] = [
         Page::Letters,
         Page::Feedback,
         Page::Sheets,
         Page::Setup,
+        Page::Learners,
         Page::Experts,
     ];
 
@@ -44,6 +48,7 @@ impl Page {
             Page::Feedback => "Feedback".into(),
             Page::Sheets => "Contact sheets".into(),
             Page::Setup => "Learner setup".into(),
+            Page::Learners => "Learners".into(),
             Page::Experts if waiting == 0 => "Experts".into(),
             Page::Experts => format!("Experts ({waiting})"),
         }
@@ -136,6 +141,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token) -> Ele
                 Page::Feedback => rsx! { NotesPage {} },
                 Page::Sheets => rsx! { SheetsPage { letters } },
                 Page::Setup => rsx! { SetupPage {} },
+                Page::Learners => rsx! { LearnersView { token: token.0.clone() } },
                 Page::Experts if admin => rsx! {
                     PeopleAndAccess { url: crate::api_url(wire::PATH), token: token.0.clone() }
                 },

@@ -391,7 +391,7 @@ stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
 path = "/"
-header = "content-security-policy: connect-src 'self';"
+header = "content-security-policy: connect-src 'self' https://manage.blue-eel.jimhillr.com;"
 
 # SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
@@ -743,3 +743,63 @@ deploy = "blue_eel_manage_worker"
 path = "/"
 asset_contains = "fnv1a64:930e79340e08aec1"
 description = "The live management app's bundle carries v2 (ideal)'s lettering.json, so the deployed app has the letters it names."
+
+# SPRK-017: A grown-up chooses which expert sees a learner's practice
+
+[[eval]]
+id = "sharing-nothing-until-a-grown-up-shares"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "nothing_is_shared_and_nothing_kept_until_an_adult_shares"
+description = "Before a grown-up shares, the Worker keeps no tracing or count and no expert sees the learner."
+
+[[eval]]
+id = "sharing-only-appointed-experts-with-agreement"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "sharing_needs_the_adults_agreement_and_an_appointed_experts_email"
+description = "A grant needs the grown-up's ticked agreement and an appointed domain expert's email; anything else is refused and nothing is recorded."
+
+[[eval]]
+id = "sharing-nobody-else-sees-a-learner"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_else_sees_a_learner"
+description = "The admin and other adults never see a learner shared with another expert, nor their drawings."
+
+[[eval]]
+id = "sharing-removal-deletes"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "removing_the_last_expert_deletes_what_was_shared"
+description = "Removing the last expert ends access at once and deletes the learner's counts and drawings."
+
+[[eval]]
+id = "sharing-plain-list-before-share"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_share_panel_says_what_is_shared_before_anything_is"
+description = "Blue Eel's settings show the plain list of what is shared, and Share waits for the grown-up's agreement."
+
+[[eval]]
+id = "sharing-sends-no-name"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_tracing_sends_only_the_lines_and_the_points"
+description = "A shared tracing carries only the letter, the verdict and the drawing's lines and points, never the learner's name."
+
+[[eval]]
+id = "sharing-live-learners-refuses-strangers"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/learners"
+status = 401
+description = "The live Learners route answers 401 without an expert's token, so nobody unsigned sees a learner."

@@ -29,7 +29,36 @@ impl Sqlite {
             .unwrap();
         db.execute_batch(include_str!("../../migrations/0002_blue_eel_feedback.sql"))
             .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0003_blue_eel_learner_sharing.sql"
+        ))
+        .unwrap();
         Self { db, budget }
+    }
+
+    /// How many rows `table` holds.
+    pub fn count(&self, table: &str) -> i64 {
+        self.db
+            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+
+    /// The learner grant history's changes, oldest first.
+    pub fn history(&self) -> Vec<String> {
+        let mut statement = self
+            .db
+            .prepare("SELECT change FROM blue_eel_learner_grant_history ORDER BY at, rowid")
+            .unwrap();
+        statement
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    }
+
+    /// Runs `sql` as is, to try what the triggers refuse.
+    pub fn raw(&self, sql: &str) -> rusqlite::Result<usize> {
+        self.db.execute(sql, [])
     }
 
     fn params(statement: &Statement) -> Vec<Sql> {

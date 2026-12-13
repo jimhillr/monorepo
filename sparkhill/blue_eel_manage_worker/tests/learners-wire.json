@@ -1,0 +1,49 @@
+{
+  "page": {
+    "learners": [
+      {
+        "id": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "code": "9f86-d081",
+        "granted_at": 1797033600,
+        "letters": [
+          { "expression": "cat", "level": "word", "tries": 2, "passes": 1, "last_at": 1797037200 },
+          { "expression": "a", "level": "letter", "tries": 5, "passes": 3, "last_at": 1797033700 }
+        ]
+      }
+    ]
+  },
+  "action": { "action": "tracings", "learner": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" },
+  "tracings": {
+    "learner": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "tracings": [
+      {
+        "expression": "a",
+        "at": 1797033700,
+        "passed": true,
+        "technique": "Tracing",
+        "lettering": "v2 (ideal)",
+        "recording": {
+          "boundary": { "capLine": 10, "meanLine": 40, "baseLine": 70, "beardLine": 100, "bottom": 120 },
+          "path": [
+            { "x": 20, "y": 40, "type": "start", "t": 0 },
+            { "x": 40, "y": 70, "t": 120 },
+            { "x": 40, "y": 70, "type": "end", "t": 130 }
+          ]
+        }
+      }
+    ]
+  },
+  "tracing": {
+    "level": "letter",
+    "expression": "a",
+    "passed": true,
+    "technique": "Tracing",
+    "lettering": "v2 (ideal)",
+    "recording": {
+      "boundary": { "capLine": 10, "meanLine": 40, "baseLine": 70, "beardLine": 100, "bottom": 120 },
+      "path": [ { "x": 20, "y": 40, "type": "start", "t": 0 }, { "x": 40, "y": 70, "type": "end", "t": 130 } ]
+    }
+  },
+  "grant": { "action": "grant", "email": "ana@example.com", "agreed": true },
+  "shared": { "code": "9f86-d081", "experts": [ { "email": "ana@example.com", "granted_at": 1797033600 } ] }
+}
