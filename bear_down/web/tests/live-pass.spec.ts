@@ -21,8 +21,12 @@ test.skip(!!base && !base.startsWith('http://localhost') && !base.startsWith('ht
 async function routeSite(page: Page, baseURL: string): Promise<void> {
   await page.route(`${SITE}/**`, async (route: Route) => {
     const url = new URL(route.request().url());
-    const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
-    await route.fulfill({ response });
+    try {
+      const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
+      await route.fulfill({ response });
+    } catch {
+      // The test ended while this file was still loading.
+    }
   });
   await page.route('**/jimhillr-telemetry.*/event', (route) =>
     route.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }),
@@ -88,6 +92,12 @@ async function stubWorker(page: Page, refusePass = false): Promise<Seen> {
   });
   return seen;
 }
+
+// Stop routing the site before the page closes, so a route.fetch still in
+// flight doesn't fail the run after its test has ended.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
 
 const score = (page: Page) => page.locator('li.game', { hasText: 'Seahawks at 49ers' }).locator('.live-score');
 
