@@ -35,7 +35,8 @@ team" below.
 
 ## How to pick your team
 
-At the top of the page, **Your team** lists all 32 NFL teams. Choose yours
+At the top of the page, **Your team** lists all 32 NFL teams (on a phone it
+shows just your team's short name, such as CHI; tap it). Choose yours
 and the page shows that team's guide: its record and odds, and which games
 to root for to help that team win the Super Bowl or make the playoffs,
 with every explanation written for that team.
@@ -114,9 +115,9 @@ The one that's highlighted is in use:
 - **Bears Super Bowl** (the default; it carries your team's name when you
   pick another team): ranks games by how much they move the Bears' chance
   of winning the Super Bowl.
-- **Make the playoffs:** ranks games by how much they move the Bears'
-  chance of making the playoffs at all. Use it when you just want to get
-  in.
+- **Make the playoffs** (**Playoffs** on a phone): ranks games by how much
+  they move the Bears' chance of making the playoffs at all. Use it when
+  you just want to get in.
 - **NFC North** (for NFC North teams only): ranks games by how much they
   move the chance that the Bears, Lions, Packers and Vikings all reach the
   divisional round. It's a long shot for division pride, so many games show
@@ -328,7 +329,8 @@ tables let you check.
 ## How to change the colors
 
 In the top bar, **Dark** / **Light** switches between the night-stadium
-and daylight looks in one tap. Without a choice, the page matches your
+and daylight looks in one tap (on a phone it is the moon or sun button
+beside the name). Without a choice, the page matches your
 device, and your browser remembers the one you pick.
 
 Accessible mode (larger, easier-to-read type and stronger contrast) follows

@@ -99,7 +99,7 @@ fn masthead(guide: &Guide) -> String {
 <button type=\"button\" class=\"team-star\" aria-pressed=\"false\" aria-label=\"Always open on the {nick}\" disabled>\u{2606}</button>\
 <label class=\"market-picker\"><span class=\"market-picker-label\">TV </span><select aria-label=\"Are you in the {nick}' home TV market?\" disabled><option selected>In market</option><option>Out of market</option></select></label>\
 <details class=\"market-help\"><summary aria-label=\"Am I in market?\">{help}</summary><div class=\"market-help-body\"><p>You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market.</p></div></details>\
-<button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
+</div><div class=\"masthead-actions\"><button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
 </div>\n</div></header>\n",
         cry = escape(cry),
         abbr = escape(team),
@@ -239,7 +239,7 @@ fn goal_toggle(guide: &Guide) -> String {
         escape(nickname(&guide.team))
     );
     if playoffs {
-        html += "<button aria-pressed=\"false\" disabled>Make the playoffs</button>";
+        html += "<button aria-pressed=\"false\" disabled><span class=\"goal-full\">Make the playoffs</span><span class=\"goal-short\" aria-hidden=\"true\">Playoffs</span></button>";
     }
     if north {
         html += "<button aria-pressed=\"false\" disabled>NFC North</button>";

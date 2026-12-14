@@ -6,7 +6,8 @@ import { join } from 'node:path';
  * Responsive layout (Jim, 2026-12-06: "use more of the total real estate").
  * A phone keeps one column; from 1024px the scoreboard and goal toggle sit
  * beside the ranked games, and from 1440px the games take two columns. No
- * width scrolls sideways, and the masthead stays on one line on a desktop.
+ * width scrolls sideways, and the masthead stays on one line on a desktop
+ * and two rows on a phone.
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
@@ -41,6 +42,33 @@ test('a phone shows one column: scoreboard, then toggle, then games', async ({ p
   const game = await box(page, 'li.game');
   expect(toggle.y).toBeGreaterThan(hero.y + hero.height - 1);
   expect(game.y).toBeGreaterThan(toggle.y + toggle.height - 1);
+  await noSideScroll(page);
+});
+
+test('a phone keeps the masthead to two rows and the goal toggle to one line', async ({ page }) => {
+  await open(page, 390, 844);
+  const brand = await box(page, '.brand');
+  const actions = await box(page, '.masthead-actions');
+  const controls = await box(page, '.masthead-controls');
+  // Row one: the brand with the scheme toggle beside it.
+  expect(actions.y).toBeLessThan(brand.y + brand.height);
+  // Row two: every other control on one line under the brand.
+  expect(controls.y).toBeGreaterThanOrEqual(brand.y + brand.height - 1);
+  const tops = await page.locator('.masthead-controls > *').evaluateAll((all) =>
+    all.map((el) => Math.round(el.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size).toBe(1);
+  // The short labels keep their full names.
+  await expect(page.getByRole('combobox', { name: 'Your team' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make the playoffs' })).toBeVisible();
+  await expect(page.locator('button.ds-scheme-toggle')).toHaveAccessibleName(/./);
+  // Every goal sits on one line inside the toggle.
+  const toggle = page.locator('.toggle');
+  const goalTops = await toggle.locator('button').evaluateAll((all) =>
+    all.map((el) => Math.round(el.getBoundingClientRect().top)),
+  );
+  expect(new Set(goalTops).size).toBe(1);
+  expect(await toggle.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await noSideScroll(page);
 });
 
