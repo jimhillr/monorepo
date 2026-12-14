@@ -2,11 +2,17 @@
 # guardian sign-up is open (sparkhill decision 0006, items 3, 11 and 12).
 # The management Worker compiles this file in and refuses what it doesn't
 # allow. The lawyer review (issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md,
-# HUM-EQXE) sets every value; until then nothing opens.
+# HUM-EQXE) is pending, not blocking: Jim, 2026-12-14, "We can deploy
+# without lawyer review. Just ensure we keep lawyer review in the human
+# issues." So sign-up opens at level 0 in `countries` now, and the
+# review still sets every method below and `reviewed`.
 #
-# Opening sign-up takes all three: `reviewed = true` naming the review,
-# a country below, and GUARDIAN_SIGN_UP = "on" in the Worker's
-# wrangler.toml. Each is a one-line PR labeled needs-human.
+# Opening sign-up takes three things: `reviewed = true` naming the
+# review (or `open_while_review_pending = true`), a country below, and
+# GUARDIAN_SIGN_UP = "on" in the Worker's wrangler.toml. Levels 1 and 2
+# need `reviewed = true` and their methods whatever else is set, since
+# they keep or share a learner's practice (COPPA verifiable parental
+# consent). Each change is a one-line PR labeled needs-human.
 
 # The consent rules' version. A guardian who consented under an older one
 # is asked again before anything new is kept.
@@ -19,10 +25,17 @@ reviewed = false
 # human task's ID), empty until then.
 review = ""
 
+# true opens sign-up in `countries` at level 0 before the review answers
+# (Jim, 2026-12-14). Level 0 keeps only what a guardian types about a
+# learner (a nickname and a picture) and a history; practice stays on
+# the device.
+open_while_review_pending = true
+
 # ISO 3166-1 alpha-2 codes, as Cloudflare's CF-IPCountry header sends
-# them, where guardian and educator sign-up is offered. Recommended first:
-# "US" (Jim, 2026-12-13), once the review says so.
-countries = []
+# them, where guardian and educator sign-up is offered. The United States
+# first (Jim, 2026-12-13); other countries wait for the review (the EU
+# and UK need a DPIA and GDPR-K consent ages first).
+countries = ["US"]
 
 # Level 0 needs nothing: practice stays on the device (SPRK-006).
 [[level]]

@@ -32,18 +32,25 @@ run_worker_first = ["/api/*"]
 AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
 AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
 # Learners sharing with an expert (sparkhill decision 0005). Off until a
-# verified guardian approves each share (sparkhill decision 0006) and a
-# lawyer has reviewed the consent: while off, Blue Eel's calls answer 503 and
-# nothing about a learner is kept. LEARNER_ORIGINS are the only sites
-# whose browsers may call the learner routes: Blue Eel's two hosts.
+# verified guardian approves each share (sparkhill decision 0006 phase 3):
+# sharing discloses a learner's practice to someone outside the family,
+# which needs verifiable parental consent (COPPA) that the tick box on
+# the tablet is not. The lawyer review (HUM-EQXE) is pending, not
+# blocking, and sets which consent method phase 3 uses. While off, Blue
+# Eel's calls answer 503 and nothing about a learner is kept.
+# LEARNER_ORIGINS are the only sites whose browsers may call the learner
+# routes: Blue Eel's two hosts.
 LEARNER_SHARING = "off"
 LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages.dev"
-# Guardian accounts and learner profiles (sparkhill
-# decision 0006, phase 1). Off: every guardian route answers 503 and
-# nothing is kept. Turning it on opens nothing alone: sign-up also needs
-# ../authz/consent.toml reviewed by the lawyer (HUM-EQXE) and the
-# request's country listed there. Turning it on is a needs-human PR.
-GUARDIAN_SIGN_UP = "off"
+# Guardian accounts and learner profiles (sparkhill decision 0006,
+# phase 1). On since Jim, 2026-12-14: "We can deploy without lawyer
+# review." Sign-up also needs the request's country listed in
+# ../authz/consent.toml (the United States), and it opens level 0 only:
+# nothing a learner practices leaves the device until the lawyer review
+# (HUM-EQXE, pending, not blocking) sets the methods for levels 1 and 2.
+# "off" makes every guardian route answer 503; changing it is a
+# needs-human PR.
+GUARDIAN_SIGN_UP = "on"
 
 # The domain experts the admin appoints, with their requests and the
 # history: Blue Eel's own D1 database (one database per product, Jim

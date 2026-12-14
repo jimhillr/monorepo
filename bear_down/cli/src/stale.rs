@@ -12,8 +12,14 @@
 //! week. So a run with no new final and a deploy that changes only the web
 //! crate both find nothing to compute.
 //!
+//! With `--current`, the computation D1 holds as current (decision 0019
+//! point 1) must match too: a run whose D1 write failed is redone even when
+//! the site went live. It takes what `wrangler d1 execute --json` printed
+//! for `bear_down_core::odds::READ_CURRENT_SQL`; an answer that can't be
+//! read, or no current key, counts as stale.
+//!
 //! `bear_down stale --live <rooting.json path or URL> [--games <path or
-//! URL>]` prints `rebuild=true` or `rebuild=false` on stdout, in the form
+//! URL>] [--current <wrangler json path or URL>]` prints `rebuild=true` or `rebuild=false` on stdout, in the form
 //! `$GITHUB_OUTPUT` takes, and the reason on stderr. A live guide it can't
 //! read counts as stale, so a broken site is rebuilt rather than left.
 
@@ -27,6 +33,9 @@ pub struct Args {
     live: String,
     /// A local path or an http(s) URL for `games.csv`.
     games: String,
+    /// A local path or an http(s) URL for D1's current key, as `wrangler`
+    /// printed it.
+    current: Option<String>,
 }
 
 /// Whether to rebuild, and why.
@@ -46,21 +55,23 @@ impl Verdict {
 }
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
-    let (mut live, mut games) = (None, None);
+    let (mut live, mut games, mut current) = (None, None, None);
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
         match arg.as_str() {
             "--live" => live = Some(value()?),
             "--games" => games = Some(value()?),
+            "--current" => current = Some(value()?),
             other => bail!(
-                "unknown argument {other:?}\nusage: bear_down stale --live <rooting.json path or URL> [--games <path or URL>]"
+                "unknown argument {other:?}\nusage: bear_down stale --live <rooting.json path or URL> [--games <path or URL>] [--current <wrangler json path or URL>]"
             ),
         }
     }
     Ok(Args {
         live: live.context("bear_down stale needs --live <rooting.json path or URL>")?,
         games: games.unwrap_or_else(|| crate::GAMES_URL.to_string()),
+        current,
     })
 }
 
@@ -71,6 +82,15 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     let verdict = match crate::read_games(&args.live) {
         Ok(live) => verdict(&schedule, &live),
         Err(error) => Verdict::rebuild(format!("the live guide couldn't be read: {error:#}")),
+    };
+    let verdict = match &args.current {
+        None => verdict,
+        Some(source) => {
+            let current = crate::read_games(source)
+                .map_err(|error| format!("{error:#}"))
+                .and_then(|text| bear_down_core::odds::current_from_d1(&text));
+            with_d1(&schedule, verdict, current)
+        }
     };
     eprintln!("bear_down: {}", verdict.reason);
     println!("rebuild={}", verdict.rebuild);
@@ -105,6 +125,30 @@ pub fn verdict(schedule: &Schedule, live: &str) -> Verdict {
     Verdict {
         rebuild: false,
         reason: format!("the live guide's inputs key {now} is current"),
+    }
+}
+
+/// `verdict` with D1's current key: stale too when D1 names another key,
+/// none, or can't be read.
+pub fn with_d1(
+    schedule: &Schedule,
+    verdict: Verdict,
+    current: Result<Option<String>, String>,
+) -> Verdict {
+    if verdict.rebuild {
+        return verdict;
+    }
+    let now = crate::inputs::key(schedule, None);
+    match current {
+        Ok(Some(key)) if key == now => Verdict {
+            rebuild: false,
+            reason: format!("{}, in D1 too", verdict.reason),
+        },
+        Ok(Some(key)) => Verdict::rebuild(format!(
+            "D1's current odds are from {key}, the inputs make {now} now"
+        )),
+        Ok(None) => Verdict::rebuild("D1 holds no current odds".to_string()),
+        Err(error) => Verdict::rebuild(format!("D1's current key couldn't be read: {error}")),
     }
 }
 
@@ -251,6 +295,30 @@ mod tests {
     }
 
     #[test]
+    fn d1_must_hold_the_same_key() {
+        let now = schedule(("", ""));
+        let key = crate::inputs::key(&now, None);
+        let current = |answer: Result<Option<String>, String>| {
+            with_d1(&now, verdict(&now, &live(Some(&now))), answer)
+        };
+        let same = current(Ok(Some(key)));
+        assert!(!same.rebuild, "{}", same.reason);
+        let behind = current(Ok(Some("old".into())));
+        assert!(behind.rebuild);
+        assert!(
+            behind.reason.contains("D1's current odds"),
+            "{}",
+            behind.reason
+        );
+        assert!(current(Ok(None)).rebuild);
+        assert!(current(Err("no token".into())).rebuild);
+        // A stale site stays stale whatever D1 says.
+        let site_behind = verdict(&schedule(("13", "27")), &live(Some(&now)));
+        let new = crate::inputs::key(&schedule(("13", "27")), None);
+        assert!(with_d1(&schedule(("13", "27")), site_behind, Ok(Some(new))).rebuild);
+    }
+
+    #[test]
     fn arguments() {
         let args = |list: &[&str]| parse_args(list.iter().map(ToString::to_string));
         let Ok(parsed) = args(&["--live", "live.json"]) else {
@@ -258,6 +326,11 @@ mod tests {
         };
         assert_eq!(parsed.live, "live.json");
         assert_eq!(parsed.games, crate::GAMES_URL);
+        assert_eq!(parsed.current, None);
+        let Ok(parsed) = args(&["--live", "live.json", "--current", "d1.json"]) else {
+            panic!("--current takes a path");
+        };
+        assert_eq!(parsed.current.as_deref(), Some("d1.json"));
         assert!(args(&[]).is_err(), "--live is required");
         assert!(args(&["--live"]).is_err());
         assert!(args(&["--nope", "x"]).is_err());

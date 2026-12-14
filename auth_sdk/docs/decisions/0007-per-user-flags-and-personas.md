@@ -227,7 +227,9 @@ Issue files, one per phase (epic "Flags and personas"):
    [`auth_sdk_authz::flags`](../../authz/README.md#flags-and-personas) and
    `chores personas`; its browser reader is
    [phase 1b](../../issues/flags-personas-1b-browser-reader.md)
-2. [auth_sdk: Flags and Personas pages, the banner and the tester level](../../issues/flags-personas-2-pages.md)
+2. auth_sdk: Flags and Personas pages, the banner and the tester level:
+   done, in [`access_ui`](../../access_ui/README.md#flags-and-personas)
+   and `design_system_dioxus::PersonaBanner`
 3. auth_sdk: test personas: done, in `auth_sdk_token_check`'s
    `test-identities` feature (the signer, `as_persona` and the Playwright
    fixture), rule PER-006 and

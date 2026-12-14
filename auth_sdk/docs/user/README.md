@@ -71,6 +71,52 @@ Your own row says "Set in the repo, so it can't be changed here": nobody,
 you included, can make someone an admin or remove the admin from the
 page.
 
+## How to make someone a tester
+
+Every app has a **Tester** level beside the ones it names. A tester can
+turn a persona on for their own account (see below) and can do nothing
+else in the app. Give it like any level: pick **Tester** when you
+approve their request, or next to their email under **People with
+access**.
+
+## How to set flags
+
+A flag is a switch the app has in its code, such as "The sponsor buttons
+on the home page". Flags change how the app looks and behaves, never what
+anyone may do. Open **Flags** in the management app (only the admin sees
+it).
+
+1. **Say why.** Every change needs a reason in the **Why** box; it goes
+   in the history.
+2. **For everyone,** pick **Off for everyone**, **On for everyone** or
+   **Only the people listed**, and press **Save**.
+3. **For one person,** pick them (the admin or anyone with access, so
+   you never type an account ID), pick their choice, add an end date if
+   it should stop by itself, and press **Give them this choice**. Their
+   choice wins over the one for everyone.
+4. **To undo one person's choice,** press **Clear** next to them.
+
+Changes work the next time that person loads a page. **History** lists
+every change to flags and personas, newest first.
+
+## How to see the app as someone else (personas)
+
+A persona is a kind of user the app knows about, such as "New fan" or
+"Guardian". Turning one on shows the app to you as it looks for them, so
+you don't need an account for each. Only the admin and testers can.
+
+1. Open **Personas** in the management app, or the persona picker in
+   the app's own account menu.
+2. Press **See the app as ...** (or pick one and press **View as**).
+3. Every page now shows a banner saying whose view it is. Press **Stop**
+   on the banner when you're done; it also stops by itself after 8
+   hours.
+
+A persona only ever hides things: it never gives you more access than
+you have. For a role you don't hold, such as a guardian, it uses sample
+data, so nobody's real data is shown or changed, and your visits as a
+persona don't count in the app's numbers.
+
 ## How to add the People and access page to an app
 
 1. Give the app's schema an `admin` relation and `permission appoint =
@@ -86,12 +132,22 @@ page.
    `NoAccess` for someone the Worker answered with "no access", and
    `WaitingNotice` on the admin's main page
    ([how](../../access_ui/README.md#in-the-app)).
+4. For flags and personas, declare them in `authz/flags.toml` and
+   `authz/personas.toml`, route `/api/flags` and `/api/personas` to
+   `server::handle_flags` and `server::handle_personas`, mount
+   `FlagsAdmin`, `PersonasAdmin` and `PersonaSwitcher`, and show
+   `design_system_dioxus::PersonaBanner` while a persona is on
+   ([how](../../access_ui/README.md#flags-and-personas)).
 
 ## Getting help
 
 - **"Only the admin can see who has access."** You're signed in with an
   account that isn't the admin. Sign out and sign in with the admin's
   account.
+- **"Only the admin can see and change flags."** Flags are the admin's
+  alone; sign in with the admin's account.
+- **"Only the admin and testers can use personas."** Ask the admin to
+  give you the **Tester** level.
 - **"Your sign-in has run out."** Reload the page and sign in again.
 - **"There's no request from them to approve."** They were approved or
   declined already, or asked more than 30 days ago. Ask them to press

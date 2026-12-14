@@ -1,5 +1,5 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-13"
+reviewed = "2026-12-14"
 summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
@@ -103,7 +103,7 @@ path = "/api/guardian"
 methods = ["GET", "POST"]
 access = "auth0"
 data = "personal"
-notes = "Guardian accounts and learner profiles (src/guardians.rs, sparkhill decision 0006 phase 1). 503 while GUARDIAN_SIGN_UP is off. Needs a verified email; sign-up also needs consent.toml reviewed and the CF-IPCountry listed there (nowhere yet). POST answers the neutral adult question (year never kept; under 18 blocks every adult role), adds a learner (nickname and a picture name only, unknown fields refused, up to 10), makes a 14-day invite code (random from crypto.getRandomValues, only its SHA-256 kept) or accepts an invite (up to 2 guardians). Another guardian's learner gets the same 404 as none."
+notes = "Guardian accounts and learner profiles (src/guardians.rs, sparkhill decision 0006 phase 1). 503 while GUARDIAN_SIGN_UP is off. Needs a verified email; sign-up also needs consent.toml reviewed (or open_while_review_pending, Jim 2026-12-14) and the CF-IPCountry listed there (US only, level 0 only). POST answers the neutral adult question (year never kept; under 18 blocks every adult role), adds a learner (nickname and a picture name only, unknown fields refused, up to 10), makes a 14-day invite code (random from crypto.getRandomValues, only its SHA-256 kept) or accepts an invite (up to 2 guardians). Another guardian's learner gets the same 404 as none."
 [[surface.endpoint]]
 path = "/api/learner/session"
 methods = ["GET", "POST", "OPTIONS"]
@@ -216,7 +216,7 @@ covers = ["cloudflare-d1"]
 id = "SPK-T8"
 stride = "information-disclosure"
 what = "A child's practice (counts and drawings) reaches someone the grown-up didn't choose: a stranger who talks a parent into typing their email, an expert the admin removed, another expert, or anyone who reads the database."
-mitigation = "Nothing is shared by default (LEARNER_SHARING off until a verified guardian approves each share (decision 0006) and a lawyer reviews the consent). A grant names only an email an appointed domain expert signs in with (verified by Auth0) and stores that expert's subject, so an email change can't move it; the Learners page also needs tune now, so a removed expert sees nothing. Each expert sees only learners granted to their own subject, by code, never a name, and a drawings request for anyone else's learner is a 404. The Worker keeps the SHA-256 of the learner's key, so a copy of the database can't act for a learner. Removing the last expert or Stop sharing deletes the counts and drawings in the same batch. Tests: blue_eel_manage_worker/src/learners/tests.rs and api.rs."
+mitigation = "Nothing is shared by default (LEARNER_SHARING off until a verified guardian approves each share, decision 0006 phase 3, since a tick box is not verifiable parental consent). A grant names only an email an appointed domain expert signs in with (verified by Auth0) and stores that expert's subject, so an email change can't move it; the Learners page also needs tune now, so a removed expert sees nothing. Each expert sees only learners granted to their own subject, by code, never a name, and a drawings request for anyone else's learner is a 404. The Worker keeps the SHA-256 of the learner's key, so a copy of the database can't act for a learner. Removing the last expert or Stop sharing deletes the counts and drawings in the same batch. Tests: blue_eel_manage_worker/src/learners/tests.rs and api.rs."
 surface = "manage"
 covers = ["cloudflare-d1"]
 
@@ -238,7 +238,7 @@ surface = "manage"
 id = "SPK-T11"
 stride = "elevation-of-privilege"
 what = "Someone who isn't a learner's guardian reaches the learner: a child signing up as a guardian, a stranger guessing an invite code, or another guardian naming a learner ID. Nothing is keyed to a device (decision 0006 item 4)."
-mitigation = "Every guardian route answers 503 while GUARDIAN_SIGN_UP is off, and sign-up opens only where consent.toml (reviewed by a lawyer, HUM-EQXE) lists the country. Adults need a verified email and a neutral adult answer; an answer under 18 blocks the account for good, and an unsure one (18 years back) confirms nothing. Invite codes are 10 characters from 32 (about 10^15), made from crypto.getRandomValues (no randomness means no code), used once, kept only as SHA-256 and live 14 days. Each action checks the caller is one of the learner's guardians and answers the same 404 otherwise; a learner has at most 2 guardians. Not yet: a rate limit on wrong codes (issues/blue-eel-rights-1-adults-and-learners.md). Tests: blue_eel_manage_worker/src/guardians/tests.rs and route.rs."
+mitigation = "Every guardian route answers 503 while GUARDIAN_SIGN_UP is off, and sign-up opens only where consent.toml lists the country (US since Jim 2026-12-14, level 0 only; levels 1 and 2 need the lawyer review HUM-EQXE, pending). Adults need a verified email and a neutral adult answer; an answer under 18 blocks the account for good, and an unsure one (18 years back) confirms nothing. Invite codes are 10 characters from 32 (about 10^15), made from crypto.getRandomValues (no randomness means no code), used once, kept only as SHA-256 and live 14 days. Each action checks the caller is one of the learner's guardians and answers the same 404 otherwise; a learner has at most 2 guardians. Not yet: a rate limit on wrong codes (issues/blue-eel-rights-1-adults-and-learners.md). Tests: blue_eel_manage_worker/src/guardians/tests.rs and route.rs."
 surface = "manage"
 covers = ["cloudflare-d1"]
 

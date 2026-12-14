@@ -37,8 +37,8 @@ own origin, and never to a forge. The admin's guide is
 | Feature | What it adds | Who turns it on |
 | --- | --- | --- |
 | (none) | `wire`: the JSON both halves exchange on `/api/access`, and every sentence a person reads | Both |
-| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::WaitingNotice`, and `ui::ACCESS_CSS` | The management app's browser build |
-| `server` | `server::handle`, `server::handle_request`, `server::waiting` and `server::signed_in`, on `auth_sdk_authz::access::Access` | The management Worker |
+| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::WaitingNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
+| `server` | `server::handle`, `server::handle_request`, `server::waiting`, `server::signed_in`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
 
 ### In the Worker
 
@@ -101,6 +101,78 @@ The page links its stylesheet (`assets/access.css`, only design system
 tokens, so it takes the app's theme) as a file, so a strict Content
 Security Policy needs no inline styles. Its calls go to the app's own
 origin (`connect-src 'self'`).
+
+## Flags and personas
+
+Phase 2 of [decision 0007](../docs/decisions/0007-per-user-flags-and-personas.md)
+(items 1, 5 and 9), on [`auth_sdk_authz::flags`](../authz/README.md#flags-and-personas).
+Every management app gets these by depending on this crate:
+
+- **Flags** (only the admin): each flag in `authz/flags.toml` with its
+  description and choices; its state for everyone (**Off for
+  everyone**, **On for everyone**, **Only the people listed**); the people
+  with their own choice, their end date and why; a picker to give one
+  person (the admin or anyone with a level, never a typed ID) their own
+  choice, with an optional end date; **Clear**; and the history, in
+  plain words. Every change needs a reason.
+- **Personas** (the admin and testers): each persona in
+  `authz/personas.toml`, the level it views as and its sample data, a
+  button to turn it on for your own account (8 hours, or until
+  **Stop**), and whether one is on now.
+- **The switcher** (`ui::PersonaSwitcher`), the same thing in compact
+  form for the account menu of the product app itself.
+- **The banner**, `design_system_dioxus::PersonaBanner`, which the app
+  shows on every page while a persona is on, with
+  `wire::flags::banner_text` and `ui::stop_persona` for its **Stop**.
+- **The tester level.** `auth_sdk_authz::levels::TESTER` is on every
+  app's People and access page after its own levels, never in
+  `levels.toml` (AUZ-007). It passes no permission check; a tester may
+  only turn personas on for themselves.
+
+### In the Worker
+
+```rust
+use auth_sdk_access_ui::{server, wire::flags::{FLAGS_PATH, PERSONAS_PATH}};
+
+match path {
+    FLAGS_PATH => server::handle_flags(&access, &flags, &user.sub, method, &body, now).await,
+    PERSONAS_PATH => server::handle_personas(&access, &flags, &user.sub, method, &body, now).await,
+    _ => ...
+}
+// In the "who am I" answer, for the banner:
+let persona = server::active_persona(&flags, &user.sub, now).await;
+```
+
+- `/api/flags`: `GET` answers `wire::flags::FlagsPage`; `POST` takes one
+  `FlagAction` (`set_state`, `set_for`, `clear_for`). Anyone without
+  `appoint` gets a 403 before the body is read. `set_for` refuses anyone
+  who isn't the admin or appointed (`server::PICK_FROM_LIST`).
+- `/api/personas`: `GET` answers `PersonasPage`; `POST` takes
+  `{"action":"start","persona":"<key>"}` or `{"action":"stop"}`, always
+  for the caller (there is no field for anyone else). Anyone who is
+  neither admin nor tester gets a 403.
+- A bad action is a 400, a store outage a 503 ("nothing was changed").
+
+### In the app
+
+```rust
+use auth_sdk_access_ui::ui::{FlagsAdmin, PersonaSwitcher, PersonasAdmin};
+use auth_sdk_access_ui::wire::flags::banner_text;
+use design_system_dioxus::PersonaBanner;
+
+rsx! {
+    if me.appoint { FlagsAdmin { url: format!("{origin}/api/flags"), token } }
+    if me.appoint || me.tester { PersonasAdmin { url: format!("{origin}/api/personas"), token } }
+    if let Some(p) = me.persona {
+        PersonaBanner { text: banner_text(&p.name, p.expires_at), on_stop }
+    }
+}
+```
+
+While a persona is on, the app's telemetry sends
+`wire::flags::SYNTHETIC_HEADER` (`x-jimhillr-synthetic: 1`), so persona
+visits never count in product numbers or money; each app wires that in
+its own adoption phase (Blue Eel, Bear Down).
 
 ## Development
 

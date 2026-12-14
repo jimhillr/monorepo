@@ -105,6 +105,12 @@ tooltip and read out as a status. It takes an `AccountState` and two
 callbacks, so it works with `auth_sdk` or any other provider
 ([plan](../standards/docs/plans/2026-11-jimhillr-account.md)).
 
+`PersonaBanner` is what every page shows while an admin or tester has a
+persona on ([auth_sdk decision 0007](../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)
+item 5): a status banner with the text it is given (from
+`auth_sdk_access_ui::wire::flags::banner_text`) and a **Stop** button. It
+can't be dismissed; the only way to hide it is to stop the persona.
+
 In the browser (wasm) the picker and `Stylesheets` read and write the
 choice with `web-sys`, not an inline script or `eval`, so they work under a
 strict Content Security Policy like cookbook's and cahokia's
@@ -296,7 +302,7 @@ js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, use_theme for Dioxus 0.7
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/

@@ -8,6 +8,11 @@
   guardian signs in on the tablet and starts a timed learner session
   (Jim chose "Guardian signs in on the tablet" on a decision card, then
   described the session)
+- Amended: 2026-12-14, item 11: the lawyer review is pending, not
+  blocking. Jim: "We can deploy without lawyer review. Just ensure we
+  keep lawyer review in the human issues." Guardian sign-up opened in
+  the United States at level 0; levels 1 and 2 still need verifiable
+  parental consent methods in `consent.toml`
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
@@ -294,12 +299,22 @@ flowchart LR
       drawings shared, and a guardian can claim one with a code from the
       educator, which makes them a normal learner.
 
-11. **A lawyer reviews it before any learner data leaves a device.**
-    Guardian sign-up, learner sync and every grant ship off behind modes
-    and open only after the legal review human task
-    ([HUM task](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md)),
-    which sets `consent.toml`, the notice wording, the countries sign-up
-    opens in, the school terms and the expert agreement. It replaces
+11. **A lawyer reviews it; the review is pending, not blocking.**
+    Guardian sign-up, learner sync and every grant ship off behind modes.
+    Amended 2026-12-14 (Jim: "We can deploy without lawyer review. Just
+    ensure we keep lawyer review in the human issues."): guardian
+    sign-up opens in the United States at level 0 before the review
+    answers (`open_while_review_pending` in `consent.toml`), since level
+    0 keeps only what an adult types about a learner and practice stays
+    on the device. Levels 1 and 2 keep or share a learner's practice,
+    which COPPA allows only with verifiable parental consent, so they
+    still need a method in `consent.toml` and `reviewed`; when a phase
+    that needs them is ready and the review hasn't answered, Jim chooses
+    on a card. The legal review human task
+    ([HUM task](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
+    stays open and sets `consent.toml`, the notice wording, the
+    countries sign-up opens in, the school terms and the expert
+    agreement. It replaces
     decision 0005's narrower review: decision 0005's
     `LEARNER_SHARING` stays off until guardian grants (item 5) land.
 

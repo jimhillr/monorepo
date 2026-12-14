@@ -31,7 +31,9 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # Bears' guide into the
 # bundled index.html as plain HTML with robots.txt, sitemap.xml, llms.txt and
 # the /money page (`bear_down page`, WEB-201), and score the published
-# record into record.json (`bear_down record score`, BEAR-016).
+# record into record.json (`bear_down record score`, BEAR-016), and keep
+# the guides' odds in D1 under their inputs key (`bear_down odds`,
+# decision 0019).
 # `bear_down page` also puts the stylesheet links dx writes into the head
 # in cascade order, so the prerendered guide is styled at first paint.
 #
@@ -82,4 +84,25 @@ if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
     > target/record-d1.json || { echo "release: the record database didn't answer" >&2; rm -f target/record-d1.json; }
 fi
 cargo run --release -p bear_down_cli -- record score --entries target/record-d1.json --out "$site/record.json"
+# The odds in D1 (decision 0019 points 3 and 7, live/src/odds.rs): this
+# build's 32 guides as rows under their inputs key, appended with INSERT OR
+# IGNORE (a retry or an unchanged key adds nothing), then the key made
+# current only once every team's row is there, so a failed batch leaves the
+# old key current and the next run (a game-day run included) finishes it.
+# Written with the deploy's own token, as the record is read; without it (a
+# PR's ci, a local build) the step is skipped and says so. A failed write
+# warns and the deploy goes on: the site's static copy doesn't need D1.
+rm -f target/odds-rows.sql target/odds-current.sql target/odds-current-d1.json
+if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  echo "release: no Cloudflare token, so the odds aren't written to D1"
+elif cargo run --release -p bear_down_cli -- odds sql --guide "$site/rooting.json" --teams-dir "$site/teams" \
+    --rows target/odds-rows.sql --current target/odds-current.sql \
+  && wrangler d1 execute jimhillr-bear-down --remote --yes --file target/odds-rows.sql \
+  && wrangler d1 execute jimhillr-bear-down --remote --json --command "$(cat target/odds-current.sql)" \
+    > target/odds-current-d1.json \
+  && cargo run --release -p bear_down_cli -- odds check --guide "$site/rooting.json" --answer target/odds-current-d1.json; then
+  echo "release: the odds are in D1"
+else
+  echo "::warning title=Bear Down odds::the odds weren't written to D1; the old key stays current and the next run retries"
+fi
 """

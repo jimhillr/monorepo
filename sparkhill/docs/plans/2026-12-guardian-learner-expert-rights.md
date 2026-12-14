@@ -24,7 +24,10 @@
 Guardians own learners; every expert or educator reaches a learner only
 through a grant a guardian approved, for named scopes and a set time;
 guardians see, export and delete everything from the management app; all
-of it ships off and opens only after a lawyer reviews the consent flows.
+of it ships off. A lawyer reviews the consent flows; since Jim,
+2026-12-14 ("We can deploy without lawyer review"), that review is
+pending, not blocking, and guardian sign-up is on at level 0 in the
+United States.
 Six phases, each an issue file under the epic "Blue Eel learner rights".
 
 ## Where things live
@@ -100,8 +103,9 @@ sequenceDiagram
 | 6 | [blue-eel-accounts-schools](../../issues/blue-eel-accounts-schools.md) | School terms, class learners, guardian claim codes | Phase 5 and the legal review's school answer |
 
 Turning anything on (a mode for sign-up in a country, `LEARNER_SHARING`)
-is a one-line PR that names the legal review's answer, labeled
-`needs-human`. Each phase updates `sparkhill/docs/threat.toml`, the
+is a one-line PR labeled `needs-human` that names the legal review's
+answer, or, while it is pending, Jim's choice (decision 0006 item 11,
+amended 2026-12-14). Each phase updates `sparkhill/docs/threat.toml`, the
 user guide and Blue Eel's privacy page before its mode turns on.
 
 ## Options considered

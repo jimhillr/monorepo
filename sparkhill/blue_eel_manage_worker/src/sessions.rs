@@ -14,8 +14,8 @@
 //! neither ended nor run out of time. Removing a learner or a guardian
 //! (phase 2) ends it at once, because the guardian check fails.
 //!
-//! All of it is off: the Worker answers 503 while `GUARDIAN_SIGN_UP` is
-//! off ([`route::answer_session`]).
+//! The Worker answers 503 while `GUARDIAN_SIGN_UP` is off
+//! ([`route::answer_session`]).
 
 pub mod route;
 pub mod wire;

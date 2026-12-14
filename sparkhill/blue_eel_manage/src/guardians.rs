@@ -5,10 +5,10 @@
 //! tied to a device: learners practice in a timed session a guardian
 //! starts in Blue Eel itself (decision 0006 item 4).
 //!
-//! All of it is off. The page appears only when the Worker answers
-//! `GET /api/guardian`, and it answers 503 while `GUARDIAN_SIGN_UP` is off,
-//! so until the lawyer review (HUM-EQXE) opens sign-up nobody sees a
-//! thing: the app looks exactly as it did.
+//! The page appears only when the Worker answers `GET /api/guardian`, which
+//! it refuses with a 503 while `GUARDIAN_SIGN_UP` is off, so with it off
+//! the app looks exactly as it did. It is on since Jim, 2026-12-14, with
+//! the lawyer review (HUM-EQXE) pending, not blocking.
 
 mod code;
 pub mod view;

@@ -9,10 +9,11 @@
 //! tablet only while one of their guardians is signed in to Blue Eel there.
 //! Every change is in an append-only history.
 //!
-//! All of it is off: the Worker answers 503 while `GUARDIAN_SIGN_UP` is
-//! off, and sign-up opens only where `../authz/consent.toml` lists the
-//! request's country after the lawyer review (HUM-EQXE). Nothing here
-//! keeps a learner's practice; that waits for later phases.
+//! The Worker answers 503 while `GUARDIAN_SIGN_UP` is off, and sign-up
+//! opens only where `../authz/consent.toml` lists the request's country
+//! (the United States since Jim, 2026-12-14, while the lawyer review,
+//! HUM-EQXE, is pending). Nothing here keeps a learner's practice; that
+//! waits for later phases.
 
 pub mod check;
 pub mod consent;

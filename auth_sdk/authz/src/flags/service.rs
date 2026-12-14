@@ -236,8 +236,8 @@ impl<S: FlagStore> FlagService<S> {
     ///
     /// # Errors
     ///
-    /// [`FlagError::Forbidden`] for someone who isn't an admin (the
-    /// `tester` level comes in phase 2), an unknown persona, or the store.
+    /// [`FlagError::Forbidden`] for someone who is neither an admin nor a
+    /// tester, an unknown persona, or the store.
     pub async fn start_persona<A: AccessStore>(
         &self,
         access: &Access<A>,
@@ -245,7 +245,7 @@ impl<S: FlagStore> FlagService<S> {
         persona: &str,
         now: u64,
     ) -> Result<HistoryEntry, FlagError> {
-        if !matches!(access.check(actor, APPOINT).await, Ok(true)) {
+        if !access.may_use_personas(actor).await {
             return Err(FlagError::Forbidden);
         }
         if self.personas.get(persona).is_none() {
