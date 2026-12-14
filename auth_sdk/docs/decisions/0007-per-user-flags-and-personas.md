@@ -1,6 +1,6 @@
 # 0007. Per-user flags and personas: one pattern for every app, set in its management app
 
-- Status: Proposed (needs Jim's approval)
+- Status: Accepted (Jim chose "Approve as written", 2026-12-14)
 - Date: 2026-12-14
 - Asked by: Jim
 - Amends: [standards decision 0018](../../../standards/docs/decisions/0018-feature-flags.md):
@@ -223,7 +223,10 @@ Now, 5,000 at 5x, 100,000 at 100x. Worker requests are as in 0018's
 
 Issue files, one per phase (epic "Flags and personas"):
 
-1. [auth_sdk: flags and personas library and API](../../issues/flags-personas-1-library.md)
+1. auth_sdk: flags and personas library and API: done, in
+   [`auth_sdk_authz::flags`](../../authz/README.md#flags-and-personas) and
+   `chores personas`; its browser reader is
+   [phase 1b](../../issues/flags-personas-1b-browser-reader.md)
 2. [auth_sdk: Flags and Personas pages, the banner and the tester level](../../issues/flags-personas-2-pages.md)
 3. [auth_sdk: test personas](../../issues/flags-personas-3-test-personas.md)
 4. [sparkhill: Blue Eel flags and personas](../../../sparkhill/issues/flags-personas-4-blue-eel.md)

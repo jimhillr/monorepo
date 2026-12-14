@@ -212,3 +212,96 @@ pieces where a maintained implementation exists; the threat model lists
 the sealing as AUTH-T5 until the cryptography inventory's `[[crypto]]`
 table lands ([crypto-inventory-command](../../risk/docs/issues/crypto-inventory-command.md)),
 which must list it.
+
+## Flags and personas
+
+Phase 1 of [decision 0007](../docs/decisions/0007-per-user-flags-and-personas.md):
+one flags pattern for every app, set by its admin in its management app,
+and personas an admin turns on for their own account to see the app as
+someone else would. Behind the `flags` feature (on top of `levels`); with
+`d1` it adds `flags::D1FlagStore`. The Flags and Personas pages are phase
+2, the test personas phase 3, and the browser reader
+[phase 1b](../issues/flags-personas-1b-browser-reader.md).
+
+```text
+bear_down/authz/
+  schema.zed, levels.toml    as above
+  flags.toml                 the app's flags: key, description, choices, default
+  personas.toml              its personas and sample-data sets
+```
+
+```toml
+# flags.toml
+[[flag]]
+key = "sponsor"
+description = "The sponsor buttons on the home page."
+# choices = ["off", "on"], default = "off", on = "on" when left out
+
+# personas.toml
+[[sample]]
+key = "sample_family"
+description = "A guardian with two learners and no real progress."
+
+[[persona]]
+key = "guardian"
+name = "Guardian"
+description = "A parent setting up practice."
+flags = { sponsor = "on" }
+level = "reviewer"          # optional: view as this level, which only narrows
+sample = "sample_family"    # optional: the sample rows it runs on
+```
+
+- **`flags::Flags::parse` and `flags::Personas::parse`** read the two
+  files and enforce PER-001 to PER-005 when an app loads, as `chores
+  personas` does in the audit:
+
+  | Code | What fails |
+  | --- | --- |
+  | PER-001 | A flag key or choice that isn't a plain identifier or is used twice, no description, fewer than two choices, or a `default` or `on` that isn't a choice (or `on` equal to `default`) |
+  | PER-002 | A persona or sample key that isn't a plain identifier or is used twice, or a persona without a name or description |
+  | PER-003 | A persona sets a flag that isn't declared, or a choice that flag doesn't have |
+  | PER-004 | A persona views as a level `levels.toml` doesn't have (`admin` never is one) |
+  | PER-005 | A persona names a sample set that isn't declared |
+
+  PER-006, every persona has an end-to-end test, comes with phase 3.
+- **`flags::FlagService`** is the logic. `resolve(sub, now)` gives a
+  person's choices, highest first: their turned-on persona's choices,
+  their own setting, the state for everyone (`off`, `on` or `some`), the
+  code default. A store error, an expired row, or a row naming a flag,
+  choice, state or persona the app doesn't declare leaves that layer
+  out, so the worst case is the code defaults. The states for everyone
+  are kept in memory for 60 seconds per isolate; a person's own settings
+  are one read. An app that declares nothing makes no reads.
+- **Only the admin changes flags.** `set_state`, `set_for` (one person,
+  with an optional end date) and `clear_for` need `appoint` and a reason;
+  `states_for_admin`, `user_settings` and `history` need `appoint` too.
+  People are `sub`s, never emails.
+- **Personas are for yourself, for 8 hours.** `start_persona(access,
+  actor, key, now)` has no target: it is always the actor's own, and only
+  an admin may (the `tester` level is phase 2). It ends by itself after 8
+  hours, or with `stop_persona` (the banner's Stop, and sign-out).
+- **A persona only narrows.** `FlagService::check` asks
+  `Access::check_as(sub, permission, level)`, which needs the permission
+  from the account's real access and from the persona's level alone, so
+  viewing as a reviewer hides admin powers and never adds one.
+- **The `sample` row rule.** `Resolved::session()` is `Session::Real` or
+  `Session::Persona`; tables a persona can reach carry `sample INTEGER
+  NOT NULL DEFAULT 0`, and every `product_db` query on them filters on
+  `flags::SAMPLE_COLUMN` with `session.sample_value()`, so a persona
+  never reads or writes a real person's rows and a real session never
+  sees sample ones.
+- **Three tables in the app's tenant**, from
+  `flags::sql::Sql::new(tenant).migration()`: `<tenant>_flag_states`
+  (with a `CHECK` on the state), `<tenant>_flag_users` (a persona is the
+  row with flag `@persona`) and the append-only, hash-chained
+  `<tenant>_flag_history`, written exactly like the access tables: one
+  batch per change with its history row, keyed by the next history id,
+  triggers refusing updates and deletes, `flags::verify` for the chain.
+- **`GET /v1/flags`.** The product's API Worker (access category `flags`,
+  rule API-009 in [cost/docs/api.md](../../cost/docs/api.md)) answers
+  `flags::api::PATH` with `flags::api::body(&resolved)` and
+  `flags::api::HEADERS` (`Cache-Control: private, no-store`).
+- **Tested on real SQLite.** `src/flags/tests.rs` runs the same story on
+  the memory store and on SQLite with the D1 store's statements, and
+  covers each PER rule, the resolver order, failing closed, the cache,
+  stale writes, the narrowing, the `sample` rule and the chain.

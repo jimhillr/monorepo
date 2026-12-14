@@ -124,6 +124,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" priorities --check || errors=$((errors + 1))
   # AUZ-001 to AUZ-008: sealed grants (auth_sdk/authz/README.md).
   "${chores[@]}" authz check || errors=$((errors + 1))
+  # PER-001 to PER-005: per-user flags and personas (auth_sdk/authz/README.md).
+  "${chores[@]}" personas || errors=$((errors + 1))
   # LIC-001 to LIC-006: licenses of npm packages and vendored assets against
   # standards/licenses.toml (standards/docs/licenses.md). Crates need crates.io,
   # so the All Licenses workflow checks the Cargo lockfiles.
