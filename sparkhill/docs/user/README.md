@@ -38,6 +38,7 @@ with both; each has its own page with the details.
 - [How to move through the levels](blue-eel.md#how-to-move-through-the-levels)
 - [How domain experts compare the two tracing checks](blue-eel.md#how-to-compare-the-two-checks)
 - [How to share a learner's practice with an expert](blue-eel.md#how-to-share-a-learners-practice-with-an-expert)
+- [How a guardian starts a learner session](blue-eel.md#how-a-guardian-starts-a-learner-session)
 - [How to find something on the website and contact Spark Hill](website.md#how-to-find-something-on-the-website)
 - [How domain experts review the letters in the management app](management-app.md#how-to-review-the-letters)
 - [How experts see the learners who shared with them](management-app.md#how-to-see-learners-who-shared-with-you)

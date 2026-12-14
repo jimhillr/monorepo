@@ -27,12 +27,11 @@
 //! modes) is kept under their ID (`settings::learner`), so two learners
 //! sharing a tablet never mix.
 //!
-//! It ships switched off ([`ON`]) until Jim chooses how strong the
-//! guardian's sign-in must be
-//! (sparkhill/issues/blue-eel-learner-session-sign-in-strength.md) and a
-//! live sign-in is checked (sparkhill/issues/blue-eel-one-app-2-guardian-mode-on.md).
-//! The lawyer review (HUM-EQXE) is pending, not blocking (Jim,
-//! 2026-12-14). With it off, Blue
+//! The guardian's sign-in asks for a second factor (the tenant's MFA
+//! Action) at every session start and unlock, and a session lasts at most
+//! 60 minutes (Jim chose "Keep MFA, 60-minute cap", decision 0006 item 4
+//! amended 2026-12-14). [`ON`] is on since 2026-12-14; the lawyer review
+//! (HUM-EQXE) is pending, not blocking (Jim, 2026-12-14). With it off, Blue
 //! Eel sends nothing anywhere: [`boot_js`] reads only this device's own
 //! storage. Debug builds (`mise run dev`, the Playwright tests) can turn it
 //! on with `localStorage["blueeel.dev.guardian"] = "on"`; release builds
@@ -42,10 +41,10 @@ use crate::progress::js_string;
 use crate::share::MANAGE_ORIGIN;
 use serde::{Deserialize, Serialize};
 
-/// The switch. Turning it on is a needs-human PR once the sign-in
-/// strength is chosen and a live sign-in is checked; the Worker's `GUARDIAN_SIGN_UP` is on. The lawyer review
-/// (HUM-EQXE) is pending, not blocking (Jim, 2026-12-14).
-pub const ON: bool = false;
+/// The switch, on since 2026-12-14 (a needs-human PR); the Worker's
+/// `GUARDIAN_SIGN_UP` is on too. Off hides Guardian sign-in and
+/// guardian mode in release builds.
+pub const ON: bool = true;
 
 /// The shared jimhillr Auth0 tenant, as it writes `iss` (trailing slash),
 /// the same as the management app's.
@@ -481,10 +480,11 @@ mod tests {
     }
 
     #[test]
-    fn it_ships_off() {
-        // Turning it on is a needs-human PR once the sign-in strength is chosen.
-        const { assert!(!ON) };
-        assert!(!available(false));
+    fn it_is_on_with_its_client() {
+        // Turned on in a needs-human PR, 2026-12-14.
+        const { assert!(ON) };
+        assert!(!CLIENT_ID.is_empty());
+        assert!(available(false));
     }
 
     #[test]

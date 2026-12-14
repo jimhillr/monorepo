@@ -230,11 +230,10 @@ removed, or you press **Stop sharing and delete what was shared**,
 everything shared is deleted. Sharing is not open yet: until it is, Share
 says so and nothing is sent.
 
-## How a guardian starts a learner session (not open yet)
+## How a guardian starts a learner session
 
-This isn't switched on in Blue Eel yet. When it is, a parent or guardian
-can add their learners and let one of them practice for a set time, all
-in Blue Eel:
+A parent or guardian can add their learners and let one of them
+practice for a set time, all in Blue Eel:
 
 1. Press **Settings** (three dots), then **Guardian sign-in**, and sign
    in with your jimhillr account. Blue Eel asks for your password (and
@@ -250,6 +249,8 @@ in Blue Eel:
 While the session runs, a bar under the header shows who is practicing
 and the minutes left. **Settings**, setup links and sharing are hidden,
 and stay hidden if the page is reloaded. Only practice is open.
+Each learner's progress is kept under them, so two learners sharing a
+tablet never mix.
 
 - **To change something mid-session**, press **Guardian** and sign in
   again. Your features come back; press **Lock and hand back** to lock
