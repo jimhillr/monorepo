@@ -517,6 +517,20 @@ source holds the full rule. Terms are in alphabetical order.
   Jim's earlier question, 2026-11-28: "How are we handling performance
   testing?" ([decision 0002](../../performance/docs/decisions/0002-performance-testing.md)).
 
+## Persona
+
+- **Means:** a named kind of user an app declares in code (new fan,
+  guardian, learner, expert, sponsor): the flag choices, the level to
+  view as and the sample data that make the app look as it does for
+  them. An admin or tester turns one on for their own account to see the
+  app as that person would, and the tests run the app as each one.
+- **Not:** signing in as another real person, and never a way to gain
+  a right: a persona only narrows, and works on sample data for roles
+  you don't hold.
+- **Source:** Jim, 2026-12-14 ("turn on a persona for my account such
+  that I don't need a slew of accounts"),
+  [auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md).
+
 ## Phase
 
 - **Means:** a project's SDLC phase, recorded as `phase` in its own
