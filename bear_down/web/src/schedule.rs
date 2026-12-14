@@ -4,6 +4,7 @@
 //! "make a second view for the full schedule and link to it from the
 //! rooting guide").
 
+use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
 use crate::kickoff;
@@ -74,7 +75,7 @@ pub fn MarketPicker(prefs: Prefs, market: Option<Market>, team: String) -> Eleme
             }
         }
         details { class: "market-help",
-            summary { aria_label: "Am I in market?", "?" }
+            summary { aria_label: "Am I in market?", Icon { name: IconName::Help } }
             div { class: "market-help-body",
                 p {
                     "You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market."

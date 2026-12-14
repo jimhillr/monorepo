@@ -15,6 +15,7 @@ use std::fmt::Write as _;
 use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
 use bear_down_core::{Setting, cries, kickoff, lean_line};
+use design_system_icons::{IconName, svg};
 
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 
@@ -95,12 +96,14 @@ fn masthead(guide: &Guide) -> String {
 <label class=\"team-picker\"><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span><span class=\"team-picker-label\">Your team </span><select disabled>{options}</select></label>\
 <button type=\"button\" class=\"team-star\" aria-pressed=\"false\" aria-label=\"Always open on the {nick}\" disabled>\u{2606}</button>\
 <label class=\"market-picker\"><span class=\"market-picker-label\">TV </span><select aria-label=\"Are you in the {nick}' home TV market?\" disabled><option selected>In market</option><option>Out of market</option></select></label>\
-<details class=\"market-help\"><summary aria-label=\"Am I in market?\">?</summary><div class=\"market-help-body\"><p>You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market.</p></div></details>\
-<button type=\"button\" class=\"scheme-toggle\" disabled><span aria-hidden=\"true\">\u{263e}</span>Dark</button>\
+<details class=\"market-help\"><summary aria-label=\"Am I in market?\">{help}</summary><div class=\"market-help-body\"><p>You're in market if your local CBS and FOX stations are the {nick}' home stations, so their Sunday afternoon games are on your local channels. Anywhere else in the US, you're out of market.</p></div></details>\
+<button type=\"button\" class=\"ds-scheme-toggle\" disabled>{moon}Dark</button>\
 </div>\n</div></header>\n",
         cry = escape(cry),
         abbr = escape(team),
         options = team_options(team),
+        help = svg(IconName::Help, None),
+        moon = svg(IconName::Moon, None),
     )
 }
 

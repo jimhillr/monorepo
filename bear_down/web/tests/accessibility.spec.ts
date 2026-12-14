@@ -84,7 +84,7 @@ test.describe('Page head and accessibility', () => {
     await expect(page.locator('li.game').nth(2).locator('details.why-disclosure')).toHaveJSProperty('open', false);
 
     // 1-tap masthead scheme toggle writes data-scheme.
-    await page.locator('button.scheme-toggle').click();
+    await page.locator('button.ds-scheme-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('data-scheme', /^(light|dark)$/);
 
     // Token-driven type grows when the device asks for more contrast
