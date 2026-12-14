@@ -25,8 +25,9 @@ until then the file says `no_source`. What's left is in
 - **`GET /v1/live/scoreboard.json`** serves that file with when it was
   fetched, from which source, and `next_poll_seconds`, to Bear Down's own
   page only (see [Who may read it](#who-may-read-it)).
-- **`GET /live/scoreboard.json`**, the old open address, serves the same
-  file without a pass only while `LEGACY_OPEN` is `true`.
+- **`GET /live/scoreboard.json`**, the old open address, is closed: it
+  answers `403 site_only` like any call without a pass (`LEGACY_OPEN` is
+  `false`, and stays so: BALLDONTLIE's terms forbid an open feed).
 - **Finals are cross-checked.** With a `SECOND_SOURCE` set, a final is
   asked of the second source (at most once a minute) and marked
   `confirmed` or `disputed` (`src/crosscheck.rs`).
@@ -71,7 +72,7 @@ are for Bear Down's page only, never sold by 402
    gets `403 {"error":"site_only"}` and costs no budget.
 
 Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
-and the page keeps reading the old address while `LEGACY_OPEN` is `true`.
+and the page shows kickoff times without live scores.
 The steps left (widget, page, closing the old address, the
 `api.bear-down.jimhillr.com` host) are the "Live scores site pass" issues
 in [../issues/](../issues/).

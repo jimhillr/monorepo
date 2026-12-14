@@ -32,11 +32,11 @@ ALLOWED_ORIGIN = "https://bear-down.jimhillr.com"
 # The API host a site pass is for (its `aud`). Moves to
 # api.bear-down.jimhillr.com with the host move (cost decision 0005, point 9).
 PASS_AUDIENCE = "bear-down-live.jimhillr.com"
-# "true" keeps the old open address, /live/scoreboard.json, answering without
-# a pass while the page moves to /v1 (cost decision 0005). Anything else
-# closes it with 403 site_only. It closes once the page reads scores with a
-# pass in production (bear_down/issues/live-scores-close-open-address.md).
-LEGACY_OPEN = "true"
+# "true" would reopen the old address, /live/scoreboard.json, without a pass.
+# It is closed (403 site_only) since the page reads scores with a site pass
+# in production (cost decision 0005); BALLDONTLIE's terms forbid an open feed,
+# so it stays closed.
+LEGACY_OPEN = "false"
 
 # The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
 [[durable_objects.bindings]]

@@ -13,11 +13,9 @@ use crate::teams;
 /// two in step.
 #[cfg(test)]
 pub const LIVE_ORIGIN: &str = "https://bear-down-live.jimhillr.com";
-/// The old open address, while the Worker keeps it open (`LEGACY_OPEN`):
-/// the page's fallback when it can't get a site pass.
-pub const LIVE_URL: &str = "https://bear-down-live.jimhillr.com/live/scoreboard.json";
-/// The same file, for a site pass only (cost decision 0005).
-pub const LIVE_PASS_URL: &str = "https://bear-down-live.jimhillr.com/v1/live/scoreboard.json";
+/// The scoreboard, for a site pass only (cost decision 0005). The old open
+/// address, `/live/scoreboard.json`, is closed (`LEGACY_OPEN` off).
+pub const LIVE_URL: &str = "https://bear-down-live.jimhillr.com/v1/live/scoreboard.json";
 /// Where the page trades a Turnstile token for a site pass.
 pub const PASS_URL: &str = "https://bear-down-live.jimhillr.com/v1/pass";
 /// The site the Turnstile widget and the pass are for.
@@ -30,7 +28,7 @@ const PASS_MARGIN_SECONDS: f64 = 60.0;
 
 /// Whether the page on `host` reads scores with a site pass: only on the
 /// site itself, where the widget works. Elsewhere (a local build, a
-/// preview) it reads the old address while that is open.
+/// preview) it asks without one, so it gets live scores only from a stub.
 pub fn uses_pass(host: &str) -> bool {
     host == SITE_HOST && !TURNSTILE_SITEKEY.is_empty()
 }

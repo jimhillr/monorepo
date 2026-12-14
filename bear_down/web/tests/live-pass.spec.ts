@@ -4,10 +4,10 @@ import { test, expect, type Page, type Route } from '@playwright/test';
  * Live scores with a site pass (cost decision 0005). On
  * bear-down.jimhillr.com the page runs Turnstile's invisible widget, trades
  * its token for a pass at the live Worker's `POST /v1/pass`, and reads
- * `/v1/live/scoreboard.json` with `Authorization: Bearer`. When it can't
- * get a pass, or the Worker refuses it, it falls back to the old open
- * address while that stays open. The page's own host is routed to the
- * local dev server; Turnstile and the Worker are stubbed.
+ * `/v1/live/scoreboard.json` with `Authorization: Bearer`. Without a pass,
+ * or when the Worker refuses it, it shows no live scores: the old open
+ * address is closed. The page's own host is routed to the local dev
+ * server; Turnstile and the Worker are stubbed.
  */
 const NOW = new Date('2026-11-29T17:00:00-05:00'); // Sunday, 4:05 and 4:25 games on.
 const SITE = 'https://bear-down.jimhillr.com';
@@ -62,7 +62,8 @@ function scoreboard(): string {
 /** What the stubbed Worker saw. */
 type Seen = { tokens: string[]; passed: (string | null)[]; open: number };
 
-async function stubWorker(page: Page, refusePass = false): Promise<Seen> {
+/** `pass` answers only the minted pass, `refuse` refuses every pass, `stub` answers anyone (a local build reading a stub). */
+async function stubWorker(page: Page, mode: 'pass' | 'refuse' | 'stub' = 'pass'): Promise<Seen> {
   const seen: Seen = { tokens: [], passed: [], open: 0 };
   await page.route('**/v1/pass', async (route) => {
     if (route.request().method() === 'OPTIONS') {
@@ -80,10 +81,12 @@ async function stubWorker(page: Page, refusePass = false): Promise<Seen> {
     }
     const auth = route.request().headers()['authorization'] ?? null;
     seen.passed.push(auth);
-    if (refusePass || auth !== `Bearer ${PASS}`) {
+    const ok = mode === 'stub' || (mode === 'pass' && auth === `Bearer ${PASS}`);
+    if (!ok) {
       return route.fulfill({ status: 403, contentType: 'application/json', headers: cors, body: '{"error":"site_only"}' });
     }
-    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: scoreboard() });
+    const allow = mode === 'stub' ? { 'access-control-allow-origin': '*' } : cors;
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: allow, body: scoreboard() });
   });
   await page.route('**/live/scoreboard.json', async (route) => {
     if (new URL(route.request().url()).pathname.startsWith('/v1/')) return route.fallback();
@@ -114,29 +117,33 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     expect(seen.open).toBe(0);
   });
 
-  test('without Turnstile the site falls back to the open address', async ({ page, baseURL }) => {
+  test('without Turnstile the site shows no live scores and never asks the old address', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');
     await stubTurnstile(page, true);
     const seen = await stubWorker(page);
     await page.goto(`${SITE}/`);
-    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    await expect(page.locator('li.game', { hasText: 'Seahawks at 49ers' })).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(score(page)).toHaveCount(0);
     expect(seen.tokens).toHaveLength(0);
-    expect(seen.open).toBeGreaterThan(0);
+    expect(seen.passed).toHaveLength(0);
+    expect(seen.open).toBe(0);
   });
 
-  test('a refused pass falls back to the open address', async ({ page, baseURL }) => {
+  test('a refused pass shows no live scores', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');
     await stubTurnstile(page);
-    const seen = await stubWorker(page, true);
+    const seen = await stubWorker(page, 'refuse');
     await page.goto(`${SITE}/`);
-    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    await expect.poll(() => seen.passed.length).toBeGreaterThan(0);
     expect(seen.passed[0]).toBe(`Bearer ${PASS}`);
-    expect(seen.open).toBeGreaterThan(0);
+    await expect(score(page)).toHaveCount(0);
+    expect(seen.open).toBe(0);
   });
 
-  test('other hosts read the open address with no Turnstile', async ({ page, baseURL }) => {
+  test('other hosts ask the gated address with no Turnstile and no pass', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');
     let turnstile = 0;
@@ -144,11 +151,12 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
       turnstile += 1;
       return route.abort();
     });
-    const seen = await stubWorker(page);
+    const seen = await stubWorker(page, 'stub');
     await page.goto('/');
     await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
     expect(turnstile).toBe(0);
     expect(seen.tokens).toHaveLength(0);
-    expect(seen.open).toBeGreaterThan(0);
+    expect(seen.passed[0]).toBeNull();
+    expect(seen.open).toBe(0);
   });
 });

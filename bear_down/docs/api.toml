@@ -24,4 +24,4 @@ sources = ["balldontlie"]
 path = "/live/scoreboard.json"
 access = "site-only"
 sources = ["balldontlie"]
-notes = "Legacy path. Still open to anyone while LEGACY_OPEN is true; issues/live-scores-close-open-address.md closes it, then it answers 403 site_only like the /v1 path."
+notes = "Legacy path, closed: answers 403 site_only like the /v1 path to any call without a pass (LEGACY_OPEN false)."

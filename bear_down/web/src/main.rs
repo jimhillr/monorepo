@@ -528,26 +528,25 @@ fn page_visible_and_online() -> bool {
 }
 
 /// Reads the live scores. On the Bear Down site itself the page first gets
-/// a site pass (Turnstile, `sitepass.rs`) and reads the passed address; if
-/// no pass can be had it falls back to the open address while the Worker
-/// still keeps it (`LEGACY_OPEN`, cost decision 0005). No cookies or
-/// credentials either way: nothing about the fan goes to the live Worker.
+/// a site pass (Turnstile, `sitepass.rs`) and sends it; the Worker answers
+/// nothing without one (cost decision 0005), so with no pass the cards keep
+/// their kickoff times. After a 403 the pass is dropped and the next read
+/// gets a new one. No cookies or credentials: nothing about the fan goes to
+/// the live Worker.
 async fn fetch_live() -> Result<live::Feed, String> {
     let host = web_sys::window()
         .and_then(|w| w.location().hostname().ok())
         .unwrap_or_default();
-    if live::uses_pass(&host)
-        && let Ok(pass) = sitepass::pass().await
-    {
-        match read_live(live::LIVE_PASS_URL, Some(&pass)).await {
-            Err(LiveError::Refused) => sitepass::forget(),
-            Err(LiveError::Other(e)) => return Err(e),
-            Ok(feed) => return Ok(feed),
-        }
+    let pass = if live::uses_pass(&host) {
+        Some(sitepass::pass().await?)
+    } else {
+        None
+    };
+    let read = read_live(live::LIVE_URL, pass.as_deref()).await;
+    if matches!(read, Err(LiveError::Refused)) {
+        sitepass::forget();
     }
-    read_live(live::LIVE_URL, None)
-        .await
-        .map_err(LiveError::text)
+    read.map_err(LiveError::text)
 }
 
 /// Why a read of the live scores failed.
