@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T03:51:01.588638057Z",
+  "generated_at": "2026-12-14T04:14:38.187298526Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.5,
+    "percent": 11.4,
     "musts_percent": 26.1,
     "judged_percent": 12.0,
     "warn_below": 80.0,
@@ -88,9 +88,9 @@
       "musts": 6,
       "musts_in_production": 6,
       "coverage": {
-        "requirements": 19,
+        "requirements": 20,
         "met": 12,
-        "percent": 63.2,
+        "percent": 60.0,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -177,7 +177,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 03:50:03.808098792 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 04:13:19.179875063 UTC"
           ]
         },
         {
@@ -195,7 +195,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 03:50:03.808098792 UTC"
+            "live-archive-index failed in cd at 2026-12-14 04:13:19.179875063 UTC"
           ]
         },
         {
@@ -231,6 +231,18 @@
           "title": "The full standings in one place",
           "priority": "should",
           "verdict": "met"
+        },
+        {
+          "requirement": "BEAR-020",
+          "title": "This week's injury reports in one place",
+          "priority": "should",
+          "verdict": "at-risk",
+          "reasons": [
+            "guide-links-the-injuries has no ci results yet",
+            "injuries-behind-rule has no ci results yet",
+            "injuries-file-keeps-only-what-a-fan-reads has no ci results yet",
+            "injuries-page-has-both-teams has no ci results yet"
+          ]
         }
       ]
     },
