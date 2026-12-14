@@ -15,6 +15,7 @@ mod schedule;
 mod sitepass;
 mod teams;
 mod watch;
+mod week_ahead;
 
 use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
@@ -178,7 +179,8 @@ fn App() -> Element {
                 p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
             },
             Some(Ok(r)) if (prefs.schedule)() => rsx! {
-                schedule::ScheduleView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
+                week_ahead::WeekAhead { key: "{r.team}", rooting: r.clone(), line: current_arm().line() }
+                schedule::ScheduleView { prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
             },
             Some(Ok(r)) => {
                 rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, prefs, live_feed, clock } }
