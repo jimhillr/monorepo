@@ -10,9 +10,8 @@ node = "24"
 includes = ["../../standards/tasks/cloudflare-worker.toml"]
 
 [env]
-# Production URL: CI checks /version.json here after each deploy. The page
-# reads https://bear-down-live.jimhillr.com, a Workers custom domain in the
-# jimhillr.com zone (infra zones.rs) that infra's apply adds once this
-# Worker exists; DEPLOY_URL moves there, and workers.dev goes off, in the
-# workers.dev move (infra/docs/plans/2026-12-workers-dev-off.md).
-DEPLOY_URL = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev"
+# Production URL: CI checks /version.json here after each deploy. The Worker
+# answers only on this Workers custom domain in the jimhillr.com zone (infra
+# zones.rs); its workers.dev address is off
+# (infra/docs/plans/2026-12-workers-dev-off.md).
+DEPLOY_URL = "https://bear-down-live.jimhillr.com"
