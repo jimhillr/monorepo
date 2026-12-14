@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-14T05:12:13.168366764Z",
+  "generated_at": "2026-12-14T13:34:23.395705036Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
     "percent": 11.3,
-    "musts_percent": 26.1,
+    "musts_percent": 25.3,
     "judged_percent": 12.0,
     "warn_below": 80.0,
     "warning": true
@@ -25,10 +25,10 @@
     },
     {
       "project": "auth_sdk",
-      "musts": 2,
+      "musts": 5,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 5,
+        "requirements": 8,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -76,6 +76,33 @@
           "requirement": "AUTH-005",
           "title": "The admin is told about requests inside the app",
           "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-006",
+          "title": "An app's admin sets flags in plain words, for everyone or one person",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-007",
+          "title": "Only the admin sees or changes flags, and only for people the app knows",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-008",
+          "title": "The admin and testers see the app as a persona, on their own account only",
+          "priority": "must",
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
