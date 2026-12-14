@@ -10,9 +10,10 @@
   unchanged. Jim added a third, `flags` (2026-12-13 23:21 UTC: "Also, we
   can just have flags behind the standard API design and create a third
   option which is flags").
-- Amendment proposed: 2026-12-14, [every call carries a pass](#amendment-2026-12-14-every-call-carries-a-pass)
-  (points 10 to 14), waiting on Jim. Asked by Jim (project thread,
-  2026-12-14 00:00 UTC: "I wonder if there is an elegant design where we
+- Amended: 2026-12-14, [every call carries a pass](#amendment-2026-12-14-every-call-carries-a-pass)
+  (points 10 to 14), accepted by Jim on a decision card (2026-12-14
+  00:08 UTC: "B: one pass model, keep edge rule"). Asked by Jim (project
+  thread, 2026-12-14 00:00 UTC: "I wonder if there is an elegant design where we
   use the 402 portion to block/rate limit. Like we provide a 402 approval
   from our own site but it charges $0 which would effectively stop any
   traffic and if someone goes nuts while paying. Also okay").
@@ -180,8 +181,8 @@ record.
 
 ## Amendment 2026-12-14: every call carries a pass
 
-Proposed, waiting on Jim. Jim's idea: use the 402 flow itself to block
-and rate limit, with our own site holding a $0 approval and paying
+Accepted by Jim, 2026-12-14 00:08 UTC (option B). Jim's idea: use the
+402 flow itself to block and rate limit, with our own site holding a $0 approval and paying
 callers free to go as heavy as they like.
 
 What holds up, checked against points 2 to 8 and PR
@@ -379,6 +380,6 @@ can be overruled on the PR:
    (recommended, about 2 sessions), or wait for the move to
    `api.bear-down.jimhillr.com`.
 
-For the [amendment](#amendment-2026-12-14-every-call-carries-a-pass), one
-answer: **adopt option B** (one pass model, edge rule kept; $0 now, about
-3 sessions), or keep the decision as it is (option A, $0, no work).
+For the [amendment](#amendment-2026-12-14-every-call-carries-a-pass):
+Jim chose **option B** (one pass model, edge rule kept) on a decision
+card, 2026-12-14 00:08 UTC.
