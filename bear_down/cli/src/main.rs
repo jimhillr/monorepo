@@ -38,6 +38,7 @@ mod freshness;
 mod guides;
 mod injuries;
 mod injuries_page;
+mod inputs;
 mod money;
 mod page;
 mod prerender;
@@ -547,6 +548,7 @@ mod tests {
         };
         for key in [
             "generated_at",
+            "inputs",
             "season",
             "week",
             "simulations",

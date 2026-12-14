@@ -28,6 +28,7 @@ pub fn build_each(
     let standings = Standings::from_season(&season)?;
     let (simulated, opinions) = simulate_with_opinions(schedule, simulations, teams)?;
     let before = Before::new(schedule, simulations, teams)?;
+    let inputs = crate::inputs::key(schedule, simulations);
     let week_before = week_before(schedule, simulations, teams);
     Ok(simulated
         .iter()
@@ -52,6 +53,7 @@ pub fn build_each(
                 banner,
                 generated_at.to_string(),
             );
+            guide.inputs = Some(inputs.clone());
             guide.played = week_before
                 .as_ref()
                 .and_then(|simulated| simulated.get(index))

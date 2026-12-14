@@ -9,7 +9,7 @@
   [0009](0009-cloudflare-pages-nightly-cd.md)
 - Keeps: [0016](0016-track-record-in-bear-downs-own-database.md) (the
   record in Bear Down's own D1 database)
-- Related: [gameday-reliable-trigger](../../issues/gameday-reliable-trigger.md),
+- Related: [odds-compute-container-seat](../../issues/odds-compute-container-seat.md),
   [fast-guide-refresh](../../issues/fast-guide-refresh.md),
   [paid-live-predictions-api](../../issues/paid-live-predictions-api.md),
   [cost decision 0004](../../../cost/docs/decisions/0004-per-user-cost-estimates.md)
@@ -122,7 +122,7 @@ reads also lets new odds reach fans without a deploy.
 7. **The compute is a port with three seats**, like every vendor
    dependency: (a) a forge runner, today's GitHub Actions job on a free
    4-core runner of this public repository, started by a clock that keeps
-   time ([gameday-reliable-trigger](../../issues/gameday-reliable-trigger.md)),
+   time,
    writing D1 with the deploy job's Cloudflare token (which already holds
    D1 Write); (b) Bear Down's own Cloudflare Container, started by the
    live Worker's `Scoreboard` Durable Object when a game goes final;
@@ -132,7 +132,12 @@ reads also lets new odds reach fans without a deploy.
    can't get its permission. It needs Workers Paid ($5 a month), which is
    Jim's budget call (cost decision 0002), and it removes the plane
    problem the clock trigger works around: the product's own Durable
-   Object starts the product's own compute.
+   Object starts the product's own compute. Amended 2026-12-14 (Jim: "Ya
+   fold it in"): the clock trigger is folded into seat (b), so starting the
+   compute on a final is planned work
+   ([odds-compute-container-seat](../../issues/odds-compute-container-seat.md)),
+   waiting only on Jim's Workers Paid call, with the clock trigger kept as
+   its fallback if he declines.
 8. **Nothing simulates inside a request.** The CPU limits above rule it
    out on Workers Free and make it slow and costly on Paid; the API only
    reads rows.
@@ -188,4 +193,4 @@ rows of about 43 KB.
   are append-only and keyed, so the fix is a new computation, and the
   API serves only a key the job marked current after a full batch.
 - Seat (a) still depends on a forge runner and on a clock outside the
-  product until gameday-reliable-trigger lands or seat (b) turns on.
+  product until seat (b) turns on.
