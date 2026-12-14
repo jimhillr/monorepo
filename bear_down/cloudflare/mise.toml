@@ -60,6 +60,10 @@ cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --inde
 # The standings page (decision 0018): it links the pages.css `page` just
 # wrote, and writes a page that says so when nflverse doesn't answer.
 cargo run --release -p bear_down_cli -- standings --out "$site/standings.html"
+# The injuries page and injuries.json (decision 0018, BEAR-020): this
+# week's injury reports from nflverse, a page that says so when they can't
+# be read.
+cargo run --release -p bear_down_cli -- injuries --out "$site/injuries.html" --json "$site/injuries.json"
 # The team and player stats (decision 0018, BEAR-021): nflverse stats_team
 # and stats_player into stats.json and the /stats pages, which also say so
 # when nflverse doesn't answer.

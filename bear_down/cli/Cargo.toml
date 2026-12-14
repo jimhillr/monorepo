@@ -17,5 +17,6 @@ bear_down_core.workspace = true
 reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "rustls-tls"] }
 serde.workspace = true
 serde_json = "1.0.154"
+csv.workspace = true
 design_system_icons = { path = "../../design_system/icons" }
 design_system_privacy = { path = "../../design_system/privacy" }

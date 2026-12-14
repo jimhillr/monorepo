@@ -311,6 +311,30 @@ an hour later, the page is behind. Bear Down works the standings out
 itself from the nflverse results, and the NFL's own tiebreakers after
 strength of schedule (which use points) aren't counted.
 
+## How to see who is hurt
+
+Under the team card, **This week's injury reports** opens the injuries
+page on your team's game, with your team and its opponent together:
+
+- **One section per game** of the week, in kickoff order, with both
+  teams' reports.
+- **Each player listed**: position, injury, how much they practiced at
+  the week's last practice (**Did not practice**, **Limited** or
+  **Full**) and their game status (**Out**, **Doubtful** or
+  **Questionable**). **None** means the player is expected to
+  play; game statuses come with the final report, the day before the
+  game.
+- **Teams on a bye** are listed at the bottom.
+
+The top of the page says whose week the reports are from, when nflverse
+last updated them and when the page was built. Before a week's first
+reports (Wednesday for Sunday games) it shows the week before's and
+says so. The reports come from nflverse, which republishes the league's
+reports and updates them every day in season; if nflverse hasn't updated
+for more than three days during the season, the page says **Not updated
+since** with the date. Players ruled inactive about 90 minutes before
+kickoff aren't on it, since teams announce those after the last report.
+
 ## How to check how accurate the odds are
 
 Under the list, **How accurate is this?** (also linked from the line at

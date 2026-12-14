@@ -663,6 +663,8 @@ fn Guide(
             }
         }
     });
+    // The injuries page opens on this team's game (`bear_down injuries`).
+    let injuries_href = format!("/injuries#{}", rooting.team.to_lowercase());
     let odds = &rooting.focus.odds;
     let week = rooting.when();
     let goals = rooting.goals();
@@ -754,7 +756,12 @@ fn Guide(
                 p { class: "standings-link",
                     a { href: "/standings", "Full NFL standings and playoff seeding" }
                 }
-                p { class: "standings-link stats-link",
+                // This week's injury reports, also a static page (decision
+                // 0018, `bear_down injuries`), opened on this team's game.
+                p { class: "injuries-link",
+                    a { href: "{injuries_href}", "This week's injury reports" }
+                }
+                p { class: "stats-link",
                     a { href: "{stats_href}", "{nick} team and player stats" }
                 }
 

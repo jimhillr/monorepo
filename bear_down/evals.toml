@@ -592,6 +592,48 @@ deploy = "cloudflare"
 body_contains = "playoff seeding</h3>"
 description = "The deployed site serves the standings page with the conferences' seeding."
 
+# BEAR-020: This week's injury reports in one place
+
+[[eval]]
+id = "injuries-page-has-both-teams"
+requirement = "BEAR-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "shows_both_teams_of_each_game_with_anchors"
+
+[[eval]]
+id = "injuries-file-keeps-only-what-a-fan-reads"
+requirement = "BEAR-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_file_keeps_only_what_a_fan_reads"
+
+[[eval]]
+id = "injuries-behind-rule"
+requirement = "BEAR-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "says_it_is_behind_past_three_days_in_season"
+description = "In season, an nflverse injuries file more than 72 hours old marks injuries.json and the page as behind; out of season nothing is."
+
+[[eval]]
+id = "guide-links-the-injuries"
+requirement = "BEAR-020"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "injuries"
+description = "The guide links to /injuries on the chosen team's game, and the live page names its source and date and links nothing off the site."
+
+[[eval]]
+id = "live-injuries-fresh"
+requirement = "BEAR-020"
+stages = ["cd"]
+kind = "http"
+path = "/injuries.json"
+deploy = "cloudflare"
+body_contains = "\"behind\":false"
+description = "The deployed injury reports are no more than three days old in season. On a miss with no file, the build couldn't read nflverse's injuries file (see the release log); with \"behind\":true, nflverse hasn't updated it: check its injuries release and the data schedule."
+
 # BEAR-021: Team and player stats without another site
 
 [[eval]]

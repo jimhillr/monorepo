@@ -289,6 +289,28 @@ net is, including when the net is close to zero.
   site and needs no script, and adds nothing to the guide's first paint
   ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
 
+## BEAR-020: This week's injury reports in one place
+
+- Priority: should
+- Why: who is hurt is the other thing a fan checks every week, and needing
+  another site for it is what decision 0018 closes ("a fan needing no
+  other site than ours to be a fan", Jim, 2026-12-06).
+- Accept: the site serves `/injuries`, a static page written at build
+  time from nflverse's `injuries` release, and `/injuries.json`, the small
+  file of our own it is written from
+  ([injuries-json.md](injuries-json.md)). The page has one section per
+  game of the current week with both teams' reports (player, position,
+  injury, last practice and game status), and the guide links to it
+  opened on the chosen team's game. Before a week's first report it shows
+  the previous week's and says so. It names nflverse and its license,
+  when nflverse last updated the file and when the page was built, says
+  that pregame inactives aren't in it, and says "Not updated since" when
+  the file is more than three days old in season. It never fails the
+  build when a file can't be read (it says so instead), keeps no player
+  ids or headshot links, links nothing off the site, needs no script and
+  adds only a link to the guide's first paint
+  ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
+
 ## BEAR-021: Team and player stats without another site
 
 - Priority: should
