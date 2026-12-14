@@ -324,3 +324,303 @@
     display: none;
   }
 }
+
+/* Learner setup (src/setup.rs): one row per mode, then the QR code and
+   the link side by side, stacked on a narrow screen. */
+
+.setup-modes {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin: var(--ds-space-5) 0;
+}
+
+.setup-mode {
+  display: grid;
+  gap: var(--ds-space-1);
+}
+
+.setup-mode-name {
+  font-weight: var(--ds-weight-strong);
+}
+
+.setup-mode-what {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.setup-mode select {
+  min-height: var(--ds-target-min);
+  max-width: 100%;
+}
+
+.setup-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-5);
+  align-items: flex-start;
+  padding: var(--ds-space-5);
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-lg);
+}
+
+/* The SVG draws its own white square and margin, so the code reads in
+   dark mode too. */
+.setup-qr {
+  width: 14rem;
+  max-width: 100%;
+  height: auto;
+}
+
+.setup-link-words {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.setup-link-text {
+  overflow-wrap: anywhere;
+}
+
+/* Feedback on the letters: notes, replies and the form for a new one. */
+.letter-tile-notes {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-color-accent);
+}
+
+.feedback {
+  max-width: 48rem;
+  margin-top: var(--ds-space-6);
+}
+
+.feedback-form,
+.feedback-reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+}
+
+.feedback-form textarea,
+.feedback-reply input {
+  font: inherit;
+  padding: var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-bg);
+  color: var(--ds-color-text);
+}
+
+.feedback-form .manage-button,
+.feedback-reply .manage-button {
+  align-self: flex-start;
+}
+
+.feedback-tags {
+  display: flex;
+  flex-wrap: wrap;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.feedback-tags legend {
+  padding: 0;
+}
+
+.feedback-tags .manage-check:first-of-type {
+  margin-left: 0;
+}
+
+.feedback-quiet,
+.feedback-by,
+.feedback-count {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.feedback-notice {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 4px solid var(--ds-color-info);
+  background: var(--ds-color-surface);
+}
+
+.feedback-done {
+  border-left-color: var(--ds-color-success);
+}
+
+.feedback-failed {
+  border-left-color: var(--ds-color-danger);
+}
+
+.feedback-list,
+.feedback-replies {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.feedback-note {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  margin-bottom: var(--ds-space-3);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-color-surface);
+}
+
+.feedback-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ds-space-2);
+  margin: 0;
+}
+
+.feedback-state {
+  margin-left: auto;
+  padding: 0 var(--ds-space-2);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  background: var(--ds-color-accent-soft);
+  color: var(--ds-color-text);
+}
+
+.feedback-state-done {
+  background: var(--ds-color-success);
+  color: var(--ds-color-on-success);
+}
+
+.feedback-chips {
+  display: flex;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-2) 0 0;
+}
+
+.feedback-chip {
+  padding: 0 var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+}
+
+.feedback-text {
+  white-space: pre-wrap;
+  margin: var(--ds-space-2) 0 0;
+}
+
+.feedback-replies {
+  margin: var(--ds-space-3) 0 var(--ds-space-3) var(--ds-space-4);
+  padding-left: var(--ds-space-3);
+  border-left: 2px solid var(--ds-color-border);
+}
+
+.feedback-admin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+}
+
+.feedback-form > .manage-check {
+  margin-left: 0;
+}
+
+.feedback-form textarea,
+.feedback-reply input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* The Learners page (sparkhill decision 0005). */
+.learners-quiet {
+  color: var(--ds-color-text-muted);
+}
+
+.learners-failed {
+  color: var(--ds-color-danger);
+}
+
+.learner-letters {
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.learner-letters th,
+.learner-letters td {
+  padding: var(--ds-space-1) var(--ds-space-3);
+  text-align: left;
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+.learner-drawings {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1rem;
+}
+
+.learner-drawing svg {
+  width: 100%;
+  height: 8rem;
+  background: var(--ds-color-surface-raised);
+  border-radius: var(--ds-radius-md);
+}
+
+.learner-guide {
+  stroke: var(--ds-color-accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.learner-stroke {
+  fill: none;
+  stroke: var(--ds-color-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The Guardian page, My learners (sparkhill decision 0006). */
+.guardian-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  margin: var(--ds-space-3) 0;
+}
+
+.guardian-question fieldset,
+.guardian-avatars {
+  border: none;
+  padding: 0;
+  margin: var(--ds-space-3) 0;
+}
+
+.guardian-question fieldset label {
+  display: block;
+  margin: var(--ds-space-1) 0;
+}
+
+.guardian-avatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--ds-space-2);
+}
+
+.guardian-avatar {
+  font-size: 1.6em;
+  vertical-align: middle;
+}
+
+.guardian-invite {
+  margin-left: var(--ds-space-2);
+}
+
+.guardian-code-text {
+  font-family: var(--ds-font-mono, monospace);
+  font-size: 1.6rem;
+  letter-spacing: 0.1em;
+}
+
+.guardian-notice h3 {
+  font-size: 1.05rem;
+  margin: var(--ds-space-3) 0 var(--ds-space-1);
+}

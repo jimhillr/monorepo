@@ -21,6 +21,8 @@
 #            front matter, human tasks only in issues/human/.
 #   EVL-*    Requirements and evals (`chores evals-check`); warnings only for now.
 #   COST-*   Each project's docs/cost.toml (cost-check.sh); warnings only for now.
+#   API-*    Each product API's docs/api.toml: one access category per
+#            endpoint (`cost api-check`, cost/docs/api.md).
 #   ROY-001, RTOML-*  Each project's royalty.toml (royalty-check.sh).
 #   THR-*    Each project's docs/threat.toml (`chores threat-check`); warnings only for now.
 #   AUZ-*    Sealed grants in each product's authz/ folder (`chores authz
@@ -122,6 +124,8 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" priorities --check || errors=$((errors + 1))
   # AUZ-001 to AUZ-008: sealed grants (auth_sdk/authz/README.md).
   "${chores[@]}" authz check || errors=$((errors + 1))
+  # PER-001 to PER-005: per-user flags and personas (auth_sdk/authz/README.md).
+  "${chores[@]}" personas || errors=$((errors + 1))
   # LIC-001 to LIC-006: licenses of npm packages and vendored assets against
   # standards/licenses.toml (standards/docs/licenses.md). Crates need crates.io,
   # so the All Licenses workflow checks the Cargo lockfiles.
@@ -141,6 +145,13 @@ fi
 
 # COST-*: per-project cost analyses against the budgets. Warnings only.
 bash standards/scripts/cost-check.sh
+
+# API-001 to API-009: each product API endpoint declares one access
+# category, site-only, monetized or flags, that agrees with its sources
+# and money fields (cost/docs/api.md, cost decision 0005).
+if command -v cargo >/dev/null 2>&1; then
+  cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- api-check --root . || errors=$((errors + 1))
+fi
 
 # ROY-001, RTOML-*: every project's royalty.toml.
 bash standards/scripts/royalty-check.sh || errors=$((errors + 1))

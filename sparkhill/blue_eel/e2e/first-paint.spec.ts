@@ -45,7 +45,7 @@ for (const { path, words } of PAGES.filter((p) => p.words.length > 0)) {
   });
 }
 
-test('every page carries its title, description and words in its HTML @smoke @req:SPRK-017 @eval:pages-prerendered', async ({ request }) => {
+test('every page carries its title, description and words in its HTML @smoke @req:SPRK-018 @eval:pages-prerendered', async ({ request }) => {
   for (const { path, title, words } of PAGES) {
     const response = await request.get(path);
     const html = await response.text();

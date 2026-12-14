@@ -1,0 +1,10 @@
+# Response headers for the experiment's web build, which
+# `mise run release:web` (standards/scripts/bevy-release.sh) copies into
+# dist/web. The practice screen loads only its own files (index.html,
+# boot.js, game.js, game_bg.wasm) and connects nowhere: nothing a learner
+# draws leaves the device (SPRK-006), and there are no analytics.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

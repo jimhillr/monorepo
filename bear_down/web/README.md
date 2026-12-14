@@ -14,13 +14,14 @@ there), once the deploy builds one
 The page uses the shared [design system](../../design_system/README.md) with
 bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so `asset!` can link it as a file; the CSP allows no inline styles).
 
-- `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags).
+- `index.html`: the page shell (`lang="en"`, title, description and Open Graph tags) and this week's guide prerendered in the app's markup (`bear_down page`), which the app swaps for its own once its guide loads.
 - `src/main.rs`: the page and its tabs.
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
 - `src/feedback.rs`: the A/B arm, exposure events and the disagree event.
-- `src/teams.rs`: team names and colors.
-- `src/cries.rs`: each team's rallying cry, the heading and tab title for that team ([sources](../docs/team-cries.md)).
-- `tests/`: Playwright tests for the A/B arms, disagreeing, past weeks, teams, playoffs, page head and accessibility.
+- `src/teams.rs`: which team's guide shows and its colors; the names are in `bear_down_core::names`.
+- `src/cries.rs`: tests for each team's rallying cry (the words are in `bear_down_core::cries`, [sources](../docs/team-cries.md)).
+- `src/gameday.rs`: the scoreboard's header, from `bear_down_core::gameday`, which the prerendered page shares.
+- `tests/`: Playwright tests (they import `tests/app.ts`, whose `page.goto` waits for the app to take over from the prerendered guide) for the A/B arms, disagreeing, past weeks, teams, playoffs, page head and accessibility.
 
 It is deployed by [bear_down/cloudflare](../cloudflare/README.md).
 How to build and test it is in [CONTRIBUTING.md](CONTRIBUTING.md).

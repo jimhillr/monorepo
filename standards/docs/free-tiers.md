@@ -72,6 +72,7 @@ itself.
 | --- | --- | --- | --- | --- | --- |
 | DNS records per zone (`dns_records_per_zone`) | 200 records (per Free zone created on or after 2024-09-01 (1,000 before)) | 50 records | per account | Creating a record fails | [developers.cloudflare.com](https://developers.cloudflare.com/dns/manage-dns-records/#dns-records-quota) |
 | Single Redirect rules per zone (`single_redirect_rules`) | 10 rules (per Free zone) | 5 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/rules/url-forwarding/#availability) |
+| Rate limiting rules per zone (`rate_limiting_rules`) | 1 rules (per Free zone; counted per IP over 10 seconds, with a 10-second block) | 1 rules | per account | Adding a rule fails | [developers.cloudflare.com](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability) |
 
 #### Cloudflare Pages
 
@@ -106,6 +107,7 @@ itself.
 | D1 storage (`d1_storage_bytes`) | 5 GB | - | per account | Writes fail | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 | D1 rows read (`d1_rows_read_per_day`) | 5,000,000 rows a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 | D1 rows written (`d1_rows_written_per_day`) | 100,000 rows a day | - | per account | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
+| Rows written by one product's own database (`d1_product_rows_written_per_day`) | 100,000 rows a day (for the whole account) | 10,000 rows a day (per product; product_db refuses writes past it until midnight UTC) | per project | Operation errors | [developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/) |
 
 #### Cloudflare R2
 

@@ -124,6 +124,19 @@ source = "https://developers.cloudflare.com/rules/url-forwarding/#availability"
 checked = "2026-12-12"
 
 [[limit]]
+key = "rate_limiting_rules"
+blip = "Cloudflare DNS"
+item = "Rate limiting rules per zone"
+free = 1
+free_note = "per Free zone; counted per IP over 10 seconds, with a 10-second block"
+budget = 1
+scope = "account"
+unit = "rules"
+past = "Adding a rule fails"
+source = "https://developers.cloudflare.com/waf/rate-limiting-rules/#availability"
+checked = "2026-12-13"
+
+[[limit]]
 key = "pages_custom_domains"
 blip = "Cloudflare Pages"
 item = "Custom domains per Pages project"
@@ -354,6 +367,23 @@ unit = "rows a day"
 past = "Operation errors"
 source = "https://developers.cloudflare.com/d1/platform/pricing/"
 checked = "2026-11-26"
+
+# Each product's share of the account's D1 writes (decision 0021 item 4).
+# product_db holds a product to it (a test keeps its constant in step).
+
+[[limit]]
+key = "d1_product_rows_written_per_day"
+blip = "Cloudflare D1"
+item = "Rows written by one product's own database"
+free = 100000
+free_note = "for the whole account"
+budget = 10000
+budget_note = "per product; product_db refuses writes past it until midnight UTC"
+scope = "project"
+unit = "rows a day"
+past = "Operation errors"
+source = "https://developers.cloudflare.com/d1/platform/pricing/"
+checked = "2026-12-13"
 
 # ------------------------------------------------------- Cloudflare R2 ----
 

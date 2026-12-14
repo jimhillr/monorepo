@@ -5,3 +5,5 @@ dist/
 node_modules
 playwright-report
 test-results
+# The Bevy build `mise run bevy` puts here.
+/public/bevy

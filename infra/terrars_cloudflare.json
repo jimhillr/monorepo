@@ -7,6 +7,7 @@
     "ruleset",
     "web_analytics_site",
     "workers_custom_domain",
+    "workers_route",
     "zero_trust_access_application",
     "zero_trust_access_policy",
     "zone_setting"
@@ -66,6 +67,10 @@
       "rules.enabled",
       "rules.expression",
       "rules.ref",
+      "rules.ratelimit.characteristics",
+      "rules.ratelimit.mitigation_timeout",
+      "rules.ratelimit.period",
+      "rules.ratelimit.requests_per_period",
       "rules.action_parameters.from_value.preserve_query_string",
       "rules.action_parameters.from_value.status_code",
       "rules.action_parameters.from_value.target_url.expression"
@@ -79,6 +84,11 @@
       "account_id",
       "hostname",
       "service",
+      "zone_id"
+    ],
+    "workers_route": [
+      "pattern",
+      "script",
       "zone_id"
     ]
   }

@@ -6,9 +6,10 @@ use std::collections::HashSet;
 use std::ops::RangeInclusive;
 
 use super::Forecasts;
-use crate::elo::{EloParams, Ratings};
+use crate::elo::EloParams;
 use crate::error::Error;
 use crate::games::{GameType, Schedule, Season};
+use crate::market::market_ratings;
 use crate::sim::{SimConfig, simulate};
 use crate::standings::Team;
 
@@ -130,7 +131,7 @@ fn one_season(
     for week in 1..=last.unwrap_or(0) {
         let before = schedule.as_of(year, week)?;
         let then = before.latest_season().ok_or(Error::NoSeason { year })?;
-        let ratings = Ratings::from_schedule(&before, params);
+        let ratings = market_ratings(&before, params);
         let config = SimConfig {
             simulations,
             swings: false,
@@ -217,8 +218,8 @@ mod tests {
 
     /// The guard on the numbers fans see. Seeded, so the same code always
     /// gives the same scores; the bounds are the scores when this was
-    /// written (Brier 0.128, slope 0.91, with decision 0013's unsure
-    /// ratings) plus room for a harmless change in the random draws. A
+    /// written (Brier 0.125, slope 0.91, with decision 0013's unsure
+    /// ratings and decision 0020's market shift; 0.127 without it) plus room for a harmless change in the random draws. A
     /// change that makes the season odds worse fails here; one that makes
     /// them better should tighten the bounds. The full run is
     /// `bear_down backtest`.
@@ -231,7 +232,7 @@ mod tests {
         assert_eq!(scores.count, (2 * 17 + 5 * 18) * 32);
         assert!(scores.brier < scores.base_rate_brier);
         assert!(
-            scores.brier < 0.131,
+            scores.brier < 0.128,
             "playoff Brier rose to {}",
             scores.brier
         );

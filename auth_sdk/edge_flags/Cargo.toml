@@ -1,0 +1,36 @@
+[package]
+name = "auth_sdk_edge_flags"
+description = "Edge flags for prerendered sites: off, preview or on per flag from Workers KV, previewers checked with Cloudflare Access, flagged parts removed with lol_html"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: each Worker that uses it builds it alone for wasm.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+base64 = "0.23"
+lol_html = { version = "2", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+# The HTML rewriter; pane only needs the Access check, so it leaves it out.
+default = ["rewrite"]
+rewrite = ["dep:lol_html"]
+
+# The Worker glue, KV and WebCrypto only build for wasm, so `cargo test`
+# checks the flag, rewrite and Access rules natively without them.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9"
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Crypto", "CryptoKey", "SubtleCrypto", "WorkerGlobalScope"] }

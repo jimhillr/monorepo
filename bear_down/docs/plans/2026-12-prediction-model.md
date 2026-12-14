@@ -244,22 +244,39 @@ file in [`../../issues/`](../../issues/).
    (slope 1.03, from 1.21). The moneyline was scored too and did not
    beat it, so we don't read those columns
    ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).
-4. **Show the track record and the method on the page**
-   ([model-track-record-page](../../issues/model-track-record-page.md)).
-   Save what we publish each week as a file, score it when results come
-   in, and show "when we said 70%, it happened N% of the time" with a
-   plain account of what the model knows and doesn't.
-5. **Only call a pick firm when it survives a second opinion**
-   ([pick-robustness-across-models](../../issues/pick-robustness-across-models.md)).
-   Run the swing under alternative settings and mark a pick that flips as
-   a lean, not a pick.
-6. **Retune Elo for the job it does now, and let it learn from lines**
-   ([elo-tuned-for-its-horizon](../../issues/elo-tuned-for-its-horizon.md),
-   [market-informed-ratings](../../issues/market-informed-ratings.md)).
-7. **Playoff games**
-   ([playoff-game-win-chances](../../issues/playoff-game-win-chances.md)).
-   Rest after a bye and a check of January calibration. Lowest: few games,
-   small gain.
+4. **Show the track record and the method on the page.** Done
+   2026-12-13 (BEAR-016): the live Worker keeps every live build
+   as published in Bear Down's own D1 database
+   ([decision 0016](../decisions/0016-track-record-in-bear-downs-own-database.md)),
+   the site's build scores it into `record.json`, and the page's "How accurate is this?" section
+   shows it beside the 2005 to 2025 backtest with a plain account of what
+   the model knows and doesn't ([format](../rooting-json.md#the-record)).
+   Follow-ups are issue files: the section in the prerendered page
+   (`record-in-prerender`), the published odds on past weeks
+   (`archive-shows-published-odds`) and a check that no build goes
+   unrecorded (`record-health-check`).
+5. **Only call a pick firm when it survives a second opinion.** Done
+   2026-12-13 ([decision 0017](../decisions/0017-second-opinions-on-each-pick.md),
+   [BEAR-017](../requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)):
+   every guide runs the week again with Elo alone and with team strength
+   drawn 50 and 150 points wide, and a pick that turns around under any
+   of them shows as "Probably the ..." with what it depends on.
+6. **Retune Elo for the job it does now, and let it learn from lines.**
+   Retuning done 2026-12-13
+   ([elo-tuning.md](../elo-tuning.md#tuned-for-games-two-or-more-weeks-out)):
+   ratings regress halfway between seasons and team strength is drawn 90
+   points wide. Learning from lines done 2026-12-14
+   ([decision 0020](../decisions/0020-ratings-learn-from-the-betting-lines.md)):
+   each build moves ratings three quarters of the way toward this week's
+   and next week's lines, for the rest of the season. Playoff odds went
+   from Brier 0.1268 to 0.1248.
+7. **Playoff games.** Done 2026-12-14
+   ([elo-tuning.md](../elo-tuning.md#playoff-games)): a team coming off a
+   bye gets 20 Elo points in its divisional-round game, which won on both
+   halves of the 243 playoff games (Brier 0.2355 to 0.2349 and 0.2171 to
+   0.2161). A smaller rating gap did not. Late-season Super Bowl odds are
+   still too sure
+   ([super-bowl-odds-late-season](../../issues/super-bowl-odds-late-season.md)).
 
 ## Open questions for Jim
 

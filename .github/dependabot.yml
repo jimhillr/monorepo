@@ -99,6 +99,34 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/auth_sdk/edge_flags"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
+    directory: "/jimhillr/www_worker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/pay"
     schedule:
       interval: "weekly"
@@ -396,6 +424,20 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
+    directory: "/product_db"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/forge/ci/gate"
     schedule:
       interval: "weekly"
@@ -634,6 +676,24 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  # The Bevy practice screen experiment. Bevy moves only together with
+  # controlled_chaos's (sparkhill/blue_eel_bevy/CONTRIBUTING.md).
+  - package-ecosystem: "cargo"
+    directory: "/sparkhill/blue_eel_bevy"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "bevy"
     groups:
       rust-dependencies:
         patterns:

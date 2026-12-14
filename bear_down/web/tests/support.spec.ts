@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './app';
 
 // Revenue phase 2 (decision 0012): a quiet Support note in the footer. Apps
 // never link to GitHub, so the GitHub Sponsors link came down (2026-12-06,

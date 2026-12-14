@@ -3,7 +3,7 @@
 use auth_sdk::provider::{AuthError, AuthProvider, ProviderConfig};
 use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
 
-use crate::access::Access;
+use crate::access::{Access, SignedIn, Token};
 use crate::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID};
 
 /// The sign-in provider, when there is one, and where that leaves the user.
@@ -72,8 +72,18 @@ pub async fn start() -> Session {
     let access = match (provider.access_token(), provider.user()) {
         (Some(token), Some(user)) => {
             let name = user.name.clone().or(user.preferred_username.clone());
-            let name = name.unwrap_or_else(|| "an expert".into());
-            ask_server(token.secret(), &user.sub, &name).await
+            let who = SignedIn {
+                sub: user.sub.clone(),
+                name: name.unwrap_or_else(|| "an expert".into()),
+                // Only to show them who they would ask as; the server never
+                // takes an email from the page.
+                email: user
+                    .email
+                    .clone()
+                    .filter(|_| user.email_verified == Some(true)),
+                token: Token(token.secret().to_owned()),
+            };
+            ask_server(who).await
         }
         _ => Access::SignedOut,
     };
@@ -84,18 +94,17 @@ pub async fn start() -> Session {
 }
 
 /// `GET /api/me` with the access token.
-async fn ask_server(token: &str, sub: &str, name: &str) -> Access {
-    let origin = fetch_origin_from_browser().unwrap_or_default();
+async fn ask_server(who: SignedIn) -> Access {
     let response = reqwest::Client::new()
-        .get(format!("{origin}/api/me"))
-        .bearer_auth(token)
+        .get(crate::api_url("/api/me"))
+        .bearer_auth(&who.token.0)
         .send()
         .await;
     match response {
         Ok(response) => {
             let status = response.status().as_u16();
             let body = response.text().await.unwrap_or_default();
-            Access::from_me(status, &body, sub, name)
+            Access::from_me(status, &body, who)
         }
         Err(_) => Access::Unavailable(
             "The management app's server can't be reached. Check your connection.".into(),

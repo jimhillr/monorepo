@@ -47,6 +47,15 @@ pick.
   `team`, missing for the Bears), so the weekly summary keeps the A/B
   tables to the Bears' guide and counts each team under By team. The
   archive is still the Bears' only.
+- **Update, 2026-12-13: past weeks for every team.** Once the seasons were
+  simulated once for all 32 teams (`bear_down_core::simulate_each`), the
+  archive cost about 2.2 times the Bears' alone, not 32 times: measured on
+  4 cores with the 13 past weeks of 2026, 2 min 51 s for the Bears' guide
+  and archive, 6 min 8 s for every team's. Every other team's past weeks
+  are in `archive/teams/<team>/` (`docs/rooting-json.md`), the Bears' stay
+  where they were, and Past weeks shows on every team's guide (BEAR-014).
+  All 32 teams' past weeks are about 21 MB and 417 files now, up to about
+  550 at the end of the regular season, far inside Pages' 20,000 files.
 
 The other options Jim was offered were per-team colors (32 themes through
 the design system) and a team-neutral site name and address. Either can

@@ -96,6 +96,12 @@ wrangler = "analytics_engine_datasets"
 # Vendor SDKs, hosts and keys.
 
 [[detector]]
+id = "cloudflare-turnstile"
+blip = "Cloudflare Turnstile"
+why = "loads Turnstile from challenges.cloudflare.com (cost decision 0005)"
+hosts = ["challenges.cloudflare.com"]
+
+[[detector]]
 id = "posthog-host"
 blip = "PostHog"
 why = "calls PostHog"
@@ -228,6 +234,14 @@ why = "Our own Cloudflare Pages sites; the Pages detector counts them."
 [[allow]]
 host = "workers.dev"
 why = "Our own Workers; the Worker detector counts them."
+
+[[allow]]
+host = "jimhillr.com"
+why = "Our own domain: its hosts are our Pages projects and Workers, which their detectors count; the domain is in infra's registrar costs."
+
+[[allow]]
+host = "cloudflareaccess.com"
+why = "Cloudflare Access sign-in and team signing keys, free for up to 50 users (Zero Trust Free)."
 
 [[allow]]
 host = "api.cloudflare.com"

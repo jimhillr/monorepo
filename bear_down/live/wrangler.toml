@@ -1,11 +1,15 @@
 # Bear Down's live scoreboard (README.md, bear_down decision 0015). Free plan
 # only: no usage_model, no [limits] (standards/docs/free-tiers.md, FT-005).
-# Not deployed yet: mise.toml's deploy task says why.
+# Deployed by Push Main CI/CD (bear_down decision 0015); the page reads it
+# on bear-down-live.jimhillr.com (infra zones.rs).
 
 name = "jimhillr-bear-down-live"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
-workers_dev = true
+# No workers.dev address (turned off 2026-12-14): the Worker answers only on
+# its jimhillr.com host, behind the zone's rate limiting rule
+# (infra/docs/plans/2026-12-workers-dev-off.md).
+workers_dev = false
 preview_urls = false
 
 [build]
@@ -28,6 +32,14 @@ enabled = false
 SOURCE = "balldontlie"
 # The page's origin, the only one allowed to read the file from a browser.
 ALLOWED_ORIGIN = "https://bear-down.jimhillr.com"
+# The API host a site pass is for (its `aud`). Moves to
+# api.bear-down.jimhillr.com with the host move (cost decision 0005, point 9).
+PASS_AUDIENCE = "bear-down-live.jimhillr.com"
+# "true" would reopen the old address, /live/scoreboard.json, without a pass.
+# It is closed (403 site_only) since the page reads scores with a site pass
+# in production (cost decision 0005); BALLDONTLIE's terms forbid an open feed,
+# so it stays closed.
+LEGACY_OPEN = "false"
 
 # The scoreboard: one SQLite-backed Durable Object, free on Workers Free.
 [[durable_objects.bindings]]
@@ -37,3 +49,24 @@ class_name = "Scoreboard"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Scoreboard"]
+
+# The published record (BEAR-016, bear_down decision 0016): one
+# SQLite-backed Durable Object that looks at the site every 15 minutes and
+# keeps each new build in the database below.
+[[durable_objects.bindings]]
+name = "RECORDER"
+class_name = "Recorder"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Recorder"]
+
+# Bear Down's own D1 database (one database per product, decision 0021).
+# The deploy finds or creates it within the free D1 budget, writes its ID
+# here in a copy and applies migrations/ (free-tiers.sh d1-database, the
+# shared cloudflare-worker deploy task). The ID below is a placeholder.
+[[d1_databases]]
+binding = "DB"
+database_name = "jimhillr-bear-down"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

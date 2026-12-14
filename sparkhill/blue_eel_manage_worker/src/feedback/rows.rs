@@ -1,0 +1,70 @@
+//! The rows as they come out of the database, and the notes they make.
+
+use std::collections::HashMap;
+
+use serde::Deserialize;
+
+use super::wire::{Note, Reply, State};
+
+#[derive(Debug, Deserialize)]
+pub struct FeedbackRow {
+    pub id: String,
+    pub version: String,
+    pub aligned: i64,
+    pub letter: String,
+    pub tags: String,
+    pub body: String,
+    pub author_name: String,
+    pub at: i64,
+    pub state: String,
+    pub done_in: Option<String>,
+    pub keep_out_of_repo: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReplyRow {
+    pub feedback_id: String,
+    pub body: String,
+    pub author_name: String,
+    pub at: i64,
+}
+
+/// The notes from `notes`, each with its replies from `replies` (which come
+/// oldest first).
+#[must_use]
+pub fn notes(notes: Vec<FeedbackRow>, replies: Vec<ReplyRow>) -> Vec<Note> {
+    let mut by_note: HashMap<String, Vec<Reply>> = HashMap::new();
+    for reply in replies {
+        by_note.entry(reply.feedback_id).or_default().push(Reply {
+            text: reply.body,
+            author: reply.author_name,
+            at: seconds(reply.at),
+        });
+    }
+    notes
+        .into_iter()
+        .map(|row| Note {
+            replies: by_note.remove(&row.id).unwrap_or_default(),
+            id: row.id,
+            version: row.version,
+            aligned: row.aligned != 0,
+            letter: row.letter,
+            tags: row
+                .tags
+                .split(',')
+                .filter(|t| !t.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            text: row.body,
+            author: row.author_name,
+            at: seconds(row.at),
+            state: State::parse(&row.state),
+            done_in: row.done_in,
+            keep_out_of_repo: row.keep_out_of_repo != 0,
+        })
+        .collect()
+}
+
+fn seconds(at: i64) -> u64 {
+    u64::try_from(at).unwrap_or(0)
+}

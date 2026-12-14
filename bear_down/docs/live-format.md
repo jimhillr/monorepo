@@ -1,7 +1,7 @@
 # `bear-down-live/1`
 
 The file Bear Down's live Worker ([bear_down/live](../live/README.md))
-serves at `GET /live/scoreboard.json`, and the only shape the page reads
+serves at `GET /v1/live/scoreboard.json` (to a site pass only), and the only shape the page reads
 for live scores ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
 Every source's reply is turned into it, so the page never sees a vendor's
 format. The Rust types are in
@@ -43,4 +43,4 @@ Freshness rules from the plan's
 section: show the age and source, say **Delayed** past 30 seconds, take
 live scores down past 2 minutes, and fall back to the kickoff clock for
 `paused`, `no_source` and `stale`. The page work is
-[live-scores-on-the-page](../issues/live-scores-on-the-page.md).
+[`web/src/live.rs`](../web/src/live.rs) (BEAR-015).

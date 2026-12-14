@@ -1,39 +1,23 @@
 //! Modes: switches a domain expert sets for one learner, with no git
-//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares five:
-//! `tracing-check` and `live-feedback` from the tracing accuracy plan
+//! (decision 0018 in `standards/docs/decisions/`). Blue Eel declares seven,
+//! all listed in `sparkhill_tracing::modes::DECLARED`: `tracing-check` and
+//! `live-feedback` from the tracing accuracy plan
 //! (`docs/plans/2026-12-tracing-accuracy.md`, design section 4), `font`,
-//! `letters` (the lettering version, `v0`, `v1` or `v2`, in `sparkhill_tracing`)
-//! and `aligned` (the letters stretched onto the guide lines).
+//! `letters` (the lettering version, `v0`, `v1` or `v2`), `aligned` (the
+//! letters stretched onto the guide lines), `look` (`look.rs`) and
+//! `practice-screen` (the canvas or the Bevy screen, `bevy_js.rs`).
 //!
-//! Decision 0018's flags service and Blue Eel's management app don't exist
-//! yet, so for now a mode is set on the device: the settings panel shows
-//! every mode under "For domain experts", and the choice is kept in this
-//! browser's `localStorage` under the learner's name (`MODE_KEY`). Nothing
-//! is sent anywhere (SPRK-006). Everything reads a mode through
-//! [`load_js`] and [`CheckMode::parse`], so moving modes to the management
-//! app later changes only those.
+//! Learners never sign in, so a mode is set on the device: the settings
+//! panel shows every mode under "For domain experts", and a setup link from
+//! the management app sets them too (`setup.rs`, sparkhill decision 0004).
+//! Either way the choice is kept in this browser's `localStorage` under
+//! the learner's name ([`key_for`]). Nothing is sent anywhere (SPRK-006).
 
 use crate::progress::js_string;
 
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
 pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
-
-/// The live feedback mode (phase 9): whether the canvas shows a learner,
-/// while they draw, that the ink has left the letter or is going the wrong
-/// way along it.
-pub const LIVE_FEEDBACK: ModeDeclaration = ModeDeclaration {
-    key: "live-feedback",
-    name: "While drawing",
-    description: "Whether the canvas shows the learner, as they draw, that they have left the letter or are going the wrong way.",
-    choices: &[
-        ("off", "Nothing while drawing, as today"),
-        (
-            "on",
-            "Ink that leaves the letter turns orange; going the wrong way, purple",
-        ),
-    ],
-    default: "off",
-};
+pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
 
 /// The letters font's family name for `set`, as `index.html`'s
 /// `@font-face` rules name them.
@@ -44,22 +28,6 @@ pub fn letters_font_family(set: LetterSet) -> &'static str {
         LetterSet::Ideal => "Blue Eel Letters Ideal",
     }
 }
-
-/// The font mode: whether Blue Eel's text uses the device's font or Blue
-/// Eel's own letters font, built from the letter files (`src/font.rs`).
-pub const LETTERS_FONT: ModeDeclaration = ModeDeclaration {
-    key: "font",
-    name: "Font",
-    description: "Which font all of Blue Eel's words are shown in.",
-    choices: &[
-        ("system", "The device's own font, as today"),
-        (
-            "letters",
-            "Blue Eel's own letters, the shapes the demonstration draws (from the letter set Letters picks)",
-        ),
-    ],
-    default: "system",
-};
 
 /// The choice in `mode` that `saved` names, or the default for anything
 /// else.

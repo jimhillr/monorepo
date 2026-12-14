@@ -99,8 +99,12 @@ with no vendor to pay:
 | Seat | Source | Cost now, 5x, 100x | State |
 | --- | --- | --- | --- |
 | Self-hosted | The rule plus the committed season file | $0 | `designed` (this plan) |
-| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`), which lists each game's broadcasts. Free, no key, but undocumented, which is why decision 0006 didn't use it for scores. Used only as a nightly cross-check that fails an eval when it disagrees with the file. | $0 | `designed`; Jim signed it off as a cross-check only, 2026-12-05 |
-| SaaS B | NFL.com's published schedule pages | $0 | `named` |
+| SaaS A | ESPN's public scoreboard JSON (`site.api.espn.com`), which lists each game's broadcasts, as a nightly cross-check only | $0 | Out since 2026-12-12: Disney's terms forbid automated access ([decision 0015](../decisions/0015-live-data-apart-from-the-simulation.md#espn-dropped-2026-12-12)) |
+| SaaS B | NFL.com's published schedule pages | $0 | Out since 2026-12-12: its terms allow only individual non-commercial use (decision 0015) |
+
+No SaaS seat is filled now. A source whose own terms allow an automated
+check of each game's network is tracked in
+[watch-broadcast-cross-check.md](../../issues/watch-broadcast-cross-check.md).
 
 Paid listing feeds (Gracenote, SportsDataIO) were left out: they cost
 hundreds of dollars a month and the free sources cover a schedule that
@@ -233,8 +237,8 @@ What a flex costs a fan depends on where the game goes:
    the likely flexes up front, so a fan can pick certainty over the
    lowest expected cost.
 
-Once a flex is announced it is just the schedule: the season file and
-the ESPN cross-check pick it up, and the chance for that game drops to
+Once a flex is announced it is just the schedule: the season file picks it
+up (by hand until a cross-check source is found), and the chance for that game drops to
 zero.
 
 ## Keeping it right
@@ -246,8 +250,33 @@ A wrong answer costs a fan real money, so:
 - An eval fails when any offer's `checked` date is over 45 days old in
   season, or when a game on the schedule has no outlet. A failing eval
   becomes an issue an agent works: no hidden scheduled job.
-- The ESPN cross-check (Jim, 2026-12-05: "Yes, as a cross-check only") fails an eval when the
-  network for a game differs from the file, which catches flexed games.
+  Both are in `/watch-freshness.json`, which every build writes and two
+  `cd` evals read, so Nightly CD checks them daily
+  ([format](../watch-freshness-json.md)).
+- The ESPN cross-check (Jim, 2026-12-05: "Yes, as a cross-check only")
+  was dropped on 2026-12-12 with ESPN itself, because Disney's terms forbid
+  automated access ([decision 0015](../decisions/0015-live-data-apart-from-the-simulation.md#espn-dropped-2026-12-12)).
+  Until a source whose terms allow it is found, a flexed game is caught
+  only when someone rechecks the season file.
+
+## Deals
+
+Added 2026-12-14 for Jim's 2026-12-06 ask to "see if streaming services
+have promotional deals that would reduce the cost and highlight that
+somehow". The solver still counts list prices only: whether a fan gets a
+deal depends on who they are (a new subscriber, an Amazon Prime or
+Walmart+ member), which the page doesn't ask. So `data/watch/deals.toml`
+lists deals a fan can count on, each naming the offers it applies to, with
+its text, a `source`, `vendor_page`, a `checked` date and an `ends` date
+when the vendor names one (a standing bundle or membership perk has
+none). The CLI writes the deals open on the build day into the `watch`
+section ([format](../rooting-json.md#the-cheapest-way-to-watch)), and
+the full schedule lists, under **Prices**, each deal whose offers the
+shown plan buys, never in the total. Sources are plain links: no
+affiliate codes, no tracking, and only sources whose terms allow us to
+link and quote a price. `/watch-freshness.json` lists in `stale_deals`
+any deal checked over 45 days ago or past its end, and a `cd` eval fails
+until it is rechecked or deleted.
 
 ## Phases
 
@@ -266,7 +295,8 @@ its `gametime`.
    team's colors from [0012](../decisions/0012-team-colors.md).
    Playwright tests and phone screenshots; the user guide gains a "How to
    find the cheapest way to watch" section.
-4. **Freshness evals** and the ESPN cross-check.
+4. **Freshness evals.** The ESPN cross-check was dropped with ESPN
+   (decision 0015); its replacement is an issue file.
 5. **Flex risk.** The flex history file, the flex model in
    `bear_down_core` with its held-out Brier score eval, the expected flex
    cost and robust option in the solver, and the per-game flex warnings
@@ -287,14 +317,16 @@ its `gametime`.
   windows start from the base rate alone and the page words their
   chances as rough ("about 1 in 10"), not precise.
 - **Prices and deals change often**, and promotions (Sunday Ticket drops
-  late in the season) aren't modeled, so the total can be a little high.
-  The page says the date and links the source.
+  late in the season) aren't in the total, so it can be a little high.
+  The page says the date and links the source, and lists the deals it
+  knows beside the plan.
 - **Regional Sunday coverage isn't modeled.** An out-of-market fan may
   see some games free on their own CBS or FOX station; the page says
   "maybe" for those but plans as if they won't.
 - **Home market is self-reported.** A fan near the edge of a market may
   not know; the page explains it in one line with the team's city.
-- **ESPN's scoreboard is undocumented** and can change without notice;
-  it is only a cross-check, never the source.
+- **No automated check of networks.** With ESPN out, nothing compares
+  the season file with a second source, so a flex is caught only when
+  someone rechecks the file.
 - **Naming services** is plain description (nominative use). No affiliate
   links and no tracking, in keeping with the site.

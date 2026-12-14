@@ -87,3 +87,31 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
 async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
     Err("This page talks to the app's server only in a browser.".to_owned())
 }
+
+/// `GET` one of the flags routes, or `POST` `action` there, and read the
+/// page it answers. `forbidden` is what a 403 means on that page.
+pub async fn call_json<T: DeserializeOwned, A: serde::Serialize>(
+    url: &str,
+    token: &str,
+    action: Option<&A>,
+    forbidden: &str,
+) -> Result<T, String> {
+    let body = match action {
+        Some(action) => Some(serde_json::to_string(action).map_err(|_| UNEXPECTED.to_owned())?),
+        None => None,
+    };
+    let (status, body) = send(url, token, body).await?;
+    read_page(status, &body, forbidden)
+}
+
+/// What the Worker's answer to a flags route means.
+pub fn read_page<T: DeserializeOwned>(
+    status: u16,
+    body: &str,
+    forbidden: &str,
+) -> Result<T, String> {
+    match status {
+        403 => Err(forbidden.to_owned()),
+        _ => read_any(status, body),
+    }
+}

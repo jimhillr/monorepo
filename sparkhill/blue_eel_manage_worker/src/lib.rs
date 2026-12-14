@@ -8,8 +8,10 @@
 //!    tenant's published keys, the issuer, the audience and its lifetime.
 //!    Blue Eel keeps no role or permission in Auth0, so the policy names
 //!    none.
-//! 2. **What they may do:** [`access`], from `../authz/schema.zed` and the
-//!    relationships the Worker holds (sparkhill decision 0002).
+//! 2. **What they may do:** [`access`], from `../authz/schema.zed`, the
+//!    admin's sealed grant and the domain experts the admin appointed on
+//!    the Experts page, kept in Blue Eel's own D1 database, `jimhillr-blue-eel`
+//!    (sparkhill decision 0002, `auth_sdk` decision 0002).
 //!
 //! This check, not the app's pages, is what keeps everyone else out. The
 //! routes are in [`api`], plain Rust; this file only connects them to the
@@ -17,23 +19,39 @@
 
 pub mod access;
 pub mod api;
+pub mod feedback;
+pub mod guardians;
+pub mod learners;
+pub mod sessions;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
-    use crate::access::Access;
-    use crate::api;
+    use crate::guardians::{consent::Consent, route as guardian};
+    use crate::{access, api, learners, sessions};
+    use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
+    use product_db::ProductDb;
     use worker::{Context, Env, Headers, Request, Response, Result, event};
 
     #[event(fetch)]
-    async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
         if !api::is_api(&path) {
             // Only reached if run_worker_first changes: hand the request to
             // the static assets as Cloudflare would.
             return env.assets("ASSETS")?.fetch_request(req).await;
         }
-        let route = api::route(req.method().as_ref(), &path);
+        let method = req.method().to_string();
+        let route = api::route(&method, &path);
+        if route == api::Route::Guardian {
+            return guardian_call(req, &env, route, &method).await;
+        }
+        if route == api::Route::LearnerSession {
+            return session_call(req, &env, route, &method).await;
+        }
+        if route.is_learners() {
+            return learner_call(req, &env, route, &method).await;
+        }
         let user = if route.needs_user() {
             check(&req, &env).await
         } else {
@@ -45,17 +63,240 @@ mod worker_glue {
             // The reason only, never the token.
             worker::console_log!("refused {path}: {}", rejection.reason());
         }
-        let access = access(&env);
-        if !access.is_loaded() {
-            worker::console_log!("AUTHZ_RELATIONSHIPS doesn't match ../authz/schema.zed");
+        // Read only for the routes that write, and only once the token passed.
+        let body = if route.takes_body() && user.is_ok() {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let access = if route.needs_user() { load(&env) } else { None };
+        // Blue Eel's own database, through product_db.
+        let db = if route.uses_db() && user.is_ok() {
+            open_db(&env)
+        } else {
+            None
+        };
+        let call = api::Call {
+            route,
+            method: &method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
+        respond(answer, &Headers::new())
+    }
+
+    /// The CORS headers for Blue Eel's origin, or the 403 for any other
+    /// site's browser. A request with no `Origin` gets neither.
+    fn cors(req: &Request, env: &Env, headers: &Headers) -> Result<Option<Response>> {
+        let origin = req.headers().get("origin").ok().flatten();
+        let allowed = env.var("LEARNER_ORIGINS").map_or_default(|v| v.to_string());
+        match origin.as_deref() {
+            Some(origin) if allowed.split_whitespace().any(|a| a == origin) => {
+                headers.set("access-control-allow-origin", origin)?;
+                headers.set("vary", "origin")?;
+                headers.set("access-control-allow-methods", "GET, POST")?;
+                headers.set(
+                    "access-control-allow-headers",
+                    "authorization, content-type",
+                )?;
+                headers.set("access-control-max-age", "600")?;
+                Ok(None)
+            }
+            // A browser on any other site: refused, and no CORS headers.
+            Some(_) => respond(
+                api::ApiResponse {
+                    status: 403,
+                    body: r#"{"error":"only Blue Eel may call this"}"#.into(),
+                },
+                headers,
+            )
+            .map(Some),
+            None => Ok(None),
         }
-        let answer = api::answer(route, user, &access);
+    }
+
+    /// Blue Eel starting, checking or ending a timed learner session
+    /// (sparkhill decision 0006 item 4): from Blue Eel's origin, with a
+    /// guardian's Auth0 token, while `GUARDIAN_SIGN_UP` is `on`.
+    async fn session_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
         let headers = Headers::new();
+        if let Some(refused) = cors(&req, env, &headers)? {
+            return Ok(refused);
+        }
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused a learner session call: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = sessions::route::answer_session(call, user, db.as_ref(), on).await;
+        respond(answer, &headers)
+    }
+
+    /// One of Blue Eel's calls (sparkhill decision 0005): from Blue Eel's
+    /// origin, with a learner's key, while `LEARNER_SHARING` is `on`.
+    async fn learner_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let headers = Headers::new();
+        if let Some(refused) = cors(&req, env, &headers)? {
+            return Ok(refused);
+        }
+        let sharing_on = env
+            .var("LEARNER_SHARING")
+            .is_ok_and(|v| v.to_string() == "on");
+        let authorization = req.headers().get("authorization").ok().flatten();
+        let learner = learners::check::learner_id(authorization.as_deref());
+        let ready = sharing_on && learner.is_some();
+        let body = if ready && route.takes_body() {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let access = if ready && route == api::Route::LearnerGrants {
+            load(env)
+        } else {
+            None
+        };
+        let db = if ready { open_db(env) } else { None };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let answer = api::answer_learner(
+            call,
+            learner.as_deref(),
+            sharing_on,
+            access.as_ref(),
+            db.as_ref(),
+        )
+        .await;
+        respond(answer, &headers)
+    }
+
+    /// A guardian's call (sparkhill decision 0006): their Auth0 token,
+    /// while `GUARDIAN_SIGN_UP` is `on`.
+    async fn guardian_call(
+        mut req: Request,
+        env: &Env,
+        route: api::Route,
+        method: &str,
+    ) -> Result<Response> {
+        let on = switch(env, "GUARDIAN_SIGN_UP");
+        let user = if on {
+            check(&req, env).await
+        } else {
+            Err(Rejection::NoToken)
+        };
+        if let Err(rejection) = &user
+            && on
+        {
+            worker::console_log!("refused the guardian route: {}", rejection.reason());
+        }
+        let ready = on && user.is_ok();
+        let body = if ready && method == "POST" {
+            req.text().await.unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let country = req.headers().get("cf-ipcountry").ok().flatten();
+        let db = if ready { open_db(env) } else { None };
+        let consent = Consent::committed()
+            .inspect_err(|e| worker::console_log!("consent.toml: {e}"))
+            .ok();
+        // Codes and learner IDs come only from the runtime's randomness:
+        // without it, nothing is made.
+        let Some(random) = random() else {
+            return respond(
+                api::ApiResponse::error(503, "try again in a minute"),
+                &Headers::new(),
+            );
+        };
+        let call = api::Call {
+            route,
+            method,
+            body: &body,
+            now: worker::Date::now().as_millis() / 1000,
+        };
+        let context = guardian::Context {
+            on,
+            country: country.as_deref(),
+            random: &random,
+        };
+        let answer =
+            guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
+        respond(answer, &Headers::new())
+    }
+
+    /// Whether the `[vars]` switch `name` is `on`.
+    fn switch(env: &Env, name: &str) -> bool {
+        env.var(name).is_ok_and(|v| v.to_string() == "on")
+    }
+
+    /// 32 bytes from the runtime's `crypto.getRandomValues`, or `None` if
+    /// it has none (Workers always do).
+    fn random() -> Option<[u8; 32]> {
+        use worker::js_sys::{Function, Reflect, Uint8Array};
+        use worker::wasm_bindgen::JsCast;
+        let mut out = [0u8; 32];
+        let bytes = Uint8Array::new_with_length(32);
+        let filled = Reflect::get(&worker::js_sys::global(), &"crypto".into())
+            .ok()
+            .and_then(|crypto| {
+                let get = Reflect::get(&crypto, &"getRandomValues".into()).ok()?;
+                let get: Function = get.dyn_into().ok()?;
+                get.call1(&crypto, &bytes).ok()
+            })
+            .is_some();
+        if !filled {
+            worker::console_log!("crypto.getRandomValues is missing");
+            return None;
+        }
+        bytes.copy_to(&mut out);
+        Some(out)
+    }
+
+    fn open_db(env: &Env) -> Option<ProductDb> {
+        ProductDb::open(env)
+            .inspect_err(|e| worker::console_log!("product_db: {e}"))
+            .ok()
+    }
+
+    fn respond(answer: api::ApiResponse, headers: &Headers) -> Result<Response> {
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
         Ok(Response::ok(answer.body)?
             .with_status(answer.status)
-            .with_headers(headers))
+            .with_headers(headers.clone()))
     }
 
     /// The tenant and API from `[vars]` in `wrangler.toml`. No permission:
@@ -68,13 +309,26 @@ mod worker_glue {
         })
     }
 
-    /// The relationships from the `AUTHZ_RELATIONSHIPS` secret; none until
-    /// the admin's grant is deployed, which lets nobody in.
-    fn access(env: &Env) -> Access {
+    /// The admin from the `AUTHZ_RELATIONSHIPS` secret (none until the
+    /// grant is deployed, which lets nobody in) and the appointed experts
+    /// from the `DB` binding, Blue Eel's own `jimhillr-blue-eel`.
+    fn load(env: &Env) -> Option<Access<D1Store>> {
         let relationships = env
             .secret("AUTHZ_RELATIONSHIPS")
             .map_or_default(|s| s.to_string());
-        Access::load(&relationships)
+        let store = env
+            .d1("DB")
+            .ok()
+            .and_then(|db| D1Store::new(db, access::TENANT).ok());
+        let Some(store) = store else {
+            worker::console_log!("the DB binding is missing");
+            return None;
+        };
+        let loaded = access::load(&relationships, store);
+        if loaded.is_none() {
+            worker::console_log!("AUTHZ_RELATIONSHIPS doesn't match ../authz/schema.zed");
+        }
+        loaded
     }
 
     async fn check(req: &Request, env: &Env) -> std::result::Result<User, Rejection> {

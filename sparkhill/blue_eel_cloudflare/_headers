@@ -7,9 +7,15 @@
 # 'unsafe-eval': Dioxus's document::eval, which the practice canvas and the
 # saved progress use (../blue_eel/src/components/practice.rs,
 # ../blue_eel/src/components/settings_panel.rs), runs its JavaScript with
-# new Function(). Everything else is same-origin only.
+# new Function(). connect-src adds the management app's Worker, which an
+# adult's "Share with an expert" calls (sparkhill decision 0005,
+# ../blue_eel/src/share.rs). It also adds the jimhillr Auth0 tenant, where a
+# guardian's sign-in code is swapped for a token when they start a timed
+# learner session (sparkhill decision 0006 item 4,
+# ../blue_eel/src/learner_session.rs; off until progress is kept per learner).
+# Everything else is same-origin only.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' https://manage.blue-eel.jimhillr.com https://dev-jdadpn4pckxevrv5.us.auth0.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -55,3 +61,9 @@
 
 /assets/icons/*
   Cache-Control: public, max-age=86400
+
+# The practice-screen mode's Bevy build (../blue_eel/src/bevy_js.rs): its
+# names stay the same across builds, and its JavaScript and wasm must match
+# each other, so checked on every load like the pages.
+/bevy/*
+  Cache-Control: public, max-age=0, must-revalidate

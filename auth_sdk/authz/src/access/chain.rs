@@ -12,25 +12,35 @@ use super::HistoryEntry;
 /// The `prev_hash` of the first row.
 pub const GENESIS: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
-/// The hash of `entry`'s fields and its `prev_hash`. Each field is written
-/// with its length, so no two different rows write the same bytes.
+/// The hash of `entry`'s fields and its `prev_hash`.
 #[must_use]
 pub fn hash(entry: &HistoryEntry) -> String {
+    hash_fields(&[
+        Some(&entry.id.to_string()),
+        Some(&entry.at.to_string()),
+        Some(&entry.actor_sub),
+        Some(&entry.sub),
+        entry.level_before.as_deref(),
+        entry.level_after.as_deref(),
+        Some(&entry.reason),
+        Some(&entry.prev_hash),
+    ])
+}
+
+/// The SHA-256 of `fields`, as lowercase hex. Each field is written with
+/// its length (`None` as `~`), so no two different rows write the same
+/// bytes. The flags history ([`crate::flags`]) chains the same way.
+#[must_use]
+pub fn hash_fields(fields: &[Option<&str>]) -> String {
     let mut text = String::new();
-    let mut field = |value: Option<&str>| match value {
-        Some(v) => {
-            let _ = write!(text, "{}:{v};", v.len());
+    for field in fields {
+        match field {
+            Some(v) => {
+                let _ = write!(text, "{}:{v};", v.len());
+            }
+            None => text.push_str("~;"),
         }
-        None => text.push_str("~;"),
-    };
-    field(Some(&entry.id.to_string()));
-    field(Some(&entry.at.to_string()));
-    field(Some(&entry.actor_sub));
-    field(Some(&entry.sub));
-    field(entry.level_before.as_deref());
-    field(entry.level_after.as_deref());
-    field(Some(&entry.reason));
-    field(Some(&entry.prev_hash));
+    }
     let digest = Sha256::digest(text.as_bytes());
     let mut hex = String::with_capacity(64);
     for byte in digest {

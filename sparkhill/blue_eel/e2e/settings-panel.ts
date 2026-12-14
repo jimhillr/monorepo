@@ -15,6 +15,8 @@ export type SettingsChoice = {
   letters?: string;
   /** The aligned mode, `on` or `off`. */
   aligned?: string;
+  /** The practice-screen mode, `canvas` or `bevy`. */
+  screen?: string;
 };
 
 /**
@@ -34,6 +36,7 @@ export async function saveSettings(page: Page, choice: SettingsChoice): Promise<
   // By name: other modes' descriptions say "letters" too.
   if (choice.letters !== undefined) await panel.locator('select[name="letters"]').selectOption(choice.letters);
   if (choice.aligned !== undefined) await panel.locator('select[name="aligned"]').selectOption(choice.aligned);
+  if (choice.screen !== undefined) await panel.locator('select[name="practice-screen"]').selectOption(choice.screen);
   await panel.getByRole('button', { name: 'Save' }).click();
   await expect(panel).toBeHidden();
 }

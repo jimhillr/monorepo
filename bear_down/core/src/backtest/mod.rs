@@ -16,7 +16,7 @@ pub mod weeks_ahead;
 
 pub use score::{Bin, Forecasts, Scores};
 pub use season_odds::{SeasonOdds, season_odds};
-pub use single_games::{SingleGames, line_scores, single_games};
+pub use single_games::{PlayoffTweak, SingleGames, line_scores, playoff_scores, single_games};
 pub use weeks_ahead::weeks_ahead;
 
 use crate::games::{Game, Outcome};

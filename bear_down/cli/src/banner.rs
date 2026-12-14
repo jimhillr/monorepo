@@ -209,7 +209,7 @@ fn record_line(context: &Context<'_>, game: &Game) -> Option<String> {
 }
 
 /// Where the team plays, as a scoreline names it: "Chicago", "Green Bay".
-fn city(team: Team) -> &'static str {
+pub(crate) fn city(team: Team) -> &'static str {
     match team.abbr() {
         "ARI" => "Arizona",
         "ATL" => "Atlanta",

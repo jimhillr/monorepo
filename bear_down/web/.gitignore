@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 public/archive/
 public/teams/
+public/watch-freshness.json

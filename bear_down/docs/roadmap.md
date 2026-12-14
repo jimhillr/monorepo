@@ -23,14 +23,15 @@ live odds and the playoff picture in the browser, push and game detail,
 and last whatever else still sends a fan elsewhere. Issues: the "Real
 time" epic in [../issues/](../issues/README.md).
 
-## Backlog: streaming deals in the cheapest way to watch
+## Done: streaming deals in the cheapest way to watch
 
 Jim, 2026-12-06: "Let's backlog in our product roadmap to try and see if
 streaming services have promotional deals that would reduce the cost and
-highlight that somehow." Today's totals leave out trials, promotions and
-bundles on purpose. A later phase would list dated, sourced deals and show
-them beside the plan, without affiliate links or tracking. Issue:
-[watch-streaming-deals](../issues/watch-streaming-deals.md).
+highlight that somehow." The totals still leave out trials, promotions and
+bundles. Dated, sourced deals from `data/watch/deals.toml` are shown on the
+full schedule beside the plan that buys their services, without affiliate
+links or tracking, and the watch freshness evals flag a deal that is old or
+over ([plan](plans/2026-12-cheapest-way-to-watch.md#deals)).
 
 ## Later: a paid, live predictions API
 

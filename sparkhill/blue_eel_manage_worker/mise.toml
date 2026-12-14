@@ -3,8 +3,11 @@
 # affected-by: ../blue_eel_manage
 # affected-by: ../tracing
 # affected-by: ../authz
+# affected-by: ../docs/privacy
 # affected-by: ../../auth_sdk/token_check
 # affected-by: ../../auth_sdk/authz
+# affected-by: ../../auth_sdk/access_ui
+# affected-by: ../../product_db
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

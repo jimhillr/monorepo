@@ -23,6 +23,7 @@ mod memory;
 mod mr_budget;
 mod new_issue;
 mod next_task;
+mod personas;
 mod plans;
 mod pqc_deps;
 mod pr_body;
@@ -193,6 +194,10 @@ enum Command {
     /// audit (AUZ-001 to AUZ-008), `seal` a subject from stdin, `open` every
     /// grant for a deploy.
     Authz(authz::Args),
+    /// Per-user flags and personas (auth_sdk decision 0007): PER-001 to
+    /// PER-005 over every `*/authz/flags.toml` and `personas.toml`, in the
+    /// audit. Exits 1 on any finding.
+    Personas(personas::Args),
     /// Jim's work priorities from genai/priorities.toml (genai decision
     /// 0002): a table per half with each project's usage target, actual
     /// share, outstanding work and weeks to finish; `--check` for the audit.
@@ -916,6 +921,11 @@ fn run() -> Result<ExitCode> {
         Command::Screenshots(args) => screenshots::run(&root, &args)?,
         Command::Authz(args) => {
             if !authz::run(&root, &args)? {
+                return Ok(ExitCode::FAILURE);
+            }
+        }
+        Command::Personas(args) => {
+            if !personas::run(&root, &args)? {
                 return Ok(ExitCode::FAILURE);
             }
         }

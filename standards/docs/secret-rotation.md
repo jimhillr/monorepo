@@ -47,6 +47,7 @@ state").
 | `AUTH0_INFRA_READ_CLIENT_SECRET` | repository | Infra Mint (auto, Auth0 rotate-secret) | 90 days | scheduled Infra Mint run |
 | `AUTH0_INFRA_APPLY_CLIENT_SECRET` | `infra` | Infra Mint (auto, Auth0 rotate-secret) | 90 days | scheduled Infra Mint run |
 | `SPARKHILL_AUTHZ_OPEN_KEY` (Blue Eel's sealed-grant opening key, [authz-keys.md](runbooks/authz-keys.md)) | `production` | Infra Mint, once it can reseal every grant in the same run ([infra/issues/authz-rotate-keys.md](../../infra/issues/authz-rotate-keys.md)); until then on a leak only | 365 days | that issue |
+| `BEAR_DOWN_TURNSTILE_SECRET_KEY` (Bear Down's Turnstile widget secret, [turnstile-widgets.md](runbooks/turnstile-widgets.md)) | `production`, then the `bear_down/live` Worker secret `TURNSTILE_SECRET_KEY` | Infra Mint (auto), which queues the Worker's redeploy | 90 days | scheduled Infra Mint run |
 | `GH_INFRA_CREDENTIALS_APP_KEY` (GitHub App private key) | `infra-credentials` | Jim, [github-app-infra.md](runbooks/github-app-infra.md) | 180 days | settings check `rotate-github-app-infra-key` |
 | `GH_INFRA_READ_APP_KEY` (read-only GitHub App private key) | repository | Jim, [github-app-infra-read.md](runbooks/github-app-infra-read.md) | 365 days | settings check `rotate-github-app-infra-read-key` |
 | `AGENT_KEY` (broker) and `JIMHILLR_AGENT_KEY` (the same value, in the Claude cloud environment) | Worker `jimhillr-secrets`, cloud environment | Jim, [github-apps.md](../../forge/docs/runbooks/github-apps.md); it opens nothing at a vendor by itself, so it is rotated on a leak or yearly | 365 days | settings check `rotate-broker-agent-key` |
@@ -61,6 +62,7 @@ state").
 | `STRIPE_LEDGER_READ_KEY` (Stripe restricted key: Charges, Balance, Disputes and Invoices read), once made | the money run's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `STRIPE_INFRA_READ_KEY`, `STRIPE_INFRA_APPLY_KEY` (Stripe restricted keys: Products and Prices read, and write), once made | the `stripe` stack's holder, named when it is made | Jim, the same runbook | 365 days | settings check `rotate-stripe-keys` |
 | `MERGE_TOKEN` (GitLab project access token `forge-gate-merge`, Maintainer, api) | Worker `jimhillr-forge-merger` | Jim, [forge-merger-token.md](../../forge/docs/runbooks/forge-merger-token.md); it expires after 365 days | 365 days | settings check `rotate-forge-merge-token` |
+| `BALLDONTLIE_API_KEY` (BALLDONTLIE free plan, Bear Down's live scores) | Worker secret on `jimhillr-bear-down-live` | Jim, [add-balldontlie-key.md](runbooks/add-balldontlie-key.md) | 365 days | settings check `balldontlie-api-key` |
 
 These aren't secrets, or aren't ours to rotate:
 

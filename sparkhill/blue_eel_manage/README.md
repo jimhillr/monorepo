@@ -1,8 +1,8 @@
 # sparkhill/blue_eel_manage
 
 Blue Eel's management app: where the domain experts review Blue Eel's
-letters at each lettering version, and later leave feedback, upload
-labeled tracings and set up learners' devices
+letters at each lettering version, leave feedback on them and set up
+learners' devices, and later upload labeled tracings
 ([plan](../docs/plans/2026-12-blue-eel-management-app.md),
 [sparkhill decision 0002](../docs/decisions/0002-blue-eel-accounts-and-roles.md)).
 A Dioxus 0.7 web app in the design system with Blue Eel's own theme,
@@ -14,8 +14,11 @@ experts' guide is [docs/user/management-app.md](../docs/user/management-app.md).
 
 | Page | What it shows |
 | --- | --- |
-| Letters | The chosen version's 52 letters; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions; every version's date and what changed |
+| Letters | The chosen version's 52 letters, each with its count of open notes; one letter drawn stroke by stroke (order, direction, start dots, numbers, end arrows) beside the same letter in the other versions, with its notes and the form for a new one; every version's date and what changed |
+| Feedback | Every note on every letter, newest first, filtered by version and where it stands (open, taken up, done in a version), with replies; the admin moves notes ([`src/feedback.rs`](src/feedback.rs)) |
 | Contact sheets | A whole version on one sheet, the same SVG the repo keeps in `../docs/letters*.svg`, to review or print |
+| Learner setup | A choice for each mode Blue Eel declares, and the setup link and QR code that set them on a learner's tablet ([decision 0004](../docs/decisions/0004-learner-setup-links.md)); the link is made and drawn in the browser, so nothing about a learner is sent |
+| My learners | Shown to adults signing in from the United States since guardian sign-up was switched on (Jim, 2026-12-14; [decision 0006](../docs/decisions/0006-guardian-learner-expert-rights.md)). The learner notice and the neutral adult question, then a parent or guardian's learners (nickname and picture), and invite or join as a second guardian. Nothing is tied to a device (decision 0006 item 4) ([`src/guardians/`](src/guardians/)). The tab shows only when the Worker answers `GET /api/guardian`, which it refuses with a 503 while `GUARDIAN_SIGN_UP` is off |
 
 Every version can be shown as it is or aligned to the guide lines. The
 letters come from [`sparkhill_tracing`](../tracing/README.md), bundled
@@ -30,13 +33,22 @@ when the app is built, so the app draws exactly what Blue Eel draws.
    Blue Eel's schema ([`../authz/schema.zed`](../authz/schema.zed)): only
    someone with `tune` (the admin and the domain experts) sees the
    pages; `appoint` marks the admin.
-3. Anyone else signed in sees "You can't use this app yet" and their
-   account ID to send Jim.
+3. Anyone else signed in sees the shared "no access" page from
+   [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md) with its
+   **Request access** button, which calls `/api/access/request`. The
+   Worker records the request with the email from the token's verified
+   email claim (`auth_sdk_token_check::EMAIL_CLAIM`); a sign-in without
+   one records nothing, and the page says to ask the admin directly.
+4. The admin (`appoint`) also gets the **Experts** tab: the shared People
+   and access page on `/api/access`, where they approve requests, change
+   levels and remove experts. The tab and a `WaitingNotice` on the other
+   pages count the people asking, from `waiting` in `/api/me`.
 
 The page shows only what the server answered; the Worker is what keeps
-everyone else out. Only the admin's sealed grant
-([`../authz/grants/admin/`](../authz/grants/admin/)) gets in today, and the Experts page where the admin appoints experts is
-[phase 3c](../issues/blue-eel-manage-3c-experts-page.md).
+everyone else out. The admin comes from the sealed grant
+([`../authz/grants/admin/`](../authz/grants/admin/)), the experts from
+the Experts page. The access token stays in memory only, in
+`access::Token`, whose `Debug` never shows it.
 
 ## Development
 

@@ -16,7 +16,7 @@ fn page(path: &str) -> String {
     app_at(path, &[]).html()
 }
 
-/// The settings panel, as the header's ⋮ button opens it.
+/// The settings panel, as the header's Settings button opens it.
 fn settings_panel() -> String {
     #[component]
     fn Open() -> Element {
@@ -152,7 +152,8 @@ fn the_experts_settings_show_each_mode_on_todays_choice() {
         &html,
         &[
             ">For domain experts</legend>",
-            // Check, While drawing, Letters, Aligned letters, Font, Look.
+            // Check, While drawing, Letters, Aligned letters, Font, Look,
+            // Practice screen.
             "<select name=\"tracing-check\"",
             "<option value=\"points\" selected=true>points</option>",
             "<option value=\"compare\">compare</option>",
@@ -165,11 +166,14 @@ fn the_experts_settings_show_each_mode_on_todays_choice() {
             "<option value=\"system\" selected=true>system</option>",
             "<select name=\"look\"",
             "<option value=\"classic\" selected=true>classic</option>",
+            "<select name=\"practice-screen\"",
+            "<option value=\"canvas\" selected=true>canvas</option>",
+            "<option value=\"bevy\">bevy</option>",
             // The version to quote in feedback about the shapes.
             "Lettering version v0 (traced). Please name it",
         ],
     );
-    assert_eq!(html.matches("as today.").count(), 5, "{html}");
+    assert_eq!(html.matches("as today.").count(), 6, "{html}");
 }
 
 #[test]
@@ -184,7 +188,8 @@ fn the_compare_panel_asks_for_a_tracing_until_there_is_one() {
         &[
             "aria-label=\"Both checks\"",
             "Lettering version v2 (latest)",
-            "Press ✓ to see both checks&#39; verdicts.",
+            "Press <span class=\"eel-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"ds-icon ds-icon-check\"",
+            " to see both checks&#39; verdicts.",
         ],
     );
     assert!(!html.contains("Save this tracing"), "{html}");
@@ -231,4 +236,32 @@ fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
     );
     // Nothing is saved until the expert presses Save.
     assert!(!html.contains("role=\"status\""), "{html}");
+}
+
+#[test]
+fn the_share_panel_says_what_is_shared_before_anything_is() {
+    use crate::components::share_panel::{SharePanel, SharePanelProps};
+    let html = Screen::new(
+        SharePanel,
+        SharePanelProps {
+            learner: "Ada".into(),
+        },
+        &[],
+    )
+    .html();
+    assert_has(
+        &html,
+        &[
+            "Share with an expert",
+            "Nothing is shared until you do",
+            "What is shared",
+            "Never shared",
+            "the drawing",
+            "parent, guardian or teacher, and I agree",
+            "type=\"email\"",
+        ],
+    );
+    // Share waits for the box to be ticked; no list before sharing.
+    assert!(html.contains(">Share</button>") && html.contains("disabled=true>Share"));
+    assert!(!html.contains(">Remove</button>"));
 }

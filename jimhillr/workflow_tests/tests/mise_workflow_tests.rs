@@ -494,7 +494,9 @@ fn test_evals_run_after_ci_and_publish_their_results() {
     assert_eq!(step["env"]["EVALS_STAGE"].as_str(), Some("ci"));
     assert_eq!(
         step["if"].as_str(),
-        Some("${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) }}"),
+        Some(
+            "${{ !cancelled() && !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}"
+        ),
         "evals should run after a failed ci, so failing evals show, unless ci was skipped"
     );
     assert_eq!(
@@ -859,7 +861,9 @@ fn test_push_main_is_deploy_only_after_one_landing() {
     let ci = &steps[step_index(&steps, "mise run ci")];
     assert_eq!(
         ci["if"].as_str(),
-        Some("${{ !contains(fromJSON(inputs.verified), matrix.project) }}")
+        Some(
+            "${{ !contains(fromJSON(inputs.verified), matrix.project) && steps.reuse.outputs.hit != 'true' }}"
+        )
     );
     let deploy = &steps[step_index(&steps, "mise run deploy")];
     assert_eq!(

@@ -1,0 +1,17 @@
+# sparkhill/blue_eel_bevy: bevy-game project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# An experiment (../issues/bevy-practice-screen-experiment.md): no deploy
+# of its own and no wrangler.toml; the web app will load its web build
+# behind a mode. `mise run release:web` builds it into dist/web.
+# affected-by: ../tracing
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+cargo-binstall = "latest"
+"cargo:wasm-bindgen-cli" = "0.2.108"  # must match wasm-bindgen in Cargo.lock
+
+[env]
+GAME_TITLE = "Blue Eel"
+
+[task_config]
+includes = ["../../standards/tasks/bevy-game.toml"]

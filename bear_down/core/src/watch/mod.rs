@@ -3,7 +3,10 @@
 //! market is, and the cheapest plan to watch them. The plan is `docs/plans/2026-12-cheapest-way-to-watch.md`.
 
 mod calendar;
+mod choices;
 mod cover;
+mod deals;
+mod freshness;
 mod markets;
 mod offers;
 mod outlet;
@@ -11,8 +14,11 @@ mod season_file;
 mod solver;
 mod team_games;
 
-pub use calendar::{add_days, day_number};
+pub use calendar::{add_days, day_number, from_day_number};
+pub use choices::{Choices, MAX_OFFERS, RUNNER_UP_WITHIN_CENTS, choices};
 pub use cover::{FanMarket, is_free, shows};
+pub use deals::{Deal, StaleDeal, parse_deals, stale_deals};
+pub use freshness::{Freshness, MAX_PRICE_AGE_DAYS, PRESEASON_DAYS, StaleOffer, freshness};
 pub use markets::{Market, parse_markets};
 pub use offers::{Offer, Period, parse_offers};
 pub use outlet::{
@@ -28,6 +34,9 @@ pub const BROADCASTS_2026: &str = include_str!("../../../data/broadcasts/2026.to
 
 /// The committed offers file.
 pub const SERVICES: &str = include_str!("../../../data/watch/services.toml");
+
+/// The committed deals file.
+pub const DEALS: &str = include_str!("../../../data/watch/deals.toml");
 
 /// The committed markets file.
 pub const MARKETS: &str = include_str!("../../../data/watch/markets.toml");
@@ -53,6 +62,13 @@ mod tests {
                 .iter()
                 .any(|offer| offer.carries.contains(&Outlet::Local))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn committed_deals_parse() -> Result<(), String> {
+        let offers = parse_offers(SERVICES)?;
+        assert!(!parse_deals(DEALS, &offers)?.is_empty());
         Ok(())
     }
 

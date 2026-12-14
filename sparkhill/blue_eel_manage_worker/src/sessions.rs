@@ -1,0 +1,257 @@
+//! Timed learner sessions (sparkhill decision 0006 item 4, as amended
+//! 2026-12-13; Blue Eel's side is `../blue_eel/src/learner_session.rs`).
+//!
+//! Jim, 2026-12-13: "A guardian should sign in and then approve learners
+//! access for a set amount of time in which that session is approved for
+//! that amount of time." A guardian signs in to Blue Eel on the tablet,
+//! picks a length, and the learner taps their picture: Blue Eel `POST`s
+//! [`wire::SessionAction::Start`] here with the guardian's token. The
+//! session is two rows in the append-only learner history, started (with
+//! when it ends) and, if it ends early, ended; nothing else is kept.
+//!
+//! [`live`] is the check every later learner call makes first: the caller
+//! is a guardian of the learner, and their session with that learner has
+//! neither ended nor run out of time. Removing a learner or a guardian
+//! (phase 2) ends it at once, because the guardian check fails.
+//!
+//! The Worker answers 503 while `GUARDIAN_SIGN_UP` is off
+//! ([`route::answer_session`]).
+
+pub mod route;
+pub mod wire;
+
+use product_db::{Op, Order, Select};
+use serde::Deserialize;
+
+use crate::api::ApiResponse;
+use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::check::NOT_CONFIRMED;
+use crate::guardians::tables::{HISTORY, LEARNERS};
+use crate::guardians::{
+    LearnerRow, adult_of, history, learner_ids, must_guard, not_saved, unreadable,
+};
+use wire::{LENGTHS, LiveSession, SessionAction, SessionLearner, SessionPage};
+
+/// The history event a session starts with; its detail is `ends <seconds>`.
+pub const STARTED: &str = "learner_session_started";
+
+/// The history event of a session ended before its time.
+pub const ENDED: &str = "learner_session_ended";
+
+/// What a call for a session that has ended says.
+pub const SESSION_OVER: &str =
+    "this learner session has ended; a guardian needs to start a new one";
+
+/// One guardian's request to [`wire::SESSION_PATH`].
+#[derive(Debug, Clone, Copy)]
+pub struct Request<'a> {
+    /// Their Auth0 `sub`.
+    pub sub: &'a str,
+    /// Whether the token carried a verified email (decision 0006 item 2).
+    pub verified: bool,
+    /// Upper case.
+    pub method: &'a str,
+    pub body: &'a str,
+    /// Seconds since the Unix epoch.
+    pub now: u64,
+}
+
+#[derive(Debug, Deserialize)]
+struct EventRow {
+    at: i64,
+    detail: String,
+}
+
+/// When `sub`'s session with `learner` ends, if it is still running at
+/// `now`: the newest start, with no end since and its time not up. It
+/// doesn't check that `sub` is still a guardian; [`check`] does both.
+///
+/// # Errors
+///
+/// When the history can't be read.
+pub async fn live<D: Db>(
+    db: &D,
+    sub: &str,
+    learner: &str,
+    now: u64,
+) -> Result<Option<u64>, product_db::Error> {
+    let newest = |event: &str| {
+        Select::all(&HISTORY)
+            .columns(&["at", "detail"])
+            .filter("learner_id", Op::Eq, learner)
+            .filter("actor", Op::Eq, sub)
+            .filter("event", Op::Eq, event)
+            .order_by("at", Order::Desc)
+            .limit(1)
+    };
+    let started: Vec<EventRow> = db.all(&newest(STARTED)).await?;
+    let Some(start) = started.into_iter().next() else {
+        return Ok(None);
+    };
+    let Some(ends_at) = start
+        .detail
+        .strip_prefix("ends ")
+        .and_then(|s| s.parse::<u64>().ok())
+    else {
+        return Ok(None);
+    };
+    if ends_at <= now {
+        return Ok(None);
+    }
+    // An end in the same second as the start counts: when in doubt, over.
+    let ended: Vec<EventRow> = db
+        .all(&newest(ENDED).filter("at", Op::Ge, start.at))
+        .await?;
+    Ok(ended.is_empty().then_some(ends_at))
+}
+
+/// The check every learner call makes first: `sub` is one of `learner`'s
+/// guardians and their session with them is running. `Ok` with when it
+/// ends, or the refusal to send.
+///
+/// # Errors
+///
+/// A 404 for anyone who isn't the learner's guardian (as for a learner
+/// who doesn't exist), a 403 once the session is over, a 503 when the
+/// database can't be read.
+pub async fn check<D: Db>(db: &D, sub: &str, learner: &str, now: u64) -> Result<u64, ApiResponse> {
+    must_guard(db, sub, learner).await?;
+    match live(db, sub, learner, now).await {
+        Ok(Some(ends_at)) => Ok(ends_at),
+        Ok(None) => Err(ApiResponse::error(403, SESSION_OVER)),
+        Err(_) => Err(unreadable()),
+    }
+}
+
+/// `GET` or `POST` [`wire::SESSION_PATH`] for a signed-in adult, while
+/// `GUARDIAN_SIGN_UP` is on.
+pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
+    if !req.verified {
+        return ApiResponse::error(
+            403,
+            "sign in with an email your jimhillr account has verified first",
+        );
+    }
+    match adult_of(db, req.sub).await {
+        Err(_) => return unreadable(),
+        Ok(Some(adult)) if adult.blocked != 0 => return ApiResponse::error(403, NOT_CONFIRMED),
+        Ok(Some(adult)) if adult.guardian != 0 => {}
+        Ok(_) => {
+            return ApiResponse::error(
+                403,
+                "only a guardian can start a learner session; add your learners in the management app first",
+            );
+        }
+    }
+    if req.method != "POST" {
+        return match page(db, req.sub, req.now).await {
+            Ok(page) => ApiResponse::json(200, &serde_json::json!(page)),
+            Err(_) => unreadable(),
+        };
+    }
+    let Ok(action) = serde_json::from_str::<SessionAction>(req.body) else {
+        return ApiResponse::error(400, "that isn't a learner session action");
+    };
+    match action {
+        SessionAction::Start { learner, minutes } => start(db, req, &learner, minutes).await,
+        SessionAction::Check { learner } => match check(db, req.sub, &learner, req.now).await {
+            Ok(ends_at) => running(&learner, ends_at),
+            Err(refusal) => refusal,
+        },
+        SessionAction::End { learner } => end(db, req, &learner).await,
+    }
+}
+
+fn running(learner: &str, ends_at: u64) -> ApiResponse {
+    ApiResponse::json(
+        200,
+        &serde_json::json!(LiveSession {
+            learner: learner.to_owned(),
+            ends_at,
+        }),
+    )
+}
+
+async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<SessionPage, product_db::Error> {
+    let mut learners = Vec::new();
+    let mut running = Vec::new();
+    for id in learner_ids(db, sub).await? {
+        let rows: Vec<LearnerRow> = db
+            .all(
+                &Select::all(&LEARNERS)
+                    .columns(&["nickname", "avatar", "consent_level"])
+                    .filter("learner_id", Op::Eq, id.as_str())
+                    .limit(1),
+            )
+            .await?;
+        let Some(row) = rows.into_iter().next() else {
+            continue;
+        };
+        if let Some(ends_at) = live(db, sub, &id, now).await? {
+            running.push(LiveSession {
+                learner: id.clone(),
+                ends_at,
+            });
+        }
+        learners.push(SessionLearner {
+            id,
+            nickname: row.nickname,
+            avatar: row.avatar,
+        });
+    }
+    running.sort_by_key(|s| std::cmp::Reverse(s.ends_at));
+    Ok(SessionPage {
+        learners,
+        lengths: LENGTHS.to_vec(),
+        running,
+    })
+}
+
+async fn start<D: Db>(db: &D, req: Request<'_>, learner: &str, minutes: u16) -> ApiResponse {
+    if !LENGTHS.contains(&minutes) {
+        return ApiResponse::error(400, "pick one of the session lengths Blue Eel offers");
+    }
+    if let Err(refusal) = must_guard(db, req.sub, learner).await {
+        return refusal;
+    }
+    let ends_at = req.now + u64::from(minutes) * 60;
+    let row = history(
+        learner,
+        req.sub,
+        STARTED,
+        &format!("ends {ends_at}"),
+        req.now,
+    );
+    match db.write(&[row]).await {
+        Ok(()) => running(learner, ends_at),
+        Err(error) => not_saved(&error),
+    }
+}
+
+async fn end<D: Db>(db: &D, req: Request<'_>, learner: &str) -> ApiResponse {
+    if let Err(refusal) = must_guard(db, req.sub, learner).await {
+        return refusal;
+    }
+    let ended = serde_json::json!({ "learner": learner, "ended": true });
+    match live(db, req.sub, learner, req.now).await {
+        Err(_) => unreadable(),
+        // Already over, by time or by an earlier end: nothing to write.
+        Ok(None) => ApiResponse::json(200, &ended),
+        Ok(Some(ends_at)) => {
+            let row = history(
+                learner,
+                req.sub,
+                ENDED,
+                &format!("early by {}", ends_at.saturating_sub(req.now)),
+                req.now,
+            );
+            match db.write(&[row]).await {
+                Ok(()) => ApiResponse::json(200, &ended),
+                Err(error) => not_saved(&error),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,7 +1,7 @@
 //! [`Access`]: the appointments logic, the same on every store.
 
 use crate::grants::{RESOURCE_ID, SUBJECT_TYPE};
-use crate::levels::{ADMIN, APPOINT, Levels};
+use crate::levels::{ADMIN, APPOINT, Levels, TESTER};
 use crate::{Authorizer, Error, Object, Relationship, Schema};
 
 use super::chain::{self, ChainBreak, GENESIS};
@@ -98,7 +98,59 @@ impl<S: AccessStore> Access<S> {
             .check(&user, permission, &self.resource)
     }
 
-    /// The admin's grant plus `sub`'s own row, if it names a level.
+    /// Whether `sub` has `permission`, viewing as `level` when given: then
+    /// they need it from their real access ([`Access::check`]) and from
+    /// that level alone, so viewing as a level only ever hides powers
+    /// (decision 0007 item 6). A `level` that isn't one of the app's
+    /// levels grants nothing.
+    ///
+    /// # Errors
+    ///
+    /// As [`Access::check`].
+    pub async fn check_as(
+        &self,
+        sub: &str,
+        permission: &str,
+        level: Option<&str>,
+    ) -> Result<bool, Error> {
+        if !self.check(sub, permission).await? {
+            return Ok(false);
+        }
+        let Some(level) = level else {
+            return Ok(true);
+        };
+        let (Some(_), Ok(user)) = (self.levels.get(level), Object::new(SUBJECT_TYPE, sub)) else {
+            return Ok(false);
+        };
+        let Ok(held) = self.relationship(sub, level) else {
+            return Ok(false);
+        };
+        let Ok(only_level) = Authorizer::new(self.schema.clone(), vec![held]) else {
+            return Ok(false);
+        };
+        only_level.check(&user, permission, &self.resource)
+    }
+
+    /// Whether `sub` holds the [`TESTER`] level (decision 0007 item 5). A
+    /// store error counts as no.
+    pub async fn is_tester(&self, sub: &str) -> bool {
+        matches!(self.store.appointment(sub).await, Ok(Some(row)) if row.relation == TESTER)
+    }
+
+    /// Whether `sub` may turn a persona on for themselves: the admin (who
+    /// has `appoint`) or a tester. Fails closed.
+    pub async fn may_use_personas(&self, sub: &str) -> bool {
+        matches!(self.check(sub, APPOINT).await, Ok(true)) || self.is_tester(sub).await
+    }
+
+    /// The admins' account IDs, from the sealed grant, so the Flags page
+    /// can offer the admin themselves when picking a person.
+    pub fn admin_subs(&self) -> impl Iterator<Item = &str> {
+        self.admins.iter().map(|a| a.subject().id())
+    }
+
+    /// The admin's grant plus `sub`'s own row, if it names a level. A
+    /// [`TESTER`] row names no relation in the schema, so it adds nothing.
     pub async fn authorizer(&self, sub: &str) -> Authorizer {
         if let Ok(Some(row)) = self.store.appointment(sub).await
             && self.levels.get(&row.relation).is_some()
@@ -353,7 +405,7 @@ impl<S: AccessStore> Access<S> {
 
     async fn may_change(&self, actor: &str, sub: &str, relation: &str) -> Result<(), AccessError> {
         self.may_appoint(actor).await?;
-        if self.levels.get(relation).is_none() {
+        if !self.levels.can_give(relation) {
             return Err(AccessError::UnknownLevel(relation.to_owned()));
         }
         if self.is_admin(sub) {

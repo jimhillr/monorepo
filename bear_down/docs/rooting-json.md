@@ -18,6 +18,9 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `week` | number or null | The current week: the first with a game left, a playoff round's week included. Null once the season is over. |
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
+| `model` | string | The prediction model's version, `bear_down_core::MODEL_VERSION`: the day of the last change that moves a published number. The record keeps it with every prediction (BEAR-016). Missing in older files. |
+| `inputs` | string | The inputs key: 32 hex digits hashing everything the numbers come from, so two guides with the same key have the same odds ([decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md) point 1, `cli/src/inputs.rs`). It covers every game in `games.csv` as the simulator reads it (a new final, a corrected score, a moved betting line or a moved game each change it), `model`, the hash of the `bear_down/core` source the CLI was built from, and `simulations`. `bear_down stale` rebuilds exactly when the live guide's key differs from the key the inputs make now, or it has none. Every `teams/<team>.json` and archived week has its own. Missing in older files. |
+| `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
 | `focus.record` | object | `wins`, `losses`, `ties`. (`focus` was `bears` in older files; the page reads both.) |
@@ -59,6 +62,21 @@ A swing object has:
   Super Bowl and playoff goals a pick needs a clear direction (more than two
   standard errors) and a swing that isn't confidently under 0.05 points
   (BEAR-005).
+- `firm`: whether the pick is firm: there is one (`root_for` isn't null),
+  second opinions were run and `flips_under` is empty. Missing in older
+  files, which ran none; the page shows their picks as firm.
+- `flips_under`: for a swing clear of noise (more than two standard
+  errors), the second opinions under which it turns around: `elo_only`
+  (every game played with Elo win chances, no betting lines),
+  `steadier_teams` (true strength drawn 50 Elo points around the ratings
+  instead of 100) or `shakier_teams` (150). A second opinion turns a swing
+  around when it points the other way by more than its own standard error
+  (`bear_down_core::turns_around`). Empty for a firm pick, for a swing
+  within noise, and in older files. A pick with any is a lean: the page
+  says "Probably the Packers" instead of "Root for the Packers", and `why`
+  starts with the line that names what it depends on, such as "A lean, not
+  a firm pick: the answer changes if teams are further from their ratings
+  than we assume." ([BEAR-017](requirements.md#bear-017-a-pick-that-rests-on-an-assumption-says-so)).
 - `tier`: `matters` (at least 0.05 points, with confidence), `small` (too
   close to the line to call), `negligible` (under 0.05 points, with
   confidence) or `none` (the game can't reach the Bears in any season, from
@@ -87,9 +105,10 @@ A swing object has:
 `watch` answers [BEAR-013](requirements.md#bear-013-the-cheapest-way-to-watch-every-game)
 for both answers to the page's one question, so nothing is worked out in
 the browser ([plan](plans/2026-12-cheapest-way-to-watch.md)). No antenna
-is counted. The solver is `bear_down_core::watch::cheapest`: exact, over
+is counted. The solver is `bear_down_core::watch::choices`: exact, over
 30-day monthly passes that start on a game day and season passes, with ties
-to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
+to fewer subscriptions, then fewer services, then the services listed
+first. The Rust types are in `cli/src/watch.rs`.
 
 - `market`: the team's home TV market from `data/watch/markets.toml`:
   `name`, `description` (plain words for the page), `source`, `checked`.
@@ -107,10 +126,64 @@ to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
     id it is watched on, `free`, `unavailable` (nothing this fan can buy
     shows it) or `unknown` (its outlet isn't set yet, as for week 18 until
     the season file lists it). Those three are left out of the total.
-- `offers`: every offer either plan buys, from `data/watch/services.toml`,
+    `source` and `checked` say where `data/broadcasts/<season>.toml` found
+    its outlets and when; both are null for a game the Sunday afternoon
+    rule sets (the page names it as the league's CBS and FOX rule) or that
+    isn't set yet, and missing in files written before they were added.
+  - `runner_up`: the next cheapest plan whose services aren't all in
+    the cheapest one, when it costs at most $10 more, so a fan can pay a
+    little for convenience (one live-TV service instead of several
+    streamers, say). Same shape, without a `runner_up` of its own, and it
+    shows the same games. Missing when there is none, and in files written
+    before it was added.
+- `offers`: every offer any of the plans buys, from `data/watch/services.toml`,
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.
+- `deals`: the deals from `data/watch/deals.toml` that are open on the
+  build day and whose `offers` (ids in `offers`) any of the plans buys all
+  of, with `id`, `offers`, `text`, `source`, `vendor_page`, `checked` and
+  `ends` (the last day, or null for a standing deal). The page shows each
+  beside a plan that buys every one of its offers, never in a total.
+  Missing in files written before it was added.
+
+## The week ahead
+
+The schedule view opens with the week ahead ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)):
+every game in `games` in kickoff order, grouped by day, with its time,
+betting line, win chance, where to watch and how much it matters to the
+guide's team on the Super Bowl goal. Two optional fields on each game
+carry what the swings don't (`cli/src/week_ahead.rs`):
+
+- `spread_line`: nflverse's betting line, the home team's expected
+  margin (negative when the away team is favored). The page shows it as
+  "Line: Chiefs by 3.5", only as the input to our win chance (decision
+  0018 leaves out odds to bet on). Missing when nflverse has none.
+- `tv`: who shows the game. `outlets` are the national or regional
+  outlets as data file codes (never `LOCAL`; empty when not set yet, as
+  for week 18 before week 17 and for playoff games until the season file
+  lists them); `regional` is true for a Sunday afternoon CBS or FOX game;
+  `source` and `checked` come from `data/broadcasts/<season>.toml`, and
+  are null when the league's Sunday afternoon rule set the outlet.
+  Missing when no broadcast file covers the season.
+
+Both are missing in older files and archived weeks, and the page then
+leaves them out.
+
+Once a game of the week has finished, the guide also has `played`: the
+week's finished games (Jim, 2026-12-14: "each week should just include
+all the games"), each with `id`, `gameday`, `gametime`, `away`, `home`,
+`away_score`, `home_score`, `home_win_probability` and `odds_source` as
+our model had them before the week's first kickoff, `spread_line`, `tv`,
+and a `champion` and `playoffs` verdict (`root_for`, `tier`, `swing`)
+from a simulation of the season as it stood just before the week
+(`Schedule::as_of`). The page shows each as a collapsed final score with
+"Good for the Bears", "Bad for the Bears" or "Barely mattered", opening
+onto what we said before it in the past tense. That simulation runs only
+while part of the week is played; if it fails, `played` is left out and
+the guide still ships. Missing when no game has finished, and in older
+files. The section names its sources and build time, and says
+so when the guide is more than 26 hours old.
 
 ## Example
 
@@ -120,6 +193,8 @@ to fewer subscriptions. The Rust types are in `cli/src/watch.rs`.
   "season": 2026,
   "week": 12,
   "simulations": 100000,
+  "model": "2026-12-05",
+  "inputs": "3f9a0c1e7b2d4a68e1c05b9f2d7e4a13",
   "latest_game": { "id": "2026_12_GB_LA", "gameday": "2026-11-25", "away": "GB", "home": "LA", "away_score": 13, "home_score": 26 },
   "team": "CHI",
   "focus": {
@@ -161,16 +236,22 @@ The site also serves past weeks' guides for the archive
 ([plan](plans/2026-11-archive.md)), each in this same format:
 
 - `archive/<season>-week-<nn>.json`, such as `archive/2026-week-07.json`:
-  the guide `bear_down --week <n> --season <year>` writes, so its `week` is
-  that week.
+  the Bears' guide `bear_down --week <n> --season <year>` writes, so its
+  `week` is that week.
+- `archive/teams/<team>/<season>-week-<nn>.json`, such as
+  `archive/teams/DET/2026-week-07.json`: every other team's guide for that
+  week, which `--team <team>` would write.
 - `archive/index.json`: the weeks there are, as
   `{"weeks": [{"season": 2026, "week": 7}, ...]}`. Order doesn't matter.
   The page reads it (`ArchiveIndex` in `web/src/data.rs`), lists the weeks
   newest first without the current one, and shows no picker when the file
   is missing or isn't valid.
 
-`bear_down --archive web/public/archive` writes both on every deploy: one
-file for each regular-season week of the latest season whose games have all
+`bear_down --teams-dir <site>/teams --archive <site>/archive` writes them
+on every deploy, into the bundled site, simulating each week once for all
+32 teams (a game-day deploy adds `--archive-keep` and simulates only the
+weeks not there yet):
+a file for each team and each regular-season week of the latest season whose games have all
 been played, oldest first in the index. The week the live guide shows still
 has games left, so it is never there, and playoff rounds are left out.
 
@@ -187,16 +268,62 @@ Bears', and `--teams-dir <dir>` writes every team but that one to
 `<dir>/<team>.json`, on as many threads as the machine has cores.
 
 `bear_down page --guide web/public/rooting.json --index web/index.html
---site web/public` then writes that guide into `index.html` as plain HTML
-(between its `prerender` markers), so the page is readable before the app
-runs or with JavaScript off (WEB-201), and writes `robots.txt`,
-`sitemap.xml`, `llms.txt` and the money page (`money.html`, served at
-`/money`, with `pages.css`) beside it. The app removes the plain guide
-once it starts. The committed `index.html` holds the committed sample's;
-run the command again when the sample changes (a test checks).
+--site web/public` then writes that guide into `index.html` in the app's
+own markup (between its `prerender` markers, `cli/src/prerender.rs`), so
+the page is readable before the app runs or with JavaScript off
+(WEB-201), and writes `robots.txt`, `sitemap.xml`, `llms.txt` and the
+money page (`money.html`, served at `/money`, with `pages.css`) beside
+it. The release runs `page` once more on the bundled `index.html` to sort
+the stylesheet links `dx bundle` adds into cascade order, so the guide is
+styled at first paint. The app keeps the prerendered guide until its own
+has loaded, then swaps it in one frame with nothing moving. The committed
+`index.html` holds the committed sample's; run the command again when the
+sample changes (a test checks).
 
 The simulation downloads nflverse `games.csv` (decision 0006) unless `--games` gives a
 local path or another URL, and runs 100,000 simulations unless
 `--simulations` says otherwise. Games close to the 0.05-point line get up to
 four times as many. A weekly build takes under a minute in a release build
 for one team, and about four minutes for all 32 on four cores.
+
+## The record
+
+What the site published, kept so it can be checked
+([BEAR-016](requirements.md#bear-016-the-odds-are-calibrated-and-the-record-is-shown);
+the [prediction model plan](plans/2026-12-prediction-model.md), finding 5).
+The entry code is in `core/src/record.rs`, the recorder in
+`live/src/record.rs`, the scoring in `cli/src/record/`
+([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)).
+
+- **The `bear_down_record` table** in Bear Down's own D1 database
+  (`jimhillr-bear-down`) holds one row per build of the live site,
+  appended and never changed: triggers refuse any update or delete. The
+  live Worker's `Recorder` Durable Object looks at the site every 15
+  minutes; when `/rooting.json` names a build it hasn't kept, it reads all
+  32 guides (all from one build, or nothing is kept and it tries again)
+  and `/version.json`, and adds the row. Nothing is kept once the season
+  is over.
+- **Nothing serves the rows over HTTP.** The site's deploy reads them,
+  oldest first, with `wrangler d1 execute jimhillr-bear-down --remote
+  --json` and its own Cloudflare token. Each row's `entry` has `published_at` (the guides'
+  `generated_at`), `commit` (from `/version.json`), `model`, `season`,
+  `week`, `round`, `teams` (each team's `playoffs` and `champion` odds)
+  and `games` (`id`, `away`, `home`, `home_win_probability`,
+  `odds_source`).
+- **`record.json`** on the site is that record scored by
+  `bear_down record score --entries <path> --out
+  web/public/record.json`, which the site's deploy runs on that answer
+  (`--entries` also takes plain JSON Lines, one entry a line): `generated_at`,
+  `model` (this build's), `started` (the first recorded build, or null),
+  `builds`, `models` (every version in the record, oldest first),
+  `error` (only when the record couldn't be read: why, with nothing
+  scored, so the page says so rather than show an empty record), and
+  `games`, `playoffs` and `champion`, each with `scored`, `pending`,
+  `brier`, `base_rate_brier` (always saying how often it happened) and
+  `bins` (`low`, `high`, `count`, `said`, `happened`). A game is scored on
+  the last chance published before it was played, from the favorite's
+  side; season odds on each week's first build, playoff odds for
+  regular-season weeks once the field is set, Super Bowl odds once it is
+  played. `backtest` holds the same scores for 2005 to 2025 from
+  [model-scorecard.json](model-scorecard.json), which `bear_down backtest`
+  writes beside [model-scorecard.md](model-scorecard.md).

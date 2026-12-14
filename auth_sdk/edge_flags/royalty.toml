@@ -1,0 +1,3 @@
+[project]
+name = "auth_sdk_edge_flags"
+description = "Edge flags: show unreleased parts of our prerendered sites to previewers only, decided at the edge."

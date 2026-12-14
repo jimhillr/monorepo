@@ -96,6 +96,10 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Account("Workers Scripts Read")],
             &[Account("Workers Scripts Write")],
         ),
+        "cloudflare_workers_route" => need(
+            &[Zone("Workers Routes Read")],
+            &[Zone("Workers Routes Write")],
+        ),
         "cloudflare_zero_trust_access_application" | "cloudflare_zero_trust_access_policy" => need(
             &[Account("Access: Apps and Policies Read")],
             &[Account("Access: Apps and Policies Write")],
@@ -105,6 +109,10 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Zone("Dynamic URL Redirects Read")],
             &[Zone("Dynamic URL Redirects Write")],
         ),
+        // Rate limiting rules are WAF rules to the API.
+        "cloudflare_ruleset" if resource["phase"] == "http_ratelimit" => {
+            need(&[Zone("Zone WAF Read")], &[Zone("Zone WAF Write")])
+        }
         _ => return None,
     })
 }

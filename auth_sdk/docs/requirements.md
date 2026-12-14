@@ -62,3 +62,40 @@ the sign-in flows still need theirs
   for access" wherever they are in the app and the People and access tab
   shows the count; nobody else learns the count; a store outage hides
   the notice rather than failing the app.
+
+## AUTH-006: An app's admin sets flags in plain words, for everyone or one person
+
+- Priority: must
+- Why: Jim, 2026-12-14: "I want all the apps to function in similar
+  ways ... a way to flip a flag for a particular user (in this case me)"
+  ([decision 0007](decisions/0007-per-user-flags-and-personas.md) item 1).
+- Accept: the Flags page lists each flag the app declares with its
+  description, its state for everyone and the people with their own
+  choice (with its end date and why); the admin sets the state for
+  everyone, gives one person a choice with an optional end date, and
+  clears it; every change and the history read as plain sentences; no
+  account ID is ever shown.
+
+## AUTH-007: Only the admin sees or changes flags, and only for people the app knows
+
+- Priority: must
+- Why: flags change what people see; a typed account ID or a forgotten
+  reason makes a change nobody can explain later (decision 0007 items 1
+  and 9).
+- Accept: anyone without the app's `appoint` permission gets "no" and
+  learns nobody's email; one person's choice can go only to the admin or
+  someone with a level, picked from a list; every change needs a reason;
+  a database outage changes nothing and says so.
+
+## AUTH-008: The admin and testers see the app as a persona, on their own account only
+
+- Priority: must
+- Why: Jim, 2026-12-14: "turn on a persona for my account such that I
+  don't need a slew of accounts to try different flags and personas"
+  (decision 0007 item 5).
+- Accept: every app has a **Tester** level the admin can give, which
+  grants nothing else; the admin and testers can turn any declared
+  persona on and off for themselves, from the Personas page or a
+  switcher, and never for anyone else; everyone else gets "no"; while
+  one is on, a banner names it with a **Stop** button; it ends by itself
+  after 8 hours.

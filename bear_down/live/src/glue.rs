@@ -3,8 +3,11 @@
 //! and counts what it serves. No `console_log!` of anything about a fan:
 //! the Worker keeps no per-fan logs.
 
-use serde::Serialize;
+use std::cell::RefCell;
+
+use pay_gate::{answer, pass, turnstile};
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use worker::{
     Context, DurableObject, Env, Fetch, Headers, Request, RequestInit, Response, Result, State,
     console_log, durable_object, event,
@@ -14,9 +17,12 @@ use crate::board;
 use crate::budget::{Budget, DAILY_CAP};
 use crate::crosscheck;
 use crate::format::{FORMAT, FeedState, Scoreboard as File};
+use crate::gate::{self, Keys, Limiter};
 use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
+
+mod recorder;
 
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
@@ -27,6 +33,15 @@ const SECOND_EVERY: u64 = 60;
 const USER_AGENT: &str = "jimhillr-bear-down-live";
 /// The Worker secret holding BALLDONTLIE's API key.
 const KEY_SECRET: &str = "BALLDONTLIE_API_KEY";
+/// The Worker secret holding the Turnstile widget's secret key, made by
+/// Infra Mint (`infra/docs/secrets.toml`, `bear-down-turnstile`). Without
+/// it `POST /v1/pass` answers `pass_unavailable`.
+const TURNSTILE_SECRET: &str = "TURNSTILE_SECRET_KEY";
+const PASS_KEYS: &str = "pass_keys";
+/// The pass travels from the Worker to the Durable Object in this header.
+const PASS_HEADER: &str = "X-Jimhillr-Pass";
+/// The most a pass request body may be: a Turnstile token and its JSON.
+const MAX_PASS_BODY: usize = 4096;
 
 fn now() -> u64 {
     worker::Date::now().as_millis() / 1000
@@ -62,10 +77,110 @@ fn cors(h: &Headers, req: &Request, env: &Env) -> Result<()> {
     let allowed = var(env, "ALLOWED_ORIGIN");
     if let Some(o) = routes::allow_origin(origin.as_deref(), &allowed) {
         h.set("Access-Control-Allow-Origin", o)?;
-        h.set("Access-Control-Allow-Methods", "GET, HEAD")?;
+        h.set("Access-Control-Allow-Methods", "GET, HEAD, POST")?;
+        h.set(
+            "Access-Control-Allow-Headers",
+            "Authorization, Content-Type",
+        )?;
+        // One preflight every two hours per page (cost decision 0005).
+        h.set("Access-Control-Max-Age", "7200")?;
         h.set("Vary", "Origin")?;
     }
     Ok(())
+}
+
+/// A JSON answer with a status, readable by the page (CORS), never cached.
+fn json_status(body: String, status: u16, req: &Request, env: &Env) -> Result<Response> {
+    let h = headers("application/json", "no-store")?;
+    cors(&h, req, env)?;
+    Ok(Response::ok(body)?.with_status(status).with_headers(h))
+}
+
+/// `403 site_only`: the scores are for the site only (cost decision 0005).
+fn site_only(req: &Request, env: &Env) -> Result<Response> {
+    let docs = format!("{}/", var(env, "ALLOWED_ORIGIN"));
+    json_status(answer::site_only(&docs), 403, req, env)
+}
+
+fn scoreboard_stub(env: &Env) -> Result<worker::Stub> {
+    env.durable_object("SCOREBOARD")?
+        .id_from_name("nfl")?
+        .get_stub()
+}
+
+/// Asks the Durable Object at `path`, with a pass when there is one, and
+/// relays its answer and status with the page's CORS headers.
+async fn from_board(
+    req: &Request,
+    env: &Env,
+    path: &str,
+    pass: Option<&str>,
+    cache: &str,
+) -> Result<Response> {
+    let h = Headers::new();
+    if let Some(p) = pass {
+        h.set(PASS_HEADER, p)?;
+    }
+    let mut init = RequestInit::new();
+    init.with_headers(h);
+    let inner_req = Request::new_with_init(&format!("https://scoreboard{path}"), &init)?;
+    let mut inner = scoreboard_stub(env)?.fetch_with_request(inner_req).await?;
+    let status = inner.status_code();
+    let body = inner.text().await?;
+    let cache = if status == 200 { cache } else { "no-store" };
+    let h = headers("application/json", cache)?;
+    cors(&h, req, env)?;
+    Ok(Response::ok(body)?.with_status(status).with_headers(h))
+}
+
+#[derive(Deserialize)]
+struct PassAsk {
+    token: String,
+}
+
+/// `POST /v1/pass`: the page's Turnstile token in, a site pass out. The
+/// `Origin` check is a first filter only; Turnstile's answer is the guard.
+async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
+    let allowed = var(env, "ALLOWED_ORIGIN");
+    let site_host = allowed.strip_prefix("https://").unwrap_or_default();
+    let origin = req.headers().get("Origin")?;
+    if !pay_gate::origin_is(origin.as_deref(), site_host) {
+        return site_only(&req, env);
+    }
+    let Ok(secret) = env.secret(TURNSTILE_SECRET).map(|s| s.to_string()) else {
+        return json_status(answer::pass_unavailable(), 503, &req, env);
+    };
+    let body = req.text().await.unwrap_or_default();
+    let token = (body.len() <= MAX_PASS_BODY)
+        .then(|| serde_json::from_str::<PassAsk>(&body).ok())
+        .flatten()
+        .map(|a| a.token)
+        .filter(|t| turnstile::plausible_token(t));
+    let Some(token) = token else {
+        return site_only(&req, env);
+    };
+    let h = Headers::new();
+    h.set("Content-Type", "application/json")?;
+    let mut init = RequestInit::new();
+    init.with_method(worker::Method::Post)
+        .with_headers(h)
+        .with_body(Some(turnstile::request_body(&secret, &token).into()));
+    let verified = match Request::new_with_init(turnstile::SITEVERIFY_URL, &init) {
+        Ok(r) => match Fetch::Request(r).send().await {
+            Ok(mut res) => res.text().await.ok(),
+            Err(_) => None,
+        },
+        Err(_) => None,
+    };
+    let Some(verified) = verified else {
+        // Turnstile unreachable: the page shows what it can without scores.
+        console_log!("turnstile siteverify unreachable");
+        return json_status(answer::pass_unavailable(), 503, &req, env);
+    };
+    if turnstile::check(&verified, site_host).is_err() {
+        return site_only(&req, env);
+    }
+    from_board(&req, env, "/pass", None, "no-store").await
 }
 
 #[event(fetch)]
@@ -73,19 +188,23 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let method = req.method().to_string();
     match routes::route(&method, &req.path()) {
         Route::Scoreboard => {
-            let stub = env
-                .durable_object("SCOREBOARD")?
-                .id_from_name("nfl")?
-                .get_stub()?;
-            let mut inner = stub.fetch_with_str("https://scoreboard/serve").await?;
-            let body = inner.text().await?;
+            if !gate::legacy_open(&var(&env, "LEGACY_OPEN")) {
+                return site_only(&req, &env);
+            }
             // The file's age is in it; browsers may reuse it for 5 seconds.
-            let h = headers("application/json", "public, max-age=5")?;
-            cors(&h, &req, &env)?;
-            Ok(Response::ok(body)?.with_headers(h))
+            from_board(&req, &env, "/serve", None, "public, max-age=5").await
         }
+        Route::PassedScoreboard => {
+            let header = req.headers().get("Authorization")?;
+            let Some(token) = pay_gate::bearer(header.as_deref()) else {
+                return site_only(&req, &env);
+            };
+            // Per pass, so never a shared cache.
+            from_board(&req, &env, "/serve", Some(token), "private, max-age=5").await
+        }
+        Route::Pass => mint_pass(req, &env).await,
         Route::Preflight => {
-            let h = headers("text/plain; charset=utf-8", "public, max-age=86400")?;
+            let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
             cors(&h, &req, &env)?;
             Ok(Response::empty()?.with_status(204).with_headers(h))
         }
@@ -97,17 +216,31 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 "source": var(&env, "SOURCE"),
                 "second_source": var(&env, "SECOND_SOURCE"),
                 "daily_cap": DAILY_CAP,
+                "access": "site",
+                "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
             })
             .to_string(),
             "public, max-age=300",
         ),
-        Route::Version => json(
-            crate::version_json(|n| env.var(n).ok().map(|v| v.to_string())),
-            "no-store",
-        ),
+        Route::Version => {
+            // The deploy reads this right after it ships, so it also wakes
+            // the recorder (its alarm then keeps itself going).
+            recorder::wake(&env).await;
+            json(
+                crate::version_json(|n| env.var(n).ok().map(|v| v.to_string())),
+                "no-store",
+            )
+        }
         Route::MethodNotAllowed => text("method not allowed\n", 405, "no-store"),
         Route::NotFound => text("not found\n", 404, "no-store"),
     }
+}
+
+/// 16 or 32 bytes from the runtime's `crypto.getRandomValues`.
+fn random<const N: usize>() -> Result<[u8; N]> {
+    let mut buf = [0u8; N];
+    getrandom::getrandom(&mut buf).map_err(|e| worker::Error::RustError(e.to_string()))?;
+    Ok(buf)
 }
 
 /// The seat a var names, with its key from the Worker secret
@@ -149,9 +282,51 @@ async fn poll(
 pub struct Scoreboard {
     state: State,
     env: Env,
+    /// Calls per pass id, in memory only.
+    limiter: RefCell<Limiter>,
 }
 
 impl Scoreboard {
+    /// The pass keys, with a new current key when one is due.
+    async fn keys(&self, now: u64) -> Result<Keys> {
+        let keys: Keys = self.load(PASS_KEYS).await?.unwrap_or_default();
+        if !keys.due(now) {
+            return Ok(keys);
+        }
+        let fresh = pass::Key::from_bytes(&random::<32>()?)
+            .ok_or_else(|| worker::Error::RustError("pass key".into()))?;
+        let keys = keys.rotate(&fresh, now);
+        self.save(PASS_KEYS, &keys).await?;
+        Ok(keys)
+    }
+
+    async fn mint(&self, now: u64) -> Result<Response> {
+        let keys = self.keys(now).await?;
+        let key = keys
+            .signing()
+            .ok_or_else(|| worker::Error::RustError("no pass key".into()))?;
+        let (token, minted) =
+            pass::mint(&key, &var(&self.env, "PASS_AUDIENCE"), now, random::<16>()?);
+        Response::ok(answer::pass(&token, &minted))
+    }
+
+    /// `None` for a valid pass within its rate; otherwise the answer.
+    async fn refuse(&self, token: &str, now: u64) -> Result<Option<Response>> {
+        let keys: Keys = self.load(PASS_KEYS).await?.unwrap_or_default();
+        let aud = var(&self.env, "PASS_AUDIENCE");
+        let Ok(valid) = pass::check(token, &keys.usable(), &aud, now) else {
+            let docs = format!("{}/", var(&self.env, "ALLOWED_ORIGIN"));
+            return Ok(Some(
+                Response::ok(answer::site_only(&docs))?.with_status(403),
+            ));
+        };
+        if !self.limiter.borrow_mut().allow(&valid.id, now) {
+            let body = serde_json::json!({ "error": "slow_down" }).to_string();
+            return Ok(Some(Response::ok(body)?.with_status(429)));
+        }
+        Ok(None)
+    }
+
     async fn load<T: DeserializeOwned>(&self, key: &str) -> Result<Option<T>> {
         match self.state.storage().get::<String>(key).await? {
             Some(text) => Ok(serde_json::from_str(&text).ok()),
@@ -168,13 +343,27 @@ impl Scoreboard {
 
 impl DurableObject for Scoreboard {
     fn new(state: State, env: Env) -> Self {
-        Self { state, env }
+        Self {
+            state,
+            env,
+            limiter: RefCell::new(Limiter::default()),
+        }
     }
 
-    /// Internal only, reached through the `SCOREBOARD` binding: counts one
-    /// request against the day's cap and answers the file.
-    async fn fetch(&self, _req: Request) -> Result<Response> {
+    /// Internal only, reached through the `SCOREBOARD` binding. `/pass`
+    /// mints a site pass; `/serve` checks the pass when the Worker sent
+    /// one, then counts one request against the day's cap and answers the
+    /// file. A refused pass costs no budget.
+    async fn fetch(&self, req: Request) -> Result<Response> {
         let now = now();
+        if req.path() == "/pass" {
+            return self.mint(now).await;
+        }
+        if let Some(token) = req.headers().get(PASS_HEADER)?
+            && let Some(refusal) = self.refuse(&token, now).await?
+        {
+            return Ok(refusal);
+        }
         let mut budget: Budget = self.load(BUDGET).await?.unwrap_or_default();
         let allowance = budget.take(now);
         self.save(BUDGET, &budget).await?;

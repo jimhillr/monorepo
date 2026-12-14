@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "action": "add",
+      "version": "v2",
+      "letter": "a",
+      "tags": ["shape"],
+      "text": "The bowl of a is too narrow.",
+      "name": "Ana"
+    },
+    {
+      "action": "add",
+      "version": "v2",
+      "aligned": true,
+      "letter": "Q",
+      "tags": [],
+      "text": "The tail starts too far right.",
+      "name": "Jim",
+      "keep_out_of_repo": true
+    }
+  ],
+  "page": {
+    "may_set_state": true,
+    "notes": [
+      {
+        "id": "second",
+        "version": "v2",
+        "aligned": true,
+        "letter": "Q",
+        "tags": [],
+        "text": "The tail starts too far right.",
+        "author": "Jim",
+        "at": 1797033660,
+        "state": "open",
+        "done_in": null,
+        "keep_out_of_repo": true,
+        "replies": []
+      },
+      {
+        "id": "first",
+        "version": "v2",
+        "aligned": false,
+        "letter": "a",
+        "tags": ["shape"],
+        "text": "The bowl of a is too narrow.",
+        "author": "Ana",
+        "at": 1797033600,
+        "state": "open",
+        "done_in": null,
+        "keep_out_of_repo": false,
+        "replies": []
+      }
+    ]
+  }
+}

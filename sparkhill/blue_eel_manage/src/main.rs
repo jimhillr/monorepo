@@ -10,8 +10,12 @@
 // Natively only the tests use the sign-in half of these.
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 mod access;
+mod feedback;
 mod glyph;
+mod guardians;
+mod learners;
 mod letters;
+mod setup;
 mod sheets;
 mod views;
 
@@ -59,6 +63,22 @@ const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wa
 
 fn main() {
     dioxus::launch(App);
+}
+
+/// The full address of `path` on the app's own origin, where its Worker
+/// answers (`connect-src 'self'`).
+#[cfg(target_arch = "wasm32")]
+#[must_use]
+pub fn api_url(path: &str) -> String {
+    let origin = auth_sdk::web::fetch_origin_from_browser().unwrap_or_default();
+    format!("{origin}{path}")
+}
+
+/// Natively (tests, SSR) there is no origin: the path itself.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn api_url(path: &str) -> String {
+    path.to_owned()
 }
 
 #[component]

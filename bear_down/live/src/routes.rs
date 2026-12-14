@@ -3,15 +3,21 @@
 /// A route the Worker answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
-    /// `GET /live/scoreboard.json`, the `bear-down-live/1` file.
+    /// `GET /live/scoreboard.json`, the `bear-down-live/1` file, open only
+    /// while `LEGACY_OPEN` is `true` (the move to the site pass).
     Scoreboard,
+    /// `GET /v1/live/scoreboard.json`: the same file, for a valid site pass
+    /// only (cost decision 0005).
+    PassedScoreboard,
+    /// `POST /v1/pass`: a Turnstile token in, a 15-minute site pass out.
+    Pass,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
     /// `/infoz`: what the Worker is and which seat it polls; cacheable.
     Info,
     /// `/version.json` (deploy/AGENTS.md).
     Version,
-    /// A CORS preflight for the scoreboard.
+    /// A CORS preflight for the scoreboard or the pass.
     Preflight,
     MethodNotAllowed,
     NotFound,
@@ -23,6 +29,8 @@ pub fn route(method: &str, path: &str) -> Route {
     let known = matches!(
         path,
         "/live/scoreboard.json"
+            | "/v1/live/scoreboard.json"
+            | "/v1/pass"
             | "/livez"
             | "/readyz"
             | "/healthz"
@@ -31,7 +39,11 @@ pub fn route(method: &str, path: &str) -> Route {
             | "/version.json"
     );
     match (method, path) {
-        ("OPTIONS", "/live/scoreboard.json") => Route::Preflight,
+        ("OPTIONS", "/live/scoreboard.json" | "/v1/live/scoreboard.json" | "/v1/pass") => {
+            Route::Preflight
+        }
+        ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
+        ("POST", "/v1/pass") => Route::Pass,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
         ("GET" | "HEAD", "/infoz") => Route::Info,
@@ -79,6 +91,15 @@ mod tests {
         }
         assert_eq!(route("GET", "/infoz"), Route::Info);
         assert_eq!(route("GET", "/version.json"), Route::Version);
+        assert_eq!(
+            route("GET", "/v1/live/scoreboard.json"),
+            Route::PassedScoreboard
+        );
+        assert_eq!(route("POST", "/v1/pass"), Route::Pass);
+        assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
+        assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);
+        // The record is never served: the site's build reads it from D1.
+        assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::NotFound);
         assert_eq!(route("GET", "/"), Route::NotFound);
         assert_eq!(route("GET", "/live/scoreboard.json/x"), Route::NotFound);
     }

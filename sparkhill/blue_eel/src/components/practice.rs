@@ -1,6 +1,8 @@
 use crate::Route;
 use crate::SettingsSaved;
+use crate::bevy_js;
 use crate::canvas_js::CANVAS_JS;
+use crate::components::icon::Icon;
 use crate::labelled::{self, Label, LabelledTracing};
 use crate::letters::Letters;
 use crate::modes::{self, CheckMode};
@@ -8,9 +10,11 @@ use crate::patterns::demonstration_js;
 use crate::place::{self, Place};
 use crate::progress;
 use crate::settings::{self, Settings};
+use crate::share;
 use crate::state::{AppState, PracticePhase, next_level, practice_from_query};
 use crate::technique::Technique;
 use crate::tracing_check::{self, Verdict};
+use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
@@ -40,6 +44,10 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     // Where the learner's place in the course is saved (`place.rs`), or
     // `None` while practicing `?practice=` only.
     let mut place_key = use_signal(|| None::<String>);
+    // The learner whose finished tracings may be shared with an expert
+    // (`share.rs`): `None` while practicing `?practice=` or a typed
+    // sequence, which is never sent.
+    let mut sharing_learner = use_signal(|| None::<String>);
     // The level is fixed for the page, so a signal lets each handler read it.
     let level_name = use_signal(|| level.clone());
     // How the demonstration shows each letter, chosen on Start.
@@ -131,6 +139,16 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         .join::<String>()
         .await
         .unwrap_or_default();
+        // The canvas, or the Bevy screen for the experts to compare
+        // (`bevy_js.rs`), in place before the calls below reach it.
+        let screen = eval(&modes::load_choice_js(
+            &modes::PRACTICE_SCREEN,
+            &settings::learner(&chosen),
+        ))
+        .join::<String>()
+        .await
+        .unwrap_or_default();
+        eval(&bevy_js::use_js(&screen));
         eval(&format!(
             "window.eelCanvas.setLive({}, {});",
             modes::live_on(&live),
@@ -143,6 +161,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         if let Some(expressions) = practice_from_query(&query) {
             progress_key.set(None);
             place_key.set(None);
+            sharing_learner.set(None);
             state.set(AppState::new(&level));
             state.write().practice_only(expressions);
             state.write().start_practice();
@@ -152,6 +171,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             let sequence = settings::sequence_for_level(&chosen.sequence, &level);
             let learner = settings::learner(&chosen);
             let key = progress::progress_key(&learner, &level, sequence.as_deref());
+            sharing_learner.set(sequence.is_none().then(|| learner.clone()));
             let here = place::key(&learner);
             place_key.set(Some(here.clone()));
             if again.is_none() {
@@ -246,6 +266,19 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
         let success = judgment.passed;
         let hint = judgment.hint;
+        // Sent only if an adult shared this learner with an expert.
+        if let Some(learner) = sharing_learner()
+            && let Some(tracing) = share::tracing_json(
+                &level_name.peek(),
+                &expr,
+                success,
+                technique().as_str(),
+                &letter_set().version(),
+                &recording,
+            )
+        {
+            eval(&share::send_tracing_js(&learner, &tracing));
+        }
         if check_mode() == CheckMode::Compare {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
         }
@@ -392,7 +425,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.4rem; cursor: pointer; width: 100%;",
                         aria_label: "Done",
                         onclick: on_done,
-                        "✓"
+                        Icon { name: IconName::Check }
                     }
                 } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
                     button {
@@ -457,7 +490,7 @@ pub(crate) fn ComparePanel(
             aria_label: "Both checks",
             p { class: "lettering-version", style: "margin: 0 0 6px; color: #555;", "Lettering version {lettering}" }
             if compared.is_empty() {
-                p { style: "margin: 0;", "Press ✓ to see both checks' verdicts." }
+                p { style: "margin: 0;", "Press " Icon { name: IconName::Check } " to see both checks' verdicts." }
             }
             for (name, verdict) in compared {
                 p {

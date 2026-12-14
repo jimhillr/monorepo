@@ -24,8 +24,9 @@ GitLab CI is turned back on.
 
 Changing a project's CI settings, revoking its access tokens and deleting
 a project need the Owner role on `jim.hill.r`. Agent and service account
-tokens are Developer or Maintainer on purpose, and IaC never deletes
-(decision 0007).
+tokens are Developer or Maintainer on purpose, and deleting the project
+loses its history, which IaC never does
+([infra 0003](../../../infra/docs/decisions/0003-when-iac-may-delete.md)).
 
 ## Before you start
 

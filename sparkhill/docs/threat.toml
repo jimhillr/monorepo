@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-13"
-summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores no data yet."
+reviewed = "2026-12-14"
+summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -20,7 +20,7 @@ access = "public"
 data = "public"
 previews = "public"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
-notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser. Served on its custom domain in the jimhillr.com zone (a proxied CNAME to jimhillr-blue-eel.pages.dev, TLS 1.2+, HTTPS only, ssl strict)."
+notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser. The page connects only to itself and, once a grown-up shares a learner with an expert, the management app's Worker (connect-src, sparkhill decision 0005): the learner's key in a header, each finished tracing (letter or word, passed or not, the drawing's points), never a name. Served on its custom domain in the jimhillr.com zone (a proxied CNAME to jimhillr-blue-eel.pages.dev, TLS 1.2+, HTTPS only, ssl strict)."
 
 # The Pages projects' own hosts, which still serve the same sites after
 # the move to jimhillr.com (Jim, 2026-12-13), until they are retired.
@@ -49,22 +49,72 @@ name = "manage"
 kind = "worker"
 url = "https://manage.blue-eel.jimhillr.com/api/me"
 access = "auth0"
-data = "public"
+data = "personal"
 headers = "sparkhill/blue_eel_manage/public/_headers"
 notes = "Blue Eel's management app, on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only) (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
 access = "public"
+data = "public"
 [[surface.endpoint]]
 path = "/api/me"
 methods = ["GET", "HEAD"]
 data = "personal"
-notes = "The expert's Auth0 subject and whether they may tune and appoint."
+notes = "The expert's Auth0 subject and whether they may tune and appoint; for the admin only, how many people are asking for access."
+[[surface.endpoint]]
+path = "/api/access"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The Experts page (auth_sdk_access_ui server::handle): the admin only (appoint), everyone else gets a 403 that names nobody, before the body is read. Lists the requests and appointed experts by email and the history; POST approves, declines, changes a level or removes, one action a time. Approving takes the email from the stored request, never from the page."
+[[surface.endpoint]]
+path = "/api/access/request"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The no-access page's Request access button (server::handle_request): any signed-in adult sees only their own request and can ask for access. Records the email only from the verified email claim of a token the Worker checked (auth_sdk_token_check EMAIL_CLAIM, set by infra's verified-email-for-managers Action), never from the request; without the claim it records nothing and says to ask the admin directly."
+[[surface.endpoint]]
+path = "/api/feedback"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The experts' notes on the letters (src/feedback.rs): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. Lists every note and reply with its author's display name, never an account ID; POST adds a note or reply, or (the admin only, appoint) moves a note. Each write is checked (version key, one letter, known tags, at most 2,000 characters), goes through product_db (no raw SQL, the daily row budget) and is logged in an append-only history with the author's Auth0 subject."
+[[surface.endpoint]]
+path = "/api/learners"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The Learners page (src/learners.rs, sparkhill decision 0005): appointed experts only (tune; the admin's grant alone isn't enough), everyone else gets a 403 before anything is read. GET lists only the learners who shared with this expert's Auth0 subject, by code, with their counts; POST asks for one learner's drawings and answers 404 unless that learner shares with this expert."
+[[surface.endpoint]]
+path = "/api/learner/grants"
+methods = ["GET", "POST", "OPTIONS"]
+access = "token"
+data = "personal"
+notes = "Blue Eel's Share with an expert (src/learners.rs): no Auth0 token, a learner's key (64 hex digits made on the device) in Authorization: Learner; the Worker keeps only its SHA-256. CORS only for Blue Eel's two origins (LEARNER_ORIGINS), a 403 to any other browser origin. 503 while LEARNER_SHARING is off. GET answers who this learner shares with; POST grants (the grown-up must tick that they look after the learner, and the email must be an appointed domain expert's), revokes one, or stops (everything shared is deleted). Each change is in an append-only history."
+[[surface.endpoint]]
+path = "/api/learner/tracings"
+methods = ["POST", "OPTIONS"]
+access = "token"
+data = "personal"
+notes = "One finished tracing from Blue Eel, with the learner's key, kept only while the learner shares with an expert (403 otherwise, which turns Blue Eel's sending off). Checked: a known level, a letter or word of up to 12 letters, a short technique and lettering, at most 4,000 finite points; the recording is rewritten from its typed fields only. Updates the learner's count for that letter or word and keeps its newest 3 drawings."
+[[surface.endpoint]]
+path = "/api/guardian"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "Guardian accounts and learner profiles (src/guardians.rs, sparkhill decision 0006 phase 1). 503 while GUARDIAN_SIGN_UP is off. Needs a verified email; sign-up also needs consent.toml reviewed (or open_while_review_pending, Jim 2026-12-14) and the CF-IPCountry listed there (US only, level 0 only). POST answers the neutral adult question (year never kept; under 18 blocks every adult role), adds a learner (nickname and a picture name only, unknown fields refused, up to 10), makes a 14-day invite code (random from crypto.getRandomValues, only its SHA-256 kept) or accepts an invite (up to 2 guardians). Another guardian's learner gets the same 404 as none."
+[[surface.endpoint]]
+path = "/api/learner/session"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "A guardian's timed learner session from Blue Eel (src/sessions.rs, sparkhill decision 0006 item 4). 503 while GUARDIAN_SIGN_UP is off. Only from LEARNER_ORIGINS (CORS), with a guardian's token and a verified email. GET lists the guardian's own learners (ID, nickname, picture name) and the lengths; POST starts a session of 15 to 60 minutes, checks one or ends it early, each only for a learner the caller guards (else the same 404 as none). Writes two history rows at most, never a nickname."
 [[surface.endpoint]]
 path = "/*"
 methods = ["GET", "HEAD"]
 access = "public"
+data = "public"
 notes = "The management app's static files."
 
 # jimhillr.com (infra/src/stacks/zones.rs): the same Worker on its own host,
@@ -75,7 +125,7 @@ name = "blue-eel-manage.jimhillr.com"
 kind = "worker"
 url = "https://blue-eel-manage.jimhillr.com/api/me"
 access = "auth0"
-data = "public"
+data = "personal"
 headers = "sparkhill/blue_eel_manage/public/_headers"
 notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in never works here: the canonical host is manage.blue-eel.jimhillr.com (sparkhill decision 0003), and this first-level host is retired once that one is verified (infra/issues/nested-manage-hosts.md). The live check requests the same path as on the canonical host."
 [[surface.endpoint]]
@@ -90,7 +140,7 @@ name = "manage-workers-dev"
 kind = "worker"
 url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
 access = "auth0"
-data = "public"
+data = "personal"
 headers = "sparkhill/blue_eel_manage/public/_headers"
 notes = "The Worker of the `manage` surface above on its workers.dev address: same routes and same checks, and sign-in still works here (its Auth0 client lists this origin second). preview_urls = false."
 [[surface.endpoint]]
@@ -138,3 +188,72 @@ what = "An expert's access token leaks from the management app, through injected
 mitigation = "A strict CSP (scripts and styles from self only, connect-src self and the Auth0 tenant, no analytics or other third party), frame-ancestors 'none', no-referrer and noindex, the token kept in memory only, and the Worker never logs or echoes it or the user's ID. The contact sheets are the one raw-HTML spot (src/sheets.rs): SVG that sparkhill_tracing renders from the repo's own letter files, never from anything a user or the server sends, and a test checks every sheet holds no script, style, link or event handler."
 surface = "manage"
 covers = ["raw-html"]
+
+[[threat]]
+id = "SPK-T5"
+stride = "elevation-of-privilege"
+what = "Someone appoints themselves, or gets appointed under someone else's email: a signed-in adult posts to the Experts page's routes, or asks for access with an email that isn't theirs."
+mitigation = "Only the admin's sealed grant holds appoint; the secret is refused whole if it holds anything but admin lines, so experts come only from the Experts page. /api/access answers a 403 naming nobody to anyone without appoint before reading the body. Approving needs a stored request and takes its email from it, never from the page. The request's email comes only from the verified email claim of the checked token, never a request body; without the claim no request is recorded. Tests: blue_eel_manage_worker/src/access.rs and api.rs, auth_sdk/access_ui server tests, tests/e2e.rs (asking with and without the claim; the expert's token gets a 403 on the page)."
+surface = "manage"
+
+[[threat]]
+id = "SPK-T6"
+stride = "tampering"
+what = "A broken migration or another Worker changes Blue Eel's appointments, or someone rewrites the history to hide a change."
+mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. A test keeps the committed migration equal to auth_sdk_authz's Sql::new(\"blue_eel\").migration()."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T7"
+stride = "denial-of-service"
+what = "An expert's notes fill the account's free D1 writes, carry script into other experts' pages, or are signed with someone else's name."
+mitigation = "Only appointed experts can write (tune). product_db charges every write to Blue Eel's own daily row budget (10,000 rows), so a flood stops Blue Eel's writes for the day, never another product's. Notes are capped at 2,000 characters and rendered as escaped text under a CSP with no inline script. The display name is the one the expert's app sends, but every note and history row also keeps the author's Auth0 subject, so the admin can always tell who wrote it and remove them."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T8"
+stride = "information-disclosure"
+what = "A child's practice (counts and drawings) reaches someone the grown-up didn't choose: a stranger who talks a parent into typing their email, an expert the admin removed, another expert, or anyone who reads the database."
+mitigation = "Nothing is shared by default (LEARNER_SHARING off until a verified guardian approves each share, decision 0006 phase 3, since a tick box is not verifiable parental consent). A grant names only an email an appointed domain expert signs in with (verified by Auth0) and stores that expert's subject, so an email change can't move it; the Learners page also needs tune now, so a removed expert sees nothing. Each expert sees only learners granted to their own subject, by code, never a name, and a drawings request for anyone else's learner is a 404. The Worker keeps the SHA-256 of the learner's key, so a copy of the database can't act for a learner. Removing the last expert or Stop sharing deletes the counts and drawings in the same batch. Tests: blue_eel_manage_worker/src/learners/tests.rs and api.rs."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T9"
+stride = "denial-of-service"
+what = "Someone scripts the unauthenticated learner routes: made-up keys granting to an expert's known email, floods of tracings filling Blue Eel's daily writes, or drawings an expert shouldn't have to see."
+mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Not yet: a per-key or per-IP rate limit and a way for an expert to hide a learner (issues/blue-eel-learner-sharing-abuse.md)."
+surface = "manage"
+
+[[threat]]
+id = "SPK-T10"
+stride = "repudiation"
+what = "Nobody can tell later who shared a learner with which expert, or when it stopped."
+mitigation = "Every grant, removal and stop is written with its row change in one batch to blue_eel_learner_grant_history, which triggers keep append-only; it holds the learner's hash and the expert's subject, never an email or name."
+surface = "manage"
+
+[[threat]]
+id = "SPK-T11"
+stride = "elevation-of-privilege"
+what = "Someone who isn't a learner's guardian reaches the learner: a child signing up as a guardian, a stranger guessing an invite code, or another guardian naming a learner ID. Nothing is keyed to a device (decision 0006 item 4)."
+mitigation = "Every guardian route answers 503 while GUARDIAN_SIGN_UP is off, and sign-up opens only where consent.toml lists the country (US since Jim 2026-12-14, level 0 only; levels 1 and 2 need the lawyer review HUM-EQXE, pending). Adults need a verified email and a neutral adult answer; an answer under 18 blocks the account for good, and an unsure one (18 years back) confirms nothing. Invite codes are 10 characters from 32 (about 10^15), made from crypto.getRandomValues (no randomness means no code), used once, kept only as SHA-256 and live 14 days. Each action checks the caller is one of the learner's guardians and answers the same 404 otherwise; a learner has at most 2 guardians. Not yet: a rate limit on wrong codes (issues/blue-eel-rights-1-adults-and-learners.md). Tests: blue_eel_manage_worker/src/guardians/tests.rs and route.rs."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T12"
+stride = "information-disclosure"
+what = "Blue Eel keeps more about a child or a guardian than the notice says: a full name, a birth date, the adult's year of birth, a device key, or anything in the history."
+mitigation = "A learner is a nickname (24 letters at most) and a picture name; unknown fields are refused, so a birthday sent by mistake is never kept. The adult's year is checked and dropped. Codes are kept as SHA-256. The history holds IDs and event names only. A test fails when any column the Worker keeps about learners isn't named in docs/privacy/learner-notice.toml, and another that the history and adults tables never hold the year. Tests: blue_eel_manage_worker/src/guardians/tests.rs."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T13"
+stride = "elevation-of-privilege"
+what = "A learner (or anyone holding the tablet) gets a guardian's features during or after a learner session: by reloading the page, opening a new tab, waiting out the time, reusing the guardian's Auth0 session, or another adult signing in to unlock."
+mitigation = "The lock is kept in the tablet's localStorage until the session's end, so a reload or new tab stays locked; only a fresh Auth0 sign-in (prompt=login, max_age=0, PKCE with state checked) unlocks, and only when that account guards the session's learner. The token lives in memory only and is dropped at the end, when Blue Eel also signs out at Auth0. The Worker refuses a check after the session's end or from a non-guardian, sessions last at most an hour (the API token's lifetime) and no refresh token is issued. Off: Blue Eel's ON switch and the Worker's GUARDIAN_SIGN_UP. Tests: blue_eel/src/session_flow_tests.rs, blue_eel/e2e/learner-session.spec.ts, blue_eel_manage_worker/src/sessions/tests.rs."
+surface = "manage"
+covers = ["cloudflare-d1"]

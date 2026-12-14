@@ -1,6 +1,7 @@
 # 0002. One access pattern for every app: a sealed admin appoints access levels in the management app
 
 - Status: Accepted (Jim chose "Approve as written" in the project thread, 2026-12-09)
+- Amended by: [decision 0006](0006-admin-is-an-in-app-role.md) (accepted 2026-12-14): the admin is an in-app level, bootstrapped once, never fewer than one, and no longer a sealed grant
 - Decided by: Jim
 - Date: 2026-12-09
 - Builds on: [decision 0001](0001-roles-in-the-repo-sealed-grants.md)
@@ -243,7 +244,7 @@ Auth0 claim until its new check is live.
    `auth_sdk/access_ui`, with its threat model, evals and a user guide
    section for admins. Its "no access" page records a request only once
    the Worker can read a verified email
-   ([issue](../../issues/access-ui-verified-email.md)).
+   (`auth_sdk_token_check`'s `User.email`, built 2026-12-13).
 3. Unchanged and still needed: a key per product (the `authz-key` mint, [runbook](../../../standards/docs/runbooks/authz-keys.md))
    (decision 0001 phase 3, a credential change for Jim), for the admin
    grant.

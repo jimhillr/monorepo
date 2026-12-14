@@ -1,6 +1,6 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-12"
-summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live, built, not yet deployed) serves scores from one score source; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
+reviewed = "2026-12-13"
+summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. No sign-in; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and tab views go to the telemetry Worker, and a weekly workflow publishes their counts."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
 that carries anything a fan types. The page posts `exposure` (arm, season,
@@ -41,19 +41,35 @@ notes = "The same deployment on its pages.dev address, kept so old links keep wo
 [[surface]]
 name = "live"
 kind = "worker"
-url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/"
+url = "https://bear-down-live.jimhillr.com/version.json"
 access = "public"
 data = "public"
 headers = "bear_down/live/src/routes.rs"
-notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source. Not deployed until a source is signed off. No cookies, no identifiers, Workers Logs off; CORS only for the site's origin."
+notes = "Live scores in our own bear-down-live/1 format (decision 0015), from one Durable Object that alone calls the score source (BALLDONTLIE, signed off by Jim on 2026-12-12). No cookies, no identifiers, Workers Logs off; CORS only for the site's origin. Served only on its jimhillr.com host, a Workers custom domain in the jimhillr.com zone (infra zones.rs; TLS 1.2+, HTTPS only, the zone's rate limiting rule); workers.dev is off. The live check requests GET /version.json; the root is a 404."
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+notes = "The old open address, closed: 403 site_only without a pass like the /v1 path (LEGACY_OPEN false, cost decision 0005). Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+[[surface.endpoint]]
+path = "/v1/live/scoreboard.json"
+methods = ["GET", "HEAD", "OPTIONS"]
+notes = "The same file for a valid site pass (Authorization: Bearer) only, else 403 site_only; 12 calls a minute per pass, then 429. A refused call costs no budget."
+[[surface.endpoint]]
+path = "/v1/pass"
+methods = ["POST", "OPTIONS"]
+notes = "A Turnstile token from the site in, a 15-minute site pass out (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable."
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
 notes = "Also /readyz, /healthz, /startupz, /infoz and /version.json."
+
+[[surface]]
+name = "live-workers-dev"
+kind = "worker"
+url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/version.json"
+access = "none"
+data = "public"
+notes = "The live Worker's old workers.dev address, turned off (workers_dev = false) on 2026-12-14 so nothing gets around the zone's rate limiting rule. Kept, unreachable, because the live risk check ties a deployed Worker to its model by its workers.dev name (threat/model/src/live.rs)."
 
 # Every Pages deploy (push-main.yml, nightly-cd.yml through mise-projects.yml).
 [[secret]]
@@ -69,6 +85,14 @@ where = "github"
 used_by = ["mise-projects.yml deploy step"]
 scope = "An identifier, not a credential; kept as a secret so logs never show it"
 setting = "github-secret-cloudflare-account-id"
+
+# The live Worker's score source key (standards/docs/runbooks/add-balldontlie-key.md).
+[[secret]]
+name = "BALLDONTLIE_API_KEY"
+where = "worker"
+used_by = ["live/src/balldontlie.rs, called only by the Scoreboard Durable Object"]
+scope = "A BALLDONTLIE free-plan key: reads public NFL game scores and nothing else. Bound as type Secret on jimhillr-bear-down-live and kept nowhere else (secrets/AGENTS.md); never sent to the page."
+setting = "balldontlie-api-key"
 
 
 [[threat]]
@@ -117,7 +141,7 @@ surface = "site"
 id = "BEAR-T7"
 stride = "denial-of-service"
 what = "Fans, or a script, call the live scoreboard so often that it spends the Cloudflare account's shared daily Workers requests and takes down the merge gate and other Workers."
-mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; a rate limiting rule once the Worker is on its jimhillr.com host (issues/workers-dev-off-live-host.md) closes that, and must land before or with the deploy."
+mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; for that, the zone's rate limiting rule blocks an IP for 10 seconds after 20 requests in 10 seconds to its jimhillr.com host (infra's rate_limit.rs). workers.dev is off (workers_dev = false), so no address gets around the rule."
 surface = "live"
 
 [[threat]]
@@ -132,4 +156,25 @@ id = "BEAR-T9"
 stride = "spoofing"
 what = "A wrong or stale score from the source is shown as current, or a wrong final reaches the simulation."
 mitigation = "Every file carries its source and fetch time; a failed fetch keeps the old scores marked stale, and a live file older than 2 minutes is served as stale so the page takes it down. A final is only final when the source says so, and is marked confirmed or disputed by a second source (live/src/crosscheck.rs); the simulation keeps taking finals from nflverse until phase 3."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T10"
+stride = "denial-of-service"
+what = "A script floods or reads the live Worker through its old workers.dev address, around the zone's rate limiting rule on its jimhillr.com host."
+mitigation = "workers_dev = false in live/wrangler.toml since 2026-12-14, so the address answers nothing; the account's jim-hill-r subdomain stays registered, so nobody else can take the name (infra/docs/plans/2026-12-workers-dev-off.md). The gated routes and the daily cap (BEAR-T7, BEAR-T11) hold on every address anyway."
+surface = "live-workers-dev"
+
+[[threat]]
+id = "BEAR-T11"
+stride = "information-disclosure"
+what = "A script reads the live scoreboard as a free data feed, which BALLDONTLIE's terms (section 6) forbid whether or not we charge, and which would cost us the source."
+mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. The old open address is closed too (LEGACY_OPEN false), so no path answers without a pass."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T12"
+stride = "tampering"
+what = "Someone changes a published prediction after the fact, so the track record on the page looks better than what fans were actually shown."
+mitigation = "The record is kept by the live Worker's Recorder, which reads only the public site, in Bear Down's own D1 database (decision 0016). Triggers refuse every update and delete on bear_down_record; only the deploy token (D1 Write, the deploy step on main) can change the schema, and that change is a reviewed PR to live/migrations/. No route serves or changes the rows: only the site's deploy reads them, with its own token, and every deploy publishes the scored record.json."
 surface = "live"

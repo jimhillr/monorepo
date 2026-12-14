@@ -6,7 +6,9 @@
 # Set the production URL as DEPLOY_URL in the project's [env]. deploy needs
 # CLOUDFLARE_API_TOKEN (Infra Mint's jimhillr-deploy token) and
 # CLOUDFLARE_ACCOUNT_ID, and creates the Worker only while the account stays inside its Workers
-# budget (standards/docs/free-tiers.md).
+# budget (standards/docs/free-tiers.md). A Worker with one [[d1_databases]]
+# entry (placeholder ID) also needs D1 Write: deploy finds or creates that
+# database within the free D1 budget and applies its migrations/ first.
 # Needs in [tools]: rust with the wasm32-unknown-unknown target, node,
 # "npm:wrangler".
 
@@ -56,6 +58,8 @@ run = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --
 
 [deploy]
 description = "Deploy the Worker, creating it only within the free tier Workers budget"
+# The D1 block uses bash arrays and here-strings; mise runs inline scripts with sh.
+shell = "bash -c"
 run = '''
 bash "$(git rev-parse --show-toplevel)/standards/scripts/free-tiers.sh" worker
 # version.json: what is live, for agents debugging it (deploy/AGENTS.md).
@@ -65,7 +69,29 @@ commit=$(git rev-parse HEAD)
 deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
 # The Worker answers GET /version.json from these vars.
-wrangler deploy --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+# A Worker with a D1 database (one [[d1_databases]] entry, placeholder ID):
+# find or create it within the free D1 budget, write its ID into a copy of
+# wrangler.toml beside it (so relative paths still hold), apply the
+# project's migrations, then deploy with that copy, as
+# cloudflare-worker-assets.toml does.
+config=()
+d1_names=$(sed -n 's/^database_name *= *"\(.*\)"/\1/p' wrangler.toml)
+if [ -n "$d1_names" ]; then
+  [ "$(grep -c . <<<"$d1_names")" -eq 1 ] || { echo "deploy: one D1 database per Worker, found: $d1_names"; exit 1; }
+  d1_id=$(bash "$root/standards/scripts/free-tiers.sh" d1-database "$d1_names") || exit 1
+  sed "s/^database_id = .*/database_id = \"$d1_id\"/" wrangler.toml > .wrangler.deploy.toml
+  config=(-c .wrangler.deploy.toml)
+  d1_binding=$(sed -n 's/^binding *= *"\(.*\)"/\1/p' wrangler.toml | head -n 1)
+  wrangler d1 migrations apply "$d1_binding" --remote "${config[@]}" || exit 1
+fi
+wrangler deploy "${config[@]}" --var "DEPLOY_PROJECT:$project" --var "DEPLOY_COMMIT:$commit" --var "DEPLOY_TIME:$deployed_at" --var "DEPLOY_RUN:$run"
+# A Turnstile secret Infra Mint made (cost decision 0005), which the deploy
+# step hands only to the Worker whose product it is: straight into the
+# Worker secret on stdin, never a log. Unset, the Worker keeps what it has.
+if [ -n "${TURNSTILE_SECRET_KEY:-}" ]; then
+  printf '%s' "$TURNSTILE_SECRET_KEY" | wrangler secret put TURNSTILE_SECRET_KEY >/dev/null || exit 1
+  echo "deploy: set the Worker secret TURNSTILE_SECRET_KEY"
+fi
 mise run deploy:secret-types
 '''
 

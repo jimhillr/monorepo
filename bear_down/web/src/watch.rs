@@ -5,7 +5,7 @@
 //! answer in this browser and shows that plan. Never an address or a
 //! location (Jim, 2026-12-05), and no antenna is counted.
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use crate::kickoff;
 
@@ -18,6 +18,10 @@ pub struct Watch {
     pub in_market: Plan,
     pub out_of_market: Plan,
     pub offers: Vec<Offer>,
+    /// Deals on those offers, shown beside a plan, never in its total.
+    /// Missing in older files.
+    #[serde(default)]
+    pub deals: Vec<Deal>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -31,6 +35,9 @@ pub struct Plan {
     pub total_cents: u64,
     pub subscriptions: Vec<Subscription>,
     pub games: Vec<WatchGame>,
+    /// The next cheapest plan with other services, at most $10 more.
+    #[serde(default)]
+    pub runner_up: Option<Box<Plan>>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -51,6 +58,18 @@ pub struct WatchGame {
     pub home: String,
     pub outlets: Vec<String>,
     pub watch: String,
+    /// Where the outlets were found: `Some(None)` when the file says null
+    /// (the Sunday afternoon rule or not set yet), `None` in files written
+    /// before the field, which the page then says nothing about.
+    #[serde(default, deserialize_with = "present")]
+    pub source: Option<Option<String>>,
+    #[serde(default)]
+    pub checked: Option<String>,
+}
+
+/// Tells a field written as null apart from a missing one.
+fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(deserializer).map(Some)
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -63,6 +82,33 @@ pub struct Offer {
     pub checked: String,
     #[serde(default)]
     pub note: String,
+}
+
+/// A dated, sourced deal on one or more offers (`data/watch/deals.toml`).
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Deal {
+    pub id: String,
+    pub offers: Vec<String>,
+    pub text: String,
+    pub source: String,
+    pub checked: String,
+    #[serde(default)]
+    pub ends: Option<String>,
+}
+
+/// The deals for `plan`: each only when the plan buys every offer it
+/// names, in the file's order.
+pub fn plan_deals(watch: &Watch, plan: &Plan) -> Vec<Deal> {
+    watch
+        .deals
+        .iter()
+        .filter(|deal| {
+            deal.offers
+                .iter()
+                .all(|id| plan.subscriptions.iter().any(|s| &s.offer == id))
+        })
+        .cloned()
+        .collect()
 }
 
 /// "$37.97".
@@ -121,6 +167,91 @@ pub fn game_line(game: &WatchGame, in_market: bool, offers: &[Offer]) -> String 
         outlets_label(game, in_market),
         watched_on(game, offers)
     )
+}
+
+/// Where a game's channel comes from (BEAR-013): a dated source for a game
+/// the season file lists, or the league's rule for Sunday afternoons.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ChannelSource {
+    /// `text` ("Checked Dec 5" plus any words before the link) and the
+    /// link, when the source has one.
+    Checked { text: String, url: Option<String> },
+    /// Set by the league's CBS and FOX rule.
+    Rule,
+}
+
+/// Where `game`'s channel comes from, or `None` when the page has nothing
+/// to say: not set yet, or a file written before sources were added.
+pub fn channel_source(game: &WatchGame) -> Option<ChannelSource> {
+    if game.watch == "unknown" || game.outlets.is_empty() {
+        return None;
+    }
+    match &game.source {
+        None => None,
+        Some(None) => Some(ChannelSource::Rule),
+        Some(Some(source)) => {
+            let date = game
+                .checked
+                .as_deref()
+                .map(|day| kickoff::label(day, None))
+                .unwrap_or_default();
+            let (words, url) = match source.find("https://") {
+                Some(at) => (
+                    source[..at].trim().trim_end_matches(':').trim(),
+                    Some(source[at..].trim().to_string()),
+                ),
+                None => (source.trim(), None),
+            };
+            let mut text = if date.is_empty() {
+                "Checked".to_string()
+            } else {
+                format!("Checked {date}")
+            };
+            if !words.is_empty() {
+                text = format!("{text}: {words}");
+            }
+            Some(ChannelSource::Checked { text, url })
+        }
+    }
+}
+
+/// The line under the total that names the runner-up plan: "For $7.04
+/// more: FOX One and YouTube TV, 3 subscriptions instead of 7". `None`
+/// when the plan has none.
+pub fn runner_up_line(plan: &Plan, offers: &[Offer]) -> Option<String> {
+    let runner_up = plan.runner_up.as_deref()?;
+    let extra = runner_up.total_cents.saturating_sub(plan.total_cents);
+    let mut names: Vec<&str> = Vec::new();
+    for subscription in &runner_up.subscriptions {
+        let name = offers
+            .iter()
+            .find(|offer| offer.id == subscription.offer)
+            .map_or(subscription.offer.as_str(), |offer| offer.name.as_str());
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    let services = match names.as_slice() {
+        [] => String::new(),
+        [one] => (*one).to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    };
+    let count = |n: usize| match n {
+        1 => "1 subscription".to_string(),
+        n => format!("{n} subscriptions"),
+    };
+    let (now, then) = (plan.subscriptions.len(), runner_up.subscriptions.len());
+    let compare = if now == then {
+        format!("{}, the same number", count(then))
+    } else {
+        format!("{} instead of {now}", count(then))
+    };
+    let price = if extra == 0 {
+        "For the same price".to_string()
+    } else {
+        format!("For {} more", dollars(extra))
+    };
+    Some(format!("{price}: {services}, {compare}"))
 }
 
 /// One line of the subscribe-and-cancel plan.
@@ -253,6 +384,8 @@ mod tests {
             home: "CHI".into(),
             outlets: outlets.iter().map(|code| (*code).to_string()).collect(),
             watch: watch.into(),
+            source: Some(None),
+            checked: None,
         }
     }
 
@@ -296,6 +429,89 @@ mod tests {
     }
 
     #[test]
+    fn names_where_each_channel_comes_from() -> Result<(), serde_json::Error> {
+        let mut listed = game("prime", &["PRIME"]);
+        listed.source = Some(Some(
+            "Thursday night window, Prime Video's package: https://example.com/tnf".into(),
+        ));
+        listed.checked = Some("2026-12-05".into());
+        assert_eq!(
+            channel_source(&listed),
+            Some(ChannelSource::Checked {
+                text: "Checked Sat, Dec 5: Thursday night window, Prime Video's package".into(),
+                url: Some("https://example.com/tnf".into()),
+            })
+        );
+        listed.source = Some(Some("https://example.com/mnf".into()));
+        assert_eq!(
+            channel_source(&listed),
+            Some(ChannelSource::Checked {
+                text: "Checked Sat, Dec 5".into(),
+                url: Some("https://example.com/mnf".into()),
+            })
+        );
+        assert_eq!(
+            channel_source(&game("fox-one", &["FOX"])),
+            Some(ChannelSource::Rule)
+        );
+        assert_eq!(channel_source(&game("unknown", &[])), None);
+        let old: WatchGame = serde_json::from_str(
+            r#"{"id":"a","gameday":"2026-12-13","gametime":null,"away":"CLE","home":"CHI","outlets":["FOX"],"watch":"fox-one"}"#,
+        )?;
+        assert_eq!(old.source, None);
+        assert_eq!(channel_source(&old), None);
+        let rule: WatchGame = serde_json::from_str(
+            r#"{"id":"a","gameday":"2026-12-13","gametime":null,"away":"CLE","home":"CHI","outlets":["FOX"],"watch":"fox-one","source":null,"checked":null}"#,
+        )?;
+        assert_eq!(channel_source(&rule), Some(ChannelSource::Rule));
+        Ok(())
+    }
+
+    #[test]
+    fn names_the_runner_up_plan() {
+        let subscription = |offer: &str| Subscription {
+            offer: offer.into(),
+            start: "2026-12-06".into(),
+            cancel_by: Some("2027-01-04".into()),
+            price_cents: 899,
+            games: vec!["a".into()],
+        };
+        let offers = [
+            Offer {
+                id: "fox-one".into(),
+                name: "FOX One".into(),
+                ..offer("fox-one", "month")
+            },
+            Offer {
+                id: "youtube-tv".into(),
+                name: "YouTube TV".into(),
+                ..offer("youtube-tv", "month")
+            },
+        ];
+        let mut plan = Plan {
+            total_cents: 3797,
+            subscriptions: (0..7).map(|_| subscription("prime")).collect(),
+            games: Vec::new(),
+            runner_up: None,
+        };
+        assert_eq!(runner_up_line(&plan, &offers), None);
+        plan.runner_up = Some(Box::new(Plan {
+            total_cents: 4501,
+            subscriptions: vec![
+                subscription("fox-one"),
+                subscription("youtube-tv"),
+                subscription("fox-one"),
+            ],
+            games: Vec::new(),
+            runner_up: None,
+        }));
+        assert_eq!(
+            runner_up_line(&plan, &offers).as_deref(),
+            Some("For $7.04 more: FOX One and YouTube TV, 3 subscriptions instead of 7")
+        );
+    }
+
+    #[test]
     fn writes_each_step_of_the_plan() {
         let offers = [offer("prime", "month")];
         let monthly = Subscription {
@@ -325,6 +541,7 @@ mod tests {
             total_cents: cents,
             subscriptions: Vec::new(),
             games: vec![game(watch, &["FOX"])],
+            runner_up: None,
         };
         Watch {
             market: Market {
@@ -345,7 +562,47 @@ mod tests {
                     ..offer("sunday-ticket", "season")
                 },
             ],
+            deals: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_deal_shows_only_beside_a_plan_that_buys_all_its_offers() {
+        let subscription = |offer: &str| Subscription {
+            offer: offer.into(),
+            start: "2026-12-13".into(),
+            cancel_by: None,
+            price_cents: 999,
+            games: Vec::new(),
+        };
+        let deal = |id: &str, offers: &[&str]| Deal {
+            id: id.into(),
+            offers: offers.iter().map(|o| (*o).to_string()).collect(),
+            text: "A deal.".into(),
+            source: "https://example.com".into(),
+            checked: "2026-12-14".into(),
+            ends: None,
+        };
+        let mut watch = sample_watch();
+        watch.deals = vec![
+            deal("bundle", &["fox-one", "espn-unlimited"]),
+            deal("fox", &["fox-one"]),
+        ];
+        let mut plan = watch.in_market.clone();
+        plan.subscriptions = vec![subscription("fox-one")];
+        let ids = |plan: &Plan| {
+            plan_deals(&watch, plan)
+                .into_iter()
+                .map(|d| d.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(&plan), ["fox"]);
+        plan.subscriptions.push(subscription("espn-unlimited"));
+        assert_eq!(ids(&plan), ["bundle", "fox"]);
+        assert!(ids(&watch.out_of_market).is_empty());
+        // Older files have no deals.
+        let json = r#"{"market":{"name":"a","description":"b"},"in_market":{"total_cents":0,"subscriptions":[],"games":[]},"out_of_market":{"total_cents":0,"subscriptions":[],"games":[]},"offers":[]}"#;
+        assert!(serde_json::from_str::<Watch>(json).is_ok_and(|w| w.deals.is_empty()));
     }
 
     #[test]

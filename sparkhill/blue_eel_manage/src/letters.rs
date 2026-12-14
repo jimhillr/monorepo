@@ -7,6 +7,7 @@
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
+use crate::feedback::{LetterNotes, Notes, open_count};
 use crate::glyph::Glyph;
 
 /// The alphabet in the order the contact sheets use: small letters, then
@@ -76,6 +77,10 @@ pub fn VersionPicker(letters: Signal<Letters>) -> Element {
 pub fn LettersPage(letters: Signal<Letters>) -> Element {
     let mut open = use_signal(|| None::<char>);
     let current = letters();
+    // The grid's counts, once the notes are loaded (none on SSR tests
+    // without a Workspace).
+    let notes = try_use_context::<Notes>().and_then(|n| n.loaded());
+    let key = current.set.as_str();
     let what = current
         .set
         .lettering()
@@ -84,7 +89,7 @@ pub fn LettersPage(letters: Signal<Letters>) -> Element {
     rsx! {
         h1 { "Letters" }
         p { class: "manage-lead",
-            "Every letter Blue Eel can show, drawn from the same files Blue Eel draws them from. Feedback names the lettering version, so it always means the same shapes."
+            "Every letter Blue Eel can show, drawn from the same files Blue Eel draws them from. Open a letter to leave a note on it: a note names the lettering version, so it always means the same shapes."
         }
         VersionPicker { letters }
         p { class: "manage-version",
@@ -102,6 +107,11 @@ pub fn LettersPage(letters: Signal<Letters>) -> Element {
                                 onclick: move |_| open.set(Some(c)),
                                 Glyph { letters: current, c, label: spoken(c) }
                                 span { class: "letter-tile-name", "{c}" }
+                                if let Some(n) = notes.as_ref().map(|p| open_count(p, key, c)).filter(|n| *n > 0) {
+                                    span { class: "letter-tile-notes",
+                                        if n == 1 { "1 open note" } else { "{n} open notes" }
+                                    }
+                                }
                             }
                         }
                     }
@@ -118,6 +128,8 @@ pub fn LettersPage(letters: Signal<Letters>) -> Element {
 fn LetterDetail(letters: Letters, c: char, on_close: EventHandler<()>) -> Element {
     // A new key remounts the drawing, which plays it again.
     let mut plays = use_signal(|| 0_u32);
+    // The notes come from the Workspace; a test may draw the page alone.
+    let with_notes = try_use_context::<Notes>().is_some();
     let strokes = sparkhill_tracing::letters::letter(letters, c).map_or(0, |l| l.strokes.len());
     let others: Vec<Letters> = LetterSet::ALL
         .into_iter()
@@ -162,6 +174,9 @@ fn LetterDetail(letters: Letters, c: char, on_close: EventHandler<()>) -> Elemen
                         span { "{other.version()}" }
                     }
                 }
+            }
+            if with_notes {
+                LetterNotes { letters, c }
             }
         }
     }

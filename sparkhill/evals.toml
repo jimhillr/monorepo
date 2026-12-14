@@ -391,7 +391,9 @@ stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
 path = "/"
-header = "content-security-policy: connect-src 'self';"
+# The Auth0 tenant is where a guardian's sign-in code becomes a token
+# (sparkhill decision 0006 item 4, ../blue_eel/src/learner_session.rs).
+header = "content-security-policy: connect-src 'self' https://manage.blue-eel.jimhillr.com https://dev-jdadpn4pckxevrv5.us.auth0.com;"
 
 # SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
@@ -744,11 +746,71 @@ path = "/"
 asset_contains = "fnv1a64:930e79340e08aec1"
 description = "The live management app's bundle carries v2 (ideal)'s lettering.json, so the deployed app has the letters it names."
 
-# SPRK-017: Search engines and agents can read every page
+# SPRK-017: A grown-up chooses which expert sees a learner's practice
+
+[[eval]]
+id = "sharing-nothing-until-a-grown-up-shares"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "nothing_is_shared_and_nothing_kept_until_an_adult_shares"
+description = "Before a grown-up shares, the Worker keeps no tracing or count and no expert sees the learner."
+
+[[eval]]
+id = "sharing-only-appointed-experts-with-agreement"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "sharing_needs_the_adults_agreement_and_an_appointed_experts_email"
+description = "A grant needs the grown-up's ticked agreement and an appointed domain expert's email; anything else is refused and nothing is recorded."
+
+[[eval]]
+id = "sharing-nobody-else-sees-a-learner"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_else_sees_a_learner"
+description = "The admin and other adults never see a learner shared with another expert, nor their drawings."
+
+[[eval]]
+id = "sharing-removal-deletes"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "removing_the_last_expert_deletes_what_was_shared"
+description = "Removing the last expert ends access at once and deletes the learner's counts and drawings."
+
+[[eval]]
+id = "sharing-plain-list-before-share"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_share_panel_says_what_is_shared_before_anything_is"
+description = "Blue Eel's settings show the plain list of what is shared, and Share waits for the grown-up's agreement."
+
+[[eval]]
+id = "sharing-sends-no-name"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_tracing_sends_only_the_lines_and_the_points"
+description = "A shared tracing carries only the letter, the verdict and the drawing's lines and points, never the learner's name."
+
+[[eval]]
+id = "sharing-live-learners-refuses-strangers"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/learners"
+status = 401
+description = "The live Learners route answers 401 without an expert's token, so nobody unsigned sees a learner."
+
+# SPRK-018: Search engines and agents can read every page
 
 [[eval]]
 id = "pages-prerendered-in-ci"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_route_and_the_wrong_page_is_prerendered"
@@ -756,7 +818,7 @@ description = "Each route and the wrong page render from the app's own component
 
 [[eval]]
 id = "page-heads-prerendered"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["ci"]
 kind = "cargo"
 filter = "each_page_gets_its_own_head_and_body"
@@ -764,7 +826,7 @@ description = "Each page of the bundle gets its own title, description and Open 
 
 [[eval]]
 id = "pages-prerendered"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["cd"]
 kind = "playwright"
 grep = "@eval:pages-prerendered"
@@ -772,7 +834,7 @@ description = "The HTML each live address answers holds its own title, one h1 an
 
 [[eval]]
 id = "letter-page-prerendered-live"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
@@ -782,7 +844,7 @@ description = "The live letter page carries its own title in its HTML, so releas
 
 [[eval]]
 id = "robots-txt-live"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
@@ -792,7 +854,7 @@ description = "The live robots.txt answers 200 and names the sitemap."
 
 [[eval]]
 id = "sitemap-xml-live"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
@@ -802,7 +864,7 @@ description = "The live sitemap.xml answers 200 and lists the practice pages."
 
 [[eval]]
 id = "llms-txt-live"
-requirement = "SPRK-017"
+requirement = "SPRK-018"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"

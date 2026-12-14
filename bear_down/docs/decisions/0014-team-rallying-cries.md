@@ -32,8 +32,9 @@ reality?"
 - **Never a cry that mocks a people.** The Chiefs get "Chiefs Kingdom",
   not the stadium's war chant and chop.
 - **Sourced in the repo.** [team-cries.md](../team-cries.md) gives each
-  cry's origin, a source and any trademark we found; `web/src/cries.rs`
-  holds the words, and a test fails if the two disagree.
+  cry's origin, a source and any trademark we found; `core/src/cries.rs`
+  holds the words (moved from `web/src/cries.rs` on 2026-12-13 so the
+  prerendered page shares them), and a test fails if the two disagree.
 - **Built in, not fetched.** The cries are compiled into the page, so
   switching teams fetches nothing new. The prerendered guide in
   `index.html` is the Bears' (decision 0011's default), so it keeps
@@ -68,6 +69,7 @@ wordmarks, as decision 0012 already said.
   how.
 - A trademark holder could object. The words are in one file, so one is
   easy to swap for a fan cry with no mark.
-- Opening another team's link shows "Bear Down" for a moment before its
-  cry, the same load flash
-  [prerender-load-flicker](../../issues/prerender-load-flicker.md) tracks.
+- Opening another team's link shows the Bears' prerendered guide, "Bear
+  Down" included, until that team's guide loads. Since 2026-12-13 it is
+  styled and swaps in one frame (the prerender load flicker fix), so it no
+  longer flashes unstyled or blank.

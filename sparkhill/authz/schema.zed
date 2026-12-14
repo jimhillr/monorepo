@@ -16,13 +16,24 @@ definition school {
   permission create_learner = educator
 }
 
+// A learner is a profile a guardian owns (decision 0006 item 1). The
+// Worker keeps who holds each relation in Blue Eel's own database:
+// `guardian` from `blue_eel_guardians` (phase 1), and the viewer and
+// program relations only from live, guardian-approved grants (item 5,
+// phase 3). An expert's relation also needs `tune` on `blue_eel:main` when
+// checked, so removing an expert ends every grant they hold. No arrows,
+// as auth_sdk decision 0001 requires.
 definition learner {
   relation guardian: user
-  relation educator: user
-  relation school: school
+  relation progress_viewer: user
+  relation drawing_viewer: user
+  relation program_setter: user
+
   permission manage = guardian
-  permission assign_program = guardian + educator
-  permission view_progress = guardian + educator
+  permission approve_grant = guardian
+  permission view_progress = guardian + progress_viewer
+  permission view_drawings = guardian + drawing_viewer
+  permission assign_program = guardian + program_setter
 }
 
 definition program {

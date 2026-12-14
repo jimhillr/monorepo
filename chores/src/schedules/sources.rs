@@ -193,15 +193,20 @@ pub fn workflow_crons(source: &str, text: &str) -> Vec<Entry> {
 
 /// Cloudflare Worker cron triggers from every `wrangler.toml`.
 pub fn worker_crons(root: &Path) -> Result<Vec<Entry>> {
-    let mut files = Vec::new();
-    find_wrangler(root, root, 0, &mut files)?;
-    files.sort();
     let mut out = Vec::new();
-    for rel in files {
+    for rel in wrangler_files(root)? {
         let text = fs::read_to_string(root.join(&rel))?;
         out.extend(wrangler_crons(&rel, &text)?);
     }
     Ok(out)
+}
+
+/// Every `wrangler.toml` in the repo, from the root, sorted.
+pub fn wrangler_files(root: &Path) -> Result<Vec<String>> {
+    let mut files = Vec::new();
+    find_wrangler(root, root, 0, &mut files)?;
+    files.sort();
+    Ok(files)
 }
 
 fn find_wrangler(root: &Path, dir: &Path, depth: usize, out: &mut Vec<String>) -> Result<()> {
