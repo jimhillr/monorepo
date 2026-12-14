@@ -34,6 +34,12 @@ what = "The role check (authz/) grants a permission the schema doesn't give: a t
 mitigation = "auth_sdk_authz checks every relationship against the schema when it loads and refuses the whole set if one is wrong; asking for an undefined permission or a role name is an error, never a quiet answer; no relationships grants nothing; and tests/schemas.rs runs each product's examples.txt, so a schema change that changes who may do what fails CI unless its examples change too."
 
 [[threat]]
+id = "AUTH-T11"
+stride = "spoofing"
+what = "The test token signer (token_check feature test-identities, decision 0007 item 8) signs a token a live Worker accepts, or ships inside a Worker or app bundle, so anyone could sign in as anyone, admin included."
+mitigation = "Its tokens name an issuer at http://127.0.0.1:<port>/ and a key no tenant publishes, so a deployed Worker, which only trusts its Auth0 tenant's issuer and JWKS, refuses them (WrongIssuer, UnknownKey). The feature refuses to build for wasm32 or in any optimized build (compile_error), so no Worker, browser bundle or release of a native app can hold it; its key ID is the plain marker jimhillr-test-identities-signer. Its key is made by openssl in a test's temporary folder and never committed, accounts are test|<name> at test.invalid with a synthetic claim, and as_persona refuses any URL but loopback http (PERF-201). Tested in src/test_identities/tests.rs."
+
+[[threat]]
 id = "AUTH-T5"
 stride = "information-disclosure"
 what = "Sealed grants (authz/grants/*.sealed) sit in a public repo forever: someone reads who holds a role, records them now to decrypt with a quantum computer later, copies a grant into another product, or picks a handle that names the person."

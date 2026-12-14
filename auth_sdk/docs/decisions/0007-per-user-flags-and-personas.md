@@ -230,7 +230,12 @@ Issue files, one per phase (epic "Flags and personas"):
 2. auth_sdk: Flags and Personas pages, the banner and the tester level:
    done, in [`access_ui`](../../access_ui/README.md#flags-and-personas)
    and `design_system_dioxus::PersonaBanner`
-3. [auth_sdk: test personas](../../issues/flags-personas-3-test-personas.md)
+3. auth_sdk: test personas: done, in `auth_sdk_token_check`'s
+   `test-identities` feature (the signer, `as_persona` and the Playwright
+   fixture), rule PER-006 and
+   [test personas](../../../standards/docs/testing.md#test-personas);
+   production evals as a persona wait on Jim
+   ([HUM-62JY](../../../issues/human/persona-eval-account.md))
 4. [sparkhill: Blue Eel flags and personas](../../../sparkhill/issues/flags-personas-4-blue-eel.md)
 5. [auth_sdk: sign-in at the edge](../../issues/flags-personas-5-edge-sign-in.md)
 6. [jimhillr: www off `/preview`](../../../jimhillr/issues/flags-personas-6-www-off-preview.md)

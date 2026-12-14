@@ -76,6 +76,44 @@ asserts that time (PERF-301), and a Cloudflare Worker gets `load` evals run
 against a local `wrangler dev` (PERF-1xx). Page loads are Lighthouse CI's
 job ([web.md](web.md)).
 
+### Test personas
+
+An app that declares personas (`authz/personas.toml`,
+[auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md))
+has at least one end-to-end test per persona that runs the app as it,
+tagged `@persona:<key>` in its name or a comment (rule PER-006,
+`chores personas`, in the audit). The tests sign in synthetic accounts
+from a test token signer, never real ones:
+
+- **The signer** is `auth_sdk_token_check`'s `test-identities` feature: a
+  stand-in Auth0 tenant (`TestTenant`) that serves its JWKS on
+  `127.0.0.1` and signs RS256 tokens for synthetic accounts (`test|<name>`,
+  `<name>@test.invalid`, the `https://jimhillr.com/synthetic` claim). The
+  Worker under `wrangler dev` gets `AUTH0_ISSUER` set to the tenant's
+  issuer and runs its real token check. Add it under
+  `[dev-dependencies]` only: the build fails with it on for wasm32 or in
+  any optimized build, so no Worker, app bundle or release holds it.
+- **Worker tests** (Rust) call `as_persona(&tenant, &app, "<key>")`: the
+  persona's account asks for access, the synthetic admin (the Worker's
+  `AUTHZ_RELATIONSHIPS` from `Account::admin_grant`) gives it the
+  `tester` level, it turns the persona on through `/api/personas`, which
+  loads its sample set, and `GET /v1/flags` must answer the persona as on.
+  Send `PersonaSession::headers()` (the token and
+  `x-jimhillr-synthetic: 1`) on every request after.
+- **Playwright** uses the same steps through the `test-tenant` binary:
+  serve the tenant as one of the config's `webServer`s
+  (`test-tenant serve --dir <folder> --port <port>`), then
+  `withPersonas(test, options)` from
+  `auth_sdk/token_check/playwright/persona.ts` gives each test an
+  `as_persona("<key>")` fixture that adds the token and the synthetic
+  header to the page's requests to the app and its API only.
+
+These tests run only against `wrangler dev` with local D1: the helper
+refuses any URL but loopback `http://`, so they never reach anything
+Cloudflare runs (PERF-201). Running a persona in a production eval needs a
+real eval account and its credentials, which is Jim's decision
+([HUM-62JY](../../issues/human/persona-eval-account.md)).
+
 ### SSG Bundle Tests
 
 Tests that validate static site generation (like `ssg-bundle.spec.ts`) do not require a dev server:
