@@ -237,6 +237,10 @@ fn App() -> Element {
                 div { class: "masthead-controls",
                     TeamPicker { team, showing }
                     schedule::MarketPicker { prefs, market, team: team() }
+                }
+                // On a phone these sit beside the brand, so the masthead keeps to
+                // two rows (style.css).
+                div { class: "masthead-actions",
                     SchemeToggle { default_theme: "bears" }
                     if let Some(url) = SPONSOR_URL {
                         a {
@@ -761,7 +765,9 @@ fn Guide(
                                 class: if goal_now == Goal::Playoffs { "active" },
                                 aria_pressed: goal_now == Goal::Playoffs,
                                 onclick: move |_| goal.set(Goal::Playoffs),
-                                "Make the playoffs"
+                                // A phone shows "Playoffs"; its name stays in full (style.css).
+                                span { class: "goal-full", "Make the playoffs" }
+                                span { class: "goal-short", aria_hidden: "true", "Playoffs" }
                             }
                         }
                         if goals.contains(&Goal::NfcNorth) {

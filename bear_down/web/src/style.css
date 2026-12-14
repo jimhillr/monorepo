@@ -50,6 +50,15 @@ body { margin: 0; }
   display: flex;
   flex-wrap: wrap;
   gap: var(--ds-space-2);
+  margin-left: auto;
+}
+/* The scheme toggle (and the sponsor link, once there is one) close the
+ * row; on a phone they sit beside the brand. */
+.masthead-actions {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: var(--ds-space-2);
 }
 .team-picker {
   align-items: center;
@@ -683,11 +692,73 @@ li.game, .watch-games li { max-width: none; }
   }
 }
 .watch-head h2 { font-size: var(--ds-text-xl); }
-/* On a phone the masthead keeps to two rows: the sponsor link shows only
- * its heart (its name stays in aria-label), and the TV label goes. */
-@media (max-width: 560px) {
-  .sponsor-link { justify-content: center; min-width: max(var(--ds-target-min), 40px); padding: 0; }
+/* "Playoffs", the goal toggle's short label, shows only on a phone. */
+.goal-short { display: none; }
+/* On a phone the masthead keeps to two rows: the brand with the scheme
+ * toggle (and the sponsor heart) beside it, then the team, star, TV market
+ * and help. To fit, the toggle and the sponsor link show only their icons
+ * (their names stay in aria-label), the TV label goes, and the team picker
+ * shows the team's monogram over its select. */
+@media (max-width: 699px) {
+  .brand { flex: 1 1 0; min-width: 0; }
+  .masthead-controls { flex: 1 1 100%; margin-left: 0; order: 1; }
+  .masthead-actions .ds-scheme-toggle, .masthead-actions .sponsor-link {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    min-width: max(var(--ds-target-min), 40px);
+    padding: 0;
+  }
+  .ds-scheme-toggle .ds-icon, .sponsor-link .ds-icon { --ds-icon-size: 1.25rem; }
   .sponsor-text, .market-picker-label { display: none; }
+  /* The TV choice is as wide as the one shown (where browsers can). */
+  .market-picker select { field-sizing: content; }
+  /* The label stays the select's name for screen readers. */
+  .team-picker-label, .goal-full {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+  /* The whole pill opens the (invisible) select; a caret says it does. */
+  .team-picker { position: relative; }
+  .team-picker select { cursor: pointer; inset: 0; opacity: 0; position: absolute; width: 100%; }
+  .team-picker::after {
+    border-bottom: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    content: "";
+    height: 0.4em;
+    margin: 0 var(--ds-space-1) 0.2em;
+    transform: rotate(45deg);
+    width: 0.4em;
+  }
+  .team-picker:has(select:focus-visible) {
+    outline: var(--ds-focus-width) solid var(--ds-color-focus);
+    outline-offset: var(--ds-focus-offset);
+  }
+  /* The goal toggle stays on one line: smaller type, tighter buttons and
+   * "Playoffs" for "Make the playoffs" (its name stays in full); if it
+   * still doesn't fit, it scrolls sideways inside itself. */
+  .games-head .toggle {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .games-head .toggle > * {
+    flex: 1 1 auto;
+    font-size: var(--ds-text-sm);
+    padding-left: var(--ds-space-2);
+    padding-right: var(--ds-space-2);
+    white-space: nowrap;
+  }
+  .goal-short { display: inline; }
+}
+/* The narrowest phones (320px) close up the masthead controls to fit. */
+@media (max-width: 359px) {
+  .masthead-controls { gap: var(--ds-space-1); }
 }
 
 /* Wide screens (Jim, 2026-12-06: "use more of the total real estate").
