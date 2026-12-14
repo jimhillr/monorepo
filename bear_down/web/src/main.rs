@@ -726,7 +726,7 @@ fn Guide(
                 // The full standings are their own static page, written at
                 // build time (decision 0018, `bear_down standings`).
                 p { class: "standings-link",
-                    a { class: "schedule-link", href: "/standings", "Full NFL standings and playoff seeding" }
+                    a { href: "/standings", "Full NFL standings and playoff seeding" }
                 }
 
                 div { class: "games-head",
