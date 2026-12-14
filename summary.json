@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 110342,
-    "covered": 99142,
-    "percent": 89.85
+    "count": 121950,
+    "covered": 109616,
+    "percent": 89.89
   },
   "projects": [
     {
@@ -22,12 +22,16 @@
       "percent": 96.3
     },
     {
+      "project": "auth_sdk/edge_flags",
+      "percent": 96.39
+    },
+    {
       "project": "auth_sdk/token_check",
-      "percent": 93.41
+      "percent": 93.88
     },
     {
       "project": "bear_down",
-      "percent": 89.42
+      "percent": 89.08
     },
     {
       "project": "bear_down/cloudflare",
@@ -35,7 +39,7 @@
     },
     {
       "project": "bear_down/live",
-      "percent": 94.74
+      "percent": 94.85
     },
     {
       "project": "blueeel",
@@ -51,7 +55,7 @@
     },
     {
       "project": "chores",
-      "percent": 81.71
+      "percent": 81.87
     },
     {
       "project": "controlled_chaos",
@@ -59,7 +63,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 93.53
+      "percent": 93.64
     },
     {
       "project": "cookbook/manage_worker",
@@ -67,7 +71,7 @@
     },
     {
       "project": "cost",
-      "percent": 92.48
+      "percent": 92.26
     },
     {
       "project": "design_system",
@@ -111,7 +115,7 @@
     },
     {
       "project": "infra",
-      "percent": 83.32
+      "percent": 83.95
     },
     {
       "project": "jimhillr",
@@ -119,7 +123,11 @@
     },
     {
       "project": "jimhillr/www",
-      "percent": 88.63
+      "percent": 88.61
+    },
+    {
+      "project": "jimhillr/www_worker",
+      "percent": 100
     },
     {
       "project": "luggage",
@@ -139,11 +147,15 @@
     },
     {
       "project": "pane/cloudflare",
-      "percent": 95.58
+      "percent": 100
     },
     {
       "project": "pay",
-      "percent": 97.23
+      "percent": 98.01
+    },
+    {
+      "project": "product_db",
+      "percent": 91.64
     },
     {
       "project": "royalty",
@@ -155,7 +167,11 @@
     },
     {
       "project": "sparkhill/blue_eel",
-      "percent": 93.06
+      "percent": 92.61
+    },
+    {
+      "project": "sparkhill/blue_eel_bevy",
+      "percent": 90.18
     },
     {
       "project": "sparkhill/blue_eel_cloudflare",
@@ -163,11 +179,11 @@
     },
     {
       "project": "sparkhill/blue_eel_manage",
-      "percent": 91.93
+      "percent": 74.36
     },
     {
       "project": "sparkhill/blue_eel_manage_worker",
-      "percent": 100
+      "percent": 95.71
     },
     {
       "project": "sparkhill/cloudflare",
@@ -175,7 +191,7 @@
     },
     {
       "project": "sparkhill/tracing",
-      "percent": 89.61
+      "percent": 90.14
     },
     {
       "project": "sparkhill/website",
@@ -195,7 +211,7 @@
     },
     {
       "project": "threat",
-      "percent": 91.33
+      "percent": 91.37
     },
     {
       "project": "tofu_state",
