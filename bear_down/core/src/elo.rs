@@ -1,7 +1,7 @@
 //! Elo ratings built from past results, and single-game win probabilities.
 //!
 //! [`Ratings::from_schedule`] replays every played game in a [`Schedule`],
-//! oldest first, moving each team's rating one third of the way back to the
+//! oldest first, moving each team's rating halfway back to the
 //! average between seasons. [`Ratings::home_win_probability`] then turns any
 //! matchup into a probability for the simulator. See
 //! `docs/decisions/0004-elo-win-probabilities.md`.
@@ -41,9 +41,9 @@ impl Default for EloParams {
             k: 20.0,
             home_field: 30.0,
             mean: 1505.0,
-            season_regression: 1.0 / 3.0,
+            season_regression: 0.5,
             margin: true,
-            rating_sd: 100.0,
+            rating_sd: 90.0,
         }
     }
 }
@@ -317,9 +317,9 @@ mod tests {
         close(params.k, 20.0);
         close(params.home_field, 30.0);
         close(params.mean, 1505.0);
-        close(params.season_regression, 1.0 / 3.0);
+        close(params.season_regression, 0.5);
         assert!(params.margin);
-        close(params.rating_sd, 100.0);
+        close(params.rating_sd, 90.0);
     }
 
     #[test]
@@ -418,18 +418,15 @@ mod tests {
     }
 
     #[test]
-    fn ratings_regress_a_third_toward_the_mean_between_seasons() {
+    fn ratings_regress_halfway_to_the_mean_between_seasons() {
         let mut ratings = Ratings::new(EloParams::default());
         ratings.record(&neutral(game(2025, "GB", "CHI", Some((0, 30)))));
         let bears = ratings.rating("CHI");
         let packers = ratings.rating("GB");
 
         ratings.start_season(2026);
-        close(ratings.rating("CHI"), 1505.0 + (bears - 1505.0) * 2.0 / 3.0);
-        close(
-            ratings.rating("GB"),
-            1505.0 + (packers - 1505.0) * 2.0 / 3.0,
-        );
+        close(ratings.rating("CHI"), 1505.0 + (bears - 1505.0) * 0.5);
+        close(ratings.rating("GB"), 1505.0 + (packers - 1505.0) * 0.5);
 
         // Same or earlier season: no change.
         let before = ratings.clone();
@@ -441,7 +438,7 @@ mod tests {
         ratings.start_season(2028);
         close(
             ratings.rating("CHI"),
-            1505.0 + (bears - 1505.0) * 4.0 / 9.0 * 2.0 / 3.0,
+            1505.0 + (bears - 1505.0) * 0.5 * 0.5 * 0.5,
         );
     }
 
@@ -606,8 +603,25 @@ mod tests {
         close(blowout.rating("CHI"), close_win.rating("CHI"));
     }
 
+    /// Elo's Brier score on regular-season games two or more weeks after
+    /// the ratings were frozen: the games the simulator plays with Elo,
+    /// since the betting line covers this week and next.
+    fn far_score(schedule: &Schedule, params: EloParams, seasons: RangeInclusive<u16>) -> f64 {
+        let ahead = crate::backtest::weeks_ahead(schedule, params, seasons.clone());
+        let mut far = crate::backtest::Forecasts::new();
+        for forecasts in ahead.iter().skip(2) {
+            far.extend(forecasts);
+        }
+        match far.scores() {
+            Some(scores) => scores.brier,
+            None => panic!("no games two weeks ahead in {seasons:?}"),
+        }
+    }
+
     /// The tuning in `docs/elo-tuning.md`: since 2019 the home edge is about
-    /// 30 Elo points, not 48, and the margin multiplier earns its place.
+    /// 30 Elo points, not 48; halfway back to the mean between seasons
+    /// predicts games two or more weeks out better than a third, on seasons
+    /// it wasn't picked on; and the margin multiplier earns its place.
     #[test]
     fn tuned_defaults_beat_the_starting_values_on_recent_seasons() {
         let schedule = seasons();
@@ -621,7 +635,17 @@ mod tests {
             recent < score(&schedule, starting, 2019..=2025),
             "home field 30 scores {recent}"
         );
-        assert!(recent < 0.2212, "recent Brier score {recent}");
+        assert!(recent < 0.2215, "recent Brier score {recent}");
+        let third = EloParams {
+            season_regression: 1.0 / 3.0,
+            ..tuned
+        };
+        let held_out = far_score(&schedule, tuned, 2015..=2025);
+        assert!(
+            held_out < far_score(&schedule, third, 2015..=2025) - 0.001,
+            "regression 0.5 scores {held_out} two or more weeks ahead"
+        );
+        assert!(held_out < 0.2302, "held-out Brier score {held_out}");
         let no_margin = EloParams {
             margin: false,
             ..tuned
