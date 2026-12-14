@@ -125,7 +125,7 @@ set. Pipe it straight into the secret; never let it reach a log.
 | AUZ-004 | Grants without a `recipient.pub` for that product |
 | AUZ-005 | `standards/reviewers.toml` doesn't list `**/authz/grants/**` and `**/authz/recipient.pub` under the credential domain, so grants need Jim (decision 0001 item 8) |
 | AUZ-006 | A product with grants or a `levels.toml` whose schema doesn't have exactly one type with `relation admin: user` and `permission appoint = admin` ([decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md) item 3) |
-| AUZ-007 | A `levels.toml` level that isn't a relation on that type taking only `user`, is `admin`, is named twice, or has no name or description |
+| AUZ-007 | A `levels.toml` level that isn't a relation on that type taking only `user`, is `admin` or `tester`, is named twice, or has no name or description |
 | AUZ-008 | A sealed grant outside `grants/admin/`: only the admin is sealed; everyone else is appointed in the management app (decision 0002 item 2) |
 
 ## Appointed access levels
@@ -162,7 +162,13 @@ description = "Reviews the lettering and leaves feedback on each letter."
   `prune_requests` (30 days), `requests`, `appointments`, `history` and
   `verify_history`. Only someone with `appoint` (the admin) may change or
   list anything, the admin can't be changed in the app, and only a level
-  in `levels.toml` can be given.
+  in `levels.toml`, or `tester`, can be given.
+- **Every app has a `tester` level** (`levels::TESTER`, decision 0007
+  item 5), added by the library and refused in `levels.toml` (AUZ-007).
+  It names no relation in the schema, so it passes no permission check;
+  `Access::is_tester` and `Access::may_use_personas` let a tester turn
+  personas on for themselves and nothing else. `Levels::appointable`
+  lists the file's levels then the tester, for the People and access page.
 - **Fails closed.** No row, a store error, or a row naming a relation that
   isn't a level all mean "no". The admin comes from the sealed grant (the
   `AUTHZ_RELATIONSHIPS` secret), so they still pass when D1 is down.
@@ -219,8 +225,10 @@ Phase 1 of [decision 0007](../docs/decisions/0007-per-user-flags-and-personas.md
 one flags pattern for every app, set by its admin in its management app,
 and personas an admin turns on for their own account to see the app as
 someone else would. Behind the `flags` feature (on top of `levels`); with
-`d1` it adds `flags::D1FlagStore`. The Flags and Personas pages are phase
-2, the test personas phase 3, and the browser reader
+`d1` it adds `flags::D1FlagStore`. The Flags and Personas pages, the
+switcher and the tester level are phase 2
+([`access_ui`](../access_ui/README.md#flags-and-personas)), the test
+personas phase 3, and the browser reader
 [phase 1b](../issues/flags-personas-1b-browser-reader.md).
 
 ```text
@@ -278,7 +286,7 @@ sample = "sample_family"    # optional: the sample rows it runs on
   People are `sub`s, never emails.
 - **Personas are for yourself, for 8 hours.** `start_persona(access,
   actor, key, now)` has no target: it is always the actor's own, and only
-  an admin may (the `tester` level is phase 2). It ends by itself after 8
+  an admin or a tester may (`Access::may_use_personas`). It ends by itself after 8
   hours, or with `stop_persona` (the banner's Stop, and sign-out).
 - **A persona only narrows.** `FlagService::check` asks
   `Access::check_as(sub, permission, level)`, which needs the permission

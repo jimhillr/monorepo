@@ -20,8 +20,14 @@ use crate::wire::{
 };
 
 mod client;
+mod flags;
 #[cfg(test)]
 mod tests;
+
+pub use flags::{
+    FlagsAdmin, FlagsView, PersonaSwitcher, PersonaSwitcherView, PersonasAdmin, PersonasView,
+    stop_persona,
+};
 
 /// The page's stylesheet, in the design system's tokens. Linked as a file
 /// so an app's Content Security Policy needs no inline styles.

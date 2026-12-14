@@ -726,3 +726,43 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
         hash: row.get(9)?,
     })
 }
+
+#[test]
+fn a_tester_may_only_turn_personas_on_for_themselves() {
+    let a = access();
+    let f = service(MemoryFlagStore::new());
+    run(async {
+        a.appoint(JIM, BOB, crate::levels::TESTER, "", "tries personas", NOW)
+            .await
+            .unwrap();
+        assert!(a.is_tester(BOB).await && !a.is_tester(ANN).await);
+        assert!(a.may_use_personas(BOB).await && a.may_use_personas(JIM).await);
+        assert!(!a.may_use_personas(ANN).await, "a reviewer isn't a tester");
+        for permission in ["appoint", "tune", "review"] {
+            assert!(
+                !a.check(BOB, permission).await.unwrap(),
+                "the tester level gives no {permission}"
+            );
+        }
+        assert_eq!(
+            f.set_state(&a, BOB, "sponsor", State::On, "mine", NOW)
+                .await,
+            Err(FlagError::Forbidden),
+            "a tester can't set flags"
+        );
+        assert_eq!(
+            f.user_settings(&a, BOB).await,
+            Err(FlagError::Forbidden),
+            "or read anyone's"
+        );
+        f.start_persona(&a, BOB, "guardian", NOW).await.unwrap();
+        let r = f.resolve(Some(BOB), NOW).await;
+        assert_eq!(r.persona().unwrap().key, "guardian");
+        assert!(
+            !f.check(&a, BOB, "review", &r).await.unwrap(),
+            "viewing as a reviewer adds nothing to a tester"
+        );
+        assert!(f.resolve(Some(ANN), NOW).await.persona().is_none());
+        assert!(f.stop_persona(BOB, NOW + 1).await.unwrap().is_some());
+    });
+}
