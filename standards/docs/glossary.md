@@ -412,6 +412,15 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Name things jimhillr"),
   [naming.md](naming.md).
 
+## Job engine
+
+- **Means:** the dev-plane service in `operate` that runs deterministic
+  scheduled jobs (checks, syncs, reports, rebuilds), each defined as a
+  file in the repo and leaving a record of every run.
+- **Not:** an agent scheduled task, or a forge's scheduled pipeline or
+  workflow; neither may run deterministic scheduled work.
+- **Source:** Jim, 2026-12-14, [operate decision 0003](../../operate/docs/decisions/0003-job-engine.md).
+
 ## Just-in-time access
 
 - **Means:** access to a live system granted for one task, to one

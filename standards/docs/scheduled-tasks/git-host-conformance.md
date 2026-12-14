@@ -3,7 +3,7 @@ name: Weekly git host conformance
 runner: claude
 schedule: "47 14 * * 1"
 timezone: America/New_York
-state: live
+state: off
 trigger: trig_01NNnK57yFq659Dhhg5eUUXm
 ---
 
@@ -17,12 +17,13 @@ GitLab from `main`, with a GitLab token from the broker, keeps the JSON
 report in the project files, tells Jim only when a case's status changed
 or the run couldn't happen, and resolves its own thread.
 
-Jim, 2026-12-14: "Lets fix this correctly. How can we setup this run
-outside of GitHub such that it can own its own sessions?" Each run owns
-its session, so no standing thread has to keep a token or a scratch
-clone. When this file changes, an agent recreates the scheduled task
-with the new prompt once the PR merges (a task that starts fresh runs
-can't be edited or fired from agent tools), and says so in its thread.
+**Off (2026-12-14).** Jim: "I don't really want agent jobs but rather
+deterministic jobs that can ensure accuracy", and "I don't want this kind
+of thing running in agents or in forges. We need a job engine somewhere
+in our design standards." The check moves to the job engine
+([operate decision 0003](../../../operate/docs/decisions/0003-job-engine.md),
+phase 3); until then this task stays off and is deleted once the job
+runs. The prompt below is what it ran.
 
 History:
 
@@ -39,6 +40,7 @@ History:
   by a fresh-run task (`trig_01NNnK57yFq659Dhhg5eUUXm`) that gets its
   token from the broker; the old task (`trig_01RKVL5iseDDcjuHBmkWfK6m`)
   is switched off.
+- 2026-12-14: switched off the same day, pending the job engine.
 
 ## Prompt
 
