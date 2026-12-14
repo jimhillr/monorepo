@@ -249,6 +249,27 @@ regular-season games at home, without an antenna.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
 
+## How to see the week ahead
+
+The full schedule (see above, or add `?view=schedule` to the address)
+opens with **The week ahead**: every game left this week, in kickoff
+order under each day, so you don't need another site to plan your week.
+
+- Each game shows its kickoff time (US Eastern), the betting line, such
+  as "Line: Chiefs by 3.5", and our chance for the favorite to win.
+- **TV** names who shows it. "In some markets" means a Sunday afternoon
+  CBS or FOX game that only some areas get. Beside it, Bear Down says
+  where that comes from: the date we checked it and a link, or the
+  league's Sunday afternoon rule. Week 18 and playoff channels say
+  "Channel not set yet" until the league sets them.
+- The pill says what the game means for your team's Super Bowl odds:
+  who to root for and by how much, or that it doesn't matter. Your
+  team's own game has a colored edge.
+- The small print names the sources (nflverse for the schedule and
+  lines; the win chances and picks are ours) and when the page was
+  built. If it hasn't been rebuilt for more than a day, it says so,
+  since kickoff times and channels can change.
+
 ## How to check how accurate the odds are
 
 Under the list, **How accurate is this?** (also linked from the line at

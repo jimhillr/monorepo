@@ -41,6 +41,7 @@ mod rooting;
 mod scorecard;
 mod stale;
 mod watch;
+mod week_ahead;
 mod why;
 
 /// Where nflverse publishes `games.csv` (decision 0006).
@@ -234,6 +235,7 @@ fn write_guide(
 ) -> anyhow::Result<()> {
     if let Some(season) = schedule.latest_season() {
         guide.watch = watch::section(&season, team)?;
+        week_ahead::fill(&mut guide, &season)?;
     }
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
@@ -586,6 +588,39 @@ mod tests {
         assert_eq!(json["focus"]["division_rival"], "GB");
         // Their latest game, week 17 at the 49ers, was a 42-38 loss.
         assert!(json["banner"].is_null());
+    }
+
+    #[test]
+    fn the_week_ahead_adds_each_games_line_and_no_tv_without_a_broadcast_file() {
+        let schedule = before_week_18();
+        let mut guide = match build(
+            &schedule,
+            Some(500),
+            "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
+        ) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        let Some(season) = schedule.latest_season() else {
+            panic!("the fixture has a season");
+        };
+        if let Err(error) = week_ahead::fill(&mut guide, &season) {
+            panic!("fill should succeed: {error}");
+        }
+        let lined = guide
+            .games
+            .iter()
+            .filter(|game| game.spread_line.is_some())
+            .count();
+        assert!(lined > 0, "2025 week 18 has betting lines");
+        // No broadcast file covers 2025, so no game says who shows it.
+        assert!(guide.games.iter().all(|game| game.tv.is_none()));
+        let json = match serde_json::to_value(&guide) {
+            Ok(json) => json,
+            Err(error) => panic!("guide should serialize: {error}"),
+        };
+        assert!(json["games"][0].get("tv").is_none());
     }
 
     #[test]

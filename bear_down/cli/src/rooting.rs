@@ -132,6 +132,16 @@ pub struct GameEntry {
     pub playoffs: SwingEntry,
     /// The swing on all four NFC North teams reaching the divisional round.
     pub nfc_north: SwingEntry,
+    /// The betting line as the home team's expected margin (negative when
+    /// the away team is favored), from nflverse's `spread_line`, for the
+    /// week ahead (decision 0018). Missing when there is none, and in
+    /// older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spread_line: Option<f64>,
+    /// Who shows the game (`week_ahead.rs`), or missing when no broadcast
+    /// file covers the season, and in older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tv: Option<crate::week_ahead::Tv>,
 }
 
 /// One goal's odds if each team wins.
@@ -322,6 +332,8 @@ impl GameEntry {
             champion: swing(&impact.champion, Goal::Champion),
             playoffs: swing(&impact.playoffs, Goal::Playoffs),
             nfc_north: swing(&impact.nfc_north, Goal::NfcNorth),
+            spread_line: None,
+            tv: None,
         }
     }
 }

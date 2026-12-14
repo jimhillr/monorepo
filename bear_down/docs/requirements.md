@@ -245,3 +245,20 @@ net is, including when the net is close to zero.
   "Probably the <team>" instead of "Root for the <team>", and its first
   reason names the assumption it depends on. A game whose direction
   differs between settings is never labeled firm.
+
+## BEAR-018: The week ahead in one place
+
+- Priority: should
+- Why: Jim, 2026-12-06: "a fan needing no other site than ours to be a
+  fan"; he chose all four sections of
+  [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
+  on 2026-12-13, the week ahead among them.
+- Accept: the schedule view (`?view=schedule`) opens with every game of
+  the guide's week still to be played, in kickoff order and grouped by
+  day, each with its kickoff time, the betting line when nflverse has one,
+  our win chance, who shows it (with where that comes from: the date we
+  checked it and a link, or the Sunday afternoon rule), and how much it
+  matters to the fan's team on the Super Bowl goal, the team's own game
+  marked. The section names its sources and build time and says when the
+  guide is more than 26 hours old. It reads only `rooting.json`, so the
+  guide's first paint doesn't grow.

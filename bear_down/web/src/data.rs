@@ -105,6 +105,14 @@ pub struct Game {
     pub champion: Swing,
     pub playoffs: Swing,
     pub nfc_north: Swing,
+    /// The betting line as the home team's expected margin, for the week
+    /// ahead (decision 0018). Missing when there is none, and in older files.
+    #[serde(default)]
+    pub spread_line: Option<f64>,
+    /// Who shows the game. Missing when no broadcast file covers the season,
+    /// and in older files and archived weeks.
+    #[serde(default)]
+    pub tv: Option<crate::week_ahead::Tv>,
 }
 
 /// One goal's odds conditioned on a game's result.

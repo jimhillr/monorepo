@@ -140,6 +140,30 @@ first. The Rust types are in `cli/src/watch.rs`.
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.
 
+## The week ahead
+
+The schedule view opens with the week ahead ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)):
+every game in `games` in kickoff order, grouped by day, with its time,
+betting line, win chance, where to watch and how much it matters to the
+guide's team on the Super Bowl goal. Two optional fields on each game
+carry what the swings don't (`cli/src/week_ahead.rs`):
+
+- `spread_line`: nflverse's betting line, the home team's expected
+  margin (negative when the away team is favored). The page shows it as
+  "Line: Chiefs by 3.5", only as the input to our win chance (decision
+  0018 leaves out odds to bet on). Missing when nflverse has none.
+- `tv`: who shows the game. `outlets` are the national or regional
+  outlets as data file codes (never `LOCAL`; empty when not set yet, as
+  for week 18 before week 17 and for playoff games until the season file
+  lists them); `regional` is true for a Sunday afternoon CBS or FOX game;
+  `source` and `checked` come from `data/broadcasts/<season>.toml`, and
+  are null when the league's Sunday afternoon rule set the outlet.
+  Missing when no broadcast file covers the season.
+
+Both are missing in older files and archived weeks, and the page then
+leaves them out. The section names its sources and build time, and says
+so when the guide is more than 26 hours old.
+
 ## Example
 
 ```json
