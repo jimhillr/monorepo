@@ -11,6 +11,8 @@ mod modes;
 mod pages;
 mod patterns;
 mod place;
+#[cfg(not(target_arch = "wasm32"))]
+mod prerender;
 mod progress;
 mod query_history;
 #[cfg(test)]
@@ -49,6 +51,14 @@ use settings::Settings;
 use std::rc::Rc;
 
 fn main() {
+    // Release prerenders each page on the build machine (src/prerender.rs).
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        if let Some(("prerender", rest)) = args.split_first().map(|(a, r)| (a.as_str(), r)) {
+            std::process::exit(prerender::run(rest));
+        }
+    }
     dioxus::launch(App);
 }
 

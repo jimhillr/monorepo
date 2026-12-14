@@ -249,3 +249,17 @@ load it since 2026-11-27; the gaps that turned up are in
   Every grant and removal is in an append-only history. Sharing stays
   off until a verified guardian approves each share (decision 0006
   phase 3); the lawyer review (HUM-EQXE) is pending, not blocking.
+
+## SPRK-018: Search engines and agents can read every page
+
+- Priority: should
+- Why: Parents and teachers find Blue Eel by searching, and more of them
+  ask an agent; a page whose words appear only after its 1 MB wasm runs
+  reads as blank to many crawlers (WEB-201). Jim, 2026-12-05: user-facing
+  pages are prerendered at build time.
+- Accept: the HTML each address answers, before any script runs, holds
+  that page's own title and description and its words: the header, and
+  the home page's heading and Begin link, a practice page's Welcome card,
+  or the wrong-page screen; the deployed site answers `robots.txt`
+  (training crawlers blocked, the sitemap named), `sitemap.xml` and
+  `llms.txt` with 200 (WEB-105, WEB-202, WEB-206).

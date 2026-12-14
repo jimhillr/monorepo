@@ -2,7 +2,9 @@
 //! (standards/docs/web.md): `robots.txt` (WEB-105, WEB-206), `sitemap.xml`
 //! (WEB-105), `llms.txt` (WEB-202), and a copy of the page for each route
 //! whose canonical link and `og:url` name that route (WEB-103, WEB-108).
-//! Release writes them into the bundle with the `site_files` binary.
+//! Release writes them into the bundle with the `site_files` binary; the
+//! app then prerenders each page's title, description and words into it
+//! (`../blue_eel/src/prerender.rs`).
 
 use std::fmt::Write as _;
 
