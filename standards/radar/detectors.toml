@@ -355,9 +355,9 @@ detector = "cors-any-origin"
 why = "Playwright tests stub the telemetry Worker's CORS reply; telemetry's threat model covers the real one."
 
 [[exempt]]
-path = "threat/"
+path = "risk/"
 detector = "*"
-why = "The threat check's own tests use detector fixtures."
+why = "The risk check's own tests use detector fixtures."
 
 [[exempt]]
 path = "pane/web/src/markdown.rs"

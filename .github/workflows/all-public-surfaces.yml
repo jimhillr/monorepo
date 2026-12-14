@@ -5,7 +5,7 @@ name: All Public Surfaces
 # within the safety of our risk and privacy standards", then "create a
 # process to have it run and be a part of our badges / dashboard").
 #
-# `threat surfaces` lists every host the IaC makes public (each
+# `risk surfaces` lists every host the IaC makes public (each
 # wrangler.toml and the infra stacks), the threat model surface and
 # endpoints that claim it, and the domains held, then compares the
 # Cloudflare account with it: Workers' workers.dev and preview URL
@@ -32,7 +32,8 @@ on:
       - '**/docs/threat.toml'
       - 'infra/out/**'
       - 'infra/docs/domains/**'
-      - 'threat/**'
+      - 'risk/model/**'
+      - 'risk/cli/**'
       - 'standards/scripts/threat-live.sh'
       - '.github/workflows/all-public-surfaces.yml'
   workflow_dispatch:

@@ -1,6 +1,6 @@
 [package]
-name = "threat_cli"
-description = "The threat command: checks every project's docs/threat.toml against standards/docs/security.md."
+name = "risk_cli"
+description = "The risk command: checks every project's docs/threat.toml against standards/docs/security.md."
 version.workspace = true
 edition.workspace = true
 
@@ -8,7 +8,7 @@ edition.workspace = true
 workspace = true
 
 [[bin]]
-name = "threat"
+name = "risk"
 path = "src/main.rs"
 
 [dependencies]
@@ -17,7 +17,7 @@ clap = { workspace = true }
 cost_model = { path = "../../cost/model" }
 serde = { workspace = true }
 serde_json = { workspace = true }
-threat_model = { path = "../model" }
+risk_model = { path = "../model" }
 toml = { workspace = true }
 
 [dev-dependencies]

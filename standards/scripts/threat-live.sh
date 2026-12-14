@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The weekly live threat check ("The weekly live check" in
-# threat/docs/plans/2026-11-threat-check.md, and "Live check" in
+# risk/docs/plans/2026-11-threat-check.md, and "Live check" in
 # standards/docs/security.md). The `threat-live` job of All Free Tier Usage
 # runs it every Monday with the same read-only Cloudflare token as the usage
 # check, so it needs no new secret.
@@ -35,7 +35,7 @@ if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; th
     # Without the token, the inventory from the repo alone.
     echo "::warning::public surfaces: no Cloudflare token, so the account isn't compared"
     status=0
-    (cd "$root" && cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- surfaces --strict) >"$out/surfaces.md" || status=$?
+    (cd "$root" && cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- surfaces --strict) >"$out/surfaces.md" || status=$?
     cat "$out/surfaces.md" | tee -a "$summary"
     exit "$status"
   fi
@@ -53,7 +53,7 @@ cf() {
     curl -fsS -K - -A jimhillr-threat-live "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/$1"
 }
 
-threat() { (cd "$root" && cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- "$@"); }
+threat() { (cd "$root" && cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- "$@"); }
 
 # `threat-live.sh surfaces`: the public surfaces inventory against the
 # account ("Public surfaces" in standards/docs/security.md), for the weekly

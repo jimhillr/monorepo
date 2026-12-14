@@ -437,8 +437,8 @@ repo, rather than in any one agent tool's settings.
 - **Drop "threat" (Jim, 2026-12-12).** "Our domain is formally defined
   as risk, so we can drop threat anywhere in our monorepo." Say risk
   (risk model, risk check, `risk-changed`, `risk-reviewer`) and use no
-  new name with "threat" in it. Names that still say threat (the
-  `threat/` project, `docs/threat.toml`, THR rule IDs) are renamed in
+  new name with "threat" in it. Names that still say threat
+  (`docs/threat.toml`, THR rule IDs) are renamed in
   phases (the `risk-rename-*` issue files in `issues/`); see **Threat**
   in the [glossary](standards/docs/glossary.md).
 - **Retire what you rename (Jim, 2026-11-26).** Renaming or removing a

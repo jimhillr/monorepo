@@ -1,4 +1,4 @@
-//! The `threat` command. See `threat/README.md`.
+//! The `risk` command. See `risk/README.md`.
 
 mod check;
 mod live;
@@ -11,11 +11,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context as _, Result, bail};
 use clap::{Parser, Subcommand};
-use threat_model::Date;
+use risk_model::Date;
 
 #[derive(Parser)]
 #[command(
-    name = "threat",
+    name = "risk",
     about = "Check each project's docs/threat.toml against standards/docs/security.md"
 )]
 struct Cli {
@@ -108,7 +108,7 @@ fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("threat: {e:#}");
+            eprintln!("risk: {e:#}");
             ExitCode::from(2)
         }
     }
@@ -129,7 +129,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 println!("{finding}");
             }
             println!(
-                "threat check: {} finding(s) in {} project(s)",
+                "risk check: {} finding(s) in {} project(s)",
                 report.findings.len(),
                 report.checked
             );

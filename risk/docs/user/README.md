@@ -16,7 +16,7 @@ Follow [SECURITY.md](../../../SECURITY.md). Reports that put end users at risk a
 
 ### Check a change for end-user risk
 
-Every MR runs the threat check (`threat/`). It reads each project's threat model and flags changes that touch end-user data, sign-in or secrets. Those changes need `risk-reviewer` (today Jim).
+Every MR runs the risk check (`risk check`, this project's `cli`). It reads each project's risk model (`docs/threat.toml`) and flags changes that touch end-user data, sign-in or secrets. Those changes need `risk-reviewer` (today Jim).
 
 ### Find the security rules
 

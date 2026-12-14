@@ -1,4 +1,4 @@
-//! `threat check`: reads the files and runs the rules in `threat_model`.
+//! `risk check`: reads the files and runs the rules in `risk_model`.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -8,7 +8,7 @@ use std::process::Command;
 
 use anyhow::{Context as _, Result};
 use cost_model::{Detectors, SourceFile, parse_detectors};
-use threat_model::{
+use risk_model::{
     Context, Date, Finding, THREAT_FILE, Workflow, check_drift, check_project, parse_setting_ids,
 };
 

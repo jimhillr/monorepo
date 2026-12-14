@@ -107,7 +107,7 @@ jobs:
           git diff --name-only "origin/$BASE_REF...HEAD" \
             | bash standards/scripts/workflows-check.sh --files
 
-  # The PR's security summary (`threat summary`, standards/docs/security.md):
+  # The PR's security summary (`risk summary`, standards/docs/security.md):
   # security files changed, what moved in threat models, workflows and
   # exceptions, in the job summary. Labels the PR `security` when a security
   # file changed, and `needs-human` when the change weakens security, so PR
@@ -135,7 +135,7 @@ jobs:
             evals
             cost
             chores
-            threat
+            risk
           shared-key: audit
           save-if: false
 
@@ -143,7 +143,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- \
+          cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- \
             summary --base "origin/$BASE_REF" --labels "$RUNNER_TEMP/security-labels" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -201,7 +201,7 @@ jobs:
             evals
             cost
             chores
-            threat
+            risk
           shared-key: audit
           save-if: false
 

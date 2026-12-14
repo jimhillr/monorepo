@@ -393,13 +393,13 @@ enum Command {
         #[arg(long)]
         lift: Option<String>,
     },
-    /// The threat check (THR-*, standards/docs/security.md): run the threat
-    /// project's `threat check` with these arguments (such as `--projects
+    /// The threat check (THR-*, standards/docs/security.md): run the risk
+    /// project's `risk check` with these arguments (such as `--projects
     /// a,b`); without any, THREAT_PROJECTS or else COST_PROJECTS becomes
     /// `--projects` when set. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     ThreatCheck {
-        /// Arguments for `threat check`.
+        /// Arguments for `risk check`.
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
