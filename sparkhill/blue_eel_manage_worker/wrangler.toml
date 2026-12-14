@@ -39,7 +39,8 @@ AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
 # blocking, and sets which consent method phase 3 uses. While off, Blue
 # Eel's calls answer 503 and nothing about a learner is kept.
 # LEARNER_ORIGINS are the only sites whose browsers may call the learner
-# routes: Blue Eel's two hosts.
+# routes, sessions and guardian mode (sparkhill decision 0006 item 13):
+# Blue Eel's two hosts.
 LEARNER_SHARING = "off"
 LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages.dev"
 # Guardian accounts and learner profiles (sparkhill decision 0006,

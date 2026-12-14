@@ -104,8 +104,9 @@ pub enum Route {
     /// (sparkhill decision 0006 item 4), answered by
     /// [`crate::sessions::route::answer_session`].
     LearnerSession,
-    /// `OPTIONS` on a learner route: Blue Eel's browser asking first,
-    /// because it calls from another origin.
+    /// `OPTIONS` on a route Blue Eel calls (a learner route, a session or
+    /// guardian mode): Blue Eel's browser asking first, because it calls
+    /// from another origin.
     LearnerPreflight,
     /// A known path with the wrong method.
     WrongMethod,
@@ -184,7 +185,10 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
         sharing::LEARNERS_PATH if read_or_write => Route::Learners,
-        sharing::GRANTS_PATH | sharing::TRACINGS_PATH | session::SESSION_PATH
+        sharing::GRANTS_PATH
+        | sharing::TRACINGS_PATH
+        | session::SESSION_PATH
+        | guardian::GUARDIAN_PATH
             if method == "OPTIONS" =>
         {
             Route::LearnerPreflight
@@ -711,6 +715,9 @@ mod tests {
         assert_eq!(route("GET", "/api/guardian"), Route::Guardian);
         assert_eq!(route("POST", "/api/guardian"), Route::Guardian);
         assert_eq!(route("PUT", "/api/guardian"), Route::WrongMethod);
+        // Blue Eel's guardian mode calls it from its own origin (decision 0006
+        // item 13), so its browser asks first.
+        assert_eq!(route("OPTIONS", "/api/guardian"), Route::LearnerPreflight);
         // No device pairing (sparkhill decision 0006 item 4, 2026-12-13).
         assert_eq!(route("POST", "/api/learner/pair"), Route::NotFound);
         assert!(Route::Guardian.needs_user() && !Route::Guardian.is_learners());

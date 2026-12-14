@@ -2,6 +2,7 @@ pub mod focus_trap;
 pub mod icon;
 pub mod learner_session;
 pub mod look_select;
+pub mod my_learners;
 pub mod page_head;
 pub mod practice;
 pub mod settings_panel;

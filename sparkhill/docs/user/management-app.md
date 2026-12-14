@@ -141,7 +141,9 @@ Uploading labeled tracings, and notes moving to **Taken up** and
 
 Parents and legal guardians in the United States can sign in here to
 look after their learners, under **My learners**. Other countries open
-one by one later. Blue Eel keeps only what you type about a learner (a
+one by one later. **My learners** is moving into Blue Eel itself, so
+guardians only ever need the one app; once it is on there, this page
+goes, and the learners you added here are the same ones. Blue Eel keeps only what you type about a learner (a
 nickname and a picture) and a history of changes; their practice stays
 on their tablet. Here is how it works:
 

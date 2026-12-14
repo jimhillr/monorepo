@@ -357,6 +357,13 @@ return 'ok';"#,
 /// `GET` with no `action`, else `POST` it. Returns an [`Answer`].
 #[must_use]
 pub fn call_js(token: &str, action: Option<&str>) -> String {
+    call_path_js(SESSION_PATH, token, action)
+}
+
+/// JavaScript that calls the management Worker's `path` with the
+/// guardian's token, as [`call_js`] does for sessions.
+#[must_use]
+pub fn call_path_js(path: &str, token: &str, action: Option<&str>) -> String {
     let (method, body) = match action {
         Some(json) => ("POST", js_string(json)),
         None => ("GET", "null".to_owned()),
@@ -374,7 +381,7 @@ pub fn call_js(token: &str, action: Option<&str>) -> String {
 }} catch (e) {{
   return JSON.stringify({{status: -1, body: ''}});
 }}"#,
-        url = js_string(&format!("{MANAGE_ORIGIN}{SESSION_PATH}")),
+        url = js_string(&format!("{MANAGE_ORIGIN}{path}")),
         token = js_string(token),
     )
 }
