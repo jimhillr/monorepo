@@ -198,7 +198,11 @@ you are offline.
 
 Live scores don't change the picks: those still come from the simulated
 seasons and update after games finish. Getting the scores sends no cookie
-and no id, only a plain request for the scoreboard.
+and no id. On bear-down.jimhillr.com the page first runs Cloudflare
+Turnstile, an invisible check that the request comes from a real browser on
+our site, and gets a 15-minute pass that it keeps in memory only; the page
+stores nothing on your device for it. If the check can't run, the page still asks for the
+scores the old way while that stays open.
 
 ## How to look back at a past week
 
@@ -294,8 +298,13 @@ that keeps you on the same version of the page. What feedback sends, where
 it goes and how long it's kept are under
 [How to tell us a verdict is wrong](#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
 Analytics counts visits without cookies or a personal id. Live scores come
-from our own scoreboard service with a plain request: no cookie, no id, and
-it keeps no log of who asked.
+from our own scoreboard service: no cookie, no id, and it keeps no log of
+who asked. To keep the scores to this site, the page runs Cloudflare
+Turnstile once when it first reads them. Turnstile looks at signals from
+your browser to tell it from a script. Our service doesn't pass your IP
+address on when it checks the answer, and the pass holds only a random
+number for rate limits, nothing about you, and lives in the page's memory
+for 15 minutes.
 
 ## How to support Bear Down
 

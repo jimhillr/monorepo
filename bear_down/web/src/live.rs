@@ -8,10 +8,58 @@ use serde::Deserialize;
 
 use crate::teams;
 
-/// The live Worker's file (`bear_down/live`), on its `jimhillr.com` host.
+/// The live Worker (`bear_down/live`) on its `jimhillr.com` host.
 /// `public/_headers` allows this origin in `connect-src`; a test keeps the
 /// two in step.
+#[cfg(test)]
+pub const LIVE_ORIGIN: &str = "https://bear-down-live.jimhillr.com";
+/// The old open address, while the Worker keeps it open (`LEGACY_OPEN`):
+/// the page's fallback when it can't get a site pass.
 pub const LIVE_URL: &str = "https://bear-down-live.jimhillr.com/live/scoreboard.json";
+/// The same file, for a site pass only (cost decision 0005).
+pub const LIVE_PASS_URL: &str = "https://bear-down-live.jimhillr.com/v1/live/scoreboard.json";
+/// Where the page trades a Turnstile token for a site pass.
+pub const PASS_URL: &str = "https://bear-down-live.jimhillr.com/v1/pass";
+/// The site the Turnstile widget and the pass are for.
+pub const SITE_HOST: &str = "bear-down.jimhillr.com";
+/// The `jimhillr-bear-down` widget's public sitekey, made by Infra Mint
+/// (`infra/docs/secrets.toml`, `bear-down-turnstile`).
+pub const TURNSTILE_SITEKEY: &str = "0x4AAAAAAGuA2jodMc4VC_w8";
+/// Ask for a new pass this long before the old one expires.
+const PASS_MARGIN_SECONDS: f64 = 60.0;
+
+/// Whether the page on `host` reads scores with a site pass: only on the
+/// site itself, where the widget works. Elsewhere (a local build, a
+/// preview) it reads the old address while that is open.
+pub fn uses_pass(host: &str) -> bool {
+    host == SITE_HOST && !TURNSTILE_SITEKEY.is_empty()
+}
+
+/// A site pass from `POST /v1/pass`, kept in memory only.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Pass {
+    pub pass: String,
+    /// Seconds since 1970.
+    pub expires_at: f64,
+}
+
+impl Pass {
+    /// Reads the Worker's answer.
+    pub fn parse(text: &str) -> Result<Pass, String> {
+        let p: Pass =
+            serde_json::from_str(text).map_err(|e| format!("site pass unreadable: {e}"))?;
+        if p.pass.starts_with("v1.") {
+            Ok(p)
+        } else {
+            Err("not a site pass".to_string())
+        }
+    }
+
+    /// Whether it is good for another minute at `now_ms`.
+    pub fn fresh(&self, now_ms: f64) -> bool {
+        now_ms / 1000.0 + PASS_MARGIN_SECONDS < self.expires_at
+    }
+}
 
 /// Past this age a live score is marked **Delayed**.
 pub const DELAYED_AFTER_SECONDS: f64 = 30.0;
@@ -415,8 +463,47 @@ mod tests {
                     .find_map(|d| d.strip_prefix("connect-src "))
             })
             .expect("_headers has a connect-src");
-        let origin = LIVE_URL.trim_end_matches("/live/scoreboard.json");
+        let origin = LIVE_ORIGIN;
         assert!(connect.split(' ').any(|s| s == origin), "{connect}");
+    }
+
+    #[test]
+    fn only_the_site_itself_uses_a_pass() {
+        assert!(uses_pass("bear-down.jimhillr.com"));
+        assert!(!uses_pass("localhost"));
+        assert!(!uses_pass("jimhillr-bear-down.pages.dev"));
+    }
+
+    #[test]
+    fn a_pass_is_renewed_a_minute_before_it_expires() -> Result<(), String> {
+        let p = Pass::parse(r#"{"pass":"v1.a.b","expires_at":1000}"#)?;
+        assert!(p.fresh(939_000.0));
+        assert!(!p.fresh(940_000.0));
+        assert!(Pass::parse(r#"{"error":"pass_unavailable"}"#).is_err());
+        assert!(Pass::parse(r#"{"pass":"x","expires_at":1}"#).is_err());
+        Ok(())
+    }
+
+    /// The Turnstile script and its frame load under the CSP.
+    #[test]
+    fn the_pages_csp_allows_turnstile() {
+        let headers = include_str!("../public/_headers");
+        let csp = headers
+            .lines()
+            .find_map(|line| line.trim().strip_prefix("Content-Security-Policy:"))
+            .unwrap_or_default();
+        for directive in ["script-src", "frame-src"] {
+            let d = csp
+                .split(';')
+                .map(str::trim)
+                .find(|d| d.starts_with(directive))
+                .unwrap_or_default();
+            assert!(
+                d.split(' ')
+                    .any(|s| s == "https://challenges.cloudflare.com"),
+                "{directive}: {d}"
+            );
+        }
     }
 
     #[test]

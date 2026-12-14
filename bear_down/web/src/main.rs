@@ -12,6 +12,7 @@ mod gameday;
 use bear_down_core::kickoff;
 mod live;
 mod schedule;
+mod sitepass;
 mod teams;
 mod watch;
 
@@ -573,33 +574,86 @@ fn page_visible_and_online() -> bool {
     visible && window.navigator().on_line()
 }
 
-/// A plain GET with no cookies or credentials: nothing about the fan goes
-/// to the live Worker (the plan's trust rules).
+/// Reads the live scores. On the Bear Down site itself the page first gets
+/// a site pass (Turnstile, `sitepass.rs`) and reads the passed address; if
+/// no pass can be had it falls back to the open address while the Worker
+/// still keeps it (`LEGACY_OPEN`, cost decision 0005). No cookies or
+/// credentials either way: nothing about the fan goes to the live Worker.
 async fn fetch_live() -> Result<live::Feed, String> {
+    let host = web_sys::window()
+        .and_then(|w| w.location().hostname().ok())
+        .unwrap_or_default();
+    if live::uses_pass(&host)
+        && let Ok(pass) = sitepass::pass().await
+    {
+        match read_live(live::LIVE_PASS_URL, Some(&pass)).await {
+            Err(LiveError::Refused) => sitepass::forget(),
+            Err(LiveError::Other(e)) => return Err(e),
+            Ok(feed) => return Ok(feed),
+        }
+    }
+    read_live(live::LIVE_URL, None)
+        .await
+        .map_err(LiveError::text)
+}
+
+/// Why a read of the live scores failed.
+enum LiveError {
+    /// The Worker refused the pass (403).
+    Refused,
+    Other(String),
+}
+
+impl LiveError {
+    fn text(self) -> String {
+        match self {
+            Self::Refused => "The live scores refused the site pass.".to_string(),
+            Self::Other(e) => e,
+        }
+    }
+}
+
+/// One read of the live scores at `url`, with the pass when there is one.
+async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, LiveError> {
     use wasm_bindgen::JsCast;
     use wasm_bindgen_futures::JsFuture;
 
-    let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
-    let window = web_sys::window().ok_or("no browser window")?;
+    let js = |e: wasm_bindgen::JsValue| LiveError::Other(format!("{e:?}"));
+    let window = web_sys::window().ok_or(LiveError::Other("no browser window".into()))?;
     let init = web_sys::RequestInit::new();
     init.set_cache(web_sys::RequestCache::NoStore);
     init.set_mode(web_sys::RequestMode::Cors);
     init.set_credentials(web_sys::RequestCredentials::Omit);
-    let response: web_sys::Response =
-        JsFuture::from(window.fetch_with_str_and_init(live::LIVE_URL, &init))
-            .await
-            .map_err(js)?
-            .dyn_into()
-            .map_err(js)?;
+    if let Some(pass) = pass {
+        let headers = js_sys::Object::new();
+        js_sys::Reflect::set(
+            &headers,
+            &"Authorization".into(),
+            &format!("Bearer {pass}").into(),
+        )
+        .map_err(js)?;
+        init.set_headers(&headers);
+    }
+    let response: web_sys::Response = JsFuture::from(window.fetch_with_str_and_init(url, &init))
+        .await
+        .map_err(js)?
+        .dyn_into()
+        .map_err(js)?;
+    if pass.is_some() && response.status() == 403 {
+        return Err(LiveError::Refused);
+    }
     if !response.ok() {
-        return Err(format!("The live scores answered {}.", response.status()));
+        return Err(LiveError::Other(format!(
+            "The live scores answered {}.",
+            response.status()
+        )));
     }
     let text = JsFuture::from(response.text().map_err(js)?)
         .await
         .map_err(js)?
         .as_string()
-        .ok_or("live scores are not text")?;
-    live::Feed::parse(&text)
+        .ok_or(LiveError::Other("live scores are not text".into()))?;
+    live::Feed::parse(&text).map_err(LiveError::Other)
 }
 
 /// Waits `ms` milliseconds on the browser's timer.

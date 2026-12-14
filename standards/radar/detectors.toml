@@ -96,6 +96,12 @@ wrangler = "analytics_engine_datasets"
 # Vendor SDKs, hosts and keys.
 
 [[detector]]
+id = "cloudflare-turnstile"
+blip = "Cloudflare Turnstile"
+why = "loads Turnstile from challenges.cloudflare.com (cost decision 0005)"
+hosts = ["challenges.cloudflare.com"]
+
+[[detector]]
 id = "posthog-host"
 blip = "PostHog"
 why = "calls PostHog"
