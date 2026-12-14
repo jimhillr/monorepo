@@ -1,7 +1,7 @@
 # 0003. A job engine for deterministic scheduled jobs: not agents, not forges
 
-- Status: Proposed
-- Decided by: Jim (rule, 2026-12-14); the engine and runner choice are open
+- Status: Accepted
+- Decided by: Jim (rule, 2026-12-14; chose "Cloudflare free (Workflows)" on the engine decision card, 2026-12-14, over Cloudflare plus Containers, a self-hosted runner first and a hosted job SaaS)
 - Date: 2026-12-14
 - Asked by: Jim
 
@@ -74,7 +74,7 @@ neither an agent nor a forge.
 | D. Hosted job SaaS (Inngest, Trigger.dev, Temporal Cloud) | Their scheduler and runners | Free tiers exist; a new vendor | Needs Jim's sign-off, a second account, another place for secrets |
 | E. Agents or forge schedulers | Status quo | Claude credits or CI minutes | Rejected by Jim (2026-12-14) |
 
-## Proposed decision
+## Decision
 
 **A as the engine, C as its designed-but-off self-hosted seat, and B
 only if a job truly needs Linux and Jim sets the budget.** The engine is
