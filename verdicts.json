@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T13:44:56.648859437Z",
+  "generated_at": "2026-12-14T15:18:26.550179983Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.2,
+    "percent": 11.1,
     "musts_percent": 25.3,
     "judged_percent": 12.0,
     "warn_below": 80.0,
@@ -1689,9 +1689,9 @@
       "musts": 9,
       "musts_in_production": 9,
       "coverage": {
-        "requirements": 16,
+        "requirements": 17,
         "met": 10,
-        "percent": 62.5,
+        "percent": 58.8,
         "musts_met": 4,
         "musts_percent": 44.4,
         "warning": true
@@ -1743,9 +1743,9 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-14 13:31:58.822422064 UTC"
+            "connects-only-to-itself-live failed 5 of its last 7 cd runs"
           ]
         },
         {
@@ -1810,6 +1810,16 @@
           "title": "A grown-up chooses which expert sees a learner's practice",
           "priority": "must",
           "verdict": "met"
+        },
+        {
+          "requirement": "SPRK-018",
+          "title": "Search engines and agents can read every page",
+          "priority": "should",
+          "verdict": "at-risk",
+          "reasons": [
+            "page-heads-prerendered has no ci results yet",
+            "pages-prerendered-in-ci has no ci results yet"
+          ]
         }
       ]
     },
