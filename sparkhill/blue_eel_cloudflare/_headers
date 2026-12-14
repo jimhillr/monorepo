@@ -12,7 +12,7 @@
 # ../blue_eel/src/share.rs). It also adds the jimhillr Auth0 tenant, where a
 # guardian's sign-in code is swapped for a token when they start a timed
 # learner session (sparkhill decision 0006 item 4,
-# ../blue_eel/src/learner_session.rs; off until the lawyer review).
+# ../blue_eel/src/learner_session.rs; off until progress is kept per learner).
 # Everything else is same-origin only.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' https://manage.blue-eel.jimhillr.com https://dev-jdadpn4pckxevrv5.us.auth0.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

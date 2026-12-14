@@ -117,7 +117,8 @@ never the key or a name, in four tables of Blue Eel's own database
 ([`migrations/0003_blue_eel_learner_sharing.sql`](migrations/0003_blue_eel_learner_sharing.sql)
 from [`src/learners/tables.rs`](src/learners/tables.rs)). `LEARNER_SHARING`
 in [`wrangler.toml`](wrangler.toml) is `off` until a verified guardian approves each share (sparkhill
-decision 0006) and a lawyer has reviewed the consent; while off, every learner route answers 503. The JSON Blue Eel,
+decision 0006 phase 3), since a tick box on the tablet is not verifiable
+parental consent; while off, every learner route answers 503. The JSON Blue Eel,
 the management app and the Worker exchange is in
 [`tests/learners-wire.json`](tests/learners-wire.json), which every side's
 tests read.
@@ -160,8 +161,10 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
 only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`
 `on` in [`wrangler.toml`](wrangler.toml), and in
-[`../authz/consent.toml`](../authz/consent.toml) `reviewed = true` and the
-request's `CF-IPCountry` listed. Today none of them holds, so every route
-answers 503. Every column is named in the learner notice,
+[`../authz/consent.toml`](../authz/consent.toml) `reviewed = true` (or
+`open_while_review_pending = true`) and the request's `CF-IPCountry`
+listed. All three hold since Jim, 2026-12-14 ("We can deploy without
+lawyer review"), for the United States and level 0 only: levels 1 and 2
+still need `reviewed` and the methods the lawyer review (HUM-EQXE) names. Every column is named in the learner notice,
 [`../docs/privacy/learner-notice.toml`](../docs/privacy/learner-notice.toml),
 and a test fails when one isn't.

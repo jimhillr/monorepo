@@ -127,16 +127,27 @@ fn the_notice_names_every_column_the_worker_keeps_about_learners() {
 }
 
 #[test]
-fn consent_opens_nothing_until_the_review_says_so() {
+fn consent_opens_level_0_only_while_the_review_is_pending() {
     let committed = Consent::committed().unwrap();
     assert!(
         !committed.reviewed,
         "only a needs-human PR naming HUM-EQXE sets reviewed"
     );
-    assert!(!committed.open_in(Some("US")));
-    assert!(!committed.allows(1, "email-plus"));
+    // Jim, 2026-12-14: sign-up opens in the United States before the
+    // lawyer review answers, at level 0 only.
+    assert!(committed.open_while_review_pending);
+    assert!(committed.open_in(Some("US")));
+    assert!(!committed.open_in(Some("GB")) && !committed.open_in(None));
     assert!(committed.allows(0, ""));
+    assert!(!committed.allows(1, "email-plus"));
+    // Levels 1 and 2 need the review even when a method is listed.
+    let mut pending = committed.clone();
+    pending.level[1].methods = vec!["email-plus".into()];
+    assert!(!pending.allows(1, "email-plus"));
+    pending.open_while_review_pending = false;
+    assert!(!pending.open_in(Some("US")));
     let mut reviewed = open();
+    reviewed.open_while_review_pending = false;
     assert!(reviewed.open_in(Some("US")));
     assert!(!reviewed.open_in(Some("GB")) && !reviewed.open_in(None));
     reviewed.level[1].methods = vec!["email-plus".into()];
@@ -229,8 +240,9 @@ fn sign_up_needs_a_verified_email_the_review_and_an_open_country() {
     ));
     assert_eq!(unverified.status, 403);
     assert!(unverified.body.contains("verified"));
-    let committed = Consent::committed().unwrap();
-    let (status, words) = post_with(&db, &committed, PAT, &body, &RANDOM);
+    let mut closed = Consent::committed().unwrap();
+    closed.open_while_review_pending = false;
+    let (status, words) = post_with(&db, &closed, PAT, &body, &RANDOM);
     assert_eq!(status, 403);
     assert!(words.contains(NOT_OPEN_HERE));
     let abroad = run(handle(

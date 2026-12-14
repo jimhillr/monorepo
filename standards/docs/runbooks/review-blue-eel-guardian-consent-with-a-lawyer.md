@@ -75,8 +75,12 @@ of the public repo: the agent writes only the resulting rules.
 
 ## Verify
 
-The PR that adds `consent.toml` names this review's date and who did it,
-and every learner mode is still off until that PR lands. Then tell any
+The PR that sets `reviewed = true` in `consent.toml` names this review's
+date and who did it, and turns `open_while_review_pending` off. Until it
+lands, guardian sign-up runs at level 0 in the United States (Jim,
+2026-12-14: "We can deploy without lawyer review"), and levels 1 and 2
+run only on a method Jim chose on a card; the review then confirms or
+changes those, and guardians are asked again where it changes one. Then tell any
 thread "done" so it deletes the issue.
 
 ## Undo or rotate
