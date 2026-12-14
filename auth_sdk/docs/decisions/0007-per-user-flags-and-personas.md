@@ -63,9 +63,9 @@ the home page it cached before, the assets answer `304 Not Modified`,
 the Worker returns that 304 as it is, and the browser shows its cached
 copy with the sponsor parts removed. A fix (strip `If-None-Match` and
 `If-Modified-Since` before reading an HTML asset, and drop `ETag` and
-`Last-Modified` from rewritten pages) is its own issue,
-[www-preview-revalidation](../../../jimhillr/issues/www-preview-revalidation.md),
-so the sponsor preview works until the site moves to this design.
+`Last-Modified` from rewritten pages) is
+[PR 1604](https://github.com/jimhillr/monorepo/pull/1604), so the sponsor preview works until
+the site moves to this design.
 
 ## Words
 
