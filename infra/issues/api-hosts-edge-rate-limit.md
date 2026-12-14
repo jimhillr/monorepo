@@ -1,0 +1,8 @@
+---
+kind: todo
+priority: backlog
+tags: [agent-generated]
+added: 2026-12-14
+---
+
+Point 14 of the [pass model amendment](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md#amendment-2026-12-14-every-call-carries-a-pass) to cost decision 0005, accepted by Jim on 2026-12-14: put every product API host on its zone's per-IP rate limiting rule. Today [`limited_hosts`](../src/stacks/rate_limit.rs) is a hand-written list holding only `bear-down-live`. Build it from each product's `docs/api.toml` `host` (plus any legacy host still serving), so a new `api.<product>` host can't deploy without the rule, and add a test that every `host` in an `api.toml` is in its zone's rule expression. Keep one rule per zone (the Free plan's limit). $0, about 1 session.

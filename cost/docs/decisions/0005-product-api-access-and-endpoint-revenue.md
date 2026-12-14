@@ -10,6 +10,13 @@
   unchanged. Jim added a third, `flags` (2026-12-13 23:21 UTC: "Also, we
   can just have flags behind the standard API design and create a third
   option which is flags").
+- Amended: 2026-12-14, [every call carries a pass](#amendment-2026-12-14-every-call-carries-a-pass)
+  (points 10 to 14), accepted by Jim on a decision card (2026-12-14
+  00:08 UTC: "B: one pass model, keep edge rule"). Asked by Jim (project
+  thread, 2026-12-14 00:00 UTC: "I wonder if there is an elegant design where we
+  use the 402 portion to block/rate limit. Like we provide a 402 approval
+  from our own site but it charges $0 which would effectively stop any
+  traffic and if someone goes nuts while paying. Also okay").
 - Decided by: Jim
 - Date: 2026-12-13
 - Asked by: Jim (project thread, 2026-12-13 16:17 UTC: "So bear-down-live
@@ -172,6 +179,120 @@ record.
    approval. Gating that endpoint is the first work after the deploy,
    because the open feed is the use BALLDONTLIE's terms forbid.
 
+## Amendment 2026-12-14: every call carries a pass
+
+Accepted by Jim, 2026-12-14 00:08 UTC (option B). Jim's idea: use the
+402 flow itself to block and rate limit, with our own site holding a $0 approval and paying
+callers free to go as heavy as they like.
+
+What holds up, checked against points 2 to 8 and PR
+[#1585](https://github.com/jimhillr/monorepo/pull/1585):
+
+- **The price is a fine rate limit for paying callers.** Every paid call
+  earns more than it costs (Workers Paid is $0.30 a million requests
+  against a $0.001 floor), so a heavy payer is revenue, not a hazard.
+- **A $0 approval stops nothing by itself.** If anyone can get it, it is
+  an open feed. What stops traffic is what it takes to get the $0
+  approval: Turnstile on our own page (point 3). So the $0 approval is
+  the site pass we already mint, now called what it is.
+- **Paying per call doesn't scale.** Past 1,000 settlements a month the
+  Coinbase facilitator charges $0.001 each, the whole price floor, so a
+  heavy caller paying per call earns us nothing. Paying once for a
+  window of calls fixes that.
+- **The check still runs in the Worker.** A call refused with 402 or 403
+  has already spent a Worker request, and the free 100,000 a day are
+  shared by every product in the account. So the edge rule from PR
+  [#1585](https://github.com/jimhillr/monorepo/pull/1585) stays, on every
+  API host.
+- **Site-only data never takes a paid pass.** BALLDONTLIE's terms forbid a
+  feed "whether you charge for access or provide it for free", so point 4
+  stands, and its endpoints still answer 403 rather than offer a 402 no
+  one can pay.
+
+10. **Every call to a product endpoint carries a pass, and every pass is a
+    receipt.** One token, `v1.<payload>.<tag>` (point 3), one check in
+    `pay_gate`, three ways to mint it:
+    - **Site pass, $0:** Turnstile on the product's own page (point 3),
+      for 15 minutes at the site's rate.
+    - **Sign-in pass, $0:** the product's own users' access token (point
+      3), at the site's rate.
+    - **Paid pass:** one settled x402 payment (`exact` scheme) buys one
+      endpoint for a window at a rate tier, such as one hour at 2 calls a
+      second. The payload adds `ep` (the endpoint path) and `tier`, and
+      carries no payer address.
+
+    Every mint is metered as a receipt for its endpoint: site and sign-in
+    passes at $0 (`first_party`, shadow-billed at list price, point 8),
+    paid passes at their price, booked to the endpoint's `pay_to` (points
+    5 and 6). The reconcile then matches one settlement per pass instead
+    of one per call.
+11. **The three categories stay, and each is the set of passes it
+    accepts.** `site-only` takes site and sign-in passes; `monetized`
+    takes those and paid passes for that endpoint; `flags` takes site and
+    sign-in passes and the site's service binding. Names, rules and
+    `cost api-check` stay as they are (Jim asked for clear categories on
+    2026-12-13), and a `monetized` endpoint also lists its pass tiers.
+    Without a pass it accepts, `site-only` and `flags` answer `403` and
+    `monetized` answers 402 with its tiers in `accepts`.
+12. **The rate limit is the pass's tier.** Each pass `id` is limited by
+    the Workers Rate Limiting binding for its tier (one binding per tier,
+    10- or 60-second periods). A paid tier's price is its whole capacity
+    at the endpoint's per-call price (for example 7,200 calls in an hour
+    at $0.001 is $7.20), so a buyer who uses all of it has paid for all
+    of it, and wanting more means buying another pass or a bigger tier.
+    Our own site's tier is sized for one open page, as today. A pass is
+    good only for the endpoint it was bought for, so per-endpoint books
+    and `pay_to` stay exact.
+13. **x402 clients still work unchanged.** A standard client pays the 402
+    and retries the call with `PAYMENT-SIGNATURE`. The Worker settles,
+    answers the call and returns the new pass in
+    `X-Jimhillr-Pass`, so a client that reads it pays once a window and a
+    client that ignores it pays again on its next call, which is its
+    choice and our revenue.
+14. **What stays at the edge.** Every `api.<product>` host is on its
+    zone's per-IP rate limiting rule (PR
+    [#1585](https://github.com/jimhillr/monorepo/pull/1585)), generated
+    from the products' `docs/api.toml` so a new API can't ship without it.
+    It is what keeps a flood of passless calls from spending the
+    account's Worker requests. Checking the pass at the edge itself, with
+    the WAF's `is_timed_hmac_valid_v0`, was rejected: it needs the Pro
+    plan, and the key would sit in the ruleset and so in OpenTofu state,
+    which the secrets rules forbid (security rule 4; no secret value in
+    OpenTofu state).
+
+### Options for the amendment
+
+| Option | Money a month, Now | Stops passless floods | Paid heavy callers | Change |
+| --- | --- | --- | --- | --- |
+| A. Keep points 2 and 3 as they are: site pass, per-call 402 | $0 | Edge rule | Pay per call; past 1,000 settlements a month the fee eats the floor | None |
+| **B. One pass model, edge rule kept (recommended)** | $0 | Edge rule | One settlement per window, rate set by the tier they buy | `pay_gate` paid pass, tiers in `api.toml`, edge rule from `api.toml` (issue files) |
+| C. One pass model, edge rule dropped | $0 | **No**: every refused call spends a Worker request, so a flood takes every product's Workers down on the Free plan | As B | As B, minus the edge rule |
+| D. One pass model, pass checked at the edge (WAF HMAC) | Pro plan, about $20 to $25 a zone | Yes, before any Worker runs | As B | Rejected: Pro plan, and the key in OpenTofu state |
+
+### Cost at scale for the amendment
+
+Same users as the decision's [Cost at scale](#cost-at-scale). Paid
+figures assume a third of passes are paid at 100x and none before the
+revenue plan's phase 5 gates.
+
+| Scale | Money a month | Tightest free limit | Claude Code effort |
+| --- | --- | --- | --- |
+| Now (5 products) | $0: no paid endpoint yet; the edge rule is the Free plan's one rule a zone | Workers requests, unchanged at about 3% of 100,000 a day; a passless flood is held at 20 calls in 10 seconds an IP | About 3 sessions (the issue files below) |
+| 5x (25 products) | $5 Workers Paid, already required by cost 0004; refused calls that pass the edge rule cost $0.30 a million | The zone's one free rate limiting rule lists every API host in it | About 1 session per new `monetized` endpoint (its tiers) |
+| 100x (500 products) | Facilitator $0.001 a settlement past 1,000 a month, per **pass**, not per call: a caller making 100,000 calls a month on one-hour passes settles at most 720 times, about $0.72 in fees against $100 at $0.001 a call | Per-IP limits miss a flood spread over many addresses; on Workers Paid it costs about $0.30 a million refused calls, so a Pro zone (about $20 to $25 a month) for more rules is the next step if one happens | Same per endpoint |
+
+### Downsides of the amendment
+
+- A paid pass is bought capacity, so a buyer who uses less pays for calls
+  they didn't make. The `upto` x402 scheme could settle actual use later,
+  but it needs a per-pass counter (a Durable Object), so it waits for
+  outside demand.
+- A rate tier is approximate: the Rate Limiting binding counts per
+  Cloudflare location, so a caller spread over many locations can go
+  somewhat over its tier.
+- `X-Jimhillr-Pass` is our own header, not part of x402, until the x402
+  sign-in-with-x extension settles and we can use that instead.
+
 ## Options
 
 How the API knows a call came from the product's own site. Money is per
@@ -258,3 +379,7 @@ can be overruled on the PR:
 4. Gate Bear Down's live scoreboard right after PR 1536 deploys
    (recommended, about 2 sessions), or wait for the move to
    `api.bear-down.jimhillr.com`.
+
+For the [amendment](#amendment-2026-12-14-every-call-carries-a-pass):
+Jim chose **option B** (one pass model, edge rule kept) on a decision
+card, 2026-12-14 00:08 UTC.
