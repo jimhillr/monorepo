@@ -34,7 +34,7 @@ code sets Durable Object alarms (`set_alarm`, `setAlarm`) with no
 Deterministic scheduled work (a check, sync, report or rebuild) does not
 belong here or in a forge's scheduler: it runs on the job engine
 ([operate decision 0003](../../../operate/docs/decisions/0003-job-engine.md)).
-Agent scheduled tasks are for judgement work only.
+Agent scheduled tasks are for judgment work only.
 
 ## Rules
 
