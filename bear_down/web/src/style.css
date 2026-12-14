@@ -101,22 +101,6 @@ body { margin: 0; }
   border-color: var(--ds-color-accent);
   color: var(--ds-color-on-accent);
 }
-.scheme-toggle {
-  align-items: center;
-  background: var(--ds-color-surface);
-  border: var(--ds-border-width) solid var(--ds-color-border-strong);
-  border-radius: var(--ds-radius-pill);
-  color: var(--ds-color-text);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-strong);
-  gap: var(--ds-space-1);
-  min-height: max(var(--ds-target-min), 40px);
-  padding: 0 var(--ds-space-3);
-  transition: border-color var(--ds-motion-fast) var(--ds-ease);
-}
-.scheme-toggle:hover { border-color: var(--ds-color-accent); }
 
 main {
   margin: 0 auto;
@@ -659,6 +643,11 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 .watch-on { font-size: var(--ds-text-sm); }
 .watch-on .schedule-link { font-weight: normal; margin: 0; }
+/* The link to the static standings page (decision 0018). */
+.standings-link {
+  font-weight: var(--ds-weight-strong);
+  margin: 0 0 var(--ds-space-4);
+}
 .watch-head {
   align-items: center;
   display: flex;
