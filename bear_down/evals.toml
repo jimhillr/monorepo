@@ -495,6 +495,34 @@ path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"flips_under\""
 
+# BEAR-018: The week ahead in one place
+
+[[eval]]
+id = "week-ahead-data"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_week_ahead_adds_each_games_line_and_no_tv_without_a_broadcast_file"
+description = "The build adds each game's betting line, and says nothing about channels for a season no broadcast file covers."
+
+[[eval]]
+id = "week-ahead-section"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "playwright"
+grep = "the week ahead lists every game in kickoff order"
+description = "The schedule view opens with the week's games in kickoff order, each with its time, line, win chance, channel and source, and what it means for the fan's team."
+
+[[eval]]
+id = "live-guide-has-channels"
+requirement = "BEAR-018"
+stages = ["cd"]
+kind = "http"
+path = "/rooting.json"
+deploy = "cloudflare"
+body_contains = "\"tv\""
+description = "The deployed guide carries who shows each game, so the week ahead can say where to watch. On a miss, check data/broadcasts/<season>.toml covers the season."
+
 # BEAR-019: The full standings in one place
 
 [[eval]]

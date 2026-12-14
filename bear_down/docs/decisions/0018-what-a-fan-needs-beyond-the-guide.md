@@ -91,8 +91,8 @@ build writes and the page reads, as `bear-down-live/1` does for scores):
 Asked which sections to keep, Jim chose option A, all four sections, over
 the two from our own data only, all four plus headlines, and all four
 from BALLDONTLIE paid. Each is one issue file in `bear_down/issues/`:
-standings (shipped as the `/standings` page, BEAR-019),
-[the week ahead](../../issues/section-week-ahead.md),
+[standings](../requirements.md#bear-019-the-full-standings-in-one-place) (done),
+[the week ahead](../requirements.md#bear-018-the-week-ahead-in-one-place) (done),
 [injuries](../../issues/section-injuries.md) and
 [stats](../../issues/section-stats.md). Headlines stay out.
 
