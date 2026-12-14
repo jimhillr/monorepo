@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T02:21:13.998438782Z",
+  "generated_at": "2026-12-14T02:25:35.143186954Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -180,7 +180,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 02:20:10.001588684 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 02:24:04.612017342 UTC"
           ]
         },
         {
@@ -195,7 +195,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 02:20:10.001588684 UTC"
+            "live-archive-index failed in cd at 2026-12-14 02:24:04.612017342 UTC"
           ]
         },
         {
@@ -1687,7 +1687,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-14 00:56:28.621561306 UTC"
+            "connects-only-to-itself-live failed in cd at 2026-12-14 02:13:52.496814930 UTC"
           ]
         },
         {
