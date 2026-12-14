@@ -29,10 +29,12 @@ mise run ci
 ### Run it locally
 
 `mise run dev` starts `wrangler dev`. Add `--var SOURCE:fixture` to serve
-the recorded Sunday in `fixtures/` instead of "no source":
+the recorded Sunday in `fixtures/` instead of "no source". The open
+address is closed in production; `LEGACY_OPEN:true` opens it on your own
+machine only, for the fixture:
 
 ```bash
-wrangler dev --var SOURCE:fixture
+wrangler dev --var SOURCE:fixture --var LEGACY_OPEN:true
 curl -s localhost:8787/live/scoreboard.json
 ```
 

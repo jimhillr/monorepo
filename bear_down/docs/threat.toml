@@ -49,7 +49,7 @@ notes = "Live scores in our own bear-down-live/1 format (decision 0015), from on
 [[surface.endpoint]]
 path = "/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
-notes = "The old open address: answers without a pass only while LEGACY_OPEN is true, during the move to the site pass, then 403 site_only (cost decision 0005). Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
+notes = "The old open address, closed: 403 site_only without a pass like the /v1 path (LEGACY_OPEN false, cost decision 0005). Counted against a hard cap of 30,000 a UTC day, then answers paused with no scores."
 [[surface.endpoint]]
 path = "/v1/live/scoreboard.json"
 methods = ["GET", "HEAD", "OPTIONS"]
@@ -174,7 +174,7 @@ surface = "live-host"
 id = "BEAR-T11"
 stride = "information-disclosure"
 what = "A script reads the live scoreboard as a free data feed, which BALLDONTLIE's terms (section 6) forbid whether or not we charge, and which would cost us the source."
-mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. Until the page moves to the pass, LEGACY_OPEN keeps the old open address answering (issues/live-scores-close-open-address.md)."
+mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. The old open address is closed too (LEGACY_OPEN false), so no path answers without a pass."
 surface = "live"
 
 [[threat]]

@@ -363,8 +363,9 @@ requirement = "BEAR-015"
 stages = ["cd"]
 kind = "http"
 url = "https://jimhillr-bear-down-live.jim-hill-r.workers.dev/live/scoreboard.json"
-body_contains = "\"format\":\"bear-down-live/1\""
-description = "The deployed live Worker serves its file (with no key yet it says no_source)."
+status = 403
+body_contains = "\"error\":\"site_only\""
+description = "The old open address is closed: a script without a site pass gets 403 site_only, not the scoreboard (cost decision 0005, BALLDONTLIE's terms forbid an open feed)."
 
 [[eval]]
 id = "live-scoreboard-site-only"
