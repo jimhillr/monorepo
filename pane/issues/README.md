@@ -12,8 +12,9 @@ it reuses the Review dashboard epic's signals rather than adding pages.
 ## Scorecards
 
 Every standard we monitor becomes a scorecard file (name, rule, metric)
-whose value comes from a job engine run record, and pane serves its badge
-so the README stops using GitHub workflow badges (Jim, 2026-12-14,
+whose value a job engine run reports, and pane shows it behind Access;
+nothing is public, so the README ends up with one link to pane instead of
+GitHub workflow badges (Jim, 2026-12-14,
 [decision 0002](../docs/decisions/0002-scorecards.md)). Phase 2 needs the
 job engine Worker (operate 0003 phase 2) first; phase 3 moves one row per
 PR as each job moves onto the engine. The domain scorecards in Simple

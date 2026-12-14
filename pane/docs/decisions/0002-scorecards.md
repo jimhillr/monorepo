@@ -1,6 +1,6 @@
 # 0002. Scorecards: every monitored standard is a name, a rule and a metric, served by pane
 
-- Status: Proposed
+- Status: Proposed (revised 2026-12-14: nothing public)
 - Decided by: Jim (asked for the shape, 2026-12-14; this record needs his approval)
 - Date: 2026-12-14
 - Asked by: Jim
@@ -40,6 +40,11 @@ has four problems:
 
 ## Decision
 
+Jim, 2026-12-14, on whether any badge may be public: "Nothing should be
+public. We should secure the endpoints somehow." So every scorecard
+route and every scorecard value is behind sign-in, and nothing about a
+standard's state leaves pane unauthenticated.
+
 1. **A scorecard is one TOML file in the project that owns the
    standard:** `<project>/scorecards/<id>.toml`. It holds:
    - `name`: what people see ("License audit").
@@ -53,42 +58,47 @@ has four problems:
    - `thresholds`: green, amber and red, in the metric's unit.
    - `source`: the job (operate 0003 `<project>/jobs/<name>.toml`) and
      the key in its run record that carries the value.
-   - `public`: whether the badge may be served without sign-in (below).
    - `stale_after`: how old a value may get before the card goes grey.
 
-   `chores scorecards` lists and checks them (each names a real rule, a
-   real job and a known domain) in the audit, and generates the README's
-   badge table, so no hand-edited list remains.
-2. **Values come from job run records, never from a forge's run status.**
-   A job writes its metrics into the run record it already leaves on the
-   job engine's data branch (`"metrics": {"findings": 3}`). Files on that
-   branch are the source of truth: the history, the trend and the audit
-   trail, readable by any agent with git.
-3. **Pane's backend keeps only the latest value per scorecard,** as a
-   cache it can rebuild from the branch: the job engine's Durable Object
-   already holds each job's last run, and pane reads it over a service
-   binding (both dev plane, so allowed by the planes rules). No database:
-   the cache holds nothing the branch doesn't.
-4. **Pane serves each scorecard three ways:**
-   - `GET /scorecards/<id>.svg`: a badge pane renders itself in Rust
-     (name, light, headline value), cached at the edge for five minutes.
-     No third-party badge service.
-   - `GET /scorecards/<id>.json`: the same, for agents and other tools.
-   - `/scorecards/<id>` page behind Access: rule, thresholds, history
-     from the branch, and the projects that make it worse.
-
-   The README (on either forge) embeds the `.svg` and links to the pane
-   page, so GitHub only displays an image; nothing there is its verdict.
-5. **Public only where it harms no user.** Forges fetch README images
-   anonymously, so the two badge routes need an Access bypass, a
-   permission change Jim approves in pane (iam 0001) and a new entry in
-   the public surfaces inventory. `public = false` is the default for the
-   risk domain: a red "advisories" badge tells an attacker where to look,
-   so those routes answer 404 and the README shows plain text linking to
-   pane. Everything else defaults to public; each file says so in review.
+   The file says what is watched and how, never the current value, so
+   it is safe in the repo. `chores scorecards` lists and checks them
+   (each names a real rule, a real job and a known domain) in the audit.
+2. **Values come from job runs, never from a forge's run status.** A job
+   reports its metrics with its run (`"metrics": {"findings": 3}`).
+3. **Values stay out of git while the repository is public.** The
+   repository is public on GitHub today (forge decision 0009 plans to
+   make it private), so a value on a data branch would be public. Until
+   then the job engine keeps each run's metrics in its own Durable
+   Object storage (SQLite, free plan), which only pane reads, over a
+   service binding (both dev plane). This is the "decision saying why
+   files can't do it" that files-before-databases asks for: files would
+   publish the values. When the repository is private on every forge, the
+   metrics move into the run records on the data branch and the Durable
+   Object becomes a cache rebuilt from them.
+4. **Pane serves each scorecard behind Cloudflare Access only** (pane
+   decision 0001, failing closed): a `/scorecards` page and a
+   `/scorecards/<id>` page with the light, the value, the rule,
+   thresholds and history, and the projects that make it worse;
+   `GET /api/scorecards` and `/api/scorecards/<id>` return the same as
+   JSON; `GET /api/scorecards/<id>.svg` renders a badge in Rust for pane
+   itself. No Access bypass, no public surface, no third-party badge
+   service.
+   - **People** sign in through Access, as for the rest of pane.
+   - **Agents and jobs** read the JSON with a short-lived Access service
+     token minted per session or run by the broker (risk decision 0003,
+     secrets decision 0004), declared and approved in pane like every
+     permission (iam 0001). No standing token.
+5. **The forges show a link, not a badge.** A forge fetches README
+   images anonymously, so it can't show a secured badge. The README's
+   Repo health tables are replaced by one line linking to pane's
+   `/scorecards` page (sign-in required). The GitHub workflow badges go
+   as their scorecards land, which also stops showing failures to
+   anyone who opens the repository. (Actions run logs stay public until
+   forge decision 0009 makes the repository private; that is outside
+   this decision.)
 6. **The standard as a whole stays vendor-neutral.** A scorecard is a
-   file plus a run record, so the self-hosted seat of the job engine and
-   pane can serve the same routes from the same branch.
+   file plus a job's reported metrics, so the self-hosted seat of the
+   job engine and pane can serve the same routes.
 
 ### Example
 
@@ -98,7 +108,6 @@ name = "License audit"
 domain = "quality"
 rule = ["LIC-001", "LIC-006"]
 standard = "../docs/licenses.md"
-public = true
 stale_after = "8d"
 
 [metric]
@@ -120,46 +129,51 @@ key = "findings"
 
 | Option | Where values live | Money now | Why not |
 | --- | --- | --- | --- |
-| **A. Files + run records on a data branch, latest cached in the job engine's Durable Object, pane serves badges (chosen)** | Repo and data branch; cache rebuildable | $0 | Pane's badge depends on the job engine being up (it serves the last cached value and goes grey when stale) |
-| B. Same files, pane rebuilt after each run | Static assets in pane | $0, but CI minutes per run | A forge run per job result: the dependence we are removing, and minutes of lag |
-| C. A D1 table in pane | Hosted database | $0 | Files before databases: the branch already holds every value |
-| D. Workers KV as the cache | KV | $0 | Free KV allows 1,000 writes a day: hourly jobs at 5x hit it |
-| E. Keep GitHub badges, or a badge SaaS (shields.io) | GitHub or a new vendor | $0 | GitHub beyond a forge, or a new unapproved vendor, and still only "did it run" |
+| **A. Definitions in repo files, values in the job engine's Durable Object, pane serves everything behind Access (chosen)** | Private Durable Object storage until the repo is private, then the data branch | $0 | Values live outside git for now; README shows a link, not a live badge |
+| B. Public badge routes through an Access bypass | Data branch | $0 | Ruled out by Jim (2026-12-14): nothing public |
+| C. Values on the data branch now | Public git | $0 | Publishes every value while the repository is public |
+| D. Pane rebuilt after each run | Static assets in pane | $0, but CI minutes per run | A forge run per result, the dependence we are removing |
+| E. A D1 table in pane | Hosted database | $0 | A second store beside the job engine's, for the same values |
+| F. Keep GitHub badges, or a badge SaaS (shields.io) | GitHub or a new vendor | $0 | Public, GitHub beyond a forge or a new vendor, and only "did it run" |
 
 ## Phases
 
-1. Format and checker: the scorecard file, `chores scorecards` (list,
-   check, generate the README table), and this rule in the standards.
-2. Pane routes: the SVG and JSON routes reading the job engine's cache,
-   the Access page, and the Access bypass for the two public routes (a
-   permission change Jim approves; public surfaces entry in the same PR).
+1. Format and checker: the scorecard file, `chores scorecards` (list and
+   check), and this rule in the standards.
+2. Pane routes: the pages, JSON and SVG behind Access, reading the job
+   engine's metrics store (operate 0003 phase 2 first), and the broker's
+   per-run Access service token for agents and jobs (a permission Jim
+   approves in pane).
 3. Move each repo-health row to a scorecard as its job moves onto the
-   engine (operate 0003 phase 3), one PR each; when the last row moves,
-   `standards/repo-health.toml` and HLT-001 retire.
+   engine (operate 0003 phase 3), one PR each, removing its GitHub badge;
+   when the last row moves, the README's tables become one link to pane
+   and `standards/repo-health.toml` and HLT-001 retire.
 4. Domain scorecards on Today roll up from the per-standard scorecards
    (pane issues `compute-domain-scorecards`, `show-domain-scorecards-today`).
+5. When forge decision 0009 makes the repository private on every forge,
+   move the metrics into the run records on the data branch.
 
 ## Cost at scale
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (about 30 projects, about 25 scorecards) | $0 | Workers requests: badge views are edge-cached for 5 minutes, so at most about 7,200 Worker calls a day for 25 badges | About 4 PRs for phases 1, 2 and 4, then one small PR per moved row |
-| 5x (about 150 projects, about 125 scorecards) | $0 | Same, about 36,000 a day at worst, under 100,000 | One PR per new scorecard |
-| 100x (about 3,000 projects, about 2,500 scorecards) | About $5 (Workers Paid) if badge calls pass 100,000 a day; a longer cache time avoids it | Workers requests, then Durable Object requests | One PR to batch the cache by project |
+| Now (about 30 projects, about 25 scorecards) | $0 | Access: free for up to 50 users; Workers and Durable Object requests far under 100,000 a day, since only signed-in people and agents read | About 4 PRs for phases 1, 2 and 4, then one small PR per moved row |
+| 5x (about 150 projects, about 125 scorecards) | $0 | Same; Durable Object storage well under 5 GB | One PR per new scorecard |
+| 100x (about 3,000 projects, about 2,500 scorecards) | $0, or about $5 (Workers Paid) if job runs pass 100,000 Durable Object writes a day | Durable Object writes and Workers requests | One PR to shard the metrics store by project |
 
 ## Downsides
 
-- Badges are only as fresh as the last job run, and go grey when a job
-  stops, which is the point but makes a stopped engine very visible.
-- Two public routes on pane, a dev-plane tool behind Access until now;
-  the bypass must stay limited to them and is watched by the public
-  surfaces check.
-- Until a workflow moves to the job engine, its row stays a GitHub badge,
-  so the README mixes both for a while.
+- No live status on the forge: someone browsing the repository sees a
+  link and must sign in to pane.
+- Values live outside git until the repository is private, so an agent
+  needs a service token, not a clone, to read them.
+- Scorecards are only as fresh as the last job run, and go grey when a
+  job stops, which makes a stopped engine very visible.
+- Until a workflow moves to the job engine, its row stays a public
+  GitHub badge.
 
 ## Revisit
 
 - If a scorecard needs a value no job produces (a live probe, an
   analytics number), add a job for it rather than a second source kind.
-- If badge views ever threaten the free plan, lengthen the edge cache
-  before paying.
+- When the repository goes private (forge 0009), do phase 5.
