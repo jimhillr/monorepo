@@ -44,3 +44,9 @@ only reliable for the coming week and good sources usually need a paid API.
   old divisor called favorites 77% that won 82%; 11.5 was picked on 2005
   to 2014 and is calibrated on 2015 to 2025. The moneyline was scored and
   was no better ([elo-tuning.md](../elo-tuning.md#against-betting-lines)).
+- Amended 2026-12-13: retuned for the games Elo plays now, two or more
+  weeks out and the playoffs ([elo-tuning.md](../elo-tuning.md#tuned-for-games-two-or-more-weeks-out)).
+  Between seasons each rating now moves halfway back to the average, not
+  one third: on 2015 to 2025, games two or more weeks out score 0.2301
+  against 0.2315, with a slope of 0.92 against 0.77. K = 20 and home
+  field 30 stay.

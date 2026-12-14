@@ -261,9 +261,12 @@ file in [`../../issues/`](../../issues/).
    every guide runs the week again with Elo alone and with team strength
    drawn 50 and 150 points wide, and a pick that turns around under any
    of them shows as "Probably the ..." with what it depends on.
-6. **Retune Elo for the job it does now, and let it learn from lines**
-   ([elo-tuned-for-its-horizon](../../issues/elo-tuned-for-its-horizon.md),
-   [market-informed-ratings](../../issues/market-informed-ratings.md)).
+6. **Retune Elo for the job it does now, and let it learn from lines.**
+   Retuning done 2026-12-13
+   ([elo-tuning.md](../elo-tuning.md#tuned-for-games-two-or-more-weeks-out)):
+   ratings regress halfway between seasons and team strength is drawn 90
+   points wide. Learning from lines is still open
+   ([market-informed-ratings](../../issues/market-informed-ratings.md)).
 7. **Playoff games**
    ([playoff-game-win-chances](../../issues/playoff-game-win-chances.md)).
    Rest after a bye and a check of January calibration. Lowest: few games,

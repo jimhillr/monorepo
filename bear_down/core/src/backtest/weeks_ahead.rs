@@ -71,8 +71,12 @@ mod tests {
         assert!(ahead.windows(2).all(|pair| pair[0].len() > pair[1].len()));
     }
 
+    /// Older ratings predict worse, and their chances drift from too cautious
+    /// to too sure. The season regression is tuned for games two or more
+    /// weeks out (`docs/elo-tuning.md`), so eight weeks out is still close
+    /// to calibrated; with the old one-third regression it was 0.76.
     #[test]
-    fn older_ratings_predict_worse_and_too_confidently() {
+    fn older_ratings_predict_worse_and_more_surely() {
         let ahead = weeks_ahead(&schedule(), EloParams::default(), 2005..=2025);
         let scores = |weeks: usize| {
             ahead[weeks]
@@ -83,6 +87,6 @@ mod tests {
         assert!(scores(4).brier < scores(8).brier);
         let slope = |weeks| scores(weeks).slope.unwrap_or(f64::NAN);
         assert!(slope(0) > slope(4) && slope(4) > slope(8));
-        assert!(slope(8) < 0.85, "{}", slope(8));
+        assert!((0.85..1.05).contains(&slope(8)), "{}", slope(8));
     }
 }

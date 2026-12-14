@@ -6,7 +6,7 @@
 //! simulation, which measures noise, not whether the model is right. So the
 //! week is simulated again, with fewer seasons, under each [`Setting`]: the
 //! betting lines set aside for Elo alone, and teams' true strength drawn
-//! narrower and wider around their ratings than decision 0013's 100 points.
+//! narrower and wider around their ratings than decision 0013's 90 points.
 //! A pick whose swing points the other way under any of them is a lean, not a firm pick ([`flips_under`]).
 //! A second opinion only turns a pick around with evidence: pointing the
 //! other way by more than its own standard error ([`turns_around`]).
@@ -23,8 +23,8 @@ pub enum Setting {
     /// Every game played with Elo win chances, no betting lines: what the
     /// pick looks like if the market is wrong about the week.
     EloOnly,
-    /// Teams' true strength drawn 50 Elo points around their ratings, half
-    /// of decision 0013's 100: the ratings are closer to right than assumed.
+    /// Teams' true strength drawn 50 Elo points around their ratings, well
+    /// under decision 0013's 90: the ratings are closer to right than assumed.
     SteadierTeams,
     /// Drawn 150 points around them: the ratings are further off than
     /// assumed.

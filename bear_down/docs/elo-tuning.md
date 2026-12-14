@@ -22,8 +22,10 @@ value that only fits the past doesn't win:
 | 2014 to 2021 | 18, 35, 1/3 | 2022 to 2025 | 0.22168 | 0.22178 |
 
 Tuning K and the season regression on old seasons made the next block
-worse or barely better, so they stay at K = 20 and one third. The one
-change that holds up is home field.
+worse or barely better, so they stayed at K = 20 and one third. The one
+change that held up then is home field. Since then the season regression
+was retuned for the games Elo actually plays ([below](#tuned-for-games-two-or-more-weeks-out)):
+it is now one half.
 
 ## Home field
 
@@ -92,11 +94,53 @@ and averaging the two scored 0.21051. That is no gain, so the model keeps
 reading only the spread, and `seasons.csv` and the live feed need no new
 columns.
 
+## Tuned for games two or more weeks out
+
+The tuning above scored games one week ahead. But the betting line covers
+this week and next, so the simulator only plays Elo games two or more
+weeks after the ratings were frozen, plus the playoffs. Frozen ratings
+were too sure that far out: games eight weeks ahead had a slope of 0.76.
+On 2026-12-13 K, home field and the season regression were tuned again
+with `bear_down_core::backtest::weeks_ahead`, on every regular-season game two
+or more weeks out (pooled, the way the simulator uses them), on 2005 to
+2014, and checked on 2015 to 2025:
+
+| K, home field, regression | Brier, 2005 to 2014 (tuned) | Brier, 2015 to 2025 (checked) | Slope, 2015 to 2025 | Brier, 2019 to 2025 |
+| --- | --- | --- | --- | --- |
+| 20, 30, 1/3 (before) | 0.22661 | 0.23152 | 0.77 | 0.23120 |
+| 20, 30, 0.4 | 0.22611 | 0.23075 | 0.83 | 0.23060 |
+| 20, 30, 0.45 | 0.22590 | 0.23035 | 0.87 | 0.23033 |
+| **20, 30, 0.5** | 0.22582 | 0.23011 | 0.92 | 0.23019 |
+| 20, 30, 0.6 | 0.22602 | 0.23005 | 1.02 | 0.23029 |
+| 18, 30, 0.5 | 0.22588 | 0.23004 | 0.98 | 0.23021 |
+| 22, 30, 0.5 | 0.22587 | 0.23029 | 0.87 | 0.23028 |
+| 20, 40, 0.5 | 0.22555 | 0.22993 | 0.92 | 0.23029 |
+
+The season regression is the change that holds up: every block of
+seasons picked one half or more (2010 to 2018, checked on 2019 to 2025,
+picked 0.5 to 0.6 too), and one half takes the later seasons from 0.2315
+to 0.2301 with the slope from 0.77 to 0.92. Keeping less of last season
+is the same lesson as finding 1 of the
+[prediction model plan](plans/2026-12-prediction-model.md): a rating is
+an estimate, and the further out it is used the less of it to trust.
+
+K stays at 20: 18 and 22 trade places from block to block. Home field
+stays at 30: the older seasons prefer 40 to 48, but 2019 to 2025 still
+score best at 30 to 35, as [above](#home-field).
+
+The cost is one week ahead, where the betting line is used instead:
+Elo on 2019 to 2025 scores 0.2213 against 0.2211 before. Playoff games
+(243, scored with the ratings as they stand) moved from 0.2256 to
+0.2263, inside the noise of so few games. On 2015 to 2025 alone they
+score the same, 0.2176.
+
 ## Checking it again
 
 `tuned_defaults_beat_the_starting_values_on_recent_seasons` in
 `core/src/elo.rs` fails if the defaults stop beating home field 48 on 2019
-to 2025, or the margin multiplier stops helping. After adding a season to
+to 2025 one week ahead, stop beating a one-third regression by 0.001 on
+games two or more weeks out on 2015 to 2025, or the margin multiplier
+stops helping. After adding a season to
 `seasons.csv`, rerun the grids with `brier_score` and update this file.
 
 `bear_down backtest` (from the `bear_down` folder, `cargo run --release -p
@@ -123,6 +167,26 @@ week (`bear_down backtest`, 4,000 seasons a week):
 | 100 | 0.1254 | 0.93 | 0.1302 | 0.90 |
 | 120 | 0.1253 | 0.99 | 0.1297 | 0.95 |
 
-The default is **100**. 120 scores a hair better on playoff odds but
-pushes Super Bowl odds past calibrated on the later seasons (slope 1.24
+That table is from 2026-12-05, with a one-third regression, and the
+default was **100**. 120 scored a hair better on playoff odds but
+pushed Super Bowl odds past calibrated on the later seasons (slope 1.24
 against 1.15).
+
+On 2026-12-13 the regression became one half, which already keeps the ratings closer together, so the spread was tuned again
+with it, the same way:
+
+| Regression, points | Brier, 2005 to 2014 (tuned) | Log loss | Brier, 2015 to 2025 (checked) | Slope | Weeks 1 to 4 slope | Super Bowl slope |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1/3, 100 (before) | 0.1253 | 0.3778 | 0.1301 | 0.88 | 0.83 | 1.14 |
+| 1/2, 80 | 0.1248 | 0.3763 | 0.1288 | 0.90 | 0.90 | 1.13 |
+| **1/2, 90** | 0.1248 | 0.3762 | 0.1285 | 0.92 | 0.95 | 1.17 |
+| 1/2, 100 | 0.1248 | 0.3763 | 0.1284 | 0.95 | 1.00 | 1.23 |
+| 1/2, 120 | 0.1249 | 0.3772 | 0.1283 | 1.01 | 1.09 | 1.32 |
+
+80 to 110 tie on Brier on the earlier seasons; **90** has the best log
+loss there, so it is the default. Over 100 the Super Bowl odds overshoot
+on the later seasons again. On every season (the scorecard), playoff
+odds went from Brier 0.1278 and slope 0.90 to 0.1268 and 0.94, and in
+weeks 1 to 4, where Elo carries most games, from slope 0.87 to 0.99.
+Super Bowl odds kept their Brier score (0.0283) with a slope of 1.04
+against 1.02.
