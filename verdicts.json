@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-14T00:11:24.505167239Z",
+  "generated_at": "2026-12-14T00:11:33.977956381Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.1,
-    "musts_percent": 26.1,
-    "judged_percent": 12.0,
+    "percent": 10.9,
+    "musts_percent": 25.0,
+    "judged_percent": 11.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1636,10 +1636,10 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 16,
-        "met": 10,
-        "percent": 62.5,
-        "musts_met": 4,
-        "musts_percent": 44.4,
+        "met": 9,
+        "percent": 56.3,
+        "musts_met": 3,
+        "musts_percent": 33.3,
         "warning": true
       },
       "requirements": [
@@ -1689,7 +1689,10 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "connects-only-to-itself-live failed in cd at 2026-12-14 00:10:26.200176633 UTC"
+          ]
         },
         {
           "requirement": "SPRK-007",
