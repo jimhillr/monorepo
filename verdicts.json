@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-14T22:45:19.779050868Z",
+  "generated_at": "2026-12-14T23:23:12.764192691Z",
   "coverage": {
-    "projects": 39,
+    "projects": 38,
     "projects_with_requirements": 16,
-    "percent": 11.1,
+    "percent": 11.4,
     "musts_percent": 25.3,
-    "judged_percent": 12.0,
+    "judged_percent": 12.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1909,19 +1909,6 @@
           "verdict": "met"
         }
       ]
-    },
-    {
-      "project": "threat",
-      "musts": 0,
-      "musts_in_production": 0,
-      "coverage": {
-        "requirements": 0,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "warning": true
-      },
-      "requirements": []
     },
     {
       "project": "tofu_state",
