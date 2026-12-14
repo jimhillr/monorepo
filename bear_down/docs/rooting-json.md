@@ -139,6 +139,12 @@ first. The Rust types are in `cli/src/watch.rs`.
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.
+- `deals`: the deals from `data/watch/deals.toml` that are open on the
+  build day and whose `offers` (ids in `offers`) any of the plans buys all
+  of, with `id`, `offers`, `text`, `source`, `vendor_page`, `checked` and
+  `ends` (the last day, or null for a standing deal). The page shows each
+  beside a plan that buys every one of its offers, never in a total.
+  Missing in files written before it was added.
 
 ## The week ahead
 

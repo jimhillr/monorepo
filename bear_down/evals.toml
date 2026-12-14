@@ -419,6 +419,24 @@ deploy = "cloudflare"
 body_contains = "\"games_without_outlet\":[]"
 description = "Every regular-season game still to be played has an outlet. On a miss, the file names the games: add them to data/broadcasts/<season>.toml with a source."
 
+[[eval]]
+id = "watch-deal-age-rule"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "freshness_flags_old_and_ended_deals"
+description = "A deal in data/watch/deals.toml checked over 45 days ago, or past its last day, is flagged; the page already leaves out a deal that is over."
+
+[[eval]]
+id = "live-watch-deals-fresh"
+requirement = "BEAR-013"
+stages = ["cd"]
+kind = "http"
+path = "/watch-freshness.json"
+deploy = "cloudflare"
+body_contains = "\"stale_deals\":[]"
+description = "No deal in data/watch/deals.toml is over 45 days old or past its end in season. On a miss, the file names the deals: recheck each on its source and update `checked`, or delete one that is over."
+
 # BEAR-016: The odds are calibrated and the record is shown
 
 [[eval]]

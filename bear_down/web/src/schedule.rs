@@ -10,8 +10,8 @@ use dioxus::prelude::*;
 use crate::kickoff;
 use crate::teams;
 use crate::watch::{
-    ChannelSource, Market, Offer, Watch, channel_source, dollars, game_line, plan, price,
-    runner_up_line, save_in_market, schedule_in_query, step, with_schedule,
+    ChannelSource, Market, Offer, Watch, channel_source, dollars, game_line, plan, plan_deals,
+    price, runner_up_line, save_in_market, schedule_in_query, step, with_schedule,
 };
 
 /// The page-wide choices the schedule needs, shared from `App`.
@@ -149,6 +149,7 @@ pub fn ScheduleView(
         .filter(|offer| plan.subscriptions.iter().any(|s| s.offer == offer.id))
         .cloned()
         .collect();
+    let deals = plan_deals(&watch, &plan);
     let runner_up = plan.runner_up.as_deref().cloned();
     let runner_up_text = runner_up_line(&plan, &offers);
     // Prices the runner-up buys that the plan above doesn't list.
@@ -272,8 +273,24 @@ pub fn ScheduleView(
                                 }
                             }
                         }
+                        if !deals.is_empty() {
+                            h4 { class: "watch-deals-title", "Deals that may lower this" }
+                            ul { class: "watch-deals",
+                                for deal in deals.iter() {
+                                    li { key: "{deal.id}",
+                                        "{deal.text} Checked {kickoff::label(&deal.checked, None)}"
+                                        if let Some(ends) = &deal.ends {
+                                            ", ends {kickoff::label(ends, None)}"
+                                        }
+                                        " ("
+                                        a { href: "{deal.source}", rel: "noopener", "source" }
+                                        ")."
+                                    }
+                                }
+                            }
+                        }
                         p { class: "privacy",
-                            "Prices are before tax, with ads, without free trials or deals. They change often: check before you buy. A monthly plan runs 30 days from the day you subscribe."
+                            "Prices are before tax, with ads, without free trials. Deals aren't in the total, because who gets them depends on you. Prices change often: check before you buy. A monthly plan runs 30 days from the day you subscribe."
                         }
                         if let Some(url) = sponsor {
                             p { class: "privacy sponsor-note",

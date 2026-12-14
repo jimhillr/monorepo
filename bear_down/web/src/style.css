@@ -561,9 +561,11 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch .market { font-size: var(--ds-text-sm); margin: var(--ds-space-3) 0; }
 .watch-total { margin: var(--ds-space-3) 0; }
 .watch-total .ds-stat { color: var(--ds-color-accent); margin-right: var(--ds-space-1); }
-.watch-plan, .watch-prices { margin: 0; padding-left: var(--ds-space-5); }
-.watch-plan li, .watch-prices li { margin: var(--ds-space-1) 0; }
+.watch-plan, .watch-prices, .watch-deals { margin: 0; padding-left: var(--ds-space-5); }
+.watch-plan li, .watch-prices li, .watch-deals li { margin: var(--ds-space-1) 0; }
 .watch-prices { font-size: var(--ds-text-sm); }
+.watch-deals { font-size: var(--ds-text-sm); }
+.watch-deals-title { margin: var(--ds-space-3) 0 var(--ds-space-1); font-size: var(--ds-text-sm); }
 .watch-games {
   display: flex;
   flex-direction: column;

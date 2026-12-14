@@ -13,8 +13,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context, bail};
 use bear_down_core::Schedule;
 use bear_down_core::watch::{
-    BROADCASTS_2026, Freshness, MAX_PRICE_AGE_DAYS, SERVICES, SeasonFile, freshness,
-    from_day_number, parse_offers,
+    BROADCASTS_2026, DEALS, Freshness, MAX_PRICE_AGE_DAYS, SERVICES, SeasonFile, freshness,
+    from_day_number, parse_deals, parse_offers, stale_deals,
 };
 use bear_down_core::{Date, Season};
 use serde::Serialize;
@@ -41,7 +41,18 @@ pub struct File {
     pub in_season: bool,
     pub max_price_age_days: i64,
     pub stale_offers: Vec<StaleOfferEntry>,
+    /// Deals checked over 45 days ago or past their last day, oldest first.
+    pub stale_deals: Vec<StaleDealEntry>,
     pub games_without_outlet: Vec<String>,
+}
+
+/// One deal overdue for a check, or over and still listed.
+#[derive(Debug, Serialize)]
+pub struct StaleDealEntry {
+    pub id: String,
+    pub checked: String,
+    pub age_days: i64,
+    pub ended: bool,
 }
 
 /// One offer overdue for a price check.
@@ -78,8 +89,9 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     let season = schedule.latest_season().context("games.csv has no games")?;
     let file = build(&season, today())?;
     eprintln!(
-        "bear_down: {} offers past {MAX_PRICE_AGE_DAYS} days, {} games without an outlet{}",
+        "bear_down: {} offers and {} deals past {MAX_PRICE_AGE_DAYS} days or over, {} games without an outlet{}",
         file.stale_offers.len(),
+        file.stale_deals.len(),
         file.games_without_outlet.len(),
         if file.in_season {
             ""
@@ -97,11 +109,17 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 pub fn build(season: &Season, today: Date) -> anyhow::Result<File> {
     let file = SeasonFile::parse(BROADCASTS_2026).map_err(anyhow::Error::msg)?;
     let offers = parse_offers(SERVICES).map_err(anyhow::Error::msg)?;
+    let deals = parse_deals(DEALS, &offers).map_err(anyhow::Error::msg)?;
     let Freshness {
         in_season,
         stale_offers,
         games_without_outlet,
     } = freshness(season, &file, &offers, today).map_err(anyhow::Error::msg)?;
+    let deals_due = if in_season {
+        stale_deals(&deals, today, MAX_PRICE_AGE_DAYS).map_err(anyhow::Error::msg)?
+    } else {
+        Vec::new()
+    };
     Ok(File {
         format: FORMAT,
         checked_on: today.to_string(),
@@ -116,6 +134,15 @@ pub fn build(season: &Season, today: Date) -> anyhow::Result<File> {
                 age_days: offer.age_days,
             })
             .collect(),
+        stale_deals: deals_due
+            .into_iter()
+            .map(|deal| StaleDealEntry {
+                id: deal.id,
+                checked: deal.checked.to_string(),
+                age_days: deal.age_days,
+                ended: deal.ended,
+            })
+            .collect(),
         games_without_outlet,
     })
 }
@@ -126,7 +153,7 @@ pub fn to_json(file: &File) -> anyhow::Result<String> {
 }
 
 /// Today's UTC date.
-fn today() -> Date {
+pub fn today() -> Date {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |duration| duration.as_secs());
@@ -173,6 +200,7 @@ mod tests {
             "2026-06-01".parse().map_err(anyhow::Error::msg)?,
         )?)?;
         assert!(json.contains("\"stale_offers\":[]"));
+        assert!(json.contains("\"stale_deals\":[]"));
         assert!(json.contains("\"games_without_outlet\":[]"));
         Ok(())
     }

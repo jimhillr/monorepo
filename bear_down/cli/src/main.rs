@@ -240,7 +240,7 @@ fn write_guide(
     out: &str,
 ) -> anyhow::Result<()> {
     if let Some(season) = schedule.latest_season() {
-        guide.watch = watch::section(&season, team)?;
+        guide.watch = watch::section(&season, team, freshness::today())?;
         week_ahead::fill(&mut guide, &season)?;
     }
     let json = to_json(&guide)?;

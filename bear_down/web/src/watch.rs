@@ -18,6 +18,10 @@ pub struct Watch {
     pub in_market: Plan,
     pub out_of_market: Plan,
     pub offers: Vec<Offer>,
+    /// Deals on those offers, shown beside a plan, never in its total.
+    /// Missing in older files.
+    #[serde(default)]
+    pub deals: Vec<Deal>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -78,6 +82,33 @@ pub struct Offer {
     pub checked: String,
     #[serde(default)]
     pub note: String,
+}
+
+/// A dated, sourced deal on one or more offers (`data/watch/deals.toml`).
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Deal {
+    pub id: String,
+    pub offers: Vec<String>,
+    pub text: String,
+    pub source: String,
+    pub checked: String,
+    #[serde(default)]
+    pub ends: Option<String>,
+}
+
+/// The deals for `plan`: each only when the plan buys every offer it
+/// names, in the file's order.
+pub fn plan_deals(watch: &Watch, plan: &Plan) -> Vec<Deal> {
+    watch
+        .deals
+        .iter()
+        .filter(|deal| {
+            deal.offers
+                .iter()
+                .all(|id| plan.subscriptions.iter().any(|s| &s.offer == id))
+        })
+        .cloned()
+        .collect()
 }
 
 /// "$37.97".
@@ -531,7 +562,47 @@ mod tests {
                     ..offer("sunday-ticket", "season")
                 },
             ],
+            deals: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_deal_shows_only_beside_a_plan_that_buys_all_its_offers() {
+        let subscription = |offer: &str| Subscription {
+            offer: offer.into(),
+            start: "2026-12-13".into(),
+            cancel_by: None,
+            price_cents: 999,
+            games: Vec::new(),
+        };
+        let deal = |id: &str, offers: &[&str]| Deal {
+            id: id.into(),
+            offers: offers.iter().map(|o| (*o).to_string()).collect(),
+            text: "A deal.".into(),
+            source: "https://example.com".into(),
+            checked: "2026-12-14".into(),
+            ends: None,
+        };
+        let mut watch = sample_watch();
+        watch.deals = vec![
+            deal("bundle", &["fox-one", "espn-unlimited"]),
+            deal("fox", &["fox-one"]),
+        ];
+        let mut plan = watch.in_market.clone();
+        plan.subscriptions = vec![subscription("fox-one")];
+        let ids = |plan: &Plan| {
+            plan_deals(&watch, plan)
+                .into_iter()
+                .map(|d| d.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids(&plan), ["fox"]);
+        plan.subscriptions.push(subscription("espn-unlimited"));
+        assert_eq!(ids(&plan), ["bundle", "fox"]);
+        assert!(ids(&watch.out_of_market).is_empty());
+        // Older files have no deals.
+        let json = r#"{"market":{"name":"a","description":"b"},"in_market":{"total_cents":0,"subscriptions":[],"games":[]},"out_of_market":{"total_cents":0,"subscriptions":[],"games":[]},"offers":[]}"#;
+        assert!(serde_json::from_str::<Watch>(json).is_ok_and(|w| w.deals.is_empty()));
     }
 
     #[test]
