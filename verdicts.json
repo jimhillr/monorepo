@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T13:34:23.395705036Z",
+  "generated_at": "2026-12-14T13:44:56.648859437Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.3,
+    "percent": 11.2,
     "musts_percent": 25.3,
     "judged_percent": 12.0,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 21,
-        "met": 12,
-        "percent": 57.1,
+        "met": 11,
+        "percent": 52.4,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -204,7 +204,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 05:07:00.255970199 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 13:43:27.553346218 UTC"
           ]
         },
         {
@@ -222,14 +222,17 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 05:07:00.255970199 UTC"
+            "live-archive-index failed in cd at 2026-12-14 13:43:27.553346218 UTC"
           ]
         },
         {
           "requirement": "BEAR-015",
           "title": "Live scores say how old they are",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-scoreboard-answers failed in cd at 2026-12-14 13:43:27.553346218 UTC"
+          ]
         },
         {
           "requirement": "BEAR-016",
@@ -1742,7 +1745,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-14 05:11:20.892884051 UTC"
+            "connects-only-to-itself-live failed in cd at 2026-12-14 13:31:58.822422064 UTC"
           ]
         },
         {
