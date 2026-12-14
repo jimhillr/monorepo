@@ -26,3 +26,4 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0016](0016-track-record-in-bear-downs-own-database.md) | The track record lives in Bear Down's own database | Proposed |
 | [0017](0017-second-opinions-on-each-pick.md) | A pick is firm only when second opinions agree | Proposed |
 | [0018](0018-what-a-fan-needs-beyond-the-guide.md) | What a fan needs beyond the guide, and where it comes from | Proposed |
+| [0019](0019-odds-computed-on-events-served-static.md) | Odds are computed when their inputs change, and served as static files | Proposed |

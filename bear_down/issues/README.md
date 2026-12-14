@@ -28,3 +28,12 @@ the design, costs and trust rules are in
 rebuilds) shipped with the plan. Jim chose the live score source on
 2026-12-06 (ESPN shown, a keyed API checking finals); phase 2 starts by
 verifying both vendors' terms.
+
+## Odds on events
+
+Goal (Jim, 2026-12-14): compute the odds only when something that moves
+them changes (a final, the model, the algorithm), not on a schedule.
+[Decision 0019](../docs/decisions/0019-odds-computed-on-events-served-static.md)
+keeps serving them as static files and keeps D1 for the record. Phase 1
+(the inputs key) comes first; phases 2 and 3 need it. Phase 4 waits for
+one of its triggers and for Jim's call on Workers Paid.
