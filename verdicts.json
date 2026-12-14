@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T03:46:02.869202507Z",
+  "generated_at": "2026-12-14T03:51:01.588638057Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.6,
+    "percent": 11.5,
     "musts_percent": 26.1,
     "judged_percent": 12.0,
     "warn_below": 80.0,
@@ -89,8 +89,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 19,
-        "met": 13,
-        "percent": 68.4,
+        "met": 12,
+        "percent": 63.2,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -177,14 +177,17 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 03:44:32.030708927 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 03:50:03.808098792 UTC"
           ]
         },
         {
           "requirement": "BEAR-013",
           "title": "The cheapest way to watch every game",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "watch-deal-age-rule has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-014",
@@ -192,7 +195,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 03:44:32.030708927 UTC"
+            "live-archive-index failed in cd at 2026-12-14 03:50:03.808098792 UTC"
           ]
         },
         {
