@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 
 /**
  * Game times read like a TV listing, and a game that has kicked off says

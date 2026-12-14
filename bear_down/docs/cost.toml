@@ -36,3 +36,8 @@ d1_databases = 1
 d1_rows_read_per_day = 10000
 # A row and the budget charge per build, a few builds a day.
 d1_rows_written_per_day = 20
+
+[[service]]
+blip = "Cloudflare Turnstile"
+plan = "free"
+why = "The invisible `jimhillr-bear-down` widget the page runs before it reads live scores, so only this site gets a site pass (cost decision 0005). Free plan: unlimited checks, 20 widgets an account; this uses one."

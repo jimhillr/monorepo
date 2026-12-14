@@ -5,8 +5,9 @@ become that team's fan rallying cry, such as "Who Dey" for the Bengals
 ([decision 0014](decisions/0014-team-rallying-cries.md)). The Bears keep
 "Bear Down", the app's own name, which comes from their 1941 fight song.
 This page records where each cry came from and why it was picked; the
-words themselves live in [`web/src/cries.rs`](../web/src/cries.rs), and a
-test fails if a row here doesn't match.
+words themselves live in [`core/src/cries.rs`](../core/src/cries.rs), and a
+test in [`web/src/cries.rs`](../web/src/cries.rs) fails if a row here
+doesn't match.
 
 Researched 2026-12-06. **Origin** ranks the choice, as decision 0014
 does: **Fans** (started in the stands, on radio or online) first, then
@@ -53,6 +54,6 @@ the team they root for, and never on anything sold.
 
 ## Changing a cry
 
-Fans may disagree with a pick. Change the words in `web/src/cries.rs` and
+Fans may disagree with a pick. Change the words in `core/src/cries.rs` and
 the row here together, keep a source, and prefer a cry fans started over
 one a team's marketing did.

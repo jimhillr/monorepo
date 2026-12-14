@@ -191,8 +191,20 @@ fn sheets(
         }
         Delivery::Files => {
             const FONTS_DIR: Asset = asset!("/assets/design-system-fonts", AssetOptions::folder());
+            #[cfg(not(feature = "static-head"))]
             const TOKENS: Asset = asset!("/assets/tokens.css");
+            #[cfg(not(feature = "static-head"))]
             const BASE: Asset = asset!("/assets/base.css");
+            #[cfg(feature = "static-head")]
+            const TOKENS: Asset = asset!(
+                "/assets/tokens.css",
+                AssetOptions::css().with_static_head(true)
+            );
+            #[cfg(feature = "static-head")]
+            const BASE: Asset = asset!(
+                "/assets/base.css",
+                AssetOptions::css().with_static_head(true)
+            );
             let mut out = vec![
                 Sheet::Link(format!("{FONTS_DIR}/fonts.css")),
                 Sheet::Link(TOKENS.to_string()),

@@ -21,3 +21,9 @@ web-sys = { version = "0.3", features = ["Document", "Element", "MediaQueryList"
 
 [dev-dependencies]
 dioxus-ssr = "0.7"
+
+[features]
+# Writes the tokens and base sheets into the bundled index.html's head at
+# build time (`dx bundle`), so HTML prerendered there is styled at first
+# paint. Off by default: only an app that prerenders needs it.
+static-head = []

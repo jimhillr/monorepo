@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 
 /**
  * The A/B test of the "doesn't matter" line (fan feedback plan, step 4).

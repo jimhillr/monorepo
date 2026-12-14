@@ -46,3 +46,16 @@ own user id, and the self-hosted seat's selection (Rauthy and Kanidm are
 candidates; not picked yet). Where people sign in stays Auth0's hosted page on
 our own address, not a login page of our own:
 [decision 0005](../docs/decisions/0005-keep-universal-login-on-our-domain.md).
+
+## Admin in the app
+
+An app's admin becomes a level kept in the app like any other: Jim is
+bootstrapped once from a short-lived Worker secret written after his
+approval, admins then grant admin to others in the management app, the
+library and the database refuse to leave an app with no admin, and
+nothing about admins stays in the repo:
+[decision 0006](../docs/decisions/0006-admin-is-an-in-app-role.md).
+Phase 1 (the library and page) is here, phase 2 (Blue Eel's move) in
+`sparkhill/issues/`, then phase 3 retires sealed grants and phase 4 adds
+the admin review and weekly report. Cookbook's move bootstraps instead of
+sealing.
