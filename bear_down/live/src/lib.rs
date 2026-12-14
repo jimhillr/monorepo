@@ -16,6 +16,7 @@ pub mod budget;
 pub mod crosscheck;
 pub mod format;
 pub mod gate;
+pub mod odds;
 pub mod record;
 pub mod routes;
 pub mod schedule;

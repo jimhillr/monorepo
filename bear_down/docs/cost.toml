@@ -1,5 +1,5 @@
 # bear_down: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-13"
+reviewed = "2026-12-14"
 summary = "Static site on Cloudflare Pages, built from public nflverse data at build time. $0 a month."
 notes = "The schedule comes from raw.githubusercontent.com (nflverse) when the site is built; nothing runs at request time."
 
@@ -28,14 +28,17 @@ balldontlie_requests_per_minute = 4
 [[service]]
 blip = "Cloudflare D1"
 plan = "free"
-why = "Bear Down's own database, jimhillr-bear-down (decision 0016): the published record, one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read once by each deploy of the site (wrangler d1 execute with the deploy token). One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
+why = "Bear Down's own database, jimhillr-bear-down: the published record (decision 0016), one row of about 4 KB per build of the live site, appended by the live Worker's Recorder and read once by each deploy of the site; and the odds (decision 0019), 32 rows of 15 to 30 KB per computation, appended by the site's release step only when the inputs key changed (about once a day, more on game days) and made current with one more write. Both through wrangler d1 execute with the deploy token. Storage: up to about 200 MB a season of D1 Free's 5 GB. One of the account's 10 free databases; the deploy creates it within the free D1 budget if it is missing."
 [service.usage]
 d1_databases = 1
 # Each deploy of the site reads every row: a few hundred builds a season,
 # a few dozen deploys on a game day.
 d1_rows_read_per_day = 10000
-# A row and the budget charge per build, a few builds a day.
-d1_rows_written_per_day = 20
+# The record: a row and the budget charge per build, a few builds a day.
+# The odds: 32 rows and their key index, plus the current key, per new
+# inputs key; up to about 15 new keys on a game day (a final each, a
+# rebuild every 10 minutes at most), so about 1,000 of D1 Free's 100,000.
+d1_rows_written_per_day = 1000
 
 [[service]]
 blip = "Cloudflare Turnstile"

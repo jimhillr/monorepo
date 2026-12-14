@@ -10,7 +10,9 @@
 //! keeps and scores the record of what the site published; see
 //! `record/mod.rs`. `bear_down standings` writes the `/standings` page; see
 //! `standings.rs`. `bear_down injuries` writes the `/injuries` page and
-//! `injuries.json`; see `injuries.rs`.
+//! `injuries.json`; see `injuries.rs`. `bear_down odds` writes the SQL that
+//! keeps a computation's odds in D1 and checks the current key; see
+//! `odds.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -40,6 +42,7 @@ mod injuries;
 mod injuries_page;
 mod inputs;
 mod money;
+mod odds;
 mod page;
 mod prerender;
 mod record;
@@ -169,6 +172,7 @@ fn main() -> ExitCode {
         Some("freshness") => {
             freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
         }
+        Some("odds") => odds::parse_args(args.skip(1)).and_then(|args| odds::run(&args)),
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
     };

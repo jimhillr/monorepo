@@ -51,7 +51,9 @@ there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. Bear Down owns the Pages project `jimhillr-bear-down`
 and the Worker `jimhillr-bear-down-live` with its `Scoreboard` and
 `Recorder` Durable Objects and its own D1 database `jimhillr-bear-down`
-(the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)),
+(the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md),
+and every computation's odds,
+[decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md)),
 all on the free plan. The live Worker's daily cap (30,000 requests)
 keeps it to under a third of the account's 100,000 Worker requests a day.
 
@@ -73,12 +75,15 @@ shared with every other `*.jimhillr.com` project, and the old
    custom domains).
 3. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets in the
    new repo.
-4. Export the record first: `wrangler d1 export jimhillr-bear-down
-   --remote --output record.sql` on the old account. Deploy `live`
+4. Export the record and the odds first: `wrangler d1 export
+   jimhillr-bear-down --remote --no-schema --table bear_down_record
+   --table bear_down_odds --table bear_down_odds_current --output
+   bear-down.sql` on the old account (rows only: the new account's
+   migrations make the tables and their triggers). Deploy `live`
    (`mise run deploy` in `live`; the Durable Objects come from the `v1`
    and `v2` migrations, and the deploy creates `jimhillr-bear-down` and
    applies `live/migrations/`), then load the rows with `wrangler d1
-   execute jimhillr-bear-down --remote --file record.sql` on the new
+   execute jimhillr-bear-down --remote --file bear-down.sql` on the new
    account, have the key's owner add
    `BALLDONTLIE_API_KEY`, and point a host on the new domain at it. Change
    `ALLOWED_ORIGIN` in `live/wrangler.toml` to the new site's origin.
@@ -99,12 +104,17 @@ Cost after separating: $0 (Pages Free: 500 builds a month, but deploys are
 direct uploads; Workers Free: 100,000 requests a day; one SQLite Durable
 Object on the free plan; a zone's first rate limiting rule is free). Data:
 the scoreboard keeps only the current week's scores, which the new Worker
-fetches again at its first alarm; the record moves with the export in
-step 4 (about 1 MB a season, D1 Free holds 5 GB). Verify: `mise run
+fetches again at its first alarm; the record and the odds move with the
+export in step 4 (the record about 1 MB a season, the odds about 0.6 to 1
+MB a computation and up to about 200 MB a season; D1 Free holds 5 GB).
+Load `bear_down_odds` before `bear_down_odds_current`, as the export
+does, since the current key may name only a whole computation. Verify: `mise run
 evals` passes against the new URLs, and `/live/scoreboard.json` on the new
 host says `"format":"bear-down-live/1"`, and
 `wrangler d1 execute jimhillr-bear-down --remote --command "SELECT
-COUNT(*) FROM bear_down_record"` gives the same count on both accounts.
+COUNT(*) FROM bear_down_record"` and `"SELECT COUNT(*) FROM
+bear_down_odds"` give the same counts on both accounts, and `"SELECT
+inputs FROM bear_down_odds_current"` the same key.
 
 ### Telemetry Worker (`telemetry-worker`)
 

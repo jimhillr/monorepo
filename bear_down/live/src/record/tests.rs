@@ -1,4 +1,4 @@
-//! The record table on SQLite, the engine D1 runs, through the same
+//! The record table on `SQLite`, the engine D1 runs, through the same
 //! `product_db` statements the Worker sends.
 
 use rusqlite::types::Value as Sql;
