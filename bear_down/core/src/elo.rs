@@ -37,6 +37,11 @@ pub struct EloParams {
     /// [`crate::market::market_ratings`] carries into every later game
     /// (decision 0020), from 0 (Elo alone) to 1 (the line's view).
     pub market_weight: f64,
+    /// Elo points the simulator gives a team coming off a playoff bye in its
+    /// first playoff game, the divisional round, on top of home field. Like
+    /// [`EloParams::rating_sd`] it changes no rating and no single-game win
+    /// chance outside the simulator (`docs/elo-tuning.md`, "Playoff games").
+    pub bye_rest: f64,
 }
 
 impl Default for EloParams {
@@ -49,6 +54,7 @@ impl Default for EloParams {
             margin: true,
             rating_sd: 90.0,
             market_weight: 0.75,
+            bye_rest: 20.0,
         }
     }
 }
@@ -724,6 +730,7 @@ mod tests {
             margin: true,
             rating_sd: 0.0,
             market_weight: 0.0,
+            bye_rest: 0.0,
         };
         let mut ratings = Ratings::new(params);
         assert_eq!(ratings.params(), params);

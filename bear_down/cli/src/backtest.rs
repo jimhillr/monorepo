@@ -111,6 +111,7 @@ pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> anyhow::Result
         ),
         season_odds: season_odds(schedule, params, from..=to, simulations, threads)?,
         line_sigmas: scorecard::line_sigmas(schedule, from, to),
+        playoff_tweaks: scorecard::playoff_tweaks(schedule, params, from, to),
     })
 }
 
