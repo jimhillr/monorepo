@@ -7,9 +7,9 @@ use auth_sdk_edge_flags::access::{self, AccessPolicy};
 use auth_sdk_edge_flags::flags::{self, Cache};
 use auth_sdk_edge_flags::kv::KvFlags;
 use auth_sdk_edge_flags::webcrypto;
-use worker::{Context, Date, Env, Headers, Request, Response, Result, Url, event};
+use worker::{Context, Date, Env, Headers, Request, RequestInit, Response, Result, Url, event};
 
-use crate::edge::{self, FLAGS};
+use crate::edge::{self, FLAGS, VALIDATORS};
 
 thread_local! {
     /// The flag states this isolate read last, reused for a minute.
@@ -50,14 +50,30 @@ fn home(req: &Request) -> Result<Response> {
     Ok(Response::empty()?.with_status(302).with_headers(headers))
 }
 
+/// The visitor's request without its validators, so the assets binding
+/// answers `200` with the file rather than `304` (see [`VALIDATORS`]).
+fn unconditional(req: &Request) -> Result<Request> {
+    let headers = Headers::new();
+    for (name, value) in req.headers().entries() {
+        if !VALIDATORS.iter().any(|v| v.eq_ignore_ascii_case(&name)) {
+            headers.set(&name, &value)?;
+        }
+    }
+    let mut init = RequestInit::new();
+    init.with_method(req.method()).with_headers(headers);
+    Request::new_with_init(req.url()?.as_str(), &init)
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if edge::is_preview_path(&req.path()) {
         // Access let them in; the cookie now covers the whole host.
         return home(&req);
     }
-    let cookie_req = req.clone()?;
-    let mut asset = env.assets("ASSETS")?.fetch_request(req).await?;
+    let mut asset = env
+        .assets("ASSETS")?
+        .fetch_request(unconditional(&req)?)
+        .await?;
     let content_type = asset.headers().get("Content-Type").ok().flatten();
     if asset.status_code() != 200 || !edge::is_html(content_type.as_deref()) {
         return Ok(asset);
@@ -66,14 +82,14 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let store = env.kv("FLAGS").ok().map(KvFlags);
     let now_ms = Date::now().as_millis();
     let states = flags::load(store.as_ref(), FLAGS, cache, now_ms).await;
-    let previewer = states.any_preview() && previewer(&cookie_req, &env).await;
+    let previewer = states.any_preview() && previewer(&req, &env).await;
     let html = asset.text().await?;
     let Ok(body) = edge::page(&html, &states, previewer) else {
         return Response::error("Service unavailable", 503);
     };
     let headers = Headers::new();
     for (name, value) in asset.headers().entries() {
-        if !name.eq_ignore_ascii_case("content-length") {
+        if edge::passes(&name) {
             headers.set(&name, &value)?;
         }
     }

@@ -66,11 +66,52 @@ pub fn cache_control(states: &States) -> &'static str {
     }
 }
 
+/// Validators that tie a cached page to the static file, not to the
+/// rewritten copy a visitor got. A browser that cached the page without
+/// sponsor parts would send `If-None-Match`, get the asset's `304` and
+/// keep showing the old copy after signing in, so the Worker drops these
+/// from the asset request and from the rewritten response.
+pub const VALIDATORS: [&str; 4] = [
+    "If-None-Match",
+    "If-Modified-Since",
+    "ETag",
+    "Last-Modified",
+];
+
+/// Whether a header is passed between the asset and the visitor for a
+/// rewritten page.
+#[must_use]
+pub fn passes(name: &str) -> bool {
+    !name.eq_ignore_ascii_case("content-length")
+        && !VALIDATORS.iter().any(|v| v.eq_ignore_ascii_case(name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const HTML: &str = r#"<html><body><nav><a href="/">Home</a><a data-flag="sponsor" href="https://s/">Sponsor</a></nav><p data-flag="unknown">x</p></body></html>"#;
+
+    #[test]
+    fn rewritten_pages_carry_no_validators() {
+        for name in [
+            "etag",
+            "ETag",
+            "Last-Modified",
+            "if-none-match",
+            "If-Modified-Since",
+            "Content-Length",
+        ] {
+            assert!(!passes(name), "{name}");
+        }
+        for name in [
+            "Content-Type",
+            "Content-Security-Policy",
+            "X-Content-Type-Options",
+        ] {
+            assert!(passes(name), "{name}");
+        }
+    }
 
     fn stored(raw: &str) -> States {
         States::resolve(FLAGS, &Ok(Some(raw.to_string())))
