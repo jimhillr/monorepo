@@ -1,0 +1,260 @@
+//! The `/injuries` page, written from the report in `injuries.rs`: one
+//! section per game of the week with both teams' injury reports, so the
+//! guide's link to `/injuries#<team>` lands on the chosen team and its
+//! opponent together (decision 0018). Static HTML in the style of the
+//! standings page: no script, nothing linked off the site.
+
+use std::fmt::Write as _;
+
+use bear_down_core::{Date, Team};
+
+use crate::injuries::{Player, Report, ReportGame};
+use crate::prerender::escape;
+use crate::standings::{day_name, kickoff_name, shell, utc};
+use crate::why::nickname;
+
+const DESCRIPTION: &str = "Each NFL team's injury report for this week's games: player, game status, injury and practice.";
+
+const BACK: &str = "<p class=\"back\"><a href=\"/\">Back to this week's rooting guide</a></p>\n";
+
+/// The whole page.
+pub fn page(report: &Report) -> String {
+    let Some(week) = report.week else {
+        return shell(
+            "NFL injury reports",
+            DESCRIPTION,
+            &format!(
+                "<h1>NFL injury reports</h1>\n<p>The {} season is over, so there are no injury reports until next season's first week. Built {}.</p>\n{BACK}",
+                report.season,
+                utc(&report.built_at)
+            ),
+        );
+    };
+    let title = format!("Week {week} NFL injury reports");
+    let mut body = format!("<h1>{title}</h1>\n{}", source(report, week));
+    body += "<p><a href=\"#reading\">How to read a report</a></p>\n";
+    for game in &report.games {
+        body += &game_section(report, game, week);
+    }
+    if !report.byes.is_empty() {
+        let names: Vec<String> = report.byes.iter().map(|abbr| name(abbr)).collect();
+        let anchors: String = report
+            .byes
+            .iter()
+            .map(|abbr| format!("<span id=\"{}\"></span>", abbr.to_lowercase()))
+            .collect();
+        let _ = writeln!(
+            body,
+            "<h2>On a bye</h2>\n<p>{anchors}{} have no game this week, so no report.</p>",
+            crate::why::list(&names)
+        );
+    }
+    body += READING;
+    body += BACK;
+    shell(&title, DESCRIPTION, &body)
+}
+
+/// The page when the reports couldn't be read this time (rule 2).
+pub fn unavailable(built_at: &str) -> String {
+    shell(
+        "NFL injury reports",
+        DESCRIPTION,
+        &format!(
+            "<h1>NFL injury reports</h1>\n<p>We couldn't read this week's injury reports when the site was last built ({}), so they aren't here right now. They come back with the next build.</p>\n{BACK}",
+            utc(built_at)
+        ),
+    )
+}
+
+/// Where the reports come from, how old they are, and what they can't see
+/// (rule 1).
+fn source(report: &Report, week: u8) -> String {
+    let mut text = String::from("<p class=\"source\">");
+    match report.report_week {
+        Some(reported) if reported == week => {
+            let _ = write!(text, "The teams' week {week} injury reports");
+        }
+        Some(reported) => {
+            let _ = write!(
+                text,
+                "Week {week}'s first reports come out midweek (Wednesday for Sunday games). Until then these are the week {reported} reports"
+            );
+        }
+        None => {
+            let _ = write!(text, "No injury reports yet this season");
+        }
+    }
+    text += ", from nflverse (CC-BY-4.0), which republishes the league's reports";
+    match &report.updated_at {
+        Some(updated) => {
+            let _ = write!(text, ". nflverse updated them {}", utc(updated));
+        }
+        None => text += ". We couldn't tell when nflverse last updated them",
+    }
+    let _ = write!(text, "; this page was built {}.", utc(&report.built_at));
+    text += " Players ruled inactive in the 90 minutes before kickoff, and late changes after the final report, aren't here.</p>\n";
+    if report.behind {
+        let _ = writeln!(
+            text,
+            "<p class=\"behind\"><strong>Not updated since {}.</strong> nflverse normally updates every day in season, so a player's status may have changed since.</p>",
+            report.updated_at.as_deref().map(utc).unwrap_or_default()
+        );
+    }
+    text
+}
+
+/// One game: both teams' reports under the kickoff.
+fn game_section(report: &Report, game: &ReportGame, week: u8) -> String {
+    let (day, time) = game.kickoff;
+    let mut html = format!(
+        "<section class=\"game\"><span id=\"{}\"></span><span id=\"{}\"></span>\n<h2>{} at {}</h2>\n<p>{}</p>\n",
+        game.away.to_lowercase(),
+        game.home.to_lowercase(),
+        short(&game.away),
+        short(&game.home),
+        kickoff_name(day, time)
+    );
+    for team in [&game.away, &game.home] {
+        html += &team_report(team, report.teams.get(team), report, week, day);
+    }
+    html += "</section>\n";
+    html
+}
+
+/// One team's report, or a line saying no one is on it.
+fn team_report(
+    team: &str,
+    players: Option<&Vec<Player>>,
+    report: &Report,
+    week: u8,
+    gameday: Date,
+) -> String {
+    let mut html = format!("<h3>{}</h3>\n", name(team));
+    let Some(players) = players.filter(|players| !players.is_empty()) else {
+        let reported = report.report_week.unwrap_or(week);
+        let yet = if reported == week {
+            format!(
+                " yet; its final report comes out the day before its game ({})",
+                day_name(gameday)
+            )
+        } else {
+            String::new()
+        };
+        let _ = writeln!(html, "<p>No one on the week {reported} report{yet}.</p>");
+        return html;
+    };
+    html += "<div class=\"table-wrap\"><table>\n<thead><tr><th scope=\"col\">Player</th><th scope=\"col\">Game status</th><th scope=\"col\">Injury</th><th scope=\"col\">Practice</th></tr></thead>\n<tbody>\n";
+    for player in players {
+        let _ = writeln!(
+            html,
+            "<tr><th scope=\"row\">{} ({})</th><td>{}</td><td>{}</td><td>{}</td></tr>",
+            escape(&player.name),
+            escape(&player.position),
+            escape(player.status.as_deref().unwrap_or("None")),
+            escape(&player.injury),
+            escape(player.practice.as_deref().unwrap_or("Not listed")),
+        );
+    }
+    html += "</tbody>\n</table></div>\n";
+    html
+}
+
+/// What the columns mean.
+const READING: &str = "<h2 id=\"reading\">How to read a report</h2>
+<ul>
+<li><strong>Practice</strong> is the player's last practice of the week: Did not practice, Limited or Full.</li>
+<li><strong>Game status</strong> comes with the final report, the day before the game: <strong>Out</strong> won't play, <strong>Doubtful</strong> is unlikely to play, <strong>Questionable</strong> is uncertain. <strong>None</strong> means the player is expected to play.</li>
+<li><strong>Rest (not an injury)</strong> is a planned day off, usually for a veteran.</li>
+</ul>
+<p>Teams name their inactive players about 90 minutes before kickoff, and those lists aren't here.</p>
+";
+
+/// "Chicago Bears", or the abbreviation if nflverse uses one we don't know.
+fn name(abbr: &str) -> String {
+    Team::from_abbr(abbr).map_or_else(|| escape(abbr), crate::standings::team_name)
+}
+
+/// "Bears".
+fn short(abbr: &str) -> String {
+    Team::from_abbr(abbr).map_or_else(|| escape(abbr), |team| nickname(team).to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::injuries::tests::report_at;
+
+    fn html(week: u8) -> String {
+        page(&report_at(
+            week,
+            Some("2024-12-14T07:00:00Z"),
+            "2024-12-14T09:00:00Z",
+        ))
+    }
+
+    #[test]
+    fn shows_both_teams_of_each_game_with_anchors() {
+        let html = html(15);
+        assert!(html.contains("<h1>Week 15 NFL injury reports</h1>"));
+        assert!(html.contains("<span id=\"chi\"></span><span id=\"min\"></span>\n<h2>Bears at Vikings</h2>\n<p>Dec 16</p>"), "{html}");
+        assert!(html.contains("<h3>Chicago Bears</h3>"));
+        assert!(html.contains(
+            "<tr><th scope=\"row\">Jaylon Johnson (CB)</th><td>Out</td><td>Groin</td><td>Did not practice</td></tr>"
+        ));
+        assert!(html.contains("<th scope=\"row\">D'Andre Swift (RB)</th>"));
+        assert!(html.contains("<td>Toe, turf</td>"));
+        // A team with no one listed says so instead of an empty table.
+        assert!(html.contains("<h3>Green Bay Packers</h3>\n<p>No one on the week 15 report yet"));
+        // Every team playing has an anchor for the guide's link.
+        assert_eq!(html.matches("<span id=\"").count(), 32);
+    }
+
+    #[test]
+    fn names_its_source_date_and_what_it_cannot_see() {
+        let html = html(15);
+        assert!(html.contains("The teams' week 15 injury reports, from nflverse (CC-BY-4.0)"));
+        assert!(html.contains(
+            "nflverse updated them Dec 14 at 07:00 UTC; this page was built Dec 14 at 09:00 UTC."
+        ));
+        assert!(html.contains("90 minutes before kickoff"));
+        assert!(!html.contains("Not updated since"));
+        let behind = page(&report_at(
+            15,
+            Some("2024-12-10T07:00:00Z"),
+            "2024-12-14T09:00:00Z",
+        ));
+        assert!(behind.contains("<strong>Not updated since Dec 10 at 07:00 UTC.</strong>"));
+    }
+
+    #[test]
+    fn before_this_weeks_reports_says_whose_week_it_shows() {
+        let html = page(&report_at(
+            16,
+            Some("2024-12-17T07:00:00Z"),
+            "2024-12-17T09:00:00Z",
+        ));
+        assert!(html.contains("Week 16's first reports come out midweek"));
+        assert!(html.contains("these are the week 15 reports"));
+    }
+
+    #[test]
+    fn a_finished_season_says_so() {
+        let html = html(19);
+        assert!(html.contains("The 2024 season is over"));
+        assert!(!html.contains("<table>"));
+    }
+
+    #[test]
+    fn links_nothing_off_the_site_and_needs_no_script() {
+        for html in [html(15), unavailable("2026-12-14T00:31:07Z")] {
+            let lower = html.to_lowercase();
+            for banned in [
+                "github", "http://", "https://", "<script", "style=", "<img", "00-00",
+            ] {
+                assert!(!lower.contains(banned), "{banned:?} on the injuries page");
+            }
+            assert!(html.contains("<link rel=\"stylesheet\" href=\"/pages.css\">"));
+            assert!(html.contains("<a href=\"/\">"));
+        }
+    }
+}
