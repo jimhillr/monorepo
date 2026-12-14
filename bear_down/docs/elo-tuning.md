@@ -134,6 +134,51 @@ Elo on 2019 to 2025 scores 0.2213 against 0.2211 before. Playoff games
 0.2263, inside the noise of so few games. On 2015 to 2025 alone they
 score the same, 0.2176.
 
+## Learning from the betting lines
+
+The betting line covers this week and next; Elo covers every later game,
+from results alone. So a team whose quarterback is out got the line for
+two weeks and then its old rating again. Since 2026-12-14
+([decision 0020](decisions/0020-ratings-learn-from-the-betting-lines.md))
+each build moves every team's rating `EloParams::market_weight` = 0.75 of
+the way toward what its lines for this week and next imply
+(`bear_down_core::market`). The shift is rebuilt each build and results
+update Elo alone, so it never compounds.
+
+Scored with `bear_down_core::backtest::weeks_ahead` on regular-season
+games two or more weeks out, pooled, tuned on 2005 to 2014 and checked on
+2015 to 2025, with only the lines posted at the time:
+
+| Weight, fading per extra week | Brier 2005 to 2014 | Brier 2015 to 2025 | Log loss 2015 to 2025 | Slope 2015 to 2025 |
+| --- | --- | --- | --- | --- |
+| 0 (Elo alone) | 0.22582 | 0.23011 | 0.6533 | 0.92 |
+| 0.25 | 0.22430 | 0.22852 | 0.6499 | 0.95 |
+| 0.5 | 0.22328 | 0.22746 | 0.6477 | 0.95 |
+| 0.5, 0.9 | 0.22393 | 0.22816 | 0.6491 | 0.95 |
+| 0.5, 0.8 | 0.22446 | 0.22869 | 0.6502 | 0.95 |
+| **0.75** | 0.22276 | 0.22692 | 0.6466 | 0.92 |
+| 0.9 | 0.22267 | 0.22682 | 0.6465 | 0.90 |
+| 1 | 0.22270 | 0.22685 | 0.6466 | 0.88 |
+| 1.25 | 0.22307 | 0.22723 | 0.6477 | 0.83 |
+
+The issue that asked for this expected the shift to fade. It doesn't
+need to: every fading rate tried scored worse than none, because what a
+line knows about a team (an injury, a trade, real quality) mostly lasts.
+0.75 to 1 tie on the earlier seasons; 0.75 is better calibrated, and on
+the simulator's season odds it ties 1 on playoffs and is better
+calibrated on Super Bowl odds
+([decision 0020](decisions/0020-ratings-learn-from-the-betting-lines.md#evidence)).
+
+Also tried and not adopted: folding a share of each week's line gap into
+the ratings for good, as if the line were a result. With the shift
+above, a 0.1 to 0.2 share took the later seasons from 0.2269 to 0.2263,
+but it changes every rating's history, the margin multiplier's input and
+the one-week-ahead scores, for a gain a fifth the size of the shift's.
+It is worth another look if the shift alone stops being enough.
+
+`rating_sd` was tried at 75 and 105 with the shift: 90 still has the
+best balance of playoff and Super Bowl calibration, so it stays.
+
 ## Checking it again
 
 `tuned_defaults_beat_the_starting_values_on_recent_seasons` in

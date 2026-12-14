@@ -101,6 +101,14 @@ pub fn build(schedule: &Schedule, from: u16, simulations: u32) -> anyhow::Result
         simulations,
         games: single_games(schedule, params, from..=to),
         weeks_ahead: weeks_ahead(schedule, params, from..=to),
+        weeks_ahead_elo: weeks_ahead(
+            schedule,
+            EloParams {
+                market_weight: 0.0,
+                ..params
+            },
+            from..=to,
+        ),
         season_odds: season_odds(schedule, params, from..=to, simulations, threads)?,
         line_sigmas: scorecard::line_sigmas(schedule, from, to),
     })

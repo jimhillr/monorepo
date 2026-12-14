@@ -164,7 +164,7 @@ pub fn Accuracy() -> Element {
             h3 { "What the model uses" }
             ul {
                 li {
-                    "A game's win chance comes from the betting line when one is posted (this week's games and usually next week's), and after that from Elo team ratings, which are built only from game results."
+                    "A game's win chance comes from the betting line when one is posted (this week's games and usually next week's), and after that from Elo team ratings, built from game results and moved three quarters of the way toward what those lines say about each team."
                 }
                 li {
                     "Season odds come from playing out the rest of the season 100,000 times with those chances, letting each team be better or worse than its rating, and applying the NFL's tiebreakers and playoff bracket."
@@ -173,7 +173,7 @@ pub fn Accuracy() -> Element {
             h3 { "What it can't see" }
             ul {
                 li {
-                    "Injuries, rest and weather, except as far as the betting line already counts them. The ratings used for games past next week know none of them."
+                    "Injuries, rest and weather, except as far as the betting line already counts them. Games past next week see them only through this week's and next week's lines."
                 }
                 li { "News after the line we read: the line can move before kickoff." }
                 li {

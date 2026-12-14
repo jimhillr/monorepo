@@ -15,8 +15,11 @@ pub struct Scorecard {
     /// Seasons simulated for each past week.
     pub simulations: u32,
     pub games: SingleGames,
-    /// Elo by weeks ahead (the index).
+    /// The simulator's ratings (Elo with the lines' share, decision 0020)
+    /// by weeks ahead (the index).
     pub weeks_ahead: Vec<Forecasts>,
+    /// Elo alone by weeks ahead, to compare.
+    pub weeks_ahead_elo: Vec<Forecasts>,
     pub season_odds: SeasonOdds,
     /// The line's scores for each divisor tried, on the earlier and the
     /// later half of the seasons.
@@ -130,15 +133,41 @@ fn single_games(out: &mut String, card: &Scorecard) {
 
 fn weeks_ahead(out: &mut String, card: &Scorecard) {
     out.push_str(
-        "## Elo, weeks ahead\n\nRatings frozen before a week, predicting regular-season games \
-         that many weeks later. The simulator plays every later game with today's ratings, so \
-         these are the chances it uses.\n\n",
+        "## Ratings, weeks ahead\n\nRatings frozen before a week, predicting regular-season games \
+         that many weeks later. The simulator plays every game past next week with today's \
+         ratings, so these are the chances it uses. They are Elo moved part of the way toward \
+         what the betting lines for that week and the next say about each team (decision 0020); \
+         Elo alone is beside them.\n\n",
     );
-    let _ = write!(out, "| Weeks ahead | Games {SCORE_HEADER}");
-    for (weeks, forecasts) in card.weeks_ahead.iter().enumerate() {
+    out.push_str(
+        "| Weeks ahead | Games | Brier, with the lines | Brier, Elo alone | Slope, with the lines | Slope, Elo alone |\n\
+         | --- | --- | --- | --- | --- | --- |\n",
+    );
+    let slope = |scores: &Scores| {
+        scores
+            .slope
+            .map_or("n/a".to_string(), |slope| format!("{slope:.2}"))
+    };
+    for (weeks, (market, elo)) in card
+        .weeks_ahead
+        .iter()
+        .zip(&card.weeks_ahead_elo)
+        .enumerate()
+    {
         // The last weeks have too few games to score.
-        if forecasts.len() >= 500 {
-            score_row(out, &weeks.to_string(), forecasts);
+        if market.len() < 500 {
+            continue;
+        }
+        if let (Some(market), Some(elo)) = (market.scores(), elo.scores()) {
+            let _ = writeln!(
+                out,
+                "| {weeks} | {} | {:.4} | {:.4} | {} | {} |",
+                market.count,
+                market.brier,
+                elo.brier,
+                slope(&market),
+                slope(&elo)
+            );
         }
     }
     out.push('\n');
@@ -238,7 +267,7 @@ mod tests {
             "## Single games",
             "### The betting line, from the favorite's side",
             "### The line's divisor",
-            "## Elo, weeks ahead",
+            "## Ratings, weeks ahead",
             "## Season odds",
             "### Making the playoffs",
             "### Winning the Super Bowl",
