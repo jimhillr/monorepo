@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T04:37:53.945634587Z",
+  "generated_at": "2026-12-14T04:45:31.473503653Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -177,7 +177,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 04:13:19.179875063 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 04:44:24.452267900 UTC"
           ]
         },
         {
@@ -195,7 +195,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 04:13:19.179875063 UTC"
+            "live-archive-index failed in cd at 2026-12-14 04:44:24.452267900 UTC"
           ]
         },
         {
@@ -248,9 +248,12 @@
           "requirement": "BEAR-021",
           "title": "Team and player stats without another site",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "guide-links-the-team-stats has no ci results yet",
+            "stats-keep-only-what-a-fan-reads has no ci results yet",
+            "stats-missing-file-never-fails-the-build has no ci results yet",
+            "stats-pages-name-their-source has no ci results yet"
           ]
         }
       ]
