@@ -22,8 +22,8 @@ use data::{
     signed_percent, swing_for, swing_percent, timestamp,
 };
 use design_system_dioxus::{
-    Choice, FooterLink, FundingBanner, Runway, SiteFooter, Stylesheets, Support, SupportNote,
-    set_theme, use_theme,
+    Choice, FooterLink, FundingBanner, Icon, IconName, Runway, SchemeToggle, SiteFooter,
+    Stylesheets, Support, SupportNote, set_theme, use_theme,
 };
 use dioxus::prelude::*;
 use feedback::{
@@ -237,7 +237,7 @@ fn App() -> Element {
                 div { class: "masthead-controls",
                     TeamPicker { team, showing }
                     schedule::MarketPicker { prefs, market, team: team() }
-                    SchemeToggle {}
+                    SchemeToggle { default_theme: "bears" }
                     if let Some(url) = SPONSOR_URL {
                         a {
                             class: "sponsor-link",
@@ -245,7 +245,7 @@ fn App() -> Element {
                             rel: "noopener",
                             title: "Bear Down is free. Sponsoring pays only for the app.",
                             aria_label: "Sponsor Bear Down",
-                            span { aria_hidden: "true", "\u{2665}" }
+                            Icon { name: IconName::Heart }
                             span { class: "sponsor-text", aria_hidden: "true", " Sponsor" }
                         }
                     }
@@ -268,55 +268,6 @@ fn App() -> Element {
             }
         }
     }
-}
-
-/// One-tap light/dark toggle in the masthead. Without a saved choice the page
-/// follows `prefers-color-scheme`; tapping flips to the opposite scheme.
-#[component]
-fn SchemeToggle() -> Element {
-    let choice = use_theme();
-    let current = choice.read().clone().unwrap_or(Choice {
-        theme: "bears".into(),
-        scheme: "system".into(),
-        a11y: "system".into(),
-    });
-    let effective_dark = match current.scheme.as_str() {
-        "dark" => true,
-        "light" => false,
-        _ => system_prefers_dark(),
-    };
-    let next = if effective_dark { "light" } else { "dark" };
-    let label = if effective_dark {
-        "Switch to light mode"
-    } else {
-        "Switch to dark mode"
-    };
-    let caption = if effective_dark { "Light" } else { "Dark" };
-    rsx! {
-        button {
-            r#type: "button",
-            class: "scheme-toggle",
-            aria_label: "{label}",
-            onclick: move |_| {
-                set_theme(
-                    choice,
-                    Choice {
-                        scheme: next.into(),
-                        ..current.clone()
-                    },
-                );
-            },
-            span { aria_hidden: "true", if effective_dark { "☀" } else { "☾" } }
-            "{caption}"
-        }
-    }
-}
-
-fn system_prefers_dark() -> bool {
-    web_sys::window()
-        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
-        .map(|m| m.matches())
-        .unwrap_or(false)
 }
 
 /// Sets the tab's title, as `Dioxus.toml` does for the Bears (decision 0014).
