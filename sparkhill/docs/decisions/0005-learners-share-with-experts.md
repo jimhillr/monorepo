@@ -91,10 +91,10 @@ path that works without accounts.
    device is not a verifiable consent method under COPPA, so sharing stays
    off until a signed-in, verified guardian approves each share
    ([decision 0006](0006-guardian-learner-expert-rights.md), its grants
-   phase) and the
-   lawyer's consent review that decision asks for is done. Then the device
-   tick box becomes a share request, and turning sharing on is a one-line
-   PR.
+   phase) with a verifiable parental consent method that decision's
+   `consent.toml` names. Its lawyer review is pending, not blocking (Jim,
+   2026-12-14). Then the device tick box becomes a share request, and
+   turning sharing on is a one-line PR.
 
 ## Options considered
 
@@ -124,8 +124,9 @@ typically 5 to 10 KB (a few hundred points), at most about 160 KB.
   counts, tied to a random key, are personal information under COPPA in
   the US and GDPR-K in the EU and UK. The device tick box alone is not
   verifiable consent, so sharing ships off and turns on only after a
-  verified guardian approves each share (decision 0006) and a lawyer
-  reviews the consent.
+  verified guardian approves each share (decision 0006) with a
+  verifiable consent method; the lawyer review is pending, not blocking
+  (Jim, 2026-12-14).
 - **The tick box doesn't prove who ticked it.** Anyone holding the
   device can share. It can share only with an appointed expert, who
   Blue Eel vetted, so the harm is bounded, and it stays off until guardian

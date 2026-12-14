@@ -247,5 +247,5 @@ load it since 2026-11-27; the gaps that turned up are in
   drawings of each. Removing the expert ends their access at once;
   removing the last one, or "Stop sharing", deletes everything shared.
   Every grant and removal is in an append-only history. Sharing stays
-  off until a verified guardian approves each share (decision 0006) and
-  a lawyer has reviewed the consent.
+  off until a verified guardian approves each share (decision 0006
+  phase 3); the lawyer review (HUM-EQXE) is pending, not blocking.

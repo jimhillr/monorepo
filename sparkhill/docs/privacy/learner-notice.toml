@@ -6,7 +6,8 @@
 #
 # A test in blue_eel_manage_worker (src/guardians/tests.rs) fails when the
 # Worker stores a column that no item here names. The wording is a draft
-# until the lawyer review (HUM-EQXE) approves it.
+# until the lawyer review (HUM-EQXE) approves it; it is live in the
+# management app meanwhile (Jim, 2026-12-14).
 
 version = 3
 

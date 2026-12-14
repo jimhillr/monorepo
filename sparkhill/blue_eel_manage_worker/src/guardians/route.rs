@@ -126,8 +126,9 @@ mod tests {
             context(true),
         ));
         assert_eq!(page.status, 200, "{}", page.body);
-        // The committed consent.toml opens nowhere yet.
-        assert!(page.body.contains(r#""open":false"#), "{}", page.body);
+        // The committed consent.toml opens the United States (Jim,
+        // 2026-12-14), with the lawyer review pending.
+        assert!(page.body.contains(r#""open":true"#), "{}", page.body);
         let no_db: Option<&Sqlite> = None;
         assert_eq!(
             run(answer_guardian(

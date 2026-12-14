@@ -27,6 +27,11 @@ pub struct Consent {
     /// Whether the lawyer's answers are written here.
     pub reviewed: bool,
     pub review: String,
+    /// Whether sign-up opens in `countries` while the lawyer review is
+    /// still pending (Jim, 2026-12-14: "We can deploy without lawyer
+    /// review"). It opens level 0 only: levels 1 and 2 still need
+    /// `reviewed` and the methods the review names ([`Self::allows`]).
+    pub open_while_review_pending: bool,
     /// Where sign-up opens, as `CF-IPCountry` codes.
     pub countries: Vec<String>,
     pub level: Vec<Level>,
@@ -43,13 +48,15 @@ impl Consent {
     }
 
     /// Whether guardian and educator sign-up is open to a request from
-    /// `country`: only once reviewed, and only where listed.
+    /// `country`: once reviewed, or while the review is pending if
+    /// [`Self::open_while_review_pending`], and only where listed.
     #[must_use]
     pub fn open_in(&self, country: Option<&str>) -> bool {
         let Some(country) = country else {
             return false;
         };
-        self.reviewed && self.countries.iter().any(|c| c == country)
+        (self.reviewed || self.open_while_review_pending)
+            && self.countries.iter().any(|c| c == country)
     }
 
     /// Whether an adult who completed `method` may keep data at `level`.

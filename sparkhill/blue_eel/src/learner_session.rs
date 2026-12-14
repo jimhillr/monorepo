@@ -23,8 +23,9 @@
 //! 4. When the time is up (or the guardian ends it), Blue Eel forgets the
 //!    session and the token, and signs out at Auth0 ([`sign_out_js`]).
 //!
-//! It ships switched off ([`ON`]) until the lawyer review (HUM-EQXE) and
-//! the Blue Eel Auth0 application exist ([`CLIENT_ID`]). With it off, Blue
+//! It ships switched off ([`ON`]) until the device's progress is kept per
+//! learner (sparkhill/issues/blue-eel-learner-session-progress.md). The
+//! lawyer review (HUM-EQXE) is pending, not blocking (Jim, 2026-12-14). With it off, Blue
 //! Eel sends nothing anywhere: [`boot_js`] reads only this device's own
 //! storage. Debug builds (`mise run dev`, the Playwright tests) can turn it
 //! on with `localStorage["blueeel.dev.guardian"] = "on"`; release builds
@@ -34,8 +35,9 @@ use crate::progress::js_string;
 use crate::share::MANAGE_ORIGIN;
 use serde::{Deserialize, Serialize};
 
-/// The switch. Turning it on is a needs-human PR after the lawyer review
-/// (HUM-EQXE), with the Worker's `GUARDIAN_SIGN_UP`.
+/// The switch. Turning it on is a needs-human PR once progress is kept
+/// per learner; the Worker's `GUARDIAN_SIGN_UP` is on. The lawyer review
+/// (HUM-EQXE) is pending, not blocking (Jim, 2026-12-14).
 pub const ON: bool = false;
 
 /// The shared jimhillr Auth0 tenant, as it writes `iss` (trailing slash),
@@ -43,8 +45,9 @@ pub const ON: bool = false;
 pub const AUTH0_DOMAIN: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/";
 
 /// Blue Eel's own Auth0 single-page application, from the `infra` auth0
-/// stack's `blue_eel_learner_session` client. Empty until that is applied.
-pub const CLIENT_ID: &str = "";
+/// stack's `blue_eel_product` client (`ManagementApi::product_app`), made by
+/// Infra Apply on 2026-12-14. A public client ID, not a secret.
+pub const CLIENT_ID: &str = "n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE";
 
 /// The management Worker's API, which the guardian's token is for.
 pub const AUDIENCE: &str = "https://jimhillr-blue-eel-manage.pages.dev/api";
@@ -465,7 +468,7 @@ mod tests {
 
     #[test]
     fn it_ships_off() {
-        // Turning it on is a needs-human PR after HUM-EQXE.
+        // Turning it on is a needs-human PR once progress is kept per learner.
         const { assert!(!ON) };
         assert!(!available(false));
     }
@@ -496,7 +499,7 @@ mod tests {
     fn sign_out_returns_to_the_site() {
         assert_eq!(
             logout_url("https://blue-eel.jimhillr.com/"),
-            "https://dev-jdadpn4pckxevrv5.us.auth0.com/oidc/logout?client_id=&post_logout_redirect_uri=https%3A%2F%2Fblue-eel.jimhillr.com"
+            "https://dev-jdadpn4pckxevrv5.us.auth0.com/oidc/logout?client_id=n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE&post_logout_redirect_uri=https%3A%2F%2Fblue-eel.jimhillr.com"
         );
         let js = sign_out_js();
         assert!(js.contains("localStorage.removeItem(\"blueeel.learner_session\")"));

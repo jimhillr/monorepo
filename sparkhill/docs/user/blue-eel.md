@@ -232,8 +232,7 @@ says so and nothing is sent.
 
 ## How a guardian starts a learner session (not open yet)
 
-This opens only after a lawyer has reviewed how we ask for a parent's
-consent. When it opens, a parent or guardian with learners in Blue Eel's
+This isn't switched on in Blue Eel yet. When it is, a parent or guardian with learners in Blue Eel's
 management app can let one of them practice for a set time:
 
 1. Press **Settings** (three dots), then **Guardian sign-in**, and sign
