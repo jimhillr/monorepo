@@ -45,6 +45,19 @@ A line becomes a win chance as `Φ(spread / divisor)`; the model uses 11.5. A be
 | 13.45 | 0.21068 | 0.21047 | 0.6097 | 0.6106 |
 | 15 | 0.21163 | 0.21154 | 0.6123 | 0.6134 |
 
+### Playoff games: rest and the rating gap
+
+Elo on playoff games with a rest bonus for a team coming off a bye (divisional round only) and the two teams' rating gap scaled, home field aside. The simulator uses a bonus of 20 and a scale of 1. A change has to win on both halves of the seasons.
+
+| Bye rest | Gap scale | Brier, earlier half | Brier, later half | Log loss, earlier | Log loss, later |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 0.2355 | 0.2171 | 0.6642 | 0.6237 |
+| 20 | 1 | 0.2349 | 0.2161 | 0.6632 | 0.6214 |
+| 40 | 1 | 0.2348 | 0.2153 | 0.6632 | 0.6197 |
+| 0 | 0.8 | 0.2352 | 0.2193 | 0.6632 | 0.6292 |
+| 0 | 1.2 | 0.2364 | 0.2160 | 0.6671 | 0.6202 |
+| 20 | 0.8 | 0.2345 | 0.2180 | 0.6617 | 0.6264 |
+
 ## Ratings, weeks ahead
 
 Ratings frozen before a week, predicting regular-season games that many weeks later. The simulator plays every game past next week with today's ratings, so these are the chances it uses. They are Elo moved part of the way toward what the betting lines for that week and the next say about each team (decision 0020); Elo alone is beside them.
@@ -104,22 +117,22 @@ Always saying the base rate scores 0.2387.
 
 | Weeks | Team-weeks | Brier score | Log loss | Slope |
 | --- | --- | --- | --- | --- |
-| 1 to 4 | 2688 | 0.0290 | 0.1191 | 1.08 |
-| 5 to 8 | 2688 | 0.0286 | 0.1111 | 1.08 |
-| 9 to 12 | 2688 | 0.0277 | 0.1035 | 1.15 |
-| 13 to 15 | 2016 | 0.0283 | 0.1098 | 0.79 |
-| 16 to 18 | 1504 | 0.0282 | 0.1060 | 0.82 |
-| 1 to 18 | 11584 | 0.0284 | 0.1103 | 1.00 |
+| 1 to 4 | 2688 | 0.0290 | 0.1189 | 1.08 |
+| 5 to 8 | 2688 | 0.0286 | 0.1111 | 1.07 |
+| 9 to 12 | 2688 | 0.0277 | 0.1035 | 1.12 |
+| 13 to 15 | 2016 | 0.0283 | 0.1100 | 0.77 |
+| 16 to 18 | 1504 | 0.0282 | 0.1062 | 0.80 |
+| 1 to 18 | 11584 | 0.0284 | 0.1103 | 0.98 |
 
 Always saying the base rate scores 0.0303.
 
 | We said | Forecasts | Average said | Won it |
 | --- | --- | --- | --- |
-| 0.0% to 1.0% | 5673 | 0.2% | 0.2% |
-| 1.0% to 2.0% | 1398 | 1.4% | 1.2% |
-| 2.0% to 5.0% | 2093 | 3.2% | 3.2% |
-| 5.0% to 10.0% | 1364 | 7.1% | 8.4% |
-| 10.0% to 15.0% | 593 | 12.0% | 14.0% |
-| 15.0% to 20.0% | 285 | 17.0% | 11.9% |
-| 20.0% to 30.0% | 157 | 23.3% | 22.3% |
-| 30.0% to 100.0% | 21 | 36.8% | 9.5% |
+| 0.0% to 1.0% | 5746 | 0.2% | 0.2% |
+| 1.0% to 2.0% | 1376 | 1.4% | 1.2% |
+| 2.0% to 5.0% | 2068 | 3.2% | 3.2% |
+| 5.0% to 10.0% | 1337 | 7.2% | 8.5% |
+| 10.0% to 15.0% | 580 | 12.1% | 14.5% |
+| 15.0% to 20.0% | 284 | 17.1% | 11.6% |
+| 20.0% to 30.0% | 170 | 23.4% | 21.8% |
+| 30.0% to 100.0% | 23 | 36.8% | 8.7% |

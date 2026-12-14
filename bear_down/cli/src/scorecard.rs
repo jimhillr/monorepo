@@ -2,8 +2,11 @@
 
 use std::fmt::Write as _;
 
+use bear_down_core::EloParams;
 use bear_down_core::Schedule;
-use bear_down_core::backtest::{Forecasts, Scores, SeasonOdds, SingleGames, line_scores};
+use bear_down_core::backtest::{
+    Forecasts, PlayoffTweak, Scores, SeasonOdds, SingleGames, line_scores, playoff_scores,
+};
 use bear_down_core::sim::SPREAD_SIGMA;
 
 /// Everything the scorecard shows.
@@ -24,6 +27,9 @@ pub struct Scorecard {
     /// The line's scores for each divisor tried, on the earlier and the
     /// later half of the seasons.
     pub line_sigmas: Vec<(f64, Option<Scores>, Option<Scores>)>,
+    /// Elo's playoff-game scores for each change tried, on the earlier and
+    /// the later half of the seasons.
+    pub playoff_tweaks: Vec<(PlayoffTweak, Option<Scores>, Option<Scores>)>,
 }
 
 /// The divisors compared with [`SPREAD_SIGMA`].
@@ -44,6 +50,42 @@ pub fn line_sigmas(
                 sigma,
                 line_scores(schedule, from..=middle, sigma),
                 line_scores(schedule, middle + 1..=to, sigma),
+            )
+        })
+        .collect()
+}
+
+/// The playoff changes compared with Elo as it is: a rest bonus for the
+/// bye team, and a smaller or larger rating gap (`docs/elo-tuning.md`).
+const PLAYOFF_TWEAKS: [(f64, f64); 6] = [
+    (0.0, 1.0),
+    (20.0, 1.0),
+    (40.0, 1.0),
+    (0.0, 0.8),
+    (0.0, 1.2),
+    (20.0, 0.8),
+];
+
+/// Elo's playoff-game scores with each of [`PLAYOFF_TWEAKS`] on the two
+/// halves of the seasons `from..=to`, so a change has to win on both.
+pub fn playoff_tweaks(
+    schedule: &Schedule,
+    params: EloParams,
+    from: u16,
+    to: u16,
+) -> Vec<(PlayoffTweak, Option<Scores>, Option<Scores>)> {
+    let middle = from + (to - from) / 2;
+    PLAYOFF_TWEAKS
+        .iter()
+        .map(|&(bye_rest, gap_scale)| {
+            let tweak = PlayoffTweak {
+                bye_rest,
+                gap_scale,
+            };
+            (
+                tweak,
+                playoff_scores(schedule, params, from..=middle, tweak),
+                playoff_scores(schedule, params, middle + 1..=to, tweak),
             )
         })
         .collect()
@@ -125,6 +167,37 @@ fn single_games(out: &mut String, card: &Scorecard) {
                 out,
                 "| {sigma} | {:.5} | {:.5} | {:.4} | {:.4} |",
                 early.brier, late.brier, early.log_loss, late.log_loss
+            );
+        }
+    }
+    out.push('\n');
+    playoff_tweak_table(out, card);
+}
+
+fn playoff_tweak_table(out: &mut String, card: &Scorecard) {
+    out.push_str("### Playoff games: rest and the rating gap\n\n");
+    let _ = writeln!(
+        out,
+        "Elo on playoff games with a rest bonus for a team coming off a bye (divisional round \
+         only) and the two teams' rating gap scaled, home field aside. The simulator uses a \
+         bonus of {} and a scale of 1. A change has to win on both halves of the seasons.\n",
+        EloParams::default().bye_rest
+    );
+    out.push_str(
+        "| Bye rest | Gap scale | Brier, earlier half | Brier, later half | Log loss, earlier | Log loss, later |\n",
+    );
+    out.push_str("| --- | --- | --- | --- | --- | --- |\n");
+    for (tweak, early, late) in &card.playoff_tweaks {
+        if let (Some(early), Some(late)) = (early, late) {
+            let _ = writeln!(
+                out,
+                "| {} | {} | {:.4} | {:.4} | {:.4} | {:.4} |",
+                tweak.bye_rest,
+                tweak.gap_scale,
+                early.brier,
+                late.brier,
+                early.log_loss,
+                late.log_loss
             );
         }
     }
@@ -267,6 +340,7 @@ mod tests {
             "## Single games",
             "### The betting line, from the favorite's side",
             "### The line's divisor",
+            "### Playoff games: rest and the rating gap",
             "## Ratings, weeks ahead",
             "## Season odds",
             "### Making the playoffs",

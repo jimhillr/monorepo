@@ -83,8 +83,8 @@ the divisors side by side.
 One thing got slightly worse: on the 243 playoff games the line now
 scores 0.2225 (slope 0.87) against 0.2216 (slope 1.02) before. That is
 too few games to fit a separate playoff divisor on, and simulated
-playoff games use Elo, not the line; it is one more input for
-[playoff-game-win-chances](../issues/playoff-game-win-chances.md).
+playoff games use Elo, not the line; it was one more input for the
+[playoff games](#playoff-games) tuning.
 
 nflverse also publishes each game's moneylines, which give the market's
 win chance directly once the bookmaker's margin is taken out. On the
@@ -235,3 +235,41 @@ odds went from Brier 0.1278 and slope 0.90 to 0.1268 and 0.94, and in
 weeks 1 to 4, where Elo carries most games, from slope 0.87 to 0.99.
 Super Bowl odds kept their Brier score (0.0283) with a slope of 1.04
 against 1.02.
+
+## Playoff games
+
+Simulated playoff games past the ones with a line use Elo with home
+field. Two changes were tried on 2026-12-14
+([the prediction model plan](plans/2026-12-prediction-model.md), step 7),
+each on Elo's chance just before the 243 playoff games from 2005 to 2025,
+split into halves so a change has to win on both (the table is in
+[model-scorecard.md](model-scorecard.md#playoff-games-rest-and-the-rating-gap)):
+
+| Bye rest | Gap scale | Brier, 2005 to 2015 | Brier, 2016 to 2025 | Log loss, 2005 to 2015 | Log loss, 2016 to 2025 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 1 (before) | 0.2355 | 0.2171 | 0.6642 | 0.6237 |
+| **20** | **1** | 0.2349 | 0.2161 | 0.6632 | 0.6214 |
+| 40 | 1 | 0.2348 | 0.2153 | 0.6632 | 0.6197 |
+| 0 | 0.8 | 0.2352 | 0.2193 | 0.6632 | 0.6292 |
+| 0 | 1.2 | 0.2364 | 0.2160 | 0.6671 | 0.6202 |
+
+- **A rest bonus for the bye team** (Elo points in its divisional-round
+  game, on top of home field; 72 such games) wins on both halves, on
+  both scores. Split by odd and even seasons, 10 to 40 points win on
+  both too; split at 2014 instead of 2015, the earlier half is a hair
+  worse (0.2367 to 0.2368 at 10 points). The simulator now uses **20**
+  (`EloParams::bye_rest`), the smaller of the two winners, because the
+  check below leans the other way. Like `rating_sd` it changes no rating
+  and no single game's chance outside the simulator.
+- **A smaller rating gap** in playoff games loses: the earlier seasons
+  want it (scale 0.7 to 0.8), the later ones want a larger gap (1.2 to
+  1.4). In the simulator, a scale of 0.5 to 0.85 improved Super Bowl odds'
+  Brier score on both halves by up to 0.0002 but worsened log loss on the
+  later half, so it is not adopted.
+
+Checked on the simulator's Super Bowl odds for every team and week
+(4,000 seasons a week): with 20 points of rest the Brier score (0.0284)
+and log loss (0.1103) are unchanged, and the slope moves from 1.00 to
+0.98, and from 0.79 to 0.77 in weeks 13 to 15. Late-season Super Bowl
+odds are still too sure; that is
+[super-bowl-odds-late-season](../issues/super-bowl-odds-late-season.md).

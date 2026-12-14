@@ -103,37 +103,37 @@
       {
         "low": 0.0,
         "high": 0.02,
-        "count": 7071,
+        "count": 7122,
         "said": 0.0046,
         "happened": 0.0037
       },
       {
         "low": 0.02,
         "high": 0.05,
-        "count": 2093,
+        "count": 2068,
         "said": 0.0323,
-        "happened": 0.032
+        "happened": 0.0319
       },
       {
         "low": 0.05,
         "high": 0.1,
-        "count": 1364,
-        "said": 0.0714,
-        "happened": 0.0843
+        "count": 1337,
+        "said": 0.0716,
+        "happened": 0.0853
       },
       {
         "low": 0.1,
         "high": 0.2,
-        "count": 878,
-        "said": 0.1366,
-        "happened": 0.1333
+        "count": 864,
+        "said": 0.1373,
+        "happened": 0.1354
       },
       {
         "low": 0.2,
         "high": 1.0,
-        "count": 178,
-        "said": 0.2492,
-        "happened": 0.2079
+        "count": 193,
+        "said": 0.2502,
+        "happened": 0.2021
       }
     ]
   }
