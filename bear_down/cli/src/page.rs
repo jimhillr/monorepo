@@ -122,13 +122,16 @@ pub fn robots() -> String {
 }
 
 /// `sitemap.xml`: the guide, last changed when it was built, the
-/// standings page, built with it, and the money page (WEB-105).
+/// standings and injuries pages, built with it, and the money page
+/// (WEB-105).
 pub fn sitemap(guide: &Guide) -> String {
     let lastmod = guide.generated_at.get(..10).unwrap_or(&guide.generated_at);
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
         escape(lastmod),
         crate::standings::PATH,
+        escape(lastmod),
+        crate::injuries::PATH,
         escape(lastmod),
         crate::money::PATH,
     )
@@ -151,6 +154,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 - [Another team's guide]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
 - [Guide format]({REPO}/docs/rooting-json.md): what every field means
 - [Standings]({SITE_URL}/standings): every division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who has clinched or is eliminated, as HTML
+- [Injury reports]({SITE_URL}/injuries): each team's injury report for this week's games (player, position, injury, practice and game status) from nflverse, as HTML; the same as JSON at [injuries.json]({SITE_URL}/injuries.json)
 
 ## Optional
 
@@ -309,10 +313,12 @@ mod tests {
         assert!(sitemap.contains("<lastmod>2026-11-26</lastmod>"));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/money</loc>")));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/standings</loc>")));
+        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/injuries</loc>")));
         let llms = llms();
         assert!(llms.starts_with("# Bear Down\n\n> "));
         assert!(llms.contains("\n## Optional\n"));
         assert!(llms.contains(&format!("]({SITE_URL}/standings)")));
+        assert!(llms.contains(&format!("]({SITE_URL}/injuries)")));
     }
 
     #[test]

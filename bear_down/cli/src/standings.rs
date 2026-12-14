@@ -283,12 +283,12 @@ pub fn tie_sentence(tie: &Tiebreak, standings: &Standings) -> String {
 }
 
 /// "Chicago Bears".
-fn team_name(team: Team) -> String {
+pub(crate) fn team_name(team: Team) -> String {
     format!("{} {}", crate::banner::city(team), nickname(team))
 }
 
 /// "2026-12-14T00:31:00Z" as "Dec 14 at 00:31 UTC".
-fn utc(rfc3339: &str) -> String {
+pub(crate) fn utc(rfc3339: &str) -> String {
     let date = rfc3339.get(..10).and_then(|text| text.parse::<Date>().ok());
     let time = rfc3339.get(11..16);
     match (date, time) {
@@ -298,7 +298,7 @@ fn utc(rfc3339: &str) -> String {
 }
 
 /// "Dec 14".
-fn day_name(date: Date) -> String {
+pub(crate) fn day_name(date: Date) -> String {
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
@@ -309,7 +309,7 @@ fn day_name(date: Date) -> String {
 }
 
 /// "Dec 14 at 1:00 PM ET", or the day alone when nflverse lists no time.
-fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
+pub(crate) fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
     match time {
         Some(time) => {
             let hour = match time.hour % 12 {
@@ -324,7 +324,7 @@ fn kickoff_name(date: Date, time: Option<Kickoff>) -> String {
 }
 
 /// The page around `body`, in the style of the money page.
-fn shell(title: &str, description: &str, body: &str) -> String {
+pub(crate) fn shell(title: &str, description: &str, body: &str) -> String {
     format!(
         "<!DOCTYPE html>
 <html lang=\"en-US\">

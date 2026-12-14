@@ -144,6 +144,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bear_down_core",
+ "csv",
  "design_system_icons",
  "design_system_privacy",
  "reqwest",
