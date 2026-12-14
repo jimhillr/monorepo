@@ -1,6 +1,6 @@
 # 0002. Scorecards: every monitored standard is a name, a rule and a metric, served by pane
 
-- Status: Proposed (revised 2026-12-14: nothing public)
+- Status: Accepted (Jim approved PR 1620, 2026-12-14; amended the same day for the README snapshot)
 - Decided by: Jim (asked for the shape, 2026-12-14; this record needs his approval)
 - Date: 2026-12-14
 - Asked by: Jim
@@ -88,14 +88,21 @@ standard's state leaves pane unauthenticated.
      token minted per session or run by the broker (risk decision 0003,
      secrets decision 0004), declared and approved in pane like every
      permission (iam 0001). No standing token.
-5. **The forges show a link, not a badge.** A forge fetches README
-   images anonymously, so it can't show a secured badge. The README's
-   Repo health tables are replaced by one line linking to pane's
-   `/scorecards` page (sign-in required). The GitHub workflow badges go
-   as their scorecards land, which also stops showing failures to
-   anyone who opens the repository. (Actions run logs stay public until
-   forge decision 0009 makes the repository private; that is outside
-   this decision.)
+5. **The forges show a committed snapshot, not a live badge** (Jim,
+   2026-12-14, amended the same day: "just update and auto-approve a
+   readme update via the runner so the readme isn't a live link but
+   rather just a snapshot", then chose "Snapshot now, skip risk scores").
+   A job on the engine regenerates the README's scorecard table (name,
+   light, value, as of when, and a link to the pane page) and commits it
+   as a generated change that is auto-approved under
+   [forge decision 0010](../../../forge/docs/decisions/0010-generated-changes.md).
+   The forges then show plain text from the repository, with no image
+   fetched from pane. **Risk-domain scorecards are left out** of the
+   snapshot while the repository is public: they show only on pane. This
+   is the one exception to point 3: Jim accepted that non-risk values go
+   public in the README. The GitHub workflow badges go as their
+   scorecards land. (Actions run logs stay public until forge decision
+   0009 makes the repository private; that is outside this decision.)
 6. **The standard as a whole stays vendor-neutral.** A scorecard is a
    file plus a job's reported metrics, so the self-hosted seat of the
    job engine and pane can serve the same routes.
@@ -146,12 +153,13 @@ key = "findings"
    approves in pane).
 3. Move each repo-health row to a scorecard as its job moves onto the
    engine (operate 0003 phase 3), one PR each, removing its GitHub badge;
-   when the last row moves, the README's tables become one link to pane
-   and `standards/repo-health.toml` and HLT-001 retire.
+   when the last row moves, the README's tables are replaced by the
+   generated snapshot (point 5) and `standards/repo-health.toml` and HLT-001 retire.
 4. Domain scorecards on Today roll up from the per-standard scorecards
    (pane issues `compute-domain-scorecards`, `show-domain-scorecards-today`).
 5. When forge decision 0009 makes the repository private on every forge,
-   move the metrics into the run records on the data branch.
+   move the metrics into the run records on the data branch, and add
+   the risk-domain scorecards to the README snapshot.
 
 ## Cost at scale
 
@@ -163,8 +171,9 @@ key = "findings"
 
 ## Downsides
 
-- No live status on the forge: someone browsing the repository sees a
-  link and must sign in to pane.
+- The README snapshot is only as fresh as its last generated commit, and
+  it makes non-risk values public while the repository is; risk ones
+  show only on pane.
 - Values live outside git until the repository is private, so an agent
   needs a service token, not a clone, to read them.
 - Scorecards are only as fresh as the last job run, and go grey when a
