@@ -146,7 +146,7 @@ surface = "site"
 id = "BEAR-T7"
 stride = "denial-of-service"
 what = "Fans, or a script, call the live scoreboard so often that it spends the Cloudflare account's shared daily Workers requests and takes down the merge gate and other Workers."
-mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; a rate limiting rule on its jimhillr.com host, with workers.dev turned off so the rule can't be bypassed, closes that (issues/live-scores-service.md, steps 4 and 5). Until then the exposure is the same as every public Worker already on workers.dev (telemetry, sponsor)."
+mitigation = "The Durable Object stops serving at 30,000 requests a UTC day and answers paused, and tells every page to slow to one ask a minute past 80% (live/src/budget.rs). The cap protects the account from Bear Down's own fans, not from abuse; for that, the zone's rate limiting rule blocks an IP for 10 seconds after 20 requests in 10 seconds to its jimhillr.com host (infra's rate_limit.rs). The workers.dev address bypasses the rule until it is turned off (issues/live-off-workers-dev.md); until then that address is exposed like every public Worker still on workers.dev (telemetry, sponsor)."
 surface = "live"
 
 [[threat]]
@@ -167,7 +167,7 @@ surface = "live"
 id = "BEAR-T10"
 stride = "denial-of-service"
 what = "The live Worker's jimhillr.com host, the one the page reads, faces the same flooding, tracking and wrong-score threats as its workers.dev address (BEAR-T7 to BEAR-T9)."
-mitigation = "It is the same Worker: the same 30,000-a-day cap and slow-down, no cookies, identifiers or logs, and the same freshness and final rules. A zone rate limiting rule on this host, once workers.dev is off, is steps 4 and 5 of issues/live-scores-service.md."
+mitigation = "It is the same Worker: the same 30,000-a-day cap and slow-down, no cookies, identifiers or logs, and the same freshness and final rules. The zone's rate limiting rule (20 requests per IP in 10 seconds, then a 10-second block) covers this host; turning workers.dev off (issues/live-off-workers-dev.md) closes the way around it."
 surface = "live-host"
 
 [[threat]]
@@ -176,3 +176,10 @@ stride = "information-disclosure"
 what = "A script reads the live scoreboard as a free data feed, which BALLDONTLIE's terms (section 6) forbid whether or not we charge, and which would cost us the source."
 mitigation = "Scores are `site` only, never 402 (cost decision 0005): /v1/live/scoreboard.json answers only a valid site pass, minted by POST /v1/pass after Cloudflare Turnstile confirms a browser on bear-down.jimhillr.com with the api-pass action (pay_gate, live/src/gate.rs). The pass is HMAC-SHA-256 over {aud, scope, exp, id}, 15 minutes, checked in constant time against the Durable Object's current and previous key (made from crypto.getRandomValues, rotated daily, never leaving the object); a 256-bit MAC is post-quantum safe (security rule 6), for the cryptography inventory once its [[crypto]] table exists. Each pass gets 12 calls a minute. The pass names nothing about the fan, and siteverify is sent no IP address. Origin is only a first filter. Until the page moves to the pass, LEGACY_OPEN keeps the old open address answering (issues/live-scores-close-open-address.md)."
 surface = "live"
+
+[[threat]]
+id = "BEAR-T12"
+stride = "tampering"
+what = "Someone changes a published prediction after the fact, so the track record on the page looks better than what fans were actually shown."
+mitigation = "The record is kept by the live Worker's Recorder, which reads only the public site, in Bear Down's own D1 database (decision 0016). Triggers refuse every update and delete on bear_down_record; only the deploy token (D1 Write, the deploy step on main) can change the schema, and that change is a reviewed PR to live/migrations/. No route serves or changes the rows: only the site's deploy reads them, with its own token, and every deploy publishes the scored record.json."
+surface = "live-host"

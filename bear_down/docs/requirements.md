@@ -203,6 +203,33 @@ net is, including when the net is close to zero.
   visible and the fan is online, at the interval the file names, with no
   cookies or identifiers.
 
+## BEAR-016: The odds are calibrated and the record is shown
+
+- Priority: should
+- Why: the page asks fans to trust its odds, and trust depends on the
+  model being good and on anyone being able to check it. Before this, the
+  only trust signal was "from 100,000 simulated seasons", and past weeks
+  were rebuilt with today's model, so nobody could check what was
+  actually published
+  ([prediction model plan](plans/2026-12-prediction-model.md), finding 5).
+- Accept: every build the live site publishes during a season is kept as
+  published (every team's playoff and Super Bowl odds and each game's win
+  chance, with the model version) in Bear Down's own database, one entry
+  per build that can't be changed afterward
+  ([decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)). The page's
+  **How accurate is this?** section shows that record scored against
+  what happened (each game on the last chance shown before it, season
+  odds on the first build of each week; a Brier score beside always
+  saying how often it happens, and "when we said 60 to 70%, it happened
+  N%" by range), says when there are too few results to judge, shows the
+  same scores for 2005 to 2025 from the backtest, and says in plain words
+  what the model uses (the betting line, then Elo ratings from results)
+  and can't see (injuries, rest and weather beyond the line), and why a
+  70% call still misses three times in ten. The footer's simulated-seasons
+  line links to it. The odds stay calibrated: the backtest's calibration
+  slope for playoff odds stays between 0.85 and 1.15 and its Brier score
+  under 0.131 and the base rate's (`season_odds_do_not_get_worse`).
+
 ## BEAR-017: A pick that rests on an assumption says so
 
 - Priority: should

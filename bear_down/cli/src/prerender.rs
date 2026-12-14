@@ -460,7 +460,7 @@ fn watch_line(guide: &Guide, id: &str) -> Option<String> {
 /// When the guide was built and the latest game in it.
 fn footer(guide: &Guide) -> String {
     let mut html = format!(
-        "<footer><p>Updated {} from {} simulated seasons.</p>",
+        "<footer><p>Updated {} from {} simulated seasons. <a href=\"#accuracy\">How accurate is this?</a></p>",
         escape(&timestamp(&guide.generated_at)),
         guide.simulations
     );

@@ -63,10 +63,10 @@ pub struct Request<'a> {
 }
 
 #[derive(Debug, Deserialize)]
-struct AdultRow {
-    guardian: i64,
+pub(crate) struct AdultRow {
+    pub(crate) guardian: i64,
     educator: i64,
-    blocked: i64,
+    pub(crate) blocked: i64,
     confirmed_at: i64,
 }
 
@@ -76,9 +76,9 @@ struct LearnerIdRow {
 }
 
 #[derive(Debug, Deserialize)]
-struct LearnerRow {
-    nickname: String,
-    avatar: String,
+pub(crate) struct LearnerRow {
+    pub(crate) nickname: String,
+    pub(crate) avatar: String,
     consent_level: i64,
 }
 
@@ -94,19 +94,19 @@ struct Count {
     n: i64,
 }
 
-fn seconds(at: i64) -> u64 {
+pub(crate) fn seconds(at: i64) -> u64 {
     u64::try_from(at).unwrap_or(0)
 }
 
-fn at(now: u64) -> i64 {
+pub(crate) fn at(now: u64) -> i64 {
     i64::try_from(now).unwrap_or(i64::MAX)
 }
 
-fn unreadable() -> ApiResponse {
+pub(crate) fn unreadable() -> ApiResponse {
     ApiResponse::error(503, UNREADABLE)
 }
 
-fn not_saved(error: &product_db::Error) -> ApiResponse {
+pub(crate) fn not_saved(error: &product_db::Error) -> ApiResponse {
     match error {
         product_db::Error::OverBudget { .. } => ApiResponse::error(
             503,
@@ -117,7 +117,7 @@ fn not_saved(error: &product_db::Error) -> ApiResponse {
 }
 
 /// One history row. `detail` is never personal data.
-fn history(learner: &str, actor: &str, event: &str, detail: &str, now: u64) -> Write {
+pub(crate) fn history(learner: &str, actor: &str, event: &str, detail: &str, now: u64) -> Write {
     Insert::row(&HISTORY)
         .value(
             "id",
@@ -138,7 +138,10 @@ async fn count<D: Db>(db: &D, query: Select) -> Result<usize, product_db::Error>
         .map_or(0, |r| usize::try_from(r.n).unwrap_or(usize::MAX)))
 }
 
-async fn adult_of<D: Db>(db: &D, sub: &str) -> Result<Option<AdultRow>, product_db::Error> {
+pub(crate) async fn adult_of<D: Db>(
+    db: &D,
+    sub: &str,
+) -> Result<Option<AdultRow>, product_db::Error> {
     let rows: Vec<AdultRow> = db
         .all(
             &Select::all(&ADULTS)
@@ -150,7 +153,10 @@ async fn adult_of<D: Db>(db: &D, sub: &str) -> Result<Option<AdultRow>, product_
     Ok(rows.into_iter().next())
 }
 
-async fn learner_ids<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, product_db::Error> {
+pub(crate) async fn learner_ids<D: Db>(
+    db: &D,
+    sub: &str,
+) -> Result<Vec<String>, product_db::Error> {
     let rows: Vec<LearnerIdRow> = db
         .all(
             &Select::all(&GUARDIANS)
@@ -399,7 +405,7 @@ async fn add_learner<D: Db>(db: &D, req: Request<'_>, nickname: &str, avatar: &s
 
 /// Refuses unless `sub` is one of `learner`'s guardians, with the same
 /// 404 as a learner who doesn't exist.
-async fn must_guard<D: Db>(db: &D, sub: &str, learner: &str) -> Result<(), ApiResponse> {
+pub(crate) async fn must_guard<D: Db>(db: &D, sub: &str, learner: &str) -> Result<(), ApiResponse> {
     let mine = count(
         db,
         guardians_of(learner).filter("guardian_sub", Op::Eq, sub),

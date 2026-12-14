@@ -1,7 +1,7 @@
 {
   "page": {
     "open": true,
-    "notice": 2,
+    "notice": 3,
     "notice_items": [
       { "level": 0, "says": "For each learner you add: a nickname, the picture they tap to start." },
       { "level": 2, "says": "While a learner shares: the newest 3 drawings of each letter or word." }
@@ -19,7 +19,7 @@
     "code": { "kind": "invite", "code": "K7M2QX9PWR", "expires_at": 1798243200 }
   },
   "actions": [
-    { "action": "confirm_adult", "role": "guardian", "birth_year": 1980, "notice": 2 },
+    { "action": "confirm_adult", "role": "guardian", "birth_year": 1980, "notice": 3 },
     { "action": "add_learner", "nickname": "Robin", "avatar": "otter" },
     { "action": "invite_guardian", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b" },
     { "action": "accept_invite", "code": "K7M2-QX9P-WR" }

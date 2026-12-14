@@ -2,3 +2,5 @@ target/
 build/
 .wrangler/
 .dev.vars
+# The deploy's copy of wrangler.toml with the real D1 database ID.
+.wrangler.deploy.toml

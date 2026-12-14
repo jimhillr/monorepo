@@ -118,6 +118,21 @@ pub const BUDGETED_TYPES: &[(&str, &str)] = &[
     ("cloudflare_ruleset", "single_redirect_rules"),
 ];
 
+/// The budget a ruleset of another phase counts against instead of
+/// `single_redirect_rules`.
+pub const RULESET_PHASE_BUDGETS: &[(&str, &str)] = &[("http_ratelimit", "rate_limiting_rules")];
+
+fn ruleset_budget(resource: &Value) -> Option<&'static str> {
+    if str_field(resource, "type") != "cloudflare_ruleset" {
+        return None;
+    }
+    let phase = resource.pointer("/values/phase").and_then(Value::as_str)?;
+    RULESET_PHASE_BUDGETS
+        .iter()
+        .find(|(p, _)| *p == phase)
+        .map(|(_, key)| *key)
+}
+
 /// Resource type prefixes that can bill, so IaC never creates them, even if
 /// someone allowlists one by mistake.
 pub const BILLABLE_TYPE_PREFIXES: &[&str] = &[
@@ -430,6 +445,7 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
             ));
         }
         if let Some((_, key)) = BUDGETED_TYPES.iter().find(|(t, _)| *t == kind) {
+            let key = ruleset_budget(resource).unwrap_or(key);
             let list = match kind {
                 "cloudflare_workers_cron_trigger" => Some("/values/schedules"),
                 "cloudflare_ruleset" => Some("/values/rules"),
@@ -970,6 +986,29 @@ mod tests {
     }
 
     #[test]
+    fn rate_limiting_rules_count_against_their_own_budget() -> anyhow::Result<()> {
+        let ruleset = |phase: &str, rules: usize| {
+            serde_json::json!({
+                "address": format!("cloudflare_ruleset.{phase}"),
+                "type": "cloudflare_ruleset",
+                "values": {"phase": phase, "rules": vec![serde_json::json!({}); rules]},
+            })
+        };
+        let plan = serde_json::json!({"planned_values": {"root_module": {"resources": [
+            ruleset("http_request_dynamic_redirect", 2),
+            ruleset("http_ratelimit", 2),
+        ]}}});
+        let findings = within_budgets(&plan, &budgets()?);
+        assert_eq!(ids(&findings), ["IAC-003"], "{findings:?}");
+        assert!(
+            findings[0]
+                .message
+                .contains("leaves 2 rate_limiting_rules; the budget is 1")
+        );
+        Ok(())
+    }
+
+    #[test]
     fn billable_types_fail_and_are_not_allowlisted() -> anyhow::Result<()> {
         let findings = check(&plan("r2.json")?, &budgets()?);
         assert_eq!(ids(&findings), ["IAC-003", "IAC-004"]);
@@ -1008,7 +1047,7 @@ mod tests {
     #[test]
     fn budgets_come_from_limits_toml() -> anyhow::Result<()> {
         let budgets = budgets()?;
-        for (_, key) in BUDGETED_TYPES {
+        for (_, key) in BUDGETED_TYPES.iter().chain(RULESET_PHASE_BUDGETS) {
             assert!(budgets.contains_key(*key), "no budget for {key}");
         }
         Ok(())

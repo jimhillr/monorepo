@@ -98,6 +98,8 @@ mod tests {
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);
         assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
         assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);
+        // The record is never served: the site's build reads it from D1.
+        assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::NotFound);
         assert_eq!(route("GET", "/"), Route::NotFound);
         assert_eq!(route("GET", "/live/scoreboard.json/x"), Route::NotFound);
     }

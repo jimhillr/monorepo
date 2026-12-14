@@ -6,3 +6,8 @@
 object = "Scoreboard"
 schedule = "every 10 s (or the source's slower pace) from 10 min before a kickoff until the game is final or 5 h old; otherwise once, 10 min before the next kickoff, at most 6 h apart"
 code = "src/schedule.rs"
+
+[[alarm]]
+object = "Recorder"
+schedule = "every 15 min, always: reads the site's Bears guide and, only when it names a new build, all 32 guides, and adds that build to the record in D1 (BEAR-016, bear_down decision 0016)"
+code = "src/record.rs"

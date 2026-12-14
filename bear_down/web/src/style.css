@@ -526,6 +526,20 @@ main {
   min-height: max(var(--ds-target-min), 40px);
   padding: 0 var(--ds-space-4);
 }
+/* "How accurate is this?" (BEAR-016). */
+.accuracy { margin-top: var(--ds-space-6); }
+.accuracy h2 { font-size: var(--ds-text-lg); margin: 0 0 var(--ds-space-2); }
+.accuracy h3 { font-size: var(--ds-text-md); margin: var(--ds-space-5) 0 var(--ds-space-2); }
+.accuracy p, .accuracy li { max-width: 68ch; }
+.accuracy ul { list-style: disc; margin: 0; padding-left: 1.25em; }
+.accuracy li + li { margin-top: var(--ds-space-1); }
+.accuracy .brier, .accuracy .model-version { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+.calibration-wrap { margin: var(--ds-space-3) 0; max-width: 100%; overflow-x: auto; }
+.calibration { border-collapse: collapse; font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums; }
+.calibration caption { caption-side: top; color: var(--ds-color-text-muted); padding-bottom: var(--ds-space-2); text-align: left; }
+.calibration th, .calibration td { border-bottom: var(--ds-border-width) solid var(--ds-color-border); padding: var(--ds-space-1) var(--ds-space-3); text-align: right; }
+.calibration th:first-child { text-align: left; }
+.calibration thead th { font-weight: var(--ds-weight-strong); vertical-align: bottom; }
 .status { color: var(--ds-color-text-muted); }
 .error { color: var(--ds-color-danger); }
 footer {

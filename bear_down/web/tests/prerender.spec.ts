@@ -38,6 +38,22 @@ async function hold(page: Page, pattern: string) {
   return () => release();
 }
 
+/**
+ * Waits for the faces the wordmark and the body text use. `document.fonts.ready`
+ * alone can resolve before a busy browser has even asked for a face, and the
+ * fallback font is wider.
+ */
+async function fontsLoaded(page: Page) {
+  await page.evaluate(async () => {
+    const faces = ['.brand-wordmark', 'body'].map((selector) => {
+      const style = getComputedStyle(document.querySelector(selector) ?? document.body);
+      return `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    });
+    await Promise.all(faces.map((face) => document.fonts.load(face)));
+    await document.fonts.ready;
+  });
+}
+
 /** Where the masthead, the scoreboard and the first cards are on the page. */
 async function layout(page: Page) {
   const selectors = ['.brand', '.masthead-inner', '.tagline', '.ds-hero', '.games-head', '.games ol > li:nth-child(1)', '.games ol > li:nth-child(2)', '.games ol > li:nth-child(3)'];
@@ -61,7 +77,7 @@ test('the app swaps in its guide with nothing moving', async ({ page, rawGoto })
   await rawGoto('/?arm=a');
   const prerendered = page.locator('#prerender');
   await expect(prerendered.locator('li.game').first()).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  await fontsLoaded(page);
   const firstPaint = await layout(page);
   releaseApp();
   // The app has started but stays hidden behind the prerendered guide.

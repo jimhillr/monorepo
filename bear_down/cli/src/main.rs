@@ -6,7 +6,9 @@
 //! `backtest.rs`. `bear_down page` writes a guide into `index.html` as plain
 //! HTML; see `page.rs`. `bear_down stale` says whether the live guide is
 //! out of date; see `stale.rs`. `bear_down freshness` writes what in
-//! the watch data is out of date; see `freshness.rs`.
+//! the watch data is out of date; see `freshness.rs`. `bear_down record`
+//! keeps and scores the record of what the site published; see
+//! `record/mod.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -35,6 +37,7 @@ mod guides;
 mod money;
 mod page;
 mod prerender;
+mod record;
 mod rooting;
 mod scorecard;
 mod stale;
@@ -153,6 +156,7 @@ fn main() -> ExitCode {
         Some("freshness") => {
             freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
         }
+        Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
     };
     match result {

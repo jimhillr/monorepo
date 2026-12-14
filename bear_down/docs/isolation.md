@@ -49,15 +49,18 @@ Nothing else in this repo depends on Bear Down's code.
 Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
 budgets to guard. Bear Down owns the Pages project `jimhillr-bear-down`
-and the Worker `jimhillr-bear-down-live` with its `Scoreboard` Durable
-Object, all on the free plan. The live Worker's daily cap (30,000 requests)
+and the Worker `jimhillr-bear-down-live` with its `Scoreboard` and
+`Recorder` Durable Objects and its own D1 database `jimhillr-bear-down`
+(the published record, [decision 0016](decisions/0016-track-record-in-bear-downs-own-database.md)),
+all on the free plan. The live Worker's daily cap (30,000 requests)
 keeps it to under a third of the account's 100,000 Worker requests a day.
 
 Both are served from the account's `jimhillr.com` zone (infra's
 `zones.rs`): the site at `bear-down.jimhillr.com` (a Pages custom domain)
 and the live scores at `bear-down-live.jimhillr.com` (a Workers custom
-domain); a rate limiting rule for the live host is planned
-([issue](../issues/live-zone-rate-limit.md)). The zone is
+domain), behind the zone's one free rate limiting rule (infra's
+`rate_limit.rs`: an IP that sends it more than 20 requests in 10 seconds
+is blocked for 10 seconds). The zone is
 shared with every other `*.jimhillr.com` project, and the old
 `jimhillr-bear-down.pages.dev` address still answers.
 
@@ -66,19 +69,25 @@ shared with every other `*.jimhillr.com` project, and the old
 1. Create a free Cloudflare account for the new owner (no payment method),
    and add the new owner's domain to it as a zone.
 2. Create an API token for that account only, with Pages:Edit and Workers
-   Scripts:Edit (and Zone DNS:Edit on the new zone for the custom domains).
+   Scripts:Edit and D1:Edit (and Zone DNS:Edit on the new zone for the
+   custom domains).
 3. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets in the
    new repo.
-4. Deploy `live` first (`mise run deploy` in `live`; the Durable Object is
-   created by the `v1` migration), have the key's owner add
+4. Export the record first: `wrangler d1 export jimhillr-bear-down
+   --remote --output record.sql` on the old account. Deploy `live`
+   (`mise run deploy` in `live`; the Durable Objects come from the `v1`
+   and `v2` migrations, and the deploy creates `jimhillr-bear-down` and
+   applies `live/migrations/`), then load the rows with `wrangler d1
+   execute jimhillr-bear-down --remote --file record.sql` on the new
+   account, have the key's owner add
    `BALLDONTLIE_API_KEY`, and point a host on the new domain at it. Change
    `ALLOWED_ORIGIN` in `live/wrangler.toml` to the new site's origin.
 5. Point the page's live scores URL (`web/src/live.rs`) at the new host,
    then deploy `cloudflare`, which creates `jimhillr-bear-down` on the new
    account (rename it to the new owner's naming), and add the site's custom
    domain.
-6. Add a rate limiting rule for the new live host, as planned for
-   `bear-down-live.jimhillr.com`.
+6. Add a rate limiting rule for the new live host, like the one on
+   `bear-down-live.jimhillr.com` (20 requests per IP in 10 seconds).
 7. Update `DEPLOY_URL` in `cloudflare/mise.toml` and `live/mise.toml`, and
    the URLs in `evals.toml`.
 8. Keep redirects from `bear-down.jimhillr.com` and
@@ -90,9 +99,12 @@ Cost after separating: $0 (Pages Free: 500 builds a month, but deploys are
 direct uploads; Workers Free: 100,000 requests a day; one SQLite Durable
 Object on the free plan; a zone's first rate limiting rule is free). Data:
 the scoreboard keeps only the current week's scores, which the new Worker
-fetches again at its first alarm, so nothing moves. Verify: `mise run
+fetches again at its first alarm; the record moves with the export in
+step 4 (about 1 MB a season, D1 Free holds 5 GB). Verify: `mise run
 evals` passes against the new URLs, and `/live/scoreboard.json` on the new
-host says `"format":"bear-down-live/1"`.
+host says `"format":"bear-down-live/1"`, and
+`wrangler d1 execute jimhillr-bear-down --remote --command "SELECT
+COUNT(*) FROM bear_down_record"` gives the same count on both accounts.
 
 ### Telemetry Worker (`telemetry-worker`)
 

@@ -1,6 +1,6 @@
 # Model scorecard
 
-How well bear_down's numbers would have predicted the 2005 to 2025 seasons. Generated 2026-12-05 by `bear_down backtest` (from the `bear_down` folder: `cargo run --release -p bear_down_cli -- backtest`); don't edit it by hand. What the numbers mean for the model is in [plans/2026-12-prediction-model.md](plans/2026-12-prediction-model.md).
+How well bear_down's numbers would have predicted the 2005 to 2025 seasons. Generated 2026-12-13 by `bear_down backtest` (from the `bear_down` folder: `cargo run --release -p bear_down_cli -- backtest`); don't edit it by hand. What the numbers mean for the model is in [plans/2026-12-prediction-model.md](plans/2026-12-prediction-model.md).
 
 - **Brier score:** the mean squared gap between the chance given and what happened. Lower is better; always saying 50% scores 0.25.
 - **Log loss:** like the Brier score, but harder on confident misses.

@@ -25,6 +25,10 @@ pub struct Guide {
     pub round: Option<String>,
     /// How many seasons were simulated.
     pub simulations: u32,
+    /// The prediction model's version, [`bear_down_core::MODEL_VERSION`].
+    /// Missing in older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
     /// How many seasons each second opinion simulated (`flips_under`), or
     /// 0 when none was run. Missing in older files.
     #[serde(default)]
@@ -201,6 +205,7 @@ impl Guide {
             week: simulation.week,
             round: simulation.round.and_then(round_name).map(String::from),
             simulations: simulation.simulations,
+            model: Some(bear_down_core::MODEL_VERSION.to_string()),
             second_opinion_simulations: others.first().map_or(0, |(_, other)| other.simulations),
             latest_game: latest.and_then(LatestGame::new),
             team: team(focus),

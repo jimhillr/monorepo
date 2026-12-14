@@ -1,6 +1,6 @@
 //! Who may read the scoreboard ([cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
 //! BALLDONTLIE's terms forbid a substitute data feed, paid or free, so the
-//! scores are for Bear Down's own page only (`site`, never 402): the page
+//! scores are for Bear Down's own page only (`site-only`, never 402): the page
 //! proves it is a browser on the site with Turnstile, gets a 15-minute site
 //! pass from `POST /v1/pass`, and sends it as `Authorization: Bearer` on
 //! `GET /v1/live/scoreboard.json`. Plain Rust, so the rules are tested.
