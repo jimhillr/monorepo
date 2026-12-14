@@ -48,6 +48,12 @@ until then the file says `no_source`. What's left is in
   ships, wakes the recorder ([format](../docs/rooting-json.md#the-record)).
   The table is `src/record.rs`, and `migrations/0001_bear_down_record.sql`
   is its migration, which a test keeps equal and the deploy applies.
+- No route yet reads the odds tables (decision 0019): the site's release
+  step appends every computation's 32 guides to `bear_down_odds` and
+  names the current one in `bear_down_odds_current`, with the SQL in
+  `bear_down_core::odds` and its own token. The tables are `src/odds.rs`
+  and `migrations/0002_bear_down_odds.sql`; their tests run that SQL on
+  SQLite. Serving them is the `odds-api-endpoint` issue.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`.
 
