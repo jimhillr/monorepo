@@ -591,3 +591,44 @@ path = "/standings"
 deploy = "cloudflare"
 body_contains = "playoff seeding</h3>"
 description = "The deployed site serves the standings page with the conferences' seeding."
+
+# BEAR-021: Team and player stats without another site
+
+[[eval]]
+id = "stats-pages-name-their-source"
+requirement = "BEAR-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "pages_name_their_source_and_link_nothing_off_the_site"
+
+[[eval]]
+id = "stats-missing-file-never-fails-the-build"
+requirement = "BEAR-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_file_still_writes_every_page"
+
+[[eval]]
+id = "stats-keep-only-what-a-fan-reads"
+requirement = "BEAR-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "keeps_no_headshot_links_or_fantasy_columns"
+
+[[eval]]
+id = "guide-links-the-team-stats"
+requirement = "BEAR-021"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "team stats"
+description = "The guide links to its team's /stats page, and the live pages show the season ranks, the leaders and their source."
+
+[[eval]]
+id = "live-stats-are-fresh"
+requirement = "BEAR-021"
+stages = ["cd"]
+kind = "http"
+path = "/stats.json"
+deploy = "cloudflare"
+body_contains = "\"unavailable\":null"
+description = "The deployed stats were read from nflverse this build. On a miss, the build log says why (`bear_down: stats not built`); check the nflverse stats_team release for this season."

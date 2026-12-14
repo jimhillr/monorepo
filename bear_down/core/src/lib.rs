@@ -19,6 +19,7 @@ pub mod relevance;
 pub mod robust;
 pub mod sim;
 pub mod standings;
+pub mod stats;
 pub mod watch;
 
 pub use elo::{EloParams, Ratings};

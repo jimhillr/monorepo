@@ -64,6 +64,9 @@ fn html_and_nightly_json_revalidate() {
         "/version.json",
         "/money",
         "/standings",
+        "/stats",
+        "/stats/*",
+        "/stats.json",
         "/pages.css",
     ] {
         assert_eq!(

@@ -43,6 +43,8 @@ mod rooting;
 mod scorecard;
 mod stale;
 mod standings;
+mod stats;
+mod stats_page;
 mod watch;
 mod week_ahead;
 mod why;
@@ -163,6 +165,7 @@ fn main() -> ExitCode {
             freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
         }
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
+        Some("stats") => stats::parse_args(args.skip(1)).and_then(|args| stats::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
     };
     match result {

@@ -5,4 +5,5 @@
 # spelling never goes here: fix it.
 #   ot: BALLDONTLIE's field names for overtime points (`home_team_ot`).
 #   nwe: Pro Football Reference's abbreviation for New England.
-words = ["ot", "nwe"]
+#   nd: the ordinal suffix of "2nd" and "22nd" (cli/src/stats_page.rs).
+words = ["ot", "nwe", "nd"]

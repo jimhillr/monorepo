@@ -339,6 +339,31 @@ lose about three times in ten. The odds are good when, over many games,
 our 70% calls come true about 70% of the time, and that is what the
 tables let you check.
 
+## How to see team and player stats
+
+Under the team card, **Bears team and player stats** (with your team's
+name) opens that team's stats page:
+
+- **Season**: points, yards, passing and rushing for and against,
+  turnover margin, sacks, sacks allowed and penalty yards, each with the
+  team's rank in the league, where 1st is best.
+- **Last game**: the score and the two teams side by side: yards,
+  passing, rushing, turnovers, sacks, penalties and field goals.
+- **Leaders**: the team's top three in passing, rushing, receiving,
+  tackles, sacks and interceptions.
+
+**League leaders and every team** at the bottom opens the league's top
+five in each and a link to every team's page.
+
+The numbers come from nflverse, a free public NFL data project, which
+adds each game overnight after game days and the league's stat
+corrections by Thursday. The top of the page says which week it goes
+through, when nflverse last updated it and when the page was built, and
+says so in bold when nflverse is two or more days behind a game that has
+been played. A player traded during the season shows all of their
+numbers under their latest team. If the stats couldn't be read, the page
+says so and they come back with the next build.
+
 ## How to change the colors
 
 In the top bar, **Dark** / **Light** switches between the night-stadium
