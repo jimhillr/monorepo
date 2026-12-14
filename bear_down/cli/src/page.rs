@@ -121,12 +121,14 @@ pub fn robots() -> String {
     text
 }
 
-/// `sitemap.xml`: the guide, last changed when it was built, and the money
-/// page (WEB-105).
+/// `sitemap.xml`: the guide, last changed when it was built, the
+/// standings page, built with it, and the money page (WEB-105).
 pub fn sitemap(guide: &Guide) -> String {
     let lastmod = guide.generated_at.get(..10).unwrap_or(&guide.generated_at);
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url>\n    <loc>{SITE_URL}/</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n    <lastmod>{}</lastmod>\n  </url>\n  <url>\n    <loc>{SITE_URL}{}</loc>\n  </url>\n</urlset>\n",
+        escape(lastmod),
+        crate::standings::PATH,
         escape(lastmod),
         crate::money::PATH,
     )
@@ -148,6 +150,7 @@ The page opens on the Chicago Bears; `?team=KC` (any nflverse abbreviation) open
 - [This week's Bears guide]({SITE_URL}/rooting.json): the record, odds and every game of the week with its swing on each goal and why, as JSON
 - [Another team's guide]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
 - [Guide format]({REPO}/docs/rooting-json.md): what every field means
+- [Standings]({SITE_URL}/standings): every division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who has clinched or is eliminated, as HTML
 
 ## Optional
 
@@ -305,9 +308,11 @@ mod tests {
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/</loc>")));
         assert!(sitemap.contains("<lastmod>2026-11-26</lastmod>"));
         assert!(sitemap.contains(&format!("<loc>{SITE_URL}/money</loc>")));
+        assert!(sitemap.contains(&format!("<loc>{SITE_URL}/standings</loc>")));
         let llms = llms();
         assert!(llms.starts_with("# Bear Down\n\n> "));
         assert!(llms.contains("\n## Optional\n"));
+        assert!(llms.contains(&format!("]({SITE_URL}/standings)")));
     }
 
     #[test]

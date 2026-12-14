@@ -29,6 +29,9 @@ use bear_down_core::{
 
 use crate::why::nickname;
 
+/// Where the page is served.
+pub const PATH: &str = "/standings";
+
 /// The `standings` subcommand's options.
 #[derive(Debug, PartialEq)]
 pub struct Args {
