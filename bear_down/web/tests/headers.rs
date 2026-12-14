@@ -66,6 +66,9 @@ fn html_and_nightly_json_revalidate() {
         "/standings",
         "/injuries",
         "/injuries.json",
+        "/stats",
+        "/stats/*",
+        "/stats.json",
         "/pages.css",
     ] {
         assert_eq!(

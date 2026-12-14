@@ -49,6 +49,13 @@ pub fn render(guide: &Guide) -> String {
         "<p class=\"injuries-link\"><a href=\"/injuries#{}\">This week's injury reports</a></p>",
         escape(&guide.team.to_lowercase())
     );
+    // So are the team's stats (`bear_down stats`).
+    let _ = writeln!(
+        html,
+        "<p class=\"stats-link\"><a href=\"/stats/{}\">{} team and player stats</a></p>",
+        escape(&guide.team),
+        escape(nickname(&guide.team))
+    );
     html += &goal_toggle(guide);
     let _ = writeln!(
         html,

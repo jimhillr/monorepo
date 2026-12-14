@@ -645,6 +645,8 @@ fn Guide(
         goal => goal,
     };
     let nick = teams::nickname(&rooting.team).to_string();
+    // The team's stats page, written at build time (decision 0018).
+    let stats_href = format!("/stats/{}", rooting.team);
     let arm = use_hook(current_arm);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
@@ -758,6 +760,9 @@ fn Guide(
                 // 0018, `bear_down injuries`), opened on this team's game.
                 p { class: "injuries-link",
                     a { href: "{injuries_href}", "This week's injury reports" }
+                }
+                p { class: "stats-link",
+                    a { href: "{stats_href}", "{nick} team and player stats" }
                 }
 
                 div { class: "games-head",

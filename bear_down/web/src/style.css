@@ -654,13 +654,15 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 .watch-on { font-size: var(--ds-text-sm); }
 .watch-on .schedule-link { font-weight: normal; margin: 0; }
-/* The links to the static standings and injuries pages (decision 0018). */
+/* The links to the static standings, injuries and stats pages (decision 0018). */
 .standings-link,
-.injuries-link {
+.injuries-link,
+.stats-link {
   font-weight: var(--ds-weight-strong);
   margin: 0 0 var(--ds-space-4);
 }
-.standings-link { margin-bottom: var(--ds-space-2); }
+.standings-link,
+.injuries-link { margin-bottom: var(--ds-space-2); }
 .watch-head {
   align-items: center;
   display: flex;

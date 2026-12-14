@@ -94,7 +94,7 @@ from BALLDONTLIE paid. Each is one issue file in `bear_down/issues/`:
 [standings](../requirements.md#bear-019-the-full-standings-in-one-place) (done),
 [the week ahead](../requirements.md#bear-018-the-week-ahead-in-one-place) (done),
 [injuries](../requirements.md#bear-020-this-weeks-injury-reports-in-one-place) (done) and
-[stats](../../issues/section-stats.md). Headlines stay out.
+[stats](../requirements.md#bear-021-team-and-player-stats-without-another-site) (done). Headlines stay out.
 
 ## Options
 

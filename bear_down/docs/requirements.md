@@ -310,3 +310,25 @@ net is, including when the net is close to zero.
   ids or headshot links, links nothing off the site, needs no script and
   adds only a link to the guide's first paint
   ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
+
+## BEAR-021: Team and player stats without another site
+
+- Priority: should
+- Why: how the team and its players are doing is part of a fan's week,
+  and needing another site for it is what decision 0018 closes ("a fan
+  needing no other site than ours to be a fan", Jim, 2026-12-06).
+- Accept: the site serves `/stats` (the league's leaders and every team)
+  and `/stats/<team>` for every team, static pages written at build time
+  from the nflverse `stats_team` and `stats_player` releases, with
+  `stats.json` (`bear-down-stats/1`, [docs/stats-json.md](stats-json.md))
+  beside them. A team's page shows its season against the league with a
+  rank for each stat, its last game beside its opponent's, and its leaders
+  in passing, rushing, receiving, tackles, sacks and interceptions. The
+  guide links to its team's page. The pages name nflverse and its license,
+  when the file was updated and the site built, and say when nflverse is
+  two or more days behind a played game; stat corrections reach the next
+  build. A missing file never fails the build (every page says so
+  instead), no headshot link or fantasy column is kept, the pages link
+  nothing off the site and need no script, and the guide's first paint
+  doesn't grow
+  ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
