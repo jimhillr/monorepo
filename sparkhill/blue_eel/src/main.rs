@@ -5,6 +5,7 @@ mod components;
 mod flow_tests;
 #[cfg(test)]
 mod font;
+mod learner_session;
 mod look;
 mod modes;
 mod pages;
@@ -14,6 +15,8 @@ mod progress;
 mod query_history;
 #[cfg(test)]
 mod render_tests;
+#[cfg(test)]
+mod session_flow_tests;
 mod settings;
 mod setup;
 #[cfg(test)]
@@ -32,6 +35,7 @@ use sparkhill_tracing::{labelled, letters, tracing_check};
 
 use components::focus_trap;
 use components::icon::Icon;
+use components::learner_session::{SessionBar, SessionState};
 use components::settings_panel::SettingsPanel;
 use components::setup_prompt::SetupPrompt;
 use design_system_icons::IconName;
@@ -147,6 +151,10 @@ fn Shell() -> Element {
     let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
     let mut settings_button = use_signal(|| None::<Rc<MountedData>>);
     let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
+    // A guardian's timed learner session (src/learner_session.rs): while
+    // it runs, the settings and setup links are hidden.
+    let session = use_context_provider(SessionState::new);
+    let locked = (session.phase)().locked();
     // The font and letters modes (src/modes.rs): the letters font of the
     // learner's letter set, if they chose it, read again after every save
     // of the settings panel.
@@ -227,6 +235,7 @@ fn Shell() -> Element {
                     "Blue Eel"
                 }
                 div { style: "flex: 1;" }
+                if !locked {
                 button {
                     r#type: "button",
                     aria_label: "Settings",
@@ -236,6 +245,7 @@ fn Shell() -> Element {
                     onmounted: move |e| settings_button.set(Some(e.data())),
                     onclick: move |_| settings_open.toggle(),
                     Icon { name: IconName::More }
+                }
                 }
             }
 
@@ -282,12 +292,16 @@ fn Shell() -> Element {
                 }
             }
 
-            if settings_open() {
+            if settings_open() && !locked {
                 SettingsPanel { on_close: move |()| close_settings() }
             }
 
+            SessionBar {}
+
             // A domain expert's setup link (src/setup.rs), if the address has one.
-            SetupPrompt {}
+            if !locked {
+                SetupPrompt {}
+            }
 
             // Page content
             main {

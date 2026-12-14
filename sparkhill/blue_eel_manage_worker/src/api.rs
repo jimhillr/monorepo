@@ -18,6 +18,7 @@ use crate::access::{Permissions, permissions};
 use crate::feedback::{self, Author, store::FeedbackDb};
 use crate::guardians::wire as guardian;
 use crate::learners::{self, wire as sharing};
+use crate::sessions::wire as session;
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -98,6 +99,11 @@ pub enum Route {
     /// learners, invites and the adult question (sparkhill decision 0006),
     /// answered by [`crate::guardians::route::answer_guardian`].
     Guardian,
+    /// `GET` or `POST` [`session::SESSION_PATH`]: Blue Eel, with a guardian's
+    /// token, starting, checking or ending a timed learner session
+    /// (sparkhill decision 0006 item 4), answered by
+    /// [`crate::sessions::route::answer_session`].
+    LearnerSession,
     /// `OPTIONS` on a learner route: Blue Eel's browser asking first,
     /// because it calls from another origin.
     LearnerPreflight,
@@ -178,9 +184,12 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
         sharing::LEARNERS_PATH if read_or_write => Route::Learners,
-        sharing::GRANTS_PATH | sharing::TRACINGS_PATH if method == "OPTIONS" => {
+        sharing::GRANTS_PATH | sharing::TRACINGS_PATH | session::SESSION_PATH
+            if method == "OPTIONS" =>
+        {
             Route::LearnerPreflight
         }
+        session::SESSION_PATH if read_or_write => Route::LearnerSession,
         sharing::GRANTS_PATH if read_or_write => Route::LearnerGrants,
         sharing::TRACINGS_PATH if method == "POST" => Route::LearnerTracings,
         guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
@@ -192,7 +201,8 @@ pub fn route(method: &str, path: &str) -> Route {
         | sharing::LEARNERS_PATH
         | sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
-        | guardian::GUARDIAN_PATH => Route::WrongMethod,
+        | guardian::GUARDIAN_PATH
+        | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
     }
 }
@@ -229,6 +239,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerGrants
         | Route::LearnerTracings
         | Route::LearnerPreflight
+        | Route::LearnerSession
         | Route::Guardian => {
             return ApiResponse::error(404, "no such API route");
         }
@@ -266,6 +277,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::LearnerGrants
         | Route::LearnerTracings
         | Route::LearnerPreflight
+        | Route::LearnerSession
         | Route::Guardian => ApiResponse::error(404, "no such API route"),
     }
 }

@@ -1,4 +1,3 @@
-| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
 # sparkhill/blue_eel_manage_worker
 
 `jimhillr-blue-eel-manage`: the Cloudflare Worker behind Blue Eel's
@@ -48,6 +47,8 @@ never the token or who asked.
 | `GET`, `POST /api/learners` | `tune`, and a learner's grant to this expert | The Learners page, [`src/learners.rs`](src/learners.rs): the learners who share with this expert, by code, with their counts; `POST` one learner's drawings |
 | `GET`, `POST /api/learner/grants` | a learner's key (`Authorization: Learner <key>`), from Blue Eel's origins, while `LEARNER_SHARING` is `on` | Blue Eel's Share with an expert: who this learner shares with; `POST` grants (an appointed expert's email and the grown-up's agreement), revokes or stops |
 | `POST /api/learner/tracings` | the same, and at least one grant | One finished tracing: counted, and its drawing kept (newest 3 a letter or word) |
+| `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, adds a learner, makes an invite code or accepts one |
+| `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early |
 
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
@@ -143,6 +144,15 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   (decision 0006 item 4, amended 2026-12-13): a learner practices with
   their profile only in a timed session a signed-in guardian starts in
   Blue Eel. Migration 0005 dropped the pairing table PR 1564 made.
+- **Learner sessions.** [`src/sessions.rs`](src/sessions.rs): a guardian
+  signed in to Blue Eel on the tablet picks a length (at most an hour, the
+  token's lifetime) and the learner taps their picture. Starting writes
+  `learner_session_started` (detail `ends <seconds>`) to the history, and
+  ending early writes `learner_session_ended`; nothing else is kept.
+  `sessions::check` is what every later learner call asks first: the
+  caller is one of the learner's guardians and their session has neither
+  ended nor run out of time. A non-guardian gets the same 404 as a
+  learner who doesn't exist, and a call after the end a 403.
 - **History.** Every change goes into `blue_eel_learner_history`, which
   triggers keep append-only for three years. It holds IDs and event names,
   never a nickname, an email or a year.
