@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T00:03:17.563568212Z",
+  "generated_at": "2026-12-14T00:03:58.745722692Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -177,7 +177,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-13 23:25:00.464630994 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 00:02:41.927699589 UTC"
           ]
         },
         {
@@ -196,7 +196,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-13 23:25:00.464630994 UTC"
+            "live-archive-index failed in cd at 2026-12-14 00:02:41.927699589 UTC"
           ]
         },
         {
@@ -213,9 +213,12 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "accuracy-section has no ci results yet",
+            "record-kept-as-published has no ci results yet",
+            "record-scored has no ci results yet",
+            "season-odds-calibrated has no ci results yet"
           ]
         },
         {
