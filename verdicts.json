@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-14T02:59:22.408803786Z",
+  "generated_at": "2026-12-14T03:46:02.869202507Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.5,
-    "musts_percent": 25.0,
-    "judged_percent": 11.5,
+    "percent": 11.6,
+    "musts_percent": 26.1,
+    "judged_percent": 12.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -89,10 +89,10 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 19,
-        "met": 12,
-        "percent": 63.2,
-        "musts_met": 5,
-        "musts_percent": 83.3,
+        "met": 13,
+        "percent": 68.4,
+        "musts_met": 6,
+        "musts_percent": 100.0,
         "warning": false
       },
       "requirements": [
@@ -106,10 +106,7 @@
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "page-shows-the-guides-numbers failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-003",
@@ -180,7 +177,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 02:58:11.110751179 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 03:44:32.030708927 UTC"
           ]
         },
         {
@@ -195,7 +192,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 02:58:11.110751179 UTC"
+            "live-archive-index failed in cd at 2026-12-14 03:44:32.030708927 UTC"
           ]
         },
         {
