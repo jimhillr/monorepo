@@ -391,7 +391,9 @@ stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_cloudflare"
 path = "/"
-header = "content-security-policy: connect-src 'self' https://manage.blue-eel.jimhillr.com;"
+# The Auth0 tenant is where a guardian's sign-in code becomes a token
+# (sparkhill decision 0006 item 4, ../blue_eel/src/learner_session.rs).
+header = "content-security-policy: connect-src 'self' https://manage.blue-eel.jimhillr.com https://dev-jdadpn4pckxevrv5.us.auth0.com;"
 
 # SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
