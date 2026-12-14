@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T05:08:00.722161591Z",
+  "generated_at": "2026-12-14T05:12:13.168366764Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -1715,7 +1715,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "connects-only-to-itself-live failed in cd at 2026-12-14 02:13:52.496814930 UTC"
+            "connects-only-to-itself-live failed in cd at 2026-12-14 05:11:20.892884051 UTC"
           ]
         },
         {
