@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-14T02:25:35.143186954Z",
+  "generated_at": "2026-12-14T02:33:38.824955502Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.6,
+    "percent": 11.5,
     "musts_percent": 25.0,
     "judged_percent": 11.5,
     "warn_below": 80.0,
@@ -89,8 +89,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 19,
-        "met": 13,
-        "percent": 68.4,
+        "met": 12,
+        "percent": 63.2,
         "musts_met": 5,
         "musts_percent": 83.3,
         "warning": false
@@ -108,7 +108,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "page-shows-the-guides-numbers failed 4 of its last 7 cd runs"
+            "page-shows-the-guides-numbers failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -180,7 +180,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 02:24:04.612017342 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 02:32:06.355667045 UTC"
           ]
         },
         {
@@ -195,7 +195,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 02:24:04.612017342 UTC"
+            "live-archive-index failed in cd at 2026-12-14 02:32:06.355667045 UTC"
           ]
         },
         {
@@ -220,7 +220,11 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "week-ahead-finished-games has no ci results yet",
+            "week-ahead-finished-on-page has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-019",
