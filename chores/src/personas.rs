@@ -3,8 +3,11 @@
 //! item 4), in the audit. The rules live in `auth_sdk_authz::flags::decl`,
 //! which an app's Worker runs on the same files when it loads them.
 //!
-//! PER-006 (every persona has an end-to-end test, item 8) comes with the
-//! test personas, phase 3.
+//! PER-006 (item 8): every declared persona has at least one end-to-end
+//! test that runs the app as it, found by its `@persona:<key>` tag in a
+//! tracked `.rs`, `.ts` or `.js` file of the same top-level project (the
+//! Playwright fixture and the Rust helper are in
+//! `auth_sdk/token_check`'s `test-identities` feature).
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -38,7 +41,7 @@ pub struct Finding {
 ///
 /// `git ls-files` failing or a tracked file that can't be read.
 pub fn run(root: &Path, args: &Args) -> Result<bool> {
-    let findings = check(root, &tracked(root)?)?;
+    let findings = check(root, &tracked(root)?, &test_files(root)?)?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&findings)?);
     } else {
@@ -50,12 +53,13 @@ pub fn run(root: &Path, args: &Args) -> Result<bool> {
 }
 
 /// Checks every product folder that has a `flags.toml` or `personas.toml`
-/// under `authz/`, given the tracked files.
+/// under `authz/`, given the tracked files and the tracked test sources
+/// (`.rs`, `.ts`, `.js`) where PER-006 looks for each persona's tag.
 ///
 /// # Errors
 ///
 /// A tracked file that can't be read.
-pub fn check(root: &Path, files: &[String]) -> Result<Vec<Finding>> {
+pub fn check(root: &Path, files: &[String], tests: &[String]) -> Result<Vec<Finding>> {
     let projects: BTreeSet<&str> = files
         .iter()
         .filter_map(|f| {
@@ -65,12 +69,17 @@ pub fn check(root: &Path, files: &[String]) -> Result<Vec<Finding>> {
         .collect();
     let mut findings = Vec::new();
     for project in projects {
-        findings.extend(folder(&root.join(project).join("authz"), project)?);
+        findings.extend(folder(
+            &root.join(project).join("authz"),
+            project,
+            root,
+            tests,
+        )?);
     }
     Ok(findings)
 }
 
-fn folder(dir: &Path, project: &str) -> Result<Vec<Finding>> {
+fn folder(dir: &Path, project: &str, root: &Path, tests: &[String]) -> Result<Vec<Finding>> {
     let found = |rest: &str, e: auth_sdk_authz::Error| {
         let (code, message) = match e {
             auth_sdk_authz::Error::Levels { rule, message } => (rule, message),
@@ -101,11 +110,49 @@ fn folder(dir: &Path, project: &str) -> Result<Vec<Finding>> {
             .and_then(|schema| Levels::parse(&levels, &schema).ok()),
         _ => None,
     };
-    Ok(Personas::parse(&text, &flags, levels.as_ref())
-        .err()
-        .map(|e| found("personas.toml", e))
-        .into_iter()
+    let personas = match Personas::parse(&text, &flags, levels.as_ref()) {
+        Ok(personas) => personas,
+        Err(e) => return Ok(vec![found("personas.toml", e)]),
+    };
+    let top = project.split('/').next().unwrap_or(project);
+    let tagged = tags(root, top, tests);
+    Ok(personas
+        .personas()
+        .iter()
+        .filter(|p| !tagged.contains(&p.key))
+        .map(|p| Finding {
+            code: "PER-006".to_owned(),
+            path: format!("{project}/authz/personas.toml"),
+            message: format!(
+                "persona `{key}` has no end-to-end test: tag one `@persona:{key}` in {top}/ \
+                 (auth_sdk/token_check's test-identities: `as_persona`)",
+                key = p.key
+            ),
+        })
         .collect())
+}
+
+/// The persona keys tagged `@persona:<key>` in the test sources under
+/// `top/`.
+fn tags(root: &Path, top: &str, tests: &[String]) -> BTreeSet<String> {
+    const TAG: &str = "@persona:";
+    let prefix = format!("{top}/");
+    let mut keys = BTreeSet::new();
+    for file in tests.iter().filter(|f| f.starts_with(&prefix)) {
+        let Ok(text) = fs::read_to_string(root.join(file)) else {
+            continue; // Deleted in the working tree, or not text.
+        };
+        for (i, _) in text.match_indices(TAG) {
+            let key: String = text[i + TAG.len()..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            if !key.is_empty() {
+                keys.insert(key);
+            }
+        }
+    }
+    keys
 }
 
 fn read(dir: &Path, name: &str) -> Result<Option<String>> {
@@ -119,13 +166,18 @@ fn read(dir: &Path, name: &str) -> Result<Option<String>> {
 }
 
 fn tracked(root: &Path) -> Result<Vec<String>> {
+    ls_files(root, &["*authz/flags.toml", "*authz/personas.toml"])
+}
+
+fn test_files(root: &Path) -> Result<Vec<String>> {
+    ls_files(root, &["*.rs", "*.ts", "*.js"])
+}
+
+fn ls_files(root: &Path, patterns: &[&str]) -> Result<Vec<String>> {
     let out = Command::new("git")
-        .args([
-            "ls-files",
-            "--",
-            "*authz/flags.toml",
-            "*authz/personas.toml",
-        ])
+        .arg("ls-files")
+        .arg("--")
+        .args(patterns)
         .current_dir(root)
         .output()
         .context("running git ls-files")?;
@@ -159,7 +211,11 @@ mod tests {
     const FLAGS: &str = "[[flag]]\nkey = \"sponsor\"\ndescription = \"Sponsor buttons.\"";
 
     fn codes(root: &Path, files: &[String]) -> Vec<String> {
-        check(root, files)
+        codes_with(root, files, &[])
+    }
+
+    fn codes_with(root: &Path, files: &[String], tests: &[String]) -> Vec<String> {
+        check(root, files, tests)
             .unwrap()
             .into_iter()
             .map(|f| f.code)
@@ -182,7 +238,68 @@ mod tests {
                  flags = { sponsor = \"on\" }\nlevel = \"reviewer\"",
             ),
         ];
-        assert!(codes(root, &files).is_empty());
+        let test = write_test(
+            root,
+            "app/web/tests/fan.spec.ts",
+            "test('picks @persona:fan', ...)",
+        );
+        assert!(codes_with(root, &files, &[test]).is_empty());
+    }
+
+    fn write_test(root: &Path, path: &str, text: &str) -> String {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+        path.to_owned()
+    }
+
+    #[test]
+    fn every_persona_needs_a_tagged_test_in_its_project() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        write(root, "app", "flags.toml", FLAGS);
+        let files = [write(
+            root,
+            "app/worker",
+            "personas.toml",
+            "[[persona]]\nkey = \"new_fan\"\nname = \"New fan\"\ndescription = \"d\"\n\n\
+             [[persona]]\nkey = \"sponsor\"\nname = \"Sponsor\"\ndescription = \"d\"",
+        )];
+        // No test at all: both are reported, against the personas file.
+        let found = check(root, &files, &[]).unwrap();
+        assert_eq!(found.len(), 2);
+        assert!(
+            found
+                .iter()
+                .all(|f| f.code == "PER-006" && f.path == "app/worker/authz/personas.toml")
+        );
+        // A tag elsewhere in the project counts; a longer key, another
+        // project or an untracked file doesn't.
+        let tests = [
+            write_test(
+                root,
+                "app/worker/tests/e2e.rs",
+                "// @persona:new_fan runs as a new fan",
+            ),
+            write_test(
+                root,
+                "app/web/tests/s.spec.ts",
+                "test('x @persona:sponsor_two', ...)",
+            ),
+            write_test(
+                root,
+                "other/tests/s.spec.ts",
+                "test('x @persona:sponsor', ...)",
+            ),
+        ];
+        write_test(root, "app/web/tests/untracked.spec.ts", "@persona:sponsor");
+        let found = check(root, &files, &tests).unwrap();
+        assert_eq!(found.len(), 1);
+        assert!(
+            found[0].message.contains("`sponsor`"),
+            "{}",
+            found[0].message
+        );
     }
 
     #[test]
@@ -213,7 +330,7 @@ mod tests {
             codes(root, &files),
             ["PER-001", "PER-003", "PER-004", "PER-005", "PER-002"]
         );
-        let first = &check(root, &files).unwrap()[0];
+        let first = &check(root, &files, &[]).unwrap()[0];
         assert_eq!(first.path, "a/authz/flags.toml");
     }
 }

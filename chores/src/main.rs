@@ -195,8 +195,9 @@ enum Command {
     /// grant for a deploy.
     Authz(authz::Args),
     /// Per-user flags and personas (auth_sdk decision 0007): PER-001 to
-    /// PER-005 over every `*/authz/flags.toml` and `personas.toml`, in the
-    /// audit. Exits 1 on any finding.
+    /// PER-005 over every `*/authz/flags.toml` and `personas.toml`, and
+    /// PER-006 (each persona has a `@persona:<key>` end-to-end test), in
+    /// the audit. Exits 1 on any finding.
     Personas(personas::Args),
     /// Jim's work priorities from genai/priorities.toml (genai decision
     /// 0002): a table per half with each project's usage target, actual

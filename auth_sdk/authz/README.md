@@ -262,8 +262,8 @@ sample = "sample_family"    # optional: the sample rows it runs on
   | PER-003 | A persona sets a flag that isn't declared, or a choice that flag doesn't have |
   | PER-004 | A persona views as a level `levels.toml` doesn't have (`admin` never is one) |
   | PER-005 | A persona names a sample set that isn't declared |
+  | PER-006 | A persona has no end-to-end test tagged `@persona:<key>` in its project (checked by `chores personas` only; see [test personas](../../standards/docs/testing.md#test-personas)) |
 
-  PER-006, every persona has an end-to-end test, comes with phase 3.
 - **`flags::FlagService`** is the logic. `resolve(sub, now)` gives a
   person's choices, highest first: their turned-on persona's choices,
   their own setting, the state for everyone (`off`, `on` or `some`), the

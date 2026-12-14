@@ -50,6 +50,42 @@ in their threat models.
 - Blue Eel's management app Worker, next, with `manage:blue_eel`
   ([plan](../../sparkhill/docs/plans/2026-12-blue-eel-management-app.md)).
 
+## Test identities (tests only)
+
+The `test-identities` feature is the test token signer of
+[decision 0007](../docs/decisions/0007-per-user-flags-and-personas.md)
+item 8, so an app's tests run it as each of its personas under
+`wrangler dev` with local D1. Put it under `[dev-dependencies]` only:
+
+```toml
+[dev-dependencies]
+auth_sdk_token_check = { path = "../../auth_sdk/token_check", features = ["test-identities"] }
+```
+
+- `TestTenant::start(dir, port)` makes an RS256 key with `openssl` in
+  `dir`, serves its JWKS on `127.0.0.1` and signs tokens; pass
+  `tenant.issuer()` to the Worker as `AUTH0_ISSUER`, so it runs the same
+  `check` it runs in production. No RSA crate comes in.
+- `Account::new(name, audience)` is a synthetic account: `sub`
+  `test|<name>`, email `<name>@test.invalid`, and the
+  `https://jimhillr.com/synthetic` claim. `admin_grant(type)` is the
+  relationship that makes it the app's admin in `AUTHZ_RELATIONSHIPS`.
+- `as_persona(&tenant, &app, key)` takes a tester's steps through the
+  app's own routes (ask for access, approved at `tester` by the admin,
+  `POST /api/personas` to start the persona) and checks
+  `GET /v1/flags` answers it as on. It calls only loopback `http://`
+  URLs (PERF-201).
+- The `test-tenant` binary (`serve`, `token`, `persona`) is the same code
+  for Playwright; `playwright/persona.ts` wraps it as the
+  `as_persona("<key>")` fixture.
+
+It never ships: the build fails with the feature on for wasm32 (any
+Worker or browser bundle) or in any optimized build (every release,
+native apps included), so only debug test builds on the host hold it.
+Its key ID is `jimhillr-test-identities-signer`. How to write the tests, and rule
+PER-006 (a tagged test per persona), are in
+[test personas](../../standards/docs/testing.md#test-personas).
+
 ## Development
 
 ```bash
