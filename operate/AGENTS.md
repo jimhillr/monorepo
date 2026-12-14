@@ -38,4 +38,4 @@ Rules for agents working on incidents or in `operate/`. The root
   scheduled check, sync, report or rebuild is a job file run by the job
   engine ([operate decision 0003](docs/decisions/0003-job-engine.md)),
   never a Claude scheduled task or a forge's scheduled pipeline. Agents
-  only do judgement work on a schedule.
+  only do judgment work on a schedule.

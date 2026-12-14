@@ -35,7 +35,7 @@ neither an agent nor a forge.
    rebuild, a backup) is code in the repo run by the job engine, never
    by an agent and never by a forge's scheduler. The same inputs give
    the same verdict, and every run leaves a record.
-2. **Agents only do judgement work on a schedule** (choosing work,
+2. **Agents only do judgment work on a schedule** (choosing work,
    writing PRs, reviews, digests for Jim). An agent may read a job's
    results; it never is the job.
 3. **Forges only host code, review and CI for a change** (AGENTS.md:
