@@ -232,14 +232,20 @@ says so and nothing is sent.
 
 ## How a guardian starts a learner session (not open yet)
 
-This isn't switched on in Blue Eel yet. When it is, a parent or guardian with learners in Blue Eel's
-management app can let one of them practice for a set time:
+This isn't switched on in Blue Eel yet. When it is, a parent or guardian
+can add their learners and let one of them practice for a set time, all
+in Blue Eel:
 
 1. Press **Settings** (three dots), then **Guardian sign-in**, and sign
    in with your jimhillr account. Blue Eel asks for your password (and
    any second step) every time, even if you signed in a minute ago.
-2. Choose **How long?**: 15, 30, 45 or 60 minutes.
-3. Hand the tablet to your learner. They tap their picture.
+2. The first time, press **My learners**: read what Blue Eel keeps,
+   answer the one question about you, and add each learner with a
+   nickname and a picture. You can also invite a second guardian there,
+   or join a learner with a code another guardian gave you. Press **Back
+   to start a session** when you're done.
+3. Choose **How long?**: 15, 30, 45 or 60 minutes.
+4. Hand the tablet to your learner. They tap their picture.
 
 While the session runs, a bar under the header shows who is practicing
 and the minutes left. **Settings**, setup links and sharing are hidden,

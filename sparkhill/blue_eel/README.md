@@ -182,6 +182,18 @@ application). Debug builds turn it on with
 `localStorage.setItem("blueeel.dev.guardian", "on")`, which
 `e2e/learner-session.spec.ts` does with Auth0 and the Worker mocked.
 
+### Guardian mode (off)
+
+`src/guardian_mode.rs` and `src/components/my_learners.rs` are guardian
+mode (sparkhill decision 0006 item 13, standards decision 0044): once a
+guardian signs in, **My learners** in the learner picker opens the notice,
+the adult question, adding learners and second-guardian invites, calling
+the management Worker's `/api/guardian` with the in-memory token. It is
+the management app's My learners page moved into Blue Eel, with its own
+copy of the JSON checked against
+`../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
+through the guardian sign-in, so it is off while `ON` is.
+
 ## Technology
 
 Built with:

@@ -5,6 +5,7 @@ mod components;
 mod flow_tests;
 #[cfg(test)]
 mod font;
+mod guardian_mode;
 mod learner_session;
 mod look;
 mod modes;

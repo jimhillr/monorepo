@@ -4,6 +4,7 @@
 //! settings panel. Off unless [`learner_session::available`].
 
 use crate::components::focus_trap;
+use crate::components::my_learners::MyLearners;
 use crate::learner_session::{self as session, Answer, Boot, Learner, Next, Page, Phase, Session};
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -241,6 +242,9 @@ fn Picker(token: String, page: Page) -> Element {
         .unwrap_or(30);
     let mut minutes = use_signal(|| default);
     let mut busy = use_signal(|| false);
+    // Guardian mode's My learners (decision 0006 item 13), in place of
+    // the picker until the guardian goes back.
+    let mut managing = use_signal(|| false);
 
     let starting = token.clone();
     let start = move |learner: Learner| {
@@ -272,6 +276,20 @@ fn Picker(token: String, page: Page) -> Element {
     let cancel = move || {
         spawn(async move { finish(state, None).await });
     };
+    // Back from My learners: read the learners again, since the guardian
+    // may have added one.
+    let reading = token.clone();
+    let back = move |_| {
+        let token = reading.clone();
+        spawn(async move {
+            let answer = call(&token, None).await;
+            match session::page(&answer.body).filter(|_| answer.status == 200) {
+                Some(page) => phase.set(Phase::Choosing { token, page }),
+                None => problem.set(Some(session::problem(answer.status, &answer.body))),
+            }
+            managing.set(false);
+        });
+    };
 
     rsx! {
         div {
@@ -290,7 +308,11 @@ fn Picker(token: String, page: Page) -> Element {
             },
             onkeydown: move |e| focus_trap::on_key(&e, "session", cancel),
             style: "position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 520px; max-width: 92vw; max-height: 90vh; overflow-y: auto; background: #F9F7F0; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.25); z-index: 20; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; color: #072A40;",
-            h2 { style: "margin: 0; color: #0E7A80;", "Start a learner session" }
+            h2 { style: "margin: 0; color: #0E7A80;", if managing() { "Guardian mode" } else { "Start a learner session" } }
+            if managing() {
+                MyLearners { token: token.clone() }
+                button { r#type: "button", style: BUTTON_STYLE, onclick: back, "Back to start a session" }
+            } else {
             fieldset {
                 style: "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;",
                 legend { style: "font-weight: 600; margin-bottom: 8px;", "How long?" }
@@ -311,7 +333,7 @@ fn Picker(token: String, page: Page) -> Element {
             }
             if page.learners.is_empty() {
                 p { style: "margin: 0;",
-                    "You haven't added any learners yet. Add them in Blue Eel's management app, then sign in here again."
+                    "You haven't added any learners yet. Add them under My learners."
                 }
             } else {
                 p { style: "margin: 0;",
@@ -337,6 +359,8 @@ fn Picker(token: String, page: Page) -> Element {
                         }
                     }
                 }
+            }
+            button { r#type: "button", style: QUIET_BUTTON_STYLE, onclick: move |_| managing.set(true), "My learners" }
             }
             if let Some(words) = problem() {
                 p { class: "session-problem", role: "status", style: "margin: 0; color: #9B1C1C;", "{words}" }
