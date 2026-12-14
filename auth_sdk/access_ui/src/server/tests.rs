@@ -94,8 +94,9 @@ fn auth_001_the_admin_sees_requests_people_and_levels() {
     let access = access();
     ask(&access, ANN, "ann@example.com");
     let page = page(&get(&access, JIM));
-    assert_eq!(page.levels.len(), 2);
+    assert_eq!(page.levels.len(), 3, "the file's two, then the tester");
     assert_eq!(page.levels[0].name, "Domain expert");
+    assert_eq!(page.levels[2].name, "Tester");
     assert_eq!(page.requests.len(), 1);
     assert_eq!(page.requests[0].email, "ann@example.com");
     assert_eq!(page.people.len(), 0);
@@ -383,4 +384,22 @@ fn a_store_outage_on_the_request_route_is_a_503() {
     ));
     assert_eq!(reply.status, 503);
     assert!(error(&reply).contains("nothing was changed"));
+}
+
+#[test]
+fn auth_008_the_admin_can_make_someone_a_tester() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"tester"}}"#);
+    let after = page(&post(&access, JIM, &approve));
+    assert_eq!(after.people[0].relation, "tester");
+    assert_eq!(
+        after.history[0].text,
+        "The admin gave ann@example.com the Tester level."
+    );
+    assert!(
+        !run(access.check(ANN, "review")).unwrap(),
+        "a tester gets no permission"
+    );
+    assert_eq!(get(&access, ANN).status, 403, "or this page");
 }

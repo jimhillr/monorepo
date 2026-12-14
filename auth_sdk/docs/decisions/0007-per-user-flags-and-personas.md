@@ -227,7 +227,9 @@ Issue files, one per phase (epic "Flags and personas"):
    [`auth_sdk_authz::flags`](../../authz/README.md#flags-and-personas) and
    `chores personas`; its browser reader is
    [phase 1b](../../issues/flags-personas-1b-browser-reader.md)
-2. [auth_sdk: Flags and Personas pages, the banner and the tester level](../../issues/flags-personas-2-pages.md)
+2. auth_sdk: Flags and Personas pages, the banner and the tester level:
+   done, in [`access_ui`](../../access_ui/README.md#flags-and-personas)
+   and `design_system_dioxus::PersonaBanner`
 3. [auth_sdk: test personas](../../issues/flags-personas-3-test-personas.md)
 4. [sparkhill: Blue Eel flags and personas](../../../sparkhill/issues/flags-personas-4-blue-eel.md)
 5. [auth_sdk: sign-in at the edge](../../issues/flags-personas-5-edge-sign-in.md)

@@ -29,6 +29,8 @@ pub use account::{
 pub use footer::{ABOUT_URL, FooterLink, OPERATOR, SiteFooter};
 pub use icons::{Icon, IconName};
 pub use scheme::SchemeToggle;
+mod persona;
+pub use persona::{PersonaBanner, STOP_LABEL};
 mod support;
 pub use support::{
     FundingBanner, LEDGER_LABEL, MONEY_PATH, NOT_DEDUCTIBLE, Runway, Support, SupportNote,
