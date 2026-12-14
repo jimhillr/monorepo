@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T01:46:56.110533486Z",
+  "generated_at": "2026-12-14T02:07:43.204045019Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -106,9 +106,9 @@
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "page-shows-the-guides-numbers failed in cd at 2026-12-14 01:40:17.784867229 UTC"
+            "page-shows-the-guides-numbers failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -180,7 +180,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 01:40:17.784867229 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-14 02:06:15.479369196 UTC"
           ]
         },
         {
@@ -195,7 +195,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 01:40:17.784867229 UTC"
+            "live-archive-index failed in cd at 2026-12-14 02:06:15.479369196 UTC"
           ]
         },
         {
