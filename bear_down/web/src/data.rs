@@ -30,6 +30,11 @@ pub struct Rooting {
     pub banner: Option<Banner>,
     pub nfc_north_divisional: f64,
     pub games: Vec<Game>,
+    /// This week's finished games with the verdicts from before the week
+    /// began (the week ahead). Missing when none has finished, and in older
+    /// files.
+    #[serde(default)]
+    pub played: Vec<crate::week_final::Played>,
     /// The cheapest way to watch the team's remaining games (BEAR-013).
     /// Missing in older files and archived weeks.
     #[serde(default)]

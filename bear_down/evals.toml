@@ -522,3 +522,19 @@ path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"tv\""
 description = "The deployed guide carries who shows each game, so the week ahead can say where to watch. On a miss, check data/broadcasts/<season>.toml covers the season."
+
+[[eval]]
+id = "week-ahead-finished-games"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "finished_games_of_the_week_carry_their_score_and_earlier_verdict"
+description = "The guide keeps the week's finished games with their final scores and the verdict from before the week began."
+
+[[eval]]
+id = "week-ahead-finished-on-page"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "playwright"
+grep = "finished games show the final score"
+description = "A finished game shows its score and whether it was good or bad for the team, collapsed, opening onto what we said before it."

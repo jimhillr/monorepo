@@ -16,6 +16,7 @@ mod sitepass;
 mod teams;
 mod watch;
 mod week_ahead;
+mod week_final;
 
 use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,

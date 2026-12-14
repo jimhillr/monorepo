@@ -254,8 +254,11 @@ net is, including when the net is close to zero.
   [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
   on 2026-12-13, the week ahead among them.
 - Accept: the schedule view (`?view=schedule`) opens with every game of
-  the guide's week still to be played, in kickoff order and grouped by
-  day, each with its kickoff time, the betting line when nflverse has one,
+  the guide's week in kickoff order and grouped by day. A finished game
+  shows its final score and whether the result was good or bad for the
+  fan's team by our verdict before the week began, collapsed, opening
+  onto that verdict in the past tense (Jim, 2026-12-14). A game still to
+  come shows its kickoff time, the betting line when nflverse has one,
   our win chance, who shows it (with where that comes from: the date we
   checked it and a link, or the Sunday afternoon rule), and how much it
   matters to the fan's team on the Super Bowl goal, the team's own game

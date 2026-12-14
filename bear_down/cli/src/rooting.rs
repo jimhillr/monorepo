@@ -47,6 +47,11 @@ pub struct Guide {
     pub nfc_north_divisional: f64,
     /// The current week's remaining games, in schedule order.
     pub games: Vec<GameEntry>,
+    /// The current week's finished games with the verdicts from before the
+    /// week began, for the week ahead (`week_ahead.rs`). Missing when none
+    /// has finished, and in older files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub played: Vec<crate::week_ahead::PlayedEntry>,
     /// The cheapest way to watch the team's remaining games (BEAR-013),
     /// or `None` when no broadcast file covers the season. Missing in older
     /// files.
@@ -242,6 +247,7 @@ impl Guide {
                     })
                 })
                 .collect(),
+            played: Vec::new(),
             watch: None,
         }
     }
