@@ -32,8 +32,9 @@ verifying both vendors' terms.
 ## Odds on events
 
 Goal (Jim, 2026-12-14): compute the odds only when something that moves
-them changes (a final, the model, the algorithm), not on a schedule.
-[Decision 0019](../docs/decisions/0019-odds-computed-on-events-served-static.md)
-keeps serving them as static files and keeps D1 for the record. Phase 1
-(the inputs key) comes first; phases 2 and 3 need it. Phase 4 waits for
-one of its triggers and for Jim's call on Workers Paid.
+them changes (a final, the model, the algorithm), keep them in D1 and
+serve them from the API, so others can pay for them by HTTP 402
+([decision 0019](../docs/decisions/0019-odds-computed-on-events-served-by-the-api.md)).
+Each phase needs the one before, except phases 5 and 6, which need only
+phases 1 and 2. Phase 7 waits for one of its triggers and for Jim's call
+on Workers Paid. Selling the odds is the "Paid live API" epic.
