@@ -233,6 +233,9 @@ fn Picker(token: String, page: Page) -> Element {
     let state = use_context::<SessionState>();
     let mut phase = state.phase;
     let mut problem = state.problem;
+    // Practice open behind the picker starts again under the learner who
+    // taps their picture (progress kept per learner, `settings::learner`).
+    let saves = try_use_context::<crate::SettingsSaved>().map(|s| s.0);
     let default = page
         .lengths
         .iter()
@@ -266,6 +269,9 @@ fn Picker(token: String, page: Page) -> Element {
                 ends_at,
             };
             let _ = eval(&session::save_js(&running)).join::<String>().await;
+            if let Some(mut saves) = saves {
+                saves += 1;
+            }
             problem.set(None);
             phase.set(Phase::Locked {
                 session: running,

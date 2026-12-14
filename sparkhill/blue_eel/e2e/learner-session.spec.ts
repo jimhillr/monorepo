@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { trace } from './trace';
 
 /**
  * A guardian's timed learner session (src/learner_session.rs, sparkhill
@@ -81,14 +82,14 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
   return seen;
 }
 
-async function startSession(page: Page, minutes: string) {
+async function startSession(page: Page, minutes: string, learner = 'Robin') {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Guardian sign-in' }).click();
   const picker = page.getByRole('dialog', { name: 'Start a learner session' });
   await expect(picker).toBeVisible();
   await picker.getByLabel(`${minutes} minutes`).check();
-  await picker.getByRole('button', { name: /Robin/ }).click();
+  await picker.getByRole('button', { name: new RegExp(learner) }).click();
   await expect(picker).toBeHidden();
 }
 
@@ -170,4 +171,40 @@ test('another adult signing in cannot unlock', async ({ page }) => {
   await expect(bar(page)).toContainText("Only one of Robin's guardians can turn guardian features back on.");
   await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0);
   expect(seen.authorize).toHaveLength(2);
+});
+
+test('two learners sharing a tablet keep their own progress', async ({ page }) => {
+  const seen = await mock(page, ['l-robin', 'l-sky']);
+  const begin = async () => {
+    await page.getByRole('link', { name: 'Begin' }).click();
+    await page.getByRole('button', { name: 'Start' }).click();
+  };
+  const endSession = async (logouts: number) => {
+    await page.goto('/');
+    await bar(page).getByRole('button', { name: 'Guardian' }).click();
+    await bar(page).getByRole('button', { name: 'End session now' }).click();
+    await expect.poll(() => seen.logouts).toBe(logouts);
+  };
+
+  // Robin traces b right and moves on to c.
+  await startSession(page, '30', 'Robin');
+  await begin();
+  await expect(page.locator('main b')).toHaveText('b');
+  await trace(page);
+  await expect(page.locator('main b')).toHaveText('c');
+  await endSession(1);
+
+  // Sky, on the same tablet, starts at b.
+  await startSession(page, '30', 'Sky');
+  await begin();
+  await expect(page.locator('main b')).toHaveText('b');
+  await endSession(2);
+
+  // Robin carries on at c, kept by Robin's ID, not by any typed name.
+  await startSession(page, '30', 'Robin');
+  await begin();
+  await expect(page.locator('main b')).toHaveText('c');
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  expect(keys).toContain('blueeel.progress.letter.@l-robin');
+  expect(keys.some((k) => k.startsWith('blueeel.progress.letter.Standard'))).toBe(false);
 });

@@ -23,9 +23,16 @@
 //! 4. When the time is up (or the guardian ends it), Blue Eel forgets the
 //!    session and the token, and signs out at Auth0 ([`sign_out_js`]).
 //!
-//! It ships switched off ([`ON`]) until the device's progress is kept per
-//! learner (sparkhill/issues/blue-eel-learner-session-progress.md). The
-//! lawyer review (HUM-EQXE) is pending, not blocking (Jim, 2026-12-14). With it off, Blue
+//! While a session runs, the learner's practice (progress, place and
+//! modes) is kept under their ID (`settings::learner`), so two learners
+//! sharing a tablet never mix.
+//!
+//! It ships switched off ([`ON`]) until Jim chooses how strong the
+//! guardian's sign-in must be
+//! (sparkhill/issues/blue-eel-learner-session-sign-in-strength.md) and a
+//! live sign-in is checked (sparkhill/issues/blue-eel-one-app-2-guardian-mode-on.md).
+//! The lawyer review (HUM-EQXE) is pending, not blocking (Jim,
+//! 2026-12-14). With it off, Blue
 //! Eel sends nothing anywhere: [`boot_js`] reads only this device's own
 //! storage. Debug builds (`mise run dev`, the Playwright tests) can turn it
 //! on with `localStorage["blueeel.dev.guardian"] = "on"`; release builds
@@ -35,8 +42,8 @@ use crate::progress::js_string;
 use crate::share::MANAGE_ORIGIN;
 use serde::{Deserialize, Serialize};
 
-/// The switch. Turning it on is a needs-human PR once progress is kept
-/// per learner; the Worker's `GUARDIAN_SIGN_UP` is on. The lawyer review
+/// The switch. Turning it on is a needs-human PR once the sign-in
+/// strength is chosen and a live sign-in is checked; the Worker's `GUARDIAN_SIGN_UP` is on. The lawyer review
 /// (HUM-EQXE) is pending, not blocking (Jim, 2026-12-14).
 pub const ON: bool = false;
 
@@ -475,7 +482,7 @@ mod tests {
 
     #[test]
     fn it_ships_off() {
-        // Turning it on is a needs-human PR once progress is kept per learner.
+        // Turning it on is a needs-human PR once the sign-in strength is chosen.
         const { assert!(!ON) };
         assert!(!available(false));
     }
