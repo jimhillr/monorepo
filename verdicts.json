@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-14T01:42:03.684310980Z",
+  "generated_at": "2026-12-14T01:46:56.110533486Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 10.6,
-    "musts_percent": 23.9,
-    "judged_percent": 11.2,
+    "percent": 11.6,
+    "musts_percent": 25.0,
+    "judged_percent": 11.5,
     "warn_below": 80.0,
     "warning": true
   },
@@ -89,8 +89,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 19,
-        "met": 7,
-        "percent": 36.8,
+        "met": 13,
+        "percent": 68.4,
         "musts_met": 5,
         "musts_percent": 83.3,
         "warning": false
@@ -187,11 +187,7 @@
           "requirement": "BEAR-013",
           "title": "The cheapest way to watch every game",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "watch-outlet-rule has no ci results yet",
-            "watch-price-age-rule has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-014",
@@ -206,55 +202,31 @@
           "requirement": "BEAR-015",
           "title": "Live scores say how old they are",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-score-freshness-rules has no ci results yet",
-            "live-scores-on-the-cards has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "accuracy-section has no ci results yet",
-            "record-kept-as-published has no ci results yet",
-            "record-scored has no ci results yet",
-            "season-odds-calibrated has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
           "title": "A pick that rests on an assumption says so",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "flipped-direction-is-never-firm has no ci results yet",
-            "guide-never-calls-a-flipped-pick-firm has no ci results yet",
-            "page-shows-leans has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "week-ahead-data has no ci results yet",
-            "week-ahead-section has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-019",
           "title": "The full standings in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "guide-links-the-standings has no ci results yet",
-            "standings-marks-are-certain has no ci results yet",
-            "standings-page-has-every-division has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
@@ -1660,10 +1632,10 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 16,
-        "met": 9,
-        "percent": 56.3,
-        "musts_met": 3,
-        "musts_percent": 33.3,
+        "met": 10,
+        "percent": 62.5,
+        "musts_met": 4,
+        "musts_percent": 44.4,
         "warning": true
       },
       "requirements": [
@@ -1779,11 +1751,7 @@
           "requirement": "SPRK-017",
           "title": "A grown-up chooses which expert sees a learner's practice",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "sharing-plain-list-before-share has no ci results yet",
-            "sharing-sends-no-name has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
