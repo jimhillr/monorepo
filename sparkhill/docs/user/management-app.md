@@ -158,7 +158,7 @@ on their tablet. Here is how it works:
   tap their picture. Your own features stay locked for that time unless
   you sign in again, and when the time is up Blue Eel signs you out by
   itself. Nothing is paired or tied to the tablet. See
-  [Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session-not-open-yet).
+  [Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session).
 - You can invite one more parent or guardian, who then has the same
   rights as you: select **Invite another guardian** and give them the
   code. They sign in with their own account and type it under **Join as

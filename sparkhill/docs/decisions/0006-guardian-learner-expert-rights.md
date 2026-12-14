@@ -20,6 +20,14 @@
   grant approvals (item 5) and the Data page (item 7) live in Blue
   Eel's guardian mode, not the management app
   ([standards decision 0044](../../../standards/docs/decisions/0044-one-app-per-product.md))
+- Amended: 2026-12-14, item 4: how strong the guardian's sign-in is.
+  Jim chose "Keep MFA, 60-minute cap" on a decision card: a learner
+  session signs in for the management API's audience, so the tenant's
+  MFA Action asks the guardian for a second factor at every session
+  start and every unlock, and a session lasts at most 60 minutes (the
+  API's tokens last an hour with no refresh token). Longer sessions or
+  a separate learner API without guardian MFA can be decided later if
+  guardians find it slow
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
@@ -170,8 +178,8 @@ flowchart LR
 
    - **A guardian starts a learner session.** They sign in to Blue Eel on
      the tablet with their own jimhillr account, pick which of their
-     learners is practicing and for how long (a set of lengths up to a
-     few hours), and the learner taps their picture.
+     learners is practicing and for how long (a set of lengths up to an
+     hour, 2026-12-14 amendment), and the learner taps their picture.
    - **Guardian features are off for that time.** While the session
      runs, Blue Eel shows only practice for that learner: no other
      learners, no settings that change consent, sharing or data, and
