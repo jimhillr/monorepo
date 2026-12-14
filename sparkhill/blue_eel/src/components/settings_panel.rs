@@ -36,6 +36,9 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
     let mut saved = use_context::<SettingsSaved>().0;
     // The learner the saved settings name, once loaded.
     let mut saved_learner = use_signal(|| None::<String>);
+    // The learner of a guardian's session running on this device, whose
+    // modes the panel shows and saves while the guardian has it unlocked.
+    let mut running = use_signal(|| None::<String>);
 
     // Fill in what was saved last time on this device.
     use_future(move || async move {
@@ -43,6 +46,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             let loaded = Settings::parse(&loaded);
             let learner = settings::learner(&loaded);
             saved_learner.set(Some(learner.clone()));
+            running.set(loaded.session.clone());
             student.set(loaded.student);
             sequence.set(loaded.sequence);
             technique.set(loaded.technique);
@@ -91,6 +95,7 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             student: student(),
             sequence: sequence(),
             technique: technique(),
+            session: running(),
         };
         eval(&chosen.save_js());
         let learner = settings::learner(&chosen);
