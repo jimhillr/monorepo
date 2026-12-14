@@ -3,10 +3,14 @@
 //! minutes of CI, when it would change nothing (Jim, 2026-12-06: "lets not
 //! spend too many ci minutes rebuilding things that have no diff").
 //!
-//! A guide lists the week's games that had no final score when it was
-//! built, and a game in progress changes nothing in it: only a final does.
-//! So the live guide is stale exactly when nflverse now has a final for a
-//! game it still lists, or when it lists no game although some are left.
+//! Every guide names the inputs it was built from in one key
+//! (`crate::inputs`, decision 0019 point 1): the schedule with its finals
+//! and lines, the model version, the simulator's source and the
+//! simulation count. The live guide is stale exactly when that key differs
+//! from the key the inputs make now, when it has no key (a build from
+//! before the key), or when it lists no game although some are left this
+//! week. So a run with no new final and a deploy that changes only the web
+//! crate both find nothing to compute.
 //!
 //! `bear_down stale --live <rooting.json path or URL> [--games <path or
 //! URL>]` prints `rebuild=true` or `rebuild=false` on stdout, in the form
@@ -73,61 +77,62 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Compares the live guide's text with the results in `schedule`.
+/// Compares the live guide's inputs key with the key `schedule` and this
+/// build of the simulator make now (decision 0019 point 1).
 pub fn verdict(schedule: &Schedule, live: &str) -> Verdict {
-    let Some(listed) = listed_games(live) else {
+    let Some(guide) = LiveGuide::read(live) else {
         return Verdict::rebuild("the live guide isn't a guide we can read".to_string());
     };
-    let finished: Vec<&str> = listed
-        .iter()
-        .filter(|id| {
-            schedule
-                .games()
-                .iter()
-                .any(|game| game.id == **id && game.is_played())
-        })
-        .map(String::as_str)
-        .collect();
-    if !finished.is_empty() {
-        return Verdict::rebuild(format!(
-            "the live guide still lists {} with a final score: {}",
-            if finished.len() == 1 {
-                "a game"
-            } else {
-                "games"
-            },
-            finished.join(", ")
-        ));
+    let now = crate::inputs::key(schedule, None);
+    match guide.inputs.as_deref() {
+        None => return Verdict::rebuild("the live guide names no inputs key".to_string()),
+        Some(key) if key != now => {
+            return Verdict::rebuild(format!(
+                "the inputs changed: the live guide was built from {key}, they make {now} now"
+            ));
+        }
+        Some(_) => {}
     }
     let left = schedule
         .latest_season()
         .and_then(|season| season.current_week())
         .map_or(0, |week| week.remaining().count());
-    if listed.is_empty() && left > 0 {
+    if guide.games.is_empty() && left > 0 {
         return Verdict::rebuild(format!(
             "the live guide lists no games, but {left} are left this week"
         ));
     }
     Verdict {
         rebuild: false,
-        reason: format!(
-            "no game the live guide lists ({}) has a final score yet",
-            listed.len()
-        ),
+        reason: format!("the live guide's inputs key {now} is current"),
     }
 }
 
-/// The ids of the games a guide lists, or `None` when the text isn't a
-/// guide. Reads only `games[].id`, so a guide from an older or newer build
-/// still counts.
-fn listed_games(live: &str) -> Option<Vec<String>> {
-    let guide: serde_json::Value = serde_json::from_str(live).ok()?;
-    guide
-        .get("games")?
-        .as_array()?
-        .iter()
-        .map(|game| game.get("id")?.as_str().map(String::from))
-        .collect()
+/// What `stale` reads of a live guide.
+struct LiveGuide {
+    /// Its inputs key, if it has one.
+    inputs: Option<String>,
+    /// The ids of the games it lists.
+    games: Vec<String>,
+}
+
+impl LiveGuide {
+    /// `None` when the text isn't a guide. Reads only `inputs` and
+    /// `games[].id`, so a guide from an older or newer build still counts.
+    fn read(live: &str) -> Option<Self> {
+        let guide: serde_json::Value = serde_json::from_str(live).ok()?;
+        let games = guide
+            .get("games")?
+            .as_array()?
+            .iter()
+            .map(|game| game.get("id")?.as_str().map(String::from))
+            .collect::<Option<_>>()?;
+        let inputs = guide
+            .get("inputs")
+            .and_then(serde_json::Value::as_str)
+            .map(String::from);
+        Some(LiveGuide { inputs, games })
+    }
 }
 
 #[cfg(test)]
@@ -166,29 +171,65 @@ mod tests {
         }
     }
 
-    const LIVE: &str = r#"{"week":13,"games":[{"id":"2026_13_JAX_CHI"},{"id":"2026_13_DAL_SEA"}]}"#;
+    /// A live guide listing the Bears' and Dallas's games, built from
+    /// `built_from` (no key when `None`).
+    fn live(built_from: Option<&Schedule>) -> String {
+        let inputs = built_from.map_or(String::new(), |schedule| {
+            format!(r#""inputs":"{}","#, crate::inputs::key(schedule, None))
+        });
+        format!(
+            r#"{{"week":13,{inputs}"games":[{{"id":"2026_13_JAX_CHI"}},{{"id":"2026_13_DAL_SEA"}}]}}"#
+        )
+    }
 
     #[test]
     fn nothing_new_means_no_rebuild() {
-        let verdict = verdict(&schedule(("", "")), LIVE);
+        let now = schedule(("", ""));
+        let verdict = verdict(&now, &live(Some(&now)));
         assert!(!verdict.rebuild, "{}", verdict.reason);
     }
 
     #[test]
-    fn a_final_for_a_listed_game_means_a_rebuild() {
-        let verdict = verdict(&schedule(("13", "27")), LIVE);
+    fn a_new_final_means_a_rebuild() {
+        let verdict = verdict(&schedule(("13", "27")), &live(Some(&schedule(("", "")))));
         assert!(verdict.rebuild);
         assert!(
-            verdict.reason.contains("2026_13_JAX_CHI"),
+            verdict.reason.contains("inputs changed"),
             "{}",
             verdict.reason
         );
-        assert!(!verdict.reason.contains("DAL_SEA"), "{}", verdict.reason);
+    }
+
+    #[test]
+    fn a_corrected_score_means_a_rebuild() {
+        let verdict = verdict(
+            &schedule(("13", "24")),
+            &live(Some(&schedule(("13", "27")))),
+        );
+        assert!(verdict.rebuild, "{}", verdict.reason);
+    }
+
+    #[test]
+    fn a_guide_without_a_key_means_a_rebuild() {
+        let verdict = verdict(&schedule(("", "")), &live(None));
+        assert!(verdict.rebuild);
+        assert!(
+            verdict.reason.contains("no inputs key"),
+            "{}",
+            verdict.reason
+        );
     }
 
     #[test]
     fn an_empty_guide_with_games_left_means_a_rebuild() {
-        assert!(verdict(&schedule(("", "")), r#"{"games":[]}"#).rebuild);
+        let now = schedule(("", ""));
+        let empty = format!(
+            r#"{{"inputs":"{}","games":[]}}"#,
+            crate::inputs::key(&now, None)
+        );
+        let verdict = verdict(&now, &empty);
+        assert!(verdict.rebuild);
+        assert!(verdict.reason.contains("no games"), "{}", verdict.reason);
     }
 
     #[test]
@@ -206,7 +247,7 @@ mod tests {
     #[test]
     fn the_committed_sample_guide_can_be_read() {
         let sample = include_str!("../../web/public/rooting.json");
-        assert!(listed_games(sample).is_some_and(|games| !games.is_empty()));
+        assert!(LiveGuide::read(sample).is_some_and(|guide| !guide.games.is_empty()));
     }
 
     #[test]

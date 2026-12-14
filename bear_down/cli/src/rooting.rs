@@ -29,6 +29,11 @@ pub struct Guide {
     /// Missing in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// The inputs key ([`crate::inputs`]): a hash of the schedule, the model,
+    /// the simulator's source and the simulation count this guide was
+    /// built from. Missing in older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<String>,
     /// How many seasons each second opinion simulated (`flips_under`), or
     /// 0 when none was run. Missing in older files.
     #[serde(default)]
@@ -216,6 +221,7 @@ impl Guide {
             round: simulation.round.and_then(round_name).map(String::from),
             simulations: simulation.simulations,
             model: Some(bear_down_core::MODEL_VERSION.to_string()),
+            inputs: None,
             second_opinion_simulations: others.first().map_or(0, |(_, other)| other.simulations),
             latest_game: latest.and_then(LatestGame::new),
             team: team(focus),

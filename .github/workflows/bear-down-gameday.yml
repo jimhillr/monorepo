@@ -5,8 +5,10 @@
 # as possible"). Phase 1 of bear_down/docs/plans/2026-12-real-time.md
 # (bear_down decision 0015). It is Nightly CD's job for one project, run
 # more often: the same CI, the same deploy from main, no new service. Each
-# run first checks, in about a minute, whether a game the live guide
-# lists has gone final, and rebuilds only then (`bear_down stale`). The
+# run first checks, in about a minute, whether the live guide's inputs key
+# (a hash of games.csv, the model and the simulator's source, bear_down
+# decision 0019) still matches, and rebuilds only when it doesn't
+# (`bear_down stale`): a new or corrected final, a moved line or new code. The
 # rebuild starts from the last release of the same code (mise-projects.yml's
 # release cache), so it skips CI and the app bundle and simulates only the
 # guides and a past week a final just completed: about 20 seconds of data
@@ -49,9 +51,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A cheap look before the rebuild: has nflverse a final score
-  # for a game the live guide still lists? A game in progress changes
-  # nothing in the guide, so only that needs a rebuild (Jim, 2026-12-06:
+  # A cheap look before the rebuild: does the live guide's inputs key still
+  # match what games.csv and this code make now? A game in progress changes
+  # nothing in the guide, so only a changed key needs a rebuild (Jim, 2026-12-06:
   # "lets not spend too many ci minutes rebuilding things that have no
   # diff"). A live guide that can't be read counts as stale.
   check:

@@ -19,6 +19,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `round` | string or null | The playoff round the week is: `wild_card`, `divisional`, `conference` or `super_bowl`. Null in the regular season; missing in older files. |
 | `simulations` | number | How many seasons were simulated. |
 | `model` | string | The prediction model's version, `bear_down_core::MODEL_VERSION`: the day of the last change that moves a published number. The record keeps it with every prediction (BEAR-016). Missing in older files. |
+| `inputs` | string | The inputs key: 32 hex digits hashing everything the numbers come from, so two guides with the same key have the same odds ([decision 0019](decisions/0019-odds-computed-on-events-served-by-the-api.md) point 1, `cli/src/inputs.rs`). It covers every game in `games.csv` as the simulator reads it (a new final, a corrected score, a moved betting line or a moved game each change it), `model`, the hash of the `bear_down/core` source the CLI was built from, and `simulations`. `bear_down stale` rebuilds exactly when the live guide's key differs from the key the inputs make now, or it has none. Every `teams/<team>.json` and archived week has its own. Missing in older files. |
 | `second_opinion_simulations` | number | How many seasons each second opinion simulated (a fifth of `simulations`), or 0 when none was run ([decision 0017](decisions/0017-second-opinions-on-each-pick.md)). Missing in older files. |
 | `latest_game` | object or null | The latest game with a final score: `id`, `gameday`, `away`, `home`, `away_score`, `home_score`. Shows how fresh the data is (decision 0006). |
 | `team` | string | The team the guide is for: `CHI` in `rooting.json`. Missing in older files, which are the Bears'. |
@@ -172,6 +173,8 @@ so when the guide is more than 26 hours old.
   "season": 2026,
   "week": 12,
   "simulations": 100000,
+  "model": "2026-12-05",
+  "inputs": "3f9a0c1e7b2d4a68e1c05b9f2d7e4a13",
   "latest_game": { "id": "2026_12_GB_LA", "gameday": "2026-11-25", "away": "GB", "home": "LA", "away_score": 13, "home_score": 26 },
   "team": "CHI",
   "focus": {

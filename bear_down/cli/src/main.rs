@@ -35,6 +35,7 @@ mod backtest;
 mod banner;
 mod freshness;
 mod guides;
+mod inputs;
 mod money;
 mod page;
 mod prerender;
@@ -541,6 +542,7 @@ mod tests {
         };
         for key in [
             "generated_at",
+            "inputs",
             "season",
             "week",
             "simulations",

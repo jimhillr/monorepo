@@ -27,6 +27,7 @@ pub fn build_each(
     let standings = Standings::from_season(&season)?;
     let (simulated, opinions) = simulate_with_opinions(schedule, simulations, teams)?;
     let before = Before::new(schedule, simulations, teams)?;
+    let inputs = crate::inputs::key(schedule, simulations);
     Ok(simulated
         .iter()
         .enumerate()
@@ -42,14 +43,16 @@ pub fn build_each(
                 odds: simulation.odds(simulation.focus),
                 odds_before: before.odds(simulation.focus),
             });
-            rooting::Guide::new(
+            let mut guide = rooting::Guide::new(
                 simulation,
                 &others,
                 &standings,
                 season.latest_played(),
                 banner,
                 generated_at.to_string(),
-            )
+            );
+            guide.inputs = Some(inputs.clone());
+            guide
         })
         .collect())
 }
