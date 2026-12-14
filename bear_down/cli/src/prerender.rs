@@ -44,6 +44,11 @@ pub fn render(guide: &Guide) -> String {
     }
     // The full standings are their own static page (decision 0018).
     html += "<p class=\"standings-link\"><a href=\"/standings\">Full NFL standings and playoff seeding</a></p>\n";
+    let _ = writeln!(
+        html,
+        "<p class=\"injuries-link\"><a href=\"/injuries#{}\">This week's injury reports</a></p>",
+        escape(&guide.team.to_lowercase())
+    );
     html += &goal_toggle(guide);
     let _ = writeln!(
         html,

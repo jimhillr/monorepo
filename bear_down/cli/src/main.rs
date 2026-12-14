@@ -9,7 +9,8 @@
 //! the watch data is out of date; see `freshness.rs`. `bear_down record`
 //! keeps and scores the record of what the site published; see
 //! `record/mod.rs`. `bear_down standings` writes the `/standings` page; see
-//! `standings.rs`.
+//! `standings.rs`. `bear_down injuries` writes the `/injuries` page and
+//! `injuries.json`; see `injuries.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -35,6 +36,8 @@ mod backtest;
 mod banner;
 mod freshness;
 mod guides;
+mod injuries;
+mod injuries_page;
 mod money;
 mod page;
 mod prerender;
@@ -158,6 +161,9 @@ fn main() -> ExitCode {
         Some("stale") => stale::parse_args(args.skip(1)).and_then(|args| stale::run(&args)),
         Some("standings") => {
             standings::parse_args(args.skip(1)).and_then(|args| standings::run(&args))
+        }
+        Some("injuries") => {
+            injuries::parse_args(args.skip(1)).and_then(|args| injuries::run(&args))
         }
         Some("freshness") => {
             freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))

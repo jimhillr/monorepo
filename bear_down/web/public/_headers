@@ -47,5 +47,12 @@
 /standings
   Cache-Control: public, max-age=0, must-revalidate
 
+# The injuries page and its file (`bear_down injuries`, decision 0018).
+/injuries
+  Cache-Control: public, max-age=0, must-revalidate
+
+/injuries.json
+  Cache-Control: public, max-age=0, must-revalidate
+
 /pages.css
   Cache-Control: public, max-age=0, must-revalidate
