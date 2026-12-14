@@ -251,14 +251,25 @@ regular-season games at home, without an antenna.
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear
    Down earns nothing from these services.
+   Under them, **Deals that may lower this** lists deals on the services
+   your plan buys, such as a bundle of two of them or a membership you may
+   already have that includes one, each with the date we checked it, its
+   last day when it has one, and a link to where we found it. Whether you
+   get a deal depends on you (a new subscriber, a member somewhere), so it
+   is never taken off the total. The links are plain links: no affiliate
+   codes and no tracking.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
 
 ## How to see the week ahead
 
 The full schedule (see above, or add `?view=schedule` to the address)
-opens with **The week ahead**: every game left this week, in kickoff
-order under each day, so you don't need another site to plan your week.
+opens with **The week ahead**: every game this week, in kickoff order
+under each day, so you don't need another site to follow your week.
+
+- A finished game shows **Final**, the score and whether the result was
+  good or bad for your team. Tap it to see what we said before it: who
+  we rooted for, the line, our win chance and where it was on.
 
 - Each game shows its kickoff time (US Eastern), the betting line, such
   as "Line: Chiefs by 3.5", and our chance for the favorite to win.
@@ -317,8 +328,10 @@ how the odds have done:
   from what was known before each week, with the same tables.
 - **What the model uses and what it can't see.** A game's win chance
   comes from the betting line when one is posted (this week's games and
-  usually next week's), and from Elo team ratings built from results
-  after that. It can't see injuries, rest or weather except as far as the
+  usually next week's), and after that from Elo team ratings built from
+  results and moved three quarters of the way toward what those lines say about
+  each team, so a quarterback injury the line has priced in still counts
+  a month later. It can't see injuries, rest or weather except as far as the
   betting line already counts them.
 
 Every number is a chance, not a promise: a team we give 70% should still

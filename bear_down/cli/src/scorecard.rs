@@ -2,8 +2,11 @@
 
 use std::fmt::Write as _;
 
+use bear_down_core::EloParams;
 use bear_down_core::Schedule;
-use bear_down_core::backtest::{Forecasts, Scores, SeasonOdds, SingleGames, line_scores};
+use bear_down_core::backtest::{
+    Forecasts, PlayoffTweak, Scores, SeasonOdds, SingleGames, line_scores, playoff_scores,
+};
 use bear_down_core::sim::SPREAD_SIGMA;
 
 /// Everything the scorecard shows.
@@ -15,12 +18,18 @@ pub struct Scorecard {
     /// Seasons simulated for each past week.
     pub simulations: u32,
     pub games: SingleGames,
-    /// Elo by weeks ahead (the index).
+    /// The simulator's ratings (Elo with the lines' share, decision 0020)
+    /// by weeks ahead (the index).
     pub weeks_ahead: Vec<Forecasts>,
+    /// Elo alone by weeks ahead, to compare.
+    pub weeks_ahead_elo: Vec<Forecasts>,
     pub season_odds: SeasonOdds,
     /// The line's scores for each divisor tried, on the earlier and the
     /// later half of the seasons.
     pub line_sigmas: Vec<(f64, Option<Scores>, Option<Scores>)>,
+    /// Elo's playoff-game scores for each change tried, on the earlier and
+    /// the later half of the seasons.
+    pub playoff_tweaks: Vec<(PlayoffTweak, Option<Scores>, Option<Scores>)>,
 }
 
 /// The divisors compared with [`SPREAD_SIGMA`].
@@ -41,6 +50,42 @@ pub fn line_sigmas(
                 sigma,
                 line_scores(schedule, from..=middle, sigma),
                 line_scores(schedule, middle + 1..=to, sigma),
+            )
+        })
+        .collect()
+}
+
+/// The playoff changes compared with Elo as it is: a rest bonus for the
+/// bye team, and a smaller or larger rating gap (`docs/elo-tuning.md`).
+const PLAYOFF_TWEAKS: [(f64, f64); 6] = [
+    (0.0, 1.0),
+    (20.0, 1.0),
+    (40.0, 1.0),
+    (0.0, 0.8),
+    (0.0, 1.2),
+    (20.0, 0.8),
+];
+
+/// Elo's playoff-game scores with each of [`PLAYOFF_TWEAKS`] on the two
+/// halves of the seasons `from..=to`, so a change has to win on both.
+pub fn playoff_tweaks(
+    schedule: &Schedule,
+    params: EloParams,
+    from: u16,
+    to: u16,
+) -> Vec<(PlayoffTweak, Option<Scores>, Option<Scores>)> {
+    let middle = from + (to - from) / 2;
+    PLAYOFF_TWEAKS
+        .iter()
+        .map(|&(bye_rest, gap_scale)| {
+            let tweak = PlayoffTweak {
+                bye_rest,
+                gap_scale,
+            };
+            (
+                tweak,
+                playoff_scores(schedule, params, from..=middle, tweak),
+                playoff_scores(schedule, params, middle + 1..=to, tweak),
             )
         })
         .collect()
@@ -126,19 +171,76 @@ fn single_games(out: &mut String, card: &Scorecard) {
         }
     }
     out.push('\n');
+    playoff_tweak_table(out, card);
+}
+
+fn playoff_tweak_table(out: &mut String, card: &Scorecard) {
+    out.push_str("### Playoff games: rest and the rating gap\n\n");
+    let _ = writeln!(
+        out,
+        "Elo on playoff games with a rest bonus for a team coming off a bye (divisional round \
+         only) and the two teams' rating gap scaled, home field aside. The simulator uses a \
+         bonus of {} and a scale of 1. A change has to win on both halves of the seasons.\n",
+        EloParams::default().bye_rest
+    );
+    out.push_str(
+        "| Bye rest | Gap scale | Brier, earlier half | Brier, later half | Log loss, earlier | Log loss, later |\n",
+    );
+    out.push_str("| --- | --- | --- | --- | --- | --- |\n");
+    for (tweak, early, late) in &card.playoff_tweaks {
+        if let (Some(early), Some(late)) = (early, late) {
+            let _ = writeln!(
+                out,
+                "| {} | {} | {:.4} | {:.4} | {:.4} | {:.4} |",
+                tweak.bye_rest,
+                tweak.gap_scale,
+                early.brier,
+                late.brier,
+                early.log_loss,
+                late.log_loss
+            );
+        }
+    }
+    out.push('\n');
 }
 
 fn weeks_ahead(out: &mut String, card: &Scorecard) {
     out.push_str(
-        "## Elo, weeks ahead\n\nRatings frozen before a week, predicting regular-season games \
-         that many weeks later. The simulator plays every later game with today's ratings, so \
-         these are the chances it uses.\n\n",
+        "## Ratings, weeks ahead\n\nRatings frozen before a week, predicting regular-season games \
+         that many weeks later. The simulator plays every game past next week with today's \
+         ratings, so these are the chances it uses. They are Elo moved part of the way toward \
+         what the betting lines for that week and the next say about each team (decision 0020); \
+         Elo alone is beside them.\n\n",
     );
-    let _ = write!(out, "| Weeks ahead | Games {SCORE_HEADER}");
-    for (weeks, forecasts) in card.weeks_ahead.iter().enumerate() {
+    out.push_str(
+        "| Weeks ahead | Games | Brier, with the lines | Brier, Elo alone | Slope, with the lines | Slope, Elo alone |\n\
+         | --- | --- | --- | --- | --- | --- |\n",
+    );
+    let slope = |scores: &Scores| {
+        scores
+            .slope
+            .map_or("n/a".to_string(), |slope| format!("{slope:.2}"))
+    };
+    for (weeks, (market, elo)) in card
+        .weeks_ahead
+        .iter()
+        .zip(&card.weeks_ahead_elo)
+        .enumerate()
+    {
         // The last weeks have too few games to score.
-        if forecasts.len() >= 500 {
-            score_row(out, &weeks.to_string(), forecasts);
+        if market.len() < 500 {
+            continue;
+        }
+        if let (Some(market), Some(elo)) = (market.scores(), elo.scores()) {
+            let _ = writeln!(
+                out,
+                "| {weeks} | {} | {:.4} | {:.4} | {} | {} |",
+                market.count,
+                market.brier,
+                elo.brier,
+                slope(&market),
+                slope(&elo)
+            );
         }
     }
     out.push('\n');
@@ -238,7 +340,8 @@ mod tests {
             "## Single games",
             "### The betting line, from the favorite's side",
             "### The line's divisor",
-            "## Elo, weeks ahead",
+            "### Playoff games: rest and the rating gap",
+            "## Ratings, weeks ahead",
             "## Season odds",
             "### Making the playoffs",
             "### Winning the Super Bowl",

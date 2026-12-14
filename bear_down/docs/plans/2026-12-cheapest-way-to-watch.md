@@ -259,6 +259,25 @@ A wrong answer costs a fan real money, so:
   Until a source whose terms allow it is found, a flexed game is caught
   only when someone rechecks the season file.
 
+## Deals
+
+Added 2026-12-14 for Jim's 2026-12-06 ask to "see if streaming services
+have promotional deals that would reduce the cost and highlight that
+somehow". The solver still counts list prices only: whether a fan gets a
+deal depends on who they are (a new subscriber, an Amazon Prime or
+Walmart+ member), which the page doesn't ask. So `data/watch/deals.toml`
+lists deals a fan can count on, each naming the offers it applies to, with
+its text, a `source`, `vendor_page`, a `checked` date and an `ends` date
+when the vendor names one (a standing bundle or membership perk has
+none). The CLI writes the deals open on the build day into the `watch`
+section ([format](../rooting-json.md#the-cheapest-way-to-watch)), and
+the full schedule lists, under **Prices**, each deal whose offers the
+shown plan buys, never in the total. Sources are plain links: no
+affiliate codes, no tracking, and only sources whose terms allow us to
+link and quote a price. `/watch-freshness.json` lists in `stale_deals`
+any deal checked over 45 days ago or past its end, and a `cd` eval fails
+until it is rechecked or deleted.
+
 ## Phases
 
 Each is one PR, after #1146 (kickoff times) lands, since the rule reads
@@ -298,8 +317,9 @@ its `gametime`.
   windows start from the base rate alone and the page words their
   chances as rough ("about 1 in 10"), not precise.
 - **Prices and deals change often**, and promotions (Sunday Ticket drops
-  late in the season) aren't modeled, so the total can be a little high.
-  The page says the date and links the source.
+  late in the season) aren't in the total, so it can be a little high.
+  The page says the date and links the source, and lists the deals it
+  knows beside the plan.
 - **Regional Sunday coverage isn't modeled.** An out-of-market fan may
   see some games free on their own CBS or FOX station; the page says
   "maybe" for those but plans as if they won't.

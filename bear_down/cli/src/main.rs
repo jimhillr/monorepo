@@ -241,7 +241,7 @@ fn write_guide(
     out: &str,
 ) -> anyhow::Result<()> {
     if let Some(season) = schedule.latest_season() {
-        guide.watch = watch::section(&season, team)?;
+        guide.watch = watch::section(&season, team, freshness::today())?;
         week_ahead::fill(&mut guide, &season)?;
     }
     let json = to_json(&guide)?;
@@ -596,6 +596,73 @@ mod tests {
         assert_eq!(json["focus"]["division_rival"], "GB");
         // Their latest game, week 17 at the 49ers, was a 42-38 loss.
         assert!(json["banner"].is_null());
+    }
+
+    #[test]
+    fn finished_games_of_the_week_carry_their_score_and_earlier_verdict() {
+        // 2025 week 18 with its first three games played.
+        let full = include_str!("../../core/fixtures/seasons.csv");
+        let mut csv = String::new();
+        let mut played = 0;
+        for (index, line) in full.lines().enumerate() {
+            let mut cols: Vec<&str> = line.split(',').collect();
+            if index > 0
+                && (cols[1].parse::<u16>().is_ok_and(|season| season > 2025)
+                    || (cols[1] == "2025" && cols[2] != "REG"))
+            {
+                continue;
+            }
+            if line.starts_with("2025_18_") {
+                played += 1;
+                if played > 3 {
+                    cols[6] = "";
+                    cols[8] = "";
+                    cols[10] = "";
+                }
+            }
+            csv.push_str(&cols.join(","));
+            csv.push('\n');
+        }
+        let schedule = match Schedule::parse(&csv) {
+            Ok(schedule) => schedule,
+            Err(error) => panic!("fixture should parse: {error}"),
+        };
+        let guide = match build(
+            &schedule,
+            Some(500),
+            "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
+        ) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        assert_eq!(guide.week, Some(18));
+        assert_eq!(guide.played.len(), 3);
+        assert_eq!(guide.games.len() + guide.played.len(), 16);
+        for game in &guide.played {
+            assert!(game.away_score + game.home_score > 0, "{}", game.id);
+            assert!(guide.games.iter().all(|other| other.id != game.id));
+            assert!(matches!(game.odds_source.as_str(), "line" | "elo"));
+            if let Some(team) = &game.champion.root_for {
+                assert!(team == &game.home || team == &game.away);
+            }
+        }
+        let json = match serde_json::to_value(&guide) {
+            Ok(json) => json,
+            Err(error) => panic!("guide should serialize: {error}"),
+        };
+        assert!(json["played"][0]["champion"].get("tier").is_some());
+        // A week with nothing finished writes no `played`.
+        let fresh = match build(
+            &before_week_18(),
+            Some(500),
+            "2026-01-01T00:00:00Z".into(),
+            Team::BEARS,
+        ) {
+            Ok(guide) => guide,
+            Err(error) => panic!("build should succeed: {error}"),
+        };
+        assert!(fresh.played.is_empty());
     }
 
     #[test]

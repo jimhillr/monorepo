@@ -33,6 +33,15 @@ pub struct EloParams {
     /// this far around its rating (decision 0013). It changes no rating and
     /// no single-game win chance, only how far simulated seasons spread.
     pub rating_sd: f64,
+    /// The share of the gap between the betting lines and Elo that
+    /// [`crate::market::market_ratings`] carries into every later game
+    /// (decision 0020), from 0 (Elo alone) to 1 (the line's view).
+    pub market_weight: f64,
+    /// Elo points the simulator gives a team coming off a playoff bye in its
+    /// first playoff game, the divisional round, on top of home field. Like
+    /// [`EloParams::rating_sd`] it changes no rating and no single-game win
+    /// chance outside the simulator (`docs/elo-tuning.md`, "Playoff games").
+    pub bye_rest: f64,
 }
 
 impl Default for EloParams {
@@ -44,6 +53,8 @@ impl Default for EloParams {
             season_regression: 0.5,
             margin: true,
             rating_sd: 90.0,
+            market_weight: 0.75,
+            bye_rest: 20.0,
         }
     }
 }
@@ -85,6 +96,9 @@ pub fn franchise(team: &str) -> &str {
 pub struct Ratings {
     params: EloParams,
     ratings: HashMap<String, f64>,
+    /// Elo points added to each team's rating from the betting lines
+    /// ([`Ratings::with_market`]), kept apart so results update only Elo.
+    market: HashMap<String, f64>,
     season: Option<u16>,
 }
 
@@ -94,6 +108,7 @@ impl Ratings {
         Ratings {
             params,
             ratings: HashMap::new(),
+            market: HashMap::new(),
             season: None,
         }
     }
@@ -132,15 +147,61 @@ impl Ratings {
         self.season
     }
 
-    /// `team`'s rating. A team with no games yet is at the mean.
+    /// `team`'s rating, with any market shift. A team with no games yet is
+    /// at the mean.
     pub fn rating(&self, team: &str) -> f64 {
+        self.elo(team) + self.market_shift(team)
+    }
+
+    /// `team`'s Elo rating alone, from results.
+    fn elo(&self, team: &str) -> f64 {
         self.ratings
             .get(franchise(team))
             .copied()
             .unwrap_or(self.params.mean)
     }
 
-    /// Every rated team and its rating, highest first.
+    /// The Elo points the betting lines add to `team`'s rating.
+    #[must_use]
+    pub fn market_shift(&self, team: &str) -> f64 {
+        self.market.get(franchise(team)).copied().unwrap_or(0.0)
+    }
+
+    /// The same ratings with `shifts` (Elo points by team) added on top,
+    /// replacing any earlier ones. Results recorded later update the Elo
+    /// rating under them.
+    #[must_use]
+    pub fn with_market(&self, shifts: HashMap<String, f64>) -> Self {
+        let mut ratings = self.clone();
+        ratings.market = shifts
+            .into_iter()
+            .map(|(team, shift)| (franchise(&team).to_owned(), shift))
+            .collect();
+        ratings
+    }
+
+    /// The same ratings without market shifts: Elo alone.
+    #[must_use]
+    pub fn without_market(&self) -> Self {
+        self.with_market(HashMap::new())
+    }
+
+    /// The home team's Elo edge in `game` without market shifts, home field
+    /// included.
+    #[must_use]
+    pub fn elo_home_edge(&self, game: &Game) -> f64 {
+        self.elo(&game.home_team) - self.elo(&game.away_team) + self.home_field(game)
+    }
+
+    fn home_field(&self, game: &Game) -> f64 {
+        if game.neutral_site {
+            0.0
+        } else {
+            self.params.home_field
+        }
+    }
+
+    /// Every rated team and its Elo rating (no market shift), highest first.
     pub fn ranked(&self) -> Vec<(&str, f64)> {
         let mut ranked: Vec<_> = self
             .ratings
@@ -171,12 +232,7 @@ impl Ratings {
 
     /// The home team's rating edge in `game`, home field included.
     pub fn home_edge(&self, game: &Game) -> f64 {
-        let home_field = if game.neutral_site {
-            0.0
-        } else {
-            self.params.home_field
-        };
-        self.rating(&game.home_team) - self.rating(&game.away_team) + home_field
+        self.rating(&game.home_team) - self.rating(&game.away_team) + self.home_field(game)
     }
 
     /// The chance the home team wins `game`, ignoring ties.
@@ -204,7 +260,7 @@ impl Ratings {
             return;
         };
         self.start_season(game.season);
-        let edge = self.home_edge(game);
+        let edge = self.elo_home_edge(game);
         let expected = win_probability(edge);
         let (actual, winner_diff) = match outcome {
             Outcome::HomeWin => (1.0, edge),
@@ -218,8 +274,8 @@ impl Ratings {
             1.0
         };
         let shift = self.params.k * multiplier * (actual - expected);
-        let home = self.rating(&game.home_team) + shift;
-        let away = self.rating(&game.away_team) - shift;
+        let home = self.elo(&game.home_team) + shift;
+        let away = self.elo(&game.away_team) - shift;
         self.ratings
             .insert(franchise(&game.home_team).to_owned(), home);
         self.ratings
@@ -640,7 +696,16 @@ mod tests {
             season_regression: 1.0 / 3.0,
             ..tuned
         };
-        let held_out = far_score(&schedule, tuned, 2015..=2025);
+        // Elo alone: the lines' share is tested in `backtest::weeks_ahead`.
+        let elo_alone = EloParams {
+            market_weight: 0.0,
+            ..tuned
+        };
+        let third = EloParams {
+            market_weight: 0.0,
+            ..third
+        };
+        let held_out = far_score(&schedule, elo_alone, 2015..=2025);
         assert!(
             held_out < far_score(&schedule, third, 2015..=2025) - 0.001,
             "regression 0.5 scores {held_out} two or more weeks ahead"
@@ -664,6 +729,8 @@ mod tests {
             season_regression: 1.0,
             margin: true,
             rating_sd: 0.0,
+            market_weight: 0.0,
+            bye_rest: 0.0,
         };
         let mut ratings = Ratings::new(params);
         assert_eq!(ratings.params(), params);

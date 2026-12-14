@@ -140,6 +140,12 @@ first. The Rust types are in `cli/src/watch.rs`.
   with `id`, `name`, `price_cents`, `period` (`month` or `season`),
   `source`, `vendor_page`, `checked` and `note`, so the page can show each
   price's source and date.
+- `deals`: the deals from `data/watch/deals.toml` that are open on the
+  build day and whose `offers` (ids in `offers`) any of the plans buys all
+  of, with `id`, `offers`, `text`, `source`, `vendor_page`, `checked` and
+  `ends` (the last day, or null for a standing deal). The page shows each
+  beside a plan that buys every one of its offers, never in a total.
+  Missing in files written before it was added.
 
 ## The week ahead
 
@@ -162,7 +168,21 @@ carry what the swings don't (`cli/src/week_ahead.rs`):
   Missing when no broadcast file covers the season.
 
 Both are missing in older files and archived weeks, and the page then
-leaves them out. The section names its sources and build time, and says
+leaves them out.
+
+Once a game of the week has finished, the guide also has `played`: the
+week's finished games (Jim, 2026-12-14: "each week should just include
+all the games"), each with `id`, `gameday`, `gametime`, `away`, `home`,
+`away_score`, `home_score`, `home_win_probability` and `odds_source` as
+our model had them before the week's first kickoff, `spread_line`, `tv`,
+and a `champion` and `playoffs` verdict (`root_for`, `tier`, `swing`)
+from a simulation of the season as it stood just before the week
+(`Schedule::as_of`). The page shows each as a collapsed final score with
+"Good for the Bears", "Bad for the Bears" or "Barely mattered", opening
+onto what we said before it in the past tense. That simulation runs only
+while part of the week is played; if it fails, `played` is left out and
+the guide still ships. Missing when no game has finished, and in older
+files. The section names its sources and build time, and says
 so when the guide is more than 26 hours old.
 
 ## Example

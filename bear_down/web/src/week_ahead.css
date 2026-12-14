@@ -49,3 +49,35 @@
   .week-game > :not(.week-time) { grid-column: 1; }
   .week-time { grid-row: auto; }
 }
+/* A finished game: one line that opens onto what we said before it. */
+.week-game.final { display: block; }
+.week-final summary {
+  align-items: baseline;
+  cursor: pointer;
+  display: grid;
+  gap: var(--ds-space-1) var(--ds-space-3);
+  grid-template-columns: minmax(6.5rem, auto) 1fr;
+  list-style: none;
+}
+.week-final summary::-webkit-details-marker { display: none; }
+.week-final summary > :not(.week-time) { grid-column: 2; }
+.week-final summary .week-time { grid-row: 1 / span 2; }
+.week-final summary .teams::after { color: var(--ds-color-text-muted); content: " \25B8"; }
+.week-final[open] summary .teams::after { content: " \25BE"; }
+.week-good {
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+.week-before {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin: var(--ds-space-1) 0 0;
+  padding-left: calc(6.5rem + var(--ds-space-3));
+}
+.week-before p { margin: var(--ds-space-1) 0; }
+@media (max-width: 40rem) {
+  .week-final summary { grid-template-columns: 1fr; }
+  .week-final summary > :not(.week-time) { grid-column: 1; }
+  .week-final summary .week-time { grid-row: auto; }
+  .week-before { padding-left: 0; }
+}

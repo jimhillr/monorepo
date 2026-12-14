@@ -20,8 +20,9 @@ pub const SECOND_OPINION_DIVISOR: u32 = 5;
 /// One alternative way to set up the simulator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Setting {
-    /// Every game played with Elo win chances, no betting lines: what the
-    /// pick looks like if the market is wrong about the week.
+    /// Every game played with Elo win chances, no betting lines and no
+    /// market shift in the ratings (decision 0020): what the pick looks
+    /// like if the market is wrong about the week.
     EloOnly,
     /// Teams' true strength drawn 50 Elo points around their ratings, well
     /// under decision 0013's 90: the ratings are closer to right than assumed.
@@ -125,10 +126,13 @@ pub fn second_opinions(
         .map(|setting| {
             let simulations = match setting.rating_sd() {
                 Some(sd) => simulate_each(season, &ratings.with_rating_sd(sd), &config, teams)?,
-                None => match without_lines.latest_season() {
-                    Some(season) => simulate_each(&season, ratings, &config, teams)?,
-                    None => simulate_each(season, ratings, &config, teams)?,
-                },
+                None => {
+                    let elo = ratings.without_market();
+                    match without_lines.latest_season() {
+                        Some(season) => simulate_each(&season, &elo, &config, teams)?,
+                        None => simulate_each(season, &elo, &config, teams)?,
+                    }
+                }
             };
             Ok(SecondOpinion {
                 setting,

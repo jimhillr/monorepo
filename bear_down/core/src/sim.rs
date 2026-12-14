@@ -764,6 +764,7 @@ pub fn simulate_each(
         rating[team.index()] = ratings.rating(team.abbr());
     }
     let home_field = ratings.params().home_field;
+    let bye_rest = ratings.params().bye_rest;
     let rating_sd = ratings.params().rating_sd;
     let playoff_seeds = wild_cards(season.year) + 4;
     let north: Vec<usize> = NFC_NORTH
@@ -812,8 +813,20 @@ pub fn simulate_each(
         let seeds = Conference::ALL.map(|conference| {
             standings.seeds_inner(conference, playoff_seeds - 4, &mut coin, &mut trace)
         });
+        // Teams with a bye that haven't played yet: their first game, the
+        // divisional round, gets `bye_rest` on top of home field.
+        let mut rested = [false; 32];
+        for conference in &seeds {
+            for team in &conference[..byes(conference).min(conference.len())] {
+                rested[team.index()] = true;
+            }
+        }
         let mut play = |home: Team, away: Team, neutral: bool| {
             let key = pair(home, away);
+            let rest = |team: Team| if rested[team.index()] { bye_rest } else { 0.0 };
+            let rest_edge = rest(home) - rest(away);
+            rested[home.index()] = false;
+            rested[away.index()] = false;
             if let Some(&winner) = played_playoffs.get(&key) {
                 return winner;
             }
@@ -823,7 +836,8 @@ pub fn simulate_each(
                 Some(&(host, probability)) => (host, rng.chance(probability)),
                 None => {
                     let edge = rating[home.index()] - rating[away.index()]
-                        + if neutral { 0.0 } else { home_field };
+                        + if neutral { 0.0 } else { home_field }
+                        + rest_edge;
                     (home, rng.chance(win_probability(edge)))
                 }
             };
@@ -1205,9 +1219,7 @@ fn play_postseason(
         for &team in conference {
             postseason.reached[team.index()] = PLAYOFFS;
         }
-        // The top seed has the only bye with seven teams; with six, the top
-        // two do.
-        let byes = if conference.len() >= 7 { 1 } else { 2 };
+        let byes = byes(conference);
         let mut alive: Vec<Team> = conference[..byes.min(conference.len())].to_vec();
         alive.extend(play_round(&conference[byes.min(conference.len())..], play));
         // Survivors are re-seeded: keep them in seed order.
@@ -1230,6 +1242,12 @@ fn play_postseason(
         postseason.reached[winner.index()] = CHAMPION;
     }
     postseason
+}
+
+/// How many of a conference's seeds get a bye: the top seed alone with
+/// seven teams; with six, the top two.
+fn byes(conference: &[Team]) -> usize {
+    if conference.len() >= 7 { 1 } else { 2 }
 }
 
 /// Plays one round: the best seed hosts the worst, the second best hosts
@@ -1530,6 +1548,37 @@ mod tests {
         // 2023's divisional round: GB was the only NFC North team besides DET.
         close(simulation.odds(team("GB")).divisional_round, 1.0);
         close(simulation.nfc_north, 0.0);
+    }
+
+    #[test]
+    fn a_bye_rests_the_top_seed_for_the_divisional_round() {
+        let schedule = schedule(2023, without_playoffs);
+        let Some(season) = schedule.season(2023) else {
+            panic!("schedule should have 2023");
+        };
+        let config = SimConfig {
+            swings: false,
+            ..config(2_000, "CHI")
+        };
+        let run_rested = |bye_rest| {
+            let params = EloParams {
+                bye_rest,
+                ..EloParams::default()
+            };
+            let ratings = Ratings::from_schedule(&schedule, params);
+            simulate(&season, &ratings, &config)
+                .unwrap_or_else(|error| panic!("2023 should simulate: {error}"))
+        };
+        let (plain, rested) = (run_rested(0.0), run_rested(60.0));
+        for abbr in ["BAL", "SF"] {
+            let (plain, rested) = (plain.odds(team(abbr)), rested.odds(team(abbr)));
+            assert!(
+                rested.conference_game > plain.conference_game + 0.03,
+                "{abbr}: {plain:?} {rested:?}"
+            );
+            // Only the first game is rested: the same draws decide the rest.
+            close(rested.divisional_round, 1.0);
+        }
     }
 
     #[test]

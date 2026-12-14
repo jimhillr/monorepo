@@ -4,10 +4,11 @@
 //! is in `docs/rooting-json.md`; change both together.
 
 use bear_down_core::watch::{BROADCASTS_2026, LAST_WEEK, Outlet, Reach, SeasonFile};
-use bear_down_core::{Game, GameType, Season};
+use bear_down_core::{Game, GameType, Season, Simulation, Swing};
 use serde::{Deserialize, Serialize};
 
 use crate::rooting::Guide;
+use crate::why::{self, Goal};
 
 /// Who shows one game.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -45,7 +46,102 @@ pub fn fill(guide: &mut Guide, season: &Season) -> anyhow::Result<()> {
             entry.tv = Some(tv(&file, game));
         }
     }
+    for entry in &mut guide.played {
+        let Some(game) = season.games().iter().find(|game| game.id == entry.id) else {
+            continue;
+        };
+        entry.spread_line = game.spread_line;
+        if file.season == season.year {
+            entry.tv = Some(tv(&file, game));
+        }
+    }
     Ok(())
+}
+
+/// One of the week's games that has finished, with what our model made of
+/// it before the week's first kickoff (Jim, 2026-12-14: show every game of
+/// the week, finished ones as the final score and whether it was good or
+/// bad for the team).
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PlayedEntry {
+    pub id: String,
+    pub gameday: String,
+    /// Kickoff, `HH:MM` US Eastern, or `None` when nflverse has none.
+    pub gametime: Option<String>,
+    pub away: String,
+    pub home: String,
+    pub away_score: u16,
+    pub home_score: u16,
+    /// The home team's chance before the week began.
+    pub home_win_probability: f64,
+    /// `line` or `elo`, as for the remaining games.
+    pub odds_source: String,
+    /// The verdict on the Super Bowl goal before the week began.
+    pub champion: Verdict,
+    /// The verdict on the playoff goal before the week began.
+    pub playoffs: Verdict,
+    /// The betting line, as on [`crate::rooting::GameEntry`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spread_line: Option<f64>,
+    /// Who showed it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tv: Option<Tv>,
+}
+
+/// A goal's verdict on a game before it was played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Verdict {
+    /// The team we would have rooted for, or `None` for "doesn't matter".
+    pub root_for: Option<String>,
+    /// `matters`, `small`, `negligible` or `none`.
+    pub tier: String,
+    /// `if_home_wins - if_away_wins`, as a probability.
+    pub swing: f64,
+}
+
+/// The week's finished games, from `before`, a simulation of the season as
+/// it stood just before the week (`Schedule::as_of`), with their final
+/// scores from `season`, in schedule order.
+pub fn played(before: &Simulation, season: &Season) -> Vec<PlayedEntry> {
+    before
+        .games
+        .iter()
+        .filter_map(|impact| {
+            let game = season
+                .games()
+                .iter()
+                .find(|game| game.id == impact.game_id)?;
+            let score = game.score?;
+            let verdict = |swing: &Swing, goal: Goal| {
+                let (root, tier) = why::verdict(impact, goal, swing);
+                Verdict {
+                    root_for: root.map(|team| team.abbr().to_string()),
+                    tier: tier.name().to_string(),
+                    swing: swing.swing(),
+                }
+            };
+            Some(PlayedEntry {
+                id: game.id.clone(),
+                gameday: game.gameday.to_string(),
+                gametime: game.gametime.map(|kickoff| kickoff.to_string()),
+                away: game.away_team.clone(),
+                home: game.home_team.clone(),
+                away_score: score.away,
+                home_score: score.home,
+                home_win_probability: impact.home_win_probability,
+                odds_source: if impact.from_betting_line {
+                    "line"
+                } else {
+                    "elo"
+                }
+                .to_string(),
+                champion: verdict(&impact.champion, Goal::Champion),
+                playoffs: verdict(&impact.playoffs, Goal::Playoffs),
+                spread_line: None,
+                tv: None,
+            })
+        })
+        .collect()
 }
 
 /// Who shows `game`, from the season file or the Sunday afternoon rule.
