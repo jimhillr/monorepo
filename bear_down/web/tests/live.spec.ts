@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 
 /**
  * Checks that read the guides the site really serves, not stubs. The

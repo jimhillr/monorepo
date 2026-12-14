@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './app';
 
 /**
  * The masthead's one-tap scheme button is the page's only color control

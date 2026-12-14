@@ -32,6 +32,8 @@ includes = ["../../standards/tasks/cloudflare-pages.toml"]
 # bundled index.html as plain HTML with robots.txt, sitemap.xml, llms.txt and
 # the /money page (`bear_down page`, WEB-201), and score the published
 # record into record.json (`bear_down record score`, BEAR-016).
+# `bear_down page` also puts the stylesheet links dx writes into the head
+# in cascade order, so the prerendered guide is styled at first paint.
 #
 # A game-day run reuses the last release of the same code (RELEASE_CACHE
 # above; RELEASE_REUSED=1 from mise-projects.yml): it skips the bundle and

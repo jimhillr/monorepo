@@ -9,7 +9,7 @@ mod cries;
 mod data;
 mod feedback;
 mod gameday;
-mod kickoff;
+use bear_down_core::kickoff;
 mod live;
 mod schedule;
 mod teams;
@@ -30,10 +30,17 @@ use feedback::{
 };
 
 /// The page's own styles, linked as a file so the CSP needs no
-/// `'unsafe-inline'` styles.
-const STYLE: Asset = asset!("/src/style.css");
-/// The generated "bears" theme and its team variants (`design_system_cli render`).
-const THEME_CSS: Asset = asset!("/design/theme.css");
+/// `'unsafe-inline'` styles. `dx bundle` also links it from `index.html`'s
+/// head (static head), so the prerendered guide is styled at first paint;
+/// `bear_down page` puts those links in the order the running app ends up
+/// with, so the cascade is the same before and after it starts.
+const STYLE: Asset = asset!("/src/style.css", AssetOptions::css().with_static_head(true));
+/// The generated "bears" theme and its team variants (`design_system_cli render`),
+/// in the head at first paint like [`STYLE`].
+const THEME_CSS: Asset = asset!(
+    "/design/theme.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// bear_down's own theme, the only one it shows.
 fn bears() -> Option<(String, String)> {
@@ -96,9 +103,6 @@ fn main() {
 fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
-    // The guide the deploy wrote into index.html for before the app runs
-    // (`bear_down page`, WEB-201): the app shows the live one instead.
-    use_effect(remove_prerender);
     let team = use_signal(initial_team);
     let prefs = schedule::Prefs {
         in_market: use_signal(watch::saved_in_market),
@@ -108,6 +112,15 @@ fn App() -> Element {
     use_effect(move || set_team_colors(&team()));
     use_effect(move || set_title(&cries::title(&team())));
     let rooting = use_resource(move || load(team()));
+    // The guide the deploy wrote into index.html for before the app runs
+    // (`bear_down page`, WEB-201) stays, and hides the app (style.css),
+    // until the app has its own guide, then goes in the same frame the
+    // app's page appears, so nothing flashes blank or unstyled.
+    use_effect(move || {
+        if rooting.read().is_some() {
+            remove_prerender();
+        }
+    });
     // Live scores from the live Worker (BEAR-015), polled at the interval
     // the file names, only while the tab is visible and the fan is online.
     let live_feed = use_signal(|| None::<live::Feed>);
@@ -1268,8 +1281,8 @@ mod tests {
     }
 }
 
-/// Removes the plain-HTML guide that `bear_down page` writes into
-/// `index.html`, once the app has drawn its own.
+/// Removes the guide that `bear_down page` writes into `index.html`, once
+/// the app has its own to show.
 fn remove_prerender() {
     if let Some(prerender) = web_sys::window()
         .and_then(|w| w.document())

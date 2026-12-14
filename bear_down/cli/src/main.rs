@@ -36,6 +36,7 @@ mod freshness;
 mod guides;
 mod money;
 mod page;
+mod prerender;
 mod record;
 mod rooting;
 mod scorecard;

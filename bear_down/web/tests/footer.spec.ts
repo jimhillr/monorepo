@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './app';
 
 // The standard design-system footer replaced the Appearance picker
 // (Jim, 2026-12-05: "replace it with a more standard footer with about,

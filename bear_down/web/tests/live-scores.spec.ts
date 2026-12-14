@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './app';
 
 /**
  * Live scores (BEAR-015) against a stubbed live Worker: every game card
