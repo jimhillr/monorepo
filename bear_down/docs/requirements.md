@@ -169,7 +169,12 @@ net is, including when the net is close to zero.
   shows the expected extra cost of games the league may flex to another
   outlet, from a model fitted on past seasons' flexes, and names each
   game with a real chance of moving to an outlet the plan lacks (Jim,
-  2026-12-05).
+  2026-12-05). Deals on the services a plan buys (bundles, memberships
+  that include one, dated promotions) are shown beside it, each with a
+  source, the date checked and its end date when it has one, never folded
+  into the total and with no affiliate links or tracking (Jim, 2026-12-06:
+  "see if streaming services have promotional deals that would reduce the
+  cost and highlight that somehow").
 
 ## BEAR-014: A fan can look back at past weeks
 

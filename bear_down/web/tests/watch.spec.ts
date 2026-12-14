@@ -193,3 +193,48 @@ test('an older guide without a watch section shows no links to it', async ({ pag
   await expect(page.locator('a.schedule-link')).toHaveCount(0);
   await expect(page.locator('.watch-on')).toHaveCount(0);
 });
+
+test(
+  'deals sit beside the plan, out of its total, only for services it buys',
+  { tag: ['@req:BEAR-013'] },
+  async ({ page }) => {
+    const deal = (id: string, offers: string[], text: string, ends: string | null = null) => ({
+      id,
+      offers,
+      text,
+      source: `https://example.com/${id}`,
+      vendor_page: true,
+      checked: '2026-12-14',
+      ends,
+    });
+    await serve(page, {
+      ...sample,
+      watch: {
+        ...watch,
+        deals: [
+          deal('walmart-plus-paramount', ['paramount-plus-essential'], 'Walmart+ members get Paramount+ Essential.'),
+          deal('espn-fox-one-bundle', ['espn-unlimited', 'fox-one'], 'Both together are $39.99 a month.'),
+          deal('fox-holiday', ['fox-one'], 'FOX One is $9.99 for a month.', '2026-12-31'),
+        ],
+      },
+    });
+    await page.goto('/?view=schedule');
+    const deals = section(page).locator('.watch-deals li');
+    // The plan buys FOX One and Paramount+, not ESPN: no bundle.
+    await expect(deals).toHaveCount(2);
+    await expect(deals.nth(0)).toContainText('Walmart+ members get Paramount+ Essential.');
+    await expect(deals.nth(1)).toContainText('ends');
+    await expect(section(page)).not.toContainText('$39.99');
+    // Never folded into the total, and no tracking on the links.
+    await expect(section(page).locator('.watch-total')).toContainText('$37.97');
+    await expect(section(page)).toContainText("Deals aren't in the total");
+    for (const href of await deals.locator('a').evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''))) {
+      expect(href).toMatch(/^https:\/\/example\.com\/[a-z-]+$/);
+    }
+    // Out of market the plan has no FOX One, so only the Paramount+ deal.
+    await market(page).selectOption('out');
+    await expect(deals).toHaveCount(1);
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations).toEqual([]);
+  },
+);

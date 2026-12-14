@@ -251,6 +251,13 @@ regular-season games at home, without an antenna.
    to where we found it. Prices are before tax, with ads, and without
    trials or deals, and they change often, so check before you buy. Bear
    Down earns nothing from these services.
+   Under them, **Deals that may lower this** lists deals on the services
+   your plan buys, such as a bundle of two of them or a membership you may
+   already have that includes one, each with the date we checked it, its
+   last day when it has one, and a link to where we found it. Whether you
+   get a deal depends on you (a new subscriber, a member somewhere), so it
+   is never taken off the total. The links are plain links: no affiliate
+   codes and no tracking.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
 

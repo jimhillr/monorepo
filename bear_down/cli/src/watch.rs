@@ -5,10 +5,11 @@
 use std::collections::BTreeSet;
 
 use bear_down_core::watch::{
-    BROADCASTS_2026, Choices, Coverage, FanMarket, MARKETS, Offer, Period, Plan, SERVICES,
-    SeasonFile, WatchGame, choices, parse_markets, parse_offers, remaining_games,
+    BROADCASTS_2026, Choices, Coverage, DEALS, Deal, FanMarket, MARKETS, Offer, Period, Plan,
+    SERVICES, SeasonFile, WatchGame, choices, parse_deals, parse_markets, parse_offers,
+    remaining_games,
 };
-use bear_down_core::{Game, Season, Team};
+use bear_down_core::{Date, Game, Season, Team};
 use serde::{Deserialize, Serialize};
 
 /// The whole section.
@@ -22,6 +23,11 @@ pub struct Watch {
     pub out_of_market: PlanEntry,
     /// Every offer either plan buys, with its price's source and date.
     pub offers: Vec<OfferEntry>,
+    /// Deals on those offers that are open on the build day, each shown
+    /// only beside a plan that buys every offer it names. Never in a total.
+    /// Missing in older files.
+    #[serde(default)]
+    pub deals: Vec<DealEntry>,
 }
 
 /// The team's home market in plain words.
@@ -102,19 +108,35 @@ pub struct OfferEntry {
     pub note: String,
 }
 
+/// A deal on offers a plan buys, from `data/watch/deals.toml`.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DealEntry {
+    pub id: String,
+    /// The offer ids it applies to, all of them in `offers`.
+    pub offers: Vec<String>,
+    pub text: String,
+    pub source: String,
+    /// Whether `source` is the vendor's own page.
+    pub vendor_page: bool,
+    pub checked: String,
+    /// Its last day, or null for a standing deal.
+    pub ends: Option<String>,
+}
+
 /// `team`'s watch section for `season`, or `None` when no broadcast file
-/// covers that season.
+/// covers that season. Deals are those open on `today`, the build day.
 ///
 /// # Errors
 ///
 /// When a committed data file doesn't parse or the solver refuses the
 /// schedule.
-pub fn section(season: &Season, team: Team) -> anyhow::Result<Option<Watch>> {
+pub fn section(season: &Season, team: Team, today: Date) -> anyhow::Result<Option<Watch>> {
     let file = SeasonFile::parse(BROADCASTS_2026).map_err(anyhow::Error::msg)?;
     if file.season != season.year {
         return Ok(None);
     }
     let offers = parse_offers(SERVICES).map_err(anyhow::Error::msg)?;
+    let deals = parse_deals(DEALS, &offers).map_err(anyhow::Error::msg)?;
     let markets = parse_markets(MARKETS).map_err(anyhow::Error::msg)?;
     let market = markets
         .get(team.abbr())
@@ -141,6 +163,16 @@ pub fn section(season: &Season, team: Team) -> anyhow::Result<Option<Watch>> {
         },
         in_market: choices_entry(&in_market, &games, &schedule, &offers, &file),
         out_of_market: choices_entry(&out_of_market, &games, &schedule, &offers, &file),
+        deals: deals
+            .iter()
+            .filter(|deal| deal.open_on(today))
+            .filter(|deal| {
+                deal.offers
+                    .iter()
+                    .all(|id| used.iter().any(|&index| &offers[index].id == id))
+            })
+            .map(deal_entry)
+            .collect(),
         offers: used
             .into_iter()
             .map(|index| offer_entry(&offers[index]))
@@ -219,6 +251,18 @@ fn plan_entry(
     }
 }
 
+fn deal_entry(deal: &Deal) -> DealEntry {
+    DealEntry {
+        id: deal.id.clone(),
+        offers: deal.offers.clone(),
+        text: deal.text.clone(),
+        source: deal.source.clone(),
+        vendor_page: deal.vendor_page,
+        checked: deal.checked.clone(),
+        ends: deal.ends.clone(),
+    }
+}
+
 fn offer_entry(offer: &Offer) -> OfferEntry {
     OfferEntry {
         id: offer.id.clone(),
@@ -241,6 +285,12 @@ mod tests {
     use super::*;
     use bear_down_core::Schedule;
 
+    fn today() -> Date {
+        "2026-12-14"
+            .parse()
+            .unwrap_or_else(|_| unreachable!("a date"))
+    }
+
     const CSV: &str = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,result,spread_line,div_game
 2026_14_CLE_CHI,2026,REG,14,2026-12-13,13:00,CLE,,CHI,,Home,,,0
 2026_16_GB_CHI,2026,REG,16,2026-12-25,20:15,GB,,CHI,,Home,,,1
@@ -257,6 +307,7 @@ mod tests {
         let watch = section(
             &season,
             Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?,
+            today(),
         )?
         .ok_or_else(|| anyhow::anyhow!("no section"))?;
         assert!(watch.market.description.contains("Chicago"));
@@ -294,7 +345,8 @@ mod tests {
             .latest_season()
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
-        let watch = section(&season, team)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+        let watch =
+            section(&season, team, today())?.ok_or_else(|| anyhow::anyhow!("no section"))?;
         let mut seen = 0;
         for plan in [&watch.in_market, &watch.out_of_market] {
             let Some(runner_up) = &plan.runner_up else {
@@ -321,7 +373,8 @@ mod tests {
             .latest_season()
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
-        let watch = section(&season, team)?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+        let watch =
+            section(&season, team, today())?.ok_or_else(|| anyhow::anyhow!("no section"))?;
         let games = &watch.in_market.games;
         // Christmas night is listed in the season file.
         assert_eq!(games[1].id, "2026_16_GB_CHI");
@@ -346,6 +399,35 @@ mod tests {
     }
 
     #[test]
+    fn deals_listed_only_for_offers_a_plan_buys() -> anyhow::Result<()> {
+        let schedule = Schedule::parse(CSV)?;
+        let season = schedule
+            .latest_season()
+            .ok_or_else(|| anyhow::anyhow!("no season"))?;
+        let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
+        let watch =
+            section(&season, team, today())?.ok_or_else(|| anyhow::anyhow!("no section"))?;
+        for deal in &watch.deals {
+            assert!(!deal.text.is_empty() && deal.source.starts_with("https://"));
+            for id in &deal.offers {
+                assert!(watch.offers.iter().any(|offer| &offer.id == id), "{id}");
+            }
+        }
+        // A deal whose offers no plan buys never appears.
+        let offers = parse_offers(SERVICES).map_err(anyhow::Error::msg)?;
+        let all = parse_deals(DEALS, &offers).map_err(anyhow::Error::msg)?;
+        let missing = all.iter().filter(|deal| {
+            deal.offers
+                .iter()
+                .any(|id| !watch.offers.iter().any(|offer| &offer.id == id))
+        });
+        for deal in missing {
+            assert!(watch.deals.iter().all(|d| d.id != deal.id), "{}", deal.id);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn no_section_without_a_broadcast_file() -> anyhow::Result<()> {
         let schedule = Schedule::parse(
             &CSV.replace("2026,REG", "2025,REG")
@@ -355,7 +437,7 @@ mod tests {
             .latest_season()
             .ok_or_else(|| anyhow::anyhow!("no season"))?;
         let team = Team::from_abbr("CHI").ok_or_else(|| anyhow::anyhow!("CHI"))?;
-        assert!(section(&season, team)?.is_none());
+        assert!(section(&season, team, today())?.is_none());
         Ok(())
     }
 }
