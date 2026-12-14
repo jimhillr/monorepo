@@ -257,8 +257,12 @@ regular-season games at home, without an antenna.
 ## How to see the week ahead
 
 The full schedule (see above, or add `?view=schedule` to the address)
-opens with **The week ahead**: every game left this week, in kickoff
-order under each day, so you don't need another site to plan your week.
+opens with **The week ahead**: every game this week, in kickoff order
+under each day, so you don't need another site to follow your week.
+
+- A finished game shows **Final**, the score and whether the result was
+  good or bad for your team. Tap it to see what we said before it: who
+  we rooted for, the line, our win chance and where it was on.
 
 - Each game shows its kickoff time (US Eastern), the betting line, such
   as "Line: Chiefs by 3.5", and our chance for the favorite to win.

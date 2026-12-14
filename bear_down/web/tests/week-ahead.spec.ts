@@ -103,9 +103,51 @@ test('an older guide without lines or channels still shows the week', async ({ p
 });
 
 test('the week ahead passes axe', async ({ page }) => {
-  await serve(page, weekAhead());
+  await serve(page, partlyPlayed());
   await page.goto('/?view=schedule');
   await expect(section(page).locator('li.week-game').first()).toBeVisible();
   const results = await new AxeBuilder({ page }).include('section.week-ahead').analyze();
   expect(results.violations).toEqual([]);
 });
+
+/**
+ * The sample week with its first two games finished (Jim, 2026-12-14:
+ * every game of the week, finished ones as the final score and whether it
+ * was good or bad for the team, opening onto what we said before).
+ */
+function partlyPlayed(): object {
+  const [a, b, ...rest] = sample.games;
+  const played = [
+    // We rooted for the away team, and it won.
+    { ...a, away_score: 27, home_score: 20, spread_line: -3.5, champion: { root_for: a.away, tier: 'matters', swing: -0.0019 } },
+    // We rooted for the away team, and it lost.
+    { ...b, away_score: 10, home_score: 24, champion: { root_for: b.away, tier: 'small', swing: -0.0004 } },
+  ].map(({ playoffs, nfc_north, odds_source, ...game }) => game);
+  return { ...sample, games: rest, played, generated_at: new Date().toISOString() };
+}
+
+test(
+  'finished games show the final score and whether it was good or bad, opening onto what we said',
+  { tag: ['@req:BEAR-018'] },
+  async ({ page }) => {
+    await serve(page, partlyPlayed());
+    await page.goto('/?view=schedule');
+    await expect(section(page).locator('li.week-game')).toHaveCount(sample.games.length);
+    const [a, b] = sample.games;
+    const good = section(page).locator(`li.final[data-game="${a.id}"]`);
+    await expect(good.locator('summary')).toContainText('Final');
+    await expect(good.locator('summary')).toContainText(/27, \w+ 20/);
+    await expect(good.locator('summary')).toContainText('Good for the Bears');
+    // Collapsed: no prediction until it is opened, then in the past tense.
+    await expect(good.getByText('We rooted for the')).toBeHidden();
+    await good.locator('summary').click();
+    await expect(good.getByText('We rooted for the')).toBeVisible();
+    await expect(good).toContainText(/The line was \w+ by 3\.5\./);
+    await expect(good).toContainText(/We had the \w+ \d+% to win\./);
+    const bad = section(page).locator(`li.final[data-game="${b.id}"]`);
+    await expect(bad.locator('summary')).toContainText('Bad for the Bears');
+    await expect(bad.locator('summary')).toContainText(/24, \w+ 10/);
+    // Games still to come keep their predictions.
+    await expect(section(page).locator('li.week-game:not(.final) .week-matters')).toHaveCount(sample.games.length - 2);
+  },
+);

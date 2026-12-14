@@ -15,6 +15,7 @@ use crate::data::{
 use crate::kickoff;
 use crate::teams;
 use crate::watch::outlet_name;
+use crate::week_final::{FinalGame, Played};
 
 /// Its own styles, loaded only when the schedule view shows, so the
 /// guide's first paint doesn't grow (decision 0018 rule 3).
@@ -40,34 +41,57 @@ pub struct Tv {
     pub checked: Option<String>,
 }
 
-/// The week's games in kickoff order: by day, then time, games without a
-/// time last on their day. Ties keep schedule order.
-pub fn kickoff_order(games: &[Game]) -> Vec<&Game> {
-    let mut games: Vec<&Game> = games.iter().collect();
-    games.sort_by(|a, b| {
-        (
-            a.gameday.as_str(),
-            a.gametime.is_none(),
-            a.gametime.as_deref(),
-        )
-            .cmp(&(
-                b.gameday.as_str(),
-                b.gametime.is_none(),
-                b.gametime.as_deref(),
-            ))
-    });
-    games
+/// One row of the week: a game still to come, or a finished one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Row<'a> {
+    Upcoming(&'a Game),
+    Final(&'a Played),
 }
 
-/// The games split into days, keeping their order: each day's label
-/// ("Sun, Dec 20") and its games.
-pub fn by_day<'a>(games: &[&'a Game]) -> Vec<(String, Vec<&'a Game>)> {
-    let mut days: Vec<(String, Vec<&'a Game>)> = Vec::new();
-    for &game in games {
-        let day = kickoff::label(&game.gameday, None);
+impl Row<'_> {
+    fn gameday(&self) -> &str {
+        match self {
+            Row::Upcoming(game) => &game.gameday,
+            Row::Final(game) => &game.gameday,
+        }
+    }
+
+    fn gametime(&self) -> Option<&str> {
+        match self {
+            Row::Upcoming(game) => game.gametime.as_deref(),
+            Row::Final(game) => game.gametime.as_deref(),
+        }
+    }
+}
+
+/// Every game of the week, finished or not, in kickoff order: by day,
+/// then time, games without a time last on their day. Ties keep the
+/// file's order, finished games first.
+pub fn kickoff_order<'a>(games: &'a [Game], played: &'a [Played]) -> Vec<Row<'a>> {
+    let mut rows: Vec<Row<'a>> = played
+        .iter()
+        .map(Row::Final)
+        .chain(games.iter().map(Row::Upcoming))
+        .collect();
+    rows.sort_by(|a, b| {
+        (a.gameday(), a.gametime().is_none(), a.gametime()).cmp(&(
+            b.gameday(),
+            b.gametime().is_none(),
+            b.gametime(),
+        ))
+    });
+    rows
+}
+
+/// The rows split into days, keeping their order: each day's label
+/// ("Sun, Dec 20") and its rows.
+pub fn by_day<'a>(rows: &[Row<'a>]) -> Vec<(String, Vec<Row<'a>>)> {
+    let mut days: Vec<(String, Vec<Row<'a>>)> = Vec::new();
+    for &row in rows {
+        let day = kickoff::label(row.gameday(), None);
         match days.last_mut() {
-            Some((last, list)) if *last == day => list.push(game),
-            _ => days.push((day, vec![game])),
+            Some((last, list)) if *last == day => list.push(row),
+            _ => days.push((day, vec![row])),
         }
     }
     days
@@ -85,11 +109,16 @@ pub fn time_label(game: &Game) -> String {
 /// The betting line in words: "Chiefs by 3.5", "Pick'em", or `None`
 /// without one. nflverse gives the home team's expected margin.
 pub fn line_label(game: &Game) -> Option<String> {
-    let line = game.spread_line?;
+    line_label_for(game.spread_line, &game.home, &game.away)
+}
+
+/// [`line_label`] for any game's line and teams.
+pub fn line_label_for(spread_line: Option<f64>, home: &str, away: &str) -> Option<String> {
+    let line = spread_line?;
     if line == 0.0 {
         return Some("Pick'em".to_string());
     }
-    let favorite = if line > 0.0 { &game.home } else { &game.away };
+    let favorite = if line > 0.0 { home } else { away };
     let points = format!("{}", line.abs());
     Some(format!("{} by {points}", teams::nickname(favorite)))
 }
@@ -181,8 +210,8 @@ pub fn WeekAhead(
     line: f64,
 ) -> Element {
     let nick = teams::nickname(&rooting.team).to_string();
-    let games = kickoff_order(&rooting.games);
-    let days = by_day(&games);
+    let rows = kickoff_order(&rooting.games, &rooting.played);
+    let days = by_day(&rows);
     let built = timestamp(&rooting.generated_at);
     let built_ms = js_sys::Date::parse(&rooting.generated_at);
     let stale = is_stale(built_ms, js_sys::Date::now());
@@ -191,16 +220,23 @@ pub fn WeekAhead(
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",
             h2 { id: "week-ahead-title", "The week ahead: {rooting.when()}" }
             p { class: "explain",
-                "Every game left this week in kickoff order, with who shows it and how much it matters to the {nick}. Times are US Eastern."
+                "Every game this week in kickoff order, with who shows it and how much it matters to the {nick}. Tap a finished game for what we said before it. Times are US Eastern."
             }
             if days.is_empty() {
-                p { class: "status", "No games left this week." }
+                p { class: "status", "No games this week." }
             }
             for (day, list) in days {
                 h3 { class: "week-day", key: "{day}", "{day}" }
                 ul { class: "week-games",
-                    for game in list {
-                        WeekGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), line }
+                    for row in list {
+                        match row {
+                            Row::Upcoming(game) => rsx! {
+                                WeekGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), line }
+                            },
+                            Row::Final(game) => rsx! {
+                                FinalGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone() }
+                            },
+                        }
                     }
                 }
             }
@@ -284,14 +320,34 @@ mod tests {
             game("2026-12-20", None),
             game("2026-12-20", Some("13:00")),
         ];
-        let ordered = kickoff_order(&games);
+        let finished = [crate::week_final::Played {
+            id: "final".to_string(),
+            gameday: "2026-12-18".to_string(),
+            gametime: Some("20:15".to_string()),
+            away: "KC".to_string(),
+            home: "BUF".to_string(),
+            away_score: 27,
+            home_score: 20,
+            home_win_probability: 0.5,
+            champion: crate::week_final::Verdict {
+                root_for: None,
+                tier: "none".to_string(),
+                swing: 0.0,
+            },
+            spread_line: None,
+            tv: None,
+        }];
+        let ordered = kickoff_order(&games, &finished);
+        // A finished game sorts with the rest, ahead of a tie at its kickoff.
+        assert!(matches!(ordered[0], Row::Final(_)));
         let times: Vec<(&str, Option<&str>)> = ordered
             .iter()
-            .map(|g| (g.gameday.as_str(), g.gametime.as_deref()))
+            .map(|row| (row.gameday(), row.gametime()))
             .collect();
         assert_eq!(
             times,
             [
+                ("2026-12-18", Some("20:15")),
                 ("2026-12-18", Some("20:15")),
                 ("2026-12-20", Some("13:00")),
                 ("2026-12-20", Some("16:25")),
@@ -302,8 +358,12 @@ mod tests {
         assert_eq!(days.len(), 2);
         assert_eq!(days[0].0, "Fri, Dec 18");
         assert_eq!(days[1].1.len(), 3);
-        assert_eq!(time_label(days[1].1[0]), "1:00 PM ET");
-        assert_eq!(time_label(days[1].1[2]), "Time not set");
+        let upcoming = |row: Row<'_>| match row {
+            Row::Upcoming(game) => time_label(game),
+            Row::Final(_) => "Final".to_string(),
+        };
+        assert_eq!(upcoming(days[1].1[0]), "1:00 PM ET");
+        assert_eq!(upcoming(days[1].1[2]), "Time not set");
     }
 
     #[test]

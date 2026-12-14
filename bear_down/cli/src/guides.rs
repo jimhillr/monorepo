@@ -12,7 +12,7 @@ use bear_down_core::{
     second_opinions, simulate_each,
 };
 
-use crate::{banner, rooting};
+use crate::{banner, rooting, week_ahead};
 
 /// Simulates the schedule's latest season once, and again under each
 /// second opinion of decision 0017, and builds a guide for each of `teams`,
@@ -27,6 +27,7 @@ pub fn build_each(
     let standings = Standings::from_season(&season)?;
     let (simulated, opinions) = simulate_with_opinions(schedule, simulations, teams)?;
     let before = Before::new(schedule, simulations, teams)?;
+    let week_before = week_before(schedule, simulations, teams);
     Ok(simulated
         .iter()
         .enumerate()
@@ -42,14 +43,20 @@ pub fn build_each(
                 odds: simulation.odds(simulation.focus),
                 odds_before: before.odds(simulation.focus),
             });
-            rooting::Guide::new(
+            let mut guide = rooting::Guide::new(
                 simulation,
                 &others,
                 &standings,
                 season.latest_played(),
                 banner,
                 generated_at.to_string(),
-            )
+            );
+            guide.played = week_before
+                .as_ref()
+                .and_then(|simulated| simulated.get(index))
+                .map(|before| week_ahead::played(before, &season))
+                .unwrap_or_default();
+            guide
         })
         .collect())
 }
@@ -142,4 +149,23 @@ impl Before {
         let simulation = self.simulated.get(week)?.as_ref()?;
         Some(simulation.odds(team))
     }
+}
+
+/// Every team's swings on the current week as it stood before its first
+/// kickoff, so the week ahead can say whether each finished game was good
+/// or bad for the team. `None` when no game of the week has finished, or
+/// when the simulation fails, which only leaves the finished games out
+/// (decision 0018 rule 2).
+fn week_before(
+    schedule: &Schedule,
+    simulations: Option<u32>,
+    teams: &[Team],
+) -> Option<Vec<Simulation>> {
+    let season = schedule.latest_season()?;
+    let week = season.current_week()?;
+    if !week.games().iter().any(bear_down_core::Game::is_played) {
+        return None;
+    }
+    let before = schedule.as_of(season.year, week.number).ok()?;
+    simulate(&before, simulations, teams, true).ok()
 }
