@@ -15,9 +15,10 @@
 # instead of the whole archive (bear_down/issues/fast-guide-refresh.md
 # step 2). GitHub starts scheduled runs late or not at all when it is busy
 # (on 2026-12-13 it started 1 of this workflow's 10 runs, 8 hours late), so
-# the schedule is a best effort; bear_down/issues/gameday-reliable-trigger.md
-# moves the start somewhere that keeps time. Standard runners are free on
-# this public repo, and a direct upload uses no Pages builds.
+# the schedule is a best effort; bear_down/issues/odds-compute-container-seat.md
+# starts the computation from Bear Down's own live Worker on each final.
+# Standard runners are free on this public repo, and a direct upload uses
+# no Pages builds.
 name: Bear Down game day
 
 'on':

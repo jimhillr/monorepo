@@ -217,11 +217,12 @@ Sunday for Saturday's games, and 03:05 to 05:55 UTC after Thursday and
 Monday night games (and on `workflow_dispatch`). GitHub starts scheduled
 runs late or drops them when it is busy (1 of 10 ran on 2026-12-13, 8
 hours late), so
-[gameday-reliable-trigger](../../bear_down/issues/gameday-reliable-trigger.md)
-moves the start to a clock that keeps time. Its `check` job first
+[odds-compute-container-seat](../../bear_down/issues/odds-compute-container-seat.md)
+starts the computation from Bear Down's own live Worker on each final. Its `check` job first
 runs `bear_down stale` (about a minute): the live guide is out of date
-only when nflverse has a final score for a game it still lists, since a
-game in progress changes nothing in it. Only then (or when the run was
+only when its inputs key (bear_down decision 0019) no longer matches
+what games.csv and the code make now, since a game in progress changes
+nothing in it. Only then (or when the run was
 started by hand, or the live guide can't be read) it deploys
 `bear_down/cloudflare` from the latest `main` through `mise-projects.yml`,
 which reruns the season simulation with the newest results, so a final
