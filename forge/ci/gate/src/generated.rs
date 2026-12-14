@@ -28,14 +28,13 @@ pub const MARKER: &str = "Generated-by:";
 const DATA_EXTENSIONS: [&str; 4] = ["toml", "json", "jsonl", "csv"];
 
 /// Top-level folders no generator may ever write, whatever it declares.
-const FORBIDDEN_PROJECTS: [&str; 10] = [
+const FORBIDDEN_PROJECTS: [&str; 9] = [
     "standards",
     "forge",
     "infra",
     "tofu_state",
     "secrets",
     "risk",
-    "threat",
     "auth_sdk",
     "deploy",
     "issues",

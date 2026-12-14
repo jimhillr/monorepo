@@ -53,16 +53,17 @@ See [cost/docs/plans/2026-11-cost-check.md](../cost/docs/plans/2026-11-cost-chec
 
 ## Threat check
 
-See [threat/docs/plans/2026-11-threat-check.md](../threat/docs/plans/2026-11-threat-check.md)
+See [risk/docs/plans/2026-11-threat-check.md](../risk/docs/plans/2026-11-threat-check.md)
 (approved by Jim, 2026-11-26). One group per phase.
 
 ## Risk rename
 
 Jim, 2026-12-12: "Our domain is formally defined as risk, so we can drop
 threat anywhere in our monorepo." The attention tags and `risk-reviewer`
-were renamed first; the phases rename the `threat/` project, the
+were renamed first, then phase 1 moved the `threat/` project into `risk/`
+(`risk check`); the other phases rename the
 `docs/threat.toml` files, the THR rule IDs and the prose, then add a
-guard. Start phase 1 only once no open PR touches a threat file. See
+guard. See
 **Threat** in [the glossary](../standards/docs/glossary.md).
 
 ## User feedback

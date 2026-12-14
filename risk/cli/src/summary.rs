@@ -1,13 +1,13 @@
 //! `threat summary --base <ref>`: compares the working tree with the merge
 //! base of `<ref>` and prints the PR's security summary
-//! (`threat_model::summarize`).
+//! (`risk_model::summarize`).
 
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, bail};
-use threat_model::{FilePair, Summary, is_security_file, summarize};
+use risk_model::{FilePair, Summary, is_security_file, summarize};
 
 fn git(root: &Path, args: &[&str]) -> Result<String> {
     let out = Command::new("git")

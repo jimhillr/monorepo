@@ -165,7 +165,7 @@ That's 25 secret names (`GITHUB_TOKEN` not counted) and 4 variables: `TOFU_STATE
 | `infra/scripts/env-gate.sh`, `mint.sh`, `tofu.sh` | environments API, `GITHUB_TOKEN` | Credential tier stays on GitHub. The rest uses the neutral env layer. |
 | `infra/src/stacks/github.rs` | GitHub provider: repo, rulesets, environments, alerts | Add a `gitlab` stack later (provider `gitlabhq/gitlab`). Branch protection on GitLab stays Jim-only. |
 | `pane/model/src/queue.rs`, `acks.rs` | api.github.com PRs and search | Read the gate's API |
-| `evals/cli`, `cost/cli`, `threat/model/rules.rs`, `controlled_chaos/src/telemetry.rs` | `GITHUB_SHA`, `GITHUB_SERVER_URL`, `GITHUB_TOKEN` | Neutral env layer |
+| `evals/cli`, `cost/cli`, `risk/model/rules.rs`, `controlled_chaos/src/telemetry.rs` | `GITHUB_SHA`, `GITHUB_SERVER_URL`, `GITHUB_TOKEN` | Neutral env layer |
 | `.agents/skills/open-pull-request`, `standards/docs/scheduled-tasks/pr-triage.md` | `gh pr create`, labels, merges | `chores forge pr open` (about 4 writes), with budgets enforced. Triage reads the gate queue. |
 | `jimhillr/workflow_tests` (17 test files) | Parse the GitHub YAML | Test the neutral definition, plus the drift check |
 

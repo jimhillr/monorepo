@@ -782,8 +782,9 @@ source holds the full rule. Terms are in alphabetical order.
   Use "threat" only in a quote of Jim, an outside source's name (such as
   STRIDE threat categories) or a name not yet renamed.
 - **Not:** a domain of its own, or a word for new names. Names that still
-  say threat (the `threat/` project and CLI, `docs/threat.toml`, THR rule
-  IDs, threat-model issue files and workflows) are renamed in phases,
+  say threat (`docs/threat.toml`, THR rule
+  IDs, threat-model issue files and workflows; the `threat/` project
+  became `risk/model` and `risk/cli` on 2026-12-14) are renamed in phases,
   tracked in the issue files named `risk-rename-*` in `issues/`.
 - **Source:** Jim, 2026-11-28 (decision card: "Threat is one item in
   risk"), Jim, 2026-12-12 (above), [security.md](security.md).

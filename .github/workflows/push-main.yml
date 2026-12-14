@@ -69,7 +69,7 @@ jobs:
             evals
             cost
             chores
-            threat
+            risk
           shared-key: audit
           save-if: false
 
@@ -136,7 +136,7 @@ jobs:
             evals
             cost
             chores
-            threat
+            risk
           shared-key: audit
           save-if: false
 

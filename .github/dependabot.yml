@@ -358,7 +358,7 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/threat"
+    directory: "/risk"
     schedule:
       interval: "weekly"
       day: "monday"

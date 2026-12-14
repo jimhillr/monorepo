@@ -163,7 +163,7 @@ audit:
       fi
       if [ -n "$BASE_REF" ]; then
         echo "--- Security summary (was a PR label job on GitHub)"
-        cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- summary --base "$BASE_REF" --labels /tmp/security-labels
+        cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- summary --base "$BASE_REF" --labels /tmp/security-labels
         echo "Would label: $(cat /tmp/security-labels 2>/dev/null)"
         echo "--- Cost summary"
         cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- summary --base "$BASE_REF" --json /tmp/cost.json

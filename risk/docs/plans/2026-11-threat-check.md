@@ -265,9 +265,10 @@ read-only Cloudflare token, so no new secret):
 
 ### Where the code lives
 
-A new top-level project, **`threat`**, a Cargo workspace like `cost`:
-`threat/model` (the `threat.toml` types and rules, pure functions) and
-`threat/cli` (`threat check`, `threat summary --base <ref>`). It depends on
+The `risk` project (the top-level `threat` project until the risk rename
+moved it), a Cargo workspace like `cost`:
+`risk/model` (formerly `threat/model`; the `threat.toml` types and rules, pure functions) and
+`risk/cli` (`risk check`, `risk summary --base <ref>`). It depends on
 `cost/model` by path for the detectors, so there is one detector engine.
 `standards/scripts/threat-check.sh` is the thin wrapper that also runs the
 SEC tools, in the `evals-check.sh` shape.

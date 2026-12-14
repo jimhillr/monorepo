@@ -2,18 +2,18 @@
 //! `wrangler.toml`, the `infra` stacks' `main.tf.json`, each project's
 //! `docs/threat.toml` and `infra/docs/domains/`, and, with `--live`, an
 //! export of the account, then prints every public host and endpoint with
-//! what claims it. The rules are in `threat_model::inventory`.
+//! what claims it. The rules are in `risk_model::inventory`.
 
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use serde_json::Value;
-use threat_model::{
+use risk_model::{
     Deployable, Domain, IacHost, Inventory, LiveAccount, Sources, THREAT_FILE, ThreatFile,
     inventory, parse_threat_file, parse_wrangler,
 };
+use serde_json::Value;
 
 use crate::check::{projects, tracked};
 
@@ -50,7 +50,7 @@ pub fn deployables(root: &Path) -> Vec<Deployable> {
         match parse_wrangler(project, &path, &text) {
             Ok(Some(d)) => found.push(d),
             Ok(None) => {}
-            Err(e) => eprintln!("threat surfaces: skipping {e}"),
+            Err(e) => eprintln!("risk surfaces: skipping {e}"),
         }
     }
     found.sort_by(|a, b| a.config.cmp(&b.config));

@@ -88,7 +88,7 @@ pub fn threat(
         Some(p) => vec!["--projects".to_string(), p.to_string()],
         None => args.to_vec(),
     };
-    cargo_run("threat/Cargo.toml", "threat_cli", "threat check", &args)
+    cargo_run("risk/Cargo.toml", "risk_cli", "risk check", &args)
 }
 
 /// What happened when a wrapped check ran. None of these fail the audit.
@@ -151,7 +151,7 @@ mod tests {
     }
 
     const THREAT: &str =
-        "run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- check --root .";
+        "run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- check --root .";
 
     #[test]
     fn evals_skips_cargo_without_files_and_runs_with_them() {

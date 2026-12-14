@@ -7,7 +7,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use threat_model::{
+use risk_model::{
     Account, Model, Probe, THREAT_FILE, ThreatFile, check_live, parse_threat_file, render_live,
     targets,
 };

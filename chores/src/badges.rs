@@ -173,7 +173,7 @@ pub struct Attention {
 }
 
 /// Files whose change affects a threat or risk. Keep the first group in
-/// step with `is_security_file` in `threat/model/src/summary.rs`.
+/// step with `is_security_file` in `risk/model/src/summary.rs`.
 pub fn is_risk_file(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     let security_file = is_threat_file(path)

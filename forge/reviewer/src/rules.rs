@@ -477,7 +477,6 @@ fn is_protected_path(path: &str) -> bool {
         || path.starts_with(".claude/")
         || path.starts_with("infra/")
         || path.starts_with("tofu_state/")
-        || path.starts_with("threat/")
         || path.starts_with("risk/")
         || path.starts_with("auth_sdk/")
         || path.starts_with("standards/")

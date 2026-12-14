@@ -2,10 +2,10 @@
 
 The security rules every project follows, and the checks that enforce them.
 Each project's own security design is its threat model,
-[`docs/threat.toml`](#threat-models), checked by `threat check`. Why each
+[`docs/threat.toml`](#threat-models), checked by `risk check`. Why each
 rule exists, and the later phases (drift detection, the PR security summary,
 the weekly live check), are in the
-[threat check plan](../../threat/docs/plans/2026-11-threat-check.md). How to report a
+[threat check plan](../../risk/docs/plans/2026-11-threat-check.md). How to report a
 vulnerability is in the root [SECURITY.md](../../SECURITY.md). The bug bounty
 is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001-bug-bounty-program.md).
 
@@ -259,7 +259,7 @@ eval = "COOK-E12"                 # optional: an eval in evals.toml that proves 
 covers = ["raw-html"]             # optional: detector ids this threat accounts for (THR-004)
 ```
 
-`threat check` (the [`threat`](../../threat/) project) reads only repo files
+`risk check` (the [`risk`](../../risk/) project) reads only repo files
 and reports:
 
 | Code | Warns when |
@@ -352,9 +352,9 @@ URL.
 **The inventory** is generated, never committed:
 
 ```bash
-cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- surfaces
+cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- surfaces
 # JSON, for pane or a script; --strict exits 1 on any finding.
-cargo run --quiet --manifest-path threat/Cargo.toml -p threat_cli -- surfaces --json
+cargo run --quiet --manifest-path risk/Cargo.toml -p risk_cli -- surfaces --json
 ```
 
 It lists every public host (each `wrangler.toml`, the `infra` stacks'
