@@ -3,7 +3,7 @@
 - Status: Accepted (Jim, 2026-12-12 22:10 UTC: "Lets do nested hosts")
 - Amended: 2026-12-14 by
   [standards decision 0044](../../../standards/docs/decisions/0044-one-app-per-product.md)
-  (proposed): item 3 no longer holds, since a guardian signs in to Blue
+  (accepted): item 3 no longer holds, since a guardian signs in to Blue
   Eel itself (decision 0006 items 4 and 13), and this host retires once
   every role's pages are in Blue Eel
 - Decided by: Jim

@@ -1,6 +1,6 @@
 # 0044. One app per product: every role's pages inside it, gated by authorization
 
-- Status: Proposed (accepted when Jim approves its PR)
+- Status: Accepted (Jim chose "Approve as written" on a decision card, 2026-12-14)
 - Date: 2026-12-14
 - Asked by: Jim, 2026-12-12: "At some point we may want to revisit just
   having one app and handling it all through strong authZ." Then

@@ -56,7 +56,7 @@ Earlier repo-wide decisions about the move to mise are listed in
 | [0041](0041-fuzz-testing.md) | Fuzz parsers and evaluators weekly with cargo-fuzz, and turn every finding into a named unit test | Accepted |
 | [0042](0042-power-of-ten.md) | Adopt the Power of 10 rules as P10 rules mapped to Rust, enforced through clippy configuration and review, with exceptions recorded in the code | Accepted |
 | [0043](0043-project-subdomains.md) | Any deployed app may have a `<project>.jimhillr.com` host, added by PR as a `Host` in infra's zones.rs and never by hand | Accepted |
-| [0044](0044-one-app-per-product.md) | One app per product: every role's pages inside it, gated by the Worker's authorization; the management app folds in | Proposed |
+| [0044](0044-one-app-per-product.md) | One app per product: every role's pages inside it, gated by the Worker's authorization; the management app folds in | Accepted |
 | [0031](0031-jimhillr-com.md) | Every web app lands on a jimhillr.com subdomain, with DNS on a free Cloudflare zone | Accepted |
 | 0023 | Observability: moved before merging to the operate domain as its [decision 0002](../../../operate/docs/decisions/0002-observability.md) | Moved |
 | 0032 | Performance testing: moved before merging to the performance domain as its [decision 0002](../../../performance/docs/decisions/0002-performance-testing.md) | Moved |
