@@ -166,6 +166,22 @@ with `mise run render` in `design_system`) and `public/assets/look.css`, which
 restyles the pages with `--ds-` tokens only. It is light only for now,
 since the canvas draws dark ink on light paper.
 
+### Learner sessions (off)
+
+`src/learner_session.rs` and `src/components/learner_session.rs` are a
+guardian's timed learner session (sparkhill decision 0006 item 4): Guardian
+sign-in in the settings panel, Auth0 authorization code with PKCE in a few
+lines of JavaScript (no OIDC library, so the download stays small; the
+access token is the only thing used, and the management Worker checks it),
+`prompt=login` and `max_age=0` on every sign-in, the learner picker, the
+locked bar under the header, and sign-out at Auth0 when the time is up. The
+lock is kept in `localStorage` (`blueeel.learner_session`) so a reload stays
+locked; the token only in memory. It ships off (`ON` is `false` and
+`CLIENT_ID` is empty until the `infra` auth0 stack makes the Blue Eel
+application). Debug builds turn it on with
+`localStorage.setItem("blueeel.dev.guardian", "on")`, which
+`e2e/learner-session.spec.ts` does with Auth0 and the Worker mocked.
+
 ## Technology
 
 Built with:

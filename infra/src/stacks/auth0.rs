@@ -236,6 +236,27 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_allowed_logout_urls(strings(only_here))
         .set_prevent_destroy(true);
     }
+
+    if let Some(app) = &api.product_app {
+        // The product app's own sign-in for this API (sparkhill decision
+        // 0006 item 4: a guardian on the tablet). Production origins only,
+        // no refresh tokens, and every sign-in it starts asks for the
+        // password again (`prompt=login`). Created, not imported, so applying
+        // it is a credential change (decision 0010).
+        let callbacks = app.origins.iter().map(|o| format!("{o}/")).collect();
+        BuildClient {
+            tf_id: format!("{}_product", api.project),
+            name: app.name.as_str().into(),
+        }
+        .build(stack)
+        .set_app_type("spa")
+        .set_oidc_conformant(true)
+        .set_grant_types(strings(vec!["authorization_code".to_string()]))
+        .set_callbacks(strings(callbacks))
+        .set_web_origins(strings(app.origins.clone()))
+        .set_allowed_logout_urls(strings(app.origins.clone()))
+        .set_prevent_destroy(true);
+    }
 }
 
 /// The shared Post-Login Action requiring multi-factor sign-in for every
@@ -544,6 +565,29 @@ mod tests {
                 .iter()
                 .any(|i| i["to"] == "auth0_client.blue_eel_manage")
         );
+        Ok(())
+    }
+
+    /// Blue Eel signs a guardian in on the tablet (sparkhill decision 0006
+    /// item 4) with its own production-only client.
+    #[test]
+    fn a_product_app_gets_its_own_production_only_client() -> anyhow::Result<()> {
+        let api = blue_eel_manage().product_app("Blue Eel", &["https://blue-eel.example.dev/"]);
+        let synth = synth(&[], &[api])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_product"];
+        assert_eq!(client["name"], "Blue Eel");
+        assert_eq!(client["app_type"], "spa");
+        assert_eq!(client["grant_types"], json!(["authorization_code"]));
+        assert_eq!(
+            client["callbacks"],
+            json!(["https://blue-eel.example.dev/"])
+        );
+        let origin = json!(["https://blue-eel.example.dev"]);
+        assert_eq!(client["web_origins"], origin);
+        assert_eq!(client["allowed_logout_urls"], origin);
+        assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        // The management app keeps its own client.
+        assert!(synth.json["resource"]["auth0_client"]["blue_eel_manage"].is_object());
         Ok(())
     }
 

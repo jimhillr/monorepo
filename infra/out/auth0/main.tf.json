@@ -223,6 +223,31 @@
           "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev"
         ]
       },
+      "blue_eel_product": {
+        "allowed_logout_urls": [
+          "https://blue-eel.jimhillr.com",
+          "https://jimhillr-blue-eel.pages.dev"
+        ],
+        "app_type": "spa",
+        "callbacks": [
+          "https://blue-eel.jimhillr.com/",
+          "https://jimhillr-blue-eel.pages.dev/"
+        ],
+        "grant_types": [
+          "authorization_code"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Blue Eel",
+        "oidc_conformant": true,
+        "web_origins": [
+          "https://blue-eel.jimhillr.com",
+          "https://jimhillr-blue-eel.pages.dev"
+        ]
+      },
       "cahokia": {
         "allowed_logout_urls": [
           "https://cahokia.jimhillr.com",
