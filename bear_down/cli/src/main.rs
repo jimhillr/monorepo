@@ -8,7 +8,8 @@
 //! out of date; see `stale.rs`. `bear_down freshness` writes what in
 //! the watch data is out of date; see `freshness.rs`. `bear_down record`
 //! keeps and scores the record of what the site published; see
-//! `record/mod.rs`.
+//! `record/mod.rs`. `bear_down standings` writes the `/standings` page; see
+//! `standings.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
 //! [--week <n> [--season <year>]] [--team <abbr>] [--teams-dir <dir>]
@@ -41,6 +42,7 @@ mod record;
 mod rooting;
 mod scorecard;
 mod stale;
+mod standings;
 mod watch;
 mod week_ahead;
 mod why;
@@ -154,6 +156,9 @@ fn main() -> ExitCode {
         }
         Some("page") => page::parse_args(args.skip(1)).and_then(|args| page::run(&args)),
         Some("stale") => stale::parse_args(args.skip(1)).and_then(|args| stale::run(&args)),
+        Some("standings") => {
+            standings::parse_args(args.skip(1)).and_then(|args| standings::run(&args))
+        }
         Some("freshness") => {
             freshness::parse_args(args.skip(1)).and_then(|args| freshness::run(&args))
         }

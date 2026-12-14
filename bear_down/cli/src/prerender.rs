@@ -41,6 +41,8 @@ pub fn render(guide: &Guide) -> String {
             dollars(watch.in_market.total_cents)
         );
     }
+    // The full standings are their own static page (decision 0018).
+    html += "<p class=\"standings-link\"><a href=\"/standings\">Full NFL standings and playoff seeding</a></p>\n";
     html += &goal_toggle(guide);
     let _ = writeln!(
         html,

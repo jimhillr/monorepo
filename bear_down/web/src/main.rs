@@ -792,6 +792,11 @@ fn Guide(
                 if let Some(text) = teaser {
                     schedule::ScheduleLink { prefs, text }
                 }
+                // The full standings are their own static page, written at
+                // build time (decision 0018, `bear_down standings`).
+                p { class: "standings-link",
+                    a { href: "/standings", "Full NFL standings and playoff seeding" }
+                }
 
                 div { class: "games-head",
                     div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",

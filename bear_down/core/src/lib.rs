@@ -12,6 +12,7 @@ pub mod gameday;
 pub mod games;
 pub mod kickoff;
 pub mod names;
+pub mod race;
 pub mod record;
 pub mod relevance;
 pub mod robust;
@@ -22,6 +23,7 @@ pub mod watch;
 pub use elo::{EloParams, Ratings};
 pub use error::Error;
 pub use games::{Date, Game, GameType, Kickoff, Outcome, Schedule, Score, Season, Week};
+pub use race::{Race, Status};
 pub use relevance::{Link, Relevance, relevance};
 pub use robust::{
     SECOND_OPINION_DIVISOR, SecondOpinion, Setting, flips_under, lean_line, second_opinions,
