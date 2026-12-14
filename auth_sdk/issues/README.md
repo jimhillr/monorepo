@@ -59,3 +59,16 @@ Phase 1 (the library and page) is here, phase 2 (Blue Eel's move) in
 `sparkhill/issues/`, then phase 3 retires sealed grants and phase 4 adds
 the admin review and weekly report. Cookbook's move bootstraps instead of
 sealing.
+
+## Flags and personas
+
+One pattern for every app: flags are set per user in the app's own
+management app and stored in the product's D1, and an admin or tester
+turns a declared persona (new fan, guardian, sponsor) on for their own
+account, narrow-only and on sample data, with the same personas run by
+the tests:
+[decision 0007](../docs/decisions/0007-per-user-flags-and-personas.md).
+Phases 1 (library and API), 2 (pages, banner, tester level), 3 (test
+personas) and 5 (sign-in at the edge) are here; phase 4 (Blue Eel) is in
+`sparkhill/issues/`, phase 6 (www off `/preview`) in `jimhillr/issues/`
+and phase 7 in `bear_down/issues/`.

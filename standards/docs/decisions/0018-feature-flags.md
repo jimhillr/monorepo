@@ -8,6 +8,10 @@
   service writes), [0007](0007-infrastructure-as-code.md) (IaC),
   [0010](0010-credential-second-approval.md) (credential changes need a
   second approval)
+- Amended by: [auth_sdk decision 0007](../../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)
+  (proposed 2026-12-14): flags and personas per user, set in each
+  app's management app and stored in the product's D1, replacing the
+  central flags Worker, the `preview` state, `/preview` and pane switches
 
 ## Context
 
