@@ -1,7 +1,7 @@
 # 0006. Admin is an in-app role: bootstrapped once, granted in the app, never fewer than one
 
-- Status: Proposed (Jim accepts it by approving its PR, or on the card in
-  the project thread)
+- Status: Accepted (Jim chose "Approve as written" in the project thread,
+  2026-12-14)
 - Decided by: Jim
 - Date: 2026-12-14
 - Amends: [decision 0002](0002-one-admin-appoints-access-levels.md)

@@ -1,7 +1,7 @@
 # 0001. Authorization: public role schemas, sealed grants in the repo
 
 - Status: Proposed (Jim's direction in the project thread, 2026-12-07; accepted when he approves its PR)
-- Amended by: [decision 0006](0006-admin-is-an-in-app-role.md) (proposed 2026-12-14), which moves the admin into the app and retires sealed grants
+- Amended by: [decision 0006](0006-admin-is-an-in-app-role.md) (accepted 2026-12-14), which moves the admin into the app and retires sealed grants
 - Decided by: Jim
 - Date: 2026-12-07
 - Builds on: [decision 0018](../../../standards/docs/decisions/0018-feature-flags.md)
