@@ -7,8 +7,9 @@ use std::collections::BTreeMap;
 
 use anyhow::Context as _;
 
+use bear_down_core::market::market_ratings;
 use bear_down_core::{
-    EloParams, Ratings, Schedule, SecondOpinion, SimConfig, Simulation, Standings, Team, TeamOdds,
+    EloParams, Schedule, SecondOpinion, SimConfig, Simulation, Standings, Team, TeamOdds,
     second_opinions, simulate_each,
 };
 
@@ -70,7 +71,7 @@ fn simulate(
     swings: bool,
 ) -> anyhow::Result<Vec<Simulation>> {
     let season = schedule.latest_season().context("games.csv has no games")?;
-    let ratings = Ratings::from_schedule(schedule, EloParams::default());
+    let ratings = market_ratings(schedule, EloParams::default());
     let config = config(&season, simulations, swings);
     Ok(simulate_each(&season, &ratings, &config, teams)?)
 }
@@ -83,7 +84,7 @@ fn simulate_with_opinions(
     teams: &[Team],
 ) -> anyhow::Result<(Vec<Simulation>, Vec<SecondOpinion>)> {
     let season = schedule.latest_season().context("games.csv has no games")?;
-    let ratings = Ratings::from_schedule(schedule, EloParams::default());
+    let ratings = market_ratings(schedule, EloParams::default());
     let config = config(&season, simulations, true);
     Ok((
         simulate_each(&season, &ratings, &config, teams)?,

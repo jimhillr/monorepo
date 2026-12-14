@@ -265,8 +265,11 @@ file in [`../../issues/`](../../issues/).
    Retuning done 2026-12-13
    ([elo-tuning.md](../elo-tuning.md#tuned-for-games-two-or-more-weeks-out)):
    ratings regress halfway between seasons and team strength is drawn 90
-   points wide. Learning from lines is still open
-   ([market-informed-ratings](../../issues/market-informed-ratings.md)).
+   points wide. Learning from lines done 2026-12-14
+   ([decision 0020](../decisions/0020-ratings-learn-from-the-betting-lines.md)):
+   each build moves ratings three quarters of the way toward this week's
+   and next week's lines, for the rest of the season. Playoff odds went
+   from Brier 0.1268 to 0.1248.
 7. **Playoff games**
    ([playoff-game-win-chances](../../issues/playoff-game-win-chances.md)).
    Rest after a bye and a check of January calibration. Lowest: few games,

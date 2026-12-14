@@ -321,8 +321,10 @@ how the odds have done:
   from what was known before each week, with the same tables.
 - **What the model uses and what it can't see.** A game's win chance
   comes from the betting line when one is posted (this week's games and
-  usually next week's), and from Elo team ratings built from results
-  after that. It can't see injuries, rest or weather except as far as the
+  usually next week's), and after that from Elo team ratings built from
+  results and moved three quarters of the way toward what those lines say about
+  each team, so a quarterback injury the line has priced in still counts
+  a month later. It can't see injuries, rest or weather except as far as the
   betting line already counts them.
 
 Every number is a chance, not a promise: a team we give 70% should still
