@@ -98,6 +98,39 @@ impl<S: AccessStore> Access<S> {
             .check(&user, permission, &self.resource)
     }
 
+    /// Whether `sub` has `permission`, viewing as `level` when given: then
+    /// they need it from their real access ([`Access::check`]) and from
+    /// that level alone, so viewing as a level only ever hides powers
+    /// (decision 0007 item 6). A `level` that isn't one of the app's
+    /// levels grants nothing.
+    ///
+    /// # Errors
+    ///
+    /// As [`Access::check`].
+    pub async fn check_as(
+        &self,
+        sub: &str,
+        permission: &str,
+        level: Option<&str>,
+    ) -> Result<bool, Error> {
+        if !self.check(sub, permission).await? {
+            return Ok(false);
+        }
+        let Some(level) = level else {
+            return Ok(true);
+        };
+        let (Some(_), Ok(user)) = (self.levels.get(level), Object::new(SUBJECT_TYPE, sub)) else {
+            return Ok(false);
+        };
+        let Ok(held) = self.relationship(sub, level) else {
+            return Ok(false);
+        };
+        let Ok(only_level) = Authorizer::new(self.schema.clone(), vec![held]) else {
+            return Ok(false);
+        };
+        only_level.check(&user, permission, &self.resource)
+    }
+
     /// The admin's grant plus `sub`'s own row, if it names a level.
     pub async fn authorizer(&self, sub: &str) -> Authorizer {
         if let Ok(Some(row)) = self.store.appointment(sub).await

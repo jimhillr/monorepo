@@ -9,7 +9,7 @@ includes = ["../../standards/tasks/rust.toml"]
 
 # Workers run the check, and pane's browser page will seal grants, so the
 # last steps lint and build it for wasm32 too, with no features, with `seal`
-# and with `d1` (whose D1 store only builds for wasm32), so it can't stop
+# with `d1` (whose D1 store only builds for wasm32) and with `flags` and `d1`, so it can't stop
 # compiling there unnoticed.
 [tasks.ci]
 description = "Everything CI checks, with every feature, plus clippy and builds for wasm32"
@@ -25,6 +25,8 @@ run = [
   "cargo build --target wasm32-unknown-unknown --features seal",
   "cargo clippy --target wasm32-unknown-unknown --features d1 -- -D warnings",
   "cargo build --target wasm32-unknown-unknown --features d1",
+  "cargo clippy --target wasm32-unknown-unknown --features flags,d1 -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown --features flags,d1",
 ]
 
 # The sealing and access tests are behind the `seal` and `levels` features.
