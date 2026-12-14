@@ -556,7 +556,7 @@ fn percent(share: f64) -> String {
 }
 
 /// Joins phrases in plain English: "a", "a and b", "a, b and c".
-fn list(parts: &[String]) -> String {
+pub(crate) fn list(parts: &[String]) -> String {
     match parts {
         [] => String::new(),
         [one] => one.clone(),

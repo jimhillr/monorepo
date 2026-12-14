@@ -55,6 +55,9 @@ fi
 cargo run --release -p bear_down_cli -- --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
 cargo run --release -p bear_down_cli -- freshness --out "$site/watch-freshness.json"
 cargo run --release -p bear_down_cli -- page --guide "$site/rooting.json" --index "$site/index.html" --site "$site"
+# The standings page (decision 0018): it links the pages.css `page` just
+# wrote, and writes a page that says so when nflverse doesn't answer.
+cargo run --release -p bear_down_cli -- standings --out "$site/standings.html"
 # The published record (BEAR-016, decision 0016): every build the site
 # showed, which the live Worker keeps in Bear Down's own D1 database, read
 # with the deploy's own Cloudflare token (never served to anyone) and scored

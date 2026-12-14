@@ -41,5 +41,9 @@
 /money
   Cache-Control: public, max-age=0, must-revalidate
 
+# The standings page (`bear_down standings`, decision 0018).
+/standings
+  Cache-Control: public, max-age=0, must-revalidate
+
 /pages.css
   Cache-Control: public, max-age=0, must-revalidate

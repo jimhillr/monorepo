@@ -12,6 +12,7 @@
 
 use crate::Error;
 use crate::games::{Game, Season};
+use crate::race::Race;
 use crate::standings::{Standings, Team, wild_cards};
 
 /// One way a game can reach the focus team.
@@ -61,51 +62,6 @@ impl Relevance {
     /// Whether the game can reach the focus team in any possible season.
     pub fn can_matter(&self) -> bool {
         !self.links.is_empty()
-    }
-}
-
-/// Teams' standing in the race: current points and the most they can
-/// still reach, in half wins (a tie is one half win).
-struct Race {
-    points: [u32; 32],
-    max_points: [u32; 32],
-    seeds: usize,
-}
-
-impl Race {
-    fn new(season: &Season<'_>, standings: &Standings) -> Self {
-        let mut points = [0; 32];
-        let mut max_points = [0; 32];
-        for team in Team::all() {
-            let record = standings.record(team);
-            points[team.index()] = 2 * record.wins + record.ties;
-        }
-        max_points.copy_from_slice(&points);
-        for game in season.regular_season().filter(|game| !game.is_played()) {
-            for abbr in [&game.home_team, &game.away_team] {
-                if let Some(team) = Team::from_abbr(abbr) {
-                    max_points[team.index()] += 2;
-                }
-            }
-        }
-        Race {
-            points,
-            max_points,
-            seeds: wild_cards(season.year) + 4,
-        }
-    }
-
-    /// Whether `team` can still make the playoffs. It can't once its
-    /// division has a team already ahead of its best finish (so it can't win
-    /// the division) and its conference has at least as many such teams as
-    /// there are seeds: at most four of them win divisions, so the rest take
-    /// every wild card.
-    fn alive(&self, team: Team) -> bool {
-        let best = self.max_points[team.index()];
-        let ahead = |other: &Team| *other != team && self.points[other.index()] > best;
-        let division_led = team.division().teams().iter().any(ahead);
-        let conference_ahead = team.conference().teams().filter(ahead).count();
-        !(division_led && conference_ahead >= self.seeds)
     }
 }
 

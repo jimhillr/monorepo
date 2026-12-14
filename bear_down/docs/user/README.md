@@ -249,6 +249,31 @@ regular-season games at home, without an antenna.
 5. **Back to the rooting guide** returns to this week's games. The full
    schedule has its own link (`?view=schedule`), so you can share it.
 
+## How to see the standings
+
+Under the team card, **Full NFL standings and playoff seeding** opens
+the standings page:
+
+- **Playoff seeding** for the AFC and the NFC: the seven teams that would
+  make the playoffs if the season ended today, in seed order, then
+  everyone else in line.
+- **Every division**, with each team's record, division record and
+  conference record.
+- **Ties explained.** Under each table, one line per tie says which
+  tiebreaker decided it, such as "Tied at 10-6: Steelers ahead of Ravens
+  on head-to-head."
+- **Marks** beside every team: **Clinched division**, **Clinched playoff
+  spot**, **In the hunt** or **Eliminated**. A mark only appears once it
+  is certain from wins and losses, so a team that is in or out only on a
+  tiebreaker shows **In the hunt** until its games are done.
+
+The top of the page says which day's games it includes, when it was
+built and when the next game kicks off. It is rebuilt within about an
+hour of each final on game days; if a game that has ended isn't there
+an hour later, the page is behind. Bear Down works the standings out
+itself from the nflverse results, and the NFL's own tiebreakers after
+strength of schedule (which use points) aren't counted.
+
 ## How to check how accurate the odds are
 
 Under the list, **How accurate is this?** (also linked from the line at

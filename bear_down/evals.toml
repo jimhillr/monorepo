@@ -494,3 +494,37 @@ kind = "http"
 path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"flips_under\""
+
+# BEAR-019: The full standings in one place
+
+[[eval]]
+id = "standings-page-has-every-division"
+requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "shows_every_division_and_both_seedings"
+
+[[eval]]
+id = "standings-marks-are-certain"
+requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_status_agrees_with_the_real_playoffs"
+
+[[eval]]
+id = "guide-links-the-standings"
+requirement = "BEAR-019"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "standings"
+description = "The guide links to /standings, and the live page shows every division, both seedings, its source and the marks."
+
+[[eval]]
+id = "live-standings-page"
+requirement = "BEAR-019"
+stages = ["cd"]
+kind = "http"
+path = "/standings"
+deploy = "cloudflare"
+body_contains = "playoff seeding</h3>"
+description = "The deployed site serves the standings page with the conferences' seeding."

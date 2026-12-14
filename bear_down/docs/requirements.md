@@ -245,3 +245,21 @@ net is, including when the net is close to zero.
   "Probably the <team>" instead of "Root for the <team>", and its first
   reason names the assumption it depends on. A game whose direction
   differs between settings is never labeled firm.
+
+## BEAR-019: The full standings in one place
+
+- Priority: should
+- Why: a fan checks the standings every week, and needing another site for
+  them is what decision 0018 closes ("a fan needing no other site than ours
+  to be a fan", Jim, 2026-12-06).
+- Accept: the site serves `/standings`, a static page written at build
+  time and linked from the guide, with all eight divisions and both
+  conferences' playoff seeding from `bear_down_core::standings`, a
+  sentence for each tie naming the tiebreaker that decided it, and a
+  mark beside every team: clinched division, clinched playoff spot, in the
+  hunt or eliminated, each only when it is certain on wins and losses
+  (`bear_down_core::race`). It names its source and when it was built and
+  the next kickoff it should include, never fails the build when the
+  games file can't be read (it says so instead), links nothing off the
+  site and needs no script, and adds nothing to the guide's first paint
+  ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
