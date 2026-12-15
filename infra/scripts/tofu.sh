@@ -213,6 +213,48 @@ auth0_ensure_credentials_grant() {
   fi
 }
 
+# The Management API read scope each Auth0 resource type needs. A scope
+# declared for infra-read in infra/docs/secrets.toml reaches it only when
+# Infra Mint runs after the PR lands, so a PR plan leaves out the resources
+# its read credential can't read yet instead of failing with a 403 (Jim,
+# 2026-12-15: "NEVER ask for manual tasks if it can be done with IaC";
+# infra/issues/mint-scope-deadlock.md). The apply on main plans them all.
+auth0_read_scope() {
+  case "$1" in
+    auth0_client) echo read:clients ;;
+    auth0_resource_server | auth0_resource_server_scope) echo read:resource_servers ;;
+    auth0_role | auth0_role_permission) echo read:roles ;;
+    auth0_action | auth0_trigger_action) echo read:actions ;;
+    auth0_branding | auth0_branding_theme) echo read:branding ;;
+    auth0_custom_domain) echo read:custom_domains ;;
+    auth0_tenant) echo read:tenant_settings ;;
+    auth0_guardian) echo read:guardian_factors ;;
+    auth0_form) echo read:forms ;;
+    auth0_flow) echo read:flows ;;
+    auth0_flow_vault_connection) echo read:flows_vault_connections ;;
+  esac
+}
+
+# `-exclude=` arguments for the auth0 resources the read credential can't
+# read yet, one per line. Says nothing when the granted scopes can't be read.
+auth0_unreadable_excludes() {
+  local d=$AUTH0_INFRA_READ_DOMAIN out granted type name need
+  out=$(A0_SECRET=$AUTH0_INFRA_READ_CLIENT_SECRET jq -cn \
+    --arg id "$AUTH0_INFRA_READ_CLIENT_ID" \
+    --arg aud "https://$d/api/v2/" \
+    '{grant_type: "client_credentials", client_id: $id, client_secret: env.A0_SECRET, audience: $aud}' |
+    curl -sS --fail -X POST -H "Content-Type: application/json" --data-binary @- \
+      "$AUTH0_SCHEME://$d/oauth/token" 2>/dev/null) || return 0
+  granted=$(jq -r '.scope // empty' <<<"$out" 2>/dev/null) || return 0
+  [ -n "$granted" ] || return 0
+  while read -r type name; do
+    need=$(auth0_read_scope "$type")
+    [ -n "$need" ] || continue
+    [[ " $granted " == *" $need "* ]] || echo "-exclude=$type.$name"
+  done < <(jq -r '.resource // {} | to_entries[] | .key as $t | .value | keys[] | "\($t) \(.)"' \
+    "$here/out/auth0/main.tf.json")
+}
+
 # Map the role's secrets to the provider's own variable names.
 credentials() {
   local r
@@ -273,8 +315,22 @@ plan() {
   mkdir -p "$out"
   out=$(cd "$out" && pwd)
   init "$1"
-  (cd "$here/out/$1" && tofu plan -no-color -lock="$lock" -detailed-exitcode -out="$out/plan.tfplan") \
+  local skip=()
+  if [ "$1" = auth0 ] && [ "$2" = read ]; then
+    mapfile -t skip < <(auth0_unreadable_excludes)
+  fi
+  (cd "$here/out/$1" && tofu plan -no-color -lock="$lock" -detailed-exitcode "${skip[@]}" -out="$out/plan.tfplan") \
     >"$out/plan.log" 2>&1 || code=$?
+  if [ "${#skip[@]}" -gt 0 ]; then
+    {
+      echo "### Not planned: $1"
+      echo
+      echo "The read credential doesn't hold these resources' read scopes yet. Infra Mint grants the scopes declared in \`infra/docs/secrets.toml\` after this lands, and the apply on main plans every resource."
+      echo
+      printf -- '- `%s`\n' "${skip[@]#-exclude=}"
+      echo
+    } | summary
+  fi
   if [ "$code" -eq 1 ]; then
     cat "$out/plan.log" >&2
     die "plan failed for $1"
