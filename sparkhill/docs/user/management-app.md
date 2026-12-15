@@ -70,6 +70,27 @@ worked on) or **Done in** the version that changed the letter.
 **Feedback**, at the top, lists every note on every letter. Pick a
 version, and **Open and taken up**, **Done** or **All**.
 
+## How to upload labeled tracings
+
+Your labeled tracings show how often each of Blue Eel's checks agrees
+with you, letter by letter (the tracing scorecard).
+
+1. In Blue Eel, pick **compare** under Check in Settings, trace, pick a
+   label (**Right**, or what is wrong) and press **Save this tracing**.
+   Each press saves one small file on your device.
+2. Here, select **Tracings** at the top, then **Choose tracing files**,
+   and pick up to 20 of those files at once.
+3. Each file says **saved**, **already uploaded** or **not saved** and
+   why. A file is refused if it holds anything beyond the tracing, such
+   as a name, or if it was saved before Blue Eel named the letters'
+   version.
+
+Upload only adults' tracings, with no names: your own, or another
+adult's who agreed. Never upload a child's tracing. The list shows every
+uploaded tracing with its letters, label and version, and **In the
+repo** says whether it has been copied to where the scorecard reads it.
+Others see the tracings you upload, but not that they are yours.
+
 ## How to see a whole version at once
 
 Select **Contact sheets** at the top. It shows every letter of the chosen
@@ -133,8 +154,9 @@ signs you out of your jimhillr account too.
 
 ## What's coming
 
-Uploading labeled tracings, and notes moving to **Taken up** and
-**Done** on their own as the letters change, come in later versions (the
+Tracings and notes moving to **Taken up** and **Done** on their own, as
+the daily copy into the repo runs and the letters change, come in a
+later version (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
 
 ## How guardian accounts work

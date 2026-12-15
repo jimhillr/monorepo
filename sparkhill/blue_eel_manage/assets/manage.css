@@ -627,3 +627,71 @@
   font-size: 1.05rem;
   margin: var(--ds-space-3) 0 var(--ds-space-1);
 }
+
+/* Tracings page (src/tracings/view.rs). */
+.tracings-upload {
+  display: grid;
+  gap: var(--ds-space-3);
+  max-width: 44rem;
+  margin-bottom: var(--ds-space-5);
+}
+
+.tracings-rule {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-left: 4px solid var(--ds-color-warning);
+  background: var(--ds-color-surface);
+}
+
+.tracings-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+}
+
+.tracings-pick:focus-within {
+  outline: 3px solid var(--ds-color-focus);
+  outline-offset: 2px;
+}
+
+/* The real file input stays focusable and readable by screen readers,
+   but the label above is what people see and press. */
+.tracings-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.tracings-results {
+  margin: var(--ds-space-2) 0 0;
+  padding-left: var(--ds-space-5);
+}
+
+.tracings-refused {
+  color: var(--ds-color-danger);
+}
+
+.tracings-table {
+  width: 100%;
+  max-width: 56rem;
+  border-collapse: collapse;
+  margin-top: var(--ds-space-5);
+}
+
+.tracings-table caption {
+  text-align: left;
+  font-weight: var(--ds-weight-strong);
+  padding-bottom: var(--ds-space-2);
+}
+
+.tracings-table th,
+.tracings-table td {
+  text-align: left;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+}
+
+/* On a phone the table scrolls sideways instead of squeezing. */
+.tracings-scroll {
+  overflow-x: auto;
+}
