@@ -1,7 +1,7 @@
-//! The JSON Blue Eel (the learners' app), the management app and the
+//! The JSON Blue Eel (its learners and its experts' pages) and the
 //! Worker exchange about a learner who shares with an expert (sparkhill
-//! decision 0005). The management app keeps its own copy of the expert's
-//! half (`../blue_eel_manage/src/learners/wire.rs`), and both crates' tests
+//! decision 0005). The experts' pages keep their own copy of the expert's
+//! half (`../blue_eel/src/experts/learners/wire.rs`), and both crates' tests
 //! read `tests/learners-wire.json`, so the copies can't drift apart. Blue
 //! Eel builds its requests in JavaScript (`../blue_eel/src/share.rs`); the
 //! same file holds an example of each.

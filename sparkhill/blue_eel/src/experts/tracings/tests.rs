@@ -7,7 +7,7 @@ use super::view::{Results, ResultsProps, TracingsList, TracingsListProps, Upload
 use super::wire::{FileResult, Outcome, State, TracingsPage, Upload};
 
 /// The Worker's file of the JSON both sides use.
-const WIRE: &str = include_str!("../../../blue_eel_manage_worker/tests/tracings-wire.json");
+const WIRE: &str = include_str!("../../../../blue_eel_manage_worker/tests/tracings-wire.json");
 
 #[derive(serde::Deserialize)]
 struct Wire {

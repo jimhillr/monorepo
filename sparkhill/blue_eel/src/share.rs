@@ -16,7 +16,8 @@
 
 use crate::progress::js_string;
 
-/// The management app's origin, where its Worker answers.
+/// Where Blue Eel's API Worker answers (the old management app's host,
+/// until the API moves to its own: `../issues/blue-eel-one-app-4-retire-manage-host.md`).
 pub const MANAGE_ORIGIN: &str = "https://manage.blue-eel.jimhillr.com";
 
 /// The Worker's route for sharing and stopping.

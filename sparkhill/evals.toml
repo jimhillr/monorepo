@@ -665,7 +665,7 @@ grep = "@eval:menu-shows-the-version"
 description = "The practice menu's foot shows v and three numbers, and © 2020."
 
 # SPRK-015: Only Blue Eel's admin and its domain experts can use the
-# management app (blue_eel_manage and blue_eel_manage_worker).
+# experts' pages (blue_eel/src/experts.rs and blue_eel_manage_worker).
 
 [[eval]]
 id = "manage-only-experts-see-letters"

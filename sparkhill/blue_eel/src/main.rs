@@ -1,6 +1,7 @@
 mod bevy_js;
 mod canvas_js;
 mod components;
+mod experts;
 #[cfg(test)]
 mod flow_tests;
 #[cfg(test)]
@@ -44,6 +45,7 @@ use components::setup_prompt::SetupPrompt;
 use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
+use experts::Experts;
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
     not_found::NotFound, word::Word,
@@ -87,6 +89,9 @@ mod routes {
         Capital {},
         #[route("/congratulations")]
         Congratulations {},
+        /// The experts' and the admin's pages (`experts.rs`).
+        #[route("/experts")]
+        Experts {},
         /// Any other address, such as a mistyped link.
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
@@ -165,6 +170,8 @@ fn Shell() -> Element {
     // A guardian's timed learner session (src/learner_session.rs): while
     // it runs, the settings and setup links are hidden.
     let session = use_context_provider(SessionState::new);
+    // An expert's sign-in (`experts.rs`), kept in memory for this load.
+    use_context_provider(experts::ExpertState::new);
     let locked = (session.phase)().locked();
     // The font and letters modes (src/modes.rs): the letters font of the
     // learner's letter set, if they chose it, read again after every save
@@ -291,6 +298,32 @@ fn Shell() -> Element {
                             style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40;",
                             span { class: "menu-item-name", style: "display: block; font-size: 1.1rem; font-weight: 600;", "{name}" }
                             span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "{caption}" }
+                        }
+                    }
+                    // The experts' and the admin's pages (src/experts.rs),
+                    // in the left menu with the other views; never during a
+                    // learner session.
+                    if !locked {
+                        Link {
+                            to: Route::Experts {},
+                            onclick: move |_| menu_open.set(false),
+                            class: "menu-item menu-experts",
+                            style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40; border-top: 1px solid #DDD;",
+                            span { class: "menu-item-name", style: "display: block; font-size: 1.1rem; font-weight: 600;", "Experts" }
+                            span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "For Blue Eel's domain experts and its admin" }
+                        }
+                    }
+                    // The experts' and the admin's pages (src/experts.rs), in
+                    // the left menu with the other views; never during a
+                    // learner session.
+                    if !locked {
+                        Link {
+                            to: Route::Experts {},
+                            onclick: move |_| menu_open.set(false),
+                            class: "menu-item menu-experts",
+                            style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40; border-top: 1px solid #DDD;",
+                            span { class: "menu-item-name", style: "display: block; font-size: 1.1rem; font-weight: 600;", "Experts" }
+                            span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "For Blue Eel's domain experts and its admin" }
                         }
                     }
                     div {

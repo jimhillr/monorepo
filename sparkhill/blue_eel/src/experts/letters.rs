@@ -4,12 +4,13 @@
 //! change log. Everything comes from `sparkhill_tracing`, bundled when the
 //! app is built, so each version shows exactly the shapes it names.
 
-use design_system_dioxus::{Icon, IconName};
+use crate::components::icon::Icon;
+use design_system_icons::IconName;
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
-use crate::feedback::{LetterNotes, Notes, open_count};
-use crate::glyph::Glyph;
+use crate::experts::feedback::{LetterNotes, Notes, open_count};
+use crate::experts::glyph::Glyph;
 
 /// The alphabet in the order the contact sheets use: small letters, then
 /// capitals.

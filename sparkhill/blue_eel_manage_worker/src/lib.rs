@@ -1,7 +1,10 @@
-//! `jimhillr-blue-eel-manage`: Blue Eel's management app Worker. Workers
-//! static assets serve the Dioxus build (`../blue_eel_manage/dist/public`)
-//! for free, and `run_worker_first` in `wrangler.toml` sends only `/api/*`
-//! here. Every route but health checks two things, in order:
+//! `jimhillr-blue-eel-manage`: Blue Eel's API Worker. Its pages, the
+//! experts' included, are all in Blue Eel now (standards decision 0044),
+//! which calls it from its own origin (`LEARNER_ORIGINS`); Workers static
+//! assets serve only the page that sends the old management app's
+//! visitors there (`public/`), and `run_worker_first` in `wrangler.toml`
+//! sends only `/api/*` here. Every route but health checks two things, in
+//! order:
 //!
 //! 1. **Who:** the adult's Auth0 access token, with the shared
 //!    `auth_sdk_token_check` crate: its RS256 signature against the
@@ -53,6 +56,14 @@ mod worker_glue {
         if route.is_learners() {
             return learner_call(req, &env, route, &method).await;
         }
+        // The experts' pages are in Blue Eel (standards decision 0044):
+        // its origin gets the CORS headers, any other site's browser a 403.
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, &env, &headers)?
+        {
+            return Ok(refused);
+        }
         let user = if route.needs_user() {
             check(&req, &env).await
         } else {
@@ -84,7 +95,7 @@ mod worker_glue {
             now: worker::Date::now().as_millis() / 1000,
         };
         let answer = api::answer(call, user, access.as_ref(), db.as_ref()).await;
-        respond(answer, &Headers::new())
+        respond(answer, &headers)
     }
 
     /// The CORS headers for Blue Eel's origin, or the 403 for any other

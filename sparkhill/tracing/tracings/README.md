@@ -19,9 +19,9 @@ over on purpose.
    Settings, and after each tracing picks a label and presses **Save this
    tracing** ([user guide](../../docs/user/blue-eel.md#how-to-compare-the-two-checks)).
    Each press downloads one `blue-eel-<letters>-<label>-<time>.json` file.
-2. The expert uploads the files on the management app's **Tracings**
+2. The expert uploads the files on the experts' **Tracings**
    page, which keeps only files in exactly this format, with no other
-   field ([user guide](../../docs/user/management-app.md#how-to-upload-labeled-tracings)).
+   field ([user guide](../../docs/user/experts.md#how-to-upload-labeled-tracings)).
    Until the daily sync copies them here (management app phase 7), or
    for an expert without the app, the expert gives the files to Jim, who
    hands them to an agent in the project (the runbook is

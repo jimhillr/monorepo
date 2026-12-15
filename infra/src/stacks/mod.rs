@@ -74,9 +74,11 @@ pub fn management_apis() -> Vec<ManagementApi> {
             "Curate recipes, plans and cooking logs in the cookbook management app",
             "App manager (curator) for the cookbook management app (decision 0018)",
         ),
-        // sparkhill/blue_eel_manage, served by the Worker in
-        // sparkhill/blue_eel_manage_worker. Who may do what is in
-        // sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
+        // Blue Eel's API, the Worker in sparkhill/blue_eel_manage_worker
+        // (the experts' pages are in Blue Eel, standards decision 0044, and
+        // the API moves to its own host in
+        // sparkhill/issues/blue-eel-one-app-4-retire-manage-host.md). Who may
+        // do what is in sparkhill/authz/schema.zed (sparkhill decision 0002), never Auth0.
         // Canonical host first (sparkhill decision 0003); workers.dev stays
         // until the app's holders move (infra/docs/plans/2026-12-workers-dev-off.md).
         ManagementApi::audience_only("blue_eel")

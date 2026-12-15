@@ -67,7 +67,7 @@ fn when_offered_the_settings_panel_has_guardian_sign_in() {
     screen.click("Settings");
     assert_has(&screen.html(), &["Learner session", "Guardian sign-in"]);
     screen.click("Guardian sign-in");
-    assert!(screen.ran(&session::sign_in_js()));
+    assert!(screen.ran(&session::sign_in_js(session::Purpose::Guardian)));
 }
 
 #[test]
@@ -125,7 +125,7 @@ fn a_reload_during_a_session_stays_locked() {
     assert!(!html.contains("aria-label=\"Settings\""));
     // Guardian asks Auth0 for the password again.
     screen.click("Guardian");
-    assert!(screen.ran(&session::sign_in_js()));
+    assert!(screen.ran(&session::sign_in_js(session::Purpose::Guardian)));
 }
 
 #[test]

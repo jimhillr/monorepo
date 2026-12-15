@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-14"
-summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
+reviewed = "2026-12-15"
+summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's API Worker, whose /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -50,8 +50,8 @@ kind = "worker"
 url = "https://manage.blue-eel.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage/public/_headers"
-notes = "Blue Eel's management app, on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only) (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
+headers = "sparkhill/blue_eel_manage_worker/public/_headers"
+notes = "Blue Eel's API Worker (sparkhill/blue_eel_manage_worker), on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only). The management app's pages moved into Blue Eel at /experts (standards decision 0044); the only static asset left is a page with no script that sends visitors there. Blue Eel calls /api/* from its own origin: LEARNER_ORIGINS get the CORS headers, any other site's browser a 403, on every route. The experts' token now lives in Blue Eel's memory on Blue Eel's origin, whose CSP is looser than the old app's (unsafe-eval for the Bevy screen, inline styles), so a script injected into Blue Eel could use a signed-in expert's token: the pages never render HTML from the server, and the token is never stored. Only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
@@ -132,7 +132,7 @@ kind = "worker"
 url = "https://blue-eel-manage.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage/public/_headers"
+headers = "sparkhill/blue_eel_manage_worker/public/_headers"
 notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in never works here: the canonical host is manage.blue-eel.jimhillr.com (sparkhill decision 0003), and this first-level host is retired once that one is verified (infra/issues/nested-manage-hosts.md). The live check requests the same path as on the canonical host."
 [[surface.endpoint]]
 path = "/*"
@@ -147,7 +147,7 @@ kind = "worker"
 url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage/public/_headers"
+headers = "sparkhill/blue_eel_manage_worker/public/_headers"
 notes = "The Worker of the `manage` surface above on its workers.dev address: same routes and same checks, and sign-in still works here (its Auth0 client lists this origin second). preview_urls = false."
 [[surface.endpoint]]
 path = "/*"

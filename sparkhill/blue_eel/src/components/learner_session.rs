@@ -71,7 +71,11 @@ async fn finish(mut state: SessionState, early: Option<(String, String)>) {
 }
 
 /// What boot found, acted on.
-async fn start_up(mut state: SessionState) {
+async fn start_up(
+    mut state: SessionState,
+    experts: Option<crate::experts::ExpertState>,
+    nav: Option<dioxus::router::Navigator>,
+) {
     let boot = Boot::parse(
         &eval(&session::boot_js())
             .join::<String>()
@@ -94,6 +98,16 @@ async fn start_up(mut state: SessionState) {
                 None => state
                     .problem
                     .set(Some(session::problem(answer.status, &answer.body))),
+            }
+        }
+        Next::Expert { token, who } => {
+            let who = crate::experts::access::SignedIn::from_who(who, token);
+            let access = crate::experts::ask_server(who).await;
+            if let Some(mut experts) = experts {
+                experts.access.set(Some(access));
+            }
+            if let Some(nav) = nav {
+                nav.push(crate::Route::Experts {});
             }
         }
         Next::Unlock { session, token } => {
@@ -127,7 +141,10 @@ pub fn SessionBar() -> Element {
     let mut problem = state.problem;
     let mut clock = use_signal(|| 0_u64);
 
-    use_future(move || async move { start_up(state).await });
+    let experts = try_use_context::<crate::experts::ExpertState>();
+    // Only inside the router: the app always has one, a test may not.
+    let nav = try_use_context::<dioxus::router::RouterContext>().map(|_| navigator());
+    use_future(move || async move { start_up(state, experts, nav).await });
 
     // The clock, while a session runs: the minutes left, then the end.
     use_resource(move || async move {
@@ -167,7 +184,9 @@ pub fn SessionBar() -> Element {
     let guardian = move |_| {
         problem.set(None);
         spawn(async move {
-            let _ = eval(&session::sign_in_js()).join::<String>().await;
+            let _ = eval(&session::sign_in_js(session::Purpose::Guardian))
+                .join::<String>()
+                .await;
         });
     };
 
@@ -400,7 +419,7 @@ pub fn GuardianSignIn() -> Element {
                 style: BUTTON_STYLE,
                 onclick: move |_| {
                     spawn(async move {
-                        let _ = eval(&session::sign_in_js()).join::<String>().await;
+                        let _ = eval(&session::sign_in_js(session::Purpose::Guardian)).join::<String>().await;
                     });
                 },
                 "Guardian sign-in"

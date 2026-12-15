@@ -6,7 +6,7 @@ use super::view::LearnersList;
 use super::wire::{LearnersAction, LearnersPage, TracingsPage};
 
 /// The Worker's file of the JSON both sides use.
-const WIRE: &str = include_str!("../../../blue_eel_manage_worker/tests/learners-wire.json");
+const WIRE: &str = include_str!("../../../../blue_eel_manage_worker/tests/learners-wire.json");
 
 #[derive(serde::Deserialize)]
 struct Wire {

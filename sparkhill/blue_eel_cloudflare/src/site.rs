@@ -16,11 +16,12 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 4] = [
+pub const ROUTES: [(&str, bool); 5] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
     ("congratulations", false),
+    ("experts", false),
 ];
 
 /// Crawlers that collect training data, blocked by WEB-206 ("Agents yes,

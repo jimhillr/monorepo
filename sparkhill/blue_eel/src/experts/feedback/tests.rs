@@ -7,7 +7,7 @@ use super::wire::{FeedbackPage, Note, Reply, State};
 use super::{LetterNotes, Notes, NotesPage, open_count, version_label};
 
 /// The Worker's file of the JSON both sides use.
-const WIRE: &str = include_str!("../../../blue_eel_manage_worker/tests/feedback-wire.json");
+const WIRE: &str = include_str!("../../../../blue_eel_manage_worker/tests/feedback-wire.json");
 
 pub fn note(id: &str, version: &str, letter: &str, state: State) -> Note {
     Note {
@@ -91,7 +91,7 @@ fn the_apps_wire_types_are_the_workers() {
     assert_eq!(
         body(include_str!("wire.rs")),
         body(include_str!(
-            "../../../blue_eel_manage_worker/src/feedback/wire.rs"
+            "../../../../blue_eel_manage_worker/src/feedback/wire.rs"
         )),
         "copy ../blue_eel_manage_worker/src/feedback/wire.rs below its doc comment"
     );

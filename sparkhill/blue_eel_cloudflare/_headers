@@ -45,6 +45,12 @@
 /congratulations
   Cache-Control: public, max-age=0, must-revalidate
 
+# The experts' pages (../blue_eel/src/experts.rs): kept out of search, as
+# the management app was.
+/experts
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
 /version.json
   Cache-Control: public, max-age=0, must-revalidate
 

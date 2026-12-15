@@ -32,6 +32,10 @@ pub const CONGRATULATIONS: Head = Head {
     title: "Congratulations · Blue Eel",
     description: "You have finished every Blue Eel level, from letters to words to capitals. Start over any time to practice writing again.",
 };
+pub const EXPERTS: Head = Head {
+    title: "Experts · Blue Eel",
+    description: "Where Blue Eel's domain experts sign in to review the letters at each lettering version, leave feedback and upload tracings.",
+};
 pub const NOT_FOUND: Head = Head {
     title: "Page not found · Blue Eel",
     description: "This page isn't part of Blue Eel. Go back to the start to practice writing letters, words and capitals by tracing them.",
@@ -56,7 +60,15 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 6] = [HOME, LETTER, WORD, CAPITAL, CONGRATULATIONS, NOT_FOUND];
+    const ALL: [Head; 7] = [
+        HOME,
+        LETTER,
+        WORD,
+        CAPITAL,
+        CONGRATULATIONS,
+        EXPERTS,
+        NOT_FOUND,
+    ];
 
     #[test]
     fn every_page_has_its_own_title_and_description() {
