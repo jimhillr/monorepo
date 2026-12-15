@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 7] = [
+pub const PAGES: [(&str, &str, Head); 8] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -35,6 +35,7 @@ pub const PAGES: [(&str, &str, Head); 7] = [
         page_head::CONGRATULATIONS,
     ),
     ("experts.html", "/experts", page_head::EXPERTS),
+    ("privacy.html", "/privacy", page_head::PRIVACY),
     ("404.html", "/no-such-page", page_head::NOT_FOUND),
 ];
 
@@ -222,7 +223,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 7] = [
+        let words: [&[&str]; 8] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -238,6 +239,12 @@ mod tests {
             &["Welcome!", ">Start</button>"],
             &["<h1"],
             &[">Sign in with jimhillr</button>"],
+            &[
+                ">Privacy</h1>",
+                "What we keep when you add a learner",
+                "What is shared",
+                "href=\"https://sparkhill.jimhillr.com\"",
+            ],
             &[
                 "Sorry, you appear to have turned to the wrong page",
                 "(404)",

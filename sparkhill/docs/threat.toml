@@ -230,7 +230,7 @@ covers = ["cloudflare-d1"]
 id = "SPK-T9"
 stride = "denial-of-service"
 what = "Someone scripts the unauthenticated learner routes: made-up keys granting to an expert's known email, floods of tracings filling Blue Eel's daily writes, or drawings an expert shouldn't have to see."
-mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Not yet: a per-key or per-IP rate limit and a way for an expert to hide a learner (issues/blue-eel-learner-sharing-abuse.md)."
+mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Two Workers rate limiting bindings refuse a flood with a 429 before anything is read: 30 calls a minute per learner key and 300 per IP address (hashed before the limiter sees it), checked by a unit test and the wrangler dev e2e (blue_eel_manage_worker/src/learners/limit.rs). An expert can hide a learner from their own list, which ends that grant with a `hidden` history row and deletes the learner's data when it was their last."
 surface = "manage"
 
 [[threat]]
@@ -271,3 +271,10 @@ what = "A tracing upload carries a child's drawing or a name into Blue Eel's dat
 mitigation = "Only appointed experts and the admin upload, and the page says adults' tracings only, never a child's. The Worker refuses any file that isn't exactly the labelled format: unknown fields anywhere, text in the guide lines or points, letters that aren't 1 to 24 ASCII letters, a build that isn't dev or a hash. It keeps the file rewritten from those fields only, never the file's name. Each file is at most 64 KB and an upload at most 20; writes are charged to product_db's daily budget and refused whole past it. Tests: blue_eel_manage_worker/src/tracings/tests.rs and api.rs."
 surface = "manage"
 covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T15"
+stride = "elevation-of-privilege"
+what = "The experts' pages moved into Blue Eel (/experts, standards decision 0044), so an expert's or the admin's access token now sits in memory on Blue Eel's origin, whose CSP is looser than the old management app's: script-src allows 'unsafe-eval' (the Bevy practice screen) and style-src 'unsafe-inline'. A script injected into Blue Eel could call the API as a signed-in expert or the admin (read shared learners' drawings, appoint an expert)."
+mitigation = "script-src still allows only 'self' files and wasm, no inline script and no outside host, so injection needs a bug that runs attacker text as code: no page renders HTML from the server or from a link, and setup links are parsed as plain fields. connect-src names only self, the API Worker and the Auth0 tenant, so a token can't be sent anywhere else. The token is never stored, every expert sign-in asks for the password again, it lives at most the API token's lifetime, the experts' pages never open during a learner session, and the Worker checks the token and the access schema on every call and refuses other sites' browsers (CORS 403). Follow-up: sparkhill/issues/blue-eel-experts-lazy-bundle.md gives the experts' pages their own bundle, where a stricter CSP without 'unsafe-eval' can apply. Tests: blue_eel/src/experts/views.rs, blue_eel_manage_worker/tests/e2e.rs (Blue Eel's origin answered, another site refused, preflight)."
+surface = "Blue Eel"

@@ -56,6 +56,29 @@ LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages
 # needs-human PR.
 GUARDIAN_SIGN_UP = "on"
 
+# Rate limits on Blue Eel's learner routes, which need no account (threat
+# SPK-T9, src/learners/limit.rs). The binding is free on every plan;
+# periods must be 10 or 60 seconds, and counts are per Cloudflare
+# location. Namespaces are per account: telemetry and sponsor hold 1001
+# and 1002.
+# One learner's device: a tracing every two seconds.
+[[ratelimits]]
+name = "LEARNER_KEY_LIMITER"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+# One IP address, whatever keys it makes up: a classroom of tablets.
+[[ratelimits]]
+name = "LEARNER_IP_LIMITER"
+namespace_id = "1004"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60
+
 # The domain experts the admin appoints, with their requests and the
 # history: Blue Eel's own D1 database (one database per product, Jim
 # 2026-12-13; auth_sdk decision 0002 item 5), its tables named `blue_eel_*`.

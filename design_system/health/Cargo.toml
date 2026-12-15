@@ -1,0 +1,9 @@
+[package]
+name = "design_system_health"
+description = "Runway bar levels, thresholds, degradation modes, the health.json reader and the shared 503/429 answers (design_system decision 0004). No dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

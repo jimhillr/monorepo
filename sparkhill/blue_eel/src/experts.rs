@@ -14,6 +14,7 @@
 //! show what it answered.
 
 pub mod access;
+mod agreement;
 mod feedback;
 mod glyph;
 mod learners;

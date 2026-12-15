@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use crate::experts::access::{Access, Token};
+use crate::experts::agreement::ExpertAgreement;
 use crate::experts::feedback::{NotesPage, use_notes};
 use crate::experts::learners::LearnersView;
 use crate::experts::letters::LettersPage;
@@ -154,6 +155,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token) -> Ele
 fn NotAppointed(email: Option<String>, token: Token) -> Element {
     rsx! {
         main { class: "manage-main",
+            ExpertAgreement {}
             NoAccess {
                 app: "Blue Eel",
                 email,

@@ -3,4 +3,5 @@ pub mod congratulations;
 pub mod home;
 pub mod letter;
 pub mod not_found;
+pub mod privacy;
 pub mod word;

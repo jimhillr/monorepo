@@ -193,6 +193,13 @@ impl Declarations {
         Ok(declarations)
     }
 
+    /// Parse declarations without today's rules: for an older copy, such
+    /// as Infra Mint's `--before`, which only compares generations and may
+    /// predate a rule that changed in the same commit.
+    pub fn parse_unchecked(text: &str) -> anyhow::Result<Self> {
+        Ok(toml::from_str(text)?)
+    }
+
     /// Read and validate the declarations file.
     pub fn load(path: &Path) -> anyhow::Result<Self> {
         let text =
@@ -648,11 +655,11 @@ impl Credential {
                 "Auth0's email provider needs its vendor_name, the Cloudflare token's name",
             ),
             (
-                s.zone != ["Email Sending Write"]
-                    || !s.account.is_empty()
+                s.account != ["Email Sending Write"]
+                    || !s.zone.is_empty()
                     || !s.auth0.is_empty()
                     || !s.github.is_empty(),
-                "Auth0's email provider token holds exactly zone = [\"Email Sending Write\"]",
+                "Auth0's email provider token holds exactly account = [\"Email Sending Write\"]",
             ),
             (
                 !self.targets.is_empty()

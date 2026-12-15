@@ -70,8 +70,8 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
         ("wrw1", "Workers Routes Write", z()),
         ("wafr1", "Zone WAF Read", z()),
         ("wafw1", "Zone WAF Write", z()),
-        ("esr1", "Email Sending Read", z()),
-        ("esw1", "Email Sending Write", z()),
+        ("esr1", "Email Sending Read", a()),
+        ("esw1", "Email Sending Write", a()),
         ("we1", "Workers Editor", vec![ACCT, WORKER]),
     ]
 }
@@ -495,16 +495,16 @@ fn a_first_run_gives_each_cloudflare_token_its_declared_groups() -> anyhow::Resu
     assert_eq!(
         policy_ids(&read),
         vec![
-            vec!["r1", "acct-access-read", "pr1", "wr1"],
-            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1", "esr1"]
+            vec!["r1", "acct-access-read", "pr1", "wr1", "esr1"],
+            vec!["z1", "dr1", "zsr1", "rr1", "wrr1", "wafr1"]
         ]
     );
     assert!(read.contains(r#""com.cloudflare.api.account.zone.*":"*""#));
     assert_eq!(
         policy_ids(&ids(&calls, "jimhillr-infra-apply")),
         vec![
-            vec!["e1", "acct-access-write", "p1", "w1"],
-            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1", "esw1"]
+            vec!["e1", "acct-access-write", "p1", "w1", "esw1"],
+            vec!["z1", "dw1", "zsw1", "rw1", "wrw1", "wafw1"]
         ]
     );
     assert_eq!(
@@ -674,7 +674,7 @@ fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<(
         .unwrap_or_default();
     assert_eq!(
         policy_ids(put)[0],
-        vec!["r1", "acct-access-read", "pr1", "wr1"]
+        vec!["r1", "acct-access-read", "pr1", "wr1", "esr1"]
     );
     assert!(!calls.contains("/value"), "the token isn't rolled");
     assert!(calls.contains("PATCH https://a0.example/api/v2/client-grants/g-read"));
@@ -1204,7 +1204,7 @@ fn a_first_run_sets_auth0_email_to_cloudflare_smtp_and_no_github_secret() -> any
         v.smtp_pass.as_deref(),
         Some("cf-value-jimhillr-auth0-email")
     );
-    // The token holds Email Sending Write on the zones and nothing else.
+    // The token holds Email Sending Write on the account and nothing else.
     let token = v
         .tokens
         .iter()

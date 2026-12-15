@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { saveSettings } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -8,11 +9,11 @@ import { trace } from './trace';
  */
 const WARN_UNTIL = Date.parse('2026-12-15T00:00:00Z');
 
-/** Holds `ms` to `budget`: a warning on the test until WARN_UNTIL, then a failure. */
-function withinBudget(info: TestInfo, what: string, value: number, budget: number, unit: string) {
+/** Holds `ms` to `budget`: a warning on the test until `warnUntil`, then a failure. */
+function withinBudget(info: TestInfo, what: string, value: number, budget: number, unit: string, warnUntil = WARN_UNTIL) {
   info.annotations.push({ type: 'measured', description: `${what}: ${Math.round(value)} ${unit} (budget ${budget})` });
   if (value <= budget) return;
-  if (Date.now() < WARN_UNTIL) {
+  if (Date.now() < warnUntil) {
     info.annotations.push({ type: 'warning', description: `${what} over budget: ${Math.round(value)} > ${budget} ${unit}` });
     return;
   }
@@ -115,3 +116,36 @@ for (const [what, address, slow, budget] of [
     }
   });
 }
+
+// Live feedback (the live-feedback mode, SPRK-012) judges every pen move
+// against every point of the demonstration, so its cost grows with the
+// word. Held on any build: it is plain JavaScript in src/canvas_js.rs, the
+// same in CI's dev build as on the deployed site. The 95th percentile, as
+// the first few moves (before the JIT warms up) and a garbage collection
+// can take a few ms whatever the word. Half a frame at 120 Hz leaves the
+// rest of the frame for drawing; past it, a distance field (a small grid
+// of distances to the letter) would replace the search. On 2026-12-15,
+// "handwriting" (890 points) at 4x slowdown took 0.7 ms at the 95th
+// percentile and 2.4 ms at worst.
+const LIVE_WARN_UNTIL = Date.parse('2026-12-22T00:00:00Z');
+const LONG_WORD = 'handwriting';
+
+test(`live feedback judges pen moves on "${LONG_WORD}" within 4 ms on a slow phone @perf @req:SPRK-013 @req:SPRK-012 @eval:live-feedback-keeps-up`, async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.goto('/word');
+  await saveSettings(page, { student: 'Expert', sequence: LONG_WORD, live: 'on' });
+  await page.getByRole('button', { name: 'Start' }).click();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await trace(page, { done: false });
+  const points = await page.evaluate(() => (window as any).eelCanvas.demonstrationPath().length as number);
+  const times = await page.evaluate(() => (window as any).eelCanvas.liveTimesMs() as number[]);
+  expect(times.length, 'live feedback judged the pen moves').toBeGreaterThan(points / 2);
+  const sorted = [...times].sort((a, b) => a - b);
+  const p95 = sorted[Math.floor(sorted.length * 0.95)];
+  info.annotations.push({
+    type: 'measured',
+    description: `"${LONG_WORD}": ${points} points, ${times.length} moves, 95th percentile ${p95.toFixed(2)} ms, worst ${sorted[sorted.length - 1].toFixed(2)} ms`,
+  });
+  withinBudget(info, `95th percentile live judgement on "${LONG_WORD}"`, p95, 4, 'ms', LIVE_WARN_UNTIL);
+});

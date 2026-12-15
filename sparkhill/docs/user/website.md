@@ -39,9 +39,8 @@ The page has four sections, in this order as you scroll: **What we do**,
 
 ## Getting help
 
-- **A section link opened the top of the page.** Scroll down to the
-  section, or reload the page. (The site sometimes misses the jump; it is
-  being fixed.)
+- **A section link opened the top of the page.** Reload the page, or
+  scroll down to the section.
 - **Contact Us didn't open anything.** It opens in a new tab: check that
   your browser didn't block it, or go to Nextdoor and search for "Private
   Reading Tutor Oceanside CA".

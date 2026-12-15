@@ -390,6 +390,9 @@ fn Picker(token: String, page: Page) -> Element {
             if let Some(words) = problem() {
                 p { class: "session-problem", role: "status", style: "margin: 0; color: #9B1C1C;", "{words}" }
             }
+            p { style: "margin: 0; font-size: 0.9rem;",
+                a { href: "/privacy", target: "_blank", rel: "noopener", "What Blue Eel keeps (privacy)" }
+            }
             button { r#type: "button", style: QUIET_BUTTON_STYLE, onclick: move |_| cancel(), "Cancel and sign out" }
         }
     }
@@ -423,6 +426,9 @@ pub fn GuardianSignIn() -> Element {
                     });
                 },
                 "Guardian sign-in"
+            }
+            p { style: "margin: 0; font-size: 0.9rem;",
+                a { href: "/privacy", target: "_blank", rel: "noopener", "What Blue Eel keeps (privacy)" }
             }
         }
     }

@@ -51,6 +51,9 @@
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
+/privacy
+  Cache-Control: public, max-age=0, must-revalidate
+
 /version.json
   Cache-Control: public, max-age=0, must-revalidate
 
