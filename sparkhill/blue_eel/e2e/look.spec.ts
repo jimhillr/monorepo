@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings, settingsPage } from './settings-panel';
 
 /**
  * The look mode (src/look.rs): a domain expert can switch Blue Eel's pages
@@ -21,13 +22,13 @@ const look = (page: Page) =>
 
 /** Picks a look in the settings panel; it applies at once, then Save closes it. */
 async function pickLook(page: Page, choice: string, student = 'Expert'): Promise<void> {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
+  await openSettings(page);
+  const panel = settingsPage(page);
   await expect(panel).toBeVisible();
   await panel.getByLabel('Student').fill(student);
   await panel.getByRole('button', { name: 'Save' }).click();
   await expect(panel).toBeHidden();
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await panel.locator('select[name="look"]').selectOption(choice);
   await panel.getByRole('button', { name: 'Save' }).click();
   await expect(panel).toBeHidden();

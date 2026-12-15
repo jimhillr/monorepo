@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLeftBar } from './settings-panel';
 
 /**
  * An address the app has no page for, such as a mistyped or old link,
@@ -22,16 +23,17 @@ test('an unknown address shows the wrong-page screen @smoke @req:SPRK-014 @eval:
   await expect(page.getByRole('link', { name: 'Begin' })).toBeVisible();
 });
 
-test('the practice menu shows the version @smoke @req:SPRK-014 @eval:menu-shows-the-version', async ({ page }) => {
+test('the left bar shows the version @smoke @req:SPRK-014 @eval:menu-shows-the-version', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  const footer = page.locator('.menu-footer');
+  // A drawer behind the menu button on a phone, a rail on a wide screen.
+  await openLeftBar(page);
+  const footer = page.locator('.menu-footer:visible');
   await expect(footer).toContainText(/^v\d+\.\d+\.\d+/);
   await expect(footer).toContainText('© 2020');
 });
 
 test('every page of the app loads with 200 @smoke', async ({ request }) => {
-  for (const path of ['/', '/letter', '/word', '/capital', '/congratulations', '/letter?practice=b']) {
+  for (const path of ['/', '/letter', '/word', '/capital', '/congratulations', '/settings', '/letter?practice=b']) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
   }

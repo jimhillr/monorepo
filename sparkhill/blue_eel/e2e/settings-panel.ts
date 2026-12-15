@@ -1,6 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
-/** What to type or pick in the settings panel; anything left out is kept. */
+/** What to type or pick on the Practice settings page; anything left out is kept. */
 export type SettingsChoice = {
   student?: string;
   sequence?: string;
@@ -20,13 +20,45 @@ export type SettingsChoice = {
 };
 
 /**
- * Opens the settings panel behind the top-right button, fills in `choice`
- * and saves it (src/components/settings_panel.rs).
+ * Shows the left bar: opens the drawer on a narrow screen, where the menu
+ * button shows; a wide screen shows it as a rail already. Waits for the
+ * app to draw first, so the button's visibility means something.
+ */
+export async function openLeftBar(page: Page): Promise<void> {
+  await expect(page.locator('.actor-chip')).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Menu' });
+  if (await menu.isVisible()) await menu.click();
+  await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
+}
+
+/**
+ * Goes to a view in the left bar (sparkhill decision 0007): the rail on a
+ * wide screen, the drawer behind the menu button on a narrow one.
+ */
+export async function goToView(page: Page, name: string | RegExp): Promise<void> {
+  await openLeftBar(page);
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('link', { name }).click();
+}
+
+/** The Practice settings page (src/pages/practice_settings.rs). */
+export function settingsPage(page: Page): Locator {
+  return page.getByRole('region', { name: 'Practice settings' });
+}
+
+/** Opens Practice settings from the left bar and waits for its form. */
+export async function openSettings(page: Page): Promise<Locator> {
+  await goToView(page, /Practice settings/);
+  const panel = settingsPage(page);
+  await expect(panel.getByLabel('Student')).toBeVisible();
+  return panel;
+}
+
+/**
+ * Opens Practice settings, fills in `choice` and saves it, which goes back
+ * to the practice page (src/components/settings_form.rs).
  */
 export async function saveSettings(page: Page, choice: SettingsChoice): Promise<void> {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
-  await expect(panel).toBeVisible();
+  const panel = await openSettings(page);
   if (choice.student !== undefined) await panel.getByLabel('Student').fill(choice.student);
   if (choice.sequence !== undefined) await panel.getByLabel('Sequence').fill(choice.sequence);
   if (choice.technique !== undefined) await panel.getByLabel('Technique').selectOption(choice.technique);

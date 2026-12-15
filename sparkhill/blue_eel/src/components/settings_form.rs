@@ -1,5 +1,4 @@
 use crate::SettingsSaved;
-use crate::components::focus_trap;
 use crate::modes::{
     self, ALIGNED, CheckMode, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, LetterSet, Letters,
     ModeDeclaration, PRACTICE_SCREEN, TRACING_CHECK,
@@ -15,13 +14,14 @@ const LABEL_STYLE: &str =
     "display: flex; flex-direction: column; gap: 6px; color: #072A40; font-size: 1rem;";
 const HINT_STYLE: &str = "font-size: 0.85rem; color: #555;";
 
-/// The settings panel behind the top-right button, as on the live app:
-/// Student, Sequence and Technique (`settings.rs`). Save keeps them on this
-/// device and starts the open level again with them. A link with `?modes`,
-/// or a learner already on a mode other than the default, adds the
-/// experts' Check picker (`modes.rs`).
+/// The Practice settings page's form (sparkhill decision 0007 item 3), once
+/// the settings panel behind the top-right button: Student, Sequence and
+/// Technique (`settings.rs`), and for now the experts' modes (`modes.rs`),
+/// sharing and the Guardian sign-in, which phases 2 and 3 move to their own
+/// views. Save keeps them on this device, and `on_saved` takes the person
+/// back to practice, which starts its level again with them.
 #[component]
-pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
+pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
     let mut student = use_signal(String::new);
     let mut sequence = use_signal(String::new);
     let mut technique = use_signal(Technique::default);
@@ -132,29 +132,13 @@ pub fn SettingsPanel(on_close: EventHandler<()>) -> Element {
             ))));
         }
         saved += 1;
-        on_close.call(());
+        on_saved.call(());
     };
 
     rsx! {
         div {
-            class: "drawer-backdrop",
-            style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
-            onclick: move |_| on_close.call(()),
-        }
-        div {
-            role: "dialog",
-            aria_modal: "true",
-            aria_label: "Settings",
-            "data-trap": "settings",
-            tabindex: "-1",
-            // Focus the panel, so Escape closes it, without opening a
-            // phone's keyboard.
-            onmounted: move |e| async move {
-                let _ = e.set_focus(true).await;
-            },
-            style: "position: fixed; top: 0; right: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: -2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 20px 16px; box-sizing: border-box; overflow-y: auto;",
-            onkeydown: move |e| focus_trap::on_key(&e, "settings", || on_close.call(())),
-            h2 { style: "margin: 0 0 16px; color: #178CA4; font-size: 1.3rem;", "Settings" }
+            class: "practice-settings",
+            style: "max-width: 560px;",
             form {
                 style: "display: flex; flex-direction: column; gap: 18px;",
                 onsubmit: save,

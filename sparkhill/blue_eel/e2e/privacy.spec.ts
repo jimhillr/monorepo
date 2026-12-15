@@ -70,7 +70,7 @@ test('every script on the page is the app\'s own, so no analytics beacon is inje
   const site = new URL(baseURL!).origin;
   for (const path of ['/', '/letter', '/word']) {
     await page.goto(path);
-    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /This device\s*Guest/ })).toBeVisible();
     const sources = await page.locator('script[src]').evaluateAll((scripts) =>
       scripts.map((s) => (s as HTMLScriptElement).src),
     );

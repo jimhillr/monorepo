@@ -77,7 +77,7 @@ version, and **Open and taken up**, **Done** or **All**.
 Your labeled tracings show how often each of Blue Eel's checks agrees
 with you, letter by letter (the tracing scorecard).
 
-1. In Blue Eel, pick **compare** under Check in Settings, trace, pick a
+1. In Blue Eel, pick **compare** under Check in Practice settings, trace, pick a
    label (**Right**, or what is wrong) and press **Save this tracing**.
    Each press saves one small file on your device.
 2. Here, select **Tracings** at the top, then **Choose tracing files**,
@@ -139,7 +139,7 @@ letters.
 Open **Learners**. It lists only the learners whose parent, guardian or
 teacher shared their practice with you, each as a code such as
 `9f86-d081`, never a name. To be added, ask the grown-up to open Blue
-Eel's **Settings**, choose **Share with an expert** and type the email you
+Eel's **Practice settings**, choose **Share with an expert** and type the email you
 sign in with here; you must already be one of Blue Eel's domain experts.
 
 Each learner shows the letters and words they finished since sharing,

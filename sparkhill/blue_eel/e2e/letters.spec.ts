@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { saveSettings } from './settings-panel';
+import { openSettings, saveSettings, settingsPage } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -16,8 +16,8 @@ const version = (page: Page) =>
 
 test('Settings names the lettering version of the chosen letters', async ({ page }) => {
   await page.goto('/letter');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const letters = page.getByRole('dialog', { name: 'Settings' }).locator('select[name="letters"]');
+  await openSettings(page);
+  const letters = settingsPage(page).locator('select[name="letters"]');
   await expect(letters).toHaveValue('v0');
   await expect(version(page)).toContainText('Lettering version v0 (traced)');
   await expect(letters.locator('option')).toHaveText(['v0 (traced)', 'v1 (rigid)', 'v2 (latest)']);
@@ -58,12 +58,12 @@ test('with the font on, the rigid letters use their own font', async ({ page }) 
 
 test('aligned letters are demonstrated aligned and name it in their version', async ({ page }) => {
   await page.goto('/letter');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const aligned = page.getByRole('dialog', { name: 'Settings' }).locator('select[name="aligned"]');
+  await openSettings(page);
+  const aligned = settingsPage(page).locator('select[name="aligned"]');
   await expect(aligned).toHaveValue('off');
   await aligned.selectOption('on');
   await expect(version(page)).toContainText('Lettering version v0 (traced) aligned');
-  await page.keyboard.press('Escape');
+  await page.goBack();
 
   // The t's top reaches the top line once aligned.
   const top = async () => {

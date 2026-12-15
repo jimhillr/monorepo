@@ -3,7 +3,7 @@
 //! keeps on the device.
 
 use crate::components::practice::{CHECK_STARTED_JS, Practice};
-use crate::components::settings_panel::SettingsPanel;
+use crate::components::settings_form::SettingsForm;
 use crate::look::LOOK;
 use crate::modes::{self, ALIGNED, LETTER_SET, LETTERS_FONT, LIVE_FEEDBACK, TRACING_CHECK};
 use crate::place::{self, Place};
@@ -182,21 +182,21 @@ fn an_expert_comparing_checks_sees_both_and_saves_the_tracing() {
     assert!(screen.ran_containing("download"));
 }
 
-/// The settings panel, open until it closes, and how often it saved.
+/// The Practice settings form, shown until it saves, and how often it saved.
 #[component]
 fn OpenSettings() -> Element {
     let saves = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
     let mut open = use_signal(|| true);
     rsx! {
         if open() {
-            SettingsPanel { on_close: move |()| open.set(false) }
+            SettingsForm { on_saved: move |()| open.set(false) }
         }
         p { id: "saves", "saved {saves} times" }
     }
 }
 
 #[test]
-fn the_settings_panel_shows_what_was_saved_for_the_learner() {
+fn practice_settings_show_what_was_saved_for_the_learner() {
     let screen = Screen::new(
         OpenSettings,
         (),
@@ -288,28 +288,19 @@ fn the_menu_opens_each_level_and_says_which_version_this_is() {
 }
 
 #[test]
-fn saving_settings_starts_the_open_level_again() {
+fn saving_settings_goes_back_and_starts_the_open_level_again() {
     let mut screen = app_at("/letter", &[]);
     screen.click("Start");
     assert_has(&screen.html(), &["<b>b</b>"]);
-    screen.click("Settings");
+    screen.click("Practice settings");
     assert_has(
         &screen.html(),
-        &[
-            "aria-label=\"Settings\" aria-expanded=\"true\"",
-            "role=\"dialog\"",
-        ],
+        &[">Practice settings</h1>", "name=\"student\""],
     );
     screen.submit("Student");
     let html = screen.html();
-    assert_has(
-        &html,
-        &[
-            "<span>Welcome!</span>",
-            "aria-label=\"Settings\" aria-expanded=\"false\"",
-        ],
-    );
-    assert!(screen.ran("window.eelCanvas && window.eelCanvas.clear();"));
+    assert_has(&html, &["<span>Welcome!</span>"]);
+    assert!(!html.contains(">Practice settings</h1>"), "{html}");
 }
 
 #[test]

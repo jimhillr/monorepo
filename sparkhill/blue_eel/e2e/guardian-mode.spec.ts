@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings } from './settings-panel';
 
 /**
  * Guardian mode's My learners (src/guardian_mode.rs, sparkhill decision 0006
@@ -88,7 +89,7 @@ async function mock(page: Page): Promise<{ actions: unknown[]; auth: (string | n
 test('a guardian adds a learner in Blue Eel and starts their session there', async ({ page }) => {
   const seen = await mock(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'Guardian sign-in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Start a learner session' });
   await expect(dialog).toContainText('Add them under My learners');

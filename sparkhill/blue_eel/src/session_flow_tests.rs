@@ -47,14 +47,14 @@ fn open(answers: &[(String, String)]) -> Screen {
 fn a_device_with_no_session_is_as_it_always_was() {
     let screen = open(&[boot(None, None, false), clock()]);
     let html = screen.html();
-    assert_has(&html, &["aria-label=\"Settings\""]);
+    assert_has(&html, &["href=\"/settings\""]);
     assert!(!html.contains("session-bar"));
     // Level 0 sends nothing: boot reads only this device (its one request
     // needs a sign-in this tablet started, see learner_session.rs).
     assert!(!screen.ran_containing(session::SESSION_PATH));
     // With ON, the settings panel offers Guardian sign-in to everyone.
     let mut screen = screen;
-    screen.click("Settings");
+    screen.click("Practice settings");
     assert_eq!(
         screen.html().contains("Guardian sign-in"),
         session::available(false)
@@ -64,7 +64,7 @@ fn a_device_with_no_session_is_as_it_always_was() {
 #[test]
 fn when_offered_the_settings_panel_has_guardian_sign_in() {
     let mut screen = open(&[boot(None, None, true), clock()]);
-    screen.click("Settings");
+    screen.click("Practice settings");
     assert_has(&screen.html(), &["Learner session", "Guardian sign-in"]);
     screen.click("Guardian sign-in");
     assert!(screen.ran(&session::sign_in_js(session::Purpose::Guardian)));
@@ -113,7 +113,7 @@ fn a_signed_in_guardian_picks_a_length_and_the_learner_taps_their_picture() {
         ],
     );
     // Guardian features are hidden: the settings button and the picker.
-    assert!(!html.contains("aria-label=\"Settings\""), "{html}");
+    assert!(!html.contains("href=\"/settings\""), "{html}");
     assert!(!html.contains("Start a learner session"));
 }
 
@@ -122,7 +122,7 @@ fn a_reload_during_a_session_stays_locked() {
     let mut screen = open(&[boot(Some(&robin(NOW + 600)), None, false), clock()]);
     let html = screen.html();
     assert_has(&html, &["Robin is practicing", "10 minutes left"]);
-    assert!(!html.contains("aria-label=\"Settings\""));
+    assert!(!html.contains("href=\"/settings\""));
     // Guardian asks Auth0 for the password again.
     screen.click("Guardian");
     assert!(screen.ran(&session::sign_in_js(session::Purpose::Guardian)));
@@ -142,13 +142,13 @@ fn signing_in_again_turns_guardian_features_back_on() {
         &html,
         &[
             "Guardian features are on",
-            "aria-label=\"Settings\"",
+            "href=\"/settings\"",
             "Lock and hand back",
             "End session now",
         ],
     );
     screen.click("Lock and hand back");
-    assert!(!screen.html().contains("aria-label=\"Settings\""));
+    assert!(!screen.html().contains("href=\"/settings\""));
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn someone_else_signing_in_cant_unlock() {
             "Only one of Robin&#39;s guardians can turn guardian features back on.",
         ],
     );
-    assert!(!html.contains("aria-label=\"Settings\""));
+    assert!(!html.contains("href=\"/settings\""));
 }
 
 #[test]

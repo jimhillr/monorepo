@@ -1,3 +1,4 @@
+mod actor;
 mod bevy_js;
 mod canvas_js;
 mod components;
@@ -37,10 +38,12 @@ mod test_targets;
 // no Dioxus in them; these names keep `crate::letters` and the rest working.
 use sparkhill_tracing::{labelled, letters, tracing_check};
 
+use actor::{Actor, ExpertRole};
+use components::actor_chip::ActorChip;
 use components::focus_trap;
 use components::icon::Icon;
 use components::learner_session::{SessionBar, SessionState};
-use components::settings_panel::SettingsPanel;
+use components::left_bar::LeftBar;
 use components::setup_prompt::SetupPrompt;
 use design_system_icons::IconName;
 use dioxus::document::eval;
@@ -48,7 +51,7 @@ use dioxus::prelude::*;
 use experts::Experts;
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
-    not_found::NotFound, privacy::Privacy, word::Word,
+    not_found::NotFound, practice_settings::PracticeSettings, privacy::Privacy, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -92,6 +95,9 @@ mod routes {
         /// The experts' and the admin's pages (`experts.rs`).
         #[route("/experts")]
         Experts {},
+        /// Who practices what, and how (sparkhill decision 0007 item 3).
+        #[route("/settings")]
+        PracticeSettings {},
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
@@ -114,36 +120,18 @@ fn App() -> Element {
     }
 }
 
-/// Counts the settings panel's saves, so an open practice page starts its
+/// Counts the Practice settings saves, so an open practice page starts its
 /// level again with the new settings.
 #[derive(Clone, Copy)]
 pub struct SettingsSaved(pub Signal<u32>);
 
-/// The left menu's entries: where each goes, its name and what it is for.
-/// The live app has Letter and Word Practice; capitals are this app's own.
-fn practice_menu() -> [(Route, &'static str, &'static str); 3] {
-    [
-        (
-            Route::Letter {},
-            "Letter Practice",
-            "Practice writing individual letters with assistance or freeform",
-        ),
-        (
-            Route::Word {},
-            "Word Practice",
-            "Practice combining letters to form complete words",
-        ),
-        (
-            Route::Capital {},
-            "Capital Practice",
-            "Practice writing capital letters",
-        ),
-    ]
-}
+/// The practice page last open, where saving Practice settings goes back to.
+#[derive(Clone, Copy)]
+pub struct LastPractice(pub Signal<Route>);
 
-/// The app's version, shown at the foot of the practice menu as on the live
+/// The app's version, shown at the foot of the left bar as on the live
 /// app, so a teacher reporting a problem can say which one they have.
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The font stack for the app's words: the letters font of a letter set
 /// (it has only the letters and the space) before the device's own, or the
@@ -158,23 +146,34 @@ fn shell_font(letters: Option<modes::LetterSet>) -> String {
 
 const HEADER_BUTTON: &str = "background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;";
 
-/// Header, the left practice menu, the settings panel and page content,
-/// around every route, as on the live app. It is a layout inside the router
+/// Header with the actor chip, the left bar and page content, around every
+/// route (sparkhill decision 0007). It is a layout inside the router
 /// because `Link` needs a parent router.
 #[component]
 fn Shell() -> Element {
     let mut menu_open = use_signal(|| false);
-    let mut settings_open = use_signal(|| false);
-    // The header buttons, so closing a drawer gives focus back to the
-    // button that opened it (SPRK-010).
+    // The menu button, so closing the drawer gives focus back to it
+    // (SPRK-010).
     let mut menu_button = use_signal(|| None::<Rc<MountedData>>);
-    let mut settings_button = use_signal(|| None::<Rc<MountedData>>);
+    // The role picked from the actor chip, for this page load.
+    let mut chosen_role = use_signal(|| None::<String>);
     let saved = use_context_provider(|| SettingsSaved(Signal::new(0))).0;
     // A guardian's timed learner session (src/learner_session.rs): while
     // it runs, the settings and setup links are hidden.
     let session = use_context_provider(SessionState::new);
     // An expert's sign-in (`experts.rs`), kept in memory for this load.
-    use_context_provider(experts::ExpertState::new);
+    let experts_state = use_context_provider(experts::ExpertState::new);
+    // The practice page to go back to after saving Practice settings.
+    let mut last_practice = use_context_provider(|| LastPractice(Signal::new(Route::Home {}))).0;
+    let route = use_route::<Route>();
+    use_effect(use_reactive!(|route| {
+        if matches!(
+            route,
+            Route::Home {} | Route::Letter {} | Route::Word {} | Route::Capital {}
+        ) {
+            last_practice.set(route);
+        }
+    }));
     let locked = (session.phase)().locked();
     // The font and letters modes (src/modes.rs): the letters font of the
     // learner's letter set, if they chose it, read again after every save
@@ -229,10 +228,16 @@ fn Shell() -> Element {
         menu_open.set(false);
         refocus(menu_button);
     };
-    let mut close_settings = move || {
-        settings_open.set(false);
-        refocus(settings_button);
-    };
+
+    // Who is using Blue Eel (src/actor.rs, sparkhill decision 0007): the
+    // header's chip names them and the left bar lists their views.
+    let expert = (experts_state.access)().and_then(|a| match a {
+        experts::access::Access::Expert { name, admin, .. } => Some(ExpertRole { name, admin }),
+        _ => None,
+    });
+    let open = Actor::open(&(session.phase)(), expert.as_ref());
+    let actor = Actor::pick(&open, chosen_role().as_deref());
+    let guardian_sign_in = (session.available)();
 
     rsx! {
         div {
@@ -244,11 +249,13 @@ fn Shell() -> Element {
                 // One fixed height, which the practice page's height in
                 // index.html counts on.
                 style: "background-color: #178CA4; padding: 0 12px; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px;",
+                // The menu button opens the left bar as a drawer on narrow
+                // screens; index.html hides it where the rail shows.
                 button {
                     r#type: "button",
                     aria_label: "Menu",
                     aria_expanded: "{menu_open}",
-                    class: "header-button",
+                    class: "header-button menu-button",
                     style: HEADER_BUTTON,
                     onmounted: move |e| menu_button.set(Some(e.data())),
                     onclick: move |_| menu_open.toggle(),
@@ -261,17 +268,11 @@ fn Shell() -> Element {
                     "Blue Eel"
                 }
                 div { style: "flex: 1;" }
-                if !locked {
-                button {
-                    r#type: "button",
-                    aria_label: "Settings",
-                    aria_expanded: "{settings_open}",
-                    class: "header-button",
-                    style: HEADER_BUTTON,
-                    onmounted: move |e| settings_button.set(Some(e.data())),
-                    onclick: move |_| settings_open.toggle(),
-                    Icon { name: IconName::More }
-                }
+                ActorChip {
+                    actor: actor.clone(),
+                    open: open.clone(),
+                    guardian_sign_in,
+                    on_pick: move |role: &'static str| chosen_role.set(Some(role.to_string())),
                 }
             }
 
@@ -281,8 +282,8 @@ fn Shell() -> Element {
                     style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
                     onclick: move |_| close_menu(),
                 }
-                // A modal dialog, as the settings panel is: it takes focus
-                // when it opens, keeps Tab inside and closes on Escape.
+                // A modal dialog: it takes focus when it opens, keeps Tab
+                // inside and closes on Escape.
                 div {
                     role: "dialog",
                     aria_modal: "true",
@@ -295,52 +296,8 @@ fn Shell() -> Element {
                     },
                     onkeydown: move |e| focus_trap::on_key(&e, "menu", close_menu),
                     style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column;",
-                nav {
-                    aria_label: "Practice",
-                    style: "display: flex; flex-direction: column; flex: 1;",
-                    for (route, name, caption) in practice_menu() {
-                        Link {
-                            to: route,
-                            onclick: move |_| menu_open.set(false),
-                            class: "menu-item",
-                            style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40;",
-                            span { class: "menu-item-name", style: "display: block; font-size: 1.1rem; font-weight: 600;", "{name}" }
-                            span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "{caption}" }
-                        }
-                    }
-                    Link {
-                        to: Route::Privacy {},
-                        onclick: move |_| menu_open.set(false),
-                        class: "menu-item menu-privacy",
-                        style: "display: block; margin-top: auto; padding: 14px 20px; text-decoration: none; color: #072A40;",
-                        span { class: "menu-item-name", style: "display: block; font-size: 1rem; font-weight: 600;", "Privacy" }
-                        span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "What Blue Eel keeps, and where" }
-                    }
-                    // The experts' and the admin's pages (src/experts.rs), in
-                    // the left menu with the other views; never during a
-                    // learner session.
-                    if !locked {
-                        Link {
-                            to: Route::Experts {},
-                            onclick: move |_| menu_open.set(false),
-                            class: "menu-item menu-experts",
-                            style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40; border-top: 1px solid #DDD;",
-                            span { class: "menu-item-name", style: "display: block; font-size: 1rem; font-weight: 600;", "Experts" }
-                            span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "For Blue Eel's domain experts and its admin" }
-                        }
-                    }
-                    div {
-                        class: "menu-footer",
-                        style: "padding: 14px 20px; display: flex; justify-content: space-between; font-size: 0.85rem; color: #555;",
-                        span { "v{VERSION}" }
-                        span { "© 2020" }
-                    }
+                    LeftBar { actor: actor.clone(), on_go: move |()| menu_open.set(false) }
                 }
-                }
-            }
-
-            if settings_open() && !locked {
-                SettingsPanel { on_close: move |()| close_settings() }
             }
 
             SessionBar {}
@@ -350,11 +307,19 @@ fn Shell() -> Element {
                 SetupPrompt {}
             }
 
-            // Page content
-            main {
-                class: "app-main",
-                style: "padding: 16px;",
-                Outlet::<Route> {}
+            div {
+                class: "shell-body",
+                // The left bar as a rail, on screens 900 px and wider
+                // (index.html); the drawer above on narrower ones.
+                aside {
+                    class: "rail",
+                    LeftBar { actor, on_go: move |()| {} }
+                }
+                main {
+                    class: "app-main",
+                    style: "padding: 16px;",
+                    Outlet::<Route> {}
+                }
             }
         }
     }
@@ -375,7 +340,12 @@ mod tests {
 
     #[test]
     fn the_menu_opens_each_level() {
-        let routes: Vec<Route> = practice_menu().into_iter().map(|(r, _, _)| r).collect();
+        let routes: Vec<Route> = actor::Actor::Guest.sections()[0]
+            .views
+            .iter()
+            .map(|v| v.route())
+            .take(3)
+            .collect();
         assert_eq!(
             routes,
             vec![Route::Letter {}, Route::Word {}, Route::Capital {}]
@@ -392,6 +362,10 @@ mod tests {
             );
         }
         let known: Route = "/letter".parse().expect("/letter has a route");
+        assert_eq!(
+            "/settings".parse::<Route>().ok(),
+            Some(Route::PracticeSettings {})
+        );
         assert_eq!(known, Route::Letter {});
     }
 }

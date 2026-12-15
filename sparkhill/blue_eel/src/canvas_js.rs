@@ -10,6 +10,11 @@ window.eelCanvas = (function() {
 
   let canvas = null;
   let ctx    = null;
+  // The canvas this copy of the script listens to. Each practice page
+  // mount runs the script again, and the renderer can hand the new page
+  // the same canvas element, still carrying the last copy's listeners: a
+  // mark on the element would stop this copy from adding its own.
+  let listening = null;
   let boundary = {};
   let drawing = false;
   let prevPoint = null;
@@ -397,8 +402,8 @@ window.eelCanvas = (function() {
       clearCanvas();
       // init runs on mount and on every Start: add the listeners only once
       // per canvas, or each stroke would be recorded once per call.
-      if (canvas.dataset.eelListeners) return true;
-      canvas.dataset.eelListeners = 'true';
+      if (listening === canvas) return true;
+      listening = canvas;
       // Fit again whenever the canvas's box changes size.
       if (window.ResizeObserver) {
         new ResizeObserver(() => requestAnimationFrame(refit)).observe(canvas);
