@@ -162,6 +162,16 @@ pub fn add(stack: &mut terrars::Stack) -> PrimExpr<String> {
     );
     let send = send.set_actions(actions);
 
+    // The old code-check Flow, emptied: nothing calls it, and it stays
+    // through the 7-day grace before a delete (standards/docs/resources.md);
+    // infra/issues/delete-verify-email-check-flow.md removes it.
+    BuildFlow {
+        tf_id: "verify_email_check".into(),
+        name: "jimhillr verify email: retired".into(),
+    }
+    .build(stack)
+    .set_actions("[]");
+
     let form_nodes = with_ids(
         stack,
         nodes(SEND_FLOW_ID).to_string(),

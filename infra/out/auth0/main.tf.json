@@ -316,6 +316,10 @@
       }
     },
     "auth0_flow": {
+      "verify_email_check": {
+        "actions": "[]",
+        "name": "jimhillr verify email: retired"
+      },
       "verify_email_send": {
         "actions": "${replace(\"[{\\\"action\\\":\\\"SEND_REQUEST\\\",\\\"alias\\\":\\\"Email Auth0's verification link\\\",\\\"allow_failure\\\":false,\\\"id\\\":\\\"send_link\\\",\\\"mask_output\\\":true,\\\"params\\\":{\\\"connection_id\\\":\\\"__VAULT_CONNECTION_ID__\\\",\\\"method\\\":\\\"POST\\\",\\\"pathname\\\":\\\"/api/v2/jobs/verification-email\\\",\\\"payload\\\":{\\\"user_id\\\":\\\"{{context.user.user_id}}\\\"}},\\\"type\\\":\\\"AUTH0\\\"}]\", \"__VAULT_CONNECTION_ID__\", auth0_flow_vault_connection.verify_email.id)}",
         "name": "jimhillr verify email: send the link"

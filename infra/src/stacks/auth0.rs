@@ -707,7 +707,10 @@ mod tests {
         assert!(send.ends_with(
             "\"__VAULT_CONNECTION_ID__\", auth0_flow_vault_connection.verify_email.id)}"
         ));
-        assert!(resources["auth0_flow"].get("verify_email_check").is_none());
+        assert_eq!(
+            resources["auth0_flow"]["verify_email_check"]["actions"],
+            "[]"
+        );
         // Continue before opening the link says so on the sign-in page.
         assert!(
             code.contains("api.access.deny(\"Your jimhillr account's email isn't verified yet.")
