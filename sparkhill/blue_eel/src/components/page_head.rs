@@ -40,6 +40,10 @@ pub const PRIVACY: Head = Head {
     title: "Privacy · Blue Eel",
     description: "What Blue Eel keeps about learners and the adults around them, where it is kept, for how long, and what sharing with an expert sends.",
 };
+pub const SETTINGS: Head = Head {
+    title: "Practice settings · Blue Eel",
+    description: "Choose who is practicing on this device, which letters or words they practice and the technique, kept on this device only.",
+};
 pub const NOT_FOUND: Head = Head {
     title: "Page not found · Blue Eel",
     description: "This page isn't part of Blue Eel. Go back to the start to practice writing letters, words and capitals by tracing them.",
@@ -64,7 +68,8 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 8] = [
+    const ALL: [Head; 9] = [
+        SETTINGS,
         HOME,
         LETTER,
         WORD,
