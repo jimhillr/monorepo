@@ -6,6 +6,7 @@
 pub mod auth0;
 pub mod auth0_branding;
 pub mod auth0_mfa;
+pub mod auth0_passkeys;
 pub mod auth0_verify_email;
 pub mod billing_alert;
 pub mod cloudflare;

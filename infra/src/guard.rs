@@ -43,6 +43,9 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding",
     "auth0_branding_theme",
     "auth0_client",
+    // Free: the database connection, its passkeys included (sign-in
+    // methods, not MFA factors). Its paid methods fail IAC-003.
+    "auth0_connection",
     "auth0_custom_domain",
     // Free: Forms and Flows are on every Auth0 plan, the free one included;
     // the email-verify form sends through the tenant's email provider.
@@ -50,6 +53,8 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_flow_vault_connection",
     "auth0_form",
     "auth0_guardian",
+    // Free: the Universal Login prompt settings (identifier first).
+    "auth0_prompt",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role",
@@ -457,6 +462,25 @@ fn planned_resources(plan: &Value) -> Vec<&Value> {
 /// with the plan change that pays for them.
 pub const AUTH0_PLAN_INCLUDES_MFA: bool = false;
 
+/// The paid sign-in settings an `auth0_connection` or `auth0_prompt`
+/// turns on: codes by text (billed per message through an SMS provider)
+/// and the biometrics-first page, which needs a paid MFA factor. Passkeys
+/// and passwords are free on every plan.
+fn paid_auth0_sign_in(resource: &Value) -> Vec<&'static str> {
+    let v = resource.get("values").unwrap_or(&Value::Null);
+    let mut paid = Vec::new();
+    let sms = v
+        .pointer("/options/0/authentication_methods/0/phone_otp/0/enabled")
+        .is_some_and(|e| e == &Value::Bool(true));
+    if sms {
+        paid.push("phone_otp");
+    }
+    if v.get("webauthn_platform_first_factor") == Some(&Value::Bool(true)) {
+        paid.push("webauthn_platform_first_factor");
+    }
+    paid
+}
+
 /// The paid second factors an `auth0_guardian` resource turns on.
 fn paid_auth0_factors(resource: &Value) -> Vec<&'static str> {
     const FLAGS: &[&str] = &["otp", "recovery_code", "email"];
@@ -495,6 +519,19 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
     for resource in &resources {
         let kind = str_field(resource, "type");
+        if matches!(kind, "auth0_connection" | "auth0_prompt") && !AUTH0_PLAN_INCLUDES_MFA {
+            let paid = paid_auth0_sign_in(resource);
+            if !paid.is_empty() {
+                findings.push(finding(
+                    "IAC-003",
+                    format!(
+                        "{} turns on {}: paid sign-in the Auth0 plan doesn't include (infra/src/stacks/auth0_passkeys.rs)",
+                        str_field(resource, "address"),
+                        paid.join(", ")
+                    ),
+                ));
+            }
+        }
         if kind == "auth0_guardian" && !AUTH0_PLAN_INCLUDES_MFA {
             let factors = paid_auth0_factors(resource);
             if !factors.is_empty() {
@@ -598,6 +635,8 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_form",
     // How people prove who they are: the second factors and the MFA policy.
     "auth0_guardian",
+    // The sign-in page's flow (identifier first, which passkeys need).
+    "auth0_prompt",
     "auth0_role",
     // The tenant's settings hold session lifetimes and sign-in flags.
     "auth0_tenant",
@@ -1126,6 +1165,35 @@ mod tests {
         let synth = crate::stacks::auth0::synth(&[], &[])?;
         let values = synth.json["resource"]["auth0_guardian"]["jimhillr"].clone();
         assert!(paid_auth0_factors(&serde_json::json!({"values": values})).is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn passkeys_pass_but_paid_sign_in_fails() -> anyhow::Result<()> {
+        let budgets = budgets()?;
+        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let resource = |kind: &str, values: Value| {
+            serde_json::json!({"planned_values": {"root_module": {"resources": [{
+                "address": format!("{kind}.x"), "type": kind, "values": values,
+            }]}}})
+        };
+        let committed = synth.json["resource"]["auth0_connection"]["username_password"].clone();
+        assert!(
+            within_budgets(&resource("auth0_connection", committed.clone()), &budgets).is_empty()
+        );
+        let prompt = synth.json["resource"]["auth0_prompt"]["jimhillr"].clone();
+        assert!(within_budgets(&resource("auth0_prompt", prompt), &budgets).is_empty());
+
+        let mut sms = committed;
+        sms["options"][0]["authentication_methods"][0]["phone_otp"][0]["enabled"] = true.into();
+        let findings = within_budgets(&resource("auth0_connection", sms), &budgets);
+        assert_eq!(ids(&findings), ["IAC-003"]);
+        assert!(findings[0].message.contains("phone_otp"), "{findings:?}");
+        let first = resource(
+            "auth0_prompt",
+            serde_json::json!({"webauthn_platform_first_factor": true}),
+        );
+        assert_eq!(ids(&within_budgets(&first, &budgets)), ["IAC-003"]);
         Ok(())
     }
 

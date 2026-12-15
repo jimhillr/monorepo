@@ -34,6 +34,24 @@ Build the sign-in config from the tenant with
 `ProviderConfig::auth0(domain, client_id, redirect_url)` and follow the
 [README](../../README.md#configuration).
 
+## How to sign in with a passkey
+
+Every jimhillr app signs in on `account.jimhillr.com`, which offers a
+passkey beside your password. A passkey is kept by your phone, computer
+or password manager and unlocked with your face, fingerprint or screen
+lock, so nobody can guess it or trick you into typing it on a fake page.
+
+1. Sign in once with your email and password.
+2. When the sign-in page offers to make a passkey, press **Create a
+   passkey** and follow your device.
+3. Next time, type your email (or pick it from the autofill list) and
+   use the passkey instead of the password.
+
+Your password still works, so you can sign in on a device without your
+passkey. A passkey works only on `account.jimhillr.com`, the address it
+was made for. To remove one, delete it from your device or password
+manager.
+
 ## How to give people access
 
 You decide who can use your app, and at what level. Each app names its

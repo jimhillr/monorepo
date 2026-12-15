@@ -173,6 +173,9 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
     // The second factors the MFA Action can ask for.
     crate::stacks::auth0_mfa::add(&mut stack);
 
+    // Passkeys on the database connection, free on every plan.
+    crate::stacks::auth0_passkeys::add(&mut stack, &mut synth);
+
     // The tenant's sign-in page: one look and one address for every app.
     crate::stacks::auth0_branding::add(&mut stack);
 

@@ -5,11 +5,10 @@ tags: [agent-generated]
 added: 2026-12-15
 ---
 
-Management and guardian sign-ins have no second factor since 2026-12-15. Auth0 Free includes no MFA factor: Enterprise MFA meters WebAuthn and email or SMS codes, and Pro MFA meters authenticator-app codes. So `infra/src/stacks/auth0_mfa.rs` turned every factor off, the MFA Action asks for none (`MFA_ON = false`), and the infra guard (IAC-003) fails any plan that turns one back on. That leaves auth_sdk decision 0001 item 1 and sparkhill decision 0006 item 4 ("Keep MFA, 60-minute cap") unmet.
+Confirm passkey sign-in works live. Auth0 Free includes no MFA factor, so management and guardian sign-ins are protected by a passkey instead (Jim, 2026-12-15: "It appears passkeys are free"). Steps 1 to 4 of the old order are done: sign-in runs on `account.jimhillr.com`; the `Username-Password-Authentication` connection is imported into the `auth0` stack with passkeys on and identifier-first Universal Login (`infra/src/stacks/auth0_passkeys.rs`, guarded by IAC-003 against paid sign-in); auth_sdk 0001 item 1 and sparkhill 0006 item 4 are amended; the user guides say how.
 
-Jim, 2026-12-15, chose on a card: "Check passkeys on Free first". Passkeys are a sign-in method of the database connection, not an MFA factor. Jim checked on 2026-12-15: "It appears passkeys are free." Third-party pricing summaries agree. The order is:
+Left to do once the credentials apply of that change has run (it needs Infra Mint to grant `read:connections` and `read:prompts` to infra-read first):
 
-1. Done 2026-12-15: every app signs in through `account.jimhillr.com`, so a passkey is made for our own domain (a passkey only works on the domain that made it).
-2. Bring the `Username-Password-Authentication` connection into the `auth0` stack: an `auth0_connection` binding in `infra/terrars_auth0.json`, imported, with no secret in state.
-3. Turn on its passkey authentication method, with identifier-first Universal Login, and add a guard test that no paid factor comes with it.
-4. Amend auth_sdk 0001 item 1 and sparkhill 0006 item 4 to "a passkey, or the password plus the 60-minute cap until someone has enrolled one", and update the user guides.
+1. Read the apply's plan before it is approved: the `auth0_connection.username_password` update must change only `authentication_methods` and `passkey_options`. Auth0 replaces a connection's options wholesale, so any other option the plan changes means the live value differs from `auth0_passkeys.rs`; set the code to the live value and plan again.
+2. After the apply, the next `infra-drift` run shows no drift for the connection and the prompt, and `account.jimhillr.com` asks for the email first and offers **Create a passkey** after a password sign-in.
+3. Delete this file.
