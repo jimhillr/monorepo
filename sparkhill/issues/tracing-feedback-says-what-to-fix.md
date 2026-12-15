@@ -1,10 +1,12 @@
 ---
 kind: todo
 priority: backlog
-tags: [agent-generated]
+tags: [agent-generated, agent-ignore]
 epic: Tracing accuracy
 order: 90
 added: 2026-12-05
 ---
 
-Finish telling the learner what to change while they draw ([the tracing accuracy plan](../docs/plans/2026-12-tracing-accuracy.md), design sections 2 and 3). Done so far (SPRK-012): after Done a miss names its reason (`tracing/src/tracing_check/hints.rs`, `curves` and `compare` only), the `live-feedback` mode marks ink that leaves the letter as it is drawn (`offLetter` in `blue_eel/src/canvas_js.rs`, nearest point of the demonstration within the curves leash), and ink going the wrong way along it (`againstLetter`: every stroke point within half the leash heads more than 120 degrees from the pen's last 4 line units; on 2026-12-06 it marked every lowercase letter traced backwards and none traced forwards). Left: (1) if a long word makes the nearest-point search slow on a phone, swap it for a distance field (a small grid of distances to the nearest stroke) and time it against SPRK-013 (a tracing answered within 150 ms, `e2e/speed.spec.ts`); (2) once the domain experts agree on the hint words and on whether live feedback helps or distracts a young learner, show them with every check and decide the live feedback default (a should change to SPRK-012).
+Once the domain experts agree on the hint words and on whether live feedback helps or distracts a young learner, show the hints with every check and decide the live feedback default (a should change to SPRK-012). This is the last part of telling the learner what to change while they draw ([the tracing accuracy plan](../docs/plans/2026-12-tracing-accuracy.md), design sections 2 and 3). Agents can't do it until the experts answer: it waits on the plan's question 3 (who the experts are) and on their tracing session ([HUM-AKJH](../../issues/human/label-blue-eel-tracings.md)), where they can try both. The words to review are in `tracing/src/tracing_check/hints.rs`; today only the `curves` and `compare` checks show them, and the `live-feedback` mode is off by default.
+
+Done so far (SPRK-012): after Done a miss names its reason (`hints.rs`), and the `live-feedback` mode marks ink that leaves the letter (`offLetter` in `blue_eel/src/canvas_js.rs`) and ink going the wrong way along it (`againstLetter`) as it is drawn. On 2026-12-15 its speed was measured on a long word: "handwriting" (890 demonstration points) at 4x CPU slowdown took 0.7 ms a pen move at the 95th percentile, so the nearest-point search stays and no distance field is needed. The `live-feedback-keeps-up` eval (`e2e/speed.spec.ts`, SPRK-013) holds it within 4 ms and says when a distance field (a small grid of distances to the letter) is due.

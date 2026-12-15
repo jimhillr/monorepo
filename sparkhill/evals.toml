@@ -639,6 +639,14 @@ kind = "playwright"
 grep = "@eval:tracing-answered-in-time"
 description = "A letter (b) and a word (have) traced right are answered within 150 ms of tapping ✓, and 300 ms with 4x CPU slowdown, timed by the app's own performance marks. Held on the deployed build only (CI's dev build is unoptimized, so CI only checks the marks); warns until 2026-12-15, then fails (PERF-603)."
 
+[[eval]]
+id = "live-feedback-keeps-up"
+requirement = "SPRK-013"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:live-feedback-keeps-up"
+description = "With live feedback on and 4x CPU slowdown, tracing the long word \"handwriting\" judges 95% of pen moves within 4 ms (half a frame at 120 Hz), timed by the canvas itself. It is plain JavaScript, so CI's dev build times it as learners get it. Warns until 2026-12-22, then fails (PERF-603)."
+
 # SPRK-014: A wrong address and the version are shown as on the live app
 
 [[eval]]
