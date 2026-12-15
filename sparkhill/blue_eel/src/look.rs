@@ -14,9 +14,11 @@
 //! last of them, `public/assets/look.css`, restyles the app's pages with
 //! `--ds-` tokens.
 //!
-//! For now the look is light only: the tracing canvas draws dark ink on
-//! light paper (`canvas_js.rs`), so dark pages wait until its colors come
-//! from tokens too (`../issues/blue-eel-design-system-dark-pages.md`).
+//! The look follows the device's dark mode and contrast setting, like the
+//! rest of the design system: the tracing canvas (`canvas_js.rs`) reads its
+//! paper, guide line and ink colors from the same `--ds-` tokens, and
+//! paints again when the look is switched or the scheme changes. The
+//! classic look keeps the canvas's own light colors.
 
 use crate::progress::js_string;
 
@@ -82,14 +84,13 @@ if ({on}) {{
     document.head.appendChild(link);
   }}
   root.setAttribute('data-theme', {theme});
-  root.setAttribute('data-scheme', 'light');
   root.setAttribute('data-blueeel-look', 'design-system');
 }} else {{
   for (const el of added) if (el !== root) el.remove();
   root.removeAttribute('data-theme');
-  root.removeAttribute('data-scheme');
   root.removeAttribute('data-blueeel-look');
-}}",
+}}
+if (window.eelCanvas && window.eelCanvas.restyle) window.eelCanvas.restyle();",
         look = js_string(LOOK_CSS),
         theme = js_string(THEME),
     )
@@ -133,6 +134,125 @@ mod tests {
         // Nothing fetched from anywhere else, and nothing sent (SPRK-006).
         for js in [on, off] {
             assert!(!js.contains("fetch(") && !js.contains("XMLHttpRequest"));
+        }
+    }
+
+    #[test]
+    fn the_look_follows_the_devices_scheme_and_repaints_the_canvas() {
+        for on in [true, false] {
+            let js = apply_js(on);
+            assert!(!js.contains("'data-scheme', 'light'"));
+            assert!(js.contains("window.eelCanvas.restyle()"));
+        }
+    }
+
+    /// The canvas's parts and the `--ds-color-` token each takes in the
+    /// design system look, as `canvas_js.rs` names them; every one but the
+    /// paper and the dots' edge is a stroke on the paper.
+    const CANVAS_TOKENS: [(&str, &str); 9] = [
+        ("paper", "surface"),
+        ("lines", "text"),
+        ("user", "accent"),
+        ("eel", "info"),
+        ("off", "warning"),
+        ("wrong", "data-4"),
+        ("start", "success"),
+        ("end", "danger"),
+        ("dotEdge", "surface"),
+    ];
+
+    /// The `--ds-color-` values the block for `selector` in theme.css sets.
+    fn block(selector: &str) -> Vec<(String, String)> {
+        let start = THEME_CSS
+            .find(&format!("{selector} {{\n"))
+            .unwrap_or_else(|| panic!("no {selector} in theme.css"));
+        let body = &THEME_CSS[start..];
+        let body = &body[..body.find('}').unwrap_or(body.len())];
+        body.lines()
+            .filter_map(|line| line.trim().strip_prefix("--ds-color-"))
+            .filter_map(|line| line.split_once(": "))
+            .map(|(name, value)| (name.to_string(), value.trim_end_matches(';').to_string()))
+            .collect()
+    }
+
+    /// WCAG relative luminance of a `#rrggbb` color.
+    fn luminance(hex: &str) -> f64 {
+        let channel = |i: usize| {
+            let v = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if v <= 0.039_28 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+    }
+
+    fn contrast(a: &str, b: &str) -> f64 {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    #[test]
+    fn the_canvas_takes_its_colors_from_the_tokens() {
+        let canvas = crate::canvas_js::CANVAS_JS;
+        for (part, token) in CANVAS_TOKENS {
+            assert!(
+                canvas.contains(&format!("{part}: '{token}'")),
+                "canvas_js.rs should draw {part} in --ds-color-{token}"
+            );
+        }
+        assert!(canvas.contains("getPropertyValue('--ds-color-' + token)"));
+        // The classic look keeps the live app's paper.
+        assert!(canvas.contains("paper: '#F9F7F0'"));
+    }
+
+    #[test]
+    fn the_canvas_strokes_stand_out_on_the_paper_in_every_scheme() {
+        let theme = "[data-theme=\"blueeel\"]";
+        let light = block(theme);
+        let dark = [
+            light.clone(),
+            block(&format!("{theme}[data-scheme=\"dark\"]")),
+        ]
+        .concat();
+        let schemes = [
+            ("light", light.clone()),
+            (
+                "light, accessible",
+                [light, block(&format!("{theme}[data-a11y=\"on\"]"))].concat(),
+            ),
+            ("dark", dark.clone()),
+            (
+                "dark, accessible",
+                [
+                    dark,
+                    block(&format!("{theme}[data-scheme=\"dark\"][data-a11y=\"on\"]")),
+                ]
+                .concat(),
+            ),
+        ];
+        for (scheme, values) in schemes {
+            // The last value set wins, as in the cascade.
+            let value = |token: &str| {
+                values
+                    .iter()
+                    .rev()
+                    .find(|(name, _)| name == token)
+                    .map(|(_, value)| value.clone())
+                    .unwrap_or_else(|| panic!("{scheme} has no --ds-color-{token}"))
+            };
+            let paper = value("surface");
+            for (part, token) in CANVAS_TOKENS {
+                if token == "surface" {
+                    continue;
+                }
+                let ratio = contrast(&value(token), &paper);
+                assert!(
+                    ratio >= 3.0,
+                    "{part} ({token}) is {ratio:.2}:1 on the {scheme} paper"
+                );
+            }
         }
     }
 

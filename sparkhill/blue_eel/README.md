@@ -163,8 +163,8 @@ approves it: `classic` keeps today's look, `design-system` puts
 base CSS (compiled in, about 13 KB compressed), Blue Eel's theme
 (`design/theme.toml`, teal on top of airy; regenerate `design/theme.css`
 with `mise run render` in `design_system`) and `public/assets/look.css`, which
-restyles the pages with `--ds-` tokens only. It is light only for now,
-since the canvas draws dark ink on light paper.
+restyles the pages with `--ds-` tokens only. It follows the device's dark
+mode: the tracing canvas reads its paper and ink from the same tokens.
 
 ### Learner sessions (off)
 
