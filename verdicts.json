@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-15T15:09:31.254006247Z",
+  "generated_at": "2026-12-15T15:56:34.070947400Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.5,
-    "musts_percent": 26.3,
-    "judged_percent": 12.2,
+    "percent": 11.3,
+    "musts_percent": 25.3,
+    "judged_percent": 12.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1674,10 +1674,10 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 17,
-        "met": 11,
-        "percent": 64.7,
-        "musts_met": 5,
-        "musts_percent": 55.6,
+        "met": 10,
+        "percent": 58.8,
+        "musts_met": 4,
+        "musts_percent": 44.4,
         "warning": true
       },
       "requirements": [
@@ -1768,7 +1768,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-feedback-keeps-up has no ci results yet"
+            "first-load-weight failed in cd at 2026-12-15 15:50:41.860447641 UTC"
           ]
         },
         {
@@ -1787,7 +1787,10 @@
           "requirement": "SPRK-016",
           "title": "Experts see every letter at its lettering version",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "manage-live-bundle-carries-the-letters failed in cd at 2026-12-15 15:48:13.502117965 UTC"
+          ]
         },
         {
           "requirement": "SPRK-017",
