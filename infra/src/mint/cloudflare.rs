@@ -105,20 +105,38 @@ fn group_ids(m: &mut Minter, scope: &str, names: &[String]) -> anyhow::Result<Ve
 
 /// The scope Cloudflare lists on a permission group that can be granted
 /// on one Worker (the Workers roles, such as "Workers Editor"): the one of
-/// its `scopes` that names Workers. A group without one fails the run.
-fn worker_scope(m: &mut Minter, name: &str) -> anyhow::Result<String> {
+/// its `scopes` that names Workers, or `None` while Cloudflare's API offers
+/// no such scope (December 2026: account, zone, user and R2 bucket only).
+fn worker_scope(m: &mut Minter, name: &str) -> anyhow::Result<Option<String>> {
     group_ids(m, ACCOUNT, &[])?;
     let groups = m.cf.groups.as_ref().and_then(|g| g["result"].as_array());
-    let found = groups
+    Ok(groups
         .into_iter()
         .flatten()
         .filter(|g| g["name"] == json!(name))
         .flat_map(|g| g["scopes"].as_array().cloned().unwrap_or_default())
         .filter_map(|s| s.as_str().map(String::from))
-        .find(|s| s.contains("worker"));
-    found.with_context(|| {
-        format!("Cloudflare permission group '{name}' can't be granted on a named Worker")
-    })
+        .find(|s| s.contains("worker")))
+}
+
+/// The first Workers role a credential names that Cloudflare can't grant
+/// on one Worker yet. The mint skips such a token rather than widen it to
+/// every Worker in the account (iam decision 0002), so the run still makes
+/// every other credential.
+///
+/// # Errors
+///
+/// Fails when Cloudflare's permission groups can't be read.
+pub fn unscopable(m: &mut Minter, c: &Credential) -> anyhow::Result<Option<String>> {
+    if c.workers.is_empty() {
+        return Ok(None);
+    }
+    for group in &c.scopes.worker {
+        if worker_scope(m, group)?.is_none() {
+            return Ok(Some(group.clone()));
+        }
+    }
+    Ok(None)
 }
 
 /// The resource key of one Worker for a token policy, from the scope its
@@ -144,7 +162,9 @@ pub(super) fn policies(m: &mut Minter, c: &Credential) -> anyhow::Result<Value> 
         }));
     }
     for group in &c.scopes.worker {
-        let scope = worker_scope(m, group)?;
+        let scope = worker_scope(m, group)?.with_context(|| {
+            format!("Cloudflare permission group '{group}' can't be granted on a named Worker")
+        })?;
         let ids = group_ids(m, &scope, std::slice::from_ref(group))?;
         for worker in &c.workers {
             let key = worker_resource(&scope, &m.settings.cf_account, worker);

@@ -120,4 +120,13 @@ bindings in `infra` regenerated with the `reviewers` block; that is
   mint's guess is wrong, the first Infra Mint run fails its check and
   stores nothing; fixing it is a one-line change in
   `infra/src/mint/cloudflare.rs`.
+- The first Infra Mint run (2026-12-15,
+  [run 49438673330](https://github.com/jimhillr/monorepo/actions/runs/49438673330))
+  found that Cloudflare's token API doesn't yet offer a per-Worker scope:
+  "Workers Editor" lists only the account scope, and the API reference
+  allows account, zone, user and R2 bucket scopes only, although the
+  dashboard offers "Individual Workers". The mint now skips a project token
+  that names Workers, instead of widening it to every Worker, and makes the
+  rest. Those projects keep the shared token until Cloudflare adds the
+  scope.
 - Pages stays account-wide until Pages sites move to Workers.
