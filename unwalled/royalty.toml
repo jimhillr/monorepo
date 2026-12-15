@@ -1,0 +1,3 @@
+[project]
+name = "unwalled"
+description = "A news feed that only links to articles you can actually read: no paywalls, no dead ends."
