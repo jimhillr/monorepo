@@ -32,6 +32,9 @@ auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] 
 # The experts' notes, in Blue Eel's own D1 database (decision 0021): typed
 # queries and the daily write budget. `d1` builds nothing extra natively.
 product_db = { path = "../../product_db", features = ["d1"] }
+# The labelled tracing format the experts' uploads must be exactly
+# (../tracing/src/labelled.rs) and the lettering versions they name.
+sparkhill_tracing = { path = "../tracing" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # A learner is the SHA-256 of the random key on their device (sparkhill

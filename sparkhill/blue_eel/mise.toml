@@ -5,6 +5,8 @@
 # The sharing test (e2e/sharing.spec.ts) runs the management Worker under
 # wrangler dev, so a change to it runs this project's Playwright tests.
 # affected-by: ../blue_eel_manage_worker
+# The privacy page (src/pages/privacy.rs) compiles in the learner notice.
+# affected-by: ../docs/privacy
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

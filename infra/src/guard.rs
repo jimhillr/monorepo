@@ -57,6 +57,13 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_tenant",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    // Bills per email only on Workers Paid (3,000 a month included, then
+    // $0.35 per 1,000), held by cost/budgets/cloudflare.toml and the
+    // billing alert; on Workers Free it sends only to verified addresses
+    // and can't bill.
+    "cloudflare_email_sending_subdomain",
+    // Free: an alert definition.
+    "cloudflare_notification_policy",
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
     "cloudflare_web_analytics_site",
@@ -100,6 +107,7 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_role_permission",
     "auth0_trigger_action",
     "cloudflare_dns_record",
+    "cloudflare_notification_policy",
     "cloudflare_pages_domain",
     "cloudflare_ruleset",
     "cloudflare_workers_custom_domain",
@@ -315,11 +323,18 @@ fn sensitive_attributes(sensitive: &Value) -> Vec<&str> {
 
 /// Attributes a provider marks sensitive that hold no secret, so they may
 /// be in state. Each needs a reason.
-pub const NOT_SECRET: &[(&str, &str, &str)] = &[(
-    "auth0_client",
-    "signing_keys",
-    "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",
-)];
+pub const NOT_SECRET: &[(&str, &str, &str)] = &[
+    (
+        "auth0_client",
+        "signing_keys",
+        "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",
+    ),
+    (
+        "cloudflare_notification_policy",
+        "mechanisms",
+        "who gets the billing alert: an account member's email address, private but no credential; `sensitive()` in billing_alert.rs only keeps it out of public plan logs",
+    ),
+];
 
 fn is_set(value: Option<&Value>) -> bool {
     match value {
@@ -592,6 +607,10 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "cloudflare_api_token",
     "cloudflare_account_token",
     "cloudflare_account_member",
+    // Not `cloudflare_email_sending_`: a sending domain holds no secret,
+    // and the everyday apply token already holds Email Sending Write, so
+    // the second approval would protect nothing (and the bootstrap token
+    // has no Email Sending grant: Infra Apply run 49568928980).
     "cloudflare_zero_trust_access_",
     "cloudflare_access_",
     "github_",
@@ -1225,6 +1244,16 @@ mod tests {
         // The Pages project in the same plan is not a credential.
         assert!(credential_changes(&plan("cloudflare.json")?).is_empty());
         Ok(())
+    }
+
+    #[test]
+    fn a_sending_domain_is_an_everyday_change() {
+        let plan = serde_json::json!({"resource_changes": [{
+            "address": "cloudflare_email_sending_subdomain.jimhillr_com",
+            "type": "cloudflare_email_sending_subdomain",
+            "change": {"actions": ["create"], "before": null, "after": {}},
+        }]});
+        assert!(credential_changes(&plan).is_empty());
     }
 
     #[test]

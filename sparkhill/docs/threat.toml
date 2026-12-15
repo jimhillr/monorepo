@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-14"
-summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's management app on a Worker whose /api/* checks an Auth0 token, then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
+reviewed = "2026-12-15"
+summary = "Two static Pages sites (the Perseus website and the Blue Eel Dioxus web app, no sign-in, no outside service, letter patterns bundled) and Blue Eel's API Worker, whose /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email), the experts' notes on the letters and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -50,10 +50,51 @@ kind = "worker"
 url = "https://manage.blue-eel.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage/public/_headers"
-notes = "Blue Eel's management app, on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only) (sparkhill/blue_eel_manage, served by sparkhill/blue_eel_manage_worker). Its pages are static assets anyone can load, built from the letter files, which are already public; only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
+headers = "sparkhill/blue_eel_manage_worker/public/_headers"
+notes = "Blue Eel's API Worker (sparkhill/blue_eel_manage_worker), on its canonical host (sparkhill decision 0003, a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only). The management app's pages moved into Blue Eel at /experts (standards decision 0044); the only static asset left is a page with no script that sends visitors there. Blue Eel calls /api/* from its own origin: LEARNER_ORIGINS get the CORS headers, any other site's browser a 403, on every route. The experts' token now lives in Blue Eel's memory on Blue Eel's origin, whose CSP is looser than the old app's (unsafe-eval for the Bevy screen, inline styles), so a script injected into Blue Eel could use a signed-in expert's token: the pages never render HTML from the server, and the token is never stored. Only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/livez"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+notes = "Status paths (deploy decision 0002, src/status.rs): /livez, /readyz, /startupz and their /<check> forms, /healthz and /infoz. No sign-in; present or missing only, never a secret's value or an error's text; 30 calls a minute per IP (STATUS_IP_LIMITER)."
+[[surface.endpoint]]
+path = "/livez/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/readyz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/readyz/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/startupz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/startupz/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/healthz"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+[[surface.endpoint]]
+path = "/infoz"
 methods = ["GET", "HEAD"]
 access = "public"
 data = "public"
@@ -80,6 +121,12 @@ methods = ["GET", "POST"]
 access = "auth0"
 data = "personal"
 notes = "The experts' notes on the letters (src/feedback.rs): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. Lists every note and reply with its author's display name, never an account ID; POST adds a note or reply, or (the admin only, appoint) moves a note. Each write is checked (version key, one letter, known tags, at most 2,000 characters), goes through product_db (no raw SQL, the daily row budget) and is logged in an append-only history with the author's Auth0 subject."
+[[surface.endpoint]]
+path = "/api/tracings"
+methods = ["GET", "POST"]
+access = "auth0"
+data = "personal"
+notes = "The experts' tracing uploads (src/tracings.rs, management app phase 5): the admin and appointed experts only (tune), everyone else gets a 403 before anything is read. GET lists every uploaded tracing (letters, label, lettering version, state) without its recording or who sent it, only whether it is yours; POST takes at most 20 files of at most 64 KB each (413 past the whole). Each file must be exactly sparkhill_tracing's labelled format: any other field, text in the recording, or a sentence as the letters refuses the file, so no name can be kept. Kept files are rewritten from their checked fields, keyed by SHA-256 so a copy is kept once, through product_db (no raw SQL, the daily row budget) and logged in an append-only history with the uploader's Auth0 subject."
 [[surface.endpoint]]
 path = "/api/learners"
 methods = ["GET", "POST"]
@@ -126,7 +173,7 @@ kind = "worker"
 url = "https://blue-eel-manage.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage/public/_headers"
+headers = "sparkhill/blue_eel_manage_worker/public/_headers"
 notes = "The Worker of the `manage` surface above on its jimhillr.com host: a Workers custom domain in the jimhillr.com zone (TLS 1.2+, HTTPS only), same routes and same checks. Sign-in never works here: the canonical host is manage.blue-eel.jimhillr.com (sparkhill decision 0003), and this first-level host is retired once that one is verified (infra/issues/nested-manage-hosts.md). The live check requests the same path as on the canonical host."
 [[surface.endpoint]]
 path = "/*"
@@ -141,12 +188,19 @@ kind = "worker"
 url = "https://jimhillr-blue-eel-manage.jim-hill-r.workers.dev/api/me"
 access = "auth0"
 data = "personal"
-headers = "sparkhill/blue_eel_manage/public/_headers"
+headers = "sparkhill/blue_eel_manage_worker/public/_headers"
 notes = "The Worker of the `manage` surface above on its workers.dev address: same routes and same checks, and sign-in still works here (its Auth0 client lists this origin second). preview_urls = false."
 [[surface.endpoint]]
 path = "/*"
 methods = []
 notes = "Every route of the `manage` surface, with the same access and data."
+
+[[secret]]
+name = "AUTHZ_RELATIONSHIPS"
+where = "worker"
+used_by = ["blue_eel_manage_worker/src/lib.rs (load, and present-or-missing on /readyz)", "standards/tasks/cloudflare-worker-assets.toml deploy, which writes it"]
+scope = "Blue Eel's opened admin grant (the role and the admin's Auth0 sub), bound as type Secret on jimhillr-blue-eel-manage only, opened from sparkhill/authz/grants/ by the deploy and never logged (standards/docs/runbooks/authz-keys.md)"
+setting = "authz-open-keys"
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"
@@ -224,7 +278,7 @@ covers = ["cloudflare-d1"]
 id = "SPK-T9"
 stride = "denial-of-service"
 what = "Someone scripts the unauthenticated learner routes: made-up keys granting to an expert's known email, floods of tracings filling Blue Eel's daily writes, or drawings an expert shouldn't have to see."
-mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Not yet: a per-key or per-IP rate limit and a way for an expert to hide a learner (issues/blue-eel-learner-sharing-abuse.md)."
+mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Two Workers rate limiting bindings refuse a flood with a 429 before anything is read: 30 calls a minute per learner key and 300 per IP address (hashed before the limiter sees it), checked by a unit test and the wrangler dev e2e (blue_eel_manage_worker/src/learners/limit.rs). An expert can hide a learner from their own list, which ends that grant with a `hidden` history row and deletes the learner's data when it was their last."
 surface = "manage"
 
 [[threat]]
@@ -257,3 +311,25 @@ what = "A learner (or anyone holding the tablet) gets a guardian's features duri
 mitigation = "The lock is kept in the tablet's localStorage until the session's end, so a reload or new tab stays locked; only a fresh Auth0 sign-in (prompt=login, max_age=0, PKCE with state checked) unlocks, and only when that account guards the session's learner. The token lives in memory only and is dropped at the end, when Blue Eel also signs out at Auth0. The Worker refuses a check after the session's end or from a non-guardian, sessions last at most an hour (the API token's lifetime) and no refresh token is issued. Off: Blue Eel's ON switch and the Worker's GUARDIAN_SIGN_UP. Tests: blue_eel/src/session_flow_tests.rs, blue_eel/e2e/learner-session.spec.ts, blue_eel_manage_worker/src/sessions/tests.rs."
 surface = "manage"
 covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T14"
+stride = "information-disclosure"
+what = "A tracing upload carries a child's drawing or a name into Blue Eel's database and, through the daily sync, into the public repo; or a huge or flooded upload fills the database or the day's writes."
+mitigation = "Only appointed experts and the admin upload, and the page says adults' tracings only, never a child's. The Worker refuses any file that isn't exactly the labelled format: unknown fields anywhere, text in the guide lines or points, letters that aren't 1 to 24 ASCII letters, a build that isn't dev or a hash. It keeps the file rewritten from those fields only, never the file's name. Each file is at most 64 KB and an upload at most 20; writes are charged to product_db's daily budget and refused whole past it. Tests: blue_eel_manage_worker/src/tracings/tests.rs and api.rs."
+surface = "manage"
+covers = ["cloudflare-d1"]
+
+[[threat]]
+id = "SPK-T15"
+stride = "elevation-of-privilege"
+what = "The experts' pages moved into Blue Eel (/experts, standards decision 0044), so an expert's or the admin's access token now sits in memory on Blue Eel's origin, whose CSP is looser than the old management app's: script-src allows 'unsafe-eval' (the Bevy practice screen) and style-src 'unsafe-inline'. A script injected into Blue Eel could call the API as a signed-in expert or the admin (read shared learners' drawings, appoint an expert)."
+mitigation = "script-src still allows only 'self' files and wasm, no inline script and no outside host, so injection needs a bug that runs attacker text as code: no page renders HTML from the server or from a link, and setup links are parsed as plain fields. connect-src names only self, the API Worker and the Auth0 tenant, so a token can't be sent anywhere else. The token is never stored, every expert sign-in asks for the password again, it lives at most the API token's lifetime, the experts' pages never open during a learner session, and the Worker checks the token and the access schema on every call and refuses other sites' browsers (CORS 403). Follow-up: sparkhill/issues/blue-eel-experts-lazy-bundle.md gives the experts' pages their own bundle, where a stricter CSP without 'unsafe-eval' can apply. Tests: blue_eel/src/experts/views.rs, blue_eel_manage_worker/tests/e2e.rs (Blue Eel's origin answered, another site refused, preflight)."
+surface = "Blue Eel"
+
+[[threat]]
+id = "SPK-T16"
+stride = "denial-of-service"
+what = "Anyone floods the routes that need a signed-in adult (the experts' and admin's pages, guardian mode, learner sessions) or the open status paths with made-up tokens or plain calls, spending the account's 100,000 Worker requests a day, the token check's work and, through /readyz and /healthz, D1 reads."
+mitigation = "Per-IP Workers rate limits before anything is read: 120 calls a minute on the signed-in routes (ADULT_IP_LIMITER), refusing with 503 if the binding is missing, and 30 a minute on the status paths (STATUS_IP_LIMITER). The status D1 read is cached 30 seconds per isolate. The limiter sees a hash of the address, never the address. Cloudflare counts per location, so the limits stop a flood, not a careful attacker; product_db's daily write budget still caps what writes can cost. Tests: blue_eel_manage_worker/src/guard/tests.rs, src/status/tests.rs, tests/e2e.rs."
+surface = "manage"

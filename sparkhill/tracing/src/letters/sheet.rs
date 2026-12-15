@@ -25,7 +25,7 @@ const ORIGIN: (f64, f64) = (12.0, 20.0);
 const HEADER: f64 = 28.0;
 
 /// The contact sheet of `set` as SVG text: what the docs hold, and what
-/// the management app (`../blue_eel_manage`) shows the experts.
+/// Blue Eel's experts' pages (`../blue_eel/src/experts`) show the experts.
 #[must_use]
 pub fn render(set: impl Into<Letters>) -> String {
     let set: Letters = set.into();

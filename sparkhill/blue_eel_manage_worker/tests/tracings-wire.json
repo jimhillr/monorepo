@@ -1,0 +1,40 @@
+{
+  "upload": {
+    "files": [
+      { "name": "blue-eel-a-right-1765780000000.json", "text": "{\"format\":1}" }
+    ]
+  },
+  "page": {
+    "tracings": [
+      {
+        "id": "4f1c0a",
+        "version": "v2",
+        "aligned": false,
+        "expression": "cat",
+        "technique": "Tracing",
+        "label": "wrong",
+        "reason": "order",
+        "at": 1765780000,
+        "state": "taken_up",
+        "yours": true
+      },
+      {
+        "id": "9b2e11",
+        "version": "v1",
+        "aligned": true,
+        "expression": "a",
+        "technique": "Pattern",
+        "label": "right",
+        "reason": null,
+        "at": 1765770000,
+        "state": "new",
+        "yours": false
+      }
+    ],
+    "results": [
+      { "name": "named.json", "outcome": "refused", "why": "It holds something a tracing file doesn't." },
+      { "name": "a.json", "outcome": "saved" },
+      { "name": "copy.json", "outcome": "already_there" }
+    ]
+  }
+}

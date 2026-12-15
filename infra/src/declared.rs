@@ -65,6 +65,11 @@ pub enum Mint {
     /// Flow to call the Management API (the verify-email Flows in the
     /// `auth0` stack). No GitHub secret: nothing outside Auth0 holds it.
     Auth0FlowConnection,
+    /// A Cloudflare token holding only Email Sending, written straight into
+    /// Auth0's email provider as its SMTP password (`mint/auth0_email.rs`):
+    /// Auth0 sends sign-in email through Cloudflare Email Service. No
+    /// GitHub secret: nothing outside Auth0 and Cloudflare holds it.
+    Auth0EmailProvider,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
 }
@@ -188,6 +193,13 @@ impl Declarations {
         Ok(declarations)
     }
 
+    /// Parse declarations without today's rules: for an older copy, such
+    /// as Infra Mint's `--before`, which only compares generations and may
+    /// predate a rule that changed in the same commit.
+    pub fn parse_unchecked(text: &str) -> anyhow::Result<Self> {
+        Ok(toml::from_str(text)?)
+    }
+
     /// Read and validate the declarations file.
     pub fn load(path: &Path) -> anyhow::Result<Self> {
         let text =
@@ -297,13 +309,11 @@ impl Credential {
         let rules: [(bool, &str); 8] = [
             (!is_kebab(&self.id), "the id must be kebab-case"),
             (
-                self.targets.is_empty() && self.mint != Mint::Auth0FlowConnection,
+                self.targets.is_empty() && !self.lives_at_vendor(),
                 "no targets",
             ),
             (
-                self.secrets.is_empty()
-                    && self.variables.is_empty()
-                    && self.mint != Mint::Auth0FlowConnection,
+                self.secrets.is_empty() && self.variables.is_empty() && !self.lives_at_vendor(),
                 "writes nothing: list its secrets or variables",
             ),
             (
@@ -488,12 +498,14 @@ impl Credential {
             Mint::AuthzKey => self.authz_rules(one_secret),
             Mint::TurnstileWidget => self.turnstile_rules(one_secret),
             Mint::Auth0FlowConnection => self.flow_connection_rules(),
+            Mint::Auth0EmailProvider => self.email_provider_rules(),
         };
         let vendor = matches!(
             self.mint,
             Mint::CloudflareToken
                 | Mint::Auth0App
                 | Mint::Auth0FlowConnection
+                | Mint::Auth0EmailProvider
                 | Mint::GithubApp
                 | Mint::TurnstileWidget
         );
@@ -633,6 +645,37 @@ impl Credential {
                 "an Auth0 Flows connection's secret lives only in Auth0's vault: no targets, secrets, plain or variables",
             ),
         ]
+    }
+
+    fn email_provider_rules(&self) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "Auth0's email provider needs its vendor_name, the Cloudflare token's name",
+            ),
+            (
+                s.account != ["Email Sending Write"]
+                    || !s.zone.is_empty()
+                    || !s.auth0.is_empty()
+                    || !s.github.is_empty(),
+                "Auth0's email provider token holds exactly account = [\"Email Sending Write\"]",
+            ),
+            (
+                !self.targets.is_empty()
+                    || self.stored_names().next().is_some()
+                    || !self.variables.is_empty(),
+                "Auth0's SMTP password lives only in Auth0: no targets, secrets, plain or variables",
+            ),
+        ]
+    }
+
+    /// Whether the value lives only at a vendor, never in a GitHub secret.
+    fn lives_at_vendor(&self) -> bool {
+        matches!(
+            self.mint,
+            Mint::Auth0FlowConnection | Mint::Auth0EmailProvider
+        )
     }
 
     fn auth0_names_ok(&self) -> bool {

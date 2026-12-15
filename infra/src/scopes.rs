@@ -104,6 +104,19 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
             &[Account("Access: Apps and Policies Read")],
             &[Account("Access: Apps and Policies Write")],
         ),
+        // Sign-in email (email_sending.rs): the sending domain and the DNS
+        // records Cloudflare makes for it. Cloudflare offers the Email Sending
+        // groups at account scope only, though the API path names a zone.
+        "cloudflare_email_sending_subdomain" => need(
+            &[Account("Email Sending Read")],
+            &[Account("Email Sending Write")],
+        ),
+        // The billing alert (billing_alert.rs) and the members it mails:
+        // Account Settings covers both.
+        "cloudflare_notification_policy" | "cloudflare_account_members" => need(
+            &[Account("Account Settings Read")],
+            &[Account("Account Settings Write")],
+        ),
         // A ruleset's permission depends on its phase.
         "cloudflare_ruleset" if resource["phase"] == "http_request_dynamic_redirect" => need(
             &[Zone("Dynamic URL Redirects Read")],

@@ -16,7 +16,8 @@
 
 use crate::progress::js_string;
 
-/// The management app's origin, where its Worker answers.
+/// Where Blue Eel's API Worker answers (the old management app's host,
+/// until the API moves to its own: `../issues/blue-eel-one-app-4-retire-manage-host.md`).
 pub const MANAGE_ORIGIN: &str = "https://manage.blue-eel.jimhillr.com";
 
 /// The Worker's route for sharing and stopping.
@@ -220,7 +221,7 @@ pub fn read(answer: &str) -> Result<Shared, String> {
                 experts: b.experts.into_iter().map(|e| e.email).collect(),
             })
             .map_err(|_| unexpected()),
-        400 | 403 | 404 | 503 => serde_json::from_str::<Refusal>(&answer.body)
+        400 | 403 | 404 | 429 | 503 => serde_json::from_str::<Refusal>(&answer.body)
             .map(|r| sentence(&r.error))
             .map_or_else(|_| Err(unexpected()), Err),
         _ => Err(unexpected()),
@@ -327,6 +328,12 @@ mod tests {
         );
         assert!(read(r#"{"status":-1,"body":""}"#).is_err_and(|e| e.contains("couldn't reach")));
         assert!(read("nonsense").is_err());
+        // The Worker's rate limit (threat SPK-T9) says to wait.
+        let limited = r#"{"status":429,"body":"{\"error\":\"too many tries from this device; wait a minute and try again\"}"}"#;
+        assert_eq!(
+            read(limited),
+            Err("Too many tries from this device; wait a minute and try again.".into())
+        );
     }
 
     #[test]

@@ -12,7 +12,14 @@ use std::collections::BTreeSet;
 /// Retries after a rate limit: with the 2 s first wait, up to about a minute.
 const RETRIES: u32 = 5;
 
-fn call(m: &mut Minter, method: &str, path: &str, body: Option<&Value>) -> anyhow::Result<Value> {
+/// One Management API call: its status and body, after retrying rate
+/// limits.
+pub(super) fn request(
+    m: &mut Minter,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> anyhow::Result<(u16, Value)> {
     let token = login(m)?;
     let url = format!(
         "{}://{}/api/v2{path}",
@@ -32,15 +39,25 @@ fn call(m: &mut Minter, method: &str, path: &str, body: Option<&Value>) -> anyho
         answer = m.http.call(method, &url, Some(&token), body.as_deref())?;
     }
     let (status, text) = answer;
-    let what = path.split('?').next().unwrap_or(path);
+    Ok((status, serde_json::from_str(&text).unwrap_or(Value::Null)))
+}
+
+/// A Management API call that must succeed: its body.
+pub(super) fn call(
+    m: &mut Minter,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> anyhow::Result<Value> {
+    let (status, detail) = request(m, method, path, body)?;
     if !(200..300).contains(&status) {
-        let detail: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+        let what = path.split('?').next().unwrap_or(path);
         bail!(
             "auth0 {method} {what}: HTTP {status} {}",
             json!({"error": detail["error"], "message": detail["message"]})
         );
     }
-    Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    Ok(detail)
 }
 
 /// A Management API token for the bootstrap app, made once per run.
@@ -70,11 +87,11 @@ fn login(m: &mut Minter) -> anyhow::Result<String> {
     Ok(token)
 }
 
-fn audience(m: &Minter) -> String {
+pub(super) fn audience(m: &Minter) -> String {
     format!("https://{}/api/v2/", m.settings.auth0_domain)
 }
 
-fn grant(m: &mut Minter, client: &str) -> anyhow::Result<Option<Value>> {
+pub(super) fn grant(m: &mut Minter, client: &str) -> anyhow::Result<Option<Value>> {
     let path = format!(
         "/client-grants?client_id={}&audience={}",
         query(client),

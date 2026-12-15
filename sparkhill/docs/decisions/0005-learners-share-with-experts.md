@@ -133,9 +133,10 @@ typically 5 to 10 KB (a few hundred points), at most about 160 KB.
   approval (decision 0006) closes it.
 - **The learner routes have no Auth0 token.** Anyone can make keys. Caps
   (5 experts a learner, 3 drawings a letter, 200 learners an expert) and
-  Blue Eel's own row budget bound the damage; a rate limit and a way for
-  an expert to hide a learner are an issue file
-  ([abuse](../../issues/blue-eel-learner-sharing-abuse.md)).
+  Blue Eel's own row budget bound the damage. Since 2026-12-15 a per-key
+  and per-IP rate limit refuses a flood, and an expert can hide a
+  learner from their own list (threat SPK-T9 in
+  [threat.toml](../threat.toml)).
 - **An expert's email can be guessed as "an expert".** Sharing with a
   non-expert's email says so, which tells whoever tries that an address
   is or isn't one of Blue Eel's few experts. Accepted: experts are adults
@@ -154,5 +155,5 @@ typically 5 to 10 KB (a few hundred points), at most about 160 KB.
 - Guardian approval of shares and the lawyer's consent review (decision
   0006 and its issue files and human task), then a PR setting
   `LEARNER_SHARING = "on"`.
-- Issue files: [abuse limits](../../issues/blue-eel-learner-sharing-abuse.md),
+- Issue files: abuse limits (done 2026-12-15),
   [an end-to-end test of sharing](../../issues/blue-eel-learner-sharing-e2e.md).

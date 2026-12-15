@@ -339,9 +339,13 @@ fn parse_mint_where() -> BTreeMap<String, Vec<String>> {
     let mut map = BTreeMap::new();
     for c in doc["credential"].as_array().expect("[[credential]]") {
         // A GitHub App key is made by hand; an Auth0 Flows connection keeps
-        // its secret only in Auth0's vault, never in a GitHub secret.
+        // its secret only in Auth0's vault, and Auth0's SMTP token only in
+        // Auth0's email provider, never in a GitHub secret.
         let mint = c.get("mint").and_then(toml::Value::as_str);
-        if matches!(mint, Some("github-app" | "auth0-flow-connection")) {
+        if matches!(
+            mint,
+            Some("github-app" | "auth0-flow-connection" | "auth0-email-provider")
+        ) {
             continue;
         }
         let targets = strings(c.get("targets"));

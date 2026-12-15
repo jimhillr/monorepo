@@ -127,7 +127,7 @@ pub fn GuardianPanel(
 /// The learner notice: what guardians' own records keep, then what is
 /// kept only while a learner shares.
 #[component]
-fn NoticeList(items: Vec<NoticeItem>) -> Element {
+pub fn NoticeList(items: Vec<NoticeItem>) -> Element {
     let now: Vec<String> = items
         .iter()
         .filter(|i| i.level < 2)

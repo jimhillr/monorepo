@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { saveSettings } from './settings-panel';
+import { openSettings, saveSettings } from './settings-panel';
 
 /**
  * Each learner's progress is kept in the browser (src/progress.rs) under the
@@ -41,7 +41,7 @@ test('a reload carries on where the learner was @smoke @req:SPRK-005 @eval:reloa
   await expect(page.locator('main b')).toHaveText('c');
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await expect(page.getByLabel('Student')).toHaveValue('Ada');
 });
 

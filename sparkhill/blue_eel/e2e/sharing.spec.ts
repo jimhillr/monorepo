@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { EXPERT_EMAIL, ManageWorker, missingTools } from './manage-worker';
-import { saveSettings } from './settings-panel';
+import { goToView, openSettings, saveSettings } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -90,9 +90,8 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
   await page.goto('/letter');
   await saveSettings(page, { student: NAME });
 
-  // The grown-up shares with the appointed expert.
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
+  // The grown-up shares with the appointed expert, on Practice settings.
+  const panel = await openSettings(page);
   const share = panel.getByRole('region', { name: 'Share with an expert' });
   await share.getByLabel("Expert's email").fill(EXPERT_EMAIL);
   await share.getByRole('checkbox').check();
@@ -109,10 +108,7 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
   const grants = learnerRows(local, 'blue_eel_learner_grants', learner);
   expect(grants).toHaveLength(1);
   expect(grants[0]).toMatchObject({ expert_sub: 'auth0|expert', email: EXPERT_EMAIL });
-  // The Share button was disabled while it waited, so focus left the panel.
-  await panel.focus();
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  await goToView(page, /Letter Practice/);
 
   // The learner traces the first letter; the Worker counts it and keeps the drawing.
   await page.getByRole('button', { name: 'Start' }).click();
@@ -145,7 +141,7 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
   }
 
   // Stop sharing: everything shared is deleted, and the history says so.
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await share.getByRole('button', { name: 'Stop sharing and delete what was shared' }).click();
   await expect(share.getByRole('status')).toHaveText('Sharing stopped, and everything shared was deleted.');
   await expect(share.getByText(EXPERT_EMAIL, { exact: true })).toHaveCount(0);
@@ -155,9 +151,8 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
   const changes = learnerRows(local, 'blue_eel_learner_grant_history', learner).map((row) => row.change);
   expect(changes.sort()).toEqual(['granted', 'stopped']);
   expect((await savedShare(page)).on).toBe(false);
-  await panel.focus();
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  await goToView(page, /Letter Practice/);
+  await page.getByRole('button', { name: 'Start' }).click();
 
   // The next tracing stays on the device.
   const before = sent.filter((s) => s.url.endsWith('/api/learner/tracings')).length;

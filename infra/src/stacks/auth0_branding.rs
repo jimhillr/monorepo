@@ -8,9 +8,9 @@
 //! sign-in box, `login_page.html`) only on a custom domain, and a free
 //! tenant adds one only with a card on file for verification. Jim chose
 //! that on 2026-12-12 ("I'll add a card"). So the custom domain is
-//! created first; the template is synthesized only once
-//! [`CUSTOM_DOMAIN_VERIFIED`] says its DNS record is in and Auth0 has
-//! verified it (`infra/issues/sign-in-domain-dns-and-template.md`).
+//! created first; once its DNS-only CNAME is in the cloudflare stack
+//! (`zones.rs`), [`CUSTOM_DOMAIN_VERIFIED`] adds the template, whose
+//! plan waits for Auth0 to have verified the domain.
 
 use crate::tfschema::auth0::{
     BuildBranding, BuildBranding_Colors, BuildBranding_UniversalLogin, BuildBrandingTheme,
@@ -27,8 +27,10 @@ use terrars::{BuildOutput, Referable};
 /// passkeys made there keep working.
 pub const SIGN_IN_DOMAIN: &str = "account.jimhillr.com";
 
-/// Whether the custom domain's DNS record is in the cloudflare stack and
-/// Auth0 has verified it. The page template needs a verified custom domain.
+/// Whether the page template is applied. It needs a verified custom domain
+/// (done 2026-12-15) and a paid Auth0 plan: the Free plan answered
+/// "402 Payment Required" to the template on 2026-12-15 (Infra Apply run
+/// 49568928980), so it stays off until Jim chooses a plan.
 pub const CUSTOM_DOMAIN_VERIFIED: bool = false;
 
 /// The auth0 stack output naming the host Auth0 serves [`SIGN_IN_DOMAIN`]
@@ -93,14 +95,6 @@ pub fn add(stack: &mut terrars::Stack) {
             .set_page_background(colors::HERO.hex),
     ])
     .set_prevent_destroy(true);
-    if CUSTOM_DOMAIN_VERIFIED {
-        branding.set_universal_login(vec![
-            BuildBranding_UniversalLogin {
-                body: LOGIN_PAGE.into(),
-            }
-            .build(),
-        ]);
-    }
 
     let domain = BuildCustomDomain {
         tf_id: "sign_in".into(),
@@ -126,6 +120,25 @@ pub fn add(stack: &mut terrars::Stack) {
             .into(),
     }
     .build(stack);
+
+    if CUSTOM_DOMAIN_VERIFIED {
+        // Auth0 checks the CNAME on its own, retrying for up to seven days
+        // (auth0_custom_domain_verification would keep a cname_api_key in
+        // state, which IAC-002 refuses). The template needs the domain
+        // ready, so the plan stops with a plain message until it is.
+        let ready = stack.expr::<bool>(format!("{}.status == \"ready\"", domain.extract_ref()));
+        let waiting = format!(
+            "{SIGN_IN_DOMAIN} isn't verified in Auth0 yet: check that its CNAME resolves, then plan again."
+        );
+        branding
+            .add_lifecycle_precondition(ready, waiting)
+            .set_universal_login(vec![
+                BuildBranding_UniversalLogin {
+                    body: LOGIN_PAGE.into(),
+                }
+                .build(),
+            ]);
+    }
 }
 
 fn add_theme(stack: &mut terrars::Stack) {

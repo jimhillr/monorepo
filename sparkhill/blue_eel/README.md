@@ -163,8 +163,8 @@ approves it: `classic` keeps today's look, `design-system` puts
 base CSS (compiled in, about 13 KB compressed), Blue Eel's theme
 (`design/theme.toml`, teal on top of airy; regenerate `design/theme.css`
 with `mise run render` in `design_system`) and `public/assets/look.css`, which
-restyles the pages with `--ds-` tokens only. It is light only for now,
-since the canvas draws dark ink on light paper.
+restyles the pages with `--ds-` tokens only. It follows the device's dark
+mode: the tracing canvas reads its paper and ink from the same tokens.
 
 ### Learner sessions (off)
 
@@ -182,17 +182,30 @@ application). Debug builds turn it on with
 `localStorage.setItem("blueeel.dev.guardian", "on")`, which
 `e2e/learner-session.spec.ts` does with Auth0 and the Worker mocked.
 
-### Guardian mode (off)
+### Guardian mode
 
 `src/guardian_mode.rs` and `src/components/my_learners.rs` are guardian
 mode (sparkhill decision 0006 item 13, standards decision 0044): once a
 guardian signs in, **My learners** in the learner picker opens the notice,
 the adult question, adding learners and second-guardian invites, calling
 the management Worker's `/api/guardian` with the in-memory token. It is
-the management app's My learners page moved into Blue Eel, with its own
+the old management app's My learners page moved into Blue Eel, with its own
 copy of the JSON checked against
 `../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
 through the guardian sign-in, so it is off while `ON` is.
+
+### The experts' pages
+
+`src/experts.rs` and `src/experts/` are the experts' and the admin's
+pages at `/experts` (standards decision 0044, `auth_sdk` decision 0006):
+Letters, Feedback, Tracings, Contact sheets, Learner setup, Learners and,
+for the admin, Experts (who may use them). They were the separate
+management app. An expert signs in from `/experts` (also **Experts** in the left menu) with the same PKCE sign-in as a guardian, but asking for their
+name and email too (`Purpose::Expert` in `src/learner_session.rs`); the
+token stays in memory, and the management Worker checks it and Blue
+Eel's access schema on every call. The pages are on the design system,
+with `public/assets/experts.css` linked only there. They never open while
+a learner session runs, and an expert's sign-in never unlocks one.
 
 ## Technology
 

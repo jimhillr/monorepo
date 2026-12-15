@@ -21,6 +21,7 @@
 //! git, state or a file, nor seen by anyone.
 
 mod auth0;
+mod auth0_email;
 mod authz;
 pub mod cli;
 mod cloudflare;
@@ -248,6 +249,7 @@ impl<'a> Minter<'a> {
             Mint::StateOrigin,
             Mint::Auth0App,
             Mint::Auth0FlowConnection,
+            Mint::Auth0EmailProvider,
             Mint::AndroidKeystore,
             Mint::AuthzKey,
             Mint::TurnstileWidget,
@@ -302,6 +304,7 @@ impl<'a> Minter<'a> {
             Mint::CloudflareToken => cloudflare::token(self, c),
             Mint::Auth0App => auth0::app(self, c),
             Mint::Auth0FlowConnection => auth0::flow_connection(self, c),
+            Mint::Auth0EmailProvider => auth0_email::provider(self, c),
             Mint::Password => self.password(c),
             Mint::StateOrigin => self.origin(c),
             Mint::AndroidKeystore => self.android(c),

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { saveSettings } from './settings-panel';
+import { openSettings, saveSettings, settingsPage } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -12,8 +12,8 @@ import { trace } from './trace';
 
 test('Settings shows the experts\' settings with no special link @req:SPRK-010 @eval:menu-and-settings-in-the-browser', async ({ page }) => {
   await page.goto('/letter');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
+  await openSettings(page);
+  const panel = settingsPage(page);
   await expect(panel.getByLabel('Technique')).toBeVisible();
   const experts = panel.getByRole('group', { name: 'For domain experts' });
   await expect(experts.getByLabel('Check')).toHaveValue('points');
@@ -42,8 +42,8 @@ test('the choice is kept for the student', async ({ page }) => {
   await page.goto('/letter');
   await saveSettings(page, { student: 'Expert', check: 'curves' });
   await page.goto('/letter');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('dialog', { name: 'Settings' }).getByLabel('Check')).toHaveValue('curves');
+  await openSettings(page);
+  await expect(settingsPage(page).getByLabel('Check')).toHaveValue('curves');
 });
 
 test('curves asks for the strokes the right way round, and says so @req:SPRK-012 @eval:miss-says-what-to-change-in-the-browser', async ({ page }) => {

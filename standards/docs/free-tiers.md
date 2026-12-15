@@ -167,10 +167,24 @@ Settings that need Workers Paid (`usage_model`, `[limits]` above the free
 CPU time, `logpush = true`) are rejected by the repo check. The account has
 a card on file so R2 can hold encrypted backups
 ([HUM-67BQ](../../issues/human/turn-on-r2.md)), which makes Cloudflare a
-`billed` vendor with a $5 a month budget
-([cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml)). R2
-bills past its free allowance, so the Billing check holds what Cloudflare
-actually bills to that budget, and R2 storage stays well inside 10 GB.
+`billed` vendor with a $10 a month budget and a $5 alert line
+([cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml), Jim,
+2026-12-15). R2 bills past its free allowance, so the Billing check holds
+what Cloudflare actually bills to that budget, and R2 storage stays well
+inside 10 GB.
+
+Workers Paid ($5 a month) is approved for one reason: Cloudflare Email
+Service, which sends sign-in email from `jimhillr.com`
+([HUM task](../../issues/human/turn-on-workers-paid.md),
+`infra/src/stacks/email_sending.rs`). It includes 3,000 emails a month,
+then $0.35 per 1,000. On Workers Paid a Worker past its free limits bills
+instead of failing, so the free-plan budgets in `standards/radar/limits.toml`
+and the repo check above stay as they are: the usage check still flags a
+Worker long before it would bill. Cloudflare offers no hard spending cap.
+What holds the $10 is the daily Billing check (yellow past $5, red past
+$10), Cloudflare's own billing alert from the `cloudflare` stack at $5 of
+usage charges, and an automatic brake still to build
+([issue](../../cost/issues/cloudflare-spend-brake.md)).
 
 ### PostHog (session replay, decision 0001)
 

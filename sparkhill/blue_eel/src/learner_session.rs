@@ -47,7 +47,7 @@ use serde::{Deserialize, Serialize};
 pub const ON: bool = true;
 
 /// The shared jimhillr Auth0 tenant, as it writes `iss` (trailing slash),
-/// the same as the management app's.
+/// the same as every jimhillr app's.
 pub const AUTH0_DOMAIN: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/";
 
 /// Blue Eel's own Auth0 single-page application, from the `infra` auth0
@@ -96,6 +96,51 @@ pub struct Page {
     pub lengths: Vec<u16>,
 }
 
+/// Why someone is signing in: a guardian, for a learner session, or one
+/// of Blue Eel's domain experts or the admin, for the experts' pages
+/// ([`crate::experts`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Purpose {
+    Guardian,
+    Expert,
+}
+
+impl Purpose {
+    /// How the purpose is kept with a sign-in on its way to Auth0.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Purpose::Guardian => "guardian",
+            Purpose::Expert => "expert",
+        }
+    }
+
+    /// What the ID token may say. A guardian's says only who they are;
+    /// an expert's also names them, for their notes, and their email, for
+    /// a request for access.
+    #[must_use]
+    pub fn scope(self) -> &'static str {
+        match self {
+            Purpose::Guardian => "openid",
+            Purpose::Expert => "openid profile email",
+        }
+    }
+}
+
+/// Who an expert's ID token says signed in. Only for the page to show:
+/// the Worker checks the access token itself, and the page checks its
+/// answer names this `sub`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct Who {
+    pub sub: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub email_verified: Option<bool>,
+}
+
 /// What [`boot_js`] found when the app opened.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct Boot {
@@ -107,6 +152,14 @@ pub struct Boot {
     pub error: Option<String>,
     /// The debug builds' switch.
     pub dev: bool,
+    /// Why the sign-in that finished on this load began (`guardian` or
+    /// `expert`), from [`Purpose::as_str`].
+    #[serde(default)]
+    pub purpose: Option<String>,
+    /// An expert's ID token claims, on the load that finished their
+    /// sign-in.
+    #[serde(default)]
+    pub who: Option<Who>,
 }
 
 impl Boot {
@@ -162,18 +215,31 @@ pub enum Next {
     ReadLearners { token: String },
     /// A guardian signed in again during a session: check it's theirs.
     Unlock { session: Session, token: String },
+    /// An expert or the admin signed in, with no session running: ask the
+    /// Worker what they may do and open the experts' pages.
+    Expert { token: String, who: Who },
 }
 
 /// The step after boot.
 #[must_use]
 pub fn next(boot: Boot, now: u64) -> Next {
+    let expert = boot.purpose.as_deref() == Some(Purpose::Expert.as_str());
     match (boot.stored, boot.token) {
         (Some(session), _) if session.ends_at <= now => Next::SignOut,
+        // An expert's sign-in never unlocks a learner's session.
+        (Some(session), Some(_)) if expert => Next::Stay(Phase::Locked {
+            session,
+            token: None,
+        }),
         (Some(session), Some(token)) => Next::Unlock { session, token },
         (Some(session), None) => Next::Stay(Phase::Locked {
             session,
             token: None,
         }),
+        (None, Some(token)) if expert => Next::Expert {
+            token,
+            who: boot.who.unwrap_or_default(),
+        },
         (None, Some(token)) => Next::ReadLearners { token },
         (None, None) => Next::Stay(Phase::Off),
     }
@@ -241,13 +307,13 @@ impl Answer {
 /// The Auth0 authorize URL without the per-sign-in values ([`sign_in_js`]
 /// adds `state`, `nonce` and `code_challenge`). `origin` is the page's.
 #[must_use]
-pub fn authorize_base(origin: &str) -> String {
+pub fn authorize_base(origin: &str, purpose: Purpose) -> String {
     let params = [
         ("response_type", "code"),
         ("client_id", CLIENT_ID),
         ("redirect_uri", &redirect_uri(origin)),
         ("audience", AUDIENCE),
-        ("scope", "openid"),
+        ("scope", purpose.scope()),
         ("code_challenge_method", "S256"),
         // Always ask for the password or passkey again (decision 0006 item 4).
         ("prompt", "login"),
@@ -296,7 +362,7 @@ fn encode(value: &str) -> String {
 pub fn boot_js() -> String {
     let token_url = js_string(&format!("{AUTH0_DOMAIN}oauth/token"));
     format!(
-        r#"const out = {{stored: null, token: null, error: null, dev: false}};
+        r#"const out = {{stored: null, token: null, error: null, dev: false, purpose: null, who: null}};
 try {{ out.stored = JSON.parse(localStorage.getItem({store}) || 'null'); }} catch (e) {{}}
 if ({debug}) {{ try {{ out.dev = localStorage.getItem({dev}) === 'on'; }} catch (e) {{}} }}
 let pending = null;
@@ -304,6 +370,7 @@ try {{ pending = JSON.parse(sessionStorage.getItem({pending}) || 'null'); sessio
 const params = new URLSearchParams(location.search);
 const state = params.get('state');
 if (pending && state) {{
+  out.purpose = typeof pending.purpose === 'string' ? pending.purpose : null;
   const code = params.get('code');
   const error = params.get('error');
   for (const k of ['code', 'state', 'error', 'error_description']) params.delete(k);
@@ -323,6 +390,13 @@ if (pending && state) {{
       const body = await response.json();
       if (response.ok && typeof body.access_token === 'string') out.token = body.access_token;
       else out.error = 'failed';
+      if (out.token && out.purpose === 'expert' && typeof body.id_token === 'string') {{
+        try {{
+          const part = body.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+          const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), c => c.charCodeAt(0))));
+          out.who = {{sub: String(claims.sub || ''), name: claims.name || claims.nickname || null, email: claims.email || null, email_verified: claims.email_verified === true}};
+        }} catch (e) {{}}
+      }}
     }} catch (e) {{ out.error = 'failed'; }}
   }}
 }}
@@ -336,9 +410,10 @@ return JSON.stringify(out);"#,
 }
 
 /// JavaScript that sends the browser to Auth0 to sign a guardian in, with
-/// a fresh PKCE verifier, state and nonce kept in `sessionStorage`.
+/// a fresh PKCE verifier, state and nonce kept in `sessionStorage`, with
+/// why they are signing in.
 #[must_use]
-pub fn sign_in_js() -> String {
+pub fn sign_in_js(purpose: Purpose) -> String {
     format!(
         r#"const word = () => {{
   const bytes = new Uint8Array(32);
@@ -350,12 +425,13 @@ const state = word();
 const nonce = word();
 const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
 const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-try {{ sessionStorage.setItem({pending}, JSON.stringify({{state, verifier}})); }} catch (e) {{ return 'no-storage'; }}
+try {{ sessionStorage.setItem({pending}, JSON.stringify({{state, verifier, purpose: {purpose}}})); }} catch (e) {{ return 'no-storage'; }}
 const base = {base_path} + '&redirect_uri=' + encodeURIComponent(location.origin + '/');
 location.assign(base + '&state=' + state + '&nonce=' + nonce + '&code_challenge=' + challenge);
 return 'ok';"#,
         pending = js_string(PENDING_KEY),
-        base_path = js_string(&authorize_base("").replace("&redirect_uri=%2F", "")),
+        base_path = js_string(&authorize_base("", purpose).replace("&redirect_uri=%2F", "")),
+        purpose = js_string(purpose.as_str()),
     )
 }
 
@@ -489,7 +565,7 @@ mod tests {
 
     #[test]
     fn every_sign_in_asks_for_the_password_again() {
-        let url = authorize_base("https://blue-eel.jimhillr.com");
+        let url = authorize_base("https://blue-eel.jimhillr.com", Purpose::Guardian);
         assert!(url.starts_with("https://dev-jdadpn4pckxevrv5.us.auth0.com/authorize?"));
         for part in [
             "prompt=login",
@@ -503,7 +579,7 @@ mod tests {
         }
         // No offline access: no refresh token outlives the session.
         assert!(!url.contains("offline_access"));
-        let js = sign_in_js();
+        let js = sign_in_js(Purpose::Guardian);
         assert!(js.contains("prompt=login&max_age=0"));
         assert!(js.contains("crypto.subtle.digest('SHA-256'"));
         assert!(!js.contains("redirect_uri=%2F"));
@@ -574,6 +650,41 @@ mod tests {
             ),
             Next::SignOut
         );
+    }
+
+    #[test]
+    fn an_experts_sign_in_opens_the_experts_pages_and_never_unlocks() {
+        let who = Who {
+            sub: "auth0|1".into(),
+            name: Some("Ana".into()),
+            ..Who::default()
+        };
+        let expert = |stored| Boot {
+            stored,
+            token: Some("t".into()),
+            purpose: Some("expert".into()),
+            who: Some(who.clone()),
+            ..Boot::default()
+        };
+        assert_eq!(
+            next(expert(None), 100),
+            Next::Expert {
+                token: "t".into(),
+                who: who.clone()
+            }
+        );
+        assert_eq!(
+            next(expert(Some(session(200))), 100),
+            Next::Stay(Phase::Locked {
+                session: session(200),
+                token: None
+            })
+        );
+        let url = authorize_base("https://blue-eel.jimhillr.com", Purpose::Expert);
+        assert!(url.contains("scope=openid%20profile%20email"));
+        assert!(url.contains("prompt=login"));
+        assert!(sign_in_js(Purpose::Expert).contains("purpose: \"expert\""));
+        assert!(boot_js().contains("out.purpose === 'expert'"));
     }
 
     #[test]

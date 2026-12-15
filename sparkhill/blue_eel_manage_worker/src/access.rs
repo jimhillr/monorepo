@@ -55,6 +55,13 @@ pub fn load<S: AccessStore>(relationships: &str, store: S) -> Option<Access<S>> 
     Access::new(schema, levels, admins, store).ok()
 }
 
+/// Whether `relationships` names an admin and parses, for `/readyz`: an
+/// empty secret lets nobody in, and one that doesn't parse answers 503.
+#[must_use]
+pub fn parses(relationships: &str) -> bool {
+    !relationships.trim().is_empty() && Relationship::parse_lines(relationships).is_ok()
+}
+
 /// What the Auth0 user `sub` may do. A `sub` that isn't a valid object ID
 /// may do nothing.
 pub async fn permissions<S: AccessStore>(access: &Access<S>, sub: &str) -> Permissions {
@@ -104,6 +111,13 @@ pub(crate) mod tests {
         ))
         .unwrap();
         access
+    }
+
+    #[test]
+    fn the_status_check_needs_an_admin_that_parses() {
+        assert!(parses(ADMIN));
+        assert!(!parses(""));
+        assert!(!parses("not a relationship"));
     }
 
     #[test]
