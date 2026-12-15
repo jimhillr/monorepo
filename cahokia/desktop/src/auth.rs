@@ -340,7 +340,7 @@ mod tests {
     #[test]
     fn the_issuer_is_the_web_apps_tenant_with_its_trailing_slash() {
         assert!(AUTH0_ISSUER.starts_with("https://"));
-        assert!(AUTH0_ISSUER.ends_with(".auth0.com/"));
+        assert!(AUTH0_ISSUER.ends_with(".jimhillr.com/"));
     }
 
     #[tokio::test]
