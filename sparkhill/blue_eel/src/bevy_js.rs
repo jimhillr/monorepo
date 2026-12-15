@@ -81,6 +81,7 @@ window.eelBevy = window.eelBevy || (function() {
     setLive(live, units) { game.eel_set_live(!!live); },
     offLetterPoints() { return 0; },
     wrongWayPoints() { return 0; },
+    liveTimesMs() { return []; },
     // Every stroke drawn so far, once Bevy has taken in the last of the
     // pointer's moves; the page awaits it as it does the canvas's.
     stopRecording() {
@@ -258,6 +259,7 @@ mod tests {
             "technique(",
             "offLetterPoints(",
             "wrongWayPoints(",
+            "liveTimesMs(",
         ] {
             assert!(BEVY_JS.contains(call), "{call}");
         }
