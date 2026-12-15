@@ -81,6 +81,8 @@ case "\$method \$url" in
     echo '{"success":true,"result":{"bindings":[{"type":"assets","name":"ASSETS"},{"type":"plain_text","name":"DEPLOY_PROJECT","text":"pane/cloudflare"},{"type":"secret_text","name":"EXISTING_SECRET"}]}}' ;;
   "PATCH https://cf/accounts/acct/workers/scripts/jimhillr-pane/settings")
     echo '{"success":true,"result":{}}' ;;
+  "POST https://read.auth0/oauth/token")
+    printf '%s\n' "\${STUB_A0_READ_TOKEN:-}" ;;
   "POST https://a0.example/oauth/token")
     echo '{"access_token":"a0-mgmt-token"}' ;;
   "GET https://a0.example/api/v2/client-grants?"*)
@@ -127,6 +129,18 @@ grep -q -- "init .*-backend-config=address=https://state.example.com/states/auth
 [ ! -e "$work/plan/plan.json" ] && ok "the JSON plan isn't kept" || fail "plan.json left behind"
 grep -q "changes=yes" "$work/plan/result" && grep -q "credential_change=no" "$work/plan/result" && ok "result records changes" || fail "result: $(cat "$work/plan/result")"
 grep -q "Plan SHA-256" "$work/summary.md" && ok "summary has the plan hash" || fail "summary"
+# A read scope declared but not yet granted by Infra Mint: the PR plan leaves
+# those resources out instead of failing (infra/issues/mint-scope-deadlock.md).
+! grep -q -- "-exclude=" "$work/tofu.log" && ok "no excludes when the granted scopes are unknown" || fail "excluded without scopes"
+: >"$work/tofu.log"
+all="read:clients read:resource_servers read:roles read:actions read:branding read:custom_domains read:tenant_settings read:guardian_factors read:mfa_policies"
+base_env TOFU_LOCK=false STUB_A0_READ_TOKEN="{\"access_token\":\"t\",\"scope\":\"$all read:flows\"}" \
+  bash "$script" plan auth0 read "$work/scoped" >/dev/null 2>&1 || fail "scoped plan"
+grep -q -- "-exclude=auth0_form.verify_email" "$work/tofu.log" &&
+  grep -q -- "-exclude=auth0_flow_vault_connection.verify_email" "$work/tofu.log" &&
+  ! grep -q -- "-exclude=auth0_flow\.\|-exclude=auth0_client" "$work/tofu.log" &&
+  ok "plan leaves out only resources whose read scope is missing" || fail "excludes: $(grep plan "$work/tofu.log")"
+grep -q "Not planned: auth0" "$work/summary.md" && ok "summary names what wasn't planned" || fail "not-planned summary"
 
 # A credential change is flagged.
 base_env STUB_CREDENTIAL=true bash "$script" plan auth0 read "$work/cred" >/dev/null 2>&1 || fail "credential plan"

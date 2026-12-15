@@ -279,6 +279,21 @@ impl<'a> Minter<'a> {
             ));
             return Ok(());
         }
+        if c.mint == Mint::CloudflareToken
+            && let Some(group) = cloudflare::unscopable(self, c)?
+        {
+            // Cloudflare's token API has no per-Worker scope yet: skip this
+            // token instead of failing every other credential's run.
+            self.say(&format!(
+                "skipped {}: Cloudflare can't grant '{group}' on one Worker through its token API yet",
+                c.id
+            ))?;
+            self.outcome.rows.push((
+                c.id.clone(),
+                format!("skipped: '{group}' can't be scoped to one Worker yet"),
+            ));
+            return Ok(());
+        }
         match c.mint {
             Mint::CloudflareToken => cloudflare::token(self, c),
             Mint::Auth0App => auth0::app(self, c),

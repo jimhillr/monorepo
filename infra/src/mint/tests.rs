@@ -905,6 +905,43 @@ fn a_token_that_reaches_other_workers_is_deleted_not_stored() {
 }
 
 #[test]
+fn a_worker_scope_cloudflare_does_not_offer_skips_only_those_tokens() -> anyhow::Result<()> {
+    // Cloudflare's token API in December 2026: Workers Editor has only the
+    // account scope, so no token can name one Worker.
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    for g in &mut v.groups {
+        if g.1 == "Workers Editor" {
+            g.2 = vec![ACCT];
+        }
+    }
+    let (outcome, log) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(log.contains(
+        "skipped cloudflare-deploy-cookbook: Cloudflare can't grant 'Workers Editor' on one Worker"
+    ));
+    assert!(
+        !v.log().contains("jimhillr-deploy-cookbook"),
+        "never widened"
+    );
+    assert!(!v.log().contains("jimhillr-deploy-forge"));
+    assert_eq!(
+        gh.get("production", "CLOUDFLARE_API_TOKEN"),
+        Some("cf-rolled-deploy"),
+        "every other credential is still made"
+    );
+    assert!(
+        gh.get("deploy-me", "CLOUDFLARE_API_TOKEN").is_some(),
+        "a Pages-only project token is still made"
+    );
+    assert!(
+        outcome
+            .rows
+            .iter()
+            .any(|(id, row)| id == "cloudflare-deploy-cookbook" && row.starts_with("skipped"))
+    );
+    Ok(())
+}
+
+#[test]
 fn a_deploy_environment_not_made_yet_is_skipped() -> anyhow::Result<()> {
     let (mut v, mut gh) = (Vendors::new(), GitHub::default());
     gh.absent = vec!["deploy-pane".into()];
