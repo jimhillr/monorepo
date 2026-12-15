@@ -193,6 +193,13 @@ impl Declarations {
         Ok(declarations)
     }
 
+    /// Parse declarations without today's rules: for an older copy, such
+    /// as Infra Mint's `--before`, which only compares generations and may
+    /// predate a rule that changed in the same commit.
+    pub fn parse_unchecked(text: &str) -> anyhow::Result<Self> {
+        Ok(toml::from_str(text)?)
+    }
+
     /// Read and validate the declarations file.
     pub fn load(path: &Path) -> anyhow::Result<Self> {
         let text =
