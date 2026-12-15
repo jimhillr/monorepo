@@ -18,6 +18,8 @@ struct CustomDomainData_ {
     provisioner: std::vec::Vec<terrars::Provisioner>,
     domain: terrars::PrimField<std::string::String>,
     #[serde(skip_serializing_if = "std::option::Option::is_none")]
+    id: std::option::Option<terrars::PrimField<std::string::String>>,
+    #[serde(skip_serializing_if = "std::option::Option::is_none")]
     tls_policy: std::option::Option<terrars::PrimField<std::string::String>>,
     #[serde(rename = "type")]
     type_: terrars::PrimField<std::string::String>,
@@ -144,6 +146,15 @@ impl CustomDomain {
         self
     }
 
+    #[doc = "Set the field `id`.\n"]
+    pub fn set_id(
+        self,
+        v: impl std::convert::Into<terrars::PrimField<std::string::String>>,
+    ) -> Self {
+        self.0.data.borrow_mut().id = std::option::Option::Some(v.into());
+        self
+    }
+
     #[doc = "Set the field `tls_policy`.\nTLS policy for the custom domain. Available options are: `compatible` or `recommended`. Compatible includes TLS 1.0, 1.1, 1.2, and recommended only includes TLS 1.2. Cannot be set on self_managed domains."]
     pub fn set_tls_policy(
         self,
@@ -159,6 +170,11 @@ impl CustomDomain {
             self.shared().clone(),
             format!("{}.domain", self.extract_ref()),
         )
+    }
+
+    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
+    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
     #[doc = "Get a reference to the value of field `tls_policy` after provisioning.\nTLS policy for the custom domain. Available options are: `compatible` or `recommended`. Compatible includes TLS 1.0, 1.1, 1.2, and recommended only includes TLS 1.2. Cannot be set on self_managed domains."]
@@ -233,6 +249,7 @@ impl BuildCustomDomain {
                 for_each: std::option::Option::None,
                 provisioner: core::default::Default::default(),
                 domain: self.domain,
+                id: core::default::Default::default(),
                 tls_policy: core::default::Default::default(),
                 type_: self.type_,
             }),
@@ -271,6 +288,11 @@ impl CustomDomainRef {
             self.shared().clone(),
             format!("{}.domain", self.extract_ref()),
         )
+    }
+
+    #[doc = "Get a reference to the value of field `id` after provisioning.\n"]
+    pub fn id(&self) -> terrars::PrimExpr<std::string::String> {
+        terrars::PrimExpr::new(self.shared().clone(), format!("{}.id", self.extract_ref()))
     }
 
     #[doc = "Get a reference to the value of field `tls_policy` after provisioning.\nTLS policy for the custom domain. Available options are: `compatible` or `recommended`. Compatible includes TLS 1.0, 1.1, 1.2, and recommended only includes TLS 1.2. Cannot be set on self_managed domains."]

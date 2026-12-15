@@ -8,9 +8,9 @@
 //! sign-in box, `login_page.html`) only on a custom domain, and a free
 //! tenant adds one only with a card on file for verification. Jim chose
 //! that on 2026-12-12 ("I'll add a card"). So the custom domain is
-//! created first; the template is synthesized only once
-//! [`CUSTOM_DOMAIN_VERIFIED`] says its DNS record is in and Auth0 has
-//! verified it (`infra/issues/sign-in-domain-dns-and-template.md`).
+//! created first; once its DNS-only CNAME is in the cloudflare stack
+//! (`zones.rs`), [`CUSTOM_DOMAIN_VERIFIED`] adds the verification and the
+//! template, which waits for it.
 
 use crate::tfschema::auth0::{
     BuildBranding, BuildBranding_Colors, BuildBranding_UniversalLogin, BuildBrandingTheme,
@@ -19,6 +19,7 @@ use crate::tfschema::auth0::{
     BuildBrandingTheme_Fonts_InputLabels, BuildBrandingTheme_Fonts_Links,
     BuildBrandingTheme_Fonts_Subtitle, BuildBrandingTheme_Fonts_Title,
     BuildBrandingTheme_PageBackground, BuildBrandingTheme_Widget, BuildCustomDomain,
+    BuildCustomDomainVerification,
 };
 use terrars::{BuildOutput, Referable};
 
@@ -27,9 +28,10 @@ use terrars::{BuildOutput, Referable};
 /// passkeys made there keep working.
 pub const SIGN_IN_DOMAIN: &str = "account.jimhillr.com";
 
-/// Whether the custom domain's DNS record is in the cloudflare stack and
-/// Auth0 has verified it. The page template needs a verified custom domain.
-pub const CUSTOM_DOMAIN_VERIFIED: bool = false;
+/// Whether the custom domain's DNS record is in the cloudflare stack, so
+/// the stack asks Auth0 to verify it and then applies the page template,
+/// which needs a verified custom domain.
+pub const CUSTOM_DOMAIN_VERIFIED: bool = true;
 
 /// The auth0 stack output naming the host Auth0 serves [`SIGN_IN_DOMAIN`]
 /// from: the record of its CNAME verification method. (Its
@@ -93,14 +95,6 @@ pub fn add(stack: &mut terrars::Stack) {
             .set_page_background(colors::HERO.hex),
     ])
     .set_prevent_destroy(true);
-    if CUSTOM_DOMAIN_VERIFIED {
-        branding.set_universal_login(vec![
-            BuildBranding_UniversalLogin {
-                body: LOGIN_PAGE.into(),
-            }
-            .build(),
-        ]);
-    }
 
     let domain = BuildCustomDomain {
         tf_id: "sign_in".into(),
@@ -126,6 +120,22 @@ pub fn add(stack: &mut terrars::Stack) {
             .into(),
     }
     .build(stack);
+
+    if CUSTOM_DOMAIN_VERIFIED {
+        // Asks Auth0 to check the CNAME, retrying until it sees it, so the
+        // template below is only applied once the domain is verified.
+        let verification = BuildCustomDomainVerification {
+            tf_id: "sign_in".into(),
+            custom_domain_id: domain.id().into(),
+        }
+        .build(stack);
+        branding.depends_on(&verification).set_universal_login(vec![
+            BuildBranding_UniversalLogin {
+                body: LOGIN_PAGE.into(),
+            }
+            .build(),
+        ]);
+    }
 }
 
 fn add_theme(stack: &mut terrars::Stack) {

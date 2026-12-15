@@ -53,8 +53,9 @@ or OpenTofu state.
 - **Settings > Subscription** still shows the **Free** plan, with the card
   as payment method and no invoice.
 - After the apply, **Branding > Custom Domains** lists
-  `account.jimhillr.com` as pending verification (the DNS record follows in
-  [the next issue](../../../infra/issues/sign-in-domain-dns-and-template.md)).
+  `account.jimhillr.com` as pending verification (its DNS-only CNAME is `account` in
+  [the zone code](../../../infra/src/stacks/zones.rs), and verification is
+  `auth0_custom_domain_verification` in the auth0 stack).
 - The quarterly `auth0-billing` settings check in
   [standards/settings.toml](../../settings.toml) keeps confirming the plan
   and that nothing was billed.
