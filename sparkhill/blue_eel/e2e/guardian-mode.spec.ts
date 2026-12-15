@@ -12,7 +12,7 @@ import { openSettings } from './settings-panel';
  * localStorage key that release builds never read.
  */
 
-const AUTH0 = 'https://dev-jdadpn4pckxevrv5.us.auth0.com';
+const AUTH0 = 'https://account.jimhillr.com';
 const API = 'https://manage.blue-eel.jimhillr.com/api';
 const ORIGIN = new URL(process.env.BASE_URL ?? 'http://localhost:8080').origin;
 const CORS = {

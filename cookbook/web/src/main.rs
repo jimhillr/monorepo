@@ -42,7 +42,7 @@ const DEFAULT_THEME: &str = "earthy";
 /// Note: The Auth0 origin is hardcoded in the CSP string because it must be a
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
 /// `Auth0Urls::origin` for `auth::AUTH0_DOMAIN`.
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com https://static.cloudflareinsights.com; connect-src 'self' https://dev-jdadpn4pckxevrv5.us.auth0.com https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 fn main() {
     dioxus::launch(App);
@@ -375,11 +375,11 @@ mod tests {
         let urls = auth_sdk::auth0::Auth0Urls::from_domain(auth::AUTH0_DOMAIN).ok();
         assert_eq!(
             urls.as_ref().map(|u| u.issuer.as_str()),
-            Some("https://dev-jdadpn4pckxevrv5.us.auth0.com/")
+            Some("https://account.jimhillr.com/")
         );
         assert_eq!(
             urls.as_ref().map(|u| u.token.as_str()),
-            Some("https://dev-jdadpn4pckxevrv5.us.auth0.com/oauth/token")
+            Some("https://account.jimhillr.com/oauth/token")
         );
     }
 

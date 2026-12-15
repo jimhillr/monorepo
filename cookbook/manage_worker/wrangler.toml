@@ -23,7 +23,7 @@ run_worker_first = ["/api/*"]
 # the trailing slash) and the API the curators' tokens must be for. They
 # match AUTH0_DOMAIN and AUDIENCE in ../manage/src/main.rs.
 [vars]
-AUTH0_ISSUER = "https://dev-jdadpn4pckxevrv5.us.auth0.com/"
+AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_AUDIENCE = "https://jimhillr-cookbook-manage.pages.dev/api"
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker logs

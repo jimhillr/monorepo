@@ -9,7 +9,7 @@ import { test, expect, type Page } from '@playwright/test';
  * redirect is stubbed.
  */
 
-const AUTH0_AUTHORIZE = 'https://dev-jdadpn4pckxevrv5.us.auth0.com/authorize**';
+const AUTH0_AUTHORIZE = 'https://account.jimhillr.com/authorize**';
 
 /** Wait until the header has finished loading auth (Login or an error). */
 async function waitForAuth(page: Page) {

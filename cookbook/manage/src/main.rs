@@ -23,7 +23,7 @@ const MANAGE_CSS: Asset = asset!("/assets/manage.css");
 const THEME: &str = "earthy";
 
 /// The Auth0 tenant both cookbook apps sign in with.
-pub const AUTH0_DOMAIN: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/";
+pub const AUTH0_DOMAIN: &str = "https://account.jimhillr.com/";
 
 /// The management app's own Auth0 application (a single-page app, so the ID
 /// is public, not a secret). The `infra` auth0 stack doesn't make it yet
@@ -41,7 +41,7 @@ pub const AUDIENCE: &str = "https://jimhillr-cookbook-manage.pages.dev/api";
 /// Scripts and wasm from self, calls to self and Auth0, styles and fonts
 /// from self, nothing inline. `public/_headers` sends the same policy plus
 /// `frame-ancestors`, and a test keeps the two in step.
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://dev-jdadpn4pckxevrv5.us.auth0.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://account.jimhillr.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 fn main() {
     dioxus::launch(App);

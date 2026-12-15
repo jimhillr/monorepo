@@ -14,7 +14,7 @@ use dioxus::prelude::*;
 
 /// The Auth0 tenant cahokia signs in with, the same one as the web app. The
 /// trailing slash matters: discovery checks the issuer exactly.
-pub const AUTH0_ISSUER: &str = "https://dev-jdadpn4pckxevrv5.us.auth0.com/";
+pub const AUTH0_ISSUER: &str = "https://account.jimhillr.com/";
 
 /// The public client ID of cahokia's native Auth0 application. Native
 /// sign-in phase 3 (`infra/issues/native-sign-in-phase-3-auth0-native-app.md`)

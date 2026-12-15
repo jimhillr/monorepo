@@ -75,7 +75,7 @@ pub const SHARED: [Resource; 5] = [
         id: "auth0-tenant",
         name: "the one Auth0 tenant and its users",
         owner: Some("infra"),
-        patterns: &["dev-jdadpn4pckxevrv5"],
+        patterns: &["dev-jdadpn4pckxevrv5", "account.jimhillr.com"],
         files: &[],
     },
     Resource {
