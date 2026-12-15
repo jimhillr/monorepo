@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-15T08:10:35.831595699Z",
+  "generated_at": "2026-12-15T08:14:38.948846905Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
-    "percent": 12.1,
+    "percent": 11.8,
     "musts_percent": 25.3,
     "judged_percent": 12.3,
     "warn_below": 80.0,
@@ -204,14 +204,17 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-14 13:43:27.553346218 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-15 08:12:55.724152203 UTC"
           ]
         },
         {
           "requirement": "BEAR-013",
           "title": "The cheapest way to watch every game",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "live-watch-games-have-outlets failed in cd at 2026-12-15 08:12:55.724152203 UTC"
+          ]
         },
         {
           "requirement": "BEAR-014",
@@ -219,17 +222,14 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-14 13:43:27.553346218 UTC"
+            "live-archive-index failed in cd at 2026-12-15 08:12:55.724152203 UTC"
           ]
         },
         {
           "requirement": "BEAR-015",
           "title": "Live scores say how old they are",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-scoreboard-answers failed in cd at 2026-12-14 13:43:27.553346218 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-016",
@@ -538,8 +538,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 3,
-        "percent": 33.3,
+        "met": 2,
+        "percent": 22.2,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -609,7 +609,10 @@
           "requirement": "CHAOS-008",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "nightly-downloads-are-fresh failed in cd at 2026-12-15 08:00:28.209985196 UTC"
+          ]
         },
         {
           "requirement": "CHAOS-009",
@@ -1726,7 +1729,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "connects-only-to-itself-live failed 3 of its last 7 cd runs"
+            "connects-only-to-itself-live failed 2 of its last 7 cd runs"
           ]
         },
         {
