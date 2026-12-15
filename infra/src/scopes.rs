@@ -132,6 +132,16 @@ fn auth0_needs(kind: &str) -> Option<Need> {
         ),
         "auth0_custom_domain" => (&["read:custom_domains"], &["update:custom_domains"]),
         "auth0_tenant" => (&["read:tenant_settings"], &["update:tenant_settings"]),
+        // The email-verify form, its Flows and their vault connection.
+        "auth0_form" => (&["read:forms"], &["create:forms", "update:forms"]),
+        "auth0_flow" => (&["read:flows"], &["create:flows", "update:flows"]),
+        "auth0_flow_vault_connection" => (
+            &["read:flows_vault_connections"],
+            &[
+                "create:flows_vault_connections",
+                "update:flows_vault_connections",
+            ],
+        ),
         // The second factors and the tenant-wide MFA policy.
         "auth0_guardian" => (
             &["read:guardian_factors", "read:mfa_policies"],

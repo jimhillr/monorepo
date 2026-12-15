@@ -243,6 +243,7 @@ impl<'a> Minter<'a> {
             Mint::Password,
             Mint::StateOrigin,
             Mint::Auth0App,
+            Mint::Auth0FlowConnection,
             Mint::AndroidKeystore,
             Mint::AuthzKey,
             Mint::TurnstileWidget,
@@ -281,6 +282,7 @@ impl<'a> Minter<'a> {
         match c.mint {
             Mint::CloudflareToken => cloudflare::token(self, c),
             Mint::Auth0App => auth0::app(self, c),
+            Mint::Auth0FlowConnection => auth0::flow_connection(self, c),
             Mint::Password => self.password(c),
             Mint::StateOrigin => self.origin(c),
             Mint::AndroidKeystore => self.android(c),

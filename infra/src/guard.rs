@@ -44,6 +44,11 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
+    // Free: Forms and Flows are on every Auth0 plan, the free one included;
+    // the email-verify form sends through the tenant's email provider.
+    "auth0_flow",
+    "auth0_flow_vault_connection",
+    "auth0_form",
     "auth0_guardian",
     "auth0_resource_server",
     "auth0_resource_server_scope",
@@ -86,6 +91,10 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
+    // Definitions only; the vault connection is left out, as it holds the
+    // key Infra Mint put in it.
+    "auth0_flow",
+    "auth0_form",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role_permission",
@@ -518,6 +527,11 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_resource_server",
     "auth0_connection",
     "auth0_custom_domain",
+    // The email-verify form on the sign-in page, its Flows and the vault
+    // connection holding the key that marks an email verified (the prefix
+    // covers auth0_flow_vault_connection too).
+    "auth0_flow",
+    "auth0_form",
     // How people prove who they are: the second factors and the MFA policy.
     "auth0_guardian",
     "auth0_role",

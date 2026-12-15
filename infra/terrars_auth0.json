@@ -7,6 +7,9 @@
     "branding_theme",
     "client",
     "custom_domain",
+    "flow",
+    "flow_vault_connection",
+    "form",
     "guardian",
     "resource_server",
     "resource_server_scope",
@@ -78,6 +81,20 @@
       "recovery_code",
       "webauthn_platform",
       "webauthn_roaming"
+    ],
+    "flow": [
+      "actions",
+      "id"
+    ],
+    "flow_vault_connection": [
+      "id"
+    ],
+    "form": [
+      "ending",
+      "id",
+      "languages",
+      "nodes",
+      "start"
     ]
   }
 }

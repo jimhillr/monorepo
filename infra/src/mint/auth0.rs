@@ -162,3 +162,70 @@ pub fn app(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
     }
     m.put(c, &c.secrets[0].clone(), &secret)
 }
+
+/// The Auth0 Flows vault connection named `name`: its id, and whether it
+/// holds a working setup.
+fn vault_connection(m: &mut Minter, name: &str) -> anyhow::Result<Option<(String, bool)>> {
+    let answer = call(m, "GET", "/flows/vault/connections?per_page=100", None)?;
+    let list = answer.get("connections").unwrap_or(&answer);
+    Ok(list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|v| v["name"] == json!(name))
+        .map(|v| (text(v, "id"), v["ready"] == json!(true))))
+}
+
+/// Fill the Flows vault connection named the credential's `vendor_name`
+/// with an app of that name holding only the declared scopes: made, or its
+/// secret rotated, when it is due or the connection isn't ready. The
+/// secret goes from Auth0's answer straight back into Auth0's vault.
+pub fn flow_connection(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
+    let name = c.vendor_name().to_string();
+    let Some((connection, ready)) = vault_connection(m, &name)? else {
+        m.say(&format!(
+            "no Flows vault connection {name} yet: Infra Apply makes it; run Infra Mint again after it"
+        ))?;
+        let row = format!(
+            "vault connection `{name}` not made yet: run Infra Mint again after Infra Apply"
+        );
+        m.outcome.rows.push((c.id.clone(), row));
+        return Ok(());
+    };
+    let found = find(m, &name)?;
+    if ready
+        && !m.wanted(c)
+        && let Some(id) = found
+    {
+        if set_grant(m, &id, &c.scopes.auth0)? {
+            m.say(&format!(
+                "set the grant of Auth0 app {name} to its declared scopes"
+            ))?;
+            let row = format!("`{name}` grant set to the declared scopes");
+            m.outcome.rows.push((c.id.clone(), row));
+        }
+        return Ok(());
+    }
+    let (id, secret) = new_secret(m, &name, found)?;
+    if secret.is_empty() {
+        bail!("auth0 gave no secret for {name}; not filling the vault connection");
+    }
+    m.mask(&secret)?;
+    set_grant(m, &id, &c.scopes.auth0)?;
+    let body = json!({"setup": {
+        "type": "OAUTH_APP",
+        "client_id": id,
+        "client_secret": secret,
+        "domain": m.settings.auth0_domain,
+    }});
+    call(
+        m,
+        "PATCH",
+        &format!("/flows/vault/connections/{}", query(&connection)),
+        Some(&body),
+    )?;
+    m.say(&format!("filled the Flows vault connection {name}"))?;
+    let row = format!("Auth0 Flows vault connection `{name}` (only in Auth0)");
+    m.outcome.rows.push((c.id.clone(), row));
+    Ok(())
+}
