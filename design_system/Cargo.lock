@@ -287,6 +287,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "design_system_health"
+version = "0.1.0"
+
+[[package]]
 name = "design_system_icons"
 version = "0.1.0"
 

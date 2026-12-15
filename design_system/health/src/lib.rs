@@ -1,0 +1,42 @@
+//! `design_system_health`: the runway bar's levels and the graceful
+//! degradation modes from `design_system` decision 0004.
+//!
+//! It holds the four levels (`good`, `watch`, `critical`, `unknown`), the
+//! money and capacity thresholds that make them, the three modes (normal,
+//! conserve, shed) and the feature classes (`essential`, `standard`,
+//! `optional`), a reader for the `health.json` file each app ships, the
+//! `x-jimhillr-health` header and the shared 503 and 429 answers.
+//!
+//! The crate has no dependencies, so Workers and every pinned Dioxus
+//! version can use it, and it builds for `wasm32-unknown-unknown`. Nothing
+//! in it is about a person: the same file and the same answers go to
+//! everyone (DEG-101, DEG-106).
+
+mod answer;
+mod json;
+mod level;
+mod report;
+mod thresholds;
+mod time;
+
+pub use answer::{Answer, ErrorKind, Links, Reason};
+pub use level::{Class, Level, Mode, Treatment};
+pub use report::{Cause, HealthReport, Meter, MoneySignal};
+pub use thresholds::{
+    CRITICAL_MONTHS, CRITICAL_PCT, DEFAULT_LOW_MONTHS, MoneyStatus, WATCH_PCT, capacity_level,
+    money_level,
+};
+
+/// The response header every API answer carries with the product's level
+/// (decision 0004 point 6). The runway bar reads it.
+pub const HEALTH_HEADER: &str = "x-jimhillr-health";
+
+/// Where an app serves its health file, on its own origin (DEG-106).
+pub const HEALTH_PATH: &str = "/health.json";
+
+/// A `health.json` older than this reads as `unknown` (3 days).
+pub const STALE_AFTER_SECS: i64 = 3 * 24 * 60 * 60;
+
+/// The largest `health.json` the reader accepts. A real file is well
+/// under 4 KiB; anything bigger reads as `unknown` (P10-3).
+pub const MAX_HEALTH_BYTES: usize = 64 * 1024;
