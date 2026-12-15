@@ -46,7 +46,7 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
-    not_found::NotFound, word::Word,
+    not_found::NotFound, privacy::Privacy, word::Word,
 };
 use settings::Settings;
 use std::rc::Rc;
@@ -87,6 +87,9 @@ mod routes {
         Capital {},
         #[route("/congratulations")]
         Congratulations {},
+        /// What Blue Eel keeps (sparkhill decision 0006 item 6).
+        #[route("/privacy")]
+        Privacy {},
         /// Any other address, such as a mistyped link.
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
@@ -293,9 +296,17 @@ fn Shell() -> Element {
                             span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "{caption}" }
                         }
                     }
+                    Link {
+                        to: Route::Privacy {},
+                        onclick: move |_| menu_open.set(false),
+                        class: "menu-item menu-privacy",
+                        style: "display: block; margin-top: auto; padding: 14px 20px; text-decoration: none; color: #072A40;",
+                        span { class: "menu-item-name", style: "display: block; font-size: 1rem; font-weight: 600;", "Privacy" }
+                        span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "What Blue Eel keeps, and where" }
+                    }
                     div {
                         class: "menu-footer",
-                        style: "margin-top: auto; padding: 14px 20px; display: flex; justify-content: space-between; font-size: 0.85rem; color: #555;",
+                        style: "padding: 14px 20px; display: flex; justify-content: space-between; font-size: 0.85rem; color: #555;",
                         span { "v{VERSION}" }
                         span { "© 2020" }
                     }

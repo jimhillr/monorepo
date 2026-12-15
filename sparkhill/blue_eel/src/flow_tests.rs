@@ -270,6 +270,7 @@ fn the_menu_opens_each_level_and_says_which_version_this_is() {
             "<a href=\"/word\" class=\"menu-item\"",
             "<a href=\"/capital\" class=\"menu-item\"",
             ">Practice writing capital letters</span>",
+            "<a href=\"/privacy\" class=\"menu-item menu-privacy\"",
             &format!("<span>v{}</span>", crate::VERSION),
         ],
     );
@@ -357,5 +358,22 @@ fn picking_a_look_applies_and_keeps_it_at_once() {
     assert_has(
         &screen.html(),
         &["<option value=\"design-system\" selected=true>"],
+    );
+}
+
+#[test]
+fn the_menu_opens_the_privacy_page() {
+    let mut screen = app_at("/letter", &[]);
+    screen.click("Menu");
+    screen.click("Privacy");
+    let html = screen.html();
+    assert!(!html.contains("role=\"dialog\""), "{html}");
+    assert_has(
+        &html,
+        &[
+            ">Privacy</h1>",
+            "What we keep when you add a learner",
+            "Only if you later share a learner",
+        ],
     );
 }

@@ -16,11 +16,12 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 4] = [
+pub const ROUTES: [(&str, bool); 5] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
     ("congratulations", false),
+    ("privacy", true),
 ];
 
 /// Crawlers that collect training data, blocked by WEB-206 ("Agents yes,
@@ -50,7 +51,7 @@ pub fn robots() -> String {
     out
 }
 
-/// `sitemap.xml`: the home page and the practice pages, each with
+/// `sitemap.xml`: the home page, the practice pages and the privacy page, each with
 /// `lastmod`, the date (`YYYY-MM-DD`) of the commit being deployed.
 #[must_use]
 pub fn sitemap(lastmod: &str) -> String {
@@ -91,7 +92,8 @@ pub fn llms() -> String {
          - [Home]({ORIGIN}/): what Blue Eel is, and Begin, which opens the learner's level\n\
          - [Letters]({ORIGIN}/letter): trace lowercase letters\n\
          - [Words]({ORIGIN}/word): trace short words\n\
-         - [Capitals]({ORIGIN}/capital): trace capital letters\n"
+         - [Capitals]({ORIGIN}/capital): trace capital letters\n\
+         - [Privacy]({ORIGIN}/privacy): what Blue Eel keeps about learners and guardians, and what sharing with an expert sends\n"
     )
 }
 
@@ -179,7 +181,7 @@ mod tests {
     #[test]
     fn sitemap_lists_home_and_practice_pages_only() {
         let sitemap = sitemap("2026-12-08");
-        assert_eq!(sitemap.matches("<url>").count(), 4);
+        assert_eq!(sitemap.matches("<url>").count(), 5);
         assert!(
             sitemap
                 .contains("<loc>https://blue-eel.jimhillr.com/</loc><lastmod>2026-12-08</lastmod>")

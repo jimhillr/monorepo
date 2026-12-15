@@ -262,6 +262,15 @@ Blue Eel never keeps your password. It keeps only the session itself
 (which learner and when it ends) on the tablet, and the management app
 records when you started and ended it, as the learner notice says.
 
+## How to see what Blue Eel keeps
+
+Open the **Menu** (three lines) and press **Privacy**, or go to
+<https://blue-eel.jimhillr.com/privacy>. The page says what stays on the
+device, what Blue Eel keeps once a guardian signs in (the same notice
+guardians read under **My learners**, item by item), and what sharing a
+learner's practice with an expert sends. The guardian sign-in and the
+**Start a learner session** screen link to it too.
+
 ## Getting help
 
 - **Drawing does nothing.** Press **Start**, watch the letter, then press

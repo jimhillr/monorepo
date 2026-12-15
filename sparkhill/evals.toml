@@ -450,7 +450,7 @@ requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:no-serious-axe-findings"
-description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations and the wrong page."
+description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations, privacy and the wrong page."
 
 [[eval]]
 id = "begin-opens-the-learners-level"
