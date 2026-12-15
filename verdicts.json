@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-15T06:47:49.897547621Z",
+  "generated_at": "2026-12-15T07:31:21.190985668Z",
   "coverage": {
     "projects": 38,
     "projects_with_requirements": 16,
-    "percent": 11.4,
+    "percent": 12.1,
     "musts_percent": 25.3,
     "judged_percent": 12.3,
     "warn_below": 80.0,
@@ -116,8 +116,8 @@
       "musts_in_production": 6,
       "coverage": {
         "requirements": 21,
-        "met": 11,
-        "percent": 52.4,
+        "met": 15,
+        "percent": 71.4,
         "musts_met": 6,
         "musts_percent": 100.0,
         "warning": false
@@ -211,10 +211,7 @@
           "requirement": "BEAR-013",
           "title": "The cheapest way to watch every game",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "watch-deal-age-rule has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-014",
@@ -250,11 +247,7 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "week-ahead-finished-games has no ci results yet",
-            "week-ahead-finished-on-page has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-019",
@@ -266,25 +259,13 @@
           "requirement": "BEAR-020",
           "title": "This week's injury reports in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "guide-links-the-injuries has no ci results yet",
-            "injuries-behind-rule has no ci results yet",
-            "injuries-file-keeps-only-what-a-fan-reads has no ci results yet",
-            "injuries-page-has-both-teams has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-021",
           "title": "Team and player stats without another site",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "guide-links-the-team-stats has no ci results yet",
-            "stats-keep-only-what-a-fan-reads has no ci results yet",
-            "stats-missing-file-never-fails-the-build has no ci results yet",
-            "stats-pages-name-their-source has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
@@ -1690,8 +1671,8 @@
       "musts_in_production": 9,
       "coverage": {
         "requirements": 17,
-        "met": 10,
-        "percent": 58.8,
+        "met": 11,
+        "percent": 64.7,
         "musts_met": 4,
         "musts_percent": 44.4,
         "warning": true
@@ -1815,11 +1796,7 @@
           "requirement": "SPRK-018",
           "title": "Search engines and agents can read every page",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "page-heads-prerendered has no ci results yet",
-            "pages-prerendered-in-ci has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
