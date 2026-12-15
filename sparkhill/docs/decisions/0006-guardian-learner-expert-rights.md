@@ -13,6 +13,21 @@
   keep lawyer review in the human issues." Guardian sign-up opened in
   the United States at level 0; levels 1 and 2 still need verifiable
   parental consent methods in `consent.toml`
+- Amended: 2026-12-14, items 4, 5 and 6 and a new item 13: one app.
+  Learners and guardians should only ever use the main Blue Eel app;
+  Jim: "I'm increasingly certain we can likely only have one app
+  with all the functionality guarded by our authz." So My learners,
+  grant approvals (item 5) and the Data page (item 7) live in Blue
+  Eel's guardian mode, not the management app
+  ([standards decision 0044](../../../standards/docs/decisions/0044-one-app-per-product.md))
+- Amended: 2026-12-14, item 4: how strong the guardian's sign-in is.
+  Jim chose "Keep MFA, 60-minute cap" on a decision card: a learner
+  session signs in for the management API's audience, so the tenant's
+  MFA Action asks the guardian for a second factor at every session
+  start and every unlock, and a session lasts at most 60 minutes (the
+  API's tokens last an hour with no refresh token). Longer sessions or
+  a separate learner API without guardian MFA can be decided later if
+  guardians find it slow
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
@@ -163,12 +178,12 @@ flowchart LR
 
    - **A guardian starts a learner session.** They sign in to Blue Eel on
      the tablet with their own jimhillr account, pick which of their
-     learners is practicing and for how long (a set of lengths up to a
-     few hours), and the learner taps their picture.
+     learners is practicing and for how long (a set of lengths up to an
+     hour, 2026-12-14 amendment), and the learner taps their picture.
    - **Guardian features are off for that time.** While the session
      runs, Blue Eel shows only practice for that learner: no other
      learners, no settings that change consent, sharing or data, and
-     nothing from the management app. A **Guardian** button turns them
+     no guardian mode (item 13). A **Guardian** button turns them
      back on only after the guardian signs in again (Auth0 asks for the
      password or passkey afresh; Blue Eel never stores one).
    - **It ends by itself.** When the time is up, the session ends and
@@ -195,7 +210,7 @@ flowchart LR
      jimhillr account with a verified email. The admin's sealed grant
      never receives one.
    - **How it starts:** either side asks. A guardian types the person's
-     email in the management app, or an expert or educator gives the
+     email in Blue Eel's guardian mode (item 13), or an expert or educator gives the
      guardian a request link, or a learner's device asks (decision 0005's
      Share panel, now only a request). The guardian sees the request
      with the plain list of what that grant shares and approves or
@@ -234,8 +249,8 @@ flowchart LR
 
 6. **One versioned notice says what is shared.** Decision 0002 item 11's
    plain list becomes a versioned file per level and scope,
-   `sparkhill/docs/privacy/learner-notice.toml`, that the management app,
-   Blue Eel's privacy page and its user guide all render. Every consent
+   `sparkhill/docs/privacy/learner-notice.toml`, that Blue Eel's guardian mode,
+   its privacy page and its user guide all render. Every consent
    and every grant stores the notice version it was given under. A
    changed notice asks guardians again before anything new is sent, and
    an e2e test checks the notice names every field the Worker stores.
@@ -325,6 +340,28 @@ flowchart LR
     first; the EU and UK need a data protection impact assessment, GDPR's
     consent age per country (13 to 16) and the UK Children's Code, and
     may need an EU representative.
+
+13. **Guardians use Blue Eel itself: guardian mode.** Added 2026-12-14
+    ([standards decision 0044](../../../standards/docs/decisions/0044-one-app-per-product.md)).
+    Learners and guardians only ever use the main Blue Eel app, so every
+    guardian page lives there, in **guardian mode**: what a guardian sees
+    after signing in to Blue Eel, before a learner session starts.
+    - **What it holds:** My learners (the notice, the adult question,
+      adding learners, inviting and joining as a second guardian), then
+      grant requests and approvals (item 5, phase 3) and each learner's
+      Data page (item 7, phase 2). Nothing from phases 2 and 3 is built
+      in the management app.
+    - **When it shows:** only to a signed-in adult, and never during a
+      learner session (item 4); the **Guardian** button's fresh sign-in
+      is the way back in.
+    - **What guards it:** the management Worker (Blue Eel's API Worker
+      from here on) checks the guardian's token and ownership on every
+      call, from Blue Eel's origin as for sessions. The guardian's token
+      stays in memory only, never in the device's storage, so a learner
+      on the same tablet never holds it.
+    - **The management app's My learners page** stays until guardian mode
+      is switched on, then goes. Experts and the admin move in after
+      that, and `manage.blue-eel` retires (decision 0044 item 7).
 
 ## A grant's life
 

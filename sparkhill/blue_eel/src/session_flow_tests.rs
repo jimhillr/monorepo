@@ -52,10 +52,13 @@ fn a_device_with_no_session_is_as_it_always_was() {
     // Level 0 sends nothing: boot reads only this device (its one request
     // needs a sign-in this tablet started, see learner_session.rs).
     assert!(!screen.ran_containing(session::SESSION_PATH));
-    // The settings panel offers no Guardian sign-in while it is off.
+    // With ON, the settings panel offers Guardian sign-in to everyone.
     let mut screen = screen;
     screen.click("Settings");
-    assert!(!screen.html().contains("Guardian sign-in"));
+    assert_eq!(
+        screen.html().contains("Guardian sign-in"),
+        session::available(false)
+    );
 }
 
 #[test]

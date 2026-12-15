@@ -204,13 +204,20 @@ mod worker_glue {
     }
 
     /// A guardian's call (sparkhill decision 0006): their Auth0 token,
-    /// while `GUARDIAN_SIGN_UP` is `on`.
+    /// while `GUARDIAN_SIGN_UP` is `on`. From this app's own pages, or from
+    /// Blue Eel's guardian mode (item 13) with the CORS headers.
     async fn guardian_call(
         mut req: Request,
         env: &Env,
         route: api::Route,
         method: &str,
     ) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
         let on = switch(env, "GUARDIAN_SIGN_UP");
         let user = if on {
             check(&req, env).await
@@ -238,7 +245,7 @@ mod worker_glue {
         let Some(random) = random() else {
             return respond(
                 api::ApiResponse::error(503, "try again in a minute"),
-                &Headers::new(),
+                &headers,
             );
         };
         let call = api::Call {
@@ -254,7 +261,15 @@ mod worker_glue {
         };
         let answer =
             guardian::answer_guardian(call, user, consent.as_ref(), db.as_ref(), context).await;
-        respond(answer, &Headers::new())
+        respond(answer, &headers)
+    }
+
+    /// Whether the request comes from this Worker's own pages (the
+    /// management app), whose browser sends its own origin on a `POST`.
+    fn same_origin(req: &Request) -> bool {
+        let origin = req.headers().get("origin").ok().flatten();
+        let own = req.url().ok().map(|u| u.origin().ascii_serialization());
+        origin.is_none() || origin == own
     }
 
     /// Whether the `[vars]` switch `name` is `on`.

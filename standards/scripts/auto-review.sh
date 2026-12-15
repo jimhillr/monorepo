@@ -48,7 +48,7 @@ BLOCK_PATHS='^\.github/
 ^mise\.toml$
 ^infra/
 ^tofu_state/
-^threat/
+^risk/
 ^auth_sdk/
 ^jimhillr/
 ^genai/priorities\.toml$

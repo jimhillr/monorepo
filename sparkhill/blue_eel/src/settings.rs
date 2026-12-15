@@ -26,6 +26,10 @@ pub struct Settings {
     /// The letters and words to practice, as typed ("" for the whole course).
     pub sequence: String,
     pub technique: Technique,
+    /// The learner a guardian's timed session names (their ID), while one
+    /// runs on this device (`learner_session.rs`). Their practice is kept
+    /// under it, whatever Student names.
+    pub session: Option<String>,
 }
 
 impl Settings {
@@ -36,6 +40,7 @@ impl Settings {
             student: Option<String>,
             sequence: Option<String>,
             technique: Option<String>,
+            session: Option<String>,
         }
         let Ok(loaded) = serde_json::from_str::<Loaded>(loaded) else {
             return Settings::default();
@@ -45,6 +50,7 @@ impl Settings {
             sequence: loaded.sequence.unwrap_or_default(),
             technique: Technique::parse(loaded.technique.as_deref().unwrap_or(""))
                 .unwrap_or_default(),
+            session: loaded.session.filter(|id| !id.trim().is_empty()),
         }
     }
 
@@ -84,26 +90,35 @@ fn set_or_remove(key: &str, value: &str, remove: bool) -> String {
 }
 
 /// JavaScript that returns the saved settings as JSON
-/// (`{"student": ..., "sequence": ..., "technique": ...}`), with empty
-/// values when storage is blocked (private windows).
+/// (`{"student": ..., "sequence": ..., "technique": ..., "session": ...}`),
+/// with empty values when storage is blocked (private windows). `session`
+/// is the learner of a guardian's session on this device that hasn't
+/// ended, or `null`.
 pub fn load_js() -> String {
     format!(
-        r#"let student = '', sequence = '', technique = '';
+        r#"let student = '', sequence = '', technique = '', session = null;
 try {{
   student = localStorage.getItem({learner}) || '';
   sequence = localStorage.getItem({sequence}) || '';
   technique = localStorage.getItem({technique}) || '';
+  const running = JSON.parse(localStorage.getItem({running}) || 'null');
+  if (running && typeof running.learner === 'string' && running.ends_at * 1000 > Date.now()) session = running.learner;
 }} catch (e) {{}}
-return JSON.stringify({{ student, sequence, technique }});"#,
+return JSON.stringify({{ student, sequence, technique, session }});"#,
         learner = js_string(LEARNER_KEY),
         sequence = js_string(SEQUENCE_KEY),
         technique = js_string(TECHNIQUE_KEY),
+        running = js_string(crate::learner_session::STORAGE_KEY),
     )
 }
 
-/// The learner the settings name: the name typed, or the default learner.
+/// The learner the settings name: a running session's learner (so two
+/// learners sharing a tablet never mix), the name typed, or the default
+/// learner.
 pub fn learner(settings: &Settings) -> String {
-    if settings.student.trim().is_empty() {
+    if let Some(id) = &settings.session {
+        crate::progress::session_learner(id)
+    } else if settings.student.trim().is_empty() {
         DEFAULT_LEARNER.to_string()
     } else {
         crate::progress::learner_name(&settings.student)
@@ -196,11 +211,33 @@ mod tests {
     }
 
     #[test]
+    fn a_running_session_keeps_practice_under_its_learner() {
+        let loaded = Settings::parse(r#"{"student":"Ada","session":"l1"}"#);
+        assert_eq!(loaded.student, "Ada");
+        assert_eq!(learner(&loaded), "@l1");
+        let other = Settings::parse(r#"{"student":"Ada","session":"l2"}"#);
+        assert_ne!(learner(&loaded), learner(&other));
+        // No session, or an empty one: the name typed, as before.
+        assert_eq!(
+            learner(&Settings::parse(r#"{"student":"Ada","session":null}"#)),
+            "Ada"
+        );
+        assert_eq!(
+            learner(&Settings::parse(r#"{"student":"Ada","session":" "}"#)),
+            "Ada"
+        );
+        let js = load_js();
+        assert!(js.contains(r#"localStorage.getItem("blueeel.learner_session")"#));
+        assert!(js.contains("ends_at * 1000 > Date.now()"));
+    }
+
+    #[test]
     fn saving_stays_on_the_device_and_quotes_safely() {
         let settings = Settings {
             student: "a'); alert(1); ('".to_string(),
             sequence: "b, c".to_string(),
             technique: Technique::Freeform,
+            session: None,
         };
         let js = settings.save_js();
         assert!(js.contains(r#"localStorage.setItem("blueeel.learner", "a'); alert(1); ('")"#));

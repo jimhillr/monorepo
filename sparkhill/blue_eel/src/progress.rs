@@ -12,16 +12,34 @@ use crate::state::AppState;
 /// The learner when no name is given, as in the live app.
 pub const DEFAULT_LEARNER: &str = "Standard";
 
+/// What starts the learner a guardian's timed session names
+/// (`learner_session.rs`): `@` and their ID. A typed name never starts
+/// with it ([`learner_name`]), so a session's practice never mixes with a
+/// name typed in the settings panel.
+pub const SESSION_LEARNER: char = '@';
+
+/// The learner a running session names: [`SESSION_LEARNER`] and their ID.
+pub fn session_learner(id: &str) -> String {
+    format!("{SESSION_LEARNER}{id}")
+}
+
 /// `localStorage` key that holds the current learner's name.
 pub const LEARNER_KEY: &str = "blueeel.learner";
 
 /// The longest name kept, in characters.
 const MAX_NAME: usize = 40;
 
-/// The learner's name as typed, trimmed and cut to `MAX_NAME` characters,
-/// or `DEFAULT_LEARNER` when it is blank.
+/// The learner's name as typed, trimmed, without a leading
+/// [`SESSION_LEARNER`], and cut to `MAX_NAME` characters, or
+/// `DEFAULT_LEARNER` when it is blank.
 pub fn learner_name(typed: &str) -> String {
-    let name: String = typed.trim().chars().take(MAX_NAME).collect();
+    let name: String = typed
+        .trim()
+        .trim_start_matches(SESSION_LEARNER)
+        .trim()
+        .chars()
+        .take(MAX_NAME)
+        .collect();
     if name.is_empty() {
         DEFAULT_LEARNER.to_string()
     } else {
@@ -83,6 +101,17 @@ mod tests {
         assert_eq!(learner_name("  "), DEFAULT_LEARNER);
         assert_eq!(learner_name(" Ada "), "Ada");
         assert_eq!(learner_name(&"x".repeat(100)).chars().count(), MAX_NAME);
+        assert_eq!(learner_name(" @ "), DEFAULT_LEARNER);
+    }
+
+    #[test]
+    fn a_typed_name_never_lands_in_a_session_learner_s_place() {
+        assert_eq!(session_learner("l1"), "@l1");
+        assert_eq!(learner_name("@l1"), "l1");
+        assert_ne!(
+            progress_key(&learner_name("@l1"), "letter", None),
+            progress_key(&session_learner("l1"), "letter", None)
+        );
     }
 
     #[test]

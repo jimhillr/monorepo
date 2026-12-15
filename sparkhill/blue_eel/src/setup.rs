@@ -8,7 +8,7 @@
 //! modes (`modes.rs`). Nothing leaves the device (SPRK-006).
 
 use crate::modes;
-use crate::progress::{DEFAULT_LEARNER, LEARNER_KEY, learner_name};
+use crate::progress::{DEFAULT_LEARNER, LEARNER_KEY, SESSION_LEARNER, learner_name};
 
 pub use sparkhill_tracing::setup_link::Setup;
 
@@ -53,6 +53,10 @@ pub fn known_learners(answer: &str) -> Vec<String> {
         if i > 0 && name.trim().is_empty() {
             continue;
         }
+        // A session learner is kept by ID, not by a name to pick.
+        if name.trim_start().starts_with(SESSION_LEARNER) {
+            continue;
+        }
         let name = learner_name(name);
         if !names.contains(&name) {
             names.push(name);
@@ -94,6 +98,11 @@ mod tests {
         );
         assert_eq!(known_learners("not json"), vec![DEFAULT_LEARNER]);
         assert_eq!(known_learners("[]"), vec![DEFAULT_LEARNER]);
+    }
+
+    #[test]
+    fn a_session_learner_kept_by_id_is_not_offered_by_name() {
+        assert_eq!(known_learners(r#"["Ada", "@l1", "Bo"]"#), vec!["Ada", "Bo"]);
     }
 
     #[test]

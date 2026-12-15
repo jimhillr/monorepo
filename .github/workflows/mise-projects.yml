@@ -108,7 +108,7 @@ jobs:
           install: false
 
       # The audit builds the admin CLIs: chores, the evals CLI (`evals
-      # check`), the cost CLI (`cost check`) and the threat CLI (`threat
+      # check`), the cost CLI (`cost check`) and the risk CLI (`risk
       # check`). Cache those builds, saved from main only. The PR summary
       # jobs and the Human review workflow restore the same cache (same
       # shared-key and workspaces), so none of them builds from cold.
@@ -119,7 +119,7 @@ jobs:
             evals
             cost
             chores
-            threat
+            risk
           shared-key: audit
           save-if: ${{ github.ref == 'refs/heads/main' }}
 

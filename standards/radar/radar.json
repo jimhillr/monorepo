@@ -364,7 +364,7 @@
     ],
     "sources": [
       "standards/docs/security.md",
-      "threat/docs/plans/2026-11-threat-check.md"
+      "risk/docs/plans/2026-11-threat-check.md"
     ],
     "claude": "",
     "budget": 0

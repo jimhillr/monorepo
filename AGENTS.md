@@ -437,8 +437,8 @@ repo, rather than in any one agent tool's settings.
 - **Drop "threat" (Jim, 2026-12-12).** "Our domain is formally defined
   as risk, so we can drop threat anywhere in our monorepo." Say risk
   (risk model, risk check, `risk-changed`, `risk-reviewer`) and use no
-  new name with "threat" in it. Names that still say threat (the
-  `threat/` project, `docs/threat.toml`, THR rule IDs) are renamed in
+  new name with "threat" in it. Names that still say threat
+  (`docs/threat.toml`, THR rule IDs) are renamed in
   phases (the `risk-rename-*` issue files in `issues/`); see **Threat**
   in the [glossary](standards/docs/glossary.md).
 - **Retire what you rename (Jim, 2026-11-26).** Renaming or removing a
@@ -482,6 +482,11 @@ repo, rather than in any one agent tool's settings.
   continue. A thread with nothing running is either resolved as done or
   asks Jim a question that says why it can't close, so it shows as waiting
   on him. A checklist update alone doesn't count.
+- **A job engine, not agents or forges, for scheduled jobs (Jim,
+  2026-12-14).** "I don't want this kind of thing running in agents or
+  in forges. We need a job engine somewhere in our design standards."
+  Deterministic scheduled work runs on the job engine: rules in
+  [operate/AGENTS.md](operate/AGENTS.md).
 - **No hidden crons (Jim, 2026-12-01).** Every scheduled process is
   visible to Jim and documented in the repo, whatever vendor runs it.
   Workflow and Worker crons are in the repo already; each agent

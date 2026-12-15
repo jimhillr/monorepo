@@ -141,7 +141,9 @@ Uploading labeled tracings, and notes moving to **Taken up** and
 
 Parents and legal guardians in the United States can sign in here to
 look after their learners, under **My learners**. Other countries open
-one by one later. Blue Eel keeps only what you type about a learner (a
+one by one later. **My learners** is moving into Blue Eel itself, so
+guardians only ever need the one app; once it is on there, this page
+goes, and the learners you added here are the same ones. Blue Eel keeps only what you type about a learner (a
 nickname and a picture) and a history of changes; their practice stays
 on their tablet. Here is how it works:
 
@@ -156,7 +158,7 @@ on their tablet. Here is how it works:
   tap their picture. Your own features stay locked for that time unless
   you sign in again, and when the time is up Blue Eel signs you out by
   itself. Nothing is paired or tied to the tablet. See
-  [Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session-not-open-yet).
+  [Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session).
 - You can invite one more parent or guardian, who then has the same
   rights as you: select **Invite another guardian** and give them the
   code. They sign in with their own account and type it under **Join as

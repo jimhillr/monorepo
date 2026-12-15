@@ -37,7 +37,6 @@ const HIGH_HAZARD_PROJECTS: &[&str] = &[
     "tofu_state",
     "secrets",
     "auth_sdk",
-    "threat",
     "risk",
     "my_lang",
 ];
