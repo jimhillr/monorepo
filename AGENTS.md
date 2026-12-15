@@ -42,8 +42,9 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 - **Tasks only a person can do** (dashboards, accounts, secrets, billing,
   sign-offs) go in the root `issues/human/`, one file each, never in a
   project's `issues/` and never only in a chat thread. Agents don't work
-  them. A weekly Claude scheduled task, "Weekly human issues digest", reports
-  them to Jim with the `human-issues-digest` skill (decision 0002).
+  them. Pane's Human issues page shows them to Jim; the weekly Claude
+  digest was retired (Jim, 2026-12-15: "we have pane doing that now"),
+  and the `human-issues-digest` skill runs only on request.
 - **Every human task has a runbook (Jim, 2026-11-27).** "Whenever asking
   for human help, document the requirement, why it can't be automated and
   create a run book. Link the run book in the task." Each
@@ -66,9 +67,9 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   one grant to the IaC identity, never for the change itself by hand.
 - **Settings made by hand** (connectors, secrets, Auth0, Cloudflare tokens,
   billing) are listed in `standards/settings.toml`, never with a secret's
-  value. A change that makes or needs one adds its entry in the same PR; the
-  weekly digest asks Jim to re-check each one on its schedule ("Human
-  checks" in `standards/docs/evals.md`).
+  value. A change that makes or needs one adds its entry in the same PR;
+  pane is to show each one when its re-check is due ("Human checks" in
+  `standards/docs/evals.md`; pane issue `settings-checks-due`).
 - **Dashboard settings go into `infra` (decision 0007).** A vendor
   dashboard setting goes into the `infra` project when an OpenTofu
   provider covers it: [infra/AGENTS.md](infra/AGENTS.md).
@@ -620,7 +621,7 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 | `open-pull-request` | Branch, commit, open a draft PR, and mark it ready when it is. |
 | `write-issue` | Write an issue file or a human task with its runbook through the `chores` command. |
 | `eval-triage` | On demand, for the eval calls the daily triage workflow can't make: rollback advice for a deploy that failed its evals, and an eval Jim disputes. |
-| `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. Run weekly by the "Weekly deep project review" scheduled task. |
+| `deep-project-review` | Review the next project in the rotation in depth and deliver a Marp slide deck in `docs/reviews/` for Jim. On request only (decision 0045); the weekly part is a deterministic facts report. |
 | `run-an-actor` | Run one agent actor's read-only audit (no MR of its own) into the audit inbox, or harvest the inbox into the day's one audits MR. |
 | `start-antigravity-orchestrator` | Turn a Gemini/Antigravity conversation into an isolated multi-worker orchestration thread following `genai/AGENTS.md`. |
 | `memory-harvest` | Move Claude memory into the repo docs in one PR a day and prune what the repo covers. Run daily by the "Memory harvest" scheduled task. |
