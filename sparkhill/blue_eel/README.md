@@ -254,6 +254,15 @@ npm test
 
 `mise run test` runs the Rust tests and then these.
 
+`e2e/sharing.spec.ts` shares a learner with an expert end to end (sparkhill
+decision 0005, SPRK-017) against the real management Worker: it builds
+`../blue_eel_manage_worker` and runs it under `wrangler dev` with
+`LEARNER_SHARING` on and a local D1 holding one appointed expert
+(`e2e/manage-worker.ts`), and sends Blue Eel's calls to the live
+management origin there instead. It needs `wrangler` and `worker-build`,
+which this project's `mise.toml` installs; without them it fails in CI and
+is skipped anywhere else.
+
 The tests tagged `@smoke` (Begin, tracing, every level, saved progress,
 privacy and install) also run against the live site after every deploy, and
 their report feeds the `cd` evals in `../evals.toml`. With `BASE_URL` set,

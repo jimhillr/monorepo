@@ -2,6 +2,9 @@
 # Run with: mise run <task>
 # The design system look (src/look.rs) compiles in its tokens and base CSS.
 # affected-by: ../../design_system
+# The sharing test (e2e/sharing.spec.ts) runs the management Worker under
+# wrangler dev, so a change to it runs this project's Playwright tests.
+# affected-by: ../blue_eel_manage_worker
 # The privacy page (src/pages/privacy.rs) compiles in the learner notice.
 # affected-by: ../docs/privacy
 
@@ -10,6 +13,9 @@ rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-un
 cargo-binstall = "latest"
 node = "24"
 "cargo:dioxus-cli" = "0.7.10"  # must match dioxus in Cargo.lock
+# The management Worker for e2e/sharing.spec.ts (as in ../blue_eel_manage_worker).
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
 
 [env]
 # Install only the browser the Playwright projects use (standards/tasks/dioxus-web.toml).
