@@ -1,40 +1,26 @@
 # Jim's work priorities: how agent effort splits across projects (genai
 # decision 0002). Format, statuses and caps: genai/docs/priorities.md.
 # Every number is a percentage of the week's Claude usage. Change it by a
-# PR that quotes Jim; only a human approval lands it (a protected path).
+# PR that quotes Jim, or from pane's Priorities page; only a human approval
+# lands it (a protected path). The comments are written by pane
+# (pane/model/src/priorities.rs), so keep notes in each entry's `note`.
 # `chores priorities` shows the table; `chores priorities --check` checks it.
-updated = 2026-12-12
+updated = 2026-12-14
 review_by = 2026-12-22
 
 [split]
-product = 50 # % of usage for product work; other work gets the rest (Jim, 2026-11-28 and 2026-12-05)
+product = 50 # % of usage for product work; other work gets the rest
 
 [spikes] # % of usage for spikes, counted inside each half's cap
 product = 5
 other = 5
 
-# Product work (50%): 20 + 12 + 8 + 2 + 5 spikes = 47; the last 3% is
-# shared by the active product projects with work to do.
-
-[[project]]
-name = "bear_down"
-usage = 20
-note = "Top priority (Jim, 2026-12-05)"
-
-[[project]]
-name = "sparkhill"
-usage = 12
-note = "Blue Eel, second priority (Jim, 2026-12-05)"
+# Product work (50%): 8 + 26 + 9 + 5 spikes = 48; the other 2% is shared by its active projects with work to do.
 
 [[project]]
 name = "cookbook"
 usage = 8
 note = "Management app first"
-
-[[project]]
-name = "luggage"
-usage = 2
-note = "Architecture phases 0 and 1 only, at low priority; later phases wait for Jim (Jim, 2026-12-08)"
 
 [[project]]
 name = "bogan"
@@ -60,8 +46,15 @@ name = "my_lang"
 status = "hold"
 note = "On hold: \"Let's move my_lang to on hold\" (Jim, 2026-12-12)"
 
-# Other work (50%): 12 + 6 + 2 + 5 spikes = 25; the other 25% is shared by the
-# active projects with work to do, the root issues/ folder included.
+[[project]]
+name = "blueeel"
+usage = 26
+
+[[project]]
+name = "bear_down"
+usage = 9
+
+# Other work (50%): 12 + 21 + 2 + 5 + 5 spikes = 45; the other 5% is shared by its active projects with work to do.
 
 [[project]]
 name = "cost"
@@ -70,10 +63,14 @@ note = "Sponsorship portal, urgent: \"No reason to keep building stuff if we can
 
 [[project]]
 name = "sponsor"
-usage = 6
+usage = 21
 note = "Sponsorship portal Worker, urgent (Jim, 2026-12-07)"
 
 [[project]]
 name = "pay"
 usage = 2
 note = "Sponsorship portal payment libraries, urgent (Jim, 2026-12-07)"
+
+[[project]]
+name = "risk"
+usage = 5
