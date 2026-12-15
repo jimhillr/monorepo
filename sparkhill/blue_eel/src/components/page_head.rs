@@ -44,6 +44,22 @@ pub const SETTINGS: Head = Head {
     title: "Practice settings · Blue Eel",
     description: "Choose who is practicing on this device, which letters or words they practice and the technique, kept on this device only.",
 };
+pub const SIGN_IN: Head = Head {
+    title: "Sign in · Blue Eel",
+    description: "Sign in as a guardian to start a timed practice session for your learner, or as one of Blue Eel's domain experts.",
+};
+pub const START_SESSION: Head = Head {
+    title: "Start a session · Blue Eel",
+    description: "A guardian picks the learner, what to practice, the technique and the length, then hands over a practice-only session.",
+};
+pub const MY_LEARNERS: Head = Head {
+    title: "My learners · Blue Eel",
+    description: "A guardian's learners: add a learner with a nickname and a picture to tap, and invite a second guardian.",
+};
+pub const SHARING: Head = Head {
+    title: "Sharing · Blue Eel",
+    description: "Share one learner's practice with one of Blue Eel's experts by email, and stop sharing at any time.",
+};
 pub const NOT_FOUND: Head = Head {
     title: "Page not found · Blue Eel",
     description: "This page isn't part of Blue Eel. Go back to the start to practice writing letters, words and capitals by tracing them.",
@@ -68,8 +84,12 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 9] = [
+    const ALL: [Head; 13] = [
         SETTINGS,
+        SIGN_IN,
+        START_SESSION,
+        MY_LEARNERS,
+        SHARING,
         HOME,
         LETTER,
         WORD,

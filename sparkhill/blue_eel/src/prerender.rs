@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 9] = [
+pub const PAGES: [(&str, &str, Head); 13] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -36,6 +36,10 @@ pub const PAGES: [(&str, &str, Head); 9] = [
     ),
     ("experts.html", "/experts", page_head::EXPERTS),
     ("settings.html", "/settings", page_head::SETTINGS),
+    ("sign-in.html", "/sign-in", page_head::SIGN_IN),
+    ("session.html", "/session", page_head::START_SESSION),
+    ("learners.html", "/learners", page_head::MY_LEARNERS),
+    ("sharing.html", "/sharing", page_head::SHARING),
     ("privacy.html", "/privacy", page_head::PRIVACY),
     ("404.html", "/no-such-page", page_head::NOT_FOUND),
 ];
@@ -224,7 +228,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 9] = [
+        let words: [&[&str]; 13] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -241,6 +245,10 @@ mod tests {
             &["<h1"],
             &[">Sign in with jimhillr</button>"],
             &[">Practice settings</h1>", "name=\"student\""],
+            &[">Sign in</h1>", ">Expert sign-in</a>"],
+            &[">Start a session</h1>", "Sign in as a guardian"],
+            &[">My learners</h1>", "Sign in as a guardian"],
+            &[">Sharing</h1>", "Sign in as a guardian"],
             &[
                 ">Privacy</h1>",
                 "What we keep when you add a learner",
