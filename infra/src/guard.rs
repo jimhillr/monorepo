@@ -607,8 +607,10 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "cloudflare_api_token",
     "cloudflare_account_token",
     "cloudflare_account_member",
-    // Who may send mail as our domains, sign-in email included.
-    "cloudflare_email_sending_",
+    // Not `cloudflare_email_sending_`: a sending domain holds no secret,
+    // and the everyday apply token already holds Email Sending Write, so
+    // the second approval would protect nothing (and the bootstrap token
+    // has no Email Sending grant: Infra Apply run 49568928980).
     "cloudflare_zero_trust_access_",
     "cloudflare_access_",
     "github_",
@@ -1242,6 +1244,16 @@ mod tests {
         // The Pages project in the same plan is not a credential.
         assert!(credential_changes(&plan("cloudflare.json")?).is_empty());
         Ok(())
+    }
+
+    #[test]
+    fn a_sending_domain_is_an_everyday_change() {
+        let plan = serde_json::json!({"resource_changes": [{
+            "address": "cloudflare_email_sending_subdomain.jimhillr_com",
+            "type": "cloudflare_email_sending_subdomain",
+            "change": {"actions": ["create"], "before": null, "after": {}},
+        }]});
+        assert!(credential_changes(&plan).is_empty());
     }
 
     #[test]
