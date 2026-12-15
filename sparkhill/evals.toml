@@ -797,6 +797,14 @@ filter = "a_tracing_sends_only_the_lines_and_the_points"
 description = "A shared tracing carries only the letter, the verdict and the drawing's lines and points, never the learner's name."
 
 [[eval]]
+id = "sharing-end-to-end"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:sharing-end-to-end"
+description = "Blue Eel shares a learner with an appointed expert through the real Worker under wrangler dev: the Worker keeps the count and drawing under the learner's hashed key, no request carries the learner's name, and Stop sharing deletes it all."
+
+[[eval]]
 id = "sharing-live-learners-refuses-strangers"
 requirement = "SPRK-017"
 stages = ["cd"]
