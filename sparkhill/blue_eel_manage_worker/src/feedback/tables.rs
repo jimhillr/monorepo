@@ -25,7 +25,8 @@ pub static FEEDBACK: Table = Table {
         Column::new("state", Kind::Text),
         // The version a `done` note was answered in.
         Column::optional("done_in", Kind::Text),
-        // 1 when the author ticked "Don't copy this to the repo".
+        // 1 when the author ticked the old "Don't copy this to the repo";
+        // unused since notes stay in Blue Eel (Jim, 2026-12-15).
         Column::new("keep_out_of_repo", Kind::Integer),
     ],
     key: &["id"],

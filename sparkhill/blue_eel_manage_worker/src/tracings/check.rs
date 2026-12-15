@@ -62,7 +62,7 @@ pub struct Checked {
     pub label: String,
     pub reason: Option<String>,
     /// The tracing written out again from the checked fields, one line of
-    /// the repo's `tracing/tracings/*.jsonl` as the daily sync copies it.
+    /// the repo's `tracing/tracings/*.jsonl`.
     pub file: String,
 }
 

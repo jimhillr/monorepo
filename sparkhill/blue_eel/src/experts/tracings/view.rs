@@ -5,8 +5,7 @@
 use dioxus::prelude::*;
 
 use super::wire::{
-    File, FileResult, MAX_FILE_BYTES, MAX_FILES, Outcome, PATH, State, Tracing, TracingsPage,
-    Upload,
+    File, FileResult, MAX_FILE_BYTES, MAX_FILES, Outcome, PATH, Tracing, TracingsPage, Upload,
 };
 use crate::experts::feedback::{date, version_label};
 use crate::experts::learners::client;
@@ -202,7 +201,6 @@ pub fn TracingsList(tracings: Vec<Tracing>) -> Element {
                     th { scope: "col", "Letters" }
                     th { scope: "col", "Technique" }
                     th { scope: "col", "Uploaded" }
-                    th { scope: "col", "In the repo" }
                 }
             }
             tbody {
@@ -215,12 +213,6 @@ pub fn TracingsList(tracings: Vec<Tracing>) -> Element {
                         td {
                             "{date::day(tracing.at)}"
                             if tracing.yours { " (yours)" }
-                        }
-                        td {
-                            match tracing.state {
-                                State::New => "Not yet",
-                                State::TakenUp => "Yes",
-                            }
                         }
                     }
                 }

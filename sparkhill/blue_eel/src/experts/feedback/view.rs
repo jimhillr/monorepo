@@ -139,7 +139,6 @@ fn NoteForm(letters: Letters, c: char) -> Element {
     let notes = use_context::<Notes>();
     let draft = use_signal(String::new);
     let mut tags = use_signal(Vec::<String>::new);
-    let mut keep_out = use_signal(|| false);
     let busy = (notes.busy)();
     let version = letters.version();
     let send = {
@@ -154,7 +153,7 @@ fn NoteForm(letters: Letters, c: char) -> Element {
                     tags: tags(),
                     text: draft(),
                     name: notes.name.clone(),
-                    keep_out_of_repo: keep_out(),
+                    keep_out_of_repo: false,
                 },
                 Some(draft),
             );
@@ -188,14 +187,6 @@ fn NoteForm(letters: Letters, c: char) -> Element {
                         "{tag}"
                     }
                 }
-            }
-            label { class: "manage-check",
-                input {
-                    r#type: "checkbox",
-                    checked: keep_out(),
-                    onchange: move |e| keep_out.set(e.checked()),
-                }
-                "Don't copy this to the repo (only people using this app see it)"
             }
             p { class: "feedback-quiet",
                 "Signed as {notes.name}. Everyone using this app sees your note and your name."
@@ -288,7 +279,6 @@ fn NoteView(note: Note, show_letter: bool) -> Element {
             p { class: "feedback-text", "{note.text}" }
             p { class: "feedback-by",
                 "{note.author}, {date::day(note.at)}"
-                if note.keep_out_of_repo { " · not copied to the repo" }
             }
             if !note.replies.is_empty() {
                 ul { class: "feedback-replies",

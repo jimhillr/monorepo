@@ -1,7 +1,8 @@
 //! Feedback on the letters (plan section 4, item 2): an expert leaves a
 //! note on one letter at one lettering version, tagged, and the others
-//! reply. Each note shows where it stands: open, taken up (copied to the
-//! repo) or done in a later version. The notes are the experts' own words,
+//! reply. Each note shows where it stands: open, taken up (being worked
+//! on) or done in a later version, as the admin marks it. Notes stay in
+//! Blue Eel and are never copied out (Jim, 2026-12-15). The notes are the experts' own words,
 //! sent on purpose with the Send button; nothing about a learner is here.
 //!
 //! The Workspace loads the notes once into [`Notes`], shared by the

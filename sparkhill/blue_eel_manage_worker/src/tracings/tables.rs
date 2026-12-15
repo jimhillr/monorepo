@@ -23,7 +23,8 @@ pub static TRACINGS: Table = Table {
         Column::new("file", Kind::Text),
         Column::new("uploaded_by", Kind::Text),
         Column::new("at", Kind::Integer),
-        // `new`, or `taken_up` once the daily sync copied it to the repo.
+        // `new`; `taken_up` is unused since Jim kept tracings out of the
+        // repo (2026-12-15).
         Column::new("state", Kind::Text),
     ],
     key: &["id"],
@@ -42,7 +43,7 @@ pub static HISTORY: Table = Table {
         Column::new("at", Kind::Integer),
         Column::new("actor_sub", Kind::Text),
         Column::new("tracing_id", Kind::Text),
-        // `uploaded`, and `taken_up` from the daily sync.
+        // `uploaded`.
         Column::new("change", Kind::Text),
     ],
     key: &["id"],

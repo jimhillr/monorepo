@@ -110,9 +110,11 @@ fn a_letter_shows_its_own_notes_every_version_with_where_they_stand() {
     )));
     assert!(html.contains(">Open</span>") && html.contains(">Taken up</span>"));
     assert!(html.contains("Agreed, it's narrow") && html.contains("Jim, Dec 13, 2026"));
-    assert!(html.contains("not copied to the repo"));
+    assert!(
+        !html.contains("repo"),
+        "notes stay in Blue Eel (Jim, 2026-12-15)"
+    );
     assert!(html.contains(">shape</span>"));
-    assert!(html.contains("Don't copy this to the repo"));
     assert!(html.contains("Signed as Ana"));
     assert!(!html.contains("Mark done"), "an expert doesn't move notes");
 }

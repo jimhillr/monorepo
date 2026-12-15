@@ -71,9 +71,9 @@ pub struct Tracing {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum State {
-    /// Uploaded, waiting for the daily sync.
+    /// Uploaded.
     New,
-    /// Copied to the repo's `tracing/tracings/` for the scorecard.
+    /// Unused: tracings stay in Blue Eel (Jim, 2026-12-15).
     TakenUp,
 }
 

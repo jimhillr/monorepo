@@ -182,9 +182,16 @@ test('two learners sharing a tablet keep their own progress', async ({ page }) =
   };
   const endSession = async (logouts: number) => {
     await page.goto('/');
+    // Auth0's logout redirects back here: wait until that page has loaded,
+    // or the next page.goto is cut off by the redirect's navigation.
+    const back = page.waitForResponse(
+      (r) => r.request().isNavigationRequest() && (r.request().redirectedFrom()?.url().includes('/oidc/logout') ?? false),
+    );
     await bar(page).getByRole('button', { name: 'Guardian' }).click();
     await bar(page).getByRole('button', { name: 'End session now' }).click();
     await expect.poll(() => seen.logouts).toBe(logouts);
+    await back;
+    await page.waitForLoadState('load');
   };
 
   // Robin traces b right and moves on to c.

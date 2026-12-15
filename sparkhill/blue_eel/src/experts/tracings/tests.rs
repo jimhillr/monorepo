@@ -50,7 +50,7 @@ fn the_list_shows_letters_label_version_and_where_each_stands() {
     assert!(html.contains("v2 (ideal)"), "{html}");
     assert!(html.contains("v1 (rigid) aligned"), "{html}");
     assert!(html.contains("(yours)"));
-    assert!(html.contains("Not yet") && html.contains("Yes"));
+    assert!(!html.contains("In the repo"));
     let empty = render(TracingsList, TracingsListProps { tracings: vec![] });
     assert!(empty.contains("No tracings uploaded yet."));
 }
