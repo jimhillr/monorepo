@@ -56,6 +56,14 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   their tasks, so every human task in the architecture, one-time ones
   included, stays documented. The audit enforces it (ISS-004); the format
   is under "Human issues" in `standards/docs/issue-management.md`.
+- **Never ask for a manual task IaC can do (Jim, 2026-12-15).** "NEVER
+  ask for manual tasks if it can be done with IaC. ALWAYS fix the IaC."
+  When IaC is broken or missing a setting, fix it in a PR rather than
+  asking Jim to click through a dashboard. A human task is only for a
+  step IaC truly can't do (a root credential, a signup, billing, a
+  sign-off), and its `## Why it can't be automated` section, and the PR
+  that asks, says why. If IaC needs a permission it lacks, ask for that
+  one grant to the IaC identity, never for the change itself by hand.
 - **Settings made by hand** (connectors, secrets, Auth0, Cloudflare tokens,
   billing) are listed in `standards/settings.toml`, never with a secret's
   value. A change that makes or needs one adds its entry in the same PR; the
