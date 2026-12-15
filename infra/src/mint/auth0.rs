@@ -9,6 +9,9 @@ use anyhow::{Context, bail};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
+/// Retries after a rate limit: with the 2 s first wait, up to about a minute.
+const RETRIES: u32 = 5;
+
 fn call(m: &mut Minter, method: &str, path: &str, body: Option<&Value>) -> anyhow::Result<Value> {
     let token = login(m)?;
     let url = format!(
@@ -16,7 +19,19 @@ fn call(m: &mut Minter, method: &str, path: &str, body: Option<&Value>) -> anyho
         m.settings.auth0_scheme, m.settings.auth0_domain
     );
     let body = body.map(Value::to_string);
-    let (status, text) = m.http.call(method, &url, Some(&token), body.as_deref())?;
+    // Auth0's Management API has a tenant-wide rate limit (HTTP 429,
+    // "Global limit has been reached"): wait and retry, doubling each time.
+    let mut wait = m.backoff;
+    let mut answer = m.http.call(method, &url, Some(&token), body.as_deref())?;
+    for _ in 0..RETRIES {
+        if answer.0 != 429 {
+            break;
+        }
+        std::thread::sleep(wait);
+        wait *= 2;
+        answer = m.http.call(method, &url, Some(&token), body.as_deref())?;
+    }
+    let (status, text) = answer;
     let what = path.split('?').next().unwrap_or(path);
     if !(200..300).contains(&status) {
         let detail: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
