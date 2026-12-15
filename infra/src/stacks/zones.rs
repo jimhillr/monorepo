@@ -42,6 +42,11 @@ pub enum Target {
     /// never deletes; the record and Pages project retire later (Jim,
     /// 2026-12-12, jimhillr/www's edge flags Worker).
     Routed(&'static str),
+    /// A DNS-only (not proxied) `CNAME` to a name outside the zone, for a
+    /// vendor that serves the host with its own certificate and must see
+    /// the record itself, such as Auth0's managed certificates for the
+    /// sign-in domain.
+    DnsOnly(&'static str),
 }
 
 /// An Access application that covers a host, so a Worker host waits for
@@ -194,9 +199,25 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("controlled_chaos"),
                 existing_record: None,
             },
+            // Where people sign in to every jimhillr app (Auth0 custom domain,
+            // auth0 decision 0005). DNS-only: Auth0 issues the certificate and
+            // must see its own origin, which the auth0 stack prints as
+            // `sign_in_origin` (Jim, 2026-12-15: "Can't you update the DNS?").
+            Host {
+                label: "account",
+                target: Target::DnsOnly(SIGN_IN_ORIGIN),
+                existing_record: None,
+            },
         ],
     }]
 }
+
+/// The host Auth0 serves `account.jimhillr.com` from, as the auth0 stack's
+/// `sign_in_origin` output prints it. Auth0 picked it when it made the
+/// custom domain (`cd_qogDZwUQUL50LlXK`); if that output changes, this
+/// must follow it.
+pub const SIGN_IN_ORIGIN: &str =
+    "dev-jdadpn4pckxevrv5-cd-qogdzwuqul50llxk.edge.tenants.us.auth0.com";
 
 /// A host named after the Worker it serves (SUB-002): `pane` serves
 /// `jimhillr-pane`.
@@ -256,6 +277,7 @@ impl Zone {
                 Some(format!("jimhillr-{}.pages.dev", project.replace('_', "-")))
             }
             Target::Redirect(to) => Some(self.fqdn(to)),
+            Target::DnsOnly(to) => Some(to.to_string()),
             Target::Worker(_) => None,
         }
     }
@@ -305,14 +327,15 @@ fn add_zone(
         BuildDnsRecord {
             tf_id: tf_id.clone(),
             name: zone.fqdn(host.label).into(),
-            // 1 is "automatic", the only TTL a proxied record has.
+            // 1 is "automatic", the only TTL a proxied record has, and a
+            // fine one for a DNS-only record.
             ttl: 1.0.into(),
             type_: "CNAME".into(),
             zone_id: zone.id.into(),
         }
         .build(stack)
         .set_content(content)
-        .set_proxied(true)
+        .set_proxied(!matches!(host.target, Target::DnsOnly(_)))
         .set_comment("Managed by infra (cloudflare stack)")
         .set_prevent_destroy(true);
         if let Some(record) = host.existing_record {
@@ -441,7 +464,7 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
         .iter()
         .filter_map(|host| match host.target {
             Target::Redirect(to) => Some((host, to)),
-            Target::Pages(_) | Target::Worker(_) | Target::Routed(_) => None,
+            Target::Pages(_) | Target::Worker(_) | Target::Routed(_) | Target::DnsOnly(_) => None,
         })
         .map(|(host, to)| {
             let from = zone.fqdn(host.label);
@@ -632,6 +655,21 @@ mod tests {
                 zone.name
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    fn the_sign_in_domain_is_a_dns_only_cname_to_auth0() -> anyhow::Result<()> {
+        let zones = zones();
+        let zone = zones.first().ok_or_else(|| anyhow::anyhow!("no zone"))?;
+        let host = zone
+            .hosts
+            .iter()
+            .find(|h| zone.fqdn(h.label) == super::super::auth0_branding::SIGN_IN_DOMAIN)
+            .ok_or_else(|| anyhow::anyhow!("account.jimhillr.com is not a host"))?;
+        assert_eq!(host.target, Target::DnsOnly(SIGN_IN_ORIGIN));
+        assert_eq!(zone.cname_target(host).as_deref(), Some(SIGN_IN_ORIGIN));
+        assert!(SIGN_IN_ORIGIN.ends_with(".edge.tenants.us.auth0.com"));
         Ok(())
     }
 
