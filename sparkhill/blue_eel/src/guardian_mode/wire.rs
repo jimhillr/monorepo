@@ -2,8 +2,8 @@
 //! [`GUARDIAN_PATH`] (sparkhill decision 0006 items 1 to 3 and 13): Blue
 //! Eel's own copy of the guardian's half of
 //! `../../blue_eel_manage_worker/src/guardians/wire.rs`, so no crate builds
-//! another. The tests read the Worker's `tests/guardians-wire.json`, as
-//! the management app's do, so the copies can't drift apart.
+//! another. The tests read the Worker's `tests/guardians-wire.json`,
+//! so the copies can't drift apart.
 use serde::{Deserialize, Serialize};
 
 /// The Worker's route, with the adult's Auth0 token and a

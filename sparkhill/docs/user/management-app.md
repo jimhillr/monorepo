@@ -165,34 +165,12 @@ the daily copy into the repo runs and the letters change, come in a
 later version (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
 
-## How guardian accounts work
+## For parents and guardians
 
-Parents and legal guardians in the United States can sign in here to
-look after their learners, under **My learners**. Other countries open
-one by one later. **My learners** is moving into Blue Eel itself, so
-guardians only ever need the one app; once it is on there, this page
-goes, and the learners you added here are the same ones. Blue Eel keeps only what you type about a learner (a
-nickname and a picture) and a history of changes; their practice stays
-on their tablet. Here is how it works:
-
-- You answer one question first, your year of birth, to confirm you are
-  an adult. We don't keep the year.
-- You add each learner with a nickname (a first name or a made-up name,
-  never a full name) and a picture they tap to start. Learners never have
-  an account, an email or a password.
-- To let a learner practice, you will sign in to Blue Eel on their
-  tablet (not switched on in Blue Eel yet),
-  pick how long they may practice (15, 30, 45 or 60 minutes), and they
-  tap their picture. Your own features stay locked for that time unless
-  you sign in again, and when the time is up Blue Eel signs you out by
-  itself. Nothing is paired or tied to the tablet. See
-  [Using Blue Eel](blue-eel.md#how-a-guardian-starts-a-learner-session).
-- You can invite one more parent or guardian, who then has the same
-  rights as you: select **Invite another guardian** and give them the
-  code. They sign in with their own account and type it under **Join as
-  a second guardian** within 14 days.
-
-What we keep is listed, in plain words, in Blue Eel's learner notice.
+Parents and legal guardians add their learners in Blue Eel itself, not
+here: see
+[How a guardian starts a learner session](blue-eel.md#how-a-guardian-starts-a-learner-session).
+The learners anyone added here before are the same ones there.
 
 ## Getting help
 

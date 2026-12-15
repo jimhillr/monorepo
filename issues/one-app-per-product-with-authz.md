@@ -11,7 +11,7 @@ The rule is [standards decision 0044](../standards/docs/decisions/0044-one-app-p
 
 What is left is one issue file per step, in the projects that own them:
 
-- Blue Eel: `sparkhill/issues/blue-eel-one-app-2-guardian-mode-on.md`, `blue-eel-one-app-3-experts-and-admin.md` and `blue-eel-one-app-4-retire-manage-host.md`.
+- Blue Eel: `sparkhill/issues/blue-eel-one-app-2-guardian-persona-e2e.md`, `blue-eel-one-app-3-experts-and-admin.md` and `blue-eel-one-app-4-retire-manage-host.md`.
 - Cookbook: `cookbook/issues/one-app-with-authz.md`.
 
 Close this file once decision 0044 is accepted and those files are the only record of the work.

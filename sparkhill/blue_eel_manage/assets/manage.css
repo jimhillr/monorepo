@@ -596,52 +596,6 @@
   stroke-linejoin: round;
 }
 
-/* The Guardian page, My learners (sparkhill decision 0006). */
-.guardian-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-1);
-  margin: var(--ds-space-3) 0;
-}
-
-.guardian-question fieldset,
-.guardian-avatars {
-  border: none;
-  padding: 0;
-  margin: var(--ds-space-3) 0;
-}
-
-.guardian-question fieldset label {
-  display: block;
-  margin: var(--ds-space-1) 0;
-}
-
-.guardian-avatars {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: var(--ds-space-2);
-}
-
-.guardian-avatar {
-  font-size: 1.6em;
-  vertical-align: middle;
-}
-
-.guardian-invite {
-  margin-left: var(--ds-space-2);
-}
-
-.guardian-code-text {
-  font-family: var(--ds-font-mono, monospace);
-  font-size: 1.6rem;
-  letter-spacing: 0.1em;
-}
-
-.guardian-notice h3 {
-  font-size: 1.05rem;
-  margin: var(--ds-space-3) 0 var(--ds-space-1);
-}
-
 /* Tracings page (src/tracings/view.rs). */
 .tracings-upload {
   display: grid;

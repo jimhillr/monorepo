@@ -359,8 +359,9 @@ flowchart LR
       call, from Blue Eel's origin as for sessions. The guardian's token
       stays in memory only, never in the device's storage, so a learner
       on the same tablet never holds it.
-    - **The management app's My learners page** stays until guardian mode
-      is switched on, then goes. Experts and the admin move in after
+    - **The management app's My learners page** stayed until guardian mode
+      was switched on, and went on 2026-12-15 after Jim's live Guardian
+      sign-in worked. Experts and the admin move in after
       that, and `manage.blue-eel` retires (decision 0044 item 7).
 
 ## A grant's life
