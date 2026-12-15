@@ -32,7 +32,8 @@ pub const SIGN_IN_DOMAIN: &str = "account.jimhillr.com";
 pub const CUSTOM_DOMAIN_VERIFIED: bool = false;
 
 /// The auth0 stack output naming the host Auth0 serves [`SIGN_IN_DOMAIN`]
-/// from (the custom domain's `origin_domain_name`).
+/// from: the record of its CNAME verification method. (Its
+/// `origin_domain_name` stays empty until the domain is ready.)
 pub const SIGN_IN_ORIGIN_OUTPUT: &str = "sign_in_origin";
 
 /// The public jimhillr site, where the jimhillr mark is served.
@@ -111,14 +112,17 @@ pub fn add(stack: &mut terrars::Stack) {
     .build(stack)
     .set_tls_policy("recommended")
     .set_prevent_destroy(true);
-    // The name Auth0 serves the domain from, which the DNS-only `CNAME` for
+    // The name Auth0 checks the domain's CNAME against, which the DNS-only `CNAME` for
     // `account` in the cloudflare stack points at (`zones::SIGN_IN_ORIGIN`).
     // Not a secret: anyone can look the CNAME up. Printed by every plan, so
     // a change to it shows up before the record goes stale.
     BuildOutput {
         tf_id: SIGN_IN_ORIGIN_OUTPUT.into(),
         value: stack
-            .expr::<String>(format!("{}.origin_domain_name", domain.extract_ref()))
+            .expr::<String>(format!(
+                "try({}.verification[0].methods[0].record, \"\")",
+                domain.extract_ref()
+            ))
             .into(),
     }
     .build(stack);
@@ -385,7 +389,7 @@ mod tests {
         let json = synth();
         assert_eq!(
             json["output"][SIGN_IN_ORIGIN_OUTPUT]["value"],
-            "${auth0_custom_domain.sign_in.origin_domain_name}"
+            "${try(auth0_custom_domain.sign_in.verification[0].methods[0].record, \"\")}"
         );
     }
 }

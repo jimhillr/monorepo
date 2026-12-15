@@ -11,7 +11,7 @@
   ],
   "output": {
     "sign_in_origin": {
-      "value": "${auth0_custom_domain.sign_in.origin_domain_name}"
+      "value": "${try(auth0_custom_domain.sign_in.verification[0].methods[0].record, \"\")}"
     }
   },
   "provider": {
