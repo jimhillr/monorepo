@@ -36,6 +36,7 @@ state").
 | `TOFU_STATE_READ_PASSWORD` | repository | Infra Mint (auto), which redeploys the state Worker | 90 days | scheduled Infra Mint run |
 | `TOFU_STATE_WRITE_PASSWORD` | `infra`, `infra-credentials` | Infra Mint (auto), which redeploys the state Worker | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy`) | repository | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
+| `CLOUDFLARE_API_TOKEN` (`jimhillr-deploy-<project>`, one per project, [iam decision 0002](../../iam/docs/decisions/0002-deploy-token-per-project.md)) | `deploy-<project>` | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_INFRA_READ_TOKEN` | repository | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_INFRA_APPLY_TOKEN` | `infra` | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
 | `CLOUDFLARE_BILLING_READ_TOKEN` (`jimhillr-billing-read`) | `infra` | Infra Mint (auto); expires after 180 days | 90 days | scheduled Infra Mint run |
