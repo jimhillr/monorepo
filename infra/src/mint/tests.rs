@@ -35,6 +35,8 @@ struct Vendors {
     email_provider: Option<Value>,
     /// The SMTP password Auth0 was last given.
     smtp_pass: Option<String>,
+    /// Auth0 answers 400 to a `Name <address>` From.
+    refuse_sender_name: bool,
 }
 
 const ACCT: &str = "com.cloudflare.api.account";
@@ -233,6 +235,17 @@ impl Vendors {
                     r#"{"error":"Not Found","message":"There is no email provider"}"#.into(),
                 ),
             },
+            ("POST" | "PATCH", "/api/v2/emails/provider")
+                if self.refuse_sender_name
+                    && body["default_from_address"]
+                        .as_str()
+                        .is_some_and(|f| f.contains('<')) =>
+            {
+                (
+                    400,
+                    r#"{"error":"Bad Request","message":"Payload validation error"}"#.into(),
+                )
+            }
             ("POST" | "PATCH", "/api/v2/emails/provider") => {
                 let mut shown = body.clone();
                 self.smtp_pass = shown["credentials"]["smtp_pass"].as_str().map(String::from);
@@ -1193,7 +1206,10 @@ fn a_first_run_sets_auth0_email_to_cloudflare_smtp_and_no_github_secret() -> any
     let provider = v.email_provider.clone().unwrap_or_default();
     assert_eq!(provider["name"], "smtp");
     assert_eq!(provider["enabled"], true);
-    assert_eq!(provider["default_from_address"], "sign-in@jimhillr.com");
+    assert_eq!(
+        provider["default_from_address"],
+        "jimhillr account <sign-in@jimhillr.com>"
+    );
     assert_eq!(
         provider["credentials"]["smtp_host"],
         "smtp.mx.cloudflare.net"
@@ -1257,6 +1273,32 @@ fn a_changed_email_provider_is_put_back_with_a_rolled_token() -> anyhow::Result<
         v.calls
             .iter()
             .any(|c| c.starts_with("PATCH https://a0.example/api/v2/emails/provider"))
+    );
+    Ok(())
+}
+
+/// Auth0 documents only a bare From address on the provider. If it
+/// refuses the sender name, mail still goes out from the bare address,
+/// and the next run counts that as ours instead of rolling the token.
+#[test]
+fn a_refused_sender_name_falls_back_to_the_bare_address() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.refuse_sender_name = true;
+    let d = declared();
+    let (_, log) = mint(&mut v, &mut gh, &d, &[])?;
+    let provider = v.email_provider.clone().unwrap_or_default();
+    assert_eq!(provider["default_from_address"], "sign-in@jimhillr.com");
+    assert!(log.contains("refused the sender name"), "{log}");
+    let first = v.smtp_pass.clone();
+    v.calls.clear();
+    mint(&mut v, &mut gh, &d, &[])?;
+    assert_eq!(v.smtp_pass, first, "an unchanged provider keeps its token");
+    assert!(
+        !v.calls
+            .iter()
+            .any(|c| c.contains("/api/v2/emails/provider") && !c.starts_with("GET")),
+        "{:?}",
+        v.calls
     );
     Ok(())
 }
