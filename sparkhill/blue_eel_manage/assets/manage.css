@@ -74,6 +74,9 @@
 
 
 .manage-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
   min-height: var(--ds-target-min);
   padding: 0;
   border: none;
