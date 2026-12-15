@@ -1,18 +1,23 @@
 //! Verifying an email inside sign-in, in the `auth0` stack (Jim,
 //! 2026-12-15: "make that error much more clear and also have it part of
-//! the auth flow so it's clear it's an auth problem not an app problem";
-//! he chose "Code on Auth0's sign-in page" on a decision card).
+//! the auth flow so it's clear it's an auth problem not an app problem").
 //!
 //! A management sign-in needs a verified email: the Post-Login Action
 //! adds the email claim only for one. When Auth0 says the email isn't
 //! verified, the Post-Login Action in `auth0.rs` shows this Auth0 Form on
 //! the sign-in page instead of letting the app refuse later:
 //!
-//! 1. the **send** Flow makes a six-digit one-time code and emails it to
-//!    the account's address with the tenant's email provider;
-//! 2. the form asks for the code;
-//! 3. the **check** Flow verifies it and marks the email verified, through
-//!    the vault connection, then sign-in carries on.
+//! 1. the **send** Flow asks Auth0 to email its own verification link
+//!    (`POST /api/v2/jobs/verification-email`), which Auth0's built-in
+//!    email sender delivers on the Free plan;
+//! 2. the form says where the link went and waits;
+//! 3. **Continue** hands back to the Action, which lets the sign-in carry
+//!    on once the email is verified, or says plainly to open the link and
+//!    sign in again.
+//!
+//! Jim first chose a code typed on the page, but a Flow's own email step
+//! needs a tenant email provider, which we don't have, so no code arrived
+//! (2026-12-15); he then chose Auth0's own link.
 //!
 //! The vault connection is made here empty: Infra Mint fills it with a
 //! Machine to Machine app that holds only `update:users` (the
@@ -26,17 +31,12 @@ use terrars::{PrimExpr, PrimField};
 /// The vault connection's name; Infra Mint finds it by this name.
 pub const VAULT_CONNECTION_NAME: &str = "jimhillr-verify-email";
 
-/// The one-time code's reference: the person signing in, so a code works
-/// only for the account it was sent to.
-const CODE_REFERENCE: &str = "verify-email-{{context.user.user_id}}";
-
 /// Where the form's ID goes in the Post-Login Action's code; [`with_ids`]
 /// puts it in at apply time.
 pub const FORM_ID: &str = "__VERIFY_FORM_ID__";
 
 const VAULT_ID: &str = "__VAULT_CONNECTION_ID__";
 const SEND_FLOW_ID: &str = "__SEND_FLOW_ID__";
-const CHECK_FLOW_ID: &str = "__CHECK_FLOW_ID__";
 
 /// `text` as an HCL quoted string: terrars' `expr_lit` leaves newlines
 /// raw, which OpenTofu refuses inside quotes.
@@ -81,76 +81,41 @@ pub fn with_ids(
     expr.into()
 }
 
-/// The send Flow's actions: make a code, email it.
-fn send_actions() -> Value {
+/// The send Flow's one action: Auth0 emails its verification link to the
+/// person signing in, and only to them.
+fn send_actions(connection_id: &str) -> Value {
     json!([
         {
-            "id": "generate_code",
-            "alias": "Make a one-time code",
-            "type": "OTP",
-            "action": "GENERATE_CODE",
-            "allow_failure": false,
-            "mask_output": true,
-            "params": { "reference": CODE_REFERENCE, "length": 6 }
-        },
-        {
-            "id": "send_code",
-            "alias": "Email the code",
+            "id": "send_link",
+            "alias": "Email Auth0's verification link",
             "type": "AUTH0",
-            "action": "SEND_EMAIL",
-            "allow_failure": false,
-            "mask_output": true,
-            "params": {
-                "to": "{{context.user.email}}",
-                "subject": "Your jimhillr verification code",
-                "body": "<p>Your code to verify this email for your jimhillr account is <b>{{actions.generate_code.code}}</b>.</p><p>It works for a few minutes. If you didn't try to sign in, you can ignore this email.</p>"
-            }
-        }
-    ])
-}
-
-/// The check Flow's actions: verify the code, then mark the email verified.
-fn check_actions(connection_id: &str) -> Value {
-    json!([
-        {
-            "id": "verify_code",
-            "alias": "Check the code",
-            "type": "OTP",
-            "action": "VERIFY_CODE",
-            "allow_failure": false,
-            "mask_output": true,
-            "params": { "reference": CODE_REFERENCE, "code": "{{fields.code}}" }
-        },
-        {
-            "id": "mark_verified",
-            "alias": "Mark the email verified",
-            "type": "AUTH0",
-            "action": "UPDATE_USER",
+            "action": "SEND_REQUEST",
             "allow_failure": false,
             "mask_output": true,
             "params": {
                 "connection_id": connection_id,
-                "user_id": "{{context.user.user_id}}",
-                "changes": { "email_verified": true }
+                "pathname": "/api/v2/jobs/verification-email",
+                "method": "POST",
+                "payload": { "user_id": "{{context.user.user_id}}" }
             }
         }
     ])
 }
 
-/// The form's nodes: send the code, ask for it, check it.
-fn nodes(send_flow: &str, check_flow: &str) -> Value {
+/// The form's nodes: send the link, then say where it went.
+fn nodes(send_flow: &str) -> Value {
     json!([
         {
             "id": "send",
             "type": "FLOW",
-            "alias": "Send a code",
+            "alias": "Send the link",
             "coordinates": { "x": 300, "y": 0 },
-            "config": { "flow_id": send_flow, "next_node": "enter_code" }
+            "config": { "flow_id": send_flow, "next_node": "open_link" }
         },
         {
-            "id": "enter_code",
+            "id": "open_link",
             "type": "STEP",
-            "alias": "Enter the code",
+            "alias": "Open the link",
             "coordinates": { "x": 600, "y": 0 },
             "config": {
                 "components": [
@@ -159,39 +124,23 @@ fn nodes(send_flow: &str, check_flow: &str) -> Value {
                         "category": "BLOCK",
                         "type": "RICH_TEXT",
                         "config": {
-                            "content": "<h2>Verify your email</h2><p>Your jimhillr account's email isn't verified yet, so this sign-in needs one more step. We just emailed a six-digit code to <b>{{context.user.email}}</b>. Enter it here to finish signing in.</p><p>No email after a few minutes? Check your spam folder, or close this page and sign in again for a new code.</p>"
+                            "content": "<h2>Verify your email</h2><p>Your jimhillr account's email isn't verified yet, so this sign-in needs one more step. We just emailed a link to <b>{{context.user.email}}</b>.</p><p>Open that link, then come back here and press <b>Continue</b>.</p><p>No email after a few minutes? Check your spam folder, or close this page and sign in again to get a new link.</p>"
                         }
                     },
                     {
-                        "id": "code",
-                        "category": "FIELD",
-                        "type": "TEXT",
-                        "label": "Verification code",
-                        "required": true,
-                        "sensitive": false,
-                        "config": { "min_length": 6, "max_length": 6, "multiline": false }
-                    },
-                    {
-                        "id": "verify",
+                        "id": "continue",
                         "category": "BLOCK",
                         "type": "NEXT_BUTTON",
-                        "config": { "text": "Verify and continue" }
+                        "config": { "text": "Continue" }
                     }
                 ],
-                "next_node": "check"
+                "next_node": "$ending"
             }
-        },
-        {
-            "id": "check",
-            "type": "FLOW",
-            "alias": "Check the code",
-            "coordinates": { "x": 900, "y": 0 },
-            "config": { "flow_id": check_flow, "next_node": "$ending" }
         }
     ])
 }
 
-/// Add the vault connection, the two Flows and the Form; answers the
+/// Add the vault connection, the send Flow and the Form; answers the
 /// form's ID.
 pub fn add(stack: &mut terrars::Stack) -> PrimExpr<String> {
     let vault = BuildFlowVaultConnection {
@@ -203,27 +152,30 @@ pub fn add(stack: &mut terrars::Stack) -> PrimExpr<String> {
 
     let send = BuildFlow {
         tf_id: "verify_email_send".into(),
-        name: "jimhillr verify email: send a code".into(),
-    }
-    .build(stack);
-    let actions = with_ids(stack, send_actions().to_string(), vec![]);
-    let send = send.set_actions(actions);
-    let check = BuildFlow {
-        tf_id: "verify_email_check".into(),
-        name: "jimhillr verify email: check the code".into(),
+        name: "jimhillr verify email: send the link".into(),
     }
     .build(stack);
     let actions = with_ids(
         stack,
-        check_actions(VAULT_ID).to_string(),
+        send_actions(VAULT_ID).to_string(),
         vec![(VAULT_ID, vault.id())],
     );
-    let check = check.set_actions(actions);
+    let send = send.set_actions(actions);
+
+    // The old code-check Flow, emptied: nothing calls it, and it stays
+    // through the 7-day grace before a delete (standards/docs/resources.md);
+    // infra/issues/delete-verify-email-check-flow.md removes it.
+    BuildFlow {
+        tf_id: "verify_email_check".into(),
+        name: "jimhillr verify email: retired".into(),
+    }
+    .build(stack)
+    .set_actions("[]");
 
     let form_nodes = with_ids(
         stack,
-        nodes(SEND_FLOW_ID, CHECK_FLOW_ID).to_string(),
-        vec![(SEND_FLOW_ID, send.id()), (CHECK_FLOW_ID, check.id())],
+        nodes(SEND_FLOW_ID).to_string(),
+        vec![(SEND_FLOW_ID, send.id())],
     );
     let form = BuildForm {
         tf_id: "verify_email".into(),
@@ -232,7 +184,7 @@ pub fn add(stack: &mut terrars::Stack) -> PrimExpr<String> {
     .build(stack)
     .set_start(json!({ "next_node": "send", "coordinates": { "x": 0, "y": 0 } }).to_string())
     .set_nodes(form_nodes)
-    .set_ending(json!({ "resume_flow": true, "coordinates": { "x": 1200, "y": 0 } }).to_string())
+    .set_ending(json!({ "resume_flow": true, "coordinates": { "x": 900, "y": 0 } }).to_string())
     .set_languages(vec![
         BuildForm_Languages {}
             .build()
@@ -255,46 +207,30 @@ mod tests {
     }
 
     #[test]
-    fn the_code_is_tied_to_the_account_and_marks_only_email_verified() {
-        let send = send_actions();
-        assert_eq!(send[0]["action"], "GENERATE_CODE");
-        assert_eq!(send[0]["params"]["reference"], CODE_REFERENCE);
-        assert_eq!(send[1]["params"]["to"], "{{context.user.email}}");
-        assert!(
-            send[1]["params"]["body"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("{{actions.generate_code.code}}")
-        );
-        let check = check_actions(VAULT_ID);
-        assert_eq!(check[0]["action"], "VERIFY_CODE");
-        assert_eq!(check[0]["params"]["reference"], CODE_REFERENCE);
-        assert_eq!(check[0]["allow_failure"], false);
-        assert_eq!(check[1]["action"], "UPDATE_USER");
+    fn the_link_goes_only_to_the_person_signing_in() {
+        let send = send_actions(VAULT_ID);
+        assert_eq!(send.as_array().map(Vec::len), Some(1));
+        assert_eq!(send[0]["type"], "AUTH0");
+        assert_eq!(send[0]["action"], "SEND_REQUEST");
+        assert_eq!(send[0]["params"]["connection_id"], VAULT_ID);
+        assert_eq!(send[0]["params"]["method"], "POST");
         assert_eq!(
-            check[1]["params"]["changes"],
-            json!({ "email_verified": true })
+            send[0]["params"]["pathname"],
+            "/api/v2/jobs/verification-email"
         );
-        assert_eq!(check[1]["params"]["user_id"], "{{context.user.user_id}}");
-        // Every step hides its output from Auth0's execution logs.
-        for action in send
-            .as_array()
-            .into_iter()
-            .chain(check.as_array())
-            .flatten()
-        {
-            assert_eq!(action["mask_output"], true);
-        }
+        assert_eq!(
+            send[0]["params"]["payload"],
+            json!({ "user_id": "{{context.user.user_id}}" })
+        );
+        assert_eq!(send[0]["mask_output"], true);
     }
 
     #[test]
-    fn the_form_sends_asks_then_checks() {
-        let nodes = nodes("send-id", "check-id");
+    fn the_form_sends_the_link_then_waits_for_continue() {
+        let nodes = nodes("send-id");
         assert_eq!(nodes[0]["config"]["flow_id"], "send-id");
-        assert_eq!(nodes[0]["config"]["next_node"], "enter_code");
-        assert_eq!(nodes[1]["config"]["next_node"], "check");
-        assert_eq!(nodes[1]["config"]["components"][1]["id"], "code");
-        assert_eq!(nodes[2]["config"]["flow_id"], "check-id");
-        assert_eq!(nodes[2]["config"]["next_node"], "$ending");
+        assert_eq!(nodes[0]["config"]["next_node"], "open_link");
+        assert_eq!(nodes[1]["config"]["next_node"], "$ending");
+        assert_eq!(nodes[1]["config"]["components"][1]["type"], "NEXT_BUTTON");
     }
 }

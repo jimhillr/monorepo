@@ -18,14 +18,17 @@ features without it.
 Jim, 2026-12-15: "We should make that error much more clear and also have
 it part of the auth flow so it's clear it's an auth problem not an app
 problem." So when Auth0 says the email isn't verified, the Post-Login
-Action shows an Auth0 Form on the sign-in page: Auth0 emails a six-digit
-code, the person types it, and a Flow marks the email verified. Sign-in
-then carries on, and the app gets its verified-email claim. The stack is
+Action shows an Auth0 Form on the sign-in page: a Flow asks Auth0 to email
+its own verification link (Auth0's built-in sender, free), the person
+opens it and presses Continue, and sign-in carries on with the app's
+verified-email claim. Continue before opening the link ends the sign-in
+with a plain "open the link, then sign in again". (A typed code needed a
+tenant email provider we don't have, so Jim chose the link, 2026-12-15.) The stack is
 [infra/src/stacks/auth0_verify_email.rs](../../../infra/src/stacks/auth0_verify_email.rs).
 
 ## Why a person
 
-Only approvals. A Flow changes a user through a **vault connection**, a
+Only approvals. A Flow calls the Management API through a **vault connection**, a
 Management API app whose secret Auth0 keeps. OpenTofu makes the
 connection empty, because a secret in its `setup` would land in state
 (secrets rule 1). Infra Mint makes the app `jimhillr-verify-email`,
@@ -53,8 +56,8 @@ the PR, Infra Apply and Infra Mint, because it is a credential
 - manage.auth0.com > Actions > Forms > Vault connections shows
   `jimhillr-verify-email` as ready.
 - Sign in to a management app with an account whose email isn't
-  verified: the sign-in page asks for a code, the email arrives, the code
-  is accepted and the app opens. User Management > Users shows the email
+  verified: the sign-in page says a link was emailed, Auth0's
+  verification email arrives, and after opening it Continue opens the app. User Management > Users shows the email
   verified.
 
 ## Undo or rotate

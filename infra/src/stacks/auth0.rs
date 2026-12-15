@@ -41,6 +41,10 @@ const MFA_ACTION_NAME: &str = "require-mfa-for-managers";
 /// management API's access token (auth_sdk decision 0002, item 5).
 const EMAIL_ACTION_NAME: &str = "verified-email-for-managers";
 
+/// What the sign-in page says when someone presses Continue before opening
+/// the verification link: a sign-in step, not an app error (Jim, 2026-12-15).
+const NOT_YET_VERIFIED: &str = "Your jimhillr account's email isn't verified yet. Open the link we just emailed you, then sign in again.";
+
 /// The access-token claim holding the verified email. Namespaced with a
 /// domain we own, as Auth0 asks of custom claims; `auth_sdk_token_check`
 /// reads the same name (`EMAIL_CLAIM`).
@@ -83,14 +87,20 @@ fn email_action_code(audiences: &[&str], form_id: &str) -> anyhow::Result<String
         "  }".to_string(),
         "};".to_string(),
         String::new(),
-        "// Back from the form: it ends only after its check Flow verified the code and"
+        "// Back from the form after Continue: carry the email once it is verified, or say"
             .to_string(),
-        "// marked the email verified, so this sign-in can carry the email.".to_string(),
+        "// plainly, on the sign-in page, that the emailed link comes first.".to_string(),
         "exports.onContinuePostLogin = async (event, api) => {".to_string(),
         "  if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;".to_string(),
         "  const user = event.user || {};".to_string(),
-        "  if (typeof user.email === \"string\" && user.email) {".to_string(),
+        "  if (user.email_verified === true && typeof user.email === \"string\" && user.email) {"
+            .to_string(),
         "    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);".to_string(),
+        "  } else {".to_string(),
+        format!(
+            "    api.access.deny({});",
+            serde_json::to_string(NOT_YET_VERIFIED)?
+        ),
         "  }".to_string(),
         "};".to_string(),
     ];
@@ -691,12 +701,20 @@ mod tests {
         assert_eq!(vault["app_id"], "AUTH0");
         // Empty: Infra Mint fills it, so no secret is ever in state.
         assert!(vault.get("setup").is_none());
-        let check = resources["auth0_flow"]["verify_email_check"]["actions"]
+        let send = resources["auth0_flow"]["verify_email_send"]["actions"]
             .as_str()
             .unwrap_or_default();
-        assert!(check.ends_with(
+        assert!(send.ends_with(
             "\"__VAULT_CONNECTION_ID__\", auth0_flow_vault_connection.verify_email.id)}"
         ));
+        assert_eq!(
+            resources["auth0_flow"]["verify_email_check"]["actions"],
+            "[]"
+        );
+        // Continue before opening the link says so on the sign-in page.
+        assert!(
+            code.contains("api.access.deny(\"Your jimhillr account's email isn't verified yet.")
+        );
 
         let trigger = &resources["auth0_trigger_action"]["post_login_verified_email_for_managers"];
         assert_eq!(trigger["trigger"], "post-login");
