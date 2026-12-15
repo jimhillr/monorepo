@@ -89,17 +89,19 @@ budget_field() {
 }
 budget_mode() { local m; m=$(budget_field "$1" mode); echo "${m:-free}"; }
 
-# against_budget LABEL VENDOR WHAT AMOUNT: red over the budget, yellow from
-# 80% of it, else a row.
+# against_budget LABEL VENDOR WHAT AMOUNT: red over the budget, yellow past
+# its alert_usd (from 80% of it when the file sets none), else a row.
 against_budget() {
-  local label=$1 vendor=$2 what=$3 amount=$4 budget per
+  local label=$1 vendor=$2 what=$3 amount=$4 budget per alert
   budget=$(budget_field "$vendor" usd)
   budget=${budget:-0}
   per=$(budget_field "$vendor" period)
+  alert=$(budget_field "$vendor" alert_usd)
+  alert=${alert:-$(jq -n --argjson b "$budget" '0.8 * $b')}
   if jq -e -n --argjson a "$amount" --argjson b "$budget" '$a > $b' >/dev/null; then
     problem "$label" "$what: \$$amount, over its \$$budget a ${per:-month} budget (cost/budgets/$vendor.toml)"
-  elif jq -e -n --argjson a "$amount" --argjson b "$budget" '$b > 0 and $a >= 0.8 * $b' >/dev/null; then
-    echo "::warning::billing check: $label $what: \$$amount, 80% or more of its \$$budget budget"
+  elif jq -e -n --argjson a "$amount" --argjson b "$budget" --argjson l "$alert" '$b > 0 and $a > $l' >/dev/null; then
+    echo "::warning::billing check: $label $what: \$$amount, past its \$$alert alert line (budget \$$budget)"
     row "$label" "**Yellow:** $what: \$$amount of its \$$budget a ${per:-month} budget"
   else
     row "$label" "$what: \$$amount of its \$$budget a ${per:-month} budget"

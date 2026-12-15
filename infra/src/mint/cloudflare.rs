@@ -279,14 +279,35 @@ fn existing(m: &mut Minter, name: &str) -> anyhow::Result<Option<Value>> {
 /// Make or roll the token when it is wanted; otherwise make sure its live
 /// permissions are exactly the declared ones, changed in place.
 pub fn token(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
-    let name = c.vendor_name().to_string();
+    let wanted = m.wanted(c);
+    let Some(value) = ensure(m, c, wanted, &c.secrets[0].clone())? else {
+        return Ok(());
+    };
     let secret = c.secrets[0].clone();
+    m.put(c, &secret, &value)?;
+    if c.project.is_none() && secret == "CLOUDFLARE_API_TOKEN" {
+        m.minted_deploy_token = Some(value);
+    }
+    Ok(())
+}
+
+/// Make or roll the token when `wanted` or missing, and answer its new
+/// value; otherwise set its live permissions to the declared ones in place
+/// and answer `None`. `row` names it in the job summary.
+pub(super) fn ensure(
+    m: &mut Minter,
+    c: &Credential,
+    wanted: bool,
+    row: &str,
+) -> anyhow::Result<Option<String>> {
+    let name = c.vendor_name().to_string();
+    let secret = row.to_string();
     let current = existing(m, &name)?;
     let policies = policies(m, c)?;
-    if !m.wanted(c) && current.is_some() {
+    if !wanted && current.is_some() {
         let current = current.unwrap_or_default();
         if shape(&current["policies"]) == shape(&policies) {
-            return Ok(());
+            return Ok(None);
         }
         let id = current["id"]
             .as_str()
@@ -306,7 +327,7 @@ pub fn token(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
             secret,
             format!("`{name}` permissions set to the declared scopes"),
         ));
-        return Ok(());
+        return Ok(None);
     }
     let days = c.lifetime_days.unwrap_or(180);
     let body = json!({"name": name, "policies": policies, "expires_on": super::local::days_from_now(days)});
@@ -347,9 +368,8 @@ pub fn token(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
             );
         }
     }
-    m.put(c, &secret, &value)?;
-    if c.project.is_none() && secret == "CLOUDFLARE_API_TOKEN" {
-        m.minted_deploy_token = Some(value);
+    if value.is_empty() {
+        bail!("cloudflare gave no value for {name}");
     }
-    Ok(())
+    Ok(Some(value))
 }

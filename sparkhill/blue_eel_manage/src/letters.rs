@@ -4,6 +4,7 @@
 //! change log. Everything comes from `sparkhill_tracing`, bundled when the
 //! app is built, so each version shows exactly the shapes it names.
 
+use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{LetterSet, Letters};
 
@@ -146,7 +147,10 @@ fn LetterDetail(letters: Letters, c: char, on_close: EventHandler<()>) -> Elemen
     };
     rsx! {
         section { class: "letter-detail", "aria-label": "The letter {c}",
-            button { class: "manage-link-button", onclick: move |_| on_close.call(()), "← All letters" }
+            button { class: "manage-link-button", onclick: move |_| on_close.call(()),
+                Icon { name: IconName::ArrowLeft }
+                "All letters"
+            }
             h2 { "{c} in {letters.version()}" }
             p {
                 "{strokes_words}. Each starts at its green dot and number and ends at its arrow, in the order and direction Blue Eel shows a learner."
@@ -226,5 +230,20 @@ mod tests {
             log.iter()
                 .all(|(_, date, what)| !date.is_empty() && !what.is_empty())
         );
+    }
+
+    #[component]
+    fn Detail() -> Element {
+        rsx! { LetterDetail { letters: Letters::default(), c: 'a', on_close: |()| {} } }
+    }
+
+    #[test]
+    fn the_way_back_uses_the_jimhillr_arrow_not_a_unicode_one() {
+        let mut dom = VirtualDom::new(Detail);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("ds-icon ds-icon-arrow-left"), "{html}");
+        assert!(html.contains("All letters"), "{html}");
+        assert!(!html.contains('\u{2190}'), "{html}");
     }
 }

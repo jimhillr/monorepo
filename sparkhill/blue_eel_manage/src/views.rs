@@ -15,6 +15,7 @@ use crate::learners::LearnersView;
 use crate::letters::LettersPage;
 use crate::setup::SetupPage;
 use crate::sheets::SheetsPage;
+use crate::tracings::TracingsView;
 
 /// The pages an expert can open, and the admin's Experts page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,6 +23,8 @@ pub enum Page {
     Letters,
     /// Every note on every letter.
     Feedback,
+    /// The experts' uploaded tracings, for the scorecard.
+    Tracings,
     Sheets,
     Setup,
     /// The learners who shared their practice with this expert.
@@ -34,9 +37,10 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 7] = [
+    pub const ALL: [Page; 8] = [
         Page::Letters,
         Page::Feedback,
+        Page::Tracings,
         Page::Sheets,
         Page::Setup,
         Page::Learners,
@@ -51,6 +55,7 @@ impl Page {
         match self {
             Page::Letters => "Letters".into(),
             Page::Feedback => "Feedback".into(),
+            Page::Tracings => "Tracings".into(),
             Page::Sheets => "Contact sheets".into(),
             Page::Setup => "Learner setup".into(),
             Page::Learners => "Learners".into(),
@@ -144,6 +149,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token) -> Ele
             match page() {
                 Page::Letters => rsx! { LettersPage { letters } },
                 Page::Feedback => rsx! { NotesPage {} },
+                Page::Tracings => rsx! { TracingsView { token: token.0.clone() } },
                 Page::Sheets => rsx! { SheetsPage { letters } },
                 Page::Setup => rsx! { SetupPage {} },
                 Page::Learners => rsx! { LearnersView { token: token.0.clone() } },

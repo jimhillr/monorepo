@@ -67,3 +67,35 @@ test('the design system look applies, stays for the student and switches back', 
   expect(off.theme).toBeNull();
   expect(off.header).toBe('rgb(23, 140, 164)');
 });
+
+/** The canvas's paper and the color of its top guide line at its left end, clear of the letter. */
+const canvasColors = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('canvas.practice-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return { paper: '', line: '' };
+    const ctx = canvas.getContext('2d');
+    const dpr = canvas.width / canvas.clientWidth;
+    const y = Math.round(canvas.clientHeight * (5 / 85) * dpr);
+    const px = ctx ? ctx.getImageData(Math.round(4 * dpr), y, 1, 1).data : [0, 0, 0];
+    return { paper: canvas.style.background, line: `rgb(${px[0]}, ${px[1]}, ${px[2]})` };
+  });
+
+test('the design system look follows dark mode, canvas included', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/letter');
+  // The canvas is painted from Start on.
+  await page.getByRole('button', { name: 'Start' }).click();
+  // The classic look stays light, whatever the device.
+  await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(249, 247, 240)');
+
+  await pickLook(page, 'design-system');
+  await expect.poll(async () => (await look(page)).look).toBe('design-system');
+  // The dark theme's surface, #16212c, and text, #e8f1f7, for the guide lines.
+  await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(22, 33, 44)');
+  await expect.poll(async () => (await canvasColors(page)).line).toBe('rgb(232, 241, 247)');
+
+  // Back to light when the device is.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(249, 247, 240)');
+  await expect.poll(async () => (await canvasColors(page)).line).toBe('rgb(7, 42, 64)');
+});

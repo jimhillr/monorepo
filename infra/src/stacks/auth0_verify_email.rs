@@ -1,3 +1,9 @@
+//! **Retired 2026-12-15, unused:** Jim chose Auth0-native email
+//! verification (the Post-Login Action in `auth0.rs` ends an unverified
+//! sign-in with a plain message; Auth0 sends its own verification email
+//! through a real sender). These resources stay through the 7-day grace;
+//! `infra/issues/delete-verify-email-check-flow.md` deletes them.
+//!
 //! Verifying an email inside sign-in, in the `auth0` stack (Jim,
 //! 2026-12-15: "make that error much more clear and also have it part of
 //! the auth flow so it's clear it's an auth problem not an app problem").
@@ -30,10 +36,6 @@ use terrars::{PrimExpr, PrimField};
 
 /// The vault connection's name; Infra Mint finds it by this name.
 pub const VAULT_CONNECTION_NAME: &str = "jimhillr-verify-email";
-
-/// Where the form's ID goes in the Post-Login Action's code; [`with_ids`]
-/// puts it in at apply time.
-pub const FORM_ID: &str = "__VERIFY_FORM_ID__";
 
 const VAULT_ID: &str = "__VAULT_CONNECTION_ID__";
 const SEND_FLOW_ID: &str = "__SEND_FLOW_ID__";

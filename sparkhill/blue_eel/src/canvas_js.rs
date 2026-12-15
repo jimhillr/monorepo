@@ -72,24 +72,50 @@ window.eelCanvas = (function() {
     };
   }
 
+  // The colors the canvas draws in. The classic look keeps the live app's
+  // own. The design system look (src/look.rs) reads them from its --ds-
+  // tokens on the page, so the paper and ink follow the device's dark
+  // mode; look.rs's tests hold each stroke to 3:1 against the paper in
+  // every scheme Blue Eel's theme has.
+  const CLASSIC = {
+    paper: '#F9F7F0', lines: '#072A40', user: '#178CA4', eel: '#18B7BE',
+    off: '#D9661F', wrong: '#6B3FA0', start: '#5A8100', end: '#B74803',
+    dotEdge: 'white'
+  };
+  const TOKENS = {
+    paper: 'surface', lines: 'text', user: 'accent', eel: 'info',
+    off: 'warning', wrong: 'data-4', start: 'success', end: 'danger',
+    dotEdge: 'surface'
+  };
+  let colors = CLASSIC;
+  function readColors() {
+    if (!canvas || !document.documentElement.hasAttribute('data-blueeel-look')) return CLASSIC;
+    const style = getComputedStyle(canvas);
+    const read = {};
+    for (const [part, token] of Object.entries(TOKENS)) {
+      read[part] = style.getPropertyValue('--ds-color-' + token).trim() || CLASSIC[part];
+    }
+    return read;
+  }
+
   function setStyle(type) {
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#072A40';
+    ctx.strokeStyle = colors.lines;
     ctx.setLineDash([]);
     switch (type) {
       case 'USER':
-        ctx.strokeStyle = '#178CA4'; ctx.lineWidth = 15; break;
+        ctx.strokeStyle = colors.user; ctx.lineWidth = 15; break;
       case 'OFF_LETTER':
-        ctx.strokeStyle = '#D9661F'; ctx.lineWidth = 7; break;
+        ctx.strokeStyle = colors.off; ctx.lineWidth = 7; break;
       case 'WRONG_WAY':
-        ctx.strokeStyle = '#6B3FA0'; ctx.lineWidth = 7;
+        ctx.strokeStyle = colors.wrong; ctx.lineWidth = 7;
         ctx.setLineDash([10, 8]); break;
       case 'EEL':
-        ctx.strokeStyle = '#18B7BE'; ctx.lineWidth = 8; break;
+        ctx.strokeStyle = colors.eel; ctx.lineWidth = 8; break;
       case 'START_CIRCLE':
-        ctx.strokeStyle = 'white'; ctx.fillStyle = '#5A8100'; ctx.lineWidth = 2; break;
+        ctx.strokeStyle = colors.dotEdge; ctx.fillStyle = colors.start; ctx.lineWidth = 2; break;
       case 'END_CIRCLE':
-        ctx.strokeStyle = 'white'; ctx.fillStyle = '#B74803'; ctx.lineWidth = 2; break;
+        ctx.strokeStyle = colors.dotEdge; ctx.fillStyle = colors.end; ctx.lineWidth = 2; break;
       case 'CAP_LINE': case 'BASE_LINE':
         ctx.lineWidth = 6; break;
       case 'MEAN_LINE':
@@ -197,7 +223,8 @@ window.eelCanvas = (function() {
     canvas.height = Math.round(cssHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     boundary = computeBoundary();
-    canvas.style.background = '#F9F7F0';
+    colors = readColors();
+    canvas.style.background = colors.paper;
     ctx.clearRect(0, 0, cssWidth, cssHeight);
 
     setStyle('CAP_LINE');
@@ -293,6 +320,22 @@ window.eelCanvas = (function() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const same = cssWidth === w && cssHeight === h && dpr === (window.devicePixelRatio || 1);
     if (w === 0 || h === 0 || same) return;
+    repaint();
+  }
+
+  // The page's colors changed (the look was switched, or the device went
+  // into or out of dark mode): paint what is on show again in the new
+  // colors. Like a new size, it drops strokes already drawn, so it does
+  // nothing while the colors are the same (the look is applied again after
+  // every save of the settings panel).
+  function restyle() {
+    if (!canvas || !canvas.isConnected || canvas.clientWidth === 0) return;
+    if (JSON.stringify(readColors()) === JSON.stringify(colors)) return;
+    repaint();
+  }
+
+  // Fits and paints the guide lines and whatever was on show again.
+  function repaint() {
     drawing = false;
     prevPoint = null;
     if (isRecording) recordedPoints = [];
@@ -355,6 +398,14 @@ window.eelCanvas = (function() {
       } else {
         window.addEventListener('resize', () => requestAnimationFrame(refit));
       }
+      // Paint again in the new colors when the device's scheme or contrast
+      // setting changes, which the design system look follows.
+      if (window.matchMedia) {
+        for (const query of ['(prefers-color-scheme: dark)', '(prefers-contrast: more)']) {
+          const list = window.matchMedia(query);
+          if (list.addEventListener) list.addEventListener('change', () => requestAnimationFrame(restyle));
+        }
+      }
       // A stroke ends where the pen or finger lifts or leaves the canvas.
       const endStroke = () => {
         if (!drawing) return;
@@ -406,6 +457,10 @@ window.eelCanvas = (function() {
       canvas.addEventListener('touchcancel', endStroke);
       return true;
     },
+
+    // Paints the canvas again if the page's colors changed; src/look.rs
+    // calls it after switching the look.
+    restyle() { restyle(); },
 
     clear() { if (canvas) { isAnimating = false; view = 'blank'; clearCanvas(); } },
 

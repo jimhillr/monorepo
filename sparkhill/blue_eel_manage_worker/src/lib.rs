@@ -23,6 +23,7 @@ pub mod feedback;
 pub mod guardians;
 pub mod learners;
 pub mod sessions;
+pub mod tracings;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {

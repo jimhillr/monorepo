@@ -95,8 +95,10 @@ mod tests {
             run(answer_session(call("GET", ""), Ok(pat()), no_db, true)).status,
             503
         );
-        // Signed in, but not a guardian yet.
+        // Signed in, but not a guardian yet: an empty picker to add
+        // learners from, and no session to start.
         let not_yet = run(answer_session(call("GET", ""), Ok(pat()), Some(&db), true));
-        assert_eq!(not_yet.status, 403, "{}", not_yet.body);
+        assert_eq!(not_yet.status, 200, "{}", not_yet.body);
+        assert!(not_yet.body.contains(r#""learners":[]"#));
     }
 }

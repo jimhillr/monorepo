@@ -33,6 +33,10 @@ use crate::guardians::{
 use wire::{LENGTHS, LiveSession, SessionAction, SessionLearner, SessionPage};
 
 /// The history event a session starts with; its detail is `ends <seconds>`.
+/// What starting a session says to an adult with no learners yet.
+pub const NOT_A_GUARDIAN: &str =
+    "only a guardian can start a learner session; add your learners under My learners first";
+
 pub const STARTED: &str = "learner_session_started";
 
 /// The history event of a session ended before its time.
@@ -136,12 +140,20 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
         Err(_) => return unreadable(),
         Ok(Some(adult)) if adult.blocked != 0 => return ApiResponse::error(403, NOT_CONFIRMED),
         Ok(Some(adult)) if adult.guardian != 0 => {}
-        Ok(_) => {
-            return ApiResponse::error(
-                403,
-                "only a guardian can start a learner session; add your learners in the management app first",
+        // An adult who hasn't confirmed as a guardian yet sees an empty
+        // picker, whose My learners asks the adult question and adds
+        // learners (one app per product, standards decision 0044).
+        Ok(_) if req.method != "POST" => {
+            return ApiResponse::json(
+                200,
+                &serde_json::json!(SessionPage {
+                    learners: Vec::new(),
+                    lengths: LENGTHS.to_vec(),
+                    running: Vec::new(),
+                }),
             );
         }
+        Ok(_) => return ApiResponse::error(403, NOT_A_GUARDIAN),
     }
     if req.method != "POST" {
         return match page(db, req.sub, req.now).await {
