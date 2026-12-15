@@ -17,7 +17,7 @@
   "resource": {
     "auth0_action": {
       "require_mfa_for_managers": {
-        "code": "// Require multi-factor sign-in for any sign-in that asks for a management app's API\n// (auth_sdk decision 0001, item 1), and for anyone holding an app manager role (decision 0018).\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n\nexports.onExecutePostLogin = async (event, api) => {\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (MANAGEMENT_AUDIENCES.includes(audience) || roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
+        "code": "// Require multi-factor sign-in for any sign-in that asks for a management app's API\n// (auth_sdk decision 0001, item 1), and for anyone holding an app manager role (decision 0018).\nconst MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];\nconst MANAGER_ROLES = [\"cookbook-manager\"];\n// Off while the tenant's Auth0 plan includes no MFA factor (infra/src/stacks/auth0_mfa.rs).\nconst MFA_ON = false;\n\nexports.onExecutePostLogin = async (event, api) => {\n  if (!MFA_ON) return;\n  const audience = (event.resource_server && event.resource_server.identifier) || \"\";\n  const roles = (event.authorization && event.authorization.roles) || [];\n  if (MANAGEMENT_AUDIENCES.includes(audience) || roles.some((role) => MANAGER_ROLES.includes(role))) {\n    api.multifactor.enable(\"any\", { allowRememberBrowser: false });\n  }\n};\n",
         "deploy": true,
         "dynamic": {
           "supported_triggers": null
@@ -359,17 +359,17 @@
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "otp": true,
+        "otp": false,
         "policy": "never",
-        "recovery_code": true,
+        "recovery_code": false,
         "webauthn_platform": [
           {
-            "enabled": true
+            "enabled": false
           }
         ],
         "webauthn_roaming": [
           {
-            "enabled": true,
+            "enabled": false,
             "user_verification": "required"
           }
         ]

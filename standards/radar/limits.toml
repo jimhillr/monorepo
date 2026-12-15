@@ -496,6 +496,19 @@ source = "https://auth0.com/pricing"
 checked = "2026-11-26"
 
 [[limit]]
+key = "auth0_mfa_factors"
+blip = "Auth0"
+item = "MFA factors (Pro and Enterprise MFA)"
+free = 0
+budget = 0
+budget_note = "Jim, 2026-12-15: Free includes none; infra guard IAC-003 fails a plan that turns one on"
+scope = "account"
+unit = "factors"
+past = "Shown as not included in your subscription"
+source = "https://auth0.com/pricing"
+checked = "2026-12-15"
+
+[[limit]]
 key = "auth0_m2m_tokens_per_month"
 blip = "Auth0"
 item = "Machine-to-machine tokens"

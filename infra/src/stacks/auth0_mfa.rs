@@ -1,15 +1,18 @@
 //! The tenant's multi-factor sign-in methods in the `auth0` stack.
 //!
-//! The Post-Login Action in `auth0.rs` asks for a second factor on every
-//! management sign-in and for every manager role, but Auth0 can only ask
-//! for a factor the tenant has turned on. With none on, the management
-//! sign-in loops (Blue Eel management app, 2026-12-12). So: one-time
-//! passwords from an authenticator app, security keys and device
-//! biometrics (passkey-style WebAuthn, phishing resistant), and recovery
-//! codes so a lost phone isn't a locked account. Nothing that bills (SMS,
-//! voice, push through Guardian, Duo) and no email codes, which are only as
-//! strong as the inbox. The tenant-wide policy is `never`: only the Action
-//! decides who must use a second factor, so everyday sign-in stays one step.
+//! **Off: the tenant is on Auth0's Free plan, which includes no MFA
+//! factor** (Jim, 2026-12-15: "You have added feature not in my
+//! subscription", with Auth0's usage page showing Enterprise MFA "1 of 0"
+//! and Pro MFA "1 Users", both "not included in your subscription").
+//! Auth0 meters WebAuthn (security keys, device biometrics) and email or
+//! SMS codes as Enterprise MFA, and authenticator-app codes as Pro MFA, so
+//! every factor this stack turned on (2026-12-12) was a paid feature.
+//!
+//! So every factor is off and the MFA Action in `auth0.rs` asks for none
+//! while [`MFA_ON`] is false. The resource stays (with `prevent_destroy`),
+//! so turning MFA back on after a plan change is one constant. The guard
+//! (IAC-003, `paid_auth0_factors` in `guard.rs`) fails any plan that turns
+//! a factor on while `standards/radar/limits.toml` budgets none.
 
 use crate::tfschema::auth0::{
     BuildGuardian, BuildGuardian_WebauthnPlatform, BuildGuardian_WebauthnRoaming,
@@ -18,25 +21,29 @@ use crate::tfschema::auth0::{
 /// Auth0's tenant-wide MFA policy. `never` leaves the choice to Actions.
 pub const POLICY: &str = "never";
 
-/// Add the tenant's MFA factors.
+/// Whether the tenant offers second factors and the MFA Action asks for
+/// one. False on Auth0's Free plan, which includes none.
+pub const MFA_ON: bool = false;
+
+/// Add the tenant's MFA factors: every one off unless [`MFA_ON`].
 pub fn add(stack: &mut terrars::Stack) {
     BuildGuardian {
         tf_id: "jimhillr".into(),
         policy: POLICY.into(),
     }
     .build(stack)
-    .set_otp(true)
-    .set_recovery_code(true)
+    .set_otp(MFA_ON)
+    .set_recovery_code(MFA_ON)
     .set_webauthn_roaming(vec![
         BuildGuardian_WebauthnRoaming {
-            enabled: true.into(),
+            enabled: MFA_ON.into(),
         }
         .build()
         .set_user_verification("required"),
     ])
     .set_webauthn_platform(vec![
         BuildGuardian_WebauthnPlatform {
-            enabled: true.into(),
+            enabled: MFA_ON.into(),
         }
         .build(),
     ])
@@ -45,6 +52,7 @@ pub fn add(stack: &mut terrars::Stack) {
 
 #[cfg(test)]
 mod tests {
+    use super::MFA_ON;
     use serde_json::json;
 
     fn guardian() -> anyhow::Result<serde_json::Value> {
@@ -53,20 +61,20 @@ mod tests {
     }
 
     #[test]
-    fn free_phishing_resistant_factors_are_on() -> anyhow::Result<()> {
+    fn no_factor_is_on_while_the_plan_includes_none() -> anyhow::Result<()> {
+        assert!(!MFA_ON, "Auth0 Free includes no MFA factor");
         let g = guardian()?;
         assert_eq!(g["policy"], "never");
-        assert_eq!(g["otp"], true);
-        assert_eq!(g["recovery_code"], true);
-        assert_eq!(g["webauthn_roaming"][0]["enabled"], true);
-        assert_eq!(g["webauthn_roaming"][0]["user_verification"], "required");
-        assert_eq!(g["webauthn_platform"][0]["enabled"], true);
+        assert_eq!(g["otp"], false);
+        assert_eq!(g["recovery_code"], false);
+        assert_eq!(g["webauthn_roaming"][0]["enabled"], false);
+        assert_eq!(g["webauthn_platform"][0]["enabled"], false);
         assert_eq!(g["lifecycle"]["prevent_destroy"], true);
         Ok(())
     }
 
     #[test]
-    fn nothing_that_bills_or_leans_on_email_is_on() -> anyhow::Result<()> {
+    fn no_other_factor_is_set() -> anyhow::Result<()> {
         let g = guardian()?;
         for absent in ["phone", "push", "duo", "email"] {
             assert!(

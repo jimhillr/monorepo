@@ -435,6 +435,42 @@ fn planned_resources(plan: &Value) -> Vec<&Value> {
     out
 }
 
+/// Whether the Auth0 plan includes MFA factors. Auth0 Free includes none:
+/// WebAuthn and email or SMS codes are metered as Enterprise MFA and
+/// authenticator-app codes as Pro MFA (Jim, 2026-12-15, after the tenant
+/// showed both as "not included in your subscription"). Turn it on only
+/// with the plan change that pays for them.
+pub const AUTH0_PLAN_INCLUDES_MFA: bool = false;
+
+/// The paid second factors an `auth0_guardian` resource turns on.
+fn paid_auth0_factors(resource: &Value) -> Vec<&'static str> {
+    const FLAGS: &[&str] = &["otp", "recovery_code", "email"];
+    const BLOCKS: &[&str] = &[
+        "webauthn_roaming",
+        "webauthn_platform",
+        "phone",
+        "push",
+        "duo",
+    ];
+    let v = resource.get("values").unwrap_or(&Value::Null);
+    let flag_on = |key: &&&str| v.get(**key) == Some(&Value::Bool(true));
+    let block_on = |key: &&&str| {
+        v.get(**key)
+            .and_then(Value::as_array)
+            .is_some_and(|blocks| {
+                blocks
+                    .iter()
+                    .any(|b| b.get("enabled").is_none_or(|e| e == &Value::Bool(true)))
+            })
+    };
+    FLAGS
+        .iter()
+        .filter(flag_on)
+        .chain(BLOCKS.iter().filter(block_on))
+        .copied()
+        .collect()
+}
+
 /// IAC-003: nothing that can bill, and budgeted types within their budget
 /// once the plan is applied. The budgets are account-wide, so this counts
 /// only what IaC manages; `free-tiers.sh` still counts what wrangler creates.
@@ -444,6 +480,19 @@ fn within_budgets(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
     for resource in &resources {
         let kind = str_field(resource, "type");
+        if kind == "auth0_guardian" && !AUTH0_PLAN_INCLUDES_MFA {
+            let factors = paid_auth0_factors(resource);
+            if !factors.is_empty() {
+                findings.push(finding(
+                    "IAC-003",
+                    format!(
+                        "{} turns on {}: paid MFA factors the Auth0 plan doesn't include (infra/src/stacks/auth0_mfa.rs)",
+                        str_field(resource, "address"),
+                        factors.join(", ")
+                    ),
+                ));
+            }
+        }
         if BILLABLE_TYPE_PREFIXES.iter().any(|p| kind.starts_with(p)) {
             findings.push(finding(
                 "IAC-003",
@@ -1019,6 +1068,45 @@ mod tests {
                 .message
                 .contains("leaves 2 rate_limiting_rules; the budget is 1")
         );
+        Ok(())
+    }
+
+    fn guardian(values: Value) -> Value {
+        serde_json::json!({"planned_values": {"root_module": {"resources": [{
+            "address": "auth0_guardian.jimhillr",
+            "type": "auth0_guardian",
+            "values": values,
+        }]}}})
+    }
+
+    #[test]
+    fn paid_auth0_mfa_factors_fail_while_the_plan_includes_none() -> anyhow::Result<()> {
+        let budgets = budgets()?;
+        let on = guardian(serde_json::json!({
+            "policy": "never", "otp": true, "recovery_code": false,
+            "webauthn_roaming": [{"enabled": true}],
+            "webauthn_platform": [{"enabled": false}],
+        }));
+        let findings = within_budgets(&on, &budgets);
+        assert_eq!(ids(&findings), ["IAC-003"]);
+        assert!(
+            findings[0].message.contains("otp, webauthn_roaming"),
+            "{findings:?}"
+        );
+        let off = guardian(serde_json::json!({
+            "policy": "never", "otp": false, "recovery_code": false,
+            "webauthn_roaming": [{"enabled": false}],
+            "webauthn_platform": [{"enabled": false}],
+        }));
+        assert!(within_budgets(&off, &budgets).is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn the_committed_auth0_stack_turns_on_no_paid_factor() -> anyhow::Result<()> {
+        let synth = crate::stacks::auth0::synth(&[], &[])?;
+        let values = synth.json["resource"]["auth0_guardian"]["jimhillr"].clone();
+        assert!(paid_auth0_factors(&serde_json::json!({"values": values})).is_empty());
         Ok(())
     }
 
