@@ -5,4 +5,11 @@ tags: [agent-generated]
 added: 2026-12-15
 ---
 
-Delete the emptied Auth0 Flow `verify_email_check` (`jimhillr verify email: retired`) on or after 2026-12-22. It checked the typed code before the sign-in page switched to Auth0's own verification link (Jim, 2026-12-15), and nothing has called it since. Remove its `BuildFlow` from `infra/src/stacks/auth0_verify_email.rs` and the assertion in `auth0.rs`, add the `[[retired]]` entry in `standards/resources.toml` (retired 2026-12-15, delete_after 2026-12-22), and list the delete in the PR's Attention with the `iac-delete` label.
+On or after 2026-12-22, delete the retired verify-email pieces in Auth0. They have been unused since Jim chose Auth0-native email verification on 2026-12-15: the Post-Login Action now ends an unverified sign-in with a plain message and no longer renders the form.
+
+- `infra/src/stacks/auth0_verify_email.rs`, which holds the form `verify_email`, the Flows `verify_email_send` and `verify_email_check`, and the vault connection `verify_email`. Remove the file and its call in `auth0.rs`.
+- The vault connection isn't in `DELETABLE_TYPES`, so add it for this one delete, or delete it with the guard's documented override.
+- The `auth0-verify-email` credential in `infra/docs/secrets.toml`, with its mint kind `auth0-flow-connection` if nothing else uses it, its rotation row in `standards/docs/secret-rotation.md`, and its runbook `standards/docs/runbooks/auth0-verify-email.md`. Infra Mint must also delete the Auth0 app `jimhillr-verify-email`.
+- The forms, flows and vault-connection scopes added for it in `infra/src/scopes.rs`, `infra/docs/secrets.toml`, `infra/scripts/tofu.sh` and the bootstrap runbook, if nothing else uses them.
+
+Add `[[retired]]` entries in `standards/resources.toml` (retired 2026-12-15, delete_after 2026-12-22), list every delete in the PR's Attention, and add the `iac-delete` label.

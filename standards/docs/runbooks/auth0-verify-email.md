@@ -1,5 +1,11 @@
 # Verify an email inside Auth0 sign-in
 
+> **Retired 2026-12-15.** Jim chose Auth0-native email verification: Auth0
+> sends its own verification email and the Post-Login Action ends an
+> unverified sign-in with a plain message. The form, Flows and vault
+> connection below are unused and get deleted by
+> [infra/issues/delete-verify-email-check-flow.md](../../../infra/issues/delete-verify-email-check-flow.md).
+
 - **Kind:** one time (then the quarterly Infra Mint run rotates it)
 - **Status:** new, 2026-12-15
 - **Time:** about 3 minutes of Jim's time: one PR approval, one Infra

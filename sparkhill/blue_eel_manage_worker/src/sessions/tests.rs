@@ -151,8 +151,17 @@ fn someone_who_isnt_the_learners_guardian_is_refused() {
     assert_eq!(act(&db, SAM, &end_of(&robin), NOW + 1).status, 404);
     // Pat's session is still running.
     assert_eq!(act(&db, PAT, &check_of(&robin), NOW + 2).status, 200);
-    // An adult who never confirmed as a guardian sees nothing at all.
-    assert_eq!(call(&db, "auth0|lee", "GET", "", NOW).status, 403);
+    // An adult who never confirmed as a guardian sees an empty picker
+    // (My learners adds learners there), and can start nothing.
+    let lee = call(&db, "auth0|lee", "GET", "", NOW);
+    assert_eq!(lee.status, 200, "{}", lee.body);
+    let page: SessionPage = serde_json::from_str(&lee.body).unwrap();
+    assert_eq!(page.learners, Vec::<super::wire::SessionLearner>::new());
+    assert_eq!(page.lengths, vec![15, 30, 45, 60]);
+    let refused = act(&db, "auth0|lee", &start(&robin, 15), NOW);
+    assert_eq!(refused.status, 403);
+    assert!(refused.body.contains(NOT_A_GUARDIAN));
+    assert!(!refused.body.contains("management app"));
 }
 
 #[test]
