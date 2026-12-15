@@ -1,4 +1,11 @@
 {
+  "data": {
+    "cloudflare_account_members": {
+      "account": {
+        "account_id": "${var.cloudflare_account_id}"
+      }
+    }
+  },
   "import": [
     {
       "id": "accounts/${var.cloudflare_account_id}/755c94fb-a4aa-4c63-8f01-5b3249ff2271",
@@ -211,6 +218,38 @@
         "ttl": 1.0,
         "type": "CNAME",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
+    "cloudflare_email_sending_subdomain": {
+      "jimhillr_com": {
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "jimhillr.com",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      }
+    },
+    "cloudflare_notification_policy": {
+      "billing_budget": {
+        "account_id": "${var.cloudflare_account_id}",
+        "alert_type": "billing_budget_alert",
+        "description": "Jim, 2026-12-15: budget $10 a month, alert past $5 (cost/budgets/cloudflare.toml)",
+        "enabled": true,
+        "filters": {
+          "total_spend_dollars": [
+            "5"
+          ]
+        },
+        "mechanisms": {
+          "email": [
+            {
+              "id": "${sensitive([for m in data.cloudflare_account_members.account.result : m.email if m.status == \"accepted\"][0])}"
+            }
+          ]
+        },
+        "name": "jimhillr: Cloudflare usage charges reached $5"
       }
     },
     "cloudflare_pages_domain": {
@@ -930,7 +969,7 @@
     "required_providers": {
       "cloudflare": {
         "source": "cloudflare/cloudflare",
-        "version": "5.29.0"
+        "version": "5.30.0"
       }
     }
   },

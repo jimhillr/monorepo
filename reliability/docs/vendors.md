@@ -34,6 +34,7 @@ How to read it:
 | 19 | Authorization (who may do what in an app) | `auth_sdk` | A | A SpiceDB schema and relationships, and `check(subject, permission, resource)` in `auth_sdk_authz` | AuthZed Cloud (managed SpiceDB): `named` | Permit.io: `named` | Our `auth_sdk_authz` engine in each product's Worker: `designed` (auth_sdk decisions 0001 and 0002); SpiceDB on FluxCloud: `named` | One decides, all carry |
 | 20 | Live NFL scores for Bear Down | bear_down | A while games are on | The `Source` trait and the `bear-down-live/1` file ([bear_down/live](../../bear_down/live/README.md)) | BALLDONTLIE, free plan: `designed` (signed off by Jim 2026-12-12; [bear_down decision 0015](../../bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md)) | TheSportsDB Small Business, $20 a month: `named` | Finals from nflverse in the build and the kickoff clock in the page: `on` | One shown, the page falls back |
 | 21 | Browser check before a product API gives a site pass | each product with an API ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)) | A while scores are shown | `siteverify` in `pay_gate::turnstile`: a token in, a yes for the site and action out | Cloudflare Turnstile, free: `designed` for Bear Down (widget by Infra Mint) | hCaptcha or Friendly Captcha free plans: `named` (unverified) | A sign-in pass (`auth_sdk` token) for products with sign-in: `named`; for an anonymous page, the page shows no live data | One decides, the page falls back |
+| 22 | Sign-in email (verification links, password resets) | `auth_sdk`, `infra` | A | SMTP from Auth0, From `sign-in@jimhillr.com` with SPF, DKIM and DMARC on our own domain | Cloudflare Email Service on Workers Paid: `designed` (Jim picked it 2026-12-15; `on` once [Workers Paid](../../issues/human/turn-on-workers-paid.md) and Infra Mint are done) | Resend free (3,000 a month, 100 a day, unverified): `named`; Auth0's built-in test sender is today's fallback, but Gmail flags it | A mail server on FluxCloud: `named` (mail from a new IP lands in spam) | One sends at a time |
 
 ## Notes on each
 
@@ -156,6 +157,12 @@ Chosen from a first-hand read of each vendor's own terms on 2026-12-12 (the surv
 - **SaaS A:** Cloudflare Turnstile, on the account we already have. Free: 20 widgets, 10 hostnames each, unlimited checks; -e now and at 5x (one widget covers up to 10 product hosts), Enterprise is quoted at 100x ([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md), Cost at scale).
 - **SaaS B:** hCaptcha or Friendly Captcha on a free plan (unverified), behind the same `siteverify`-shaped check; neither is approved.
 - **Self-hosted:** none can tell a browser from a script without a vendor; a product with sign-in mints the pass from its own `auth_sdk` token instead, and an anonymous page without a check shows no live data.
+
+### 22. Sign-in email
+
+- **SaaS A:** Cloudflare Email Service, on the account we already have, reached by Auth0 over SMTP on `smtp.mx.cloudflare.net:465` with an Email Sending token that Infra Mint writes straight into Auth0 ([runbook](../../standards/docs/runbooks/auth0-email-provider.md)). It needs Workers Paid: $5 a month with 3,000 emails included, then $0.35 per 1,000. That is $5 a month now and at 5x, and about $5 to $6 at 100x (about 2,500 learners and guardians, sparkhill decision 0006), held by the $10 budget in [cost/budgets/cloudflare.toml](../../cost/budgets/cloudflare.toml).
+- **SaaS B:** Resend free, or any SMTP vendor Auth0 can reach; switching changes only the provider settings and the token in Infra Mint. Not approved.
+- **Self-hosted:** a mail server on FluxCloud. Mail from a fresh IP lands in spam for weeks, so this seat stays named only.
 
 ## What turning seats on would cost
 

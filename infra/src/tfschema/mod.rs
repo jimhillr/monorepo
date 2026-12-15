@@ -17,7 +17,7 @@ pub const AUTH0_PROVIDER_VERSION: &str = "1.63.0";
 /// The `cloudflare/cloudflare` provider version, matching
 /// `terrars_cloudflare.json`.
 #[cfg_attr(not(test), allow(dead_code))]
-pub const CLOUDFLARE_PROVIDER_VERSION: &str = "5.29.0";
+pub const CLOUDFLARE_PROVIDER_VERSION: &str = "5.30.0";
 
 /// The `integrations/github` provider version, matching
 /// `terrars_github.json`.
