@@ -97,8 +97,9 @@ The experts' uploaded tracings (management app phase 5,
   aligned flag, letters, technique, label and reason, the file itself
   rewritten from its checked fields (one line of
   `../tracing/tracings/*.jsonl`), the uploader's Auth0 subject, and its
-  state (`new`, `taken_up` once the daily sync copies it).
-- `blue_eel_tracings_history`: every upload (and later, every sync), with
+  state (`new`). Tracings stay here and are never copied to the repo
+  (Jim, 2026-12-15).
+- `blue_eel_tracings_history`: every upload, with
   who made it.
 
 A file is kept only if it is exactly `sparkhill_tracing`'s labeled

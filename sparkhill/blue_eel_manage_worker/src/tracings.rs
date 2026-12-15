@@ -1,9 +1,10 @@
 //! Tracing uploads (management app phase 5, plan sections 4 and 6): an
 //! expert uploads tracing files saved in Blue Eel's `compare` mode, labeled
 //! right or wrong, and the Worker keeps each one that is exactly the
-//! labelled format ([`check`]) in Blue Eel's own `jimhillr-blue-eel`
-//! database through `product_db`, ready for the daily sync (phase 7) to
-//! copy into `tracing/tracings/` for the scorecard.
+//! labeled format ([`check`]) in Blue Eel's own `jimhillr-blue-eel`
+//! database through `product_db`. They stay there: nothing copies them
+//! to the repo (Jim, 2026-12-15: "I don't think we need the tracing data
+//! in the repo").
 //!
 //! Only adults' own tracings, with no names (Jim, 2026-12-06): the page
 //! says so, and the Worker refuses any file with a field the format doesn't

@@ -87,8 +87,8 @@ with you, letter by letter (the tracing scorecard).
 
 Upload only adults' tracings, with no names: your own, or another
 adult's who agreed. Never upload a child's tracing. The list shows every
-uploaded tracing with its letters, label and version, and **In the
-repo** says whether it has been copied to where the scorecard reads it.
+uploaded tracing with its letters, label and version. Tracings stay in
+the app and are never copied anywhere else.
 Others see the tracings you upload, but not that they are yours.
 
 ## How to see a whole version at once
@@ -154,9 +154,8 @@ signs you out of your jimhillr account too.
 
 ## What's coming
 
-Tracings and notes moving to **Taken up** and **Done** on their own, as
-the daily copy into the repo runs and the letters change, come in a
-later version (the
+Notes moving to **Taken up** and **Done** on their own, as a daily copy
+into the repo runs and the letters change, come in a later version (the
 [management app plan](../plans/2026-12-blue-eel-management-app.md)).
 
 ## How guardian accounts work
