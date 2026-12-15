@@ -58,6 +58,20 @@
   },
   "resource": {
     "cloudflare_dns_record": {
+      "jimhillr_com_account": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "dev-jdadpn4pckxevrv5-cd-qogdzwuqul50llxk.edge.tenants.us.auth0.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "account.jimhillr.com",
+        "proxied": false,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_apex": {
         "comment": "Managed by infra (cloudflare stack)",
         "content": "www.jimhillr.com",

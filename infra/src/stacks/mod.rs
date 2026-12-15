@@ -244,6 +244,27 @@ mod tests {
         Ok(())
     }
 
+    /// The sign-in domain's record is DNS-only, as Auth0's managed
+    /// certificates need, and every other `CNAME` stays proxied.
+    #[test]
+    fn only_the_sign_in_record_is_dns_only() -> anyhow::Result<()> {
+        let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
+        let records = cloudflare.json["resource"]["cloudflare_dns_record"]
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        for (id, record) in &records {
+            let dns_only = record["name"] == auth0_branding::SIGN_IN_DOMAIN;
+            assert_eq!(record["proxied"], !dns_only, "{id}");
+            if dns_only {
+                assert_eq!(record["content"], zones::SIGN_IN_ORIGIN);
+                assert_eq!(record["type"], "CNAME");
+            }
+        }
+        assert!(records.contains_key("jimhillr_com_account"));
+        Ok(())
+    }
+
     /// A Worker that Access guards on `workers.dev` is guarded on its
     /// `jimhillr.com` host too, and its custom domain waits for Access, so
     /// the new host never serves what Access hides on the old one.

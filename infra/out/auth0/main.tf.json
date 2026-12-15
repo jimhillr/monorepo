@@ -9,6 +9,11 @@
       "to": "auth0_client.cookbook"
     }
   ],
+  "output": {
+    "sign_in_origin": {
+      "value": "${try(auth0_custom_domain.sign_in.verification[0].methods[0].record, \"\")}"
+    }
+  },
   "provider": {
     "auth0": [
       {}
