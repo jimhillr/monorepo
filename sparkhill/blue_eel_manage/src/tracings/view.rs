@@ -113,7 +113,7 @@ pub fn UploadForm(busy: bool, on_pick: EventHandler<FormEvent>) -> Element {
             p {
                 "Upload tracings you saved in Blue Eel with "
                 strong { "Save this tracing" }
-                " (Settings, Check: compare). Each is labelled right or wrong, and the tracing scorecard uses them to see how often each check agrees with you."
+                " (Settings, Check: compare). Each is labeled right or wrong, and the tracing scorecard uses them to see how often each check agrees with you."
             }
             p { class: "tracings-rule",
                 strong { "Adults' tracings only, with no names." }
@@ -192,6 +192,7 @@ pub fn TracingsList(tracings: Vec<Tracing>) -> Element {
         return rsx! { p { class: "feedback-quiet", "No tracings uploaded yet." } };
     }
     rsx! {
+        div { class: "tracings-scroll",
         table { class: "tracings-table",
             caption { "Uploaded tracings, newest first" }
             thead {
@@ -224,6 +225,7 @@ pub fn TracingsList(tracings: Vec<Tracing>) -> Element {
                     }
                 }
             }
+        }
         }
     }
 }

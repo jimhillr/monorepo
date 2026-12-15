@@ -101,7 +101,7 @@ The experts' uploaded tracings (management app phase 5,
 - `blue_eel_tracings_history`: every upload (and later, every sync), with
   who made it.
 
-A file is kept only if it is exactly `sparkhill_tracing`'s labelled
+A file is kept only if it is exactly `sparkhill_tracing`'s labeled
 format, at most 64 KB, with no other field and no text in its recording
 (`src/tracings/check.rs`); an upload takes at most 20 files.
 

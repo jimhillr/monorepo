@@ -138,8 +138,8 @@ fn label(label: &str, reason: Option<Wrong>) -> Result<Option<Wrong>, &'static s
     match (label, reason) {
         ("right", None) => Ok(None),
         ("wrong", Some(why)) => Ok(Some(why)),
-        ("right", Some(_)) => Err("it is labelled right but gives a reason"),
-        ("wrong", None) => Err("it is labelled wrong without saying why"),
+        ("right", Some(_)) => Err("it is labeled right but gives a reason"),
+        ("wrong", None) => Err("it is labeled wrong without saying why"),
         _ => Err("its label isn't right or wrong"),
     }
 }

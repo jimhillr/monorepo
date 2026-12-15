@@ -1,5 +1,5 @@
 //! Tracing uploads (management app phase 5, plan sections 4 and 6): an
-//! expert uploads tracing files saved in Blue Eel's `compare` mode, labelled
+//! expert uploads tracing files saved in Blue Eel's `compare` mode, labeled
 //! right or wrong, and the Worker keeps each one that is exactly the
 //! labelled format ([`check`]) in Blue Eel's own `jimhillr-blue-eel`
 //! database through `product_db`, ready for the daily sync (phase 7) to
