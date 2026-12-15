@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-15T14:26:37.204541645Z",
+  "generated_at": "2026-12-15T14:27:23.105501435Z",
   "coverage": {
-    "projects": 38,
+    "projects": 39,
     "projects_with_requirements": 16,
-    "percent": 11.8,
+    "percent": 11.5,
     "musts_percent": 25.3,
-    "judged_percent": 12.3,
+    "judged_percent": 12.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1949,6 +1949,19 @@
           ]
         }
       ]
+    },
+    {
+      "project": "unwalled",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
     }
   ]
 }
