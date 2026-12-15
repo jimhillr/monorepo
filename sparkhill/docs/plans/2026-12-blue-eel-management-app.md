@@ -207,6 +207,11 @@ database, no flags Worker and no change to SPRK-006.
 
 ### 7. Getting feedback and tracings into the repo
 
+> Dropped (Jim, 2026-12-15): "All blue eel data should stay in blue eel."
+> Neither notes nor tracings are copied to the repo, and phase 8 (the
+> daily sync) is not built. The admin marks notes *taken up* and *done
+> in* by hand. The text below is kept as it was approved.
+
 The agents change the letters, and the repo is where they look, but a
 product Worker may not call the forge (planes rule 4, the same clash
 Cookbook has in

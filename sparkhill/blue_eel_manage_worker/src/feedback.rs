@@ -1,9 +1,10 @@
 //! Feedback on the letters (management app phase 4, plan sections 4 and
 //! 6): an expert leaves a note on one letter at one lettering version,
 //! tagged, and the other experts reply. Each note is *open*, *taken up*
-//! (copied to the repo) or *done in* a later version; the daily sync
-//! (phase 7) moves them, and until then the admin can. A note can say
-//! "don't copy this to the repo", which the sync will honor. Every change
+//! (being worked on) or *done in* a later version, as the admin marks it.
+//! Notes stay in Blue Eel and are never copied out (Jim, 2026-12-15: "All
+//! blue eel data should stay in blue eel"), so `keep_out_of_repo` is
+//! always false now; the column stays so no migration is needed. Every change
 //! is also written to an append-only history.
 //!
 //! The notes live in Blue Eel's own `jimhillr-blue-eel` D1 database

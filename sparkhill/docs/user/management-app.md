@@ -54,18 +54,15 @@ Jim.
 3. Write your note in the box, tick what it is about (shape, order,
    direction, start point or size), and select **Send note**. If the
    letters are aligned to the guide lines, the note says so.
-4. Tick **Don't copy this to the repo** for a note only the people using
-   this app should read. Other notes are later copied, without your name,
-   to where the letters are changed.
-5. **Reply** under any note to answer it.
+4. **Reply** under any note to answer it.
 
 Everyone using the app sees every note and reply with the name you
 signed in with, straight away. Nothing is sent until you select
 **Send note** or **Reply**, and nothing about a learner is ever part of
-a note.
+a note. Notes stay in Blue Eel: they are never copied anywhere else.
 
-Each note shows where it stands: **Open**, **Taken up** (copied to be
-worked on) or **Done in** the version that changed the letter.
+Each note shows where it stands: **Open**, **Taken up** (being worked
+on) or **Done in** the version that changed the letter.
 
 **Feedback**, at the top, lists every note on every letter. Pick a
 version, and **Open and taken up**, **Done** or **All**.
@@ -151,12 +148,6 @@ an expert, the page closes for you at once.
 
 Select **Sign out** at the top right. Do this on a shared computer: it
 signs you out of your jimhillr account too.
-
-## What's coming
-
-Notes moving to **Taken up** and **Done** on their own, as a daily copy
-into the repo runs and the letters change, come in a later version (the
-[management app plan](../plans/2026-12-blue-eel-management-app.md)).
 
 ## How guardian accounts work
 

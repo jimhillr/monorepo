@@ -73,7 +73,7 @@ pub struct Tracing {
 pub enum State {
     /// Uploaded.
     New,
-    /// Copied to the repo's `tracing/tracings/` for the scorecard.
+    /// Unused: tracings stay in Blue Eel (Jim, 2026-12-15).
     TakenUp,
 }
 

@@ -267,7 +267,7 @@ covers = ["cloudflare-d1"]
 [[threat]]
 id = "SPK-T14"
 stride = "information-disclosure"
-what = "A tracing upload carries a child's drawing or a name into Blue Eel's database and, through the daily sync, into the public repo; or a huge or flooded upload fills the database or the day's writes."
+what = "A tracing upload carries a child's drawing or a name into Blue Eel's database; or a huge or flooded upload fills the database or the day's writes."
 mitigation = "Only appointed experts and the admin upload, and the page says adults' tracings only, never a child's. The Worker refuses any file that isn't exactly the labelled format: unknown fields anywhere, text in the guide lines or points, letters that aren't 1 to 24 ASCII letters, a build that isn't dev or a hash. It keeps the file rewritten from those fields only, never the file's name. Each file is at most 64 KB and an upload at most 20; writes are charged to product_db's daily budget and refused whole past it. Tests: blue_eel_manage_worker/src/tracings/tests.rs and api.rs."
 surface = "manage"
 covers = ["cloudflare-d1"]

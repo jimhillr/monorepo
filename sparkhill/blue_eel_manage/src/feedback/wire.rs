@@ -66,7 +66,7 @@ pub struct Reply {
 #[serde(rename_all = "snake_case")]
 pub enum State {
     Open,
-    /// Copied to the repo, where an agent can change the letter.
+    /// Being worked on: the admin marked it for a letter change.
     TakenUp,
     /// Answered in a new version, `done_in`.
     Done,
