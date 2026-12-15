@@ -1,8 +1,15 @@
 # Project reviews
 
-Once a week a scheduled agent task, "Weekly deep project review", runs the
+**Changing (2026-12-15,
+[decision 0045](../../standards/docs/decisions/0045-deterministic-project-reviews.md)):**
+the weekly agent review is off. A job will write a deterministic facts
+report for every project each week in `facts/`, pane will offer a
+copyable prompt to have an AI check it, and the deep review below runs
+only on request.
+
+On request, the
 [`deep-project-review`](../../.agents/skills/deep-project-review/SKILL.md)
-skill. Each run picks one project, studies it in depth (purpose and long-term
+skill picks one project, studies it in depth (purpose and long-term
 goals, progress and what is holding it up, features, user experience,
 architecture, where its code lives, its dependencies and vendors, security, performance, quality, operations, and a re-review of
 its tech selection against the [tech radar](../../standards/docs/tech-radar.md))

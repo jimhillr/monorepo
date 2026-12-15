@@ -3,7 +3,7 @@ name: Weekly deep project review
 runner: claude
 schedule: "36 6 * * 1"
 timezone: America/New_York
-state: live
+state: off
 trigger: trig_01P1HyTru9HGz9tL7LkZf361
 ---
 
@@ -17,10 +17,13 @@ lists the decks from the rotation table in
 [`docs/reviews/README.md`](../../../docs/reviews/README.md), so a deck
 shows there only once its PR lands.
 
-**Why an agent task, not a job engine job:** a deep review is judgment
-work (reading a project, weighing it against its goals, writing a deck),
-which [operate/AGENTS.md](../../../operate/AGENTS.md) leaves to agents.
-It needs no token beyond what a fresh project thread gets.
+**Off (2026-12-15).** Jim: "Is the weekly review a claude job? I'd like
+to rethink that", then "Let's do as much deterministic work as possible
+and then only have AI do a check upon request." A deterministic weekly
+facts report on the job engine replaces it, and AI reviews run only on
+request ([decision 0045](../decisions/0045-deterministic-project-reviews.md)).
+The task stays off and is deleted, with this doc, in that decision's
+phase 4. The prompt below is what it would have run.
 
 History:
 
@@ -33,6 +36,7 @@ History:
   (`trig_01P1HyTru9HGz9tL7LkZf361`, a run-per-thread task's prompt can't
   be edited in place); the old task was deleted. First run Monday
   2026-12-21.
+- 2026-12-15: turned off before its first run, for decision 0045.
 
 ## Prompt
 

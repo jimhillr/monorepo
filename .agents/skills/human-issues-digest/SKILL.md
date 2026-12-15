@@ -1,6 +1,6 @@
 ---
 name: human-issues-digest
-description: Gather the tasks only a person can do (the issue files in issues/human/, due checks of settings made by hand, orphans from the weekly resource sweep, and open needs-human PRs) and post one short digest to Jim. Use for the weekly scheduled digest, when asked what is waiting on Jim or on a human, or when Jim answers a settings check.
+description: Gather the tasks only a person can do (the issue files in issues/human/, due checks of settings made by hand, orphans from the weekly resource sweep, and open needs-human PRs) and post one short digest to Jim. Use when asked what is waiting on Jim or on a human, or when Jim answers a settings check.
 ---
 
 # Human issues digest
