@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T20:55:00.784951540Z",
+  "generated_at": "2026-12-15T22:25:48.346371607Z",
   "coverage": {
     "projects": 39,
     "projects_with_requirements": 16,
@@ -1768,7 +1768,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-15 20:54:02.170757277 UTC"
+            "first-load-weight failed in cd at 2026-12-15 22:24:53.989475322 UTC"
           ]
         },
         {
@@ -1787,9 +1787,9 @@
           "requirement": "SPRK-016",
           "title": "Experts see every letter at its lettering version",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "manage-live-bundle-carries-the-letters failed in cd at 2026-12-15 20:43:09.458686642 UTC"
+            "manage-live-bundle-carries-the-letters failed 4 of its last 7 cd runs"
           ]
         },
         {
