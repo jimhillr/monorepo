@@ -1,6 +1,6 @@
 ---
 name: deep-project-review
-description: Pick the next project in this monorepo's review rotation, study it in depth (purpose, goals, features, user experience, architecture, security, performance, testing, operations, tech selection against the tech radar) and deliver a detailed Marp slide deck in docs/reviews/ as a pull request for Jim's review. Use only when asked for a deep review of one project (standards decision 0045: no scheduled agent reviews).
+description: Pick the next project in this monorepo's review rotation, study it in depth (purpose, goals, features, user experience, architecture, security, performance, testing, operations, tech selection against the tech radar) and deliver a detailed Marp slide deck in docs/reviews/ as a pull request for Jim's review. Use only when asked for a deep review of one project (standards decision 0045 runs no scheduled agent reviews).
 ---
 
 # Deep project review
