@@ -1,7 +1,6 @@
 # 0007. Blue Eel shows one view per role, navigated from the left
 
-- Status: Proposed (Jim's ask in the project thread, 2026-12-15;
-  accepted when he approves its PR)
+- Status: Accepted (Jim approved the design as drawn, 2026-12-15)
 - Decided by: Jim
 - Date: 2026-12-15
 - Builds on: [decision 0006](0006-guardian-learner-expert-rights.md)
@@ -141,7 +140,7 @@ device's storage (a word, no personal data).
 
 ## Follow-up
 
-Once Jim approves, the build runs as issue files in `sparkhill/issues/`,
+The build runs as the `blue-eel-views-*` issue files in `sparkhill/issues/`,
 one at a time, after the management merge into `/experts` lands:
 the shell (chip, left bar, guest views), then guardian and learner, then
 expert and admin.
