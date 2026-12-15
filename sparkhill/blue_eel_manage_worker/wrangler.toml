@@ -19,7 +19,19 @@ command = "worker-build --release"
 directory = "../blue_eel_manage/dist/public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+# The status paths (deploy decision 0002, src/status.rs) run the Worker
+# too, so the single-page fallback never answers them with a page.
+run_worker_first = [
+  "/api/*",
+  "/livez",
+  "/livez/*",
+  "/readyz",
+  "/readyz/*",
+  "/startupz",
+  "/startupz/*",
+  "/healthz",
+  "/infoz",
+]
 
 # Public values, not secrets: the Auth0 tenant (as it writes `iss`, with
 # the trailing slash) and the API the experts' tokens must be for. They
@@ -74,6 +86,27 @@ namespace_id = "1004"
 
   [ratelimits.simple]
   limit = 300
+  period = 60
+
+# One IP address on the routes that need a signed-in adult, before the
+# token is read (threat SPK-T16, src/guard.rs): the experts' and admin's
+# pages, guardian mode and learner sessions.
+[[ratelimits]]
+name = "ADULT_IP_LIMITER"
+namespace_id = "1005"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# One IP address on the status paths, which need no sign-in and read D1
+# (deploy decision 0002 point 8).
+[[ratelimits]]
+name = "STATUS_IP_LIMITER"
+namespace_id = "1006"
+
+  [ratelimits.simple]
+  limit = 30
   period = 60
 
 # The domain experts the admin appoints, with their requests and the

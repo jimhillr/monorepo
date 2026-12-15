@@ -20,15 +20,17 @@
 pub mod access;
 pub mod api;
 pub mod feedback;
+pub mod guard;
 pub mod guardians;
 pub mod learners;
 pub mod sessions;
+pub mod status;
 pub mod tracings;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
-    use crate::{access, api, learners, sessions};
+    use crate::{access, api, guard, learners, sessions, status};
     use auth_sdk_authz::access::{Access, D1Store};
     use auth_sdk_token_check::{Policy, Rejection, User};
     use product_db::ProductDb;
@@ -37,13 +39,26 @@ mod worker_glue {
     #[event(fetch)]
     async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
+        let method = req.method().to_string();
+        let ip = req.headers().get("cf-connecting-ip").ok().flatten();
+        let query = req.url().ok().and_then(|u| u.query().map(str::to_owned));
+        if let Some(ask) = status::ask(&method, &path, query.as_deref().unwrap_or_default()) {
+            return status_call(&env, &ask, ip.as_deref()).await;
+        }
         if !api::is_api(&path) {
             // Only reached if run_worker_first changes: hand the request to
             // the static assets as Cloudflare would.
             return env.assets("ASSETS")?.fetch_request(req).await;
         }
-        let method = req.method().to_string();
         let route = api::route(&method, &path);
+        // Before any token is read (threat SPK-T16).
+        if guard::signed_in(route) {
+            let limiter = Binding(env.rate_limiter(guard::ADULT_LIMITER).ok());
+            if let Some(refused) = guard::limit(&limiter, ip.as_deref(), false).await {
+                worker::console_log!("refused a signed-in call: {}", refused.status);
+                return respond(refused, &Headers::new());
+            }
+        }
         if route == api::Route::Guardian {
             return guardian_call(req, &env, route, &method).await;
         }
@@ -332,9 +347,110 @@ mod worker_glue {
     fn respond(answer: api::ApiResponse, headers: &Headers) -> Result<Response> {
         headers.set("content-type", "application/json; charset=utf-8")?;
         headers.set("cache-control", "no-store")?;
+        secure(headers)?;
         Ok(Response::ok(answer.body)?
             .with_status(answer.status)
             .with_headers(headers.clone()))
+    }
+
+    /// The security headers every answer carries (security rule 3).
+    fn secure(headers: &Headers) -> Result<()> {
+        for (name, value) in guard::SECURITY_HEADERS {
+            headers.set(name, value)?;
+        }
+        Ok(())
+    }
+
+    /// A status path (deploy decision 0002), within its own per-IP limit.
+    async fn status_call(env: &Env, ask: &status::Ask, ip: Option<&str>) -> Result<Response> {
+        let limiter = Binding(env.rate_limiter(guard::STATUS_LIMITER).ok());
+        if let Some(refused) = guard::limit(&limiter, ip, true).await {
+            return respond(refused, &Headers::new());
+        }
+        // `/livez` and `/infoz` look at nothing.
+        let checks = if matches!(ask.probe, status::Probe::Live | status::Probe::Info) {
+            Vec::new()
+        } else {
+            checks(env).await
+        };
+        let deploy = status::Deploy {
+            project: text_var(env, "DEPLOY_PROJECT"),
+            commit: text_var(env, "DEPLOY_COMMIT"),
+            time: text_var(env, "DEPLOY_TIME"),
+            run: text_var(env, "DEPLOY_RUN"),
+        };
+        let now = worker::Date::now().to_string();
+        let answer = status::answer(ask, &checks, &deploy, &now);
+        let headers = Headers::new();
+        headers.set("content-type", answer.content_type)?;
+        headers.set("cache-control", answer.cache)?;
+        secure(&headers)?;
+        Ok(Response::ok(answer.body)?
+            .with_status(answer.status)
+            .with_headers(headers))
+    }
+
+    fn text_var(env: &Env, name: &str) -> String {
+        env.var(name).map_or_default(|v| v.to_string())
+    }
+
+    /// What `/readyz` and `/healthz` look at: present, never their values.
+    async fn checks(env: &Env) -> Vec<status::Check> {
+        let check = |name, component, ok| status::Check {
+            name,
+            component,
+            ok,
+        };
+        let relationships = env
+            .secret("AUTHZ_RELATIONSHIPS")
+            .map_or_default(|s| s.to_string());
+        vec![
+            check("config:auth0", "config", policy(env).is_some()),
+            check(
+                "secret:AUTHZ_RELATIONSHIPS",
+                "config",
+                access::parses(&relationships),
+            ),
+            check(
+                "binding:rate_limits",
+                "system",
+                [
+                    guard::ADULT_LIMITER,
+                    guard::STATUS_LIMITER,
+                    learners::limit::KEY_LIMITER,
+                    learners::limit::IP_LIMITER,
+                ]
+                .iter()
+                .all(|b| env.rate_limiter(b).is_ok()),
+            ),
+            check("d1:read", "datastore", d1_reads(env).await),
+        ]
+    }
+
+    thread_local! {
+        /// The last D1 read's result and when, in seconds: read at most once
+        /// every 30 seconds per isolate (deploy decision 0002 point 1).
+        static D1_SEEN: std::cell::Cell<Option<(u64, bool)>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// Whether Blue Eel's database answers a one-row read.
+    async fn d1_reads(env: &Env) -> bool {
+        let now = worker::Date::now().as_millis() / 1000;
+        if let Some((at, ok)) = D1_SEEN.get()
+            && now.saturating_sub(at) < 30
+        {
+            return ok;
+        }
+        let ok = match env.d1("DB") {
+            Ok(db) => db
+                .prepare("SELECT 1")
+                .first::<serde_json::Value>(None)
+                .await
+                .is_ok(),
+            Err(_) => false,
+        };
+        D1_SEEN.set(Some((now, ok)));
+        ok
     }
 
     /// The tenant and API from `[vars]` in `wrangler.toml`. No permission:

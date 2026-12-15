@@ -413,6 +413,50 @@ fn flood(port: u16, failures: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+/// The status paths (deploy decision 0002) answer from the Worker, not the
+/// app's page, and every answer carries the security headers.
+fn status(port: u16, failures: &mut Vec<String>) -> Result<()> {
+    for (path, want_status, want_body) in [
+        ("/livez", 200, "ok"),
+        ("/readyz", 200, "ok"),
+        ("/startupz", 200, "ok"),
+        ("/readyz/d1:read", 200, "ok"),
+        ("/readyz?verbose", 200, "[+]secret:AUTHZ_RELATIONSHIPS ok"),
+        ("/healthz", 200, r#""status":"pass""#),
+        // wrangler dev gets no DEPLOY_* vars.
+        ("/infoz", 404, "no build facts"),
+    ] {
+        let (status, body) = request(port, "GET", path, &[])?;
+        if status != want_status || !body.contains(want_body) || body.contains("<title>") {
+            failures.push(format!(
+                "{path}: got {status} '{body}', want {want_status} '{want_body}'"
+            ));
+        }
+    }
+    let raw = raw_answer(port, "/api/me")?.to_ascii_lowercase();
+    for header in [
+        "content-security-policy: default-src 'none'; frame-ancestors 'none'",
+        "x-content-type-options: nosniff",
+        "strict-transport-security:",
+    ] {
+        if !raw.contains(header) {
+            failures.push(format!("/api/me: no '{header}' in\n{raw}"));
+        }
+    }
+    Ok(())
+}
+
+/// The whole answer to `GET path`, headers included.
+fn raw_answer(port: u16, path: &str) -> Result<String> {
+    let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    stream.set_read_timeout(Some(Duration::from_secs(20)))?;
+    let head = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+    stream.write_all(head.as_bytes())?;
+    let mut raw = Vec::new();
+    stream.read_to_end(&mut raw)?;
+    Ok(String::from_utf8_lossy(&raw).into_owned())
+}
+
 #[test]
 #[ignore = "needs worker-build, wrangler and openssl; mise run ci runs it"]
 fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
@@ -512,6 +556,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     experts_page(port, &dir, &owner, &mut failures)?;
     feedback(port, &dir, &owner, &mut failures)?;
     flood(port, &mut failures)?;
+    status(port, &mut failures)?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",
