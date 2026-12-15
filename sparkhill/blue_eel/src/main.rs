@@ -198,9 +198,14 @@ fn Shell() -> Element {
     });
     let letters_font = letters_font().flatten();
     // The look mode (src/look.rs): the design system, if the learner chose
-    // it, applied again after every save of the settings panel.
+    // it, applied again after every save of the settings panel. The
+    // experts' pages (src/experts.rs) are always on the design system.
+    let on_experts = matches!(use_route::<Route>(), Route::Experts {});
+    let mut experts_look = use_signal(|| on_experts);
+    use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
     use_resource(move || async move {
         let _ = saved();
+        let experts = experts_look();
         let chosen = Settings::parse(
             &eval(&settings::load_js())
                 .join::<String>()
@@ -214,7 +219,7 @@ fn Shell() -> Element {
         .join::<String>()
         .await
         .unwrap_or_default();
-        eval(&look::apply_js(look::design_system_on(&choice)));
+        eval(&look::apply_js(experts || look::design_system_on(&choice)));
     });
 
     let mut close_menu = move || {

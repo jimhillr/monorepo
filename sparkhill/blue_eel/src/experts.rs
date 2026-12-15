@@ -85,17 +85,8 @@ pub async fn ask_server(who: SignedIn) -> Access {
 pub fn Experts() -> Element {
     let locked = try_use_context::<SessionState>().is_some_and(|s| (s.phase)().locked());
     let access = try_use_context::<ExpertState>().and_then(|s| (s.access)());
-    // The pages are on the design system: its look while this page is
-    // open, and the learner's own look again after.
-    let saves = try_use_context::<crate::SettingsSaved>().map(|s| s.0);
-    use_effect(|| {
-        eval(&crate::look::apply_js(true));
-    });
-    use_drop(move || {
-        if let Some(mut saves) = saves {
-            saves += 1;
-        }
-    });
+    // The pages are on the design system: the shell turns its look on
+    // while this route is open (`main.rs`).
     let on_sign_in = EventHandler::new(|()| {
         spawn(async {
             let _ = eval(&session::sign_in_js(Purpose::Expert))
