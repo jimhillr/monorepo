@@ -20,6 +20,7 @@ use crate::tfschema::auth0::{
     BuildBrandingTheme_Fonts_Subtitle, BuildBrandingTheme_Fonts_Title,
     BuildBrandingTheme_PageBackground, BuildBrandingTheme_Widget, BuildCustomDomain,
 };
+use terrars::{BuildOutput, Referable};
 
 /// Where people sign in to every jimhillr app, on our own name, so the
 /// address is ours if we ever leave Auth0 (auth_sdk decision 0004) and
@@ -29,6 +30,10 @@ pub const SIGN_IN_DOMAIN: &str = "account.jimhillr.com";
 /// Whether the custom domain's DNS record is in the cloudflare stack and
 /// Auth0 has verified it. The page template needs a verified custom domain.
 pub const CUSTOM_DOMAIN_VERIFIED: bool = false;
+
+/// The auth0 stack output naming the host Auth0 serves [`SIGN_IN_DOMAIN`]
+/// from (the custom domain's `origin_domain_name`).
+pub const SIGN_IN_ORIGIN_OUTPUT: &str = "sign_in_origin";
 
 /// The public jimhillr site, where the jimhillr mark is served.
 pub const WWW_URL: &str = "https://jimhillr-www.pages.dev";
@@ -96,7 +101,7 @@ pub fn add(stack: &mut terrars::Stack) {
         ]);
     }
 
-    BuildCustomDomain {
+    let domain = BuildCustomDomain {
         tf_id: "sign_in".into(),
         domain: SIGN_IN_DOMAIN.into(),
         // Auth0 issues and renews the certificate; the DNS record is a
@@ -106,6 +111,17 @@ pub fn add(stack: &mut terrars::Stack) {
     .build(stack)
     .set_tls_policy("recommended")
     .set_prevent_destroy(true);
+    // The name Auth0 serves the domain from, which the DNS-only `CNAME` for
+    // `account` in the cloudflare stack points at (`zones::SIGN_IN_ORIGIN`).
+    // Not a secret: anyone can look the CNAME up. Printed by every plan, so
+    // a change to it shows up before the record goes stale.
+    BuildOutput {
+        tf_id: SIGN_IN_ORIGIN_OUTPUT.into(),
+        value: stack
+            .expr::<String>(format!("{}.origin_domain_name", domain.extract_ref()))
+            .into(),
+    }
+    .build(stack);
 }
 
 fn add_theme(stack: &mut terrars::Stack) {
@@ -361,6 +377,15 @@ mod tests {
         assert_eq!(
             branding.get("universal_login").is_some(),
             CUSTOM_DOMAIN_VERIFIED
+        );
+    }
+
+    #[test]
+    fn the_sign_in_origin_is_an_output_for_the_dns_record() {
+        let json = synth();
+        assert_eq!(
+            json["output"][SIGN_IN_ORIGIN_OUTPUT]["value"],
+            "${auth0_custom_domain.sign_in.origin_domain_name}"
         );
     }
 }
