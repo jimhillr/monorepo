@@ -219,6 +219,14 @@ optional features slow down first, then routes are rate-limited, and
 essentials never stop. The rules (DEG IDs) are in
 [docs/degradation.md](docs/degradation.md).
 
+The first piece is built: the dependency-free `design_system_health` crate
+(`health/`) holds the levels, the money and capacity thresholds, the
+modes and feature classes, a reader for an app's `/health.json` (a
+missing, broken or 3-day-old file reads as `unknown`), the
+`x-jimhillr-health` header and the shared 503, 429 and 403 answers.
+Workers and every Dioxus app can use it; CI builds it for
+`wasm32-unknown-unknown`. The bar itself (`RunwayBar`) comes next.
+
 ## Favicons
 
 Every project's icon comes from the jimhillr favicon system: the same
@@ -304,6 +312,7 @@ cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
 dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, use_theme for Dioxus 0.7
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
+health/              design_system_health: runway bar levels, thresholds, modes, the health.json reader and the 503/429 answers (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

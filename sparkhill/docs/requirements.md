@@ -183,9 +183,10 @@ load it since 2026-11-27; the gaps that turned up are in
   slowdown, 1.6 Mbps and 150 ms round trips), the first page's content
   paints within 2.5 s of opening it (largest contentful paint, WEB-303);
   a first visit downloads at most 600 KB of JavaScript and wasm,
-  compressed; and a tracing is answered within 150 ms of tapping ✓ (300 ms
-  on the slow phone). New budgets warn for a week before they fail
-  (PERF-603).
+  compressed; a tracing is answered within 150 ms of tapping ✓ (300 ms
+  on the slow phone); and with live feedback on (SPRK-012), the slow
+  phone judges 95% of pen moves on a long word within 4 ms. New budgets
+  warn for a week before they fail (PERF-603).
 
 ## SPRK-014: A wrong address and the version are shown as on the live app
 

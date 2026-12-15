@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { saveSettings } from './settings-panel';
+import { openSettings, saveSettings, settingsPage } from './settings-panel';
 
 /**
  * Learner setup links (src/setup.rs, sparkhill decision 0004): a domain
@@ -26,8 +26,8 @@ test('a setup link saves its modes for the learner picked, and sends nothing @re
   await expect(prompt).toBeHidden();
   expect(new URL(page.url()).hash).toBe('');
 
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const panel = page.getByRole('dialog', { name: 'Settings' });
+  await openSettings(page);
+  const panel = settingsPage(page);
   await expect(panel.getByLabel('Check')).toHaveValue('curves');
   await expect(panel.getByLabel('Font')).toHaveValue('letters');
   expect(asked.filter((url) => url.includes('setup='))).toEqual([]);
@@ -39,6 +39,6 @@ test('Not now leaves the learner as they were', async ({ page }) => {
   await prompt.getByRole('button', { name: 'Not now' }).click();
   await expect(prompt).toBeHidden();
   expect(new URL(page.url()).hash).toBe('');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('dialog', { name: 'Settings' }).getByLabel('Check')).toHaveValue('points');
+  await openSettings(page);
+  await expect(settingsPage(page).getByLabel('Check')).toHaveValue('points');
 });

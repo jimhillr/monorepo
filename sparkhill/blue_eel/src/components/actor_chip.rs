@@ -1,0 +1,88 @@
+//! The header's actor chip (sparkhill decision 0007 item 1): who is using
+//! Blue Eel and as what, always shown. Its menu switches between the roles
+//! a signed-in adult holds on this device, offers sign-in to a guest and
+//! Sign out to an adult. A learner's chip has no menu: the Grown-up button
+//! in the session bar is the way back (decision 0006 item 4).
+
+use crate::Route;
+use crate::actor::Actor;
+use crate::learner_session as session;
+use dioxus::document::eval;
+use dioxus::prelude::*;
+
+const CHIP: &str = "display: flex; align-items: center; gap: 8px; background: #0B5563; border: 2px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 3px 12px 3px 3px; color: white; font: inherit; cursor: pointer; max-width: 60vw;";
+const CIRCLE: &str = "width: 32px; height: 32px; flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700;";
+const MENU_ITEM: &str = "display: block; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer;";
+
+/// The chip for `actor`. `open` lists every role open on this device;
+/// `on_pick` gets the role word of the one picked. `guardian_sign_in` is
+/// whether a guardian may sign in here.
+#[component]
+pub fn ActorChip(
+    actor: Actor,
+    open: Vec<Actor>,
+    guardian_sign_in: bool,
+    on_pick: EventHandler<&'static str>,
+) -> Element {
+    let mut menu = use_signal(|| false);
+    let learner = matches!(actor, Actor::Learner { .. });
+    let role = actor.role();
+    let name = actor.name();
+    let others: Vec<Actor> = open.into_iter().filter(|a| a.role() != role).collect();
+    let signed_in = actor.signed_in();
+    let circle = actor.initial();
+    rsx! {
+        div { class: "actor", style: "position: relative;",
+            button {
+                r#type: "button",
+                class: "actor-chip",
+                aria_haspopup: if learner { "false" } else { "true" },
+                aria_expanded: "{menu}",
+                disabled: learner,
+                style: CHIP,
+                onclick: move |_| menu.toggle(),
+                span { class: "actor-circle", style: CIRCLE, aria_hidden: "true", "{circle}" }
+                span { style: "display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0;",
+                    span { class: "actor-role", style: "font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase;", "{role}" }
+                    span { class: "actor-name", style: "font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw;", "{name}" }
+                }
+            }
+            if menu() && !learner {
+                div {
+                    class: "actor-menu",
+                    style: "position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: white; border-radius: 10px; box-shadow: 0 6px 20px rgba(7,42,64,0.25); padding: 6px 0; z-index: 30;",
+                    onkeydown: move |e| if e.key() == Key::Escape { menu.set(false) },
+                    for other in others {
+                        button {
+                            r#type: "button",
+                            style: MENU_ITEM,
+                            onclick: move |_| {
+                                menu.set(false);
+                                on_pick.call(other.role());
+                            },
+                            "Switch to {other.role()}"
+                        }
+                    }
+                    if !signed_in {
+                        if guardian_sign_in {
+                            Link { to: Route::PracticeSettings {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Guardian sign-in" }
+                        }
+                        Link { to: Route::Experts {}, style: MENU_ITEM, onclick: move |_| menu.set(false), "Expert sign-in" }
+                    } else {
+                        button {
+                            r#type: "button",
+                            style: MENU_ITEM,
+                            onclick: move |_| {
+                                menu.set(false);
+                                spawn(async {
+                                    let _ = eval(&session::sign_out_js()).join::<String>().await;
+                                });
+                            },
+                            "Sign out"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

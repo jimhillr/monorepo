@@ -10,6 +10,11 @@ window.eelCanvas = (function() {
 
   let canvas = null;
   let ctx    = null;
+  // The canvas this copy of the script listens to. Each practice page
+  // mount runs the script again, and the renderer can hand the new page
+  // the same canvas element, still carrying the last copy's listeners: a
+  // mark on the element would stop this copy from adding its own.
+  let listening = null;
   let boundary = {};
   let drawing = false;
   let prevPoint = null;
@@ -50,6 +55,11 @@ window.eelCanvas = (function() {
   let reach = 0;
   let offPoints = 0;
   let wrongWayPoints = 0;
+  // How long each live judgement of this recording took, in ms: the
+  // nearest-point searches below walk every demonstration point on each
+  // pointer move, so a long word costs the most (e2e/speed.spec.ts holds
+  // them to a budget).
+  let liveTimes = [];
   // Each demonstration point's direction along its stroke, as a unit
   // vector (zero for a one-point stroke such as a dot).
   let demoDirections = [];
@@ -196,9 +206,11 @@ window.eelCanvas = (function() {
   function paintInk(a, b) {
     let style = null;
     if (live && isRecording) {
+      const t0 = performance.now();
       judgeHeading(b);
       if (offLetter(b)) style = 'OFF_LETTER';
       else if (wrongWay) style = 'WRONG_WAY';
+      liveTimes.push(performance.now() - t0);
     }
     if (style === 'OFF_LETTER') offPoints++;
     if (style === 'WRONG_WAY') wrongWayPoints++;
@@ -390,8 +402,8 @@ window.eelCanvas = (function() {
       clearCanvas();
       // init runs on mount and on every Start: add the listeners only once
       // per canvas, or each stroke would be recorded once per call.
-      if (canvas.dataset.eelListeners) return true;
-      canvas.dataset.eelListeners = 'true';
+      if (listening === canvas) return true;
+      listening = canvas;
       // Fit again whenever the canvas's box changes size.
       if (window.ResizeObserver) {
         new ResizeObserver(() => requestAnimationFrame(refit)).observe(canvas);
@@ -478,7 +490,7 @@ window.eelCanvas = (function() {
     // The technique the last demonstration used.
     technique() { return lastTechnique; },
 
-    startRecording() { recordedPoints = []; offPoints = 0; wrongWayPoints = 0; recordStart = performance.now(); isRecording = true; },
+    startRecording() { recordedPoints = []; offPoints = 0; wrongWayPoints = 0; liveTimes = []; recordStart = performance.now(); isRecording = true; },
 
     // Turns live feedback on or off; `units` is how far, in line units, ink
     // may stray from the letter (the curves check's leash).
@@ -491,6 +503,10 @@ window.eelCanvas = (function() {
     // How many points of this recording were drawn the wrong way along the
     // letter; for the Playwright tests.
     wrongWayPoints() { return wrongWayPoints; },
+
+    // How long each live-feedback judgement of this recording took, in ms;
+    // for the Playwright speed test.
+    liveTimesMs() { return liveTimes; },
 
     // The learner's strokes and the guide lines, as JSON; src/tracing_check/
     // checks them against the letter's pattern.

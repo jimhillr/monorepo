@@ -211,6 +211,8 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
         .arg(&env_file)
         .args(["--var", &format!("AUTH0_ISSUER:{issuer}")])
         .args(["--var", &format!("AUTH0_AUDIENCE:{AUDIENCE}")])
+        // Blue Eel's learner routes, for the rate limit check.
+        .args(["--var", "LEARNER_SHARING:on"])
         .stdin(Stdio::null())
         .stdout(out.try_clone()?)
         .stderr(out)
@@ -251,7 +253,41 @@ fn experts_page(
     let no_email = bearer(sign(dir, "tenant", "k1", &parent)?);
     parent[auth_sdk_token_check::EMAIL_CLAIM] = "pat@example.com".into();
     let with_email = bearer(sign(dir, "tenant", "k1", &parent)?);
+    // The experts' pages are in Blue Eel (standards decision 0044): its
+    // origin is answered, any other site's browser refused.
+    let from = |origin: &str, mut headers: Vec<String>| {
+        headers.push(format!("Origin: {origin}"));
+        headers
+    };
+    let blue_eel = "https://blue-eel.jimhillr.com";
+    let from_blue_eel = from(blue_eel, admin.clone());
+    let from_elsewhere = from("https://elsewhere.example", admin.clone());
+    let preflight = from(blue_eel, Vec::new());
     for (name, method, path, headers, want_status, want_body) in [
+        (
+            "me, from Blue Eel",
+            "GET",
+            "/api/me",
+            from_blue_eel,
+            200,
+            "\"appoint\":true",
+        ),
+        (
+            "me, from another site",
+            "GET",
+            "/api/me",
+            from_elsewhere,
+            403,
+            "only Blue Eel",
+        ),
+        (
+            "feedback, preflight",
+            "OPTIONS",
+            "/api/feedback",
+            preflight,
+            204,
+            "",
+        ),
         (
             "ask, no email",
             "POST",
@@ -383,6 +419,78 @@ fn feedback(
     Ok(())
 }
 
+/// One device flooding Blue Eel's learner route meets the Workers rate
+/// limiting binding (threat SPK-T9), and the next device still gets in.
+fn flood(port: u16, failures: &mut Vec<String>) -> Result<()> {
+    let device = |n: u8| {
+        vec![
+            format!("Authorization: Learner {}", format!("{n:02x}").repeat(32)),
+            "Origin: https://blue-eel.jimhillr.com".to_owned(),
+        ]
+    };
+    // The limit counts in fixed minutes, so a minute may turn over once
+    // during the flood: within twice the limit a 429 must come.
+    let flooding = device(1);
+    let mut statuses = Vec::new();
+    while statuses.len() < 61 && statuses.last() != Some(&429) {
+        statuses.push(request(port, "GET", "/api/learner/grants", &flooding)?.0);
+    }
+    if statuses[..30].iter().any(|s| *s != 200) || statuses.last() != Some(&429) {
+        failures.push(format!(
+            "flood: want 30 answers, then a 429 within the next 31, got {statuses:?}"
+        ));
+    }
+    let (status, body) = request(port, "GET", "/api/learner/grants", &device(2))?;
+    if status != 200 || !body.contains(r#""experts":[]"#) {
+        failures.push(format!("flood, next device: got {status} '{body}'"));
+    }
+    Ok(())
+}
+
+/// The status paths (deploy decision 0002) answer from the Worker, not the
+/// app's page, and every answer carries the security headers.
+fn status(port: u16, failures: &mut Vec<String>) -> Result<()> {
+    for (path, want_status, want_body) in [
+        ("/livez", 200, "ok"),
+        ("/readyz", 200, "ok"),
+        ("/startupz", 200, "ok"),
+        ("/readyz/d1:read", 200, "ok"),
+        ("/readyz?verbose", 200, "[+]secret:AUTHZ_RELATIONSHIPS ok"),
+        ("/healthz", 200, r#""status":"pass""#),
+        // wrangler dev gets no DEPLOY_* vars.
+        ("/infoz", 404, "no build facts"),
+    ] {
+        let (status, body) = request(port, "GET", path, &[])?;
+        if status != want_status || !body.contains(want_body) || body.contains("<title>") {
+            failures.push(format!(
+                "{path}: got {status} '{body}', want {want_status} '{want_body}'"
+            ));
+        }
+    }
+    let raw = raw_answer(port, "/api/me")?.to_ascii_lowercase();
+    for header in [
+        "content-security-policy: default-src 'none'; frame-ancestors 'none'",
+        "x-content-type-options: nosniff",
+        "strict-transport-security:",
+    ] {
+        if !raw.contains(header) {
+            failures.push(format!("/api/me: no '{header}' in\n{raw}"));
+        }
+    }
+    Ok(())
+}
+
+/// The whole answer to `GET path`, headers included.
+fn raw_answer(port: u16, path: &str) -> Result<String> {
+    let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    stream.set_read_timeout(Some(Duration::from_secs(20)))?;
+    let head = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+    stream.write_all(head.as_bytes())?;
+    let mut raw = Vec::new();
+    stream.read_to_end(&mut raw)?;
+    Ok(String::from_utf8_lossy(&raw).into_owned())
+}
+
 #[test]
 #[ignore = "needs worker-build, wrangler and openssl; mise run ci runs it"]
 fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
@@ -481,6 +589,8 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     }
     experts_page(port, &dir, &owner, &mut failures)?;
     feedback(port, &dir, &owner, &mut failures)?;
+    flood(port, &mut failures)?;
+    status(port, &mut failures)?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",

@@ -109,9 +109,10 @@ pub enum Route {
     /// (sparkhill decision 0006 item 4), answered by
     /// [`crate::sessions::route::answer_session`].
     LearnerSession,
-    /// `OPTIONS` on a route Blue Eel calls (a learner route, a session or
-    /// guardian mode): Blue Eel's browser asking first, because it calls
-    /// from another origin.
+    /// `OPTIONS` on a route Blue Eel calls (a learner route, a session,
+    /// guardian mode, or the experts' pages, standards decision 0044):
+    /// Blue Eel's browser asking first, because it calls from another
+    /// origin.
     LearnerPreflight,
     /// A known path with the wrong method.
     WrongMethod,
@@ -194,7 +195,13 @@ pub fn route(method: &str, path: &str) -> Route {
         feedback::wire::PATH if read_or_write => Route::Feedback,
         tracings::wire::PATH if read_or_write => Route::Tracings,
         sharing::LEARNERS_PATH if read_or_write => Route::Learners,
-        sharing::GRANTS_PATH
+        "/api/me"
+        | wire::PATH
+        | wire::REQUEST_PATH
+        | feedback::wire::PATH
+        | tracings::wire::PATH
+        | sharing::LEARNERS_PATH
+        | sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
         | session::SESSION_PATH
         | guardian::GUARDIAN_PATH
@@ -359,7 +366,7 @@ async fn learners_for<S: AccessStore, D: FeedbackDb>(
     let Some(db) = db else {
         return ApiResponse::error(503, "sharing could not be read; try again in a minute");
     };
-    learners::for_expert(db, &user.sub, call.method, call.body).await
+    learners::for_expert(db, &user.sub, call.method, call.body, call.now).await
 }
 
 /// The feedback route for an appointed `user`: a 403 for anyone else.
@@ -782,6 +789,17 @@ mod tests {
         // Blue Eel's guardian mode calls it from its own origin (decision 0006
         // item 13), so its browser asks first.
         assert_eq!(route("OPTIONS", "/api/guardian"), Route::LearnerPreflight);
+        // So are the experts' pages (standards decision 0044).
+        for path in [
+            "/api/me",
+            "/api/access",
+            "/api/access/request",
+            "/api/feedback",
+            "/api/tracings",
+            "/api/learners",
+        ] {
+            assert_eq!(route("OPTIONS", path), Route::LearnerPreflight, "{path}");
+        }
         // No device pairing (sparkhill decision 0006 item 4, 2026-12-13).
         assert_eq!(route("POST", "/api/learner/pair"), Route::NotFound);
         assert!(Route::Guardian.needs_user() && !Route::Guardian.is_learners());

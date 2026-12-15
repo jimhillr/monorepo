@@ -26,7 +26,17 @@ pub const SMTP_PORT: u16 = 465;
 pub const SMTP_USER: &str = "api_token";
 /// The address sign-in email comes from: on `jimhillr.com`, the sending
 /// domain the `cloudflare` stack onboards (`stacks/email_sending.rs`).
+/// A descriptive address, never `no-reply@` (EML-102 in
+/// `standards/docs/email.md`).
 pub const FROM: &str = "sign-in@jimhillr.com";
+/// The sender name people see beside [`FROM`] (EML-101): the name of the
+/// shared sign-in, as on the sign-in page.
+pub const SENDER_NAME: &str = "jimhillr account";
+
+/// [`FROM`] with [`SENDER_NAME`], as `Name <address>`.
+fn named_from() -> String {
+    format!("{SENDER_NAME} <{FROM}>")
+}
 
 /// The Management API scopes the mint's own app needs for the provider.
 /// Its grant gets them here, as `scripts/tofu.sh` does for the stacks.
@@ -36,11 +46,13 @@ const OWN_SCOPES: [&str; 3] = [
     "update:email_provider",
 ];
 
-/// Whether Auth0's provider already sends through Cloudflare from [`FROM`].
+/// Whether Auth0's provider already sends through Cloudflare from [`FROM`],
+/// with the sender name or (where Auth0 refused it) without.
 fn is_ours(provider: &Value) -> bool {
+    let from = &provider["default_from_address"];
     provider["name"] == json!("smtp")
         && provider["enabled"] == json!(true)
-        && provider["default_from_address"] == json!(FROM)
+        && (*from == json!(named_from()) || *from == json!(FROM))
         && provider["credentials"]["smtp_host"] == json!(SMTP_HOST)
         && provider["credentials"]["smtp_user"] == json!(SMTP_USER)
 }
@@ -102,24 +114,38 @@ pub fn provider(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
         return Ok(());
     };
     m.mask(&password)?;
-    let body = json!({
-        "name": "smtp",
-        "enabled": true,
-        "default_from_address": FROM,
-        "credentials": {
-            "smtp_host": SMTP_HOST,
-            "smtp_port": SMTP_PORT,
-            "smtp_user": SMTP_USER,
-            "smtp_pass": password,
-        },
-    });
+    let body = |from: &str| {
+        json!({
+            "name": "smtp",
+            "enabled": true,
+            "default_from_address": from,
+            "credentials": {
+                "smtp_host": SMTP_HOST,
+                "smtp_port": SMTP_PORT,
+                "smtp_user": SMTP_USER,
+                "smtp_pass": password,
+            },
+        })
+    };
     let method = if existing.is_some() { "PATCH" } else { "POST" };
-    auth0::call(m, method, "/emails/provider", Some(&body))?;
+    // Auth0 documents only a bare address here, so if it refuses the
+    // sender name, send from the bare address rather than not at all.
+    let mut from = named_from();
+    let (status, _) = auth0::request(m, method, "/emails/provider", Some(&body(&from)))?;
+    if status == 400 {
+        m.say(&format!(
+            "Auth0 refused the sender name {SENDER_NAME:?}; sending from the bare address"
+        ))?;
+        from = FROM.to_string();
+        auth0::call(m, method, "/emails/provider", Some(&body(&from)))?;
+    } else if !(200..300).contains(&status) {
+        anyhow::bail!("auth0 {method} /emails/provider: HTTP {status}");
+    }
     m.say(&format!(
-        "set Auth0's email provider to Cloudflare Email Service, from {FROM}"
+        "set Auth0's email provider to Cloudflare Email Service, from {from}"
     ))?;
     let row = format!(
-        "Auth0 email provider: Cloudflare SMTP from `{FROM}` (token `{}` only in Auth0)",
+        "Auth0 email provider: Cloudflare SMTP from `{from}` (token `{}` only in Auth0)",
         c.vendor_name()
     );
     m.outcome.rows.push((c.id.clone(), row));

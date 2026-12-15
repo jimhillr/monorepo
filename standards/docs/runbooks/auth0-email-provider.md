@@ -18,7 +18,7 @@ built-in test sender.
 | Host and port | `smtp.mx.cloudflare.net:465` (implicit TLS) |
 | User | `api_token` (Cloudflare's fixed SMTP user) |
 | Password | the Cloudflare token `jimhillr-auth0-email`, Email Sending Write only |
-| From | `sign-in@jimhillr.com` |
+| From | `jimhillr account <sign-in@jimhillr.com>` (the bare address if Auth0 refuses the name; [EML-101](../email.md)) |
 
 The sending domain `jimhillr.com` and the SPF, DKIM, bounce and DMARC
 records Cloudflare makes for it come from the `cloudflare` stack
@@ -60,7 +60,7 @@ credential's `generation` in a PR.
 Auth0 dashboard > **Branding** > **Email Provider** shows SMTP with host
 `smtp.mx.cloudflare.net` and From `sign-in@jimhillr.com` (the password
 field stays blank). Send a test from that page, or sign up with a new
-address: the email arrives from `sign-in@jimhillr.com`, and Gmail's
+address: the email arrives from "jimhillr account" `sign-in@jimhillr.com`, and Gmail's
 **Show original** says SPF, DKIM and DMARC `PASS`.
 
 ## Undo or rotate

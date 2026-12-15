@@ -9,7 +9,7 @@
 //!
 //! Learners never sign in, so a mode is set on the device: the settings
 //! panel shows every mode under "For domain experts", and a setup link from
-//! the management app sets them too (`setup.rs`, sparkhill decision 0004).
+//! the experts' pages sets them too (`setup.rs`, sparkhill decision 0004).
 //! Either way the choice is kept in this browser's `localStorage` under
 //! the learner's name ([`key_for`]). Nothing is sent anywhere (SPRK-006).
 

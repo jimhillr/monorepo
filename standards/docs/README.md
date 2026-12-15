@@ -9,6 +9,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Configuration](./configuration.md) - Configuration file standards
 - [Decisions](./decisions/README.md) - Repo-wide decision records
 - [Documentation](./documentation.md) - Documentation standards
+- [Sending email](./email.md) - Sender name, address, SPF, DKIM, DMARC and reply rules (EML-1xx) for any mail we send
 - [Project isolation](./project-isolation.md) - Every project independent; shared live resources documented with migration guides
 - [Cost](./cost.md) - Each project's cost analysis (`docs/cost.toml`), the cost check and how an expense is approved
 - [Evals](./evals.md) - Product requirements (`docs/requirements.md`) and the evals that check them (`evals.toml`)

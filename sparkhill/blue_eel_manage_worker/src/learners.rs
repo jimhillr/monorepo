@@ -15,11 +15,14 @@
 //! never by name, and only while they are still appointed and the grant
 //! stands.
 //!
-//! Removing an expert ends their access at once. When the last one goes,
-//! or the adult taps "Stop sharing", the learner's counts and drawings are
-//! deleted. Every grant, removal and stop is in an append-only history.
+//! Removing an expert ends their access at once, and an expert can hide a
+//! learner from their own list. When the last grant goes that way, or the
+//! adult taps "Stop sharing", the learner's counts and drawings are
+//! deleted. Every grant, removal, hide and stop is in an append-only
+//! history. [`limit`] holds back floods of Blue Eel's calls.
 
 pub mod check;
+pub mod limit;
 pub mod tables;
 pub mod wire;
 
@@ -337,13 +340,25 @@ pub async fn tracing<D: Db>(db: &D, learner: &str, body: &str, now: u64) -> ApiR
 
 /// `GET` or `POST` [`wire::LEARNERS_PATH`] for `expert` (their `sub`),
 /// who the caller already checked may `tune`.
-pub async fn for_expert<D: Db>(db: &D, expert: &str, method: &str, body: &str) -> ApiResponse {
+pub async fn for_expert<D: Db>(
+    db: &D,
+    expert: &str,
+    method: &str,
+    body: &str,
+    now: u64,
+) -> ApiResponse {
     if method == "POST" {
-        let Ok(LearnersAction::Tracings { learner }) = serde_json::from_str(body) else {
-            return ApiResponse::error(400, "that isn't a learners action");
+        return match serde_json::from_str(body) {
+            Ok(LearnersAction::Tracings { learner }) => drawings(db, expert, &learner).await,
+            Ok(LearnersAction::Hide { learner }) => hide(db, expert, &learner, now).await,
+            Err(_) => ApiResponse::error(400, "that isn't a learners action"),
         };
-        return drawings(db, expert, &learner).await;
     }
+    listed(db, expert).await
+}
+
+/// The learners who share with `expert`, newest grant first.
+async fn listed<D: Db>(db: &D, expert: &str) -> ApiResponse {
     let Ok(granted) = db
         .all::<LearnerGrantRow>(
             &Select::all(&GRANTS)
@@ -389,10 +404,10 @@ pub async fn for_expert<D: Db>(db: &D, expert: &str, method: &str, body: &str) -
     ApiResponse::json(200, &serde_json::json!(LearnersPage { learners }))
 }
 
-/// One learner's drawings, only if they share with `expert`. Anyone else
-/// gets the same 404 as a learner who doesn't exist.
-async fn drawings<D: Db>(db: &D, expert: &str, learner: &str) -> ApiResponse {
-    let Ok(grant) = db
+/// Whether `learner` shares with `expert`, `None` when that couldn't be
+/// read.
+async fn shares_with<D: Db>(db: &D, expert: &str, learner: &str) -> Option<bool> {
+    let grant = db
         .all::<LearnerGrantRow>(
             &Select::all(&GRANTS)
                 .columns(&["learner_id", "granted_at"])
@@ -401,11 +416,50 @@ async fn drawings<D: Db>(db: &D, expert: &str, learner: &str) -> ApiResponse {
                 .limit(1),
         )
         .await
-    else {
+        .ok()?;
+    Some(!grant.is_empty())
+}
+
+/// The expert drops `learner` from their own list (threat SPK-T9): an
+/// unwanted learner, or one whose grown-up cleared the browser and can no
+/// longer tap Remove. It ends this expert's grant only, with a `hidden`
+/// row in the history; when it was the learner's last grant, their counts
+/// and drawings are deleted, as when the grown-up removes the last
+/// expert. Anyone the learner doesn't share with gets the same 404 as a
+/// learner who doesn't exist. Answers with the expert's list as it is
+/// now.
+async fn hide<D: Db>(db: &D, expert: &str, learner: &str, now: u64) -> ApiResponse {
+    match shares_with(db, expert, learner).await {
+        None => return unreadable(),
+        Some(false) => return ApiResponse::error(404, "that learner doesn't share with you"),
+        Some(true) => {}
+    }
+    let Ok(current) = grants_of(db, learner).await else {
         return unreadable();
     };
-    if grant.is_empty() {
-        return ApiResponse::error(404, "that learner doesn't share with you");
+    let mut writes: Vec<Write> = vec![
+        Delete::rows(&GRANTS)
+            .filter("learner_id", Op::Eq, learner)
+            .filter("expert_sub", Op::Eq, expert)
+            .into(),
+        history(learner, expert, "hidden", now),
+    ];
+    if current.iter().all(|g| g.expert_sub == expert) {
+        writes.extend(delete_shared(learner));
+    }
+    if let Err(error) = db.write(&writes).await {
+        return not_saved(&error);
+    }
+    listed(db, expert).await
+}
+
+/// One learner's drawings, only if they share with `expert`. Anyone else
+/// gets the same 404 as a learner who doesn't exist.
+async fn drawings<D: Db>(db: &D, expert: &str, learner: &str) -> ApiResponse {
+    match shares_with(db, expert, learner).await {
+        None => return unreadable(),
+        Some(false) => return ApiResponse::error(404, "that learner doesn't share with you"),
+        Some(true) => {}
     }
     let Ok(rows) = db
         .all::<TracingRow>(

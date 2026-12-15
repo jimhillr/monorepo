@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings } from './settings-panel';
 import { trace } from './trace';
 
 /**
@@ -84,7 +85,7 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
 
 async function startSession(page: Page, minutes: string, learner = 'Robin') {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'Guardian sign-in' }).click();
   const picker = page.getByRole('dialog', { name: 'Start a learner session' });
   await expect(picker).toBeVisible();
@@ -111,10 +112,10 @@ test('a guardian starts a timed session; it stays locked and signs out on time',
   await expect(bar(page)).toContainText('Robin is practicing');
   await expect(bar(page)).toContainText('15 minutes left');
   // Guardian features are locked, and a reload doesn't unlock them.
-  await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0);
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
   await page.reload();
   await expect(bar(page)).toContainText('Robin is practicing');
-  await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0);
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
 
   await page.clock.fastForward('10:00');
   await expect(bar(page)).toContainText('5 minutes left');
@@ -122,7 +123,7 @@ test('a guardian starts a timed session; it stays locked and signs out on time',
   // Time's up: the session ends and the guardian is signed out at Auth0.
   await page.clock.fastForward('05:01');
   await expect.poll(() => seen.logouts).toBe(1);
-  await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(1);
   await expect(bar(page)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('blueeel.learner_session'))).toBeNull();
 });
@@ -135,11 +136,11 @@ test('only signing in again turns guardian features back on', async ({ page }) =
   await expect(bar(page)).toContainText('Guardian features are on');
   expect(seen.authorize).toHaveLength(2);
   expect(seen.authorize[1].searchParams.get('prompt')).toBe('login');
-  await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(1);
 
   await bar(page).getByRole('button', { name: 'Lock and hand back' }).click();
   await expect(bar(page)).toContainText('Robin is practicing');
-  await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0);
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
 });
 
 test('ending the session early tells the server and signs out', async ({ page }) => {
@@ -169,7 +170,7 @@ test('another adult signing in cannot unlock', async ({ page }) => {
   );
   await bar(page).getByRole('button', { name: 'Guardian' }).click();
   await expect(bar(page)).toContainText("Only one of Robin's guardians can turn guardian features back on.");
-  await expect(page.getByRole('button', { name: 'Settings' })).toHaveCount(0);
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
   expect(seen.authorize).toHaveLength(2);
 });
 
@@ -181,9 +182,16 @@ test('two learners sharing a tablet keep their own progress', async ({ page }) =
   };
   const endSession = async (logouts: number) => {
     await page.goto('/');
+    // Auth0's logout redirects back here: wait until that page has loaded,
+    // or the next page.goto is cut off by the redirect's navigation.
+    const back = page.waitForResponse(
+      (r) => r.request().isNavigationRequest() && (r.request().redirectedFrom()?.url().includes('/oidc/logout') ?? false),
+    );
     await bar(page).getByRole('button', { name: 'Guardian' }).click();
     await bar(page).getByRole('button', { name: 'End session now' }).click();
     await expect.poll(() => seen.logouts).toBe(logouts);
+    await back;
+    await page.waitForLoadState('load');
   };
 
   // Robin traces b right and moves on to c.
