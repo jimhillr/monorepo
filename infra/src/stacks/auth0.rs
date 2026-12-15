@@ -51,21 +51,45 @@ pub const EMAIL_CLAIM: &str = "https://jimhillr.com/email";
 /// only when Auth0 says the email is verified. Other apps' tokens carry
 /// no email, so no more personal data travels than the management apps
 /// need.
-fn email_action_code(audiences: &[&str]) -> anyhow::Result<String> {
+fn email_action_code(audiences: &[&str], form_id: &str) -> anyhow::Result<String> {
     let audiences_json = serde_json::to_string(audiences)?;
     let claim_json = serde_json::to_string(EMAIL_CLAIM)?;
+    let form_json = serde_json::to_string(form_id)?;
     let lines = [
-        "// Put the user's verified email in a management app's access token, so its Worker".to_string(),
-        "// can tell the admin who is asking for access (auth_sdk decision 0002, item 5).".to_string(),
-        "// An unverified email is never sent: anyone can type one.".to_string(),
+        "// Put the user's verified email in a management app's access token, so its Worker"
+            .to_string(),
+        "// can tell the admin who is asking for access (auth_sdk decision 0002, item 5)."
+            .to_string(),
+        "// An unverified email is never sent: anyone can type one. Instead the sign-in"
+            .to_string(),
+        "// page asks for a code emailed to it (auth0_verify_email.rs), so a missing".to_string(),
+        "// verification reads as a sign-in step, not an app error (Jim, 2026-12-15).".to_string(),
         format!("const MANAGEMENT_AUDIENCES = {audiences_json};"),
         format!("const EMAIL_CLAIM = {claim_json};"),
+        format!("const VERIFY_FORM = {form_json};"),
+        String::new(),
+        "function audienceOf(event) {".to_string(),
+        "  return (event.resource_server && event.resource_server.identifier) || \"\";".to_string(),
+        "}".to_string(),
         String::new(),
         "exports.onExecutePostLogin = async (event, api) => {".to_string(),
-        "  const audience = (event.resource_server && event.resource_server.identifier) || \"\";"
-            .to_string(),
+        "  if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;".to_string(),
         "  const user = event.user || {};".to_string(),
-        "  if (MANAGEMENT_AUDIENCES.includes(audience) && user.email_verified === true && typeof user.email === \"string\" && user.email) {".to_string(),
+        "  if (typeof user.email !== \"string\" || !user.email) return;".to_string(),
+        "  if (user.email_verified === true) {".to_string(),
+        "    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);".to_string(),
+        "  } else {".to_string(),
+        "    api.prompt.render(VERIFY_FORM);".to_string(),
+        "  }".to_string(),
+        "};".to_string(),
+        String::new(),
+        "// Back from the form: it ends only after its check Flow verified the code and"
+            .to_string(),
+        "// marked the email verified, so this sign-in can carry the email.".to_string(),
+        "exports.onContinuePostLogin = async (event, api) => {".to_string(),
+        "  if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;".to_string(),
+        "  const user = event.user || {};".to_string(),
+        "  if (typeof user.email === \"string\" && user.email) {".to_string(),
         "    api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email);".to_string(),
         "  }".to_string(),
         "};".to_string(),
@@ -136,7 +160,8 @@ pub fn synth(apps: &[WebApp], management_apis: &[ManagementApi]) -> anyhow::Resu
 
     if !management_apis.is_empty() {
         add_mfa_action(&mut stack, management_apis)?;
-        add_email_action(&mut stack, management_apis)?;
+        let verify_form = crate::stacks::auth0_verify_email::add(&mut stack);
+        add_email_action(&mut stack, management_apis, verify_form)?;
     }
 
     add_tenant(&mut stack);
@@ -307,16 +332,22 @@ fn add_mfa_action(
 fn add_email_action(
     stack: &mut terrars::Stack,
     management_apis: &[ManagementApi],
+    verify_form: terrars::PrimExpr<String>,
 ) -> anyhow::Result<()> {
     let audiences: Vec<&str> = management_apis
         .iter()
         .map(|a| a.identifier.as_str())
         .collect();
-    let code = email_action_code(&audiences)?;
+    let form_id = crate::stacks::auth0_verify_email::FORM_ID;
+    let code = crate::stacks::auth0_verify_email::with_ids(
+        stack,
+        email_action_code(&audiences, form_id)?,
+        vec![(form_id, verify_form)],
+    );
     let action = BuildAction {
         tf_id: "verified_email_for_managers".into(),
         name: EMAIL_ACTION_NAME.into(),
-        code: code.into(),
+        code,
     }
     .build(stack)
     .set_runtime("node22")
@@ -624,7 +655,17 @@ mod tests {
             json!([{ "id": "post-login", "version": "v3" }])
         );
         assert_eq!(action["lifecycle"]["prevent_destroy"], true);
-        let code = action["code"].as_str().unwrap_or_default();
+        // The form's ID goes in at apply time.
+        let wrapped = action["code"].as_str().unwrap_or_default();
+        assert!(wrapped.starts_with("${replace(\""));
+        assert!(wrapped.ends_with("\"__VERIFY_FORM_ID__\", auth0_form.verify_email.id)}"));
+        let code = email_action_code(
+            &[
+                "https://jimhillr-cookbook-manage.pages.dev/api",
+                "https://jimhillr-blue-eel-manage.pages.dev/api",
+            ],
+            crate::stacks::auth0_verify_email::FORM_ID,
+        )?;
         assert!(code.contains(
             "const MANAGEMENT_AUDIENCES = [\"https://jimhillr-cookbook-manage.pages.dev/api\",\"https://jimhillr-blue-eel-manage.pages.dev/api\"];"
         ));
@@ -633,7 +674,24 @@ mod tests {
         assert!(code.contains("api.accessToken.setCustomClaim(EMAIL_CLAIM, user.email)"));
         // Never in the ID token, and never for another app's audience.
         assert!(!code.contains("idToken"));
-        assert!(code.contains("MANAGEMENT_AUDIENCES.includes(audience) &&"));
+        assert!(code.contains("if (!MANAGEMENT_AUDIENCES.includes(audienceOf(event))) return;"));
+        // An unverified email gets the verify form on the sign-in page,
+        // and the claim only once the form has verified it.
+        assert!(code.contains("const VERIFY_FORM = \"__VERIFY_FORM_ID__\";"));
+        assert!(code.contains("api.prompt.render(VERIFY_FORM)"));
+        assert!(code.contains("exports.onContinuePostLogin"));
+        let form = &resources["auth0_form"]["verify_email"];
+        assert_eq!(form["name"], "jimhillr verify email");
+        let vault = &resources["auth0_flow_vault_connection"]["verify_email"];
+        assert_eq!(vault["app_id"], "AUTH0");
+        // Empty: Infra Mint fills it, so no secret is ever in state.
+        assert!(vault.get("setup").is_none());
+        let check = resources["auth0_flow"]["verify_email_check"]["actions"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(check.ends_with(
+            "\"__VAULT_CONNECTION_ID__\", auth0_flow_vault_connection.verify_email.id)}"
+        ));
 
         let trigger = &resources["auth0_trigger_action"]["post_login_verified_email_for_managers"];
         assert_eq!(trigger["trigger"], "post-login");

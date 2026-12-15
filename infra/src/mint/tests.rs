@@ -24,6 +24,8 @@ struct Vendors {
     clients: Vec<Value>,
     /// Existing Auth0 grants by client id.
     grants: BTreeMap<String, Value>,
+    /// Existing Auth0 Flows vault connections.
+    vaults: Vec<Value>,
 }
 
 const ACCT: &str = "com.cloudflare.api.account";
@@ -72,6 +74,10 @@ impl Vendors {
             ],
             grants,
             clients: vec![json!({"client_id": "id-read", "name": "infra-read"})],
+            // As Infra Apply leaves it: made, but empty.
+            vaults: vec![
+                json!({"id": "ac_verify", "name": "jimhillr-verify-email", "ready": false}),
+            ],
             ..Self::default()
         }
     }
@@ -159,9 +165,20 @@ impl Vendors {
                 ok(&json!({"client_secret": secret}))
             }
             ("POST", "/api/v2/clients") => {
-                self.clients
-                    .push(json!({"client_id": "id-apply", "name": body["name"]}));
-                ok(&json!({"client_id": "id-apply", "client_secret": "new-apply"}))
+                let name = body["name"].as_str().unwrap_or_default();
+                let short = name.trim_start_matches("infra-");
+                let id = format!("id-{short}");
+                self.clients.push(json!({"client_id": id, "name": name}));
+                ok(&json!({"client_id": id, "client_secret": format!("new-{short}")}))
+            }
+            ("GET", "/api/v2/flows/vault/connections") => {
+                ok(&json!({"connections": self.vaults.clone(), "total": self.vaults.len()}))
+            }
+            ("PATCH", p) if p.starts_with("/api/v2/flows/vault/connections/") => {
+                let id = json!(p.rsplit('/').next().unwrap_or_default());
+                let found = self.vaults.iter_mut().filter(|v| v["id"] == id);
+                found.for_each(|v| v["ready"] = json!(true));
+                ok(&json!({}))
             }
             ("GET", "/api/v2/client-grants") => {
                 let query = url.split("client_id=").nth(1).unwrap_or_default();
@@ -466,7 +483,7 @@ fn a_first_run_makes_the_auth0_apps_with_exactly_their_scopes() -> anyhow::Resul
         Some("a0.example")
     );
     assert_eq!(gh.get("repo", "AUTH0_INFRA_APPLY_CLIENT_SECRET"), None);
-    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings","read:guardian_factors","read:mfa_policies"]}"#));
+    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings","read:guardian_factors","read:mfa_policies","read:forms","read:flows","read:flows_vault_connections"]}"#));
     assert!(calls.contains(r#""scope":["read:clients","update:clients"]"#));
     Ok(())
 }
@@ -870,5 +887,87 @@ fn a_raised_generation_rolls_the_turnstile_secret_in_place() -> anyhow::Result<(
         Some("ts-secret-rolled")
     );
     assert!(vendors.log().contains("\"invalidate_immediately\":false"));
+    Ok(())
+}
+
+fn vault_fills(calls: &str) -> Vec<&str> {
+    calls
+        .lines()
+        .filter(|l| l.starts_with("PATCH https://a0.example/api/v2/flows/vault/connections/"))
+        .collect()
+}
+
+#[test]
+fn a_first_run_fills_the_verify_email_vault_connection_and_no_github_secret() -> anyhow::Result<()>
+{
+    let run = first_run()?;
+    let fills = vault_fills(&run.calls);
+    assert_eq!(fills.len(), 1, "{fills:?}");
+    assert!(
+        fills[0].starts_with("PATCH https://a0.example/api/v2/flows/vault/connections/ac_verify ")
+    );
+    for part in [
+        r#""type":"OAUTH_APP""#,
+        r#""client_id":"id-jimhillr-verify-email""#,
+        r#""client_secret":"new-jimhillr-verify-email""#,
+        r#""domain":"a0.example""#,
+    ] {
+        assert!(fills[0].contains(part), "{part} missing from {}", fills[0]);
+    }
+    assert!(
+        run.calls
+            .contains(r#""client_id":"id-jimhillr-verify-email","scope":["update:users"]"#)
+    );
+    assert!(run.log.contains("::add-mask::new-jimhillr-verify-email"));
+    assert!(
+        !run.log
+            .replace("::add-mask::new-jimhillr-verify-email", "")
+            .contains("new-jimhillr-verify-email")
+    );
+    assert!(
+        !run.gh
+            .secrets
+            .values()
+            .any(|v| v == "new-jimhillr-verify-email"),
+        "the vault secret reached GitHub"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_verify_email_app_waits_for_its_vault_connection() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    v.vaults.clear();
+    let (outcome, _) = mint(&mut v, &mut gh, &declared(), &[])?;
+    assert!(vault_fills(&v.log()).is_empty());
+    assert!(
+        !v.clients
+            .iter()
+            .any(|c| c["name"] == "jimhillr-verify-email")
+    );
+    let row = outcome.rows.iter().find(|(n, _)| n == "auth0-verify-email");
+    assert!(row.is_some_and(|(_, r)| r.contains("run Infra Mint again after Infra Apply")));
+    Ok(())
+}
+
+#[test]
+fn a_remade_verify_email_app_rotates_its_secret_into_the_vault() -> anyhow::Result<()> {
+    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
+    let d = declared();
+    mint(&mut v, &mut gh, &d, &[])?;
+    v.calls.clear();
+    gh.calls.clear();
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &["auth0-verify-email"])?;
+    let log = v.log();
+    assert!(
+        log.contains(
+            "POST https://a0.example/api/v2/clients/id-jimhillr-verify-email/rotate-secret"
+        )
+    );
+    let fills = vault_fills(&log);
+    assert_eq!(fills.len(), 1, "{fills:?}");
+    assert!(fills[0].contains(r#""client_secret":"rotated-other""#));
+    assert_eq!(gh.sets(), 0, "{:?}", gh.calls);
+    assert_eq!(outcome.rows.len(), 1, "{:?}", outcome.rows);
     Ok(())
 }

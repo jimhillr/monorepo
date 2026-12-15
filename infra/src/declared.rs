@@ -45,6 +45,11 @@ pub enum Mint {
     /// summary to commit. Made with a short-lived token holding only
     /// `scopes.account`, deleted after use.
     TurnstileWidget,
+    /// An Auth0 Machine to Machine app whose id and secret go only into
+    /// the Auth0 Flows vault connection named its `vendor_name`, for a
+    /// Flow to call the Management API (the verify-email Flows in the
+    /// `auth0` stack). No GitHub secret: nothing outside Auth0 holds it.
+    Auth0FlowConnection,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
 }
@@ -234,9 +239,14 @@ impl Credential {
     fn general_problems(&self) -> Vec<String> {
         let rules: [(bool, &str); 8] = [
             (!is_kebab(&self.id), "the id must be kebab-case"),
-            (self.targets.is_empty(), "no targets"),
             (
-                self.secrets.is_empty() && self.variables.is_empty(),
+                self.targets.is_empty() && self.mint != Mint::Auth0FlowConnection,
+                "no targets",
+            ),
+            (
+                self.secrets.is_empty()
+                    && self.variables.is_empty()
+                    && self.mint != Mint::Auth0FlowConnection,
                 "writes nothing: list its secrets or variables",
             ),
             (
@@ -335,10 +345,15 @@ impl Credential {
             )],
             Mint::AuthzKey => self.authz_rules(one_secret),
             Mint::TurnstileWidget => self.turnstile_rules(one_secret),
+            Mint::Auth0FlowConnection => self.flow_connection_rules(),
         };
         let vendor = matches!(
             self.mint,
-            Mint::CloudflareToken | Mint::Auth0App | Mint::GithubApp | Mint::TurnstileWidget
+            Mint::CloudflareToken
+                | Mint::Auth0App
+                | Mint::Auth0FlowConnection
+                | Mint::GithubApp
+                | Mint::TurnstileWidget
         );
         let scoped = self.scopes != Scopes::default();
         let domained = self.mint != Mint::TurnstileWidget && !self.domains.is_empty();
@@ -450,6 +465,27 @@ impl Credential {
             (
                 !self.auth0_names_ok(),
                 "an Auth0 app writes one *_CLIENT_SECRET and plain *_DOMAIN and *_CLIENT_ID",
+            ),
+        ]
+    }
+
+    fn flow_connection_rules(&self) -> Vec<(bool, &'static str)> {
+        let s = &self.scopes;
+        let others = !s.account.is_empty() || !s.zone.is_empty() || !s.github.is_empty();
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "an Auth0 Flows connection needs its vendor_name, the vault connection and app name",
+            ),
+            (
+                s.auth0.is_empty() || others,
+                "an Auth0 Flows connection has only scopes.auth0",
+            ),
+            (
+                !self.targets.is_empty()
+                    || self.stored_names().next().is_some()
+                    || !self.variables.is_empty(),
+                "an Auth0 Flows connection's secret lives only in Auth0's vault: no targets, secrets, plain or variables",
             ),
         ]
     }
