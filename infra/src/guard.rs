@@ -323,11 +323,18 @@ fn sensitive_attributes(sensitive: &Value) -> Vec<&str> {
 
 /// Attributes a provider marks sensitive that hold no secret, so they may
 /// be in state. Each needs a reason.
-pub const NOT_SECRET: &[(&str, &str, &str)] = &[(
-    "auth0_client",
-    "signing_keys",
-    "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",
-)];
+pub const NOT_SECRET: &[(&str, &str, &str)] = &[
+    (
+        "auth0_client",
+        "signing_keys",
+        "the tenant's public signing certificates (`cert`, `pkcs7`); the Management API never returns the private key",
+    ),
+    (
+        "cloudflare_notification_policy",
+        "mechanisms",
+        "who gets the billing alert: an account member's email address, private but no credential; `sensitive()` in billing_alert.rs only keeps it out of public plan logs",
+    ),
+];
 
 fn is_set(value: Option<&Value>) -> bool {
     match value {
