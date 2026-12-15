@@ -1,4 +1,11 @@
 {
+  "data": {
+    "auth0_connection": {
+      "username_password": {
+        "name": "Username-Password-Authentication"
+      }
+    }
+  },
   "import": [
     {
       "id": "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E",
@@ -7,6 +14,10 @@
     {
       "id": "savzmZnyHcvewGkQX8aaInwPFonC9k2x",
       "to": "auth0_client.cookbook"
+    },
+    {
+      "id": "${data.auth0_connection.username_password.id}",
+      "to": "auth0_connection.username_password"
     }
   ],
   "output": {
@@ -308,6 +319,98 @@
         ]
       }
     },
+    "auth0_connection": {
+      "username_password": {
+        "dynamic": {
+          "options": null
+        },
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Username-Password-Authentication",
+        "options": [
+          {
+            "authentication_methods": [
+              {
+                "dynamic": {
+                  "email_otp": null,
+                  "passkey": null,
+                  "password": null,
+                  "phone_otp": null
+                },
+                "email_otp": [
+                  {
+                    "enabled": false
+                  }
+                ],
+                "passkey": [
+                  {
+                    "enabled": true
+                  }
+                ],
+                "password": [
+                  {
+                    "enabled": true
+                  }
+                ],
+                "phone_otp": [
+                  {
+                    "enabled": false
+                  }
+                ]
+              }
+            ],
+            "brute_force_protection": true,
+            "disable_self_service_change_password": false,
+            "disable_signup": false,
+            "dynamic": {
+              "authentication_methods": null,
+              "mfa": null,
+              "passkey_options": null,
+              "password_complexity_options": null,
+              "password_dictionary": null,
+              "password_history": null,
+              "password_no_personal_info": null
+            },
+            "import_mode": false,
+            "mfa": [
+              {
+                "active": true,
+                "return_enroll_settings": true
+              }
+            ],
+            "passkey_options": [
+              {
+                "challenge_ui": "both",
+                "local_enrollment_enabled": true,
+                "progressive_enrollment_enabled": true
+              }
+            ],
+            "password_complexity_options": [
+              {
+                "min_length": 8.0
+              }
+            ],
+            "password_dictionary": [
+              {
+                "enable": true
+              }
+            ],
+            "password_no_personal_info": [
+              {
+                "enable": true
+              }
+            ],
+            "password_policy": "good",
+            "requires_username": false,
+            "strategy_version": 2.0
+          }
+        ],
+        "strategy": "auth0"
+      }
+    },
     "auth0_custom_domain": {
       "sign_in": {
         "domain": "account.jimhillr.com",
@@ -378,6 +481,12 @@
             "user_verification": "required"
           }
         ]
+      }
+    },
+    "auth0_prompt": {
+      "jimhillr": {
+        "identifier_first": true,
+        "universal_login_experience": "new"
       }
     },
     "auth0_resource_server": {

@@ -246,8 +246,10 @@ A parent or guardian can add their learners and let one of them
 practice for a set time, all in Blue Eel:
 
 1. Open **Practice settings** in the left bar and press **Guardian sign-in** (the round button at the top right offers it too), and sign
-   in with your jimhillr account. Blue Eel asks for your password (and
-   any second step) every time, even if you signed in a minute ago.
+   in with your jimhillr account. Blue Eel asks you to sign in (with your
+   passkey, or your password) every time, even if you signed in a minute
+   ago. A passkey is faster and safer: see
+   [How to sign in with a passkey](../../auth_sdk/docs/user/README.md#how-to-sign-in-with-a-passkey).
 2. The first time, press **My learners**: read what Blue Eel keeps,
    answer the one question about you, and add each learner with a
    nickname and a picture. You can also invite a second guardian there,

@@ -34,7 +34,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
-AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections"]'
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","update:connections","read:prompts","update:prompts"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -232,6 +232,8 @@ auth0_read_scope() {
     auth0_form) echo read:forms ;;
     auth0_flow) echo read:flows ;;
     auth0_flow_vault_connection) echo read:flows_vault_connections ;;
+    auth0_connection) echo read:connections ;;
+    auth0_prompt) echo read:prompts ;;
   esac
 }
 
@@ -247,11 +249,13 @@ auth0_unreadable_excludes() {
       "$AUTH0_SCHEME://$d/oauth/token" 2>/dev/null) || return 0
   granted=$(jq -r '.scope // empty' <<<"$out" 2>/dev/null) || return 0
   [ -n "$granted" ] || return 0
-  while read -r type name; do
+  # Data sources too: the passkeys import finds the connection with one.
+  while read -r prefix type name; do
     need=$(auth0_read_scope "$type")
     [ -n "$need" ] || continue
-    [[ " $granted " == *" $need "* ]] || echo "-exclude=$type.$name"
-  done < <(jq -r '.resource // {} | to_entries[] | .key as $t | .value | keys[] | "\($t) \(.)"' \
+    [[ " $granted " == *" $need "* ]] || echo "-exclude=${prefix#-}$type.$name"
+  done < <(jq -r '(.resource // {} | to_entries[] | .key as $t | .value | keys[] | "- \($t) \(.)"),
+    (.data // {} | to_entries[] | .key as $t | .value | keys[] | "data. \($t) \(.)")' \
     "$here/out/auth0/main.tf.json")
 }
 

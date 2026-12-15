@@ -28,6 +28,10 @@
   API's tokens last an hour with no refresh token). Longer sessions or
   a separate learner API without guardian MFA can be decided later if
   guardians find it slow
+- Amended: 2026-12-15, item 4: Auth0 Free includes no second factor, so
+  the guardian signs in with a passkey, or the password plus the
+  60-minute cap until they have made one
+  (`infra/src/stacks/auth0_passkeys.rs`; auth_sdk decision 0001)
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)

@@ -155,6 +155,9 @@ fn auth0_needs(kind: &str) -> Option<Need> {
                 "update:flows_vault_connections",
             ],
         ),
+        // The database connection (passkeys) and the sign-in prompt settings.
+        "auth0_connection" => (&["read:connections"], &["update:connections"]),
+        "auth0_prompt" => (&["read:prompts"], &["update:prompts"]),
         // The second factors and the tenant-wide MFA policy.
         "auth0_guardian" => (
             &["read:guardian_factors", "read:mfa_policies"],

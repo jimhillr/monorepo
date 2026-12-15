@@ -583,7 +583,7 @@ fn a_first_run_makes_the_auth0_apps_with_exactly_their_scopes() -> anyhow::Resul
         Some("a0.example")
     );
     assert_eq!(gh.get("repo", "AUTH0_INFRA_APPLY_CLIENT_SECRET"), None);
-    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings","read:guardian_factors","read:mfa_policies","read:forms","read:flows","read:flows_vault_connections"]}"#));
+    assert!(calls.contains(r#"PATCH https://a0.example/api/v2/client-grants/g-read {"scope":["read:clients","read:resource_servers","read:roles","read:actions","read:branding","read:custom_domains","read:tenant_settings","read:guardian_factors","read:mfa_policies","read:forms","read:flows","read:flows_vault_connections","read:connections","read:prompts"]}"#));
     assert!(calls.contains(r#""scope":["read:clients","update:clients"]"#));
     Ok(())
 }

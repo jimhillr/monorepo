@@ -18,6 +18,10 @@ pub mod client;
 
 pub use client::*;
 
+pub mod connection;
+
+pub use connection::*;
+
 pub mod custom_domain;
 
 pub use custom_domain::*;
@@ -37,6 +41,10 @@ pub use form::*;
 pub mod guardian;
 
 pub use guardian::*;
+
+pub mod prompt;
+
+pub use prompt::*;
 
 pub mod resource_server;
 
@@ -61,3 +69,7 @@ pub use tenant::*;
 pub mod trigger_action;
 
 pub use trigger_action::*;
+
+pub mod data_connection;
+
+pub use data_connection::*;
