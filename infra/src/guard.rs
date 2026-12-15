@@ -44,8 +44,6 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
-    // Free: only asks Auth0 to check the custom domain's DNS record.
-    "auth0_custom_domain_verification",
     // Free: Forms and Flows are on every Auth0 plan, the free one included;
     // the email-verify form sends through the tenant's email provider.
     "auth0_flow",
@@ -93,7 +91,6 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_branding_theme",
     "auth0_client",
     "auth0_custom_domain",
-    "auth0_custom_domain_verification",
     // Definitions only; the vault connection is left out, as it holds the
     // key Infra Mint put in it.
     "auth0_flow",

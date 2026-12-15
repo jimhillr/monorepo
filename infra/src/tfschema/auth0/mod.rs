@@ -22,10 +22,6 @@ pub mod custom_domain;
 
 pub use custom_domain::*;
 
-pub mod custom_domain_verification;
-
-pub use custom_domain_verification::*;
-
 pub mod flow;
 
 pub use flow::*;

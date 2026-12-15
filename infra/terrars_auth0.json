@@ -7,7 +7,6 @@
     "branding_theme",
     "client",
     "custom_domain",
-    "custom_domain_verification",
     "flow",
     "flow_vault_connection",
     "form",
@@ -50,7 +49,6 @@
       "web_origins"
     ],
     "custom_domain": [
-      "id",
       "tls_policy"
     ],
     "resource_server": [
@@ -70,7 +68,6 @@
       "description",
       "id"
     ],
-    "custom_domain_verification": [],
     "role_permission": [],
     "trigger_action": [
       "display_name"

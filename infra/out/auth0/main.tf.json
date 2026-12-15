@@ -70,9 +70,6 @@
             "primary": "#c4432a"
           }
         ],
-        "depends_on": [
-          "auth0_custom_domain_verification.sign_in"
-        ],
         "dynamic": {
           "colors": null,
           "universal_login": null
@@ -80,6 +77,12 @@
         "favicon_url": "https://jimhillr-www.pages.dev/favicon.ico",
         "lifecycle": {
           "create_before_destroy": false,
+          "precondition": [
+            {
+              "condition": "${auth0_custom_domain.sign_in.status == \"ready\"}",
+              "error_message": "account.jimhillr.com isn't verified in Auth0 yet: check that its CNAME resolves, then plan again."
+            }
+          ],
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
@@ -326,11 +329,6 @@
         },
         "tls_policy": "recommended",
         "type": "auth0_managed_certs"
-      }
-    },
-    "auth0_custom_domain_verification": {
-      "sign_in": {
-        "custom_domain_id": "${auth0_custom_domain.sign_in.id}"
       }
     },
     "auth0_flow": {
