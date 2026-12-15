@@ -156,7 +156,11 @@ fn auth0_needs(kind: &str) -> Option<Need> {
             ],
         ),
         // The database connection (passkeys) and the sign-in prompt settings.
-        "auth0_connection" => (&["read:connections"], &["update:connections"]),
+        // Auth0 asks for a separate scope to change a connection's options.
+        "auth0_connection" => (
+            &["read:connections"],
+            &["update:connections", "update:connections_options"],
+        ),
         "auth0_prompt" => (&["read:prompts"], &["update:prompts"]),
         // The second factors and the tenant-wide MFA policy.
         "auth0_guardian" => (
