@@ -19,6 +19,7 @@ use crate::feedback::{self, Author, store::FeedbackDb};
 use crate::guardians::wire as guardian;
 use crate::learners::{self, wire as sharing};
 use crate::sessions::wire as session;
+use crate::tracings;
 
 /// The prefix the Worker runs for (`run_worker_first` in `wrangler.toml`).
 /// Every other path is a static asset that never reaches the Worker.
@@ -86,6 +87,10 @@ pub enum Route {
     /// `GET` or `POST` [`feedback::wire::PATH`]: the notes on the letters,
     /// for the admin and the experts (`tune`).
     Feedback,
+    /// `GET` or `POST` [`tracings::wire::PATH`]: the experts' uploaded
+    /// tracings (management app phase 5), for the admin and the experts
+    /// (`tune`).
+    Tracings,
     /// `GET` or `POST` [`sharing::LEARNERS_PATH`]: the learners who share
     /// with this expert (`tune`), and one learner's drawings.
     Learners,
@@ -123,6 +128,7 @@ impl Route {
                 | Route::Access
                 | Route::AccessRequest
                 | Route::Feedback
+                | Route::Tracings
                 | Route::Learners
                 | Route::Guardian
         )
@@ -144,6 +150,7 @@ impl Route {
         matches!(
             self,
             Route::Feedback
+                | Route::Tracings
                 | Route::Learners
                 | Route::LearnerGrants
                 | Route::LearnerTracings
@@ -159,6 +166,7 @@ impl Route {
             self,
             Route::Access
                 | Route::Feedback
+                | Route::Tracings
                 | Route::Learners
                 | Route::LearnerGrants
                 | Route::LearnerTracings
@@ -184,6 +192,7 @@ pub fn route(method: &str, path: &str) -> Route {
         wire::PATH if read_or_write => Route::Access,
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
+        tracings::wire::PATH if read_or_write => Route::Tracings,
         sharing::LEARNERS_PATH if read_or_write => Route::Learners,
         sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
@@ -202,6 +211,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | wire::PATH
         | wire::REQUEST_PATH
         | feedback::wire::PATH
+        | tracings::wire::PATH
         | sharing::LEARNERS_PATH
         | sharing::GRANTS_PATH
         | sharing::TRACINGS_PATH
@@ -247,7 +257,12 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Guardian => {
             return ApiResponse::error(404, "no such API route");
         }
-        Route::Me | Route::Access | Route::AccessRequest | Route::Feedback | Route::Learners => {}
+        Route::Me
+        | Route::Access
+        | Route::AccessRequest
+        | Route::Feedback
+        | Route::Tracings
+        | Route::Learners => {}
     }
     let user = match user {
         Ok(user) => user,
@@ -274,6 +289,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         .await
         .into(),
         Route::Feedback => notes_for(&user, access, notes, call).await,
+        Route::Tracings => tracings_for(&user, access, notes, call).await,
         Route::Learners => learners_for(&user, access, notes, call).await,
         Route::Health
         | Route::WrongMethod
@@ -365,6 +381,22 @@ async fn notes_for<S: AccessStore, D: FeedbackDb>(
         admin: appoint,
     };
     feedback::handle(notes, author, call.method, call.body, call.now).await
+}
+
+/// The tracings route for an appointed `user`: a 403 for anyone else.
+async fn tracings_for<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    db: Option<&D>,
+    call: Call<'_>,
+) -> ApiResponse {
+    if !permissions(access, &user.sub).await.tune {
+        return ApiResponse::error(403, NOT_APPOINTED);
+    }
+    let Some(db) = db else {
+        return ApiResponse::error(503, "the tracings could not be read; try again in a minute");
+    };
+    tracings::handle(db, &user.sub, call.method, call.body, call.now).await
 }
 
 /// `/api/me` for a signed-in `user`: their ID and permissions when they may
@@ -679,6 +711,38 @@ mod tests {
         ));
         assert_eq!(expired.status, 401);
         assert!(!expired.body.contains("Too wide"));
+    }
+
+    #[test]
+    fn experts_and_the_admin_upload_tracings_and_nobody_else_does() {
+        assert_eq!(route("GET", "/api/tracings"), Route::Tracings);
+        assert_eq!(route("POST", "/api/tracings"), Route::Tracings);
+        assert_eq!(route("DELETE", "/api/tracings"), Route::WrongMethod);
+        let tracings = Route::Tracings;
+        assert!(tracings.needs_user() && tracings.uses_db() && tracings.takes_body());
+        let access = with_expert();
+        let db = Sqlite::new();
+        let for_ = |sub: &str| {
+            run(answer(
+                get(Route::Tracings),
+                Ok(user(sub)),
+                Some(&access),
+                Some(&db),
+            ))
+            .status
+        };
+        assert_eq!(for_("auth0|expert"), 200);
+        assert_eq!(for_("auth0|owner"), 200);
+        assert_eq!(for_("auth0|parent"), 403);
+        let expired = run(answer(
+            get(Route::Tracings),
+            Err(Rejection::Expired),
+            Some(&access),
+            Some(&db),
+        ));
+        assert_eq!(expired.status, 401);
+        let no_db = ask(get(Route::Tracings), "auth0|expert", Some(&access));
+        assert_eq!(no_db.status, 503);
     }
 
     #[test]

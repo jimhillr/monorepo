@@ -17,6 +17,7 @@ mod learners;
 mod letters;
 mod setup;
 mod sheets;
+mod tracings;
 mod views;
 
 #[cfg(target_arch = "wasm32")]

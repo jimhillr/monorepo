@@ -87,10 +87,29 @@ keeps the two equal.
 - `blue_eel_feedback_history`: every add, reply and state change, with who
   made it.
 
+The experts' uploaded tracings (management app phase 5,
+[`src/tracings.rs`](src/tracings.rs)) are two more:
+`migrations/0006_blue_eel_tracings.sql` is
+[`src/tracings/tables.rs`](src/tracings/tables.rs)'s `migration()`.
+
+- `blue_eel_tracings`: one tracing an expert uploaded on `/api/tracings`,
+  keyed by the SHA-256 of the file, with its lettering version key and
+  aligned flag, letters, technique, label and reason, the file itself
+  rewritten from its checked fields (one line of
+  `../tracing/tracings/*.jsonl`), the uploader's Auth0 subject, and its
+  state (`new`, `taken_up` once the daily sync copies it).
+- `blue_eel_tracings_history`: every upload (and later, every sync), with
+  who made it.
+
+A file is kept only if it is exactly `sparkhill_tracing`'s labelled
+format, at most 64 KB, with no other field and no text in its recording
+(`src/tracings/check.rs`); an upload takes at most 20 files.
+
 The routes are tested natively in `src/feedback/tests.rs` on SQLite (the
 engine D1 runs) with the same `product_db` statements, and
 `tests/feedback-wire.json` holds the JSON the app's own copy of the types
-must read.
+must read; `src/tracings/tests.rs` and `tests/tracings-wire.json` do the
+same for the tracings.
 
 ## Development
 
