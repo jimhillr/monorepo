@@ -105,6 +105,7 @@ fn strings(values: Vec<String>) -> Vec<PrimField<String>> {
 /// for any sign-in asking for one of `audiences` (auth_sdk decision 0001,
 /// item 1) and for anyone holding one of `manager_roles` (decision 0018).
 fn mfa_action_code(audiences: &[&str], manager_roles: &[&str]) -> anyhow::Result<String> {
+    let mfa_on = crate::stacks::auth0_mfa::MFA_ON;
     let audiences_json = serde_json::to_string(audiences)?;
     let roles_json = serde_json::to_string(manager_roles)?;
     let lines = [
@@ -114,8 +115,12 @@ fn mfa_action_code(audiences: &[&str], manager_roles: &[&str]) -> anyhow::Result
             .to_string(),
         format!("const MANAGEMENT_AUDIENCES = {audiences_json};"),
         format!("const MANAGER_ROLES = {roles_json};"),
+        "// Off while the tenant's Auth0 plan includes no MFA factor (infra/src/stacks/auth0_mfa.rs)."
+            .to_string(),
+        format!("const MFA_ON = {mfa_on};"),
         String::new(),
         "exports.onExecutePostLogin = async (event, api) => {".to_string(),
+        "  if (!MFA_ON) return;".to_string(),
         "  const audience = (event.resource_server && event.resource_server.identifier) || \"\";"
             .to_string(),
         "  const roles = (event.authorization && event.authorization.roles) || [];".to_string(),
