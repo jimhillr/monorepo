@@ -361,7 +361,9 @@ flowchart LR
       on the same tablet never holds it.
     - **The management app's My learners page** stays until guardian mode
       is switched on, then goes. Experts and the admin move in after
-      that, and `manage.blue-eel` retires (decision 0044 item 7).
+      that, and `manage.blue-eel` retires (decision 0044 item 7). Done
+      2026-12-15: the page is gone and the experts' pages are Blue
+      Eel's `/experts`; retiring the host is left.
 
 ## A grant's life
 
