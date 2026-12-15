@@ -9,7 +9,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 
 use super::wire::{Action, MAX_TEXT, Note, State, TAGS};
 use super::{Notes, Notice, date, version_label, waiting};
-use crate::letters::spoken;
+use crate::experts::letters::spoken;
 
 /// A letter's notes, every version's, newest first, and the form for a new
 /// one about `letters` (the version on screen).

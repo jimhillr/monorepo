@@ -1,5 +1,6 @@
-# Blue Eel's management app Worker (README.md). Free plan only: no
-# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+# Blue Eel's API Worker (README.md), which served the management app until
+# its pages moved into Blue Eel. Free plan only: no usage_model, no
+# [limits], no logpush (standards/docs/free-tiers.md, FT-005).
 # Wrangler creates the Worker on its first deploy; the cloudflare stack in
 # infra manages no Worker scripts.
 
@@ -12,11 +13,12 @@ preview_urls = false
 [build]
 command = "worker-build --release"
 
-# The Dioxus build, made by `mise run release` in ../blue_eel_manage. Static
-# asset requests are free and unlimited; only /api/* runs the Worker and
-# counts against the free plan's 100,000 requests a day.
+# The experts' pages moved into Blue Eel (standards decision 0044), so the
+# only static asset is the page that sends people to its /experts page
+# (public/). Static asset requests are free and unlimited; only /api/* runs
+# the Worker and counts against the free plan's 100,000 requests a day.
 [assets]
-directory = "../blue_eel_manage/dist/public"
+directory = "public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 # The status paths (deploy decision 0002, src/status.rs) run the Worker
@@ -35,7 +37,7 @@ run_worker_first = [
 
 # Public values, not secrets: the Auth0 tenant (as it writes `iss`, with
 # the trailing slash) and the API the experts' tokens must be for. They
-# match AUTH0_DOMAIN and AUDIENCE in ../blue_eel_manage/src/main.rs.
+# match AUTH0_DOMAIN and AUDIENCE in ../blue_eel/src/learner_session.rs.
 #
 # The admin's relationship comes from the AUTHZ_RELATIONSHIPS secret, which
 # the deploy opens from ../authz/grants/ (AUTHZ_PROJECT in mise.toml,
@@ -50,9 +52,10 @@ AUTH0_AUDIENCE = "https://jimhillr-blue-eel-manage.pages.dev/api"
 # the tablet is not. The lawyer review (HUM-EQXE) is pending, not
 # blocking, and sets which consent method phase 3 uses. While off, Blue
 # Eel's calls answer 503 and nothing about a learner is kept.
-# LEARNER_ORIGINS are the only sites whose browsers may call the learner
-# routes, sessions and guardian mode (sparkhill decision 0006 item 13):
-# Blue Eel's two hosts.
+# LEARNER_ORIGINS are the only sites whose browsers may call this Worker:
+# the learner routes, sessions, guardian mode (sparkhill decision 0006
+# item 13) and the experts' pages (standards decision 0044). Blue Eel's
+# two hosts.
 LEARNER_SHARING = "off"
 LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages.dev"
 # Guardian accounts and learner profiles (sparkhill decision 0006,

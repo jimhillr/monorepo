@@ -77,21 +77,10 @@
         "favicon_url": "https://jimhillr-www.pages.dev/favicon.ico",
         "lifecycle": {
           "create_before_destroy": false,
-          "precondition": [
-            {
-              "condition": "${auth0_custom_domain.sign_in.status == \"ready\"}",
-              "error_message": "account.jimhillr.com isn't verified in Auth0 yet: check that its CNAME resolves, then plan again."
-            }
-          ],
           "prevent_destroy": true,
           "replace_triggered_by": []
         },
-        "logo_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png",
-        "universal_login": [
-          {
-            "body": "<!DOCTYPE html>\n<html lang=\"{{locale}}\">\n<head>\n{%- auth0:head -%}\n<meta name=\"theme-color\" content=\"#16233f\">\n<style>\n  /* The jimhillr sign-in page: the look of the public jimhillr site\n     (jimhillr/www), from the design system's jimhillr theme\n     (design_system/tokens/themes/jimhillr.toml) and its sunrise hero\n     (design_system/css/elements.css). Auth0 draws the sign-in box itself;\n     the auth0_branding_theme in infra/src/stacks/auth0_branding.rs gives it\n     the same colors, pill buttons and rounded card. No scripts. */\n  html, body { margin: 0; }\n  body {\n    background: #fffaf0;\n    color: #18212f;\n    display: flex;\n    flex-direction: column;\n    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\n    line-height: 1.55;\n    min-height: 100vh;\n  }\n  .jh-sky {\n    background:\n      radial-gradient(circle at 80% 96%, #ffd166 0 5.5rem, rgb(255 209 102 / 0.35) 5.6rem 9rem, transparent 16rem),\n      linear-gradient(180deg, #16233f 0%, #22345c 45%, #4a5f8f 75%, #c9876b 100%);\n    color: #ffffff;\n    overflow: hidden;\n    padding: 1.25rem 1.5rem 11rem;\n    position: relative;\n  }\n  .jh-sky::after {\n    background: #5fae4e;\n    border-radius: 50% 50% 0 0 / 100% 100% 0 0;\n    bottom: -14rem;\n    box-shadow: inset 0 18px 0 #3f8a34;\n    content: \"\";\n    height: 20rem;\n    left: -10%;\n    position: absolute;\n    right: -10%;\n  }\n  .jh-sky > * { position: relative; z-index: 1; }\n  .jh-bar { margin: 0 auto; max-width: 72rem; }\n  .jh-brand {\n    align-items: center;\n    color: #ffffff;\n    display: inline-flex;\n    font-size: 1.25rem;\n    font-weight: 850;\n    gap: 0.75rem;\n    letter-spacing: -0.015em;\n    text-decoration: none;\n  }\n  .jh-brand img { border-radius: 8px; height: 40px; width: 40px; }\n  .jh-brand:focus-visible, .jh-foot a:focus-visible { outline: 3px solid #8cc0f2; outline-offset: 3px; }\n  .jh-lede { font-size: 1.125rem; margin: 2.5rem auto 0; max-width: 72rem; opacity: 0.9; text-align: center; }\n  .jh-main {\n    align-items: flex-start;\n    display: flex;\n    flex: 1;\n    justify-content: center;\n    margin-top: -9rem;\n    padding: 0 1rem 2.5rem;\n    position: relative;\n    z-index: 2;\n  }\n  .jh-foot {\n    background: #16233f;\n    color: #ffffff;\n    font-size: 0.875rem;\n    padding: 1.5rem;\n    text-align: center;\n  }\n  .jh-foot p { margin: 0; opacity: 0.85; }\n  .jh-foot a { color: #ffd166; }\n  @media (max-width: 40rem) {\n    .jh-sky { padding-bottom: 9rem; }\n    .jh-sky::after { bottom: -16rem; left: -70%; right: -70%; }\n    .jh-lede { margin-top: 1.5rem; }\n    .jh-main { margin-top: -7rem; }\n  }\n  @media (prefers-reduced-motion: reduce) {\n    * { animation: none !important; transition: none !important; }\n  }\n</style>\n</head>\n<body>\n<header class=\"jh-sky\">\n  <div class=\"jh-bar\">\n    <a class=\"jh-brand\" href=\"https://jimhillr-www.pages.dev/\"><img src=\"https://jimhillr-www.pages.dev/apple-touch-icon.png\" alt=\"\" width=\"40\" height=\"40\">jimhillr</a>\n  </div>\n  <p class=\"jh-lede\">One jimhillr account works in every jimhillr app.</p>\n</header>\n<main class=\"jh-main\">\n{%- auth0:widget -%}\n</main>\n<footer class=\"jh-foot\">\n  <p>Free, honest apps, built to stay that way. <a href=\"https://jimhillr-www.pages.dev/\">About jimhillr</a></p>\n</footer>\n</body>\n</html>\n"
-          }
-        ]
+        "logo_url": "https://jimhillr-www.pages.dev/apple-touch-icon.png"
       }
     },
     "auth0_branding_theme": {

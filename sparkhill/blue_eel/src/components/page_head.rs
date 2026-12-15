@@ -32,6 +32,10 @@ pub const CONGRATULATIONS: Head = Head {
     title: "Congratulations · Blue Eel",
     description: "You have finished every Blue Eel level, from letters to words to capitals. Start over any time to practice writing again.",
 };
+pub const EXPERTS: Head = Head {
+    title: "Experts · Blue Eel",
+    description: "Where Blue Eel's domain experts sign in to review the letters at each lettering version, leave feedback and upload tracings.",
+};
 pub const PRIVACY: Head = Head {
     title: "Privacy · Blue Eel",
     description: "What Blue Eel keeps about learners and the adults around them, where it is kept, for how long, and what sharing with an expert sends.",
@@ -60,12 +64,13 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 7] = [
+    const ALL: [Head; 8] = [
         HOME,
         LETTER,
         WORD,
         CAPITAL,
         CONGRATULATIONS,
+        EXPERTS,
         PRIVACY,
         NOT_FOUND,
     ];

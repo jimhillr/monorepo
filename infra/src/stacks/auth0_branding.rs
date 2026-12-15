@@ -27,10 +27,11 @@ use terrars::{BuildOutput, Referable};
 /// passkeys made there keep working.
 pub const SIGN_IN_DOMAIN: &str = "account.jimhillr.com";
 
-/// Whether the custom domain's DNS record is in the cloudflare stack, so
-/// Auth0 verifies it and the page template, which needs a verified custom
-/// domain, is applied.
-pub const CUSTOM_DOMAIN_VERIFIED: bool = true;
+/// Whether the page template is applied. It needs a verified custom domain
+/// (done 2026-12-15) and a paid Auth0 plan: the Free plan answered
+/// "402 Payment Required" to the template on 2026-12-15 (Infra Apply run
+/// 49568928980), so it stays off until Jim chooses a plan.
+pub const CUSTOM_DOMAIN_VERIFIED: bool = false;
 
 /// The auth0 stack output naming the host Auth0 serves [`SIGN_IN_DOMAIN`]
 /// from: the record of its CNAME verification method. (Its

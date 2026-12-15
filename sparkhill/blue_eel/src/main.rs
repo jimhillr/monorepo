@@ -1,6 +1,7 @@
 mod bevy_js;
 mod canvas_js;
 mod components;
+mod experts;
 #[cfg(test)]
 mod flow_tests;
 #[cfg(test)]
@@ -44,6 +45,7 @@ use components::setup_prompt::SetupPrompt;
 use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
+use experts::Experts;
 use pages::{
     capital::Capital, congratulations::Congratulations, home::Home, letter::Letter,
     not_found::NotFound, privacy::Privacy, word::Word,
@@ -87,6 +89,9 @@ mod routes {
         Capital {},
         #[route("/congratulations")]
         Congratulations {},
+        /// The experts' and the admin's pages (`experts.rs`).
+        #[route("/experts")]
+        Experts {},
         /// What Blue Eel keeps (sparkhill decision 0006 item 6).
         #[route("/privacy")]
         Privacy {},
@@ -168,6 +173,8 @@ fn Shell() -> Element {
     // A guardian's timed learner session (src/learner_session.rs): while
     // it runs, the settings and setup links are hidden.
     let session = use_context_provider(SessionState::new);
+    // An expert's sign-in (`experts.rs`), kept in memory for this load.
+    use_context_provider(experts::ExpertState::new);
     let locked = (session.phase)().locked();
     // The font and letters modes (src/modes.rs): the letters font of the
     // learner's letter set, if they chose it, read again after every save
@@ -194,9 +201,14 @@ fn Shell() -> Element {
     });
     let letters_font = letters_font().flatten();
     // The look mode (src/look.rs): the design system, if the learner chose
-    // it, applied again after every save of the settings panel.
+    // it, applied again after every save of the settings panel. The
+    // experts' pages (src/experts.rs) are always on the design system.
+    let on_experts = matches!(use_route::<Route>(), Route::Experts {});
+    let mut experts_look = use_signal(|| on_experts);
+    use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
     use_resource(move || async move {
         let _ = saved();
+        let experts = experts_look();
         let chosen = Settings::parse(
             &eval(&settings::load_js())
                 .join::<String>()
@@ -210,7 +222,7 @@ fn Shell() -> Element {
         .join::<String>()
         .await
         .unwrap_or_default();
-        eval(&look::apply_js(look::design_system_on(&choice)));
+        eval(&look::apply_js(experts || look::design_system_on(&choice)));
     });
 
     let mut close_menu = move || {
@@ -303,6 +315,19 @@ fn Shell() -> Element {
                         style: "display: block; margin-top: auto; padding: 14px 20px; text-decoration: none; color: #072A40;",
                         span { class: "menu-item-name", style: "display: block; font-size: 1rem; font-weight: 600;", "Privacy" }
                         span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "What Blue Eel keeps, and where" }
+                    }
+                    // The experts' and the admin's pages (src/experts.rs), in
+                    // the left menu with the other views; never during a
+                    // learner session.
+                    if !locked {
+                        Link {
+                            to: Route::Experts {},
+                            onclick: move |_| menu_open.set(false),
+                            class: "menu-item menu-experts",
+                            style: "display: block; padding: 14px 20px; text-decoration: none; color: #072A40; border-top: 1px solid #DDD;",
+                            span { class: "menu-item-name", style: "display: block; font-size: 1rem; font-weight: 600;", "Experts" }
+                            span { class: "menu-item-caption", style: "display: block; font-size: 0.85rem; color: #555; margin-top: 2px;", "For Blue Eel's domain experts and its admin" }
+                        }
                     }
                     div {
                         class: "menu-footer",

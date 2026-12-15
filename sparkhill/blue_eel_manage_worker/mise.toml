@@ -1,6 +1,5 @@
 # sparkhill/blue_eel_manage_worker: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# affected-by: ../blue_eel_manage
 # affected-by: ../tracing
 # affected-by: ../authz
 # affected-by: ../docs/privacy
@@ -25,10 +24,11 @@ AUTHZ_PROJECT = "sparkhill"
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]
 
+# release:assets builds nothing: the only asset is public/, the page that
+# sends people to Blue Eel's /experts page (standards decision 0044).
 [tasks."release:assets"]
-description = "Build the management app whose bundle the Worker serves"
-dir = "{{config_root}}/../blue_eel_manage"
-run = "mise run release"
+description = "Nothing to build: public/ is the whole static site"
+run = "true"
 
 [tasks."ci:check-tools"]
 description = "Fail, naming what is missing, when ci can't run here"
