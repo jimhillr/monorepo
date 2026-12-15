@@ -749,10 +749,10 @@ id = "manage-live-bundle-carries-the-letters"
 requirement = "SPRK-016"
 stages = ["cd"]
 kind = "http"
-deploy = "blue_eel_manage_worker"
-path = "/"
+deploy = "blue_eel_cloudflare"
+path = "/experts"
 asset_contains = "fnv1a64:930e79340e08aec1"
-description = "The live management app's bundle carries v2 (ideal)'s lettering.json, so the deployed app has the letters it names."
+description = "The live Blue Eel bundle, which serves the experts' pages at /experts since the management app moved in, carries v2 (ideal)'s lettering.json, so the deployed pages have the letters they name."
 
 # SPRK-017: A grown-up chooses which expert sees a learner's practice
 
