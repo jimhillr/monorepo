@@ -109,6 +109,7 @@ fn LearnerCard(
 ) -> Element {
     let id = learner.id.clone();
     let hidden_id = learner.id.clone();
+    let has_letters = !learner.letters.is_empty();
     let mut confirming = use_signal(|| false);
     rsx! {
         article { class: "manage-card learner-card",
@@ -137,11 +138,6 @@ fn LearnerCard(
                         }
                     }
                 }
-                button {
-                    class: "manage-button",
-                    onclick: move |_| on_show.call(id.clone()),
-                    "Show drawings"
-                }
             }
             if confirming() {
                 div { class: "learner-hide", role: "group", "aria-label": "Hide learner {learner.code}",
@@ -156,13 +152,22 @@ fn LearnerCard(
                         },
                         "Yes, hide"
                     }
-                    button { class: "manage-button", onclick: move |_| confirming.set(false), "Cancel" }
+                    button { class: "manage-link-button", onclick: move |_| confirming.set(false), "Cancel" }
                 }
             } else {
-                button {
-                    class: "manage-button",
-                    onclick: move |_| confirming.set(true),
-                    "Hide this learner"
+                div { class: "learner-hide",
+                    if has_letters {
+                        button {
+                            class: "manage-button",
+                            onclick: move |_| on_show.call(id.clone()),
+                            "Show drawings"
+                        }
+                    }
+                    button {
+                        class: "manage-link-button",
+                        onclick: move |_| confirming.set(true),
+                        "Hide this learner"
+                    }
                 }
             }
             match open {

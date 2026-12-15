@@ -90,7 +90,7 @@ fn nobody_shares_yet_says_how_to_ask() {
 #[test]
 fn each_learner_can_be_hidden_and_a_failed_hide_says_why() {
     let html = render(wire().page, None);
-    assert!(html.contains(">Hide this learner</button>"));
+    assert!(html.contains(r#"class="manage-link-button">Hide this learner</button>"#));
     assert!(!html.contains("Yes, hide"), "asks before hiding");
     let html = render_with(
         wire().page,

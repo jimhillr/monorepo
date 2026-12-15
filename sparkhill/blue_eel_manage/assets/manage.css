@@ -541,6 +541,20 @@
   color: var(--ds-color-danger);
 }
 
+/* Show drawings, and hiding a learner with its question. */
+.learner-hide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  margin-top: var(--ds-space-3);
+}
+
+.learner-hide p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .learner-letters {
   border-collapse: collapse;
   margin: 0.5rem 0 1rem;
