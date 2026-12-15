@@ -75,6 +75,9 @@ async function savedShare(page: Page): Promise<{ key: string; on: boolean }> {
   return JSON.parse(saved!);
 }
 
+/** Whether `url` is on the management origin itself (not a host that merely starts with it). */
+const toManageOrigin = (url: string) => new URL(url).origin === MANAGE_ORIGIN;
+
 const learnerRows = (local: ManageWorker, table: string, learner: string) =>
   local.query(`SELECT * FROM ${table} WHERE learner_id = '${learner}'`);
 
@@ -128,7 +131,7 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
 
   // No request, to any host, carried the learner's name; the device's key
   // went only to the management origin.
-  const toManage = sent.filter((s) => s.url.startsWith(MANAGE_ORIGIN));
+  const toManage = sent.filter((s) => toManageOrigin(s.url));
   expect(toManage.map((s) => new URL(s.url).pathname)).toEqual(
     expect.arrayContaining(['/api/learner/grants', '/api/learner/tracings']),
   );
@@ -136,7 +139,7 @@ test('a grown-up shares a learner, the expert\'s server keeps only the practice,
     expect(s.url, 'the request names the learner').not.toContain(NAME);
     expect(s.body, `${s.url} carries the learner's name`).not.toContain(NAME);
     expect(JSON.stringify(s.headers), `${s.url} carries the learner's name in a header`).not.toContain(NAME);
-    if (!s.url.startsWith(MANAGE_ORIGIN)) {
+    if (!toManageOrigin(s.url)) {
       expect(JSON.stringify(s), `${s.url} carries the learner's key`).not.toContain(saved.key);
     }
   }
