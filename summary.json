@@ -1,8 +1,8 @@
 {
   "lines": {
-    "count": 121950,
-    "covered": 109616,
-    "percent": 89.89
+    "count": 126672,
+    "covered": 113512,
+    "percent": 89.61
   },
   "projects": [
     {
@@ -15,7 +15,7 @@
     },
     {
       "project": "auth_sdk/access_ui",
-      "percent": 94.74
+      "percent": 94.14
     },
     {
       "project": "auth_sdk/authz",
@@ -31,7 +31,7 @@
     },
     {
       "project": "bear_down",
-      "percent": 89.08
+      "percent": 89.68
     },
     {
       "project": "bear_down/cloudflare",
@@ -39,7 +39,7 @@
     },
     {
       "project": "bear_down/live",
-      "percent": 94.85
+      "percent": 94.88
     },
     {
       "project": "blueeel",
@@ -55,7 +55,7 @@
     },
     {
       "project": "chores",
-      "percent": 81.87
+      "percent": 81.89
     },
     {
       "project": "controlled_chaos",
@@ -63,7 +63,7 @@
     },
     {
       "project": "cookbook",
-      "percent": 93.64
+      "percent": 93.57
     },
     {
       "project": "cookbook/manage_worker",
@@ -75,7 +75,7 @@
     },
     {
       "project": "design_system",
-      "percent": 86.85
+      "percent": 86.84
     },
     {
       "project": "evals",
@@ -103,7 +103,7 @@
     },
     {
       "project": "forge/reviewer",
-      "percent": 87.17
+      "percent": 87.15
     },
     {
       "project": "genai",
@@ -115,7 +115,7 @@
     },
     {
       "project": "infra",
-      "percent": 83.95
+      "percent": 82.07
     },
     {
       "project": "jimhillr",
@@ -158,6 +158,10 @@
       "percent": 91.64
     },
     {
+      "project": "risk",
+      "percent": 91.37
+    },
+    {
       "project": "royalty",
       "percent": 91.59
     },
@@ -167,7 +171,7 @@
     },
     {
       "project": "sparkhill/blue_eel",
-      "percent": 92.61
+      "percent": 90.95
     },
     {
       "project": "sparkhill/blue_eel_bevy",
@@ -179,11 +183,11 @@
     },
     {
       "project": "sparkhill/blue_eel_manage",
-      "percent": 74.36
+      "percent": 75.07
     },
     {
       "project": "sparkhill/blue_eel_manage_worker",
-      "percent": 95.71
+      "percent": 95.78
     },
     {
       "project": "sparkhill/cloudflare",
@@ -208,10 +212,6 @@
     {
       "project": "telemetry",
       "percent": 98.34
-    },
-    {
-      "project": "threat",
-      "percent": 91.37
     },
     {
       "project": "tofu_state",
