@@ -230,7 +230,7 @@ covers = ["cloudflare-d1"]
 id = "SPK-T9"
 stride = "denial-of-service"
 what = "Someone scripts the unauthenticated learner routes: made-up keys granting to an expert's known email, floods of tracings filling Blue Eel's daily writes, or drawings an expert shouldn't have to see."
-mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Not yet: a per-key or per-IP rate limit and a way for an expert to hide a learner (issues/blue-eel-learner-sharing-abuse.md)."
+mitigation = "The routes answer 503 while LEARNER_SHARING is off. A learner shares with at most 5 experts and keeps at most 3 drawings a letter or word; an expert's page lists at most 200 learners; product_db charges every write to Blue Eel's own daily row budget, so a flood stops only Blue Eel's writes for the day. Browsers on other sites are refused (CORS for Blue Eel's origins only). Two Workers rate limiting bindings refuse a flood with a 429 before anything is read: 30 calls a minute per learner key and 300 per IP address (hashed before the limiter sees it), checked by a unit test and the wrangler dev e2e (blue_eel_manage_worker/src/learners/limit.rs). An expert can hide a learner from their own list, which ends that grant with a `hidden` history row and deletes the learner's data when it was their last."
 surface = "manage"
 
 [[threat]]

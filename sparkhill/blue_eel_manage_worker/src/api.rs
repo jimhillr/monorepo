@@ -359,7 +359,7 @@ async fn learners_for<S: AccessStore, D: FeedbackDb>(
     let Some(db) = db else {
         return ApiResponse::error(503, "sharing could not be read; try again in a minute");
     };
-    learners::for_expert(db, &user.sub, call.method, call.body).await
+    learners::for_expert(db, &user.sub, call.method, call.body, call.now).await
 }
 
 /// The feedback route for an appointed `user`: a 403 for anyone else.

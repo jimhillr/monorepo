@@ -23,12 +23,31 @@ fn wire() -> Wire {
 }
 
 #[component]
-fn Harness(page: LearnersPage, drawings: Option<Result<TracingsPage, String>>) -> Element {
-    rsx! { LearnersList { page, drawings, on_show: |_| {} } }
+fn Harness(
+    page: LearnersPage,
+    drawings: Option<Result<TracingsPage, String>>,
+    hide_error: Option<String>,
+) -> Element {
+    rsx! { LearnersList { page, drawings, hide_error, on_show: |_| {}, on_hide: |_| {} } }
 }
 
 fn render(page: LearnersPage, drawings: Option<Result<TracingsPage, String>>) -> String {
-    let mut dom = VirtualDom::new_with_props(Harness, HarnessProps { page, drawings });
+    render_with(page, drawings, None)
+}
+
+fn render_with(
+    page: LearnersPage,
+    drawings: Option<Result<TracingsPage, String>>,
+    hide_error: Option<String>,
+) -> String {
+    let mut dom = VirtualDom::new_with_props(
+        Harness,
+        HarnessProps {
+            page,
+            drawings,
+            hide_error,
+        },
+    );
     dom.rebuild_in_place();
     dioxus_ssr::render(&dom).replace("&#39;", "'")
 }
@@ -66,4 +85,28 @@ fn nobody_shares_yet_says_how_to_ask() {
     let html = render(LearnersPage { learners: vec![] }, None);
     assert!(html.contains("No learner shares with you yet"));
     assert!(html.contains("Share with an expert"));
+}
+
+#[test]
+fn each_learner_can_be_hidden_and_a_failed_hide_says_why() {
+    let html = render(wire().page, None);
+    assert!(html.contains(r#"class="manage-link-button">Hide this learner</button>"#));
+    assert!(!html.contains("Yes, hide"), "asks before hiding");
+    let html = render_with(
+        wire().page,
+        None,
+        Some("Nothing was saved; try again in a minute.".to_owned()),
+    );
+    assert!(html.contains(r#"role="alert""#) && html.contains("Nothing was saved"));
+}
+
+#[test]
+fn the_hide_action_is_what_the_worker_reads() {
+    let body = serde_json::to_string(&LearnersAction::Hide {
+        learner: "9f86".to_owned(),
+    });
+    assert_eq!(
+        body.ok().as_deref(),
+        Some(r#"{"action":"hide","learner":"9f86"}"#)
+    );
 }

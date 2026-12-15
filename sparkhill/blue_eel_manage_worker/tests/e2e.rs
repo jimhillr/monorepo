@@ -211,6 +211,8 @@ fn start(port: u16, dir: PathBuf, issuer: &str) -> Result<Server> {
         .arg(&env_file)
         .args(["--var", &format!("AUTH0_ISSUER:{issuer}")])
         .args(["--var", &format!("AUTH0_AUDIENCE:{AUDIENCE}")])
+        // Blue Eel's learner routes, for the rate limit check.
+        .args(["--var", "LEARNER_SHARING:on"])
         .stdin(Stdio::null())
         .stdout(out.try_clone()?)
         .stderr(out)
@@ -383,6 +385,34 @@ fn feedback(
     Ok(())
 }
 
+/// One device flooding Blue Eel's learner route meets the Workers rate
+/// limiting binding (threat SPK-T9), and the next device still gets in.
+fn flood(port: u16, failures: &mut Vec<String>) -> Result<()> {
+    let device = |n: u8| {
+        vec![
+            format!("Authorization: Learner {}", format!("{n:02x}").repeat(32)),
+            "Origin: https://blue-eel.jimhillr.com".to_owned(),
+        ]
+    };
+    // The limit counts in fixed minutes, so a minute may turn over once
+    // during the flood: within twice the limit a 429 must come.
+    let flooding = device(1);
+    let mut statuses = Vec::new();
+    while statuses.len() < 61 && statuses.last() != Some(&429) {
+        statuses.push(request(port, "GET", "/api/learner/grants", &flooding)?.0);
+    }
+    if statuses[..30].iter().any(|s| *s != 200) || statuses.last() != Some(&429) {
+        failures.push(format!(
+            "flood: want 30 answers, then a 429 within the next 31, got {statuses:?}"
+        ));
+    }
+    let (status, body) = request(port, "GET", "/api/learner/grants", &device(2))?;
+    if status != 200 || !body.contains(r#""experts":[]"#) {
+        failures.push(format!("flood, next device: got {status} '{body}'"));
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "needs worker-build, wrangler and openssl; mise run ci runs it"]
 fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
@@ -481,6 +511,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     }
     experts_page(port, &dir, &owner, &mut failures)?;
     feedback(port, &dir, &owner, &mut failures)?;
+    flood(port, &mut failures)?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",

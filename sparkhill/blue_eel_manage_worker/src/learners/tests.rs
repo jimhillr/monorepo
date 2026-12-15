@@ -41,14 +41,14 @@ fn send(db: &Sqlite, expression: &str, passed: bool, now: u64) -> u16 {
 }
 
 fn page(db: &Sqlite, expert: &str) -> LearnersPage {
-    let answer = run(for_expert(db, expert, "GET", ""));
+    let answer = run(for_expert(db, expert, "GET", "", NOW));
     assert_eq!(answer.status, 200, "{}", answer.body);
     serde_json::from_str(&answer.body).unwrap()
 }
 
 fn drawings_of(db: &Sqlite, expert: &str) -> (u16, String) {
     let body = format!(r#"{{"action":"tracings","learner":"{}"}}"#, learner());
-    let answer = run(for_expert(db, expert, "POST", &body));
+    let answer = run(for_expert(db, expert, "POST", &body, NOW));
     (answer.status, answer.body)
 }
 
@@ -177,6 +177,90 @@ fn removing_the_last_expert_deletes_what_was_shared() {
     assert_eq!(count(&db, "blue_eel_learner_letters"), 0);
     assert_eq!(send(&db, "a", true, NOW + 2), 403, "Blue Eel stops sending");
     assert_eq!(db.history(), vec!["granted", "revoked"]);
+}
+
+fn hide(db: &Sqlite, expert: &str, now: u64) -> (u16, String) {
+    let body = format!(r#"{{"action":"hide","learner":"{}"}}"#, learner());
+    let answer = run(for_expert(db, expert, "POST", &body, now));
+    (answer.status, answer.body)
+}
+
+/// A second appointed expert, `auth0|bo`, bo@example.com.
+fn with_two_experts() -> Access<MemoryStore> {
+    let access = with_expert();
+    run(access.ask("auth0|bo", "bo@example.com", NOW)).unwrap();
+    run(access.appoint(
+        "auth0|owner",
+        "auth0|bo",
+        "domain_expert",
+        "bo@example.com",
+        "approved their request",
+        NOW,
+    ))
+    .unwrap();
+    access
+}
+
+#[test]
+fn an_expert_hides_their_only_learner_and_what_was_shared_goes() {
+    let db = Sqlite::new();
+    let access = with_expert();
+    share(&db, &access);
+    assert_eq!(send(&db, "a", true, NOW), 200);
+    let (status, body) = hide(&db, ANA, NOW + 1);
+    assert_eq!(status, 200, "{body}");
+    let after: LearnersPage = serde_json::from_str(&body).unwrap();
+    assert_eq!(
+        after.learners,
+        vec![],
+        "the answer is the list without them"
+    );
+    assert_eq!(count(&db, "blue_eel_learner_grants"), 0);
+    assert_eq!(count(&db, "blue_eel_learner_tracings"), 0);
+    assert_eq!(count(&db, "blue_eel_learner_letters"), 0);
+    assert_eq!(send(&db, "a", true, NOW + 2), 403, "Blue Eel stops sending");
+    assert_eq!(db.history(), vec!["granted", "hidden"]);
+    // The grown-up's device sees no expert left.
+    let answer = run(grants(&db, &access, &learner(), "GET", "", NOW + 3));
+    let shared: Shared = serde_json::from_str(&answer.body).unwrap();
+    assert_eq!(shared.experts, vec![]);
+}
+
+#[test]
+fn hiding_leaves_the_other_experts_grant_and_the_drawings() {
+    let db = Sqlite::new();
+    let access = with_two_experts();
+    share(&db, &access);
+    let (status, body) = grant_action(
+        &db,
+        &access,
+        r#"{"action":"grant","email":"bo@example.com","agreed":true}"#,
+        NOW,
+    );
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(send(&db, "a", true, NOW), 200);
+    assert_eq!(hide(&db, ANA, NOW + 1).0, 200);
+    assert_eq!(page(&db, ANA).learners, vec![]);
+    assert_eq!(drawings_of(&db, ANA).0, 404);
+    assert_eq!(page(&db, "auth0|bo").learners.len(), 1);
+    assert_eq!(drawings_of(&db, "auth0|bo").0, 200);
+    assert_eq!(count(&db, "blue_eel_learner_tracings"), 1);
+    assert_eq!(db.history(), vec!["granted", "granted", "hidden"]);
+}
+
+#[test]
+fn nobody_hides_a_learner_who_doesnt_share_with_them() {
+    let db = Sqlite::new();
+    let access = with_two_experts();
+    share(&db, &access);
+    assert_eq!(send(&db, "a", true, NOW), 200);
+    for other in ["auth0|bo", "auth0|owner", "auth0|parent"] {
+        let (status, body) = hide(&db, other, NOW + 1);
+        assert_eq!(status, 404, "{other}: {body}");
+    }
+    assert_eq!(page(&db, ANA).learners.len(), 1);
+    assert_eq!(count(&db, "blue_eel_learner_tracings"), 1);
+    assert_eq!(db.history(), vec!["granted"]);
 }
 
 #[test]
